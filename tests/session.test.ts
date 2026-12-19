@@ -61,6 +61,42 @@ describe('LevelSession', () => {
     expect(session.state.pieces).toHaveLength(1);
   });
 
+  it('cancelSelection clears a fresh preview without changing placed kit or moves', () => {
+    const level = CAREER_LEVELS[0];
+    const session = new LevelSession({ mode: 'career', level });
+    expect(playPiece(session, level.solution[0], 1_000_000)).toBe(true);
+    expect(session.selectType(level.solution[0].typeId)).toBe(true);
+    expect(session.selected).not.toBeNull();
+    expect(session.cancelSelection()).toBe(true);
+    expect(session.selected).toBeNull();
+    expect(session.state.pieces).toHaveLength(1);
+    expect(session.moves).toBe(1);
+    expect(session.canUndo()).toBe(true);
+  });
+
+  it('cancelSelection after pickup restores the piece and its previous undo state', () => {
+    const level = CAREER_LEVELS[0];
+    const session = new LevelSession({ mode: 'career', level });
+    expect(playPiece(session, level.solution[0], 1_000_000)).toBe(true);
+    const before = structuredClone(session.state.pieces);
+    const uid = before[0].uid;
+
+    expect(session.pickup(uid)).toBe(true);
+    expect(session.state.pieces).toHaveLength(0);
+    expect(session.selected?.typeId).toBe(level.solution[0].typeId);
+
+    expect(session.cancelSelection()).toBe(true);
+    expect(session.state.pieces).toEqual(before);
+    expect(session.selected).toBeNull();
+    expect(session.moves).toBe(1);
+    expect(session.historyLength()).toBe(1);
+  });
+
+  it('cancelSelection is a no-op when nothing is selected', () => {
+    const session = new LevelSession({ mode: 'career', level: CAREER_LEVELS[0] });
+    expect(session.cancelSelection()).toBe(false);
+  });
+
   it('refuses to pick up a supporting item that is holding up another piece', () => {
     const level = CAREER_LEVELS[2];
     const session = new LevelSession({ mode: 'career', level });

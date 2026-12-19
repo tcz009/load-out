@@ -104,6 +104,7 @@ export class LevelSession {
 
   private history: UndoSnapshot[] = [];
   private uidCounter = 0;
+  private pickedUpUid: string | null = null;
   private revealedType: string | null = null;
   private surpriseRevealed = false;
   private revealedEvent: string | null = null;
@@ -274,6 +275,7 @@ export class LevelSession {
     if (this.selectableCount(typeId) <= 0) return false;
     const def = equipmentDef(typeId);
     const suggestion = this.state.findBestPlacement(typeId);
+    this.pickedUpUid = null;
     this.selected = {
       typeId,
       up: suggestion?.up ?? 1,
@@ -289,6 +291,14 @@ export class LevelSession {
 
   clearSelection(): void {
     this.selected = null;
+  }
+
+  /** Tap-again cancellation: a picked-up piece is put back via its undo snapshot. */
+  cancelSelection(): boolean {
+    if (!this.selected) return false;
+    if (this.pickedUpUid !== null) return this.undo();
+    this.selected = null;
+    return true;
   }
 
   /** Set the preview anchor from a pointer hit. The preview can be red / invalid. */
@@ -375,6 +385,7 @@ export class LevelSession {
     if (!placed.ok) return { ok: false, reason: placed.reason };
     this.moves += 1;
     this.selected = null;
+    this.pickedUpUid = null;
     this.afterPieceChange();
     if (this.update(now)) return { ok: false, reason: 'Time is up.' };
     return { ok: true, reason: placed.reason };
@@ -397,6 +408,7 @@ export class LevelSession {
       return false;
     }
     this.selected = selected;
+    this.pickedUpUid = uid;
     this.update();
     return true;
   }
@@ -412,6 +424,7 @@ export class LevelSession {
     this.state.loadPieces(snapshot.pieces);
     this.moves = snapshot.moves;
     this.selected = null;
+    this.pickedUpUid = null;
     this.revealedEvent = null;
     // A revealed surprise stays revealed. It would be unfair to hide it again.
     return true;

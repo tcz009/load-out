@@ -310,10 +310,12 @@ export class LoadOutApp {
         <canvas id="game-canvas" aria-label="3D truck loading bay" aria-describedby="ghost-readout" tabindex="0"></canvas>
         <div class="ghost-tools" id="ghost-tools" hidden>
           <span class="ghost-readout" id="ghost-readout" role="status" aria-live="polite" aria-atomic="true">Drag to move</span>
-          <button type="button" class="mini-button" data-action="layer-down" aria-label="Move preview down one layer" title="Lower preview">↓</button>
-          <button type="button" class="mini-button" data-action="layer-up" aria-label="Move preview up one layer" title="Raise preview">↑</button>
+          <span class="ghost-layer" id="ghost-layer" aria-live="polite">Layer 1</span>
+          <button type="button" class="mini-button" id="layer-up" data-action="layer-up" aria-label="Move preview up one layer" title="Raise preview">↑</button>
+          <button type="button" class="mini-button" id="layer-down" data-action="layer-down" aria-label="Move preview down one layer" title="Lower preview">↓</button>
         </div>
         <div class="stage-tools" id="stage-tools" aria-label="Camera controls" hidden>
+          <span class="stage-tools-title" aria-hidden="true">View</span>
           <button type="button" class="tool-button" data-action="cam-left" aria-label="Rotate camera left" title="Rotate camera left">⟲</button>
           <button type="button" class="tool-button" data-action="cam-right" aria-label="Rotate camera right" title="Rotate camera right">⟳</button>
           <button type="button" class="tool-button" data-action="cam-plus" aria-label="Zoom in" title="Zoom in">＋</button>
@@ -1087,11 +1089,11 @@ export class LoadOutApp {
       <h2 class="modal-title">Four moves. One lovely load.</h2>
       <ol class="help-steps">
         <li><b>1</b><span><strong>Pick a kit box.</strong> Tap a card in the manifest. The ghost preview shows where the auto-assist thinks it fits.</span></li>
-        <li><b>2</b><span><strong>Drag to place.</strong> Drag on the truck to move the preview. Green is good. Tap a preview to drop it.</span></li>
-        <li><b>3</b><span><strong>Rotate, tip, adjust.</strong> Use Rotate and Tip for awkward shapes. The little arrows above the truck move the preview up or down a layer. Tap a placed item to pick it back up.</span></li>
+        <li><b>2</b><span><strong>Drop it in place.</strong> Drag on the truck to move the preview. Green is good. Tap DROP HERE (or the truck) to drop it. Tap the selected kit card again to cancel.</span></li>
+        <li><b>3</b><span><strong>Rotate, tip, adjust.</strong> Use Rotate and Tip for awkward shapes. The Layer ↑ and ↓ buttons move the preview up or down one level. Tap a placed item to pick it back up.</span></li>
         <li><b>4</b><span><strong>Strap &amp; Send.</strong> When the manifest is empty and the balance meter is happy, hit the big button. Doors shut, horn goes, stars appear.</span></li>
       </ol>
-      <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the buttons on the right. Keyboard: R rotate, T tip, U undo, H hint, Enter drop, [ and ] change layer.</p>
+      <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the VIEW buttons on the right. Keyboard: R rotate, T tip, U undo, H hint, Enter drop, [ and ] change layer.</p>
       <div class="modal-actions"><button type="button" class="primary-button" data-action="close-modal" data-autofocus>Got it</button></div>`;
     this.showModal(html, 'help', { dismissible: true, dismissBehavior: returnToPause ? 'pause' : this.screen === 'game' ? 'resume' : 'close' });
   }
@@ -1393,7 +1395,7 @@ export class LoadOutApp {
     const selected = selectedType === row.typeId;
     const disabled = row.pending <= 0;
     const optional = row.optional > 0 && row.required === 0;
-    return `<button type="button" class="manifest-chip${selected ? ' is-selected' : ''}${disabled ? ' is-empty' : ''}" data-action="select-kit" data-type-id="${row.typeId}" aria-pressed="${selected}" aria-label="${esc(def.name)}${row.optional ? `, bonus kit, ${row.optional} available` : ''}${row.pending <= 1 ? '' : `, ${row.pending} remaining`}" ${disabled ? 'disabled' : ''} style="--chip-color:${def.color};--chip-accent:${def.accent}">
+    return `<button type="button" class="manifest-chip${selected ? ' is-selected' : ''}${disabled ? ' is-empty' : ''}" data-action="select-kit" data-type-id="${row.typeId}" aria-pressed="${selected}" aria-label="${esc(def.name)}${row.optional ? `, bonus kit, ${row.optional} available` : ''}${row.pending <= 1 ? '' : `, ${row.pending} remaining`}${selected ? ', selected. Tap again to cancel' : ''}" ${disabled ? 'disabled' : ''} style="--chip-color:${def.color};--chip-accent:${def.accent}">
       <span class="chip-thumb">${this.thumbHtml(row.typeId)}</span>
       <span class="chip-copy"><strong>${esc(def.short)}</strong><small>${optional ? 'BONUS ' : ''}${row.pending > 1 ? `× ${row.pending}` : ''}${equipmentDef(row.typeId).fragile ? ' · fragile' : ''}</small></span>
       <span class="chip-count">${row.pending}</span>
@@ -1468,37 +1470,70 @@ export class LoadOutApp {
     this.byId<HTMLButtonElement>('undo-btn').disabled = !play.canUndo();
     this.byId<HTMLButtonElement>('hint-btn').disabled = play.status !== 'playing';
 
-    const sendBtn = this.byId<HTMLButtonElement>('send-btn');
-    const sendLabel = this.byId('send-label');
-    const sendSub = this.byId('send-sub');
-    if (isTetris) {
-      sendLabel.textContent = play.status === 'playing' ? 'Clock Off' : 'Shift Over';
-      sendSub.textContent = play.status === 'playing' ? 'Finish this run' : 'Counting the score';
-      sendBtn.classList.toggle('is-ready', play.status === 'playing');
-      sendBtn.setAttribute('aria-disabled', String(play.status !== 'playing'));
-    } else if (session) {
-      const check = session.sendCheck(Date.now());
-      const ready = check.ok;
-      sendLabel.textContent = 'Strap & Send';
-      sendSub.textContent = ready ? 'Doors, horn, lovely' : check.reason;
-      sendBtn.classList.toggle('is-ready', ready);
-      sendBtn.setAttribute('aria-disabled', String(!ready));
-    }
+    this.updatePrimaryAction();
 
-    if (this.tutorial.active && session) {
-      if (!this.tutorial.selectedOnce) this.byId('dock-coach').textContent = 'Tap a kit box, then drag it into the van.';
-      else if (!this.tutorial.placedOnce) this.byId('dock-coach').textContent = 'Drag the ghost to a green spot. Tap the truck to drop it.';
-      else if (!session.requiredComplete()) this.byId('dock-coach').textContent = 'Rotate or tip awkward kit. The arrows raise and lower the preview.';
-      else this.byId('dock-coach').textContent = 'Tap Strap & Send when the load is complete and balanced.';
-    } else if (isTetris) {
+    if (isTetris) {
       this.byId('dock-coach').textContent = 'Incoming kit fills the left. Pick one and keep that queue moving.';
     } else if (session) {
-      this.byId('dock-coach').textContent = session.selected?.pos && !session.getGhost()?.ok
-        ? 'Red means it won’t fit there. Try another spot, rotate it, or change layer.'
-        : 'Tap kit to preview · drag to move · tap truck to drop · tap placed kit to move it.';
+      const blocked = Boolean(session.selected?.pos && !session.getGhost()?.ok);
+      if (blocked) {
+        this.byId('dock-coach').textContent = 'Red means it won’t fit there. Try another spot, rotate it, or change layer.';
+      } else if (session.selected) {
+        this.byId('dock-coach').textContent = this.tutorial.active
+          ? 'Drag to a green spot, then tap DROP HERE.'
+          : 'Drag to move · DROP HERE to place · tap kit again to cancel.';
+      } else if (this.tutorial.active && (!this.tutorial.selectedOnce || !this.tutorial.placedOnce)) {
+        this.byId('dock-coach').textContent = 'Tap a kit box, then drag it into the van.';
+      } else if (this.tutorial.active && !session.requiredComplete()) {
+        this.byId('dock-coach').textContent = 'Tap a kit to keep loading. Rotate or tip when needed.';
+      } else if (this.tutorial.active) {
+        this.byId('dock-coach').textContent = 'Tap Strap & Send when the load is complete and balanced.';
+      } else {
+        this.byId('dock-coach').textContent = 'Tap kit to preview · drag to move · tap truck to drop · tap placed kit to move it.';
+      }
     }
     this.syncGhostFromSession(false);
     this.requestLayout();
+  }
+
+  /** The large right-hand button always offers the next useful action. */
+  private updatePrimaryAction(): void {
+    const play = this.play;
+    if (!play) return;
+    const sendBtn = this.byId<HTMLButtonElement>('send-btn');
+    const sendLabel = this.byId('send-label');
+    const sendSub = this.byId('send-sub');
+    sendBtn.classList.remove('is-drop', 'is-blocked');
+    sendBtn.removeAttribute('aria-label');
+
+    if (play instanceof TetrisSession) {
+      sendLabel.textContent = 'Clock Off';
+      sendSub.textContent = play.status === 'playing' ? 'Finish this run' : 'Counting the score';
+      sendBtn.classList.toggle('is-ready', play.status === 'playing');
+      sendBtn.setAttribute('aria-disabled', String(play.status !== 'playing'));
+      return;
+    }
+
+    const session = play as LevelSession;
+    if (session.selected) {
+      const def = equipmentDef(session.selected.typeId);
+      const canDrop = Boolean(session.getGhost()?.ok);
+      sendBtn.classList.add('is-drop');
+      sendLabel.textContent = canDrop ? 'DROP HERE' : 'BLOCKED HERE';
+      sendSub.textContent = canDrop ? 'Tap to place' : 'Try another spot.';
+      sendBtn.classList.toggle('is-ready', canDrop);
+      sendBtn.classList.toggle('is-blocked', !canDrop);
+      sendBtn.setAttribute('aria-disabled', String(!canDrop));
+      sendBtn.setAttribute('aria-label', canDrop ? `Place ${def.name} here` : `Cannot place ${def.name} here. Move, rotate or change layer.`);
+      return;
+    }
+
+    const check = session.sendCheck(Date.now());
+    const ready = check.ok;
+    sendLabel.textContent = 'Strap & Send';
+    sendSub.textContent = ready ? 'Doors, horn, lovely' : check.reason;
+    sendBtn.classList.toggle('is-ready', ready);
+    sendBtn.setAttribute('aria-disabled', String(!ready));
   }
 
   private syncGhostFromSession(updateTools = true): void {
@@ -1526,13 +1561,15 @@ export class LoadOutApp {
     const ghost = play.getGhost();
     const readout = this.byId('ghost-readout');
     let text = def.short;
-    if (ghost) text += ghost.ok ? ' · good to drop' : ' · blocked';
+    if (ghost) text += ghost.ok ? ' · ready' : ' · blocked';
     else text += ' · find a spot';
     readout.textContent = text;
     readout.classList.toggle('is-bad', Boolean(ghost && !ghost.ok));
+    this.byId('ghost-layer').textContent = ghost ? `Layer ${ghost.pos[1] + 1}/${play.state.H}` : 'Layer —';
     const layerButtons = tools.querySelectorAll<HTMLButtonElement>('.mini-button');
     const hasPos = Boolean(play.selected.pos);
     for (const button of layerButtons) button.disabled = !hasPos;
+    this.updatePrimaryAction();
   }
 
   private afterStateChange(options: { resetChips?: boolean } = {}): void {
@@ -1549,33 +1586,37 @@ export class LoadOutApp {
         this.haptic([15, 35, 15]);
       }
     }
-    this.scene.syncPieces(play.state.pieces);
-    this.renderDock(options.resetChips ?? false);
-    this.syncGhostFromSession();
-    this.updateHudClock(true);
-
     if (isTetris) {
+      this.scene.syncPieces(play.state.pieces);
+      this.renderDock(options.resetChips ?? false);
+      this.syncGhostFromSession();
+      this.updateHudClock(true);
       if (play.status === 'complete' && play.result && !this.tetrisFinishScheduled) {
         this.scheduleTetrisResult(play as TetrisSession);
       }
       return;
     }
+
     const session = play as LevelSession;
-    if (session.status === 'playing') {
-      if (session.requiredComplete() && !this.readyAnnounced) {
-        this.readyAnnounced = true;
-        this.say('ready', { duration: 5000 });
+    // Advance the tutorial before rendering so the control coach never lags one action behind.
+    if (session.status === 'playing' && this.tutorial.active) {
+      if (session.selected && !this.tutorial.selectedOnce) {
+        this.tutorial.selectedOnce = true;
+        this.showBubble('Nice one. Drag it round the bed. Rotate or tip it if it’s awkward.', 5200);
       }
-      if (this.tutorial.active) {
-        if (session.selected && !this.tutorial.selectedOnce) {
-          this.tutorial.selectedOnce = true;
-          this.showBubble('Nice one. Drag it round the bed. Rotate or tip it if it’s awkward.', 5200);
-        }
-        if (session.moves > 0 && !this.tutorial.placedOnce) {
-          this.tutorial.placedOnce = true;
-          this.showBubble('Lovely jubbly! Stack it neat and watch the balance.', 5200);
-        }
+      if (session.moves > 0 && !this.tutorial.placedOnce) {
+        this.tutorial.placedOnce = true;
+        this.showBubble('Lovely jubbly! Stack it neat and watch the balance.', 5200);
       }
+    }
+    this.scene.syncPieces(play.state.pieces);
+    this.renderDock(options.resetChips ?? false);
+    this.syncGhostFromSession();
+    this.updateHudClock(true);
+
+    if (session.status === 'playing' && session.requiredComplete() && !this.readyAnnounced) {
+      this.readyAnnounced = true;
+      this.say('ready', { duration: 5000 });
     }
   }
 
@@ -1868,15 +1909,24 @@ export class LoadOutApp {
   private selectKit(typeId: string): void {
     const play = this.play;
     if (!play || play.status !== 'playing') return;
+    if (play instanceof LevelSession && play.selected?.typeId === typeId) {
+      if (play.cancelSelection()) {
+        this.playSound('undo');
+        this.haptic(8);
+        this.afterStateChange();
+        this.focusPlayfield();
+      }
+      return;
+    }
     if (!play.selectType(typeId)) {
       this.playSound('invalid');
       return;
     }
     this.playSound('select');
+    this.haptic(6);
     const pickedDef = equipmentDef(typeId);
     if (pickedDef.id === 'flight_wheeled' || pickedDef.id === 'cable_trunk') this.playSound('wheels');
-    this.syncSelectionToolState();
-    this.updateGhostTools();
+    this.afterStateChange();
     this.focusPlayfield();
   }
 
@@ -1989,6 +2039,10 @@ export class LoadOutApp {
       return;
     }
     const session = play as LevelSession;
+    if (session.selected) {
+      this.attemptPlaceSelected();
+      return;
+    }
     const result = session.secureAndComplete(Date.now());
     if (!result) {
       const check = session.sendCheck(Date.now());
