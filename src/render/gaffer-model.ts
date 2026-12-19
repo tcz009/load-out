@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import type { CrewKitDef } from '../game/progression';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { CREW_KITS, type CrewKitDef } from '../game/progression';
 import { ModelBuilder } from './model-builder';
 
 type GafferReaction = 'idle' | 'wave' | 'cheer' | 'point' | 'nod' | 'shrug';
@@ -51,6 +52,73 @@ function shade(color: string, delta: number): string {
   return `#${c.getHexString()}`;
 }
 
+const GAFFER_TEMPLATE_URL = new URL('./gaffer-rig.glb', import.meta.url).href;
+const GAFFER_TEMPLATE_PARTS = [
+  'gaffer_body', 'gaffer_head', 'gaffer_arm_left', 'gaffer_arm_right',
+  'gaffer_eye_left', 'gaffer_eye_right', 'mouth', 'teeth', 'brow_left', 'brow_right',
+];
+let gafferTemplate: THREE.Group | null = null;
+let gafferTemplateRequest: Promise<void> | null = null;
+
+/** Load the Blender-made Gaffer once before the first scene is built. Fail open to the procedural rig. */
+export function preloadGafferTemplate(): Promise<void> {
+  if (gafferTemplateRequest) return gafferTemplateRequest;
+  gafferTemplateRequest = (async () => {
+    try {
+      const response = await fetch(GAFFER_TEMPLATE_URL);
+      if (!response.ok) throw new Error(`Gaffer template fetch failed: ${response.status}`);
+      const gltf = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '');
+      const root = gltf.scene.getObjectByName('gaffer');
+      if (!root || GAFFER_TEMPLATE_PARTS.some((name) => !root.getObjectByName(name))) {
+        throw new Error('Gaffer template is missing an animation part');
+      }
+      gafferTemplate = root as THREE.Group;
+    } catch {
+      gafferTemplate = null;
+    }
+  })();
+  return gafferTemplateRequest;
+}
+
+/** Recolour the five kit-driven vertex colours in the Blender template for the active crew kit. */
+function recolourGafferTemplate(root: THREE.Object3D, kit: CrewKitDef): void {
+  const templateKit = CREW_KITS[0];
+  const fromHex = [templateKit.hiVis, templateKit.trim, templateKit.hat,
+    shade(templateKit.hiVis, -0.14), shade(templateKit.hat, -0.1)];
+  const toHex = [kit.hiVis, kit.trim, kit.hat, shade(kit.hiVis, -0.14), shade(kit.hat, -0.1)];
+  const from = fromHex.map((hex) => new THREE.Color(hex).toArray());
+  const to = toHex.map((hex) => new THREE.Color(hex).toArray());
+  root.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const attr = object.geometry.getAttribute('color') as THREE.BufferAttribute | undefined;
+    if (!attr) return;
+    const source = attr.array as ArrayLike<number>;
+    const denominator = attr.normalized
+      ? (source instanceof Uint16Array ? 65535 : source instanceof Uint8Array ? 255 : 1)
+      : 1;
+    const colours = new Float32Array(attr.count * 3);
+    let changed = false;
+    for (let i = 0; i < attr.count; i += 1) {
+      const offset = i * attr.itemSize;
+      const r = source[offset] / denominator;
+      const g = source[offset + 1] / denominator;
+      const b = source[offset + 2] / denominator;
+      const match = from.findIndex((c) => Math.abs(c[0] - r) < 1e-4 && Math.abs(c[1] - g) < 1e-4 && Math.abs(c[2] - b) < 1e-4);
+      if (match >= 0) {
+        colours[i * 3] = to[match][0];
+        colours[i * 3 + 1] = to[match][1];
+        colours[i * 3 + 2] = to[match][2];
+        changed = true;
+      } else {
+        colours[i * 3] = r;
+        colours[i * 3 + 1] = g;
+        colours[i * 3 + 2] = b;
+      }
+    }
+    if (changed) object.geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
+  });
+}
+
 export class GafferRig {
   readonly root = new THREE.Group();
   readonly body = new THREE.Group();
@@ -73,6 +141,30 @@ export class GafferRig {
 
   constructor(kit: CrewKitDef) {
     this.root.name = 'gaffer';
+    if (gafferTemplate) {
+      const template = gafferTemplate.clone(true);
+      template.name = 'gaffer_blender';
+      template.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        // Each Gaffer needs its own geometry because crew-kit changes dispose the outgoing rig.
+        object.geometry = object.geometry.clone();
+        object.castShadow = true;
+        object.receiveShadow = true;
+      });
+      recolourGafferTemplate(template, kit);
+      this.root.add(template);
+      this.body = template.getObjectByName('gaffer_body') as THREE.Group;
+      this.head = template.getObjectByName('gaffer_head') as THREE.Group;
+      this.armLeft = template.getObjectByName('gaffer_arm_left') as THREE.Group;
+      this.armRight = template.getObjectByName('gaffer_arm_right') as THREE.Group;
+      this.eyeLeft = template.getObjectByName('gaffer_eye_left') as THREE.Group;
+      this.eyeRight = template.getObjectByName('gaffer_eye_right') as THREE.Group;
+      this.mouth = template.getObjectByName('mouth') as THREE.Mesh;
+      this.teeth = template.getObjectByName('teeth') as THREE.Mesh;
+      this.browLeft = template.getObjectByName('brow_left') as THREE.Mesh;
+      this.browRight = template.getObjectByName('brow_right') as THREE.Mesh;
+      return;
+    }
     const b = new ModelBuilder();
 
     // Boots and trousers — rounded toes and capsule legs instead of squared-off blocks.
@@ -94,7 +186,7 @@ export class GafferRig {
     b.box([1.12, 0.15, 0.5], [0, 1.26, 0.035], '#2b3047', 0.075);
     b.box([0.25, 0.18, 0.08], [0, 1.27, 0.34], '#f3c031', 0.035);
     // A little name patch on the chest.
-    b.badge('GAFFER', '#f6f0df', '#1b2a4d', 0.54, 0.23, [0.3, 1.94, 0.385]);
+    b.badge('GAFFER', '#f6f0df', '#1b2a4d', 0.54, 0.23, [0.3, 1.94, 0.423]);
     // Neck with a soft collar ring and rounded sleeve caps.
     b.cylinder(0.27, 0.22, [0, 2.36, 0], SKIN_DARK, [0, 0, 0], 24);
     b.addGeometry(new THREE.TorusGeometry(0.295, 0.035, 10, 26), shade(kit.hiVis, -0.14), [0, 2.35, 0], [Math.PI / 2, 0, 0]);

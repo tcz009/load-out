@@ -29,7 +29,7 @@ The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is
 - **7 ranks:** Newbie → Event Crew → Experienced Crew → Forklift Driver → Crew Chief → Site Manager → The Gaffer.
 - **98 Perfect Load bonus kits** (every job after the two tutorials), **12 Nightmare Shift twists**, **3 multi-truck Festival scenarios**, a **date-seeded Daily Shift** and an endless **Truck Tetris** queue. Perfect Load now shows its full-load target on the HUD Space meter.
 - **3-star scoring**, achievements, daily streak, records and local save.
-- **Animated Gaffer** with original cheeky lines, always-on subtitles and 139 bundled voice clips — a proper Cockney Gaffer voice, not a device TTS robot.
+- **Animated, Blender-polished Gaffer** with original cheeky lines, always-on subtitles and 139 bundled voice clips — a proper Cockney Gaffer voice, not a device TTS robot.
 - **Bundled “Doors, Horn, Lovely” theme** (Suno) and 18 generated Web Audio sound effects; separate music, effects and voice volumes.
 - **10 animated 3D environments**, animated truck doors, spinning wheels and a working tail lift.
 - **Installable PWA** with offline cache, safe-area support, portrait and landscape layouts, reduced motion, keyboard controls and axe-tested screens.

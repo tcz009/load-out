@@ -183,4 +183,92 @@ test.describe('platform, accessibility and offline', () => {
     expect(music.synthTimer).not.toBeNull();
     expect(music.recordedSource).toBeNull();
   });
+
+
+  test('the Blender-made Gaffer loads with live animation parts and crew-kit recolouring', async ({ page }) => {
+    await startFirstLevel(page);
+    const rig = await page.evaluate(() => {
+      const root = (window as any).__loadout.scene.gafferRig.root;
+      const template = root.getObjectByName('gaffer_blender');
+      if (!template) return { template: false };
+      let meshes = 0;
+      let coloured = 0;
+      template.traverse((object: any) => {
+        if (!object.isMesh) return;
+        meshes += 1;
+        if (object.geometry.getAttribute('color')) coloured += 1;
+      });
+      const names = ['gaffer_body', 'gaffer_head', 'gaffer_arm_left', 'gaffer_arm_right', 'gaffer_eye_left', 'gaffer_eye_right', 'mouth', 'teeth', 'brow_left', 'brow_right'];
+      return {
+        template: true,
+        meshes,
+        coloured,
+        hasParts: names.every((name) => Boolean(root.getObjectByName(name))),
+        headVerts: root.getObjectByName('gaffer_head_mesh')?.geometry.attributes.position.count ?? 0,
+      };
+    });
+    expect(rig.template).toBe(true);
+    expect(rig.meshes).toBe(19);
+    expect(rig.coloured).toBe(5);
+    expect(rig.hasParts).toBe(true);
+    expect(rig.headVerts).toBeGreaterThan(25_000);
+
+    const before = await page.evaluate(() => (window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_arm_right').rotation.z);
+    await page.evaluate(() => (window as any).__loadout.scene.gafferRig.react('wave'));
+    await page.waitForTimeout(450);
+    const after = await page.evaluate(() => (window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_arm_right').rotation.z);
+    expect(after).toBeGreaterThan(before);
+
+    const readKitColours = () => page.evaluate(() => {
+      const root = (window as any).__loadout.scene.gafferRig.root;
+      const wanted = { limeHiVis: [0.68669, 1, 0.0382], orangeHiVis: [1, 0.25415, 0.01298] };
+      const found = { limeHiVis: false, orangeHiVis: false };
+      root.traverse((object: any) => {
+        if (!object.isMesh) return;
+        const attr = object.geometry.getAttribute('color');
+        if (!attr) return;
+        const scale = attr.normalized ? (attr.array instanceof Uint16Array ? 65535 : 255) : 1;
+        for (let i = 0; i < attr.count; i += 1) {
+          const offset = i * attr.itemSize;
+          const r = attr.array[offset] / scale;
+          const g = attr.array[offset + 1] / scale;
+          const b = attr.array[offset + 2] / scale;
+          for (const [name, target] of Object.entries(wanted)) {
+            if (Math.abs(target[0] - r) < 1e-3 && Math.abs(target[1] - g) < 1e-3 && Math.abs(target[2] - b) < 1e-3) {
+              found[name as keyof typeof found] = true;
+            }
+          }
+        }
+      });
+      return found;
+    });
+    expect(await readKitColours()).toMatchObject({ limeHiVis: true, orangeHiVis: false });
+    await page.evaluate(() => {
+      const app = (window as any).__loadout;
+      app.debugSetProgress(30, 3);
+      app.pickCrewKit('orange');
+      app.showScreen('home');
+    });
+    await page.waitForTimeout(250);
+    expect(await readKitColours()).toMatchObject({ limeHiVis: false, orangeHiVis: true });
+  });
+
+  test('the procedural Gaffer stays available if the Blender template cannot load', async ({ page }) => {
+    await page.addInitScript(() => {
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = (input, init) => String(input).includes('gaffer-rig')
+        ? Promise.reject(new Error('Gaffer template blocked for fallback test'))
+        : originalFetch(input, init);
+    });
+    await startFirstLevel(page);
+    const rig = await page.evaluate(() => {
+      const root = (window as any).__loadout.scene.gafferRig.root;
+      return {
+        blenderTemplate: Boolean(root.getObjectByName('gaffer_blender')),
+        proceduralHead: Boolean(root.getObjectByName('gaffer-head')),
+      };
+    });
+    expect(rig.blenderTemplate).toBe(false);
+    expect(rig.proceduralHead).toBe(true);
+  });
 });

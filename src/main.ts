@@ -1,5 +1,6 @@
 import './style.css';
 import { LoadOutApp } from './ui/app';
+import { preloadGafferTemplate } from './render/gaffer-model';
 
 declare global {
   interface Window {
@@ -12,6 +13,7 @@ const appRoot = document.getElementById('app');
 
 try {
   if (!appRoot) throw new Error('Missing #app root');
+  await preloadGafferTemplate();
   const app = new LoadOutApp(appRoot);
   window.__loadout = app;
   window.__loadoutReady = true;

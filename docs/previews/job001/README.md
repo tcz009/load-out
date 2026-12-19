@@ -13,6 +13,9 @@ Local preview branch: `gfx/job001-polish`. **Not merged, not pushed, and not dep
 - [Valid vs blocked feedback](after/feedback-390.png)
 - [Short placement clip](after/placement-clip.webm) — 390×844, select → rotate → drag → snap into place
 - [The new music loop — “Doors, Horn, Lovely”](../../../public/audio/music/doors-horn-lovely.mp3) ([Suno page](https://suno.com/song/0cc51980-71d8-497d-b93c-6d56e8ab337d))
+- [Gaffer — Blender studio portrait](after/gaffer-blender/gaffer-blender-portrait.png)
+- [Gaffer — Blender face/hat close-up](after/gaffer-blender/gaffer-blender-closeup.png)
+- [Gaffer — editable Blender source](after/gaffer-blender/gaffer-blender.blend)
 
 The raw captures live in `before/` and `after/`. Both sides show the same shift and state
 (Career Job 001 with the 4×2 Deck selected); the before shots were taken from the v1.1.0
@@ -74,11 +77,12 @@ line still fits at 320px (the “Green is good” guidance was kept). When the G
 new line, the strip shows a quiet “watching the load” state and keeps its height so the
 camera never relayouts when a line expires.
 
-### Gaffer model cleanup
+### Gaffer model cleanup — first pass (procedural)
 
-The actual procedural Gaffer rig was cleaned up in `src/render/gaffer-model.ts`; no external
-image generator or one-off repaint was used. The changes keep his silhouette, hi-vis kit,
-hard hat, clipboard, voice and animation hooks:
+The first Gaffer cleanup was built in `src/render/gaffer-model.ts`; no external image
+generator or one-off repaint was used. The changes kept his silhouette, hi-vis kit,
+hard hat, clipboard, voice and animation hooks. The later Blender pass below reuses this
+same silhouette and animation layout:
 
 - blocky rectangular hat brim → smooth oval brim; rounded crown ridge and smaller, tilted CE badge
 - square hat side clips → smaller rounded navy ear defenders
@@ -93,6 +97,30 @@ hard hat, clipboard, voice and animation hooks:
 See [the close-up comparison](compare-gaffer.png), [full-body view](after/gaffer-fullbody.png)
 and [wave/talk check](after/gaffer-closeup-wave.png). The same 390/320/desktop in-scene
 screenshots, comparison sheets and placement clip were refreshed after this pass.
+
+### Gaffer — Blender pass
+
+Blender 5.3.1 (Apple Silicon) and the official Blender Lab MCP add-on were installed and
+connected to DSH. The Gaffer was exported from Three in a frozen rest pose, then edited
+through Blender's Python/MCP tools and exported back as the game asset.
+
+- Welded the triangulated seams in every part (body: 20,856 → 3,486 verts; head: 29,934
+  → 5,033; arms: 3,828 → 620), then shade-smoothed the surfaces.
+- Applied one gentle Catmull-Clark level to the head, jacket/body and both arms. The
+  reflective bands, hatted silhouette, gloves, boots and clipboard keep their shapes.
+- Found a real occlusion bug in the studio render: the zipper/strap crossed the **GAFFER**
+  name patch. The badge now sits 38 mm further forward along its own normal, so the whole
+  word reads clearly in both the Blender render and the game.
+- Saved the editable source as [gaffer-blender.blend](after/gaffer-blender/gaffer-blender.blend)
+  (packed textures, studio lights, portrait and close-up cameras).
+- Exported [gaffer-rig.glb](../../../src/render/gaffer-rig.glb) (3.2 MiB) with 19 named
+  pieces: body, both arms, clipboard, head, two eyes, brows, mouth, teeth, and badges.
+  The five vertex-coloured meshes keep the 24-colour palette; the five kit-driven colours
+  are remapped at runtime for each of the five crew kits.
+- `preloadGafferTemplate()` loads the GLB before the app starts. `GafferRig` binds its
+  existing blink, talk, wave, nod, point and shrug code to the named parts; if the fetch
+  or part validation fails, the old procedural Gaffer is still built as the fallback.
+  The GLB is in the Workbox precache (`globPatterns` now includes `glb`).
 
 ### Music
 
@@ -139,6 +167,10 @@ https://suno.com/song/a88aafa2-80d3-4096-b4ae-cc5f32224318.
   Suno loop loads/decodes with `loop:true`, and blocking its fetch brings the procedural
   synth fallback back. No physical-device listening pass was done; Suno's own
   analysis/listen reports are the musical check so far.
+- After the Blender Gaffer pass: `npm run check` passes; `npm run build` emits the 3.2 MiB
+  asset and the 159-entry PWA precache; the new Blender-rig tests pass in Chromium and
+  WebKit (4/4) including live wave, orange-kit recolouring and the fetch-failure fallback.
+  Full WebKit platform + Job 001 flow: **12 passed, 1 expected offline skip** (1.4m).
 - One intermediate Chromium run hit a pre-existing time-based three-star assertion
   (the existing level-1 test finished at 1:19 against a 70s par and got 2 stars); it
   passed when rerun alone (56.9s) and in the final project run. Another intermediate
