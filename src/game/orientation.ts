@@ -12,8 +12,8 @@ export interface OrientationOption extends Orientation {
 
 export function allowedUps(def: EquipmentDef): UpAxis[] {
   if (def.rotation === 'tip') return [1, 0, 2];
-  // Wheeled cases start wheels-up (3) and can be flipped back onto their castors (1).
-  if (def.rotation === 'flip') return [3, 1];
+  // Flip poses: wheels-up (top), on its side (loose floor), wheels-down locked (base).
+  if (def.rotation === 'flip') return [3, 0, 1];
   return [1];
 }
 
@@ -67,7 +67,7 @@ export function orientationOptions(def: EquipmentDef): OrientationOption[] {
   for (const up of allowedUps(def)) {
     for (const yaw of allowedYaws(def)) {
       const dims = pieceDims(def, up, yaw);
-      const dimKey = dims.join('x');
+      const dimKey = def.rotation === 'flip' ? `${up}:${dims.join('x')}` : dims.join('x');
       if (seen.has(dimKey)) continue;
       seen.add(dimKey);
       result.push({ up, yaw, dims, key: orientationKey(up, yaw) });

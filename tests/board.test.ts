@@ -3,13 +3,13 @@ import { CargoState } from '../src/game/board';
 import { equipmentDef } from '../src/game/equipment';
 import { allowedUps, describeOrientation, nextUp, orientationAllowed, orientationQuaternion, pieceDims } from '../src/game/orientation';
 import { VEHICLE_BY_ID } from '../src/game/vehicles';
-import type { PlacedPiece, Vec3 } from '../src/game/types';
+import type { PlacedPiece, UpAxis, Vec3 } from '../src/game/types';
 
 function state(vehicleId: 'transit' | 'rigid18' | 'artic44' = 'artic44'): CargoState {
   return new CargoState(VEHICLE_BY_ID[vehicleId]);
 }
 
-function piece(uid: string, typeId: string, pos: Vec3, up: 0 | 1 | 2 = 1, yaw: 0 | 1 | 2 | 3 = 0): PlacedPiece {
+function piece(uid: string, typeId: string, pos: Vec3, up: UpAxis = 1, yaw: 0 | 1 | 2 | 3 = 0): PlacedPiece {
   return { uid, typeId, pos, up, yaw };
 }
 
@@ -35,15 +35,17 @@ describe('orientation and dimension helpers', () => {
     expect(orientationAllowed(ramp, 1, 1)).toBe(false);
   });
 
-  it('offers a wheels-up flip state for wheeled cases while keeping wheels-down valid', () => {
+  it('offers wheels-up, side and wheels-down poses for wheeled cases', () => {
     for (const id of ['flight_small', 'flight_medium', 'flight_large', 'flight_wheeled', 'cable_trunk']) {
       const def = equipmentDef(id);
       expect(def.rotation, id).toBe('flip');
-      expect(allowedUps(def), id).toEqual([3, 1]);
+      expect(allowedUps(def), id).toEqual([3, 0, 1]);
       expect(orientationAllowed(def, 3, 0), id).toBe(true);
+      expect(orientationAllowed(def, 0, 0), id).toBe(true);
       expect(orientationAllowed(def, 1, 0), id).toBe(true);
       expect(pieceDims(def, 3, 0), id).toEqual(def.dims);
-      expect(nextUp(def, 3, 0).up, id).toBe(1);
+      expect(nextUp(def, 3, 0).up, id).toBe(0);
+      expect(nextUp(def, 0, 0).up, id).toBe(1);
     }
     expect(orientationQuaternion(3, 0)).toEqual([1, 0, 0, 0]);
     expect(describeOrientation(3, 0)).toContain('upside down');
@@ -74,9 +76,25 @@ describe('CargoState support integrity', () => {
 });
 
 describe('CargoState placement rules', () => {
-  it('auto-assist offers wheeled cases wheels-up rather than standing on their castors', () => {
+  it('auto-assist tips a loose floor case onto its side, not wheels-up and not on its castors', () => {
     const cargo = state('artic44');
-    expect(cargo.findBestPlacement('flight_wheeled')?.up).toBe(3);
+    expect(cargo.findBestPlacement('flight_wheeled')?.up).toBe(0);
+    expect(cargo.findBestPlacement('flight_medium')?.up).toBe(0);
+  });
+
+  it('only allows wheeled cases to carry a load flat with wheels down and locked', () => {
+    const sideBase = state('transit');
+    expect(sideBase.place(piece('side', 'flight_small', [0, 0, 0], 0)).ok).toBe(true);
+    const onSide = sideBase.canPlace('flight_small', [0, 1, 0], 3, 0);
+    expect(onSide.ok).toBe(false);
+    expect(onSide.reason).toMatch(/wheels down|lock/i);
+
+    const flatBase = state('transit');
+    expect(flatBase.place(piece('base', 'flight_small', [0, 0, 0], 1)).ok).toBe(true);
+    expect(flatBase.place(piece('top', 'flight_small', [0, 1, 0], 3)).ok).toBe(true);
+    const onTopOfWheelsUp = flatBase.canPlace('flight_small', [0, 2, 0], 3, 0);
+    expect(onTopOfWheelsUp.ok).toBe(false);
+    expect(onTopOfWheelsUp.reason).toMatch(/wheels-up|top/i);
   });
 
   it('rejects overlaps, out-of-bounds placements and floating pieces', () => {

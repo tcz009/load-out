@@ -905,7 +905,7 @@ export class LoadOutApp {
       const def = equipmentDef(entry.typeId);
       return `<div class="brief-kit">
         <span class="brief-thumb">${this.thumbHtml(entry.typeId)}</span>
-        <span class="brief-kit-copy"><strong>${esc(def.name)}</strong><small>${entry.count} × ${def.weightKg} kg${def.fragile ? ' · fragile' : ''}${def.rotation === 'tip' ? ' · can tip' : ''}${def.rotation === 'flip' ? ' · flip to stack' : ''}</small></span>
+        <span class="brief-kit-copy"><strong>${esc(def.name)}</strong><small>${entry.count} × ${def.weightKg} kg${def.fragile ? ' · fragile' : ''}${def.rotation === 'tip' ? ' · can tip' : ''}${def.rotation === 'flip' ? ' · flip' : ''}</small></span>
         <b class="brief-kit-count">×${entry.count}</b>
       </div>`;
     }).join('');
@@ -1090,14 +1090,14 @@ export class LoadOutApp {
       <ol class="help-steps">
         <li><b>1</b><span><strong>Pick a kit box.</strong> Tap a card in the manifest. The ghost preview shows where the auto-assist thinks it fits.</span></li>
         <li><b>2</b><span><strong>Drop it in place.</strong> Drag on the truck to move the preview. Green is good. Tap DROP HERE (or the truck) to drop it. Tap the selected kit card again to cancel.</span></li>
-        <li><b>3</b><span><strong>Rotate, tip, flip.</strong> Use Rotate and Tip for awkward shapes — wheeled cases get Flip to turn them wheels-up for stacking. The Layer ↑ and ↓ buttons move the preview up or down one level. Tap a placed item to pick it back up.</span></li>
+        <li><b>3</b><span><strong>Rotate, tip, flip.</strong> Use Rotate and Tip for awkward shapes — wheeled cases get Flip for their side, wheels-down and wheels-up poses. The Layer ↑ and ↓ buttons move the preview up or down one level. Tap a placed item to pick it back up.</span></li>
         <li><b>4</b><span><strong>Strap &amp; Send.</strong> When the manifest is empty and the balance meter is happy, hit the big button. Doors shut, horn goes, stars appear.</span></li>
       </ol>
       <section class="crew-notes" aria-label="Crew know-how">
         <h3>Crew know-how</h3>
         <ul>
           <li><b>Heavy low, light high.</b> Heavy flippers make the base; lighter stackers and handbags (the small cases) go on top.</li>
-          <li><b>Flip a wheeled case.</b> A flipped flat case stacks wheels-up, clear of its castors. Use Flip (T).</li>
+          <li><b>Pose wheeled cases.</b> On top: wheels up. As a base: flat, wheels down and locked. Loose on the floor: on its side, long edge up, castors facing out. Use Flip (T).</li>
           <li><b>Decks travel bare.</b> Steeldeck legs are packed separately — stack the decks flat.</li>
           <li><b>Truss goes by length.</b> Turn or stand each section to make the gap.</li>
         </ul>
@@ -1478,8 +1478,8 @@ export class LoadOutApp {
     const tipBtn = this.byId<HTMLButtonElement>('tip-btn');
     const isFlipCase = def?.rotation === 'flip';
     tipBtn.disabled = !hasSelection || (def?.rotation !== 'tip' && !isFlipCase);
-    tipBtn.title = isFlipCase ? 'Flip wheels up or down (T)' : 'Tip / stand (T)';
-    tipBtn.setAttribute('aria-label', isFlipCase ? 'Flip selected case wheels up or down' : 'Tip or stand selected kit');
+    tipBtn.title = isFlipCase ? 'Flip: side, wheels-down locked, wheels-up (T)' : 'Tip / stand (T)';
+    tipBtn.setAttribute('aria-label', isFlipCase ? 'Flip selected case through side, wheels-down and wheels-up poses' : 'Tip or stand selected kit');
     this.byId('tip-label').textContent = isFlipCase ? 'Flip' : 'Tip';
     this.byId<HTMLButtonElement>('undo-btn').disabled = !play.canUndo();
     this.byId<HTMLButtonElement>('hint-btn').disabled = play.status !== 'playing';

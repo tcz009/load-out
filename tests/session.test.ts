@@ -61,16 +61,18 @@ describe('LevelSession', () => {
     expect(session.state.pieces).toHaveLength(1);
   });
 
-  it('Flip toggles a wheeled case between wheels-up and wheels-down', () => {
+  it('Flip cycles a loose floor wheeled case through side, wheels-down and wheels-up poses', () => {
     const level = CAREER_LEVELS.find((candidate) => candidate.manifest.some((entry) => entry.typeId === 'flight_wheeled'));
     expect(level).toBeDefined();
     const session = new LevelSession({ mode: 'career', level: level! });
     expect(session.selectType('flight_wheeled')).toBe(true);
-    expect(session.selected?.up).toBe(3);
+    expect(session.selected?.up).toBe(0);
     expect(session.tipSelected()).toBe(true);
     expect(session.selected?.up).toBe(1);
     expect(session.tipSelected()).toBe(true);
     expect(session.selected?.up).toBe(3);
+    expect(session.tipSelected()).toBe(true);
+    expect(session.selected?.up).toBe(0);
   });
 
   it('cancelSelection clears a fresh preview without changing placed kit or moves', () => {

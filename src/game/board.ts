@@ -261,6 +261,16 @@ export class CargoState {
     }
     const supports = this.candidateSupportShares(typeId, pos, up, yaw);
     if (supports === null) return { ok: false, reason: 'Needs a solid surface underneath.' };
+    for (const support of supports) {
+      const below = this.pieces.find((candidate) => candidate.uid === support.uid);
+      if (!below || equipmentDef(below.typeId).rotation !== 'flip') continue;
+      if (below.up === 3) {
+        return { ok: false, reason: 'Wheels-up cases go on top. Nothing stacks on them — flip it flat first.' };
+      }
+      if (below.up !== 1) {
+        return { ok: false, reason: 'It is on its side. Flip the base case flat, wheels down and locked, before stacking on it.' };
+      }
+    }
     if (this.totalWeight() + def.weightKg > this.vehicle.payloadKg + 0.001) {
       return { ok: false, reason: 'That would take the truck over its payload.' };
     }
@@ -371,7 +381,8 @@ export class CargoState {
     for (const up of ups) {
       for (const yaw of yaws) {
         const dims = this.dimsOf(typeId, up, yaw);
-        const dimKey = dims.join('x');
+        // Flip cases need all three poses considered even when their footprints match.
+        const dimKey = def.rotation === 'flip' ? `${up}:${dims.join('x')}` : dims.join('x');
         if (seenDims.has(dimKey) && (best === null || up !== preferred?.up || yaw !== preferred?.yaw)) {
           // Only skip duplicate shape extents after we have considered the preferred one.
           if (!(up === preferred?.up && yaw === preferred?.yaw)) continue;
@@ -384,7 +395,10 @@ export class CargoState {
           const centrePenalty = Math.abs(pos[0] + dims[0] / 2 - this.W / 2) + Math.abs(pos[2] + dims[2] / 2 - this.D / 2) * 0.55;
           const preferUp = up === preferred?.up ? 20 : 0;
           const preferYaw = yaw === preferred?.yaw ? 8 : 0;
-          const score = balanceAfter * 1.8 + preferUp + preferYaw - pos[1] * 2.5 - centrePenalty * 0.25;
+          const poseBonus = def.rotation === 'flip' && preferred?.up === undefined
+            ? (pos[1] === 0 ? (up === 0 ? 30 : 0) : (up === 3 ? 30 : 0))
+            : 0;
+          const score = balanceAfter * 1.8 + preferUp + preferYaw + poseBonus - pos[1] * 2.5 - centrePenalty * 0.25;
           if (score > bestScore) {
             bestScore = score;
             best = { typeId, pos, up, yaw, balanceAfter };

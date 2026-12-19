@@ -715,7 +715,7 @@ export const NIGHTMARE_LEVELS: LevelDef[] = [
           0,
           2
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -1812,7 +1812,7 @@ export const NIGHTMARE_LEVELS: LevelDef[] = [
           3,
           10
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -2011,7 +2011,7 @@ export const NIGHTMARE_LEVELS: LevelDef[] = [
           1,
           7
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -2801,7 +2801,7 @@ export const NIGHTMARE_LEVELS: LevelDef[] = [
           3,
           9
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -2911,7 +2911,7 @@ export const NIGHTMARE_LEVELS: LevelDef[] = [
           1,
           10
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -3202,7 +3202,7 @@ export const NIGHTMARE_LEVELS: LevelDef[] = [
           2,
           8
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -3212,7 +3212,7 @@ export const NIGHTMARE_LEVELS: LevelDef[] = [
           3,
           2
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -4016,7 +4016,7 @@ export const NIGHTMARE_LEVELS: LevelDef[] = [
           3,
           3
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -4026,7 +4026,7 @@ export const NIGHTMARE_LEVELS: LevelDef[] = [
           4,
           6
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {

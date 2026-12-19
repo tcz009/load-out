@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 import { debugState, startFirstLevel } from './helpers';
 
 test.describe('crew realism', () => {
-  test('a small square case starts wheels-up and Flip toggles it', async ({ page }) => {
+  test('a small floor case starts on its side and Flip cycles wheels-down then wheels-up', async ({ page }) => {
     await startFirstLevel(page);
     await page.locator('.manifest-chip[data-type-id="flight_small"]').click();
     await expect(page.locator('#tip-label')).toHaveText('Flip');
     await expect(page.locator('#tip-btn')).toBeEnabled();
     let state = await debugState(page);
-    expect(state.play.selected.up).toBe(3);
+    expect(state.play.selected.up).toBe(0);
     expect(state.play.ghost.ok).toBe(true);
     await expect(page.locator('#send-label')).toHaveText('DROP HERE');
 
@@ -29,7 +29,7 @@ test.describe('crew realism', () => {
     await expect(page.locator('#tip-btn')).toHaveAttribute('aria-label', /Flip selected case/);
     let state = await debugState(page);
     expect(state.play.selected.typeId).toBe('flight_wheeled');
-    expect(state.play.selected.up).toBe(3);
+    expect(state.play.selected.up).toBe(0);
 
     await page.locator('#tip-btn').click();
     await expect.poll(async () => (await debugState(page)).play.selected.up).toBe(1);
@@ -43,7 +43,9 @@ test.describe('crew realism', () => {
     const notes = page.locator('.crew-notes');
     await expect(notes).toBeVisible();
     await expect(notes).toContainText('Heavy low, light high');
-    await expect(notes).toContainText('Flip a wheeled case');
+    await expect(notes).toContainText('Pose wheeled cases');
+    await expect(notes).toContainText('On top: wheels up');
+    await expect(notes).toContainText('flat, wheels down and locked');
     await expect(notes).toContainText('Decks travel bare');
     await expect(notes).toContainText('Truss goes by length');
   });

@@ -45,7 +45,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           3
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -177,7 +177,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           2
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       }
     ]
@@ -394,7 +394,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           4
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -875,7 +875,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           4
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -905,7 +905,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           4
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       }
     ],
@@ -980,7 +980,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           1
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -1000,7 +1000,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           1
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -1199,7 +1199,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           3
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -1370,7 +1370,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           3
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -1380,7 +1380,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           4
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -1481,7 +1481,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           0
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -1620,7 +1620,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           2
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -1670,7 +1670,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           6
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -1823,7 +1823,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           2
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       }
     ],
@@ -2280,7 +2280,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           0
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       }
     ],
@@ -2417,7 +2417,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           2
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -2612,7 +2612,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           2
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -2787,7 +2787,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           0
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -3398,7 +3398,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           8
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -3591,7 +3591,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           5
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -3824,7 +3824,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           6
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -4039,7 +4039,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           6
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -4591,7 +4591,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           2
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -4802,7 +4802,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           0
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -5059,7 +5059,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           4
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -5503,7 +5503,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           6
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -5543,7 +5543,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           1
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       }
     ],
@@ -5712,7 +5712,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           0
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -5919,7 +5919,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           2
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -5959,7 +5959,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           2
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -6009,7 +6009,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           3
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -6300,7 +6300,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           3
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -6310,7 +6310,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           0
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -6320,7 +6320,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           3
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -6917,7 +6917,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           7
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -7463,7 +7463,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           7
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -7473,7 +7473,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           3
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       }
     ],
@@ -7646,7 +7646,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           3
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -8200,7 +8200,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           9
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -8565,7 +8565,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           9
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -9508,7 +9508,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           0
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -9568,7 +9568,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           3
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -9630,7 +9630,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           3
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -9640,7 +9640,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           4
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -9947,7 +9947,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           0
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -10188,7 +10188,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           6
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -10218,7 +10218,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           7
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -10280,7 +10280,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           7
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -10290,7 +10290,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           9
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       }
     ],
@@ -10461,7 +10461,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           10
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -10531,7 +10531,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           4
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -10633,7 +10633,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           8
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       }
     ],
@@ -11163,7 +11163,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           0
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -11486,7 +11486,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           0
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -11538,7 +11538,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           5
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -11707,7 +11707,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           7
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -11837,7 +11837,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           6
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -11877,7 +11877,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           4
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       }
     ],
@@ -12224,7 +12224,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           8
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -12403,7 +12403,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           8
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -12828,7 +12828,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           8
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -12968,7 +12968,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           2
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -12978,7 +12978,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           0
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       }
     ],
@@ -13363,7 +13363,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           5
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -14135,7 +14135,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           3
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       }
     ],
@@ -14450,7 +14450,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           5
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -15478,7 +15478,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           11
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -16119,7 +16119,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           11
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -17510,7 +17510,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           13
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -17903,7 +17903,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           13
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -18013,7 +18013,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           13
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -18033,7 +18033,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           10
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -18105,7 +18105,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           6
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -18440,7 +18440,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           2
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -18762,7 +18762,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           4
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -18953,7 +18953,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           3
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -19053,7 +19053,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           5
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -19183,7 +19183,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           14
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       }
     ],
@@ -19646,7 +19646,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           3
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -20189,7 +20189,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           5
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -20339,7 +20339,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           11
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -20856,7 +20856,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           13
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -21581,7 +21581,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           9
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -21601,7 +21601,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           9
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -22182,7 +22182,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           4
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -22254,7 +22254,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           13
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -22294,7 +22294,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           11
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       }
     ],
@@ -22849,7 +22849,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           12
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -22909,7 +22909,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           1
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -23618,7 +23618,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           13
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -23700,7 +23700,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           6
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -23710,7 +23710,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           14
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -23740,7 +23740,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           0
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -23760,7 +23760,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           5,
           8
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -24379,7 +24379,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           12
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -25607,7 +25607,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           0
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -26178,7 +26178,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           7
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -26248,7 +26248,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           13
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -26787,7 +26787,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           3
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -27057,7 +27057,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           13
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -27067,7 +27067,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           7
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -27099,7 +27099,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           3
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -27119,7 +27119,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           1
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -27904,7 +27904,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           5,
           8
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -27914,7 +27914,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           5,
           14
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       }
     ],
@@ -28503,7 +28503,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           10
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -29140,7 +29140,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           2
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -29212,7 +29212,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           4
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -29579,7 +29579,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           2
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -29789,7 +29789,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           10
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -29809,7 +29809,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           8
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       }
     ],
@@ -29841,7 +29841,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           0
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -30304,7 +30304,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           7
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -30404,7 +30404,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           6
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -30486,7 +30486,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           9
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -30496,7 +30496,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           4
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       }
     ],
@@ -31005,7 +31005,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           10
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -31015,7 +31015,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           9
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -31688,7 +31688,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           7
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -32417,7 +32417,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           12
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -33797,7 +33797,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           12
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       }
     ],
@@ -34302,7 +34302,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           3
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 1
       },
       {
@@ -34312,7 +34312,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           4
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -34444,7 +34444,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           5
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -35546,7 +35546,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           5
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -35576,7 +35576,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           7
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -35726,7 +35726,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           6
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -36183,7 +36183,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           5
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -36223,7 +36223,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           6
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -36323,7 +36323,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           4
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -36333,7 +36333,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           5
         ],
-        "up": 1,
+        "up": 0,
         "yaw": 0
       },
       {
@@ -36393,7 +36393,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           4
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -36415,7 +36415,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           13
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -36425,7 +36425,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           1
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -37112,7 +37112,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           7
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -37777,7 +37777,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           9
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -38472,7 +38472,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           10
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -38512,7 +38512,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           11
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -38522,7 +38522,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           0
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -38644,7 +38644,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           5,
           4
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -38654,7 +38654,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           5,
           6
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       }
     ],
@@ -39323,7 +39323,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           4
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -39375,7 +39375,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           6
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -39385,7 +39385,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           4
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -39445,7 +39445,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           5,
           13
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -39870,7 +39870,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           7
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -40060,7 +40060,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           13
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -40070,7 +40070,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           13
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 1
       },
       {
@@ -40112,7 +40112,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           11
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {
@@ -40132,7 +40132,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4,
           13
         ],
-        "up": 1,
+        "up": 3,
         "yaw": 0
       },
       {

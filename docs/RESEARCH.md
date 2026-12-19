@@ -121,8 +121,12 @@ The full 29-item data set, including weights, top-load capacities, fragility and
 
 ### Design response (implemented on `gfx/crew-realism-pass`)
 
-- Added a fourth `UpAxis` value (`3`) rendering a 180° flip, and `rotation: 'flip'` for `flight_small`, `flight_medium`, `flight_large`, `flight_wheeled` and `cable_trunk`. Their allowed order is `[3, 1]`, so auto-assist starts them wheels-up and the same control (now labelled **Flip**, key `T`) goes back to wheels-down.
-- Gave the three un-wheeled flight-case models castors so the orientation change is visible in 3D. A rendered side-by-side shows the castors on top vs on the floor.
-- Added **Crew know-how** to the Help sheet with flippers, stackers, handbags, wheels-up flat cases, bare decks and truss lengths. Updated affected kit blurbs.
-- Did **not** block wheels-down stacking: existing saved solutions place 41 `flight_wheeled` and 29 `cable_trunk` pieces above the floor with `up: 1`. They still replay; all 100 career levels remain hint-solvable. A strict wheeled-up-only rule would need level regeneration and is a separate decision.
+- Added a fourth `UpAxis` value (`3`) for a 180° flip and `rotation: 'flip'` for `flight_small`, `flight_medium`, `flight_large`, `flight_wheeled` and `cable_trunk`. Flip now cycles three poses: wheels-up (`3`), side (`0`), wheels-down locked (`1`).
+- Height-aware auto-assist: a loose floor case is offered in the **side pose, long edge up**, while an upper-layer case is offered **wheels-up**. This follows the owner's correction and photo evidence: wheels-up is for the top; the base stays flat, wheels-down, brakes locked.
+- Added a support rule: a wheeled case on its side or wheels-up is a top pose and cannot have a load placed on it. A wheeled base must be flat, wheels-down locked (`1`) before anything goes above it. The `canPlace` refusal says which pose is needed.
+- Normalized stored hint poses: 100 top-layer wheeled cases to wheels-up, 59 loose floor cases to the side pose where the footprint was unchanged, 251 load-bearing bases left wheels-down. 27 floor cases stay flat where a side footprint would not fit the layout. All 100 levels remain valid and hint-solvable.
+- Gave the three other flight-case models castors so the orientation change is visible in 3D.
+- Added **Crew know-how** to the Help sheet: heavy flippers low, lighter stackers and handbags (small cases) high, the three wheeled-case poses, decks travelling bare with legs separate, and truss length deciding the fit.
 - Next candidates from the research: dedicated padded speaker bags / handbag and flipper kit types (new models and level re-solves), a “stack smart” score/advice layer for heavy-low, and deck-leg pack-outs as a separate rack item.
+
+**Correction note:** an earlier pass incorrectly made wheels-up the default for every castor case. The owner clarified that wheels-up is for the top case, the base is wheels-down and locked, and a loose floor case is usually tipped long-edge-up with wheels facing out. The rules, defaults and stored hints above reflect that corrected rule.
