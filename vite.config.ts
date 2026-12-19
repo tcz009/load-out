@@ -42,7 +42,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,mp3,ogg,wav}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,m4a,mp3,ogg,wav}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,

@@ -69,6 +69,21 @@ test.describe('platform, accessibility and offline', () => {
     expect(await page.evaluate(() => document.getElementById('app')!.classList.contains('reduce-motion'))).toBe(true);
   });
 
+  test('the bundled Gaffer voice clip is served from the PWA', async ({ page }) => {
+    await boot(page);
+    const picked = await page.evaluate(() => {
+      const app = (window as any).__loadout;
+      const line = 'Lovely jubbly!';
+      const ok = app.voice.speak(line, { force: true });
+      return { ok, src: app.voice.audio?.src ?? '' };
+    });
+    expect(picked.ok).toBe(true);
+    expect(picked.src).toMatch(/\/audio\/voice\/[a-f0-9]{12}\.m4a$/);
+    const response = await page.request.get(picked.src);
+    expect(response.status()).toBe(200);
+    expect((await response.body()).byteLength).toBeGreaterThan(1000);
+  });
+
   test('service worker caches the app shell for offline play', async ({ page, context }) => {
     test.skip(test.info().project.name.includes('webkit'), 'Offline service-worker emulation is covered in Chromium; WebKit Safari needs a real device check.');
     await boot(page);
@@ -88,6 +103,8 @@ test.describe('platform, accessibility and offline', () => {
   test('home, brief, settings, playfield, pause, career and crew pass a serious/critical axe scan', async ({ page }) => {
     await boot(page);
     const scan = async (label: string) => {
+      // Modal pop/opacity transitions change computed contrast while they run. Let the UI settle.
+      await page.waitForTimeout(400);
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
       const bad = results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical');
       if (bad.length) {

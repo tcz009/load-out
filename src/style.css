@@ -2408,11 +2408,24 @@ p {
 }
 
 .meter-track {
+  position: relative;
   display: block;
   overflow: hidden;
   height: 6px;
   border-radius: 99px;
   background: #dfe5ee;
+}
+
+.meter-target {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  border-radius: 2px;
+  background: #182a52;
+  box-shadow: 0 0 0 1px #fffdf6;
+  transform: translateX(-1px);
+  pointer-events: none;
 }
 
 .meter-fill {

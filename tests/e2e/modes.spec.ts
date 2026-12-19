@@ -19,6 +19,8 @@ test.describe('modes and progression through the UI', () => {
     let state = await debugState(page);
     expect(state.playMode).toBe('perfect');
     expect(state.play.rows.some((row: any) => row.optional > 0)).toBe(true);
+    await expect(page.locator('#space-label')).toContainText(/Full \d+%/);
+    expect(await page.locator('#space-target-mark').isVisible()).toBe(true);
     await solveAllPending(page);
     state = await debugState(page);
     expect(state.play.send.ok).toBe(true);
@@ -77,7 +79,7 @@ test.describe('modes and progression through the UI', () => {
   });
 
   test('Festival Chaos chains three trucks and clears the scenario', async ({ page }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(600_000);
     await boot(page);
     await page.locator('[data-action="open-mode"][data-mode="festival"]').click();
     await expect(page.locator('#toast-root')).toContainText('Festival Chaos opens after job 059');

@@ -1,3 +1,5 @@
+import { GAFFER_VOICE_CLIPS, GAFFER_VOICE_COUNT } from './voice-clips';
+
 export type SfxName =
   | 'click'
   | 'select'
@@ -397,32 +399,24 @@ export class AudioEngine {
   }
 }
 
-/** Text-to-speech is optional, private to the device and never required to play. */
+/** Bundled Gaffer voice clips (local Pocket "me" Cockney voice). No device TTS is used. */
 export class GafferVoice {
-  private voices: SpeechSynthesisVoice[] = [];
+  private audio: HTMLAudioElement | null = null;
   private enabled = true;
   private volume = 0.85;
   private familyFriendly = true;
   private lastSpokenAt = 0;
 
-  constructor() {
-    if (typeof speechSynthesis === 'undefined') return;
-    const collect = () => {
-      this.voices = speechSynthesis.getVoices();
-    };
-    collect();
-    speechSynthesis.addEventListener?.('voiceschanged', collect);
-  }
-
   configure(settings: { voiceEnabled: boolean; voiceVolume: number; familyFriendly: boolean }): void {
     this.enabled = settings.voiceEnabled;
     this.volume = settings.voiceVolume;
     this.familyFriendly = settings.familyFriendly;
-    if (!this.enabled && typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+    if (this.audio) this.audio.volume = Math.max(0, Math.min(1, this.volume));
+    if (!this.enabled) this.cancel();
   }
 
   get available(): boolean {
-    return typeof speechSynthesis !== 'undefined' && this.voices.length > 0;
+    return GAFFER_VOICE_COUNT > 0;
   }
 
   get isFamilyFriendly(): boolean {
@@ -430,23 +424,21 @@ export class GafferVoice {
   }
 
   speak(text: string, options: { rate?: number; pitch?: number; force?: boolean } = {}): boolean {
-    if (!this.enabled || typeof speechSynthesis === 'undefined' || !text.trim()) return false;
+    if (!this.enabled || !text.trim()) return false;
+    const clip = GAFFER_VOICE_CLIPS[text];
+    if (!clip) return false;
     const now = performance.now();
     if (!options.force && now - this.lastSpokenAt < 2600) return false;
     this.lastSpokenAt = now;
     try {
-      speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-GB';
-      utterance.rate = options.rate ?? 1.05;
-      utterance.pitch = options.pitch ?? 0.82;
-      utterance.volume = Math.max(0, Math.min(1, this.volume));
-      const preferred =
-        this.voices.find((voice) => /Daniel|Arthur|Oliver|George/i.test(voice.name) && /en/i.test(voice.lang)) ??
-        this.voices.find((voice) => voice.lang === 'en-GB') ??
-        this.voices.find((voice) => voice.lang.startsWith('en'));
-      if (preferred) utterance.voice = preferred;
-      speechSynthesis.speak(utterance);
+      this.cancel();
+      if (!this.audio) {
+        this.audio = new Audio();
+        this.audio.preload = 'auto';
+      }
+      this.audio.src = new URL(`audio/voice/${clip}`, document.baseURI).href;
+      this.audio.volume = Math.max(0, Math.min(1, this.volume));
+      void this.audio.play().catch(() => {});
       return true;
     } catch {
       return false;
@@ -454,6 +446,12 @@ export class GafferVoice {
   }
 
   cancel(): void {
-    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
+    if (!this.audio) return;
+    this.audio.pause();
+    try {
+      this.audio.currentTime = 0;
+    } catch {
+      // A not-yet-loaded media element may reject setting currentTime; nothing else to do.
+    }
   }
 }

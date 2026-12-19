@@ -8,23 +8,24 @@ LOAD OUT is a bright, original, mobile-first 3D truck-loading puzzle game. You a
 - **Live (tailnet HTTPS, PWA):** <https://thinkomv.taile5163d.ts.net:9481/>
 - **Live (LAN):** <http://192.168.1.179:8115/>
 - **Source:** <https://github.com/tcz009/load-out>
-- **Release:** v1.0.0 — see [CHANGELOG.md](CHANGELOG.md)
+- **Release:** v1.1.0 — Fresh fuller loads — see [CHANGELOG.md](CHANGELOG.md)
 - **Test evidence:** [docs/QA-REPORT.md](docs/QA-REPORT.md)
 
 The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is plain HTTP (playable, but home-screen install/offline works on the HTTPS URL).
 
 ![LOAD OUT home screen](docs/screenshots/home.png)
 
-## What is in v1.0
+## What's in the game
 
 - **8 modes:** Career, Tea Break, Get Out, Truck Tetris, Perfect Load, Festival Chaos, Daily Shift and Nightmare Shift. (Festival Chaos opens once career job 060 is available; the other modes are open from the start.)
 - **100 career jobs** across 10 chapters and 10 bright locations, from a Transit in the warehouse to a 44-tonne articulated lorry and a Christmas panto load-in.
+- **Fuller Loads (v1.1):** after the two tutorial jobs the trucks are properly packed. Required fill averages **26%** across jobs 3–10, **38%** across 21–40 and **68%** across 81–100 (up from 15%, 26% and 53%); lists run 5–57 items (was 3–41). Job 100 is 71% required, 82% with its bonus kit.
 - **5 vehicles:** Transit panel van, 3.5 t Luton, 7.5 t rigid, 18 t rigid and 44-tonne articulated lorry. Unlockable paint liveries and Gaffer crew kit come from stars.
 - **29 pieces of recognisable event kit**, each with dimensions, weight, top-load limit, fragility, stacking behaviour and permitted rotations — not coloured cubes.
 - **7 ranks:** Newbie → Event Crew → Experienced Crew → Forklift Driver → Crew Chief → Site Manager → The Gaffer.
-- **33 Perfect Load bonus kits**, **12 Nightmare Shift twists**, **3 multi-truck Festival scenarios**, a **date-seeded Daily Shift** and an endless **Truck Tetris** queue.
+- **98 Perfect Load bonus kits** (every job after the two tutorials), **12 Nightmare Shift twists**, **3 multi-truck Festival scenarios**, a **date-seeded Daily Shift** and an endless **Truck Tetris** queue. Perfect Load now shows its full-load target on the HUD Space meter.
 - **3-star scoring**, achievements, daily streak, records and local save.
-- **Animated Gaffer** with original cheeky lines, always-on subtitles and optional spoken voice.
+- **Animated Gaffer** with original cheeky lines, always-on subtitles and 139 bundled voice clips — a proper Cockney Gaffer voice, not a device TTS robot.
 - **Original synth soundtrack and 18 generated sound effects** made with Web Audio; separate music, effects and voice volumes.
 - **10 animated 3D environments**, animated truck doors, spinning wheels and a working tail lift.
 - **Installable PWA** with offline cache, safe-area support, portrait and landscape layouts, reduced motion, keyboard controls and axe-tested screens.
@@ -54,7 +55,7 @@ Open the tailnet or LAN URL on your phone. On **iPhone**, use **Share → Add to
 
 ## The Gaffer
 
-The Gaffer is an original Cockney crew chief in a hi-vis and hard hat. He points at the truck, nods, waves, cheers, shrugs and delivers short subtitles. His lines have a clean version and an optional cheekier version controlled by **Settings → Family-friendly language**. Spoken voiceovers use the device's built-in `en-GB` speech voice through `speechSynthesis` when available; the subtitles are always shown.
+The Gaffer is an original Cockney crew chief in a hi-vis and hard hat. He points at the truck, nods, waves, cheers, shrugs and delivers short subtitles. His lines have a clean version and an optional cheekier version controlled by **Settings → Family-friendly language**. Voiceovers now play a bundled bank of 139 pre-rendered clips (3.8 MB AAC) made from the local Pocket `me` Cockney voice in Cockney Voice — the speaker the Cockney Voice roster assigns to the Gaffer. The clips are cached with the PWA, play offline and use the device’s audio output; no `speechSynthesis` voice is used. The subtitles are always shown.
 
 The existing Cockney Voice service was investigated and deliberately **not** made a runtime dependency. It is offline-friendly, has no external audio requests and no account. See [docs/RESEARCH.md](docs/RESEARCH.md#5-cockney-voice-reuse-investigation) for that decision and the future pre-rendered-clip route.
 
@@ -76,9 +77,9 @@ npm ci
 npm run dev          # Vite dev server on http://localhost:5180
 npm run build        # typecheck + production bundle in dist/
 npm run preview      # production preview on http://localhost:4173
-npm run check        # version check, typecheck, 40 unit tests, 100-level replay validation
+npm run check        # version check, typecheck, 43 unit tests, 100-level replay validation
 npm run validate:levels
-npm run test:e2e     # 30 Playwright tests, Chromium + WebKit, built preview server
+npm run test:e2e     # 32 Playwright tests, Chromium + WebKit, built preview server
 npm run version:check
 ```
 
@@ -108,11 +109,11 @@ v1.0 includes a reproducible data pipeline rather than a separate level-editor U
 - **Rendering:** Three.js r187, WebGL2, procedural rounded-box models with per-vertex colours, merged geometry and shared prototypes.
 - **App:** Vite 8 + TypeScript 5.9, zero runtime framework.
 - **Rules:** deterministic 3D cargo grid (`CargoState`) with AABB collision, support, load-path distribution, centre-of-gravity balance and payload limits. No rigid-body physics engine — deliberately.
-- **Audio:** Web Audio synthesis for the original soundtrack and all sound effects; optional browser speech synthesis for the Gaffer.
+- **Audio:** Web Audio synthesis for the original soundtrack and all sound effects; bundled pre-rendered Gaffer voice clips (local Pocket `me` voice) with subtitles always on. No device speech synthesis.
 - **PWA:** `vite-plugin-pwa` / Workbox precache; installable manifest and maskable icons; service-worker offline shell.
 - **Persistence:** versioned localStorage with defensive normalisation and corrupt-save backup.
 - **Deployment:** multi-stage Docker build + unprivileged nginx; GitHub Actions test/publish (Actions pinned by SHA, base images by digest); NAS pull-based auto-updater that only deploys a commit after CI succeeds for that exact SHA, with content health checks and automatic rollback.
-- **Level data:** 100 deterministic generator-created career levels with guaranteed rule-valid stored solutions; optional bonus solutions for 33 Perfect Load shifts; 12 night shifts; date-seeded daily generator.
+- **Level data:** 100 deterministic generator-created career levels with guaranteed rule-valid stored solutions; optional bonus solutions for 98 Perfect Load shifts; 12 night shifts; date-seeded daily generator. Required fill is 14% at level 1 and 71% at level 100; item counts run 5–57.
 
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RESEARCH.md](docs/RESEARCH.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Independent review reports and the fixes they triggered are in [docs/reviews/](docs/reviews/) and [docs/QA-REPORT.md](docs/QA-REPORT.md).
 

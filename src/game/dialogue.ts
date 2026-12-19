@@ -168,3 +168,13 @@ export function gafferLine(key: GafferKey, familyFriendly: boolean): string {
   const pool = familyFriendly ? set.clean : [...set.clean, ...set.cheeky];
   return pool[Math.floor(Math.random() * pool.length)];
 }
+
+/** Every line the Gaffer can speak; used to generate the bundled voice clip pack. */
+export function allGafferTexts(): string[] {
+  const texts = new Set<string>();
+  for (const set of Object.values(LINES)) {
+    for (const line of set.clean) texts.add(line);
+    for (const line of set.cheeky) texts.add(line);
+  }
+  return [...texts];
+}

@@ -35,7 +35,7 @@ The release therefore uses:
 3. **Stars before the first tap.** The brief states the exact three goals; the result explains which were met.
 4. **Surprise through mechanics, not locked instructions.** New kit appears on the shift that introduces it; fragile and tip-able items are labelled as such. The first level uses short contextual Gaffer subtitles instead of a long tutorial.
 5. **No monetisation pressure.** There is no shop, timer currency, lives, energy, ad or loot box. Unlocks are deterministic star thresholds.
-6. **Short content, with reasons to replay.** 100 career jobs, 33 Perfect Load bonus kits, 12 Nightmare shifts, three seeded festival routes, a date-seeded daily puzzle and an endless Truck Tetris queue.
+6. **Short content, with reasons to replay.** 100 career jobs, 98 Perfect Load bonus kits, 12 Nightmare shifts, three seeded festival routes, a date-seeded daily puzzle and an endless Truck Tetris queue.
 7. **Accessibility is part of the brief.** Large buttons, text alternatives, keyboard controls, reduced motion, audio sliders, subtitles, and a family-friendly dialogue filter.
 
 ## 3. Technology choice
@@ -82,9 +82,11 @@ The full 29-item data set, including weights, top-load capacities, fragility and
 - On 19 Dec 2026 the service reported version `1.161.85` and exposed a voice list (read-only `/api/health` and `/api/voices` checks succeeded over the tailnet). A name like “me”/Gaffer exists, but the game should not assume a stable voice id, quota, or API contract.
 - Live wiring would make a single-player offline game depend on the NAS service, its tailnet binding and its quota/billing configuration. That is an unnecessary dependency for v1.
 
-**Decision:** keep the game fully offline. Use the browser's built-in Web Speech API with an `en-GB` voice when the device provides one; if it is unavailable the line is still shown as a subtitle. The optional voice toggle is independent of the music and effects sliders. The AudioEngine still exposes a single `voice` volume value so pre-rendered clips could be added later.
+**v1.0 decision (superseded):** use the browser's built-in Web Speech API. It kept the app small and offline, but the device voice was wrong for the character. The owner asked for it to be changed.
 
-**Future tested route (not implemented):** pre-render a small bank of short Gaffer clips with the existing local (zero marginal cost) engine, get owner approval for the voice asset, check/record the licence, and ship them under `public/audio/voice` behind the same subtitle lines. This keeps the game static and offline; it does not make Cockney Voice a runtime dependency. Do not use the cloud voice route without explicit approval.
+**v1.1.0 implemented route:** pre-rendered the complete 139-line clean + cheeky catalogue using Cockney Voice's local Pocket clone `pocket:me` with persona `gaffer` on 19 Dec 2026. The Cockney Voice roster assigns the Gaffer character to the owner's `me` voice; its Pocket backup is the zero-marginal-cost local engine. The service version was `1.161.85`; 139/139 clips generated, 0 failed, 6.43 MB of source MP3; these were converted to 64 kbps mono AAC, **3.8 MB** in `public/audio/voice`. A spot-check transcription of the first line came back as “Right crew, load it, stack it, strap it, send it.” No paid ElevenLabs call was made and Cockney Voice is not a runtime dependency.
+
+`GafferVoice` now maps the exact dialogue text to a baked clip (SHA-1 prefix filename) via `voice-clips.ts`; the clip bank is in the Workbox precache and works offline. Subtitles are always shown, the voice toggle and voice slider remain independent, and `tests/voice.test.ts` refuses a build when any line lacks a clip. Device `speechSynthesis` is no longer used. Human listening on a real phone is still unverified.
 
 ## 6. Ruled out
 
@@ -99,5 +101,5 @@ The full 29-item data set, including weights, top-load capacities, fragility and
 
 1. Install on a real iPhone, add to Home Screen, verify safe-area insets, pinching, touch return, standby/resume, and 60 FPS on the oldest supported handset.
 2. Ask a small group of event crew and casual players to play the first ten shifts; record where they hesitate or fail and adjust hint/auto-assist behaviour.
-3. If voiceovers are wanted: owner-approved offline clip bank from the local Cockney Voice engine, kept optional.
+3. Listen to the bundled Pocket Gaffer clips on a real phone and compare against the cloud “me” voice before deciding whether the paid upgrade is worthwhile.
 4. Revisit Three.js WebGPU renderer only when Safari 26+ share and TSL tooling justify removing the mature WebGL2 path.

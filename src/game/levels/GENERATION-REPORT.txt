@@ -1,1 +1,1 @@
-Generated 100 career levels. Perfect Load levels: 33. Retries: 100. Max attempts for one level: 1.
+Generated 100 career levels. Perfect Load levels: 98. Retries: 101. Max attempts for one level: 2.

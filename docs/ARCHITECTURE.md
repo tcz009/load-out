@@ -32,8 +32,9 @@ index.html
 | `levels/festival.ts` | Three multi-truck scenario definitions referencing career jobs. |
 | `save.ts` | Versioned localStorage schema, tolerant normalisation, corrupt-save backup, write/read/reset. |
 | `progression.ts` | Ranks, livery/crew-kit unlocks, 19 achievements, daily streak, record keeping and achievement evaluation. |
-| `audio.ts` | Web Audio synth music + SFX + optional `speechSynthesis` Gaffer voice. No audio files or network calls. |
-| `dialogue.ts` | Gaffer lines with clean/cheeky variants for the family-friendly setting. |
+| `audio.ts` | Web Audio synth music + SFX; bundled-m4a Gaffer voice clip player (no device TTS, no network calls). |
+| `dialogue.ts` | Gaffer lines with clean/cheeky variants for the family-friendly setting; exports the complete text list used to build the clip bank. |
+| `voice-clips.ts` | Generated text → clip mapping for all 139 Gaffer lines (AAC clips in `public/audio/voice`). |
 | `rng.ts` | FNV-1a + Mulberry32 deterministic RNG. |
 
 ### Rule summary
@@ -69,7 +70,7 @@ Balance is not a legality test while moving a piece. It is a completion gate: th
 2. places each newly introduced equipment type at least once;
 3. adds weighted random kit from the unlocked pool, preferring the lowest legal layer and near-centre balance, always through the real `CargoState.canPlace()` / `place()`;
 4. stops near the target fill for that level, then rejects low balance, stack or payload failures;
-5. for one level in three, tries peeling topmost items to make an optional bonus kit for Perfect Load.
+5. for every job after the two tutorials, tries peeling topmost items to make an optional bonus kit for Perfect Load; the target budget compensates for that bonus so the required load still gets fuller.
 
 The generated `solution` is stored in each level. `scripts/validate-levels.ts` and `tests/levels.test.ts` replay every required and optional placement through the same rule engine. A level that cannot be replayed fails CI.
 
@@ -83,7 +84,7 @@ Progression pacing (career):
 | 41–60 | 18 t Rigid | wheeled flight case, everything unlocked by 43 |
 | 61–100 | 44 t Articulated lorry | all 29 types, largest grids, 12 Nightmare shifts live separately |
 
-Fill rises from about 13% of cells on level 1 to about 60% on level 100, with new vehicles resetting the relative fill so the absolute job size keeps growing. Actual metadata is in each level.
+Required fill after the v1.1 pass averages 14% for tutorial job 1, 26% across jobs 3–10, 29% across 11–20, 38% across 21–40, 49% across 41–60, 58% across 61–80 and 68% across 81–100. Job 100 is 71% required (82% with its bonus kit). Item counts run 5–57. New vehicles reset the relative fill so the absolute job size keeps growing. Actual metadata is in each level.
 
 ### Modes
 
@@ -93,7 +94,7 @@ Fill rises from about 13% of cells on level 1 to about 60% on level 100, with ne
 | Tea Break | `LevelSession('tea')` | No countdown. Pick any unlocked career job. |
 | Get Out | `LevelSession('getout')` | Countdown = `level.timeLimit`; timeout screen with retry/home. |
 | Truck Tetris | `TetrisSession` | Three-slot replenishing queue; `Clock Off` finishes a run; natural deadlock auto-finishes. |
-| Perfect Load | `LevelSession('perfect')` | Adds optional manifest; with 80+ balance, hitting the utilisation target upgrades to 3★. |
+| Perfect Load | `LevelSession('perfect')` | Adds optional manifest; 98 jobs after the tutorials now have a bonus kit; the HUD Space label shows `Full <target>%` with a marker. With 80+ balance, hitting the utilisation target upgrades to 3★. |
 | Festival Chaos | chained `LevelSession('festival')` | Three scenarios; unlocks once job 060 is available so it cannot grant locked career stars. Result card becomes "Next truck" until the final truck; records a scenario clear. |
 | Daily Shift | `LevelSession('daily')` | `getDailyLevel(UTC date)`; date stamped on the result and in `save.daily`; streak updates. |
 | Nightmare Shift | `LevelSession('nightmare')` | 12 generated twist levels; `surprise` hides one manifest count until a threshold and plays a reveal event. |

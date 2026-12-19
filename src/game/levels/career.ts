@@ -192,12 +192,16 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "warehouse",
     "manifest": [
       {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_4x4",
-        "count": 3
+        "count": 4
       }
     ],
-    "parTime": 55,
-    "timeLimit": 90,
+    "parTime": 95,
+    "timeLimit": 155,
     "balanceMin": 25,
     "solution": [
       {
@@ -229,6 +233,26 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          3,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
       }
     ],
     "optionalSolution": [
@@ -241,15 +265,53 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          3,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "deck_legs_short",
+        "typeId": "steeldeck_4x2",
         "count": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 2
       }
     ],
-    "perfectTarget": 18
+    "perfectTarget": 33
   },
   {
     "id": "L004",
@@ -266,19 +328,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "ratchet_strap",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "flight_medium",
-        "count": 2
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
       },
       {
         "typeId": "deck_legs_long",
-        "count": 1
+        "count": 4
       }
     ],
-    "parTime": 70,
-    "timeLimit": 115,
+    "parTime": 120,
+    "timeLimit": 200,
     "balanceMin": 25,
     "solution": [
       {
@@ -294,6 +360,78 @@ export const CAREER_LEVELS: LevelDef[] = [
       {
         "typeId": "ratchet_strap",
         "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          2,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          2,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          3,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
           3,
           0,
           3
@@ -330,18 +468,19 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "ratchet_strap",
+        "count": 2
       },
       {
-        "typeId": "flight_small",
-        "pos": [
-          0,
-          0,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
+        "typeId": "flight_medium",
+        "count": 2
       }
-    ]
+    ],
+    "perfectTarget": 34
   },
   {
     "id": "L005",
@@ -353,11 +492,7 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "warehouse",
     "manifest": [
       {
-        "typeId": "ratchet_strap",
-        "count": 1
-      },
-      {
-        "typeId": "deck_legs_short",
+        "typeId": "steeldeck_4x2",
         "count": 1
       },
       {
@@ -366,11 +501,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "steeldeck_8x2",
-        "count": 1
+        "count": 4
       }
     ],
-    "parTime": 55,
-    "timeLimit": 90,
+    "parTime": 100,
+    "timeLimit": 165,
     "balanceMin": 25,
     "solution": [
       {
@@ -384,21 +519,63 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "deck_legs_short",
-        "pos": [
-          2,
-          0,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "steeldeck_4x4",
         "pos": [
           2,
           0,
           1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          1,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          1,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          3,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          2,
+          0,
+          3
         ],
         "up": 1,
         "yaw": 0
@@ -412,8 +589,33 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 36
   },
   {
     "id": "L006",
@@ -426,10 +628,22 @@ export const CAREER_LEVELS: LevelDef[] = [
     "manifest": [
       {
         "typeId": "steeldeck_4x2",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_small",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 2
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
         "count": 1
       },
       {
@@ -437,8 +651,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 70,
-    "timeLimit": 115,
+    "parTime": 105,
+    "timeLimit": 175,
     "balanceMin": 25,
     "solution": [
       {
@@ -462,18 +676,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "steeldeck_4x2",
-        "pos": [
-          1,
-          0,
-          4
-        ],
-        "up": 1,
-        "yaw": 0
-      }
-    ],
-    "optionalSolution": [
-      {
         "typeId": "steeldeck_4x4",
         "pos": [
           2,
@@ -494,27 +696,75 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "deck_legs_long",
+        "typeId": "steeldeck_4x2",
         "pos": [
           1,
           0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          2,
+          1,
           1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          1,
+          0
         ],
         "up": 1,
         "yaw": 0
       }
     ],
-    "optionalManifest": [
+    "optionalSolution": [
       {
-        "typeId": "steeldeck_4x4",
-        "count": 1
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          2,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
       },
       {
-        "typeId": "deck_legs_long",
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          2,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x2",
         "count": 2
       }
     ],
-    "perfectTarget": 19
+    "perfectTarget": 38
   },
   {
     "id": "L007",
@@ -530,24 +780,32 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "flight_small",
+        "count": 2
+      },
+      {
         "typeId": "ratchet_strap",
         "count": 1
       },
       {
         "typeId": "flight_medium",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "steeldeck_4x4",
         "count": 1
       },
       {
-        "typeId": "cable_trunk",
+        "typeId": "pa_speaker",
         "count": 2
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 1
       }
     ],
-    "parTime": 70,
-    "timeLimit": 115,
+    "parTime": 120,
+    "timeLimit": 200,
     "balanceMin": 25,
     "solution": [
       {
@@ -601,16 +859,89 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "cable_trunk",
+        "typeId": "pa_speaker",
         "pos": [
           3,
           0,
           2
         ],
         "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          2,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          2,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 35
   },
   {
     "id": "L008",
@@ -622,16 +953,24 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "warehouse",
     "manifest": [
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "ratchet_strap",
         "count": 2
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
       },
       {
         "typeId": "flight_large",
         "count": 2
       }
     ],
-    "parTime": 55,
-    "timeLimit": 90,
+    "parTime": 100,
+    "timeLimit": 165,
     "balanceMin": 25,
     "solution": [
       {
@@ -643,16 +982,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
-      },
-      {
-        "typeId": "steeldeck_4x4",
-        "pos": [
-          0,
-          0,
-          2
-        ],
-        "up": 1,
-        "yaw": 0
       },
       {
         "typeId": "steeldeck_4x4",
@@ -673,8 +1002,81 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          3,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          2,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 2
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 39
   },
   {
     "id": "L009",
@@ -690,12 +1092,24 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 3
       },
       {
-        "typeId": "subwoofer",
+        "typeId": "steeldeck_4x4",
+        "count": 2
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 2
+      },
+      {
+        "typeId": "flight_large",
         "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 2
       }
     ],
-    "parTime": 80,
-    "timeLimit": 130,
+    "parTime": 130,
+    "timeLimit": 215,
     "balanceMin": 25,
     "solution": [
       {
@@ -737,18 +1151,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "steeldeck_4x4",
-        "pos": [
-          0,
-          0,
-          1
-        ],
-        "up": 1,
-        "yaw": 0
       },
       {
         "typeId": "steeldeck_4x4",
@@ -769,15 +1171,91 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          2,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          3,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
       }
     ],
     "optionalManifest": [
       {
         "typeId": "steeldeck_4x4",
-        "count": 3
+        "count": 2
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
       }
     ],
-    "perfectTarget": 20
+    "perfectTarget": 38
   },
   {
     "id": "L010",
@@ -789,20 +1267,28 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "warehouse",
     "manifest": [
       {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
         "typeId": "deck_legs_short",
         "count": 1
       },
       {
-        "typeId": "flight_large",
-        "count": 2
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
       },
       {
         "typeId": "pallet",
-        "count": 2
+        "count": 3
       }
     ],
-    "parTime": 65,
-    "timeLimit": 105,
+    "parTime": 110,
+    "timeLimit": 180,
     "balanceMin": 25,
     "solution": [
       {
@@ -826,21 +1312,63 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "flight_large",
-        "pos": [
-          0,
-          0,
-          3
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
         "typeId": "pallet",
         "pos": [
           1,
           1,
           1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          0,
+          3
         ],
         "up": 1,
         "yaw": 1
@@ -854,8 +1382,29 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "flight_large",
+        "count": 2
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 38
   },
   {
     "id": "L011",
@@ -867,11 +1416,23 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "london_street",
     "manifest": [
       {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
         "typeId": "deck_legs_long",
         "count": 1
       },
       {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
         "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
         "count": 2
       },
       {
@@ -879,8 +1440,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       }
     ],
-    "parTime": 65,
-    "timeLimit": 105,
+    "parTime": 120,
+    "timeLimit": 200,
     "balanceMin": 35,
     "solution": [
       {
@@ -924,7 +1485,7 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "flight_large",
+        "typeId": "subwoofer",
         "pos": [
           2,
           0,
@@ -932,8 +1493,77 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          3,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 3
+      }
+    ],
+    "perfectTarget": 40
   },
   {
     "id": "L012",
@@ -945,20 +1575,32 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "london_street",
     "manifest": [
       {
+        "typeId": "flight_small",
+        "count": 1
+      },
+      {
         "typeId": "ratchet_strap",
         "count": 1
       },
       {
-        "typeId": "flight_large",
+        "typeId": "steeldeck_4x4",
         "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 2
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x4",
         "count": 1
       }
     ],
-    "parTime": 65,
-    "timeLimit": 105,
+    "parTime": 110,
+    "timeLimit": 180,
     "balanceMin": 35,
     "solution": [
       {
@@ -972,6 +1614,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "ratchet_strap",
         "pos": [
           2,
@@ -986,41 +1638,81 @@ export const CAREER_LEVELS: LevelDef[] = [
         "pos": [
           2,
           0,
-          0
-        ],
-        "up": 1,
-        "yaw": 1
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "flight_large",
-        "pos": [
-          0,
-          0,
-          2
+          6
         ],
         "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "flight_large",
+        "typeId": "subwoofer",
         "pos": [
           2,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          0,
           0,
           6
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "flight_large",
+        "typeId": "pallet",
         "count": 2
       }
     ],
-    "perfectTarget": 20
+    "perfectTarget": 38
   },
   {
     "id": "L013",
@@ -1036,20 +1728,32 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
         "typeId": "pa_speaker",
         "count": 1
       },
       {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
+      },
+      {
         "typeId": "pallet",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "steeldeck_8x4",
         "count": 1
       }
     ],
-    "parTime": 65,
-    "timeLimit": 105,
+    "parTime": 105,
+    "timeLimit": 175,
     "balanceMin": 35,
     "solution": [
       {
@@ -1093,16 +1797,65 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "pallet",
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
         "pos": [
           1,
-          1,
-          0
+          0,
+          2
         ],
         "up": 1,
         "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 2
+      }
+    ],
+    "perfectTarget": 40
   },
   {
     "id": "L014",
@@ -1118,16 +1871,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "subwoofer",
-        "count": 1
+        "typeId": "deck_legs_long",
+        "count": 2
       },
       {
         "typeId": "pipe_drape",
-        "count": 3
+        "count": 4
       }
     ],
-    "parTime": 65,
-    "timeLimit": 105,
+    "parTime": 110,
+    "timeLimit": 180,
     "balanceMin": 35,
     "solution": [
       {
@@ -1151,16 +1904,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "subwoofer",
-        "pos": [
-          1,
-          0,
-          1
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "ratchet_strap",
         "pos": [
           3,
@@ -1179,8 +1922,81 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          3,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          2,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          1,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 2
+      }
+    ],
+    "perfectTarget": 39
   },
   {
     "id": "L015",
@@ -1196,16 +2012,32 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
         "typeId": "deck_legs_short",
         "count": 2
       },
       {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
         "typeId": "subwoofer",
         "count": 2
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 1
       }
     ],
-    "parTime": 80,
-    "timeLimit": 130,
+    "parTime": 125,
+    "timeLimit": 205,
     "balanceMin": 35,
     "solution": [
       {
@@ -1214,6 +2046,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           0,
           3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          1,
+          0,
+          2
         ],
         "up": 1,
         "yaw": 0
@@ -1257,19 +2099,39 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
-      }
-    ],
-    "optionalSolution": [
+      },
       {
-        "typeId": "pipe_drape",
+        "typeId": "steeldeck_4x4",
         "pos": [
-          1,
+          2,
           0,
-          2
+          4
         ],
         "up": 1,
         "yaw": 0
       },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "pallet",
         "pos": [
@@ -1279,19 +2141,39 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "pallet",
+        "typeId": "steeldeck_4x4",
         "count": 1
       },
       {
-        "typeId": "pipe_drape",
-        "count": 1
+        "typeId": "pallet",
+        "count": 2
       }
     ],
-    "perfectTarget": 23
+    "perfectTarget": 40
   },
   {
     "id": "L016",
@@ -1303,20 +2185,32 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "london_street",
     "manifest": [
       {
-        "typeId": "pallet",
+        "typeId": "deck_legs_short",
         "count": 1
       },
       {
-        "typeId": "steeldeck_8x4",
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
         "count": 2
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
       },
       {
         "typeId": "lighting_case",
         "count": 1
       }
     ],
-    "parTime": 60,
-    "timeLimit": 100,
+    "parTime": 105,
+    "timeLimit": 175,
     "balanceMin": 35,
     "solution": [
       {
@@ -1350,6 +2244,48 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "deck_legs_short",
+        "pos": [
+          3,
+          0,
+          4
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "steeldeck_8x4",
         "pos": [
           0,
@@ -1358,8 +2294,29 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 42
   },
   {
     "id": "L017",
@@ -1371,12 +2328,20 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "london_street",
     "manifest": [
       {
+        "typeId": "flight_small",
+        "count": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_4x4",
         "count": 1
       },
       {
         "typeId": "flight_large",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "pallet",
@@ -1384,15 +2349,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "lighting_case",
         "count": 1
       }
     ],
-    "parTime": 75,
-    "timeLimit": 125,
+    "parTime": 120,
+    "timeLimit": 200,
     "balanceMin": 35,
     "solution": [
       {
@@ -1446,16 +2411,79 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "flight_large",
+        "typeId": "flight_small",
         "pos": [
           0,
           0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          1,
           1
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 2
+      }
+    ],
+    "perfectTarget": 44
   },
   {
     "id": "L018",
@@ -1468,6 +2496,10 @@ export const CAREER_LEVELS: LevelDef[] = [
     "manifest": [
       {
         "typeId": "ratchet_strap",
+        "count": 2
+      },
+      {
+        "typeId": "deck_legs_long",
         "count": 1
       },
       {
@@ -1483,7 +2515,15 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "subwoofer",
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 2
+      },
+      {
+        "typeId": "lighting_case",
         "count": 1
       },
       {
@@ -1491,8 +2531,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 90,
-    "timeLimit": 150,
+    "parTime": 135,
+    "timeLimit": 225,
     "balanceMin": 35,
     "solution": [
       {
@@ -1526,6 +2566,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "steeldeck_8x2",
         "pos": [
           0,
@@ -1546,9 +2596,49 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "subwoofer",
+        "typeId": "pallet",
+        "pos": [
+          1,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
         "pos": [
           2,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          1,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
           0,
           2
         ],
@@ -1558,33 +2648,37 @@ export const CAREER_LEVELS: LevelDef[] = [
     ],
     "optionalSolution": [
       {
-        "typeId": "pallet",
+        "typeId": "steeldeck_8x4",
         "pos": [
           1,
-          0,
-          0
+          1,
+          3
         ],
         "up": 1,
-        "yaw": 0
+        "yaw": 1
       },
       {
-        "typeId": "pallet",
+        "typeId": "steeldeck_8x2",
         "pos": [
-          1,
           0,
-          5
+          1,
+          3
         ],
         "up": 1,
-        "yaw": 0
+        "yaw": 1
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "pallet",
-        "count": 2
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
       }
     ],
-    "perfectTarget": 25
+    "perfectTarget": 44
   },
   {
     "id": "L019",
@@ -1600,6 +2694,14 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 2
+      },
+      {
         "typeId": "steeldeck_8x2",
         "count": 1
       },
@@ -1608,20 +2710,24 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
         "typeId": "flight_large",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "subwoofer",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "pallet",
         "count": 1
       }
     ],
-    "parTime": 80,
-    "timeLimit": 130,
+    "parTime": 135,
+    "timeLimit": 225,
     "balanceMin": 35,
     "solution": [
       {
@@ -1685,7 +2791,7 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "flight_large",
+        "typeId": "subwoofer",
         "pos": [
           2,
           0,
@@ -1693,8 +2799,81 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          2,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 45
   },
   {
     "id": "L020",
@@ -1706,6 +2885,10 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "london_street",
     "manifest": [
       {
+        "typeId": "ratchet_strap",
+        "count": 2
+      },
+      {
         "typeId": "deck_legs_long",
         "count": 1
       },
@@ -1714,16 +2897,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "flight_large",
-        "count": 1
-      },
-      {
         "typeId": "pedestrian_barrier",
-        "count": 2
+        "count": 3
       }
     ],
-    "parTime": 65,
-    "timeLimit": 105,
+    "parTime": 115,
+    "timeLimit": 190,
     "balanceMin": 35,
     "solution": [
       {
@@ -1767,16 +2946,79 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "flight_large",
+        "typeId": "pedestrian_barrier",
         "pos": [
-          2,
+          0,
           0,
           2
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          2,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          2,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          2,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 2
+      }
+    ],
+    "perfectTarget": 46
   },
   {
     "id": "L021",
@@ -1788,12 +3030,16 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "exhibition",
     "manifest": [
       {
-        "typeId": "steeldeck_8x2",
-        "count": 1
+        "typeId": "ratchet_strap",
+        "count": 2
       },
       {
         "typeId": "cable_trunk",
-        "count": 2
+        "count": 3
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
       },
       {
         "typeId": "pipe_drape",
@@ -1802,10 +3048,14 @@ export const CAREER_LEVELS: LevelDef[] = [
       {
         "typeId": "truss_short",
         "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 4
       }
     ],
-    "parTime": 105,
-    "timeLimit": 175,
+    "parTime": 175,
+    "timeLimit": 290,
     "balanceMin": 35,
     "solution": [
       {
@@ -1849,6 +3099,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          1,
+          0,
+          7
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
         "typeId": "pipe_drape",
         "pos": [
           0,
@@ -1859,7 +3119,17 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "steeldeck_8x2",
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
         "pos": [
           0,
           0,
@@ -1867,6 +3137,56 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          3,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          3,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
       }
     ],
     "optionalSolution": [
@@ -1881,33 +3201,51 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "pipe_drape",
         "pos": [
-          1,
           0,
-          7
+          1,
+          4
         ],
-        "up": 0,
+        "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "steeldeck_4x4",
         "pos": [
-          3,
-          0,
-          3
+          2,
+          1,
+          1
         ],
-        "up": 0,
-        "yaw": 1
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
+        "typeId": "steeldeck_4x4",
+        "count": 2
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 1
+      },
+      {
         "typeId": "pedestrian_barrier",
-        "count": 3
+        "count": 1
       }
     ],
-    "perfectTarget": 26
+    "perfectTarget": 46
   },
   {
     "id": "L022",
@@ -1932,11 +3270,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "deck_legs_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "subwoofer",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "pallet",
@@ -1947,16 +3285,20 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
         "typeId": "pedestrian_barrier",
         "count": 1
       },
       {
         "typeId": "cable_ramp",
-        "count": 2
+        "count": 4
       }
     ],
-    "parTime": 125,
-    "timeLimit": 205,
+    "parTime": 205,
+    "timeLimit": 340,
     "balanceMin": 35,
     "solution": [
       {
@@ -2078,8 +3420,119 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          2,
+          1,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          1,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          1,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          2,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 46
   },
   {
     "id": "L023",
@@ -2095,7 +3548,11 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "pa_speaker",
         "count": 1
       },
       {
@@ -2120,11 +3577,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 2
+        "count": 3
       }
     ],
-    "parTime": 110,
-    "timeLimit": 180,
+    "parTime": 170,
+    "timeLimit": 280,
     "balanceMin": 35,
     "solution": [
       {
@@ -2133,16 +3590,6 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           0,
           5
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "pedestrian_barrier",
-        "pos": [
-          2,
-          0,
-          0
         ],
         "up": 1,
         "yaw": 1
@@ -2218,93 +3665,41 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "deck_legs_long",
         "pos": [
           0,
-          1,
-          2
-        ],
-        "up": 1,
-        "yaw": 0
-      }
-    ]
-  },
-  {
-    "id": "L024",
-    "number": 24,
-    "title": "Wiggle Room",
-    "client": "Exhibition Crew Ltd",
-    "brief": "Green means go. Red means have another look.",
-    "vehicleId": "rigid7_5",
-    "location": "exhibition",
-    "manifest": [
-      {
-        "typeId": "flight_large",
-        "count": 1
-      },
-      {
-        "typeId": "pipe_drape",
-        "count": 1
-      },
-      {
-        "typeId": "truss_short",
-        "count": 1
-      },
-      {
-        "typeId": "moving_head_case",
-        "count": 2
-      }
-    ],
-    "parTime": 100,
-    "timeLimit": 165,
-    "balanceMin": 35,
-    "solution": [
-      {
-        "typeId": "moving_head_case",
-        "pos": [
-          1,
           0,
-          4
+          0
         ],
         "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "flight_large",
+        "typeId": "pedestrian_barrier",
         "pos": [
-          1,
           0,
-          6
+          0,
+          8
         ],
-        "up": 1,
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 0,
         "yaw": 1
       },
       {
-        "typeId": "truss_short",
+        "typeId": "pa_speaker",
         "pos": [
           1,
           0,
-          1
-        ],
-        "up": 2,
-        "yaw": 0
-      },
-      {
-        "typeId": "pipe_drape",
-        "pos": [
-          3,
-          0,
-          1
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "moving_head_case",
-        "pos": [
-          2,
-          0,
-          6
+          0
         ],
         "up": 1,
         "yaw": 0
@@ -2322,6 +3717,179 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          3,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 2
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 45
+  },
+  {
+    "id": "L024",
+    "number": 24,
+    "title": "Wiggle Room",
+    "client": "Exhibition Crew Ltd",
+    "brief": "Green means go. Red means have another look.",
+    "vehicleId": "rigid7_5",
+    "location": "exhibition",
+    "manifest": [
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 2
+      },
+      {
+        "typeId": "truss_short",
+        "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 2
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 3
+      }
+    ],
+    "parTime": 140,
+    "timeLimit": 230,
+    "balanceMin": 35,
+    "solution": [
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          1,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          1,
+          0,
+          1
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          3,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          0,
+          4
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "pedestrian_barrier",
         "pos": [
           1,
@@ -2340,6 +3908,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
       }
     ],
     "optionalManifest": [
@@ -2348,7 +3926,7 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 3
       }
     ],
-    "perfectTarget": 29
+    "perfectTarget": 46
   },
   {
     "id": "L025",
@@ -2360,19 +3938,39 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "exhibition",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
         "typeId": "flight_large",
         "count": 1
       },
       {
-        "typeId": "pallet",
-        "count": 3
+        "typeId": "subwoofer",
+        "count": 1
       },
       {
-        "typeId": "steeldeck_8x4",
-        "count": 2
+        "typeId": "pallet",
+        "count": 4
       },
       {
         "typeId": "pipe_drape",
+        "count": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
         "count": 1
       },
       {
@@ -2380,8 +3978,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       }
     ],
-    "parTime": 105,
-    "timeLimit": 175,
+    "parTime": 180,
+    "timeLimit": 295,
     "balanceMin": 35,
     "solution": [
       {
@@ -2435,16 +4033,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "steeldeck_8x4",
-        "pos": [
-          0,
-          1,
-          1
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "flight_large",
         "pos": [
           0,
@@ -2465,6 +4053,88 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "lighting_case",
+        "pos": [
+          2,
+          1,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          1,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          2,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          1,
+          1,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "steeldeck_8x4",
         "pos": [
           0,
@@ -2473,8 +4143,25 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 3
+      }
+    ],
+    "perfectTarget": 49
   },
   {
     "id": "L026",
@@ -2494,6 +4181,10 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
         "typeId": "pallet",
         "count": 1
       },
@@ -2507,15 +4198,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 1
+        "count": 2
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
         "count": 2
       }
     ],
-    "parTime": 105,
-    "timeLimit": 175,
+    "parTime": 170,
+    "timeLimit": 280,
     "balanceMin": 35,
     "solution": [
       {
@@ -2607,8 +4302,95 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 48
   },
   {
     "id": "L027",
@@ -2621,7 +4403,7 @@ export const CAREER_LEVELS: LevelDef[] = [
     "manifest": [
       {
         "typeId": "deck_legs_short",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "steeldeck_4x4",
@@ -2632,11 +4414,35 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 1
+      },
+      {
         "typeId": "flight_large",
-        "count": 2
+        "count": 3
+      },
+      {
+        "typeId": "pallet",
+        "count": 1
       },
       {
         "typeId": "pipe_drape",
+        "count": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
         "count": 1
       },
       {
@@ -2644,10 +4450,30 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 110,
-    "timeLimit": 180,
+    "parTime": 185,
+    "timeLimit": 305,
     "balanceMin": 35,
     "solution": [
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          1,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          0,
+          7
+        ],
+        "up": 2,
+        "yaw": 0
+      },
       {
         "typeId": "deck_legs_short",
         "pos": [
@@ -2689,6 +4515,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
         "typeId": "truss_long",
         "pos": [
           3,
@@ -2717,6 +4553,56 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          1,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          3,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          3,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalSolution": [
@@ -2724,28 +4610,28 @@ export const CAREER_LEVELS: LevelDef[] = [
         "typeId": "moving_head_case",
         "pos": [
           1,
-          0,
-          3
+          2,
+          5
         ],
         "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "pipe_drape",
         "pos": [
           0,
-          0,
-          7
+          2,
+          3
         ],
-        "up": 2,
-        "yaw": 0
+        "up": 1,
+        "yaw": 1
       },
       {
-        "typeId": "pallet",
+        "typeId": "pipe_drape",
         "pos": [
-          0,
-          1,
-          5
+          3,
+          2,
+          3
         ],
         "up": 1,
         "yaw": 1
@@ -2753,19 +4639,15 @@ export const CAREER_LEVELS: LevelDef[] = [
     ],
     "optionalManifest": [
       {
-        "typeId": "pallet",
-        "count": 1
-      },
-      {
-        "typeId": "pedestrian_barrier",
-        "count": 1
+        "typeId": "pipe_drape",
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
         "count": 1
       }
     ],
-    "perfectTarget": 27
+    "perfectTarget": 47
   },
   {
     "id": "L028",
@@ -2777,7 +4659,11 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "exhibition",
     "manifest": [
       {
-        "typeId": "steeldeck_8x4",
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
         "count": 1
       },
       {
@@ -2786,23 +4672,27 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_short",
-        "count": 1
+        "count": 2
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 2
       },
       {
         "typeId": "cable_ramp",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "moving_head_case",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "equipment_crate",
         "count": 2
       }
     ],
-    "parTime": 105,
-    "timeLimit": 175,
+    "parTime": 170,
+    "timeLimit": 280,
     "balanceMin": 35,
     "solution": [
       {
@@ -2876,6 +4766,68 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "cable_ramp",
+        "pos": [
+          3,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          3,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "steeldeck_8x4",
         "pos": [
           1,
@@ -2894,8 +4846,29 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          1,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 2
+      }
+    ],
+    "perfectTarget": 49
   },
   {
     "id": "L029",
@@ -2916,10 +4889,14 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "deck_legs_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "cable_trunk",
+        "count": 2
+      },
+      {
+        "typeId": "flight_large",
         "count": 1
       },
       {
@@ -2935,16 +4912,24 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "moving_head_case",
+        "typeId": "truss_short",
+        "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
         "count": 2
       },
       {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
         "typeId": "equipment_crate",
-        "count": 2
+        "count": 1
       }
     ],
-    "parTime": 120,
-    "timeLimit": 200,
+    "parTime": 185,
+    "timeLimit": 305,
     "balanceMin": 35,
     "solution": [
       {
@@ -3028,16 +5013,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "equipment_crate",
-        "pos": [
-          1,
-          1,
-          0
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "ratchet_strap",
         "pos": [
           3,
@@ -3048,6 +5023,78 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          0,
+          0,
+          8
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          1,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          1,
+          1,
+          4
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          1
+        ],
+        "up": 0,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "moving_head_case",
         "pos": [
           2,
@@ -3056,8 +5103,33 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          1,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 49
   },
   {
     "id": "L030",
@@ -3069,16 +5141,28 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "exhibition",
     "manifest": [
       {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
         "typeId": "pallet",
         "count": 1
       },
       {
+        "typeId": "pedestrian_barrier",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
         "typeId": "line_array_dolly",
-        "count": 2
+        "count": 4
       }
     ],
-    "parTime": 85,
-    "timeLimit": 140,
+    "parTime": 135,
+    "timeLimit": 225,
     "balanceMin": 35,
     "solution": [
       {
@@ -3092,11 +5176,31 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
         "typeId": "line_array_dolly",
         "pos": [
           1,
           0,
           5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          2,
+          0,
+          0
         ],
         "up": 1,
         "yaw": 0
@@ -3110,31 +5214,9 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "pedestrian_barrier",
-        "pos": [
-          3,
-          0,
-          3
-        ],
-        "up": 1,
-        "yaw": 1
       },
       {
-        "typeId": "equipment_crate",
-        "pos": [
-          2,
-          0,
-          0
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "equipment_crate",
+        "typeId": "line_array_dolly",
         "pos": [
           0,
           0,
@@ -3142,19 +5224,71 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          2,
+          1,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "pedestrian_barrier",
-        "count": 1
+        "typeId": "pallet",
+        "count": 2
       },
       {
-        "typeId": "equipment_crate",
-        "count": 2
+        "typeId": "moving_head_case",
+        "count": 1
       }
     ],
-    "perfectTarget": 30
+    "perfectTarget": 52
   },
   {
     "id": "L031",
@@ -3166,11 +5300,27 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "arena",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 2
+      },
+      {
+        "typeId": "flight_small",
+        "count": 3
+      },
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
         "typeId": "flight_medium",
         "count": 1
       },
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "cable_trunk",
         "count": 1
       },
       {
@@ -3179,10 +5329,14 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "lighting_case",
+        "count": 2
+      },
+      {
+        "typeId": "truss_short",
         "count": 2
       },
       {
@@ -3191,15 +5345,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "moving_head_case",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "equipment_crate",
         "count": 1
       }
     ],
-    "parTime": 115,
-    "timeLimit": 190,
+    "parTime": 215,
+    "timeLimit": 355,
     "balanceMin": 45,
     "solution": [
       {
@@ -3283,6 +5437,118 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "truss_short",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          3,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          3,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          0,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          2,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "steeldeck_4x4",
         "pos": [
           2,
@@ -3293,7 +5559,7 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "moving_head_case",
+        "typeId": "equipment_crate",
         "pos": [
           2,
           3,
@@ -3301,8 +5567,33 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 49
   },
   {
     "id": "L032",
@@ -3318,15 +5609,19 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "flight_medium",
-        "count": 1
-      },
-      {
         "typeId": "deck_legs_short",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
         "count": 1
       },
       {
@@ -3339,15 +5634,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "stillage",
-        "count": 2
+        "count": 3
       }
     ],
-    "parTime": 115,
-    "timeLimit": 190,
+    "parTime": 170,
+    "timeLimit": 280,
     "balanceMin": 45,
     "solution": [
       {
@@ -3411,16 +5706,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
-        "pos": [
-          2,
-          0,
-          7
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "flight_small",
         "pos": [
           0,
@@ -3431,26 +5716,117 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "flight_medium",
+        "typeId": "deck_legs_short",
         "pos": [
           0,
           0,
           1
         ],
         "up": 1,
-        "yaw": 1
+        "yaw": 0
       },
       {
         "typeId": "stillage",
         "pos": [
-          0,
+          1,
           1,
           0
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          2,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          2,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          2,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 50
   },
   {
     "id": "L033",
@@ -3467,7 +5843,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "deck_legs_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x2",
@@ -3475,10 +5851,22 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "flight_large",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "truss_short",
+        "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 2
+      },
+      {
+        "typeId": "cable_ramp",
         "count": 1
       },
       {
@@ -3487,11 +5875,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 3
       }
     ],
-    "parTime": 115,
-    "timeLimit": 190,
+    "parTime": 195,
+    "timeLimit": 320,
     "balanceMin": 45,
     "solution": [
       {
@@ -3555,6 +5943,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          2,
+          0,
+          3
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
         "typeId": "flight_large",
         "pos": [
           2,
@@ -3573,19 +5971,79 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
-      }
-    ],
-    "optionalSolution": [
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          3,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          3,
+          0,
+          1
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          1,
+          0,
+          4
+        ],
+        "up": 2,
+        "yaw": 0
+      },
       {
         "typeId": "pedestrian_barrier",
         "pos": [
           2,
-          0,
-          3
+          1,
+          0
         ],
         "up": 0,
-        "yaw": 1
-      },
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "line_array_dolly",
         "pos": [
@@ -3595,11 +6053,35 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          0,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
         "count": 1
       },
       {
@@ -3607,7 +6089,7 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "perfectTarget": 31
+    "perfectTarget": 53
   },
   {
     "id": "L034",
@@ -3619,15 +6101,31 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "arena",
     "manifest": [
       {
+        "typeId": "flight_small",
+        "count": 2
+      },
+      {
         "typeId": "ratchet_strap",
-        "count": 1
+        "count": 2
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 2
       },
       {
         "typeId": "deck_legs_long",
         "count": 1
       },
       {
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
         "typeId": "flight_large",
+        "count": 3
+      },
+      {
+        "typeId": "subwoofer",
         "count": 2
       },
       {
@@ -3635,8 +6133,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "truss_short",
+        "count": 1
+      },
+      {
         "typeId": "moving_head_case",
-        "count": 3
+        "count": 2
       },
       {
         "typeId": "stillage",
@@ -3647,8 +6149,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 115,
-    "timeLimit": 190,
+    "parTime": 210,
+    "timeLimit": 345,
     "balanceMin": 45,
     "solution": [
       {
@@ -3732,6 +6234,118 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "subwoofer",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          0,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          0,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          3,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          3,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          3,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          1,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "moving_head_case",
         "pos": [
           1,
@@ -3742,16 +6356,27 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "flight_large",
+        "typeId": "line_array_dolly",
         "pos": [
-          1,
-          0,
-          0
+          2,
+          2,
+          6
         ],
         "up": 1,
         "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 51
   },
   {
     "id": "L035",
@@ -3767,8 +6392,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "subwoofer",
+        "count": 1
+      },
+      {
         "typeId": "pipe_drape",
-        "count": 2
+        "count": 4
       },
       {
         "typeId": "lighting_case",
@@ -3779,11 +6408,11 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "cable_ramp",
+        "typeId": "pedestrian_barrier",
         "count": 1
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "truss_long",
         "count": 1
       },
       {
@@ -3792,11 +6421,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "furniture_stack",
-        "count": 1
+        "count": 2
       }
     ],
-    "parTime": 115,
-    "timeLimit": 190,
+    "parTime": 175,
+    "timeLimit": 290,
     "balanceMin": 45,
     "solution": [
       {
@@ -3880,6 +6509,68 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "pipe_drape",
+        "pos": [
+          1,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          1,
+          1,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          5
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          2,
+          0,
+          5
+        ],
+        "up": 2,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "line_array_dolly",
         "pos": [
           0,
@@ -3890,16 +6581,27 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "cable_ramp",
+        "typeId": "moving_head_case",
         "pos": [
-          1,
-          0,
-          7
+          2,
+          2,
+          1
         ],
         "up": 1,
-        "yaw": 1
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 52
   },
   {
     "id": "L036",
@@ -3911,20 +6613,36 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "arena",
     "manifest": [
       {
-        "typeId": "pa_speaker",
+        "typeId": "steeldeck_4x2",
         "count": 1
       },
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "deck_legs_short",
         "count": 2
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 2
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 3
+      },
+      {
+        "typeId": "truss_long",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
       },
       {
         "typeId": "heras_fence",
         "count": 1
       }
     ],
-    "parTime": 95,
-    "timeLimit": 155,
+    "parTime": 165,
+    "timeLimit": 270,
     "balanceMin": 45,
     "solution": [
       {
@@ -3948,6 +6666,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "line_array_dolly",
+        "pos": [
+          1,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "pedestrian_barrier",
         "pos": [
           0,
@@ -3958,27 +6686,77 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "pa_speaker",
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
         "pos": [
           3,
           0,
           6
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          1,
+          0,
+          8
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          1,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          2,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          3,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          2,
+          1,
+          4
         ],
         "up": 1,
         "yaw": 0
       }
     ],
     "optionalSolution": [
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          1,
-          0,
-          6
-        ],
-        "up": 1,
-        "yaw": 0
-      },
       {
         "typeId": "steeldeck_8x4",
         "pos": [
@@ -3998,6 +6776,26 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
       }
     ],
     "optionalManifest": [
@@ -4006,15 +6804,19 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "cable_ramp",
         "count": 1
       },
       {
         "typeId": "stillage",
         "count": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "count": 1
       }
     ],
-    "perfectTarget": 32
+    "perfectTarget": 52
   },
   {
     "id": "L037",
@@ -4026,7 +6828,15 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "arena",
     "manifest": [
       {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
         "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
         "count": 1
       },
       {
@@ -4035,7 +6845,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "cable_ramp",
@@ -4046,8 +6856,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 3
       }
     ],
-    "parTime": 95,
-    "timeLimit": 155,
+    "parTime": 145,
+    "timeLimit": 240,
     "balanceMin": 45,
     "solution": [
       {
@@ -4119,8 +6929,71 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          2,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          0,
+          7
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          1,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 54
   },
   {
     "id": "L038",
@@ -4136,7 +7009,15 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
         "count": 1
       },
       {
@@ -4165,15 +7046,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "fence_foot",
         "count": 1
       }
     ],
-    "parTime": 115,
-    "timeLimit": 190,
+    "parTime": 175,
+    "timeLimit": 290,
     "balanceMin": 45,
     "solution": [
       {
@@ -4222,16 +7103,6 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           0,
           3
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "steeldeck_4x4",
-        "pos": [
-          1,
-          3,
-          1
         ],
         "up": 1,
         "yaw": 0
@@ -4275,8 +7146,95 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          3,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          1,
+          1,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 54
   },
   {
     "id": "L039",
@@ -4288,11 +7246,27 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "arena",
     "manifest": [
       {
-        "typeId": "subwoofer",
+        "typeId": "ratchet_strap",
         "count": 1
       },
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 2
+      },
+      {
+        "typeId": "lighting_case",
         "count": 1
       },
       {
@@ -4304,18 +7278,44 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "truss_long",
+        "count": 1
+      },
+      {
         "typeId": "equipment_crate",
         "count": 1
       },
       {
+        "typeId": "stillage",
+        "count": 1
+      },
+      {
         "typeId": "furniture_stack",
+        "count": 2
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
+      },
+      {
+        "typeId": "fence_foot",
         "count": 1
       }
     ],
-    "parTime": 115,
-    "timeLimit": 190,
+    "parTime": 205,
+    "timeLimit": 340,
     "balanceMin": 45,
     "solution": [
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
       {
         "typeId": "cable_ramp",
         "pos": [
@@ -4377,28 +7377,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "pedestrian_barrier",
-        "pos": [
-          3,
-          0,
-          3
-        ],
-        "up": 0,
-        "yaw": 1
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "stillage",
-        "pos": [
-          0,
-          0,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "lighting_case",
         "pos": [
           1,
@@ -4417,6 +7395,118 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          3,
+          0,
+          4
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          2,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          3,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          0,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
@@ -4425,15 +7515,15 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "stillage",
+        "typeId": "pedestrian_barrier",
         "count": 1
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "equipment_crate",
         "count": 1
       }
     ],
-    "perfectTarget": 34
+    "perfectTarget": 56
   },
   {
     "id": "L040",
@@ -4445,7 +7535,19 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "arena",
     "manifest": [
       {
-        "typeId": "flight_small",
+        "typeId": "flight_medium",
+        "count": 2
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
         "count": 1
       },
       {
@@ -4457,12 +7559,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "moving_head_case",
+        "typeId": "truss_long",
         "count": 1
       },
       {
         "typeId": "line_array_dolly",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "heras_fence",
@@ -4470,11 +7572,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 3
       }
     ],
-    "parTime": 100,
-    "timeLimit": 165,
+    "parTime": 175,
+    "timeLimit": 290,
     "balanceMin": 45,
     "solution": [
       {
@@ -4485,16 +7587,6 @@ export const CAREER_LEVELS: LevelDef[] = [
           4
         ],
         "up": 0,
-        "yaw": 0
-      },
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          1,
-          0,
-          1
-        ],
-        "up": 1,
         "yaw": 0
       },
       {
@@ -4538,6 +7630,98 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "flight_medium",
+        "pos": [
+          2,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          3,
+          0,
+          5
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          1,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "moving_head_case",
         "pos": [
           1,
@@ -4548,16 +7732,27 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "flight_small",
+        "typeId": "moving_head_case",
         "pos": [
-          2,
-          0,
-          4
+          1,
+          3,
+          6
         ],
         "up": 1,
         "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "moving_head_case",
+        "count": 2
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 54
   },
   {
     "id": "L041",
@@ -4586,11 +7781,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "moving_head_case",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "truss_long",
@@ -4602,15 +7797,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "scaffold_tubes",
         "count": 3
       }
     ],
-    "parTime": 175,
-    "timeLimit": 290,
+    "parTime": 240,
+    "timeLimit": 395,
     "balanceMin": 45,
     "solution": [
       {
@@ -4764,6 +7959,36 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "moving_head_case",
+        "pos": [
+          0,
+          1,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
         "typeId": "subwoofer",
         "pos": [
           0,
@@ -4773,7 +7998,54 @@ export const CAREER_LEVELS: LevelDef[] = [
         "up": 1,
         "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          2,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 55
   },
   {
     "id": "L042",
@@ -4784,6 +8056,10 @@ export const CAREER_LEVELS: LevelDef[] = [
     "vehicleId": "rigid18",
     "location": "stadium",
     "manifest": [
+      {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
       {
         "typeId": "deck_legs_long",
         "count": 1
@@ -4798,19 +8074,27 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
+        "count": 2
+      },
+      {
+        "typeId": "truss_short",
         "count": 1
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "equipment_crate",
         "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 2
       },
       {
         "typeId": "stillage",
@@ -4818,11 +8102,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
+        "count": 2
+      },
+      {
+        "typeId": "scaffold_tubes",
         "count": 1
       }
     ],
-    "parTime": 145,
-    "timeLimit": 240,
+    "parTime": 240,
+    "timeLimit": 395,
     "balanceMin": 45,
     "solution": [
       {
@@ -4836,11 +8124,41 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "line_array_dolly",
+        "pos": [
+          2,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "deck_legs_long",
         "pos": [
           2,
           0,
           9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          1,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          0,
+          7
         ],
         "up": 1,
         "yaw": 0
@@ -4914,51 +8232,129 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          2,
+          0,
+          8
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          0,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          3,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          0,
+          0,
+          3
+        ],
+        "up": 2,
+        "yaw": 0
       }
     ],
     "optionalSolution": [
       {
         "typeId": "line_array_dolly",
         "pos": [
+          1,
           2,
-          0,
-          5
+          0
         ],
         "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "pallet",
         "pos": [
           1,
-          0,
+          3,
           5
         ],
         "up": 1,
-        "yaw": 1
+        "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "steeldeck_4x4",
         "pos": [
           3,
-          0,
-          7
+          2,
+          2
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          9
+        ],
+        "up": 0,
+        "yaw": 1
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "line_array_dolly",
-        "count": 2
+        "typeId": "steeldeck_4x4",
+        "count": 1
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
         "count": 1
       }
     ],
-    "perfectTarget": 35
+    "perfectTarget": 57
   },
   {
     "id": "L043",
@@ -4971,6 +8367,14 @@ export const CAREER_LEVELS: LevelDef[] = [
     "manifest": [
       {
         "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
         "count": 1
       },
       {
@@ -4999,7 +8403,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "furniture_stack",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "heras_fence",
@@ -5007,11 +8411,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "flight_wheeled",
-        "count": 1
+        "count": 3
       }
     ],
-    "parTime": 155,
-    "timeLimit": 255,
+    "parTime": 240,
+    "timeLimit": 395,
     "balanceMin": 45,
     "solution": [
       {
@@ -5143,8 +8547,119 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          2,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          0,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          2,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          0,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          2,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          2,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 56
   },
   {
     "id": "L044",
@@ -5155,6 +8670,10 @@ export const CAREER_LEVELS: LevelDef[] = [
     "vehicleId": "rigid18",
     "location": "stadium",
     "manifest": [
+      {
+        "typeId": "flight_medium",
+        "count": 1
+      },
       {
         "typeId": "steeldeck_4x4",
         "count": 1
@@ -5168,16 +8687,24 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
         "typeId": "pipe_drape",
         "count": 1
       },
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "truss_short",
         "count": 1
       },
       {
-        "typeId": "moving_head_case",
+        "typeId": "pedestrian_barrier",
         "count": 2
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
       },
       {
         "typeId": "equipment_crate",
@@ -5185,7 +8712,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "stillage",
@@ -5204,8 +8731,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 160,
-    "timeLimit": 265,
+    "parTime": 240,
+    "timeLimit": 395,
     "balanceMin": 45,
     "solution": [
       {
@@ -5339,7 +8866,7 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "moving_head_case",
+        "typeId": "line_array_dolly",
         "pos": [
           1,
           1,
@@ -5347,8 +8874,109 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          3,
+          0,
+          6
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          3,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          1,
+          8
+        ],
+        "up": 0,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          2,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          1,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          0,
+          4,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 56
   },
   {
     "id": "L045",
@@ -5360,11 +8988,19 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "stadium",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 2
+      },
+      {
         "typeId": "flight_medium",
         "count": 2
       },
       {
         "typeId": "deck_legs_long",
+        "count": 2
+      },
+      {
+        "typeId": "steeldeck_8x2",
         "count": 1
       },
       {
@@ -5373,7 +9009,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "cable_ramp",
@@ -5384,16 +9020,36 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "truss_long",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
         "typeId": "stillage",
         "count": 1
       },
       {
         "typeId": "furniture_stack",
         "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 1
       }
     ],
-    "parTime": 170,
-    "timeLimit": 280,
+    "parTime": 270,
+    "timeLimit": 445,
     "balanceMin": 45,
     "solution": [
       {
@@ -5422,6 +9078,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           0,
           1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          1,
+          0,
+          3
         ],
         "up": 1,
         "yaw": 0
@@ -5507,6 +9173,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
         "typeId": "pedestrian_barrier",
         "pos": [
           2,
@@ -5515,19 +9191,89 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 1
-      }
-    ],
-    "optionalSolution": [
+      },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "truss_long",
+        "pos": [
+          2,
+          0,
+          2
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
         "pos": [
           1,
           0,
-          3
+          0
         ],
         "up": 1,
         "yaw": 0
       },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          0,
+          2
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          0,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          3,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          1,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          4,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          1,
+          1,
+          5
+        ],
+        "up": 0,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "equipment_crate",
         "pos": [
@@ -5539,31 +9285,47 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "steeldeck_8x4",
         "pos": [
           0,
-          0,
-          0
+          1,
+          9
         ],
-        "up": 0,
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          2,
+          7
+        ],
+        "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
+        "typeId": "steeldeck_8x4",
+        "count": 3
+      },
+      {
         "typeId": "equipment_crate",
-        "count": 1
-      },
-      {
-        "typeId": "line_array_dolly",
-        "count": 1
-      },
-      {
-        "typeId": "heras_fence",
         "count": 1
       }
     ],
-    "perfectTarget": 37
+    "perfectTarget": 56
   },
   {
     "id": "L046",
@@ -5579,8 +9341,28 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
         "typeId": "pedestrian_barrier",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "moving_head_case",
@@ -5588,11 +9370,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "equipment_crate",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "stillage",
@@ -5603,16 +9385,20 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "scaffold_tubes",
+        "typeId": "heras_fence",
         "count": 1
       },
       {
+        "typeId": "scaffold_tubes",
+        "count": 2
+      },
+      {
         "typeId": "flight_wheeled",
-        "count": 4
+        "count": 2
       }
     ],
-    "parTime": 175,
-    "timeLimit": 290,
+    "parTime": 270,
+    "timeLimit": 445,
     "balanceMin": 45,
     "solution": [
       {
@@ -5746,6 +9532,98 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "lighting_case",
+        "pos": [
+          0,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          0,
+          2
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          1,
+          6
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          2,
+          1,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "flight_wheeled",
         "pos": [
           0,
@@ -5766,7 +9644,7 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "equipment_crate",
+        "typeId": "stillage",
         "pos": [
           0,
           2,
@@ -5774,8 +9652,33 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          2,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 2
+      }
+    ],
+    "perfectTarget": 57
   },
   {
     "id": "L047",
@@ -5796,7 +9699,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "flight_large",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "subwoofer",
@@ -5816,11 +9719,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 1
+        "count": 2
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "stillage",
@@ -5839,8 +9746,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 175,
-    "timeLimit": 290,
+    "parTime": 265,
+    "timeLimit": 435,
     "balanceMin": 45,
     "solution": [
       {
@@ -6002,8 +9909,119 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          2,
+          0,
+          6
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          4,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 58
   },
   {
     "id": "L048",
@@ -6019,12 +10037,20 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "pipe_drape",
+        "typeId": "subwoofer",
         "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 2
       },
       {
         "typeId": "pedestrian_barrier",
         "count": 2
+      },
+      {
+        "typeId": "truss_long",
+        "count": 1
       },
       {
         "typeId": "equipment_crate",
@@ -6043,12 +10069,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "heras_fence",
+        "count": 3
+      },
+      {
         "typeId": "flight_wheeled",
-        "count": 1
+        "count": 2
       }
     ],
-    "parTime": 155,
-    "timeLimit": 255,
+    "parTime": 235,
+    "timeLimit": 390,
     "balanceMin": 45,
     "solution": [
       {
@@ -6132,28 +10162,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "flight_small",
-        "pos": [
-          3,
-          0,
-          6
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          3,
-          0,
-          9
-        ],
-        "up": 1,
-        "yaw": 0
-      }
-    ],
-    "optionalSolution": [
-      {
         "typeId": "heras_fence",
         "pos": [
           0,
@@ -6174,6 +10182,78 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "flight_small",
+        "pos": [
+          3,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          3,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          0,
+          10
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          1,
+          0,
+          5
+        ],
+        "up": 2,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "stillage",
         "pos": [
           1,
@@ -6182,19 +10262,49 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          0,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          3,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
         "typeId": "stillage",
-        "count": 1
+        "count": 2
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "perfectTarget": 37
+    "perfectTarget": 59
   },
   {
     "id": "L049",
@@ -6206,16 +10316,20 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "stadium",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_4x4",
         "count": 1
       },
       {
         "typeId": "flight_large",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "subwoofer",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "pallet",
@@ -6223,7 +10337,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "steeldeck_8x4",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "pipe_drape",
@@ -6246,7 +10360,15 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "furniture_stack",
+        "count": 1
+      },
+      {
         "typeId": "heras_fence",
+        "count": 3
+      },
+      {
+        "typeId": "fence_foot",
         "count": 1
       },
       {
@@ -6258,8 +10380,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 170,
-    "timeLimit": 280,
+    "parTime": 265,
+    "timeLimit": 435,
     "balanceMin": 45,
     "solution": [
       {
@@ -6373,16 +10495,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "steeldeck_8x4",
-        "pos": [
-          0,
-          2,
-          5
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "pedestrian_barrier",
         "pos": [
           0,
@@ -6411,8 +10523,139 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          4,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          4,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          1,
+          4
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          2,
+          3,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          3,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          1,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 59
   },
   {
     "id": "L050",
@@ -6428,12 +10671,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_8x2",
         "count": 1
       },
       {
         "typeId": "pallet",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x4",
@@ -6441,7 +10688,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "moving_head_case",
@@ -6461,11 +10708,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 1
+        "count": 2
       }
     ],
-    "parTime": 155,
-    "timeLimit": 255,
+    "parTime": 235,
+    "timeLimit": 390,
     "balanceMin": 45,
     "solution": [
       {
@@ -6597,8 +10844,109 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          3,
+          1,
+          2
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          2,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          3,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 61
   },
   {
     "id": "L051",
@@ -6634,26 +10982,50 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       },
       {
+        "typeId": "line_array_dolly",
+        "count": 2
+      },
+      {
         "typeId": "stillage",
         "count": 2
       },
       {
         "typeId": "heras_fence",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "flight_wheeled",
-        "count": 1
+        "count": 2
       }
     ],
-    "parTime": 170,
-    "timeLimit": 280,
+    "parTime": 250,
+    "timeLimit": 415,
     "balanceMin": 45,
     "solution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          1,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
       {
         "typeId": "steeldeck_4x4",
         "pos": [
@@ -6692,6 +11064,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           9
         ],
         "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 0,
         "yaw": 0
       },
       {
@@ -6773,25 +11155,13 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          1,
-          0,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "flight_wheeled",
         "pos": [
-          3,
           0,
-          6
+          1,
+          0
         ],
         "up": 1,
         "yaw": 0
@@ -6799,25 +11169,87 @@ export const CAREER_LEVELS: LevelDef[] = [
       {
         "typeId": "heras_fence",
         "pos": [
+          4,
           0,
+          1
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          3,
           0,
-          2
+          8
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          4,
+          0,
+          8
         ],
         "up": 0,
         "yaw": 0
       }
     ],
-    "optionalManifest": [
+    "optionalSolution": [
       {
-        "typeId": "line_array_dolly",
-        "count": 2
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "moving_head_case",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          1,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "moving_head_case",
+        "count": 3
+      },
+      {
+        "typeId": "stillage",
         "count": 1
       }
     ],
-    "perfectTarget": 39
+    "perfectTarget": 61
   },
   {
     "id": "L052",
@@ -6828,6 +11260,10 @@ export const CAREER_LEVELS: LevelDef[] = [
     "vehicleId": "rigid18",
     "location": "festival",
     "manifest": [
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
       {
         "typeId": "steeldeck_8x2",
         "count": 1
@@ -6842,7 +11278,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "cable_ramp",
@@ -6858,19 +11294,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "stillage",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "furniture_stack",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "flight_wheeled",
-        "count": 1
+        "count": 2
       }
     ],
-    "parTime": 170,
-    "timeLimit": 280,
+    "parTime": 260,
+    "timeLimit": 430,
     "balanceMin": 45,
     "solution": [
       {
@@ -7022,8 +11458,115 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          3,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          1,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          2,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          2,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          3,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 61
   },
   {
     "id": "L053",
@@ -7059,6 +11602,10 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "flight_large",
+        "count": 2
+      },
+      {
         "typeId": "pipe_drape",
         "count": 1
       },
@@ -7072,7 +11619,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "equipment_crate",
@@ -7084,11 +11631,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "stillage",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "heras_fence",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "scaffold_tubes",
@@ -7099,8 +11646,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 195,
-    "timeLimit": 320,
+    "parTime": 275,
+    "timeLimit": 455,
     "balanceMin": 45,
     "solution": [
       {
@@ -7282,8 +11829,105 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          4,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          0,
+          6
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          0,
+          8
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          3,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          2,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 61
   },
   {
     "id": "L054",
@@ -7295,7 +11939,15 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "festival",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 2
+      },
+      {
         "typeId": "deck_legs_short",
+        "count": 2
+      },
+      {
+        "typeId": "steeldeck_4x4",
         "count": 1
       },
       {
@@ -7319,24 +11971,28 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "line_array_dolly",
+        "count": 2
+      },
+      {
         "typeId": "stillage",
         "count": 3
       },
       {
         "typeId": "heras_fence",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_wheeled",
         "count": 1
       }
     ],
-    "parTime": 180,
-    "timeLimit": 295,
+    "parTime": 265,
+    "timeLimit": 435,
     "balanceMin": 45,
     "solution": [
       {
@@ -7385,6 +12041,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           0,
           6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          1,
+          0,
+          5
         ],
         "up": 1,
         "yaw": 0
@@ -7468,18 +12134,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          1,
-          0,
-          5
-        ],
-        "up": 1,
-        "yaw": 0
       },
       {
         "typeId": "steeldeck_4x4",
@@ -7500,19 +12154,115 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          1,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          0,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          1,
+          2,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          3,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "equipment_crate",
+        "count": 2
+      },
+      {
+        "typeId": "stillage",
         "count": 1
       },
       {
-        "typeId": "line_array_dolly",
-        "count": 2
+        "typeId": "flight_wheeled",
+        "count": 1
       }
     ],
-    "perfectTarget": 41
+    "perfectTarget": 61
   },
   {
     "id": "L055",
@@ -7525,11 +12275,15 @@ export const CAREER_LEVELS: LevelDef[] = [
     "manifest": [
       {
         "typeId": "deck_legs_short",
-        "count": 2
+        "count": 3
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
       },
       {
         "typeId": "steeldeck_8x2",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_large",
@@ -7556,6 +12310,10 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       },
       {
+        "typeId": "pedestrian_barrier",
+        "count": 1
+      },
+      {
         "typeId": "cable_ramp",
         "count": 2
       },
@@ -7564,19 +12322,19 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "equipment_crate",
-        "count": 1
-      },
-      {
         "typeId": "line_array_dolly",
         "count": 1
       },
       {
-        "typeId": "heras_fence",
-        "count": 2
+        "typeId": "stillage",
+        "count": 1
       },
       {
-        "typeId": "scaffold_tubes",
+        "typeId": "heras_fence",
+        "count": 3
+      },
+      {
+        "typeId": "fence_foot",
         "count": 1
       },
       {
@@ -7584,8 +12342,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 200,
-    "timeLimit": 330,
+    "parTime": 290,
+    "timeLimit": 480,
     "balanceMin": 45,
     "solution": [
       {
@@ -7709,16 +12467,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "equipment_crate",
-        "pos": [
-          2,
-          2,
-          6
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "lighting_case",
         "pos": [
           2,
@@ -7769,16 +12517,137 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "scaffold_tubes",
+        "typeId": "fence_foot",
+        "pos": [
+          0,
+          0,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          1,
+          2
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          1,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          0,
+          8
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          3,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
         "pos": [
           3,
           0,
           10
         ],
-        "up": 0,
+        "up": 1,
         "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          2,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          1,
+          4,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          2,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 61
   },
   {
     "id": "L056",
@@ -7794,20 +12663,40 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       },
       {
-        "typeId": "flight_large",
+        "typeId": "flight_medium",
         "count": 1
       },
       {
-        "typeId": "subwoofer",
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
         "count": 2
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 3
       },
       {
         "typeId": "lighting_case",
         "count": 1
       },
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "truss_short",
         "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
@@ -7819,7 +12708,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "stillage",
@@ -7831,11 +12720,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 2
+        "count": 3
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 1
       }
     ],
-    "parTime": 180,
-    "timeLimit": 295,
+    "parTime": 295,
+    "timeLimit": 485,
     "balanceMin": 45,
     "solution": [
       {
@@ -7959,16 +12852,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
-        "pos": [
-          3,
-          2,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "steeldeck_4x2",
         "pos": [
           4,
@@ -7997,8 +12880,169 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          4,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          10
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          0,
+          2
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          1,
+          9
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          4,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 62
   },
   {
     "id": "L057",
@@ -8014,16 +13058,44 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_8x4",
         "count": 1
       },
       {
         "typeId": "pipe_drape",
-        "count": 1
+        "count": 2
+      },
+      {
+        "typeId": "truss_short",
+        "count": 2
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "moving_head_case",
@@ -8039,15 +13111,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
+        "count": 2
+      },
+      {
+        "typeId": "fence_foot",
         "count": 1
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 3
       }
     ],
-    "parTime": 175,
-    "timeLimit": 290,
+    "parTime": 300,
+    "timeLimit": 495,
     "balanceMin": 45,
     "solution": [
       {
@@ -8058,6 +13134,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           2
         ],
         "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          3,
+          0,
+          6
+        ],
+        "up": 0,
         "yaw": 1
       },
       {
@@ -8131,6 +13217,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
         "typeId": "pedestrian_barrier",
         "pos": [
           4,
@@ -8151,21 +13247,9 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "pipe_drape",
+        "typeId": "pedestrian_barrier",
         "pos": [
           2,
-          0,
-          6
-        ],
-        "up": 1,
-        "yaw": 1
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "heras_fence",
-        "pos": [
-          3,
           0,
           6
         ],
@@ -8173,15 +13257,127 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "pallet",
+        "typeId": "deck_legs_short",
         "pos": [
+          2,
           0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
           1,
-          2
+          0,
+          9
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          1,
+          1
         ],
         "up": 1,
         "yaw": 1
       },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          1,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          1,
+          0,
+          10
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          0,
+          5
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          10
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "stillage",
         "pos": [
@@ -8201,11 +13397,35 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          2,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          4,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "pallet",
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "lighting_case",
         "count": 1
       },
       {
@@ -8215,13 +13435,9 @@ export const CAREER_LEVELS: LevelDef[] = [
       {
         "typeId": "stillage",
         "count": 1
-      },
-      {
-        "typeId": "heras_fence",
-        "count": 1
       }
     ],
-    "perfectTarget": 43
+    "perfectTarget": 63
   },
   {
     "id": "L058",
@@ -8241,16 +13457,20 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_8x2",
         "count": 1
       },
       {
-        "typeId": "pallet",
+        "typeId": "subwoofer",
         "count": 1
       },
       {
         "typeId": "steeldeck_8x4",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "pipe_drape",
@@ -8265,12 +13485,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "truss_long",
+        "count": 1
+      },
+      {
         "typeId": "stillage",
-        "count": 4
+        "count": 5
       },
       {
         "typeId": "heras_fence",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "scaffold_tubes",
@@ -8281,8 +13505,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       }
     ],
-    "parTime": 190,
-    "timeLimit": 315,
+    "parTime": 280,
+    "timeLimit": 460,
     "balanceMin": 45,
     "solution": [
       {
@@ -8446,16 +13670,127 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "pallet",
+        "typeId": "steeldeck_8x4",
         "pos": [
-          2,
+          1,
           2,
           8
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          2,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          4,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          2,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 65
   },
   {
     "id": "L059",
@@ -8467,7 +13802,19 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "festival",
     "manifest": [
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
         "count": 1
       },
       {
@@ -8500,7 +13847,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 2
+        "count": 3
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
       },
       {
         "typeId": "scaffold_tubes",
@@ -8511,8 +13862,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       }
     ],
-    "parTime": 190,
-    "timeLimit": 315,
+    "parTime": 285,
+    "timeLimit": 470,
     "balanceMin": 45,
     "solution": [
       {
@@ -8656,6 +14007,88 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          2,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          4,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          1,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          0,
+          8
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "equipment_crate",
         "pos": [
           1,
@@ -8676,16 +14109,59 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "lighting_case",
         "pos": [
           1,
-          0,
+          4,
           0
         ],
-        "up": 0,
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          3,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 65
   },
   {
     "id": "L060",
@@ -8702,15 +14178,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "ratchet_strap",
+        "count": 2
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
         "count": 1
       },
       {
         "typeId": "steeldeck_8x2",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "subwoofer",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "pipe_drape",
@@ -8718,7 +14202,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 3
+        "count": 4
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
       },
       {
         "typeId": "line_array_dolly",
@@ -8730,15 +14218,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
+        "count": 2
+      },
+      {
+        "typeId": "fence_foot",
         "count": 1
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 3
       }
     ],
-    "parTime": 200,
-    "timeLimit": 330,
+    "parTime": 300,
+    "timeLimit": 495,
     "balanceMin": 45,
     "solution": [
       {
@@ -8760,6 +14252,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
       },
       {
         "typeId": "pipe_drape",
@@ -8862,6 +14364,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "steeldeck_4x2",
         "pos": [
           1,
@@ -8880,28 +14392,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 1
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "heras_fence",
-        "pos": [
-          4,
-          0,
-          3
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "steeldeck_4x4",
-        "pos": [
-          0,
-          1,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
       },
       {
         "typeId": "moving_head_case",
@@ -8914,7 +14404,89 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "moving_head_case",
+        "typeId": "fence_foot",
+        "pos": [
+          3,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          1,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          4,
+          0,
+          2
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          0,
+          9
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          3,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          1,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "equipment_crate",
         "pos": [
           3,
           3,
@@ -8922,6 +14494,36 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          3,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          2,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
       }
     ],
     "optionalManifest": [
@@ -8930,15 +14532,19 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "moving_head_case",
-        "count": 2
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
       },
       {
         "typeId": "heras_fence",
         "count": 1
       }
     ],
-    "perfectTarget": 45
+    "perfectTarget": 65
   },
   {
     "id": "L061",
@@ -8950,7 +14556,15 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "backstage",
     "manifest": [
       {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
         "count": 1
       },
       {
@@ -8959,11 +14573,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pallet",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "pipe_drape",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "lighting_case",
@@ -8971,7 +14585,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 2
+        "count": 4
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 1
       },
       {
         "typeId": "moving_head_case",
@@ -8983,7 +14601,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "equipment_crate",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "line_array_dolly",
@@ -8995,7 +14613,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "furniture_stack",
-        "count": 2
+        "count": 5
       },
       {
         "typeId": "heras_fence",
@@ -9007,15 +14625,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_wheeled",
         "count": 1
       }
     ],
-    "parTime": 300,
-    "timeLimit": 495,
+    "parTime": 460,
+    "timeLimit": 760,
     "balanceMin": 55,
     "solution": [
       {
@@ -9249,16 +14867,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "equipment_crate",
-        "pos": [
-          3,
-          3,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "flight_large",
         "pos": [
           0,
@@ -9297,8 +14905,209 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          0,
+          12
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          2,
+          0,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          2,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          5
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          2,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          2,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          3,
+          2,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          2,
+          0,
+          13
+        ],
+        "up": 0,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          1,
+          4,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          3,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          3,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          4,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 2
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 3
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 65
   },
   {
     "id": "L062",
@@ -9310,7 +15119,23 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "backstage",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_4x4",
+        "count": 2
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 2
+      },
+      {
+        "typeId": "flight_large",
         "count": 1
       },
       {
@@ -9326,8 +15151,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       },
       {
+        "typeId": "pipe_drape",
+        "count": 1
+      },
+      {
         "typeId": "pedestrian_barrier",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "moving_head_case",
@@ -9343,7 +15172,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 5
+        "count": 6
       },
       {
         "typeId": "stillage",
@@ -9352,10 +15181,14 @@ export const CAREER_LEVELS: LevelDef[] = [
       {
         "typeId": "heras_fence",
         "count": 4
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 1
       }
     ],
-    "parTime": 255,
-    "timeLimit": 420,
+    "parTime": 405,
+    "timeLimit": 670,
     "balanceMin": 55,
     "solution": [
       {
@@ -9577,8 +15410,193 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          4,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          4,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          2,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          9
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          3,
+          0,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          2,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          4,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          0,
+          14
+        ],
+        "up": 0,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          2,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          4,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          5,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 2
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 65
   },
   {
     "id": "L063",
@@ -9590,6 +15608,10 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "backstage",
     "manifest": [
       {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
         "typeId": "deck_legs_short",
         "count": 1
       },
@@ -9599,11 +15621,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "deck_legs_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x2",
         "count": 2
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
       },
       {
         "typeId": "pallet",
@@ -9611,6 +15645,10 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "steeldeck_8x4",
+        "count": 2
+      },
+      {
+        "typeId": "pipe_drape",
         "count": 2
       },
       {
@@ -9623,23 +15661,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "equipment_crate",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "line_array_dolly",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "stillage",
-        "count": 2
+        "count": 5
       },
       {
         "typeId": "furniture_stack",
@@ -9648,10 +15686,18 @@ export const CAREER_LEVELS: LevelDef[] = [
       {
         "typeId": "heras_fence",
         "count": 2
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
       }
     ],
-    "parTime": 290,
-    "timeLimit": 480,
+    "parTime": 460,
+    "timeLimit": 760,
     "balanceMin": 55,
     "solution": [
       {
@@ -9815,6 +15861,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "line_array_dolly",
+        "pos": [
+          2,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "heras_fence",
         "pos": [
           1,
@@ -9865,28 +15921,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "steeldeck_8x2",
-        "pos": [
-          0,
-          1,
-          5
-        ],
-        "up": 1,
-        "yaw": 1
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          2,
-          2,
-          1
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "stillage",
         "pos": [
           3,
@@ -9917,6 +15951,138 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          1,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          4,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          1,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          0,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          2,
+          0,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          2,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          1,
+          1,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          11
+        ],
+        "up": 0,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "line_array_dolly",
         "pos": [
           2,
@@ -9925,23 +16091,99 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          4,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          0,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          5,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          5,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          2,
+          5,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
         "typeId": "line_array_dolly",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "stillage",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "flight_wheeled",
         "count": 1
       }
     ],
-    "perfectTarget": 44
+    "perfectTarget": 66
   },
   {
     "id": "L064",
@@ -9966,7 +16208,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "flight_large",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "pallet",
@@ -9974,11 +16216,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "steeldeck_8x4",
-        "count": 3
+        "count": 6
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 2
+        "count": 5
       },
       {
         "typeId": "cable_ramp",
@@ -9994,7 +16236,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "equipment_crate",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "line_array_dolly",
@@ -10003,6 +16245,10 @@ export const CAREER_LEVELS: LevelDef[] = [
       {
         "typeId": "stillage",
         "count": 2
+      },
+      {
+        "typeId": "furniture_stack",
+        "count": 1
       },
       {
         "typeId": "heras_fence",
@@ -10017,8 +16263,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       }
     ],
-    "parTime": 290,
-    "timeLimit": 480,
+    "parTime": 425,
+    "timeLimit": 700,
     "balanceMin": 55,
     "solution": [
       {
@@ -10290,8 +16536,155 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          2,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          1,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          2,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          2,
+          14
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          2,
+          2,
+          2
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 0,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          1,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          1,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          3,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 2
+      }
+    ],
+    "perfectTarget": 68
   },
   {
     "id": "L065",
@@ -10311,8 +16704,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "flight_large",
+        "typeId": "steeldeck_8x2",
         "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 2
       },
       {
         "typeId": "subwoofer",
@@ -10323,15 +16720,15 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "pedestrian_barrier",
-        "count": 2
-      },
-      {
-        "typeId": "cable_ramp",
+        "typeId": "pipe_drape",
         "count": 1
       },
       {
-        "typeId": "moving_head_case",
+        "typeId": "pedestrian_barrier",
+        "count": 3
+      },
+      {
+        "typeId": "cable_ramp",
         "count": 1
       },
       {
@@ -10340,15 +16737,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 7
+        "count": 5
       },
       {
         "typeId": "stillage",
         "count": 3
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 5
       }
     ],
-    "parTime": 280,
-    "timeLimit": 460,
+    "parTime": 395,
+    "timeLimit": 650,
     "balanceMin": 55,
     "solution": [
       {
@@ -10522,16 +16923,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
-        "pos": [
-          1,
-          2,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "stillage",
         "pos": [
           0,
@@ -10572,16 +16963,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "moving_head_case",
-        "pos": [
-          2,
-          3,
-          8
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "pedestrian_barrier",
         "pos": [
           4,
@@ -10592,6 +16973,118 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          0,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          2,
+          1,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          0,
+          1
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          1,
+          12
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          1,
+          1,
+          14
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          4
+        ],
+        "up": 0,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          1,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "line_array_dolly",
         "pos": [
           3,
@@ -10600,8 +17093,47 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          2,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 2
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 67
   },
   {
     "id": "L066",
@@ -10613,12 +17145,16 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "backstage",
     "manifest": [
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "deck_legs_short",
         "count": 1
       },
       {
+        "typeId": "steeldeck_4x4",
+        "count": 2
+      },
+      {
         "typeId": "deck_legs_long",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "pa_speaker",
@@ -10626,10 +17162,18 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "flight_large",
+        "count": 3
+      },
+      {
+        "typeId": "pallet",
         "count": 1
       },
       {
         "typeId": "pipe_drape",
+        "count": 2
+      },
+      {
+        "typeId": "truss_short",
         "count": 1
       },
       {
@@ -10638,11 +17182,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "line_array_dolly",
-        "count": 2
+        "count": 5
       },
       {
         "typeId": "stillage",
@@ -10654,19 +17198,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 5
+        "count": 6
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "parTime": 285,
-    "timeLimit": 470,
+    "parTime": 440,
+    "timeLimit": 725,
     "balanceMin": 55,
     "solution": [
       {
@@ -10785,6 +17329,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           0,
           4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          2,
+          13
         ],
         "up": 1,
         "yaw": 0
@@ -10850,6 +17404,26 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "line_array_dolly",
+        "pos": [
+          1,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          2,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "flight_wheeled",
         "pos": [
           2,
@@ -10888,38 +17462,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          0,
-          2,
-          13
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          1,
-          2,
-          7
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          2,
-          2,
-          4
-        ],
-        "up": 1,
-        "yaw": 0
       },
       {
         "typeId": "pallet",
@@ -10930,19 +17472,185 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          3,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          0,
+          12
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          2,
+          1,
+          6
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          4,
+          0,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          1,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          0,
+          5
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          2,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          3,
+          0,
+          7
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          1,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          3,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          2,
+          4,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          5,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "pallet",
+        "typeId": "steeldeck_8x4",
         "count": 1
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "equipment_crate",
         "count": 3
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
       }
     ],
-    "perfectTarget": 46
+    "perfectTarget": 66
   },
   {
     "id": "L067",
@@ -10958,6 +17666,18 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "steeldeck_8x2",
+        "count": 2
+      },
+      {
+        "typeId": "flight_large",
+        "count": 2
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
+      },
+      {
         "typeId": "pallet",
         "count": 2
       },
@@ -10967,15 +17687,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "lighting_case",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "pedestrian_barrier",
         "count": 1
       },
       {
-        "typeId": "equipment_crate",
+        "typeId": "truss_long",
         "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 2
       },
       {
         "typeId": "line_array_dolly",
@@ -10991,15 +17715,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_wheeled",
         "count": 3
       }
     ],
-    "parTime": 285,
-    "timeLimit": 470,
+    "parTime": 425,
+    "timeLimit": 700,
     "balanceMin": 55,
     "solution": [
       {
@@ -11251,8 +17975,187 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          2,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          2,
+          3,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          0,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          4,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          0,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          0,
+          5
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          3,
+          1,
+          12
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          1,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          2,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          0,
+          3,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          0,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          1,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 67
   },
   {
     "id": "L068",
@@ -11273,7 +18176,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "flight_medium",
-        "count": 2
+        "count": 3
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
       },
       {
         "typeId": "steeldeck_4x4",
@@ -11281,10 +18188,14 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "deck_legs_long",
-        "count": 2
+        "count": 4
       },
       {
         "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "pa_speaker",
         "count": 1
       },
       {
@@ -11293,7 +18204,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "flight_large",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "subwoofer",
@@ -11301,15 +18212,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 2
+        "count": 4
       },
       {
         "typeId": "lighting_case",
-        "count": 3
+        "count": 1
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "moving_head_case",
@@ -11321,11 +18232,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "equipment_crate",
-        "count": 3
+        "count": 2
       },
       {
         "typeId": "line_array_dolly",
-        "count": 3
+        "count": 2
       },
       {
         "typeId": "stillage",
@@ -11333,23 +18244,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 2
+        "count": 4
       },
       {
         "typeId": "fence_foot",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "flight_wheeled",
         "count": 1
       }
     ],
-    "parTime": 355,
-    "timeLimit": 585,
+    "parTime": 510,
+    "timeLimit": 840,
     "balanceMin": 55,
     "solution": [
       {
@@ -11523,16 +18434,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
-        "pos": [
-          2,
-          3,
-          12
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "flight_large",
         "pos": [
           0,
@@ -11548,16 +18449,6 @@ export const CAREER_LEVELS: LevelDef[] = [
           1,
           3,
           9
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "lighting_case",
-        "pos": [
-          3,
-          4,
-          7
         ],
         "up": 1,
         "yaw": 0
@@ -11623,16 +18514,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "equipment_crate",
-        "pos": [
-          0,
-          4,
-          7
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "scaffold_tubes",
         "pos": [
           0,
@@ -11640,16 +18521,6 @@ export const CAREER_LEVELS: LevelDef[] = [
           6
         ],
         "up": 0,
-        "yaw": 0
-      },
-      {
-        "typeId": "lighting_case",
-        "pos": [
-          1,
-          5,
-          9
-        ],
-        "up": 1,
         "yaw": 0
       },
       {
@@ -11701,8 +18572,233 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          0
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          4,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          2,
+          0,
+          6
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          1,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          1,
+          0,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          1,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          4,
+          1,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          4,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          1,
+          3,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          2,
+          3,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          3,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          1,
+          5,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          2,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "lighting_case",
+        "count": 2
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 67
   },
   {
     "id": "L069",
@@ -11718,8 +18814,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "flight_large",
+        "typeId": "ratchet_strap",
         "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x4",
@@ -11727,7 +18831,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 2
+        "count": 5
       },
       {
         "typeId": "pedestrian_barrier",
@@ -11743,15 +18847,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 4
+        "count": 5
       },
       {
         "typeId": "heras_fence",
-        "count": 2
+        "count": 6
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 1
       }
     ],
-    "parTime": 275,
-    "timeLimit": 455,
+    "parTime": 420,
+    "timeLimit": 695,
     "balanceMin": 55,
     "solution": [
       {
@@ -11920,6 +19032,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           2,
           4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          2,
+          13
         ],
         "up": 1,
         "yaw": 0
@@ -11943,6 +19065,126 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          2,
+          0,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          0,
+          12
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          4,
+          0,
+          7
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          1,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          3,
+          2,
+          6
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          1,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          6
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          2,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          2,
+          2,
+          11
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          0,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalSolution": [
@@ -11952,16 +19194,6 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           2,
           11
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          0,
-          2,
-          13
         ],
         "up": 1,
         "yaw": 0
@@ -11995,19 +19227,61 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          2,
+          3,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          0,
+          5,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          2,
+          5,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
       {
         "typeId": "moving_head_case",
         "count": 3
       },
       {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
         "typeId": "line_array_dolly",
-        "count": 2
+        "count": 1
       }
     ],
-    "perfectTarget": 46
+    "perfectTarget": 68
   },
   {
     "id": "L070",
@@ -12019,8 +19293,24 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "backstage",
     "manifest": [
       {
-        "typeId": "flight_large",
+        "typeId": "ratchet_strap",
         "count": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 2
+      },
+      {
+        "typeId": "flight_large",
+        "count": 3
       },
       {
         "typeId": "subwoofer",
@@ -12028,15 +19318,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 2
-      },
-      {
-        "typeId": "pedestrian_barrier",
         "count": 3
       },
       {
-        "typeId": "cable_ramp",
+        "typeId": "truss_short",
         "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 4
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 2
+      },
+      {
+        "typeId": "truss_long",
+        "count": 2
       },
       {
         "typeId": "equipment_crate",
@@ -12044,11 +19342,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 7
+        "count": 6
       },
       {
         "typeId": "stillage",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "furniture_stack",
@@ -12060,15 +19358,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "parTime": 300,
-    "timeLimit": 495,
+    "parTime": 475,
+    "timeLimit": 785,
     "balanceMin": 55,
     "solution": [
       {
@@ -12332,6 +19630,158 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "flight_large",
+        "pos": [
+          4,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          4,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          3,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          2,
+          0,
+          2
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          1,
+          0,
+          7
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          1,
+          0,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          2,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          3,
+          3,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          3,
+          0,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          6
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          3,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "line_array_dolly",
         "pos": [
           1,
@@ -12340,8 +19790,67 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          1,
+          4,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "pipe_drape",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 2
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 68
   },
   {
     "id": "L071",
@@ -12353,6 +19862,22 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "night_shift",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "count": 2
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 2
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 3
+      },
+      {
         "typeId": "steeldeck_8x2",
         "count": 1
       },
@@ -12362,7 +19887,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "subwoofer",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x4",
@@ -12374,15 +19899,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_short",
-        "count": 1
-      },
-      {
-        "typeId": "pedestrian_barrier",
         "count": 3
       },
       {
+        "typeId": "pedestrian_barrier",
+        "count": 5
+      },
+      {
         "typeId": "moving_head_case",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "truss_long",
@@ -12397,20 +19922,24 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "furniture_stack",
+        "count": 1
+      },
+      {
         "typeId": "heras_fence",
         "count": 4
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 4
       },
       {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "parTime": 305,
-    "timeLimit": 505,
+    "parTime": 505,
+    "timeLimit": 835,
     "balanceMin": 55,
     "solution": [
       {
@@ -12644,16 +20173,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "moving_head_case",
-        "pos": [
-          1,
-          3,
-          4
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "scaffold_tubes",
         "pos": [
           2,
@@ -12692,8 +20211,259 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          4,
+          0,
+          13
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          3,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          1,
+          1,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          4,
+          0,
+          14
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          1,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          1,
+          1,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          1,
+          1,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          2,
+          4
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          1,
+          3
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          2,
+          7
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          3,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          4,
+          2,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          1,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          0,
+          2,
+          4
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          1,
+          2,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          4,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          1,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          2,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          0,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          4,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          1,
+          4,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          2,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "pipe_drape",
+        "count": 2
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 2
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 69
   },
   {
     "id": "L072",
@@ -12709,12 +20479,20 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "deck_legs_long",
+        "typeId": "flight_medium",
         "count": 1
       },
       {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 3
+      },
+      {
         "typeId": "flight_large",
-        "count": 4
+        "count": 5
       },
       {
         "typeId": "subwoofer",
@@ -12726,19 +20504,27 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "lighting_case",
-        "count": 1
+        "count": 2
+      },
+      {
+        "typeId": "truss_short",
+        "count": 2
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 3
       },
       {
         "typeId": "moving_head_case",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "equipment_crate",
@@ -12746,15 +20532,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "stillage",
         "count": 1
       },
       {
+        "typeId": "furniture_stack",
+        "count": 1
+      },
+      {
         "typeId": "heras_fence",
-        "count": 4
+        "count": 5
       },
       {
         "typeId": "scaffold_tubes",
@@ -12765,8 +20555,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 320,
-    "timeLimit": 530,
+    "parTime": 490,
+    "timeLimit": 810,
     "balanceMin": 55,
     "solution": [
       {
@@ -12920,6 +20710,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          1,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "flight_large",
         "pos": [
           0,
@@ -12940,6 +20740,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "scaffold_tubes",
         "pos": [
           0,
@@ -12950,11 +20760,31 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "moving_head_case",
+        "pos": [
+          3,
+          2,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "flight_large",
         "pos": [
           1,
           0,
           7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          3,
+          3,
+          6
         ],
         "up": 1,
         "yaw": 0
@@ -13008,29 +20838,149 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 2,
         "yaw": 0
-      }
-    ],
-    "optionalSolution": [
+      },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "heras_fence",
         "pos": [
           0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
           1,
           13
         ],
         "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          1,
+          1,
+          2
+        ],
+        "up": 0,
         "yaw": 0
       },
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "pipe_drape",
+        "pos": [
+          2,
+          2,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          0,
+          10
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          3,
+          0,
+          5
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          12
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          0,
+          2
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
         "pos": [
           1,
           2,
-          3
+          7
         ],
         "up": 1,
         "yaw": 0
       },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          1,
+          2,
+          10
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          3,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "steeldeck_8x4",
         "pos": [
@@ -13040,16 +20990,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
-      },
-      {
-        "typeId": "moving_head_case",
-        "pos": [
-          3,
-          2,
-          13
-        ],
-        "up": 1,
-        "yaw": 0
       },
       {
         "typeId": "stillage",
@@ -13062,11 +21002,41 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "lighting_case",
+        "typeId": "equipment_crate",
         "pos": [
           3,
           3,
-          6
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          0,
+          4,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          3,
+          7
         ],
         "up": 1,
         "yaw": 0
@@ -13074,31 +21044,23 @@ export const CAREER_LEVELS: LevelDef[] = [
     ],
     "optionalManifest": [
       {
-        "typeId": "steeldeck_4x4",
-        "count": 1
-      },
-      {
         "typeId": "steeldeck_8x4",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "lighting_case",
         "count": 1
       },
       {
-        "typeId": "moving_head_case",
-        "count": 1
-      },
-      {
-        "typeId": "line_array_dolly",
-        "count": 1
+        "typeId": "equipment_crate",
+        "count": 2
       },
       {
         "typeId": "stillage",
         "count": 1
       }
     ],
-    "perfectTarget": 48
+    "perfectTarget": 70
   },
   {
     "id": "L073",
@@ -13110,8 +21072,20 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "night_shift",
     "manifest": [
       {
+        "typeId": "flight_small",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_4x4",
         "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x2",
@@ -13119,6 +21093,10 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
         "count": 1
       },
       {
@@ -13135,10 +21113,14 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "truss_short",
         "count": 1
       },
       {
@@ -13146,8 +21128,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 3
       },
       {
+        "typeId": "cable_ramp",
+        "count": 1
+      },
+      {
         "typeId": "moving_head_case",
-        "count": 5
+        "count": 4
       },
       {
         "typeId": "line_array_dolly",
@@ -13155,27 +21141,27 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "stillage",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "furniture_stack",
-        "count": 1
+        "count": 4
       },
       {
         "typeId": "heras_fence",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "fence_foot",
-        "count": 1
+        "count": 4
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 2
+        "count": 3
       }
     ],
-    "parTime": 330,
-    "timeLimit": 545,
+    "parTime": 535,
+    "timeLimit": 885,
     "balanceMin": 55,
     "solution": [
       {
@@ -13389,16 +21375,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "stillage",
-        "pos": [
-          3,
-          3,
-          13
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "heras_fence",
         "pos": [
           4,
@@ -13407,16 +21383,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 1
-      },
-      {
-        "typeId": "moving_head_case",
-        "pos": [
-          0,
-          3,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
       },
       {
         "typeId": "subwoofer",
@@ -13487,8 +21453,287 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          0,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          1,
+          2,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          3,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          0,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          3,
+          1,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          2,
+          2,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          3,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          3,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          3,
+          0,
+          9
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          2,
+          3,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          2,
+          3,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          0,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          3,
+          2,
+          9
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "stillage",
+        "pos": [
+          3,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          0,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          4,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          3,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          3,
+          5,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          5,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          2,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 2
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 2
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 70
   },
   {
     "id": "L074",
@@ -13499,6 +21744,26 @@ export const CAREER_LEVELS: LevelDef[] = [
     "vehicleId": "artic44",
     "location": "night_shift",
     "manifest": [
+      {
+        "typeId": "steeldeck_4x2",
+        "count": 2
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 2
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 2
+      },
       {
         "typeId": "pallet",
         "count": 2
@@ -13517,15 +21782,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
+        "count": 2
+      },
+      {
+        "typeId": "cable_ramp",
         "count": 1
       },
       {
         "typeId": "moving_head_case",
-        "count": 3
+        "count": 2
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "equipment_crate",
@@ -13545,11 +21814,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 5
+        "count": 6
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 2
       }
     ],
-    "parTime": 310,
-    "timeLimit": 510,
+    "parTime": 485,
+    "timeLimit": 800,
     "balanceMin": 55,
     "solution": [
       {
@@ -13823,6 +22096,148 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "flight_large",
+        "pos": [
+          4,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          4,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          3,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          1,
+          0
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          2,
+          2,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          4,
+          2,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          0,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          0,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          4,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          2,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "moving_head_case",
         "pos": [
           2,
@@ -13831,8 +22246,81 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          0,
+          4,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          3,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          2,
+          4,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 2
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 71
   },
   {
     "id": "L075",
@@ -13845,31 +22333,43 @@ export const CAREER_LEVELS: LevelDef[] = [
     "manifest": [
       {
         "typeId": "steeldeck_4x2",
+        "count": 3
+      },
+      {
+        "typeId": "flight_small",
         "count": 2
+      },
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
       },
       {
         "typeId": "flight_medium",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "deck_legs_short",
+        "count": 2
+      },
+      {
+        "typeId": "steeldeck_4x4",
         "count": 1
       },
       {
         "typeId": "deck_legs_long",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "steeldeck_8x2",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "pa_speaker",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "flight_large",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x4",
@@ -13880,16 +22380,20 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       },
       {
-        "typeId": "truss_short",
+        "typeId": "lighting_case",
         "count": 1
       },
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "truss_short",
         "count": 2
       },
       {
+        "typeId": "pedestrian_barrier",
+        "count": 4
+      },
+      {
         "typeId": "cable_ramp",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "truss_long",
@@ -13897,27 +22401,35 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "stillage",
         "count": 2
       },
       {
+        "typeId": "furniture_stack",
+        "count": 1
+      },
+      {
         "typeId": "heras_fence",
-        "count": 4
+        "count": 5
       },
       {
         "typeId": "fence_foot",
-        "count": 2
+        "count": 3
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 1
       },
       {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "parTime": 370,
-    "timeLimit": 610,
+    "parTime": 605,
+    "timeLimit": 1000,
     "balanceMin": 55,
     "solution": [
       {
@@ -14131,6 +22643,26 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          2,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          3,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "deck_legs_long",
         "pos": [
           0,
@@ -14211,6 +22743,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          1,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
         "typeId": "heras_fence",
         "pos": [
           1,
@@ -14219,29 +22761,209 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
-      }
-    ],
-    "optionalSolution": [
+      },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "pedestrian_barrier",
         "pos": [
+          4,
+          1,
+          3
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          0,
           3,
-          2,
-          13
+          10
         ],
         "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "heras_fence",
         "pos": [
           0,
-          3,
+          2,
+          5
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          2,
+          1,
           2
         ],
         "up": 1,
         "yaw": 0
       },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          14
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          1,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          2,
+          3,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          3,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          1,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          1,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          2,
+          1,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          4,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          0,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          2,
+          5
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          2,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          3,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          1,
+          2,
+          13
+        ],
+        "up": 0,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "stillage",
         "pos": [
@@ -14273,11 +22995,71 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "steeldeck_8x2",
+        "typeId": "lighting_case",
         "pos": [
-          1,
-          2,
+          3,
+          5,
           9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          4,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          3,
+          5,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          2,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          0,
+          5,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          4,
+          5
         ],
         "up": 1,
         "yaw": 1
@@ -14285,27 +23067,35 @@ export const CAREER_LEVELS: LevelDef[] = [
     ],
     "optionalManifest": [
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "steeldeck_4x2",
         "count": 1
       },
       {
-        "typeId": "steeldeck_8x2",
+        "typeId": "subwoofer",
         "count": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 2
       },
       {
         "typeId": "equipment_crate",
         "count": 2
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "stillage",
         "count": 1
       },
       {
-        "typeId": "stillage",
+        "typeId": "furniture_stack",
+        "count": 2
+      },
+      {
+        "typeId": "fence_foot",
         "count": 1
       }
     ],
-    "perfectTarget": 50
+    "perfectTarget": 71
   },
   {
     "id": "L076",
@@ -14317,11 +23107,27 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "night_shift",
     "manifest": [
       {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_8x2",
         "count": 1
       },
       {
+        "typeId": "pa_speaker",
+        "count": 3
+      },
+      {
         "typeId": "cable_trunk",
+        "count": 3
+      },
+      {
+        "typeId": "flight_large",
         "count": 1
       },
       {
@@ -14334,11 +23140,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 1
+        "count": 2
+      },
+      {
+        "typeId": "truss_short",
+        "count": 3
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "moving_head_case",
@@ -14346,7 +23156,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "line_array_dolly",
@@ -14357,8 +23167,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 3
       },
       {
+        "typeId": "furniture_stack",
+        "count": 3
+      },
+      {
         "typeId": "heras_fence",
-        "count": 6
+        "count": 5
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
       },
       {
         "typeId": "scaffold_tubes",
@@ -14369,8 +23187,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 310,
-    "timeLimit": 510,
+    "parTime": 575,
+    "timeLimit": 950,
     "balanceMin": 55,
     "solution": [
       {
@@ -14594,16 +23412,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "heras_fence",
-        "pos": [
-          2,
-          3,
-          7
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
         "typeId": "scaffold_tubes",
         "pos": [
           1,
@@ -14652,8 +23460,377 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          1,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          2,
+          0,
+          6
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          0,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          8
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          3,
+          0,
+          10
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          4,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          2,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          3,
+          2,
+          10
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          2,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          3,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          3,
+          1
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          4,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          4,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          2,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          2,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          3,
+          5,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          5,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          4,
+          4,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          4,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          5,
+          10
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          0,
+          5,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          1,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          3,
+          4,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          3,
+          5,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          4,
+          4,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          2,
+          4,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_small",
+        "count": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 2
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 2
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 2
+      },
+      {
+        "typeId": "truss_long",
+        "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 71
   },
   {
     "id": "L077",
@@ -14665,7 +23842,27 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "night_shift",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_small",
+        "count": 2
+      },
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
         "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
         "count": 1
       },
       {
@@ -14678,14 +23875,10 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "flight_large",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "subwoofer",
-        "count": 1
-      },
-      {
-        "typeId": "pallet",
         "count": 2
       },
       {
@@ -14702,11 +23895,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_short",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
@@ -14714,7 +23907,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "equipment_crate",
@@ -14729,16 +23922,24 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 3
       },
       {
+        "typeId": "furniture_stack",
+        "count": 3
+      },
+      {
         "typeId": "heras_fence",
-        "count": 2
+        "count": 3
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 1
       },
       {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "parTime": 330,
-    "timeLimit": 545,
+    "parTime": 540,
+    "timeLimit": 890,
     "balanceMin": 55,
     "solution": [
       {
@@ -14912,16 +24113,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
-        "pos": [
-          2,
-          3,
-          13
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "stillage",
         "pos": [
           1,
@@ -14956,16 +24147,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "pos": [
           0,
           2,
-          1
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "pallet",
-        "pos": [
-          0,
-          4,
           1
         ],
         "up": 1,
@@ -15030,6 +24211,218 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          0,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          1,
+          0,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          3,
+          2,
+          3
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          10
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          0,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          3,
+          0,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          1,
+          1,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          4,
+          0,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          1,
+          10
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          0,
+          1,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          2,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          2,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          1,
+          7
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          2,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          2,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          2,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
       },
       {
         "typeId": "pallet",
@@ -15042,16 +24435,79 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "flight_large",
+        "typeId": "lighting_case",
         "pos": [
-          0,
-          0,
-          13
+          3,
+          5,
+          1
         ],
         "up": 1,
-        "yaw": 1
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          4,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          1,
+          5,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          3,
+          5,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          5,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 2
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 2
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 2
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 72
   },
   {
     "id": "L078",
@@ -15063,7 +24519,19 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "night_shift",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_small",
+        "count": 1
+      },
+      {
         "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
+        "typeId": "flight_medium",
         "count": 1
       },
       {
@@ -15072,10 +24540,14 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "deck_legs_long",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "steeldeck_8x2",
+        "count": 2
+      },
+      {
+        "typeId": "pa_speaker",
         "count": 1
       },
       {
@@ -15092,7 +24564,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 4
+        "count": 7
       },
       {
         "typeId": "moving_head_case",
@@ -15100,11 +24572,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "line_array_dolly",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "stillage",
@@ -15116,15 +24588,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 5
+        "count": 7
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 3
+        "count": 4
       }
     ],
-    "parTime": 340,
-    "timeLimit": 560,
+    "parTime": 530,
+    "timeLimit": 875,
     "balanceMin": 55,
     "solution": [
       {
@@ -15248,6 +24724,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "truss_long",
         "pos": [
           3,
@@ -15255,6 +24741,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           8
         ],
         "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          2,
+          1
+        ],
+        "up": 1,
         "yaw": 0
       },
       {
@@ -15368,6 +24864,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
         "typeId": "deck_legs_short",
         "pos": [
           0,
@@ -15406,29 +24912,149 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          3,
-          2,
-          4
-        ],
-        "up": 1,
-        "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "fence_foot",
         "pos": [
+          3,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          3,
           0,
-          2,
           1
         ],
         "up": 1,
         "yaw": 0
       },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          2,
+          2,
+          14
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          4,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          2,
+          4
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          1,
+          0,
+          3
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          2,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          2,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          2,
+          14
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          2,
+          14
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          2,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "stillage",
         "pos": [
@@ -15440,10 +25066,70 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "pallet",
+        "pos": [
+          0,
+          5,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          5,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          3,
+          5,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
         "pos": [
           4,
-          2,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          1,
+          4,
           6
         ],
         "up": 1,
@@ -15452,19 +25138,31 @@ export const CAREER_LEVELS: LevelDef[] = [
     ],
     "optionalManifest": [
       {
-        "typeId": "line_array_dolly",
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
         "count": 2
       },
       {
-        "typeId": "stillage",
+        "typeId": "cable_ramp",
         "count": 1
       },
       {
-        "typeId": "heras_fence",
-        "count": 1
+        "typeId": "stillage",
+        "count": 2
       }
     ],
-    "perfectTarget": 51
+    "perfectTarget": 72
   },
   {
     "id": "L079",
@@ -15500,6 +25198,10 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
         "typeId": "truss_short",
         "count": 1
       },
@@ -15513,7 +25215,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "equipment_crate",
@@ -15521,19 +25223,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 4
+        "count": 5
       },
       {
         "typeId": "heras_fence",
-        "count": 8
+        "count": 9
       },
       {
         "typeId": "flight_wheeled",
-        "count": 1
+        "count": 2
       }
     ],
-    "parTime": 315,
-    "timeLimit": 520,
+    "parTime": 420,
+    "timeLimit": 695,
     "balanceMin": 55,
     "solution": [
       {
@@ -15815,8 +25517,129 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          3,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          1,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          0,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          3,
+          0,
+          8
+        ],
+        "up": 2,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          2,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          3,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          5,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 2
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 74
   },
   {
     "id": "L080",
@@ -15833,19 +25656,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "ratchet_strap",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "flight_medium",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "deck_legs_short",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "deck_legs_long",
-        "count": 1
+        "count": 4
       },
       {
         "typeId": "steeldeck_8x2",
@@ -15853,15 +25676,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pa_speaker",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "cable_trunk",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_large",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "subwoofer",
@@ -15897,31 +25720,35 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 2
-      },
-      {
-        "typeId": "stillage",
         "count": 3
       },
       {
+        "typeId": "stillage",
+        "count": 1
+      },
+      {
         "typeId": "furniture_stack",
-        "count": 2
+        "count": 4
       },
       {
         "typeId": "heras_fence",
         "count": 8
       },
       {
+        "typeId": "fence_foot",
+        "count": 1
+      },
+      {
         "typeId": "scaffold_tubes",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "flight_wheeled",
         "count": 1
       }
     ],
-    "parTime": 410,
-    "timeLimit": 675,
+    "parTime": 610,
+    "timeLimit": 1005,
     "balanceMin": 55,
     "solution": [
       {
@@ -16115,16 +25942,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "stillage",
-        "pos": [
-          1,
-          4,
-          7
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "heras_fence",
         "pos": [
           0,
@@ -16153,16 +25970,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
-      },
-      {
-        "typeId": "stillage",
-        "pos": [
-          2,
-          4,
-          9
-        ],
-        "up": 1,
-        "yaw": 0
       },
       {
         "typeId": "truss_short",
@@ -16333,8 +26140,295 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          0,
+          1,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          2,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          4,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          1,
+          1,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          1,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          2,
+          6
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          3,
+          1,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          2,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          3,
+          2,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          2,
+          10
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          2,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          1,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          2,
+          4,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          3,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          5,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          4,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          2,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          2,
+          4,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          1,
+          5,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 2
+      },
+      {
+        "typeId": "furniture_stack",
+        "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 70
   },
   {
     "id": "L081",
@@ -16346,8 +26440,20 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "muddy_field",
     "manifest": [
       {
+        "typeId": "flight_small",
+        "count": 2
+      },
+      {
         "typeId": "ratchet_strap",
-        "count": 4
+        "count": 8
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
       },
       {
         "typeId": "steeldeck_4x4",
@@ -16355,11 +26461,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "deck_legs_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x2",
         "count": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 2
       },
       {
         "typeId": "flight_large",
@@ -16375,14 +26485,22 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "steeldeck_8x4",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "lighting_case",
         "count": 1
       },
       {
+        "typeId": "truss_short",
+        "count": 1
+      },
+      {
         "typeId": "pedestrian_barrier",
+        "count": 4
+      },
+      {
+        "typeId": "cable_ramp",
         "count": 2
       },
       {
@@ -16390,20 +26508,36 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 3
       },
       {
+        "typeId": "truss_long",
+        "count": 5
+      },
+      {
         "typeId": "line_array_dolly",
         "count": 3
       },
       {
+        "typeId": "furniture_stack",
+        "count": 1
+      },
+      {
         "typeId": "heras_fence",
-        "count": 3
+        "count": 4
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 2
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 1
       },
       {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "parTime": 360,
-    "timeLimit": 595,
+    "parTime": 610,
+    "timeLimit": 1005,
     "balanceMin": 55,
     "solution": [
       {
@@ -16617,6 +26751,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          3,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
         "typeId": "ratchet_strap",
         "pos": [
           0,
@@ -16685,19 +26829,269 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
-      }
-    ],
-    "optionalSolution": [
+      },
       {
-        "typeId": "steeldeck_8x4",
+        "typeId": "heras_fence",
         "pos": [
+          0,
           3,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          2,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          1,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          1,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          2,
           3,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          4,
+          1,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          0,
+          12
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          1,
           1
         ],
         "up": 1,
         "yaw": 1
       },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          2,
+          1,
+          11
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          1,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          2,
+          1,
+          3
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          1,
+          10
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          2,
+          5
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          2,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          2,
+          8
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          2,
+          2,
+          4
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          3,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          4,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          0,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          1,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "flight_wheeled",
         "pos": [
@@ -16739,11 +27133,41 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "steeldeck_8x2",
         "pos": [
-          0,
-          3,
-          14
+          2,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          2,
+          5,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          4,
+          4,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          2,
+          5,
+          11
         ],
         "up": 1,
         "yaw": 0
@@ -16751,11 +27175,19 @@ export const CAREER_LEVELS: LevelDef[] = [
     ],
     "optionalManifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_4x4",
         "count": 1
       },
       {
-        "typeId": "steeldeck_8x4",
+        "typeId": "steeldeck_8x2",
+        "count": 2
+      },
+      {
+        "typeId": "subwoofer",
         "count": 1
       },
       {
@@ -16763,15 +27195,11 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "heras_fence",
-        "count": 1
-      },
-      {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "perfectTarget": 54
+    "perfectTarget": 74
   },
   {
     "id": "L082",
@@ -16783,24 +27211,64 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "muddy_field",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_small",
+        "count": 2
+      },
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 2
+      },
+      {
         "typeId": "steeldeck_4x4",
         "count": 1
       },
       {
-        "typeId": "subwoofer",
+        "typeId": "deck_legs_long",
         "count": 2
       },
       {
-        "typeId": "steeldeck_8x4",
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 2
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
         "count": 3
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 2
       },
       {
         "typeId": "lighting_case",
         "count": 1
       },
       {
+        "typeId": "truss_short",
+        "count": 3
+      },
+      {
         "typeId": "pedestrian_barrier",
-        "count": 7
+        "count": 8
       },
       {
         "typeId": "cable_ramp",
@@ -16808,6 +27276,10 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "truss_long",
         "count": 1
       },
       {
@@ -16819,11 +27291,19 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 4
       },
       {
+        "typeId": "furniture_stack",
+        "count": 2
+      },
+      {
         "typeId": "heras_fence",
         "count": 4
       },
       {
         "typeId": "fence_foot",
+        "count": 2
+      },
+      {
+        "typeId": "scaffold_tubes",
         "count": 1
       },
       {
@@ -16831,8 +27311,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       }
     ],
-    "parTime": 320,
-    "timeLimit": 530,
+    "parTime": 585,
+    "timeLimit": 965,
     "balanceMin": 55,
     "solution": [
       {
@@ -17016,16 +27496,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "steeldeck_8x4",
-        "pos": [
-          3,
-          4,
-          11
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
         "typeId": "subwoofer",
         "pos": [
           3,
@@ -17124,8 +27594,357 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          1,
+          2,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          1,
+          2,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          0,
+          9
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          3,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          1,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          0,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          1,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          1,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          2,
+          9
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          2,
+          14
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          3,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          1,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          1,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          2,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          0,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          1,
+          4,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          0,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          2,
+          4,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          3,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          4,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          4,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          5,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          3,
+          5,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          1,
+          5,
+          0
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          2,
+          5,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          5,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          2,
+          5,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 2
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 3
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 74
   },
   {
     "id": "L083",
@@ -17137,6 +27956,10 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "muddy_field",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
         "typeId": "ratchet_strap",
         "count": 1
       },
@@ -17149,24 +27972,40 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "deck_legs_long",
+        "count": 3
+      },
+      {
         "typeId": "cable_trunk",
         "count": 1
       },
       {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
+      },
+      {
         "typeId": "pallet",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "pipe_drape",
-        "count": 2
+        "count": 4
+      },
+      {
+        "typeId": "truss_short",
+        "count": 1
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "cable_ramp",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "moving_head_case",
@@ -17178,7 +28017,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 3
+        "count": 2
       },
       {
         "typeId": "stillage",
@@ -17186,19 +28025,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "furniture_stack",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "heras_fence",
-        "count": 5
+        "count": 6
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
       },
       {
         "typeId": "flight_wheeled",
-        "count": 5
+        "count": 4
       }
     ],
-    "parTime": 335,
-    "timeLimit": 555,
+    "parTime": 520,
+    "timeLimit": 860,
     "balanceMin": 55,
     "solution": [
       {
@@ -17432,16 +28275,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
-        "pos": [
-          0,
-          3,
-          5
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "heras_fence",
         "pos": [
           4,
@@ -17460,16 +28293,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
-      },
-      {
-        "typeId": "flight_wheeled",
-        "pos": [
-          3,
-          4,
-          10
-        ],
-        "up": 1,
-        "yaw": 0
       },
       {
         "typeId": "furniture_stack",
@@ -17492,6 +28315,198 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          1,
+          0
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          1,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          0,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          2,
+          2,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          5
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          3,
+          0,
+          2
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          12
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          2,
+          3,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          7
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          3,
+          1,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          1,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          2,
+          2,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          3,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "pallet",
         "pos": [
           2,
@@ -17502,16 +28517,73 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "moving_head_case",
         "pos": [
-          0,
-          1,
+          3,
+          4,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          5,
           0
         ],
-        "up": 0,
-        "yaw": 1
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          5,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          5,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 2
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 75
   },
   {
     "id": "L084",
@@ -17523,19 +28595,35 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "muddy_field",
     "manifest": [
       {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 2
+      },
+      {
         "typeId": "steeldeck_8x2",
         "count": 2
       },
       {
+        "typeId": "pa_speaker",
+        "count": 1
+      },
+      {
         "typeId": "cable_trunk",
-        "count": 2
+        "count": 5
       },
       {
         "typeId": "flight_large",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "subwoofer",
+        "count": 2
+      },
+      {
+        "typeId": "pallet",
         "count": 1
       },
       {
@@ -17547,6 +28635,14 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       },
       {
+        "typeId": "lighting_case",
+        "count": 2
+      },
+      {
+        "typeId": "truss_short",
+        "count": 1
+      },
+      {
         "typeId": "pedestrian_barrier",
         "count": 2
       },
@@ -17556,11 +28652,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "equipment_crate",
-        "count": 5
+        "count": 7
       },
       {
         "typeId": "line_array_dolly",
@@ -17568,11 +28664,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 3
+        "count": 5
       },
       {
         "typeId": "fence_foot",
-        "count": 1
+        "count": 4
       },
       {
         "typeId": "scaffold_tubes",
@@ -17580,11 +28676,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "flight_wheeled",
-        "count": 1
+        "count": 2
       }
     ],
-    "parTime": 365,
-    "timeLimit": 600,
+    "parTime": 575,
+    "timeLimit": 950,
     "balanceMin": 55,
     "solution": [
       {
@@ -17743,6 +28839,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           1,
           11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          2,
+          1
         ],
         "up": 1,
         "yaw": 0
@@ -17778,6 +28884,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "lighting_case",
+        "pos": [
+          2,
+          3,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "cable_trunk",
         "pos": [
           0,
@@ -17786,6 +28902,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
       },
       {
         "typeId": "equipment_crate",
@@ -17803,6 +28929,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           0,
           0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          0,
+          3,
+          13
         ],
         "up": 1,
         "yaw": 0
@@ -17876,13 +29012,31 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
-      }
-    ],
-    "optionalSolution": [
+      },
       {
-        "typeId": "equipment_crate",
+        "typeId": "heras_fence",
         "pos": [
-          1,
+          0,
+          2,
+          10
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          2,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          3,
           2,
           1
         ],
@@ -17890,35 +29044,157 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "fence_foot",
+        "pos": [
+          3,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          3,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          4,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
         "typeId": "lighting_case",
         "pos": [
-          2,
           3,
-          11
+          4,
+          0
         ],
         "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "pallet",
+        "typeId": "deck_legs_long",
         "pos": [
-          0,
-          3,
-          3
+          4,
+          1,
+          14
         ],
         "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "flight_wheeled",
+        "typeId": "deck_legs_short",
         "pos": [
           0,
-          3,
-          13
+          1,
+          6
         ],
         "up": 1,
         "yaw": 0
       },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          3,
+          1,
+          6
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          0,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "stillage",
         "pos": [
@@ -17938,15 +29214,69 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          2,
+          4,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          5,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          2,
+          5,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "pallet",
-        "count": 1
+        "typeId": "steeldeck_4x4",
+        "count": 2
       },
       {
         "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
         "count": 1
       },
       {
@@ -17959,10 +29289,10 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "flight_wheeled",
-        "count": 2
+        "count": 1
       }
     ],
-    "perfectTarget": 53
+    "perfectTarget": 75
   },
   {
     "id": "L085",
@@ -17990,16 +29320,24 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
         "typeId": "subwoofer",
         "count": 1
       },
       {
         "typeId": "pallet",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "steeldeck_8x4",
-        "count": 5
+        "count": 4
       },
       {
         "typeId": "pipe_drape",
@@ -18007,11 +29345,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_short",
-        "count": 1
+        "count": 2
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 4
       },
       {
         "typeId": "cable_ramp",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
@@ -18019,7 +29361,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "equipment_crate",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "line_array_dolly",
@@ -18027,11 +29369,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "stillage",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "heras_fence",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "fence_foot",
@@ -18046,8 +29388,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       }
     ],
-    "parTime": 355,
-    "timeLimit": 585,
+    "parTime": 500,
+    "timeLimit": 825,
     "balanceMin": 55,
     "solution": [
       {
@@ -18261,16 +29603,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "steeldeck_8x4",
-        "pos": [
-          1,
-          4,
-          6
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "stillage",
         "pos": [
           3,
@@ -18296,16 +29628,6 @@ export const CAREER_LEVELS: LevelDef[] = [
           3,
           2,
           8
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "pallet",
-        "pos": [
-          1,
-          5,
-          6
         ],
         "up": 1,
         "yaw": 0
@@ -18361,6 +29683,158 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          4,
+          0,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          8
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          1,
+          12
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          3
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          1,
+          2,
+          2
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          3,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          0,
+          0,
+          10
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          2,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          4,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          5,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "flight_wheeled",
         "pos": [
           1,
@@ -18371,16 +29845,63 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "equipment_crate",
+        "typeId": "stillage",
         "pos": [
-          0,
+          1,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
           3,
-          13
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          5,
+          9
         ],
         "up": 1,
         "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 76
   },
   {
     "id": "L086",
@@ -18392,11 +29913,27 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "muddy_field",
     "manifest": [
       {
+        "typeId": "flight_small",
+        "count": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "count": 2
+      },
+      {
         "typeId": "deck_legs_long",
         "count": 1
       },
       {
         "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 1
+      },
+      {
+        "typeId": "cable_trunk",
         "count": 1
       },
       {
@@ -18413,15 +29950,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "steeldeck_8x4",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "pipe_drape",
-        "count": 7
+        "count": 8
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 3
       },
       {
         "typeId": "cable_ramp",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
@@ -18433,7 +29974,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "equipment_crate",
-        "count": 5
+        "count": 4
       },
       {
         "typeId": "line_array_dolly",
@@ -18441,7 +29982,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 3
+        "count": 5
       },
       {
         "typeId": "scaffold_tubes",
@@ -18452,8 +29993,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 355,
-    "timeLimit": 585,
+    "parTime": 515,
+    "timeLimit": 850,
     "balanceMin": 55,
     "solution": [
       {
@@ -18727,16 +30268,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "equipment_crate",
-        "pos": [
-          0,
-          3,
-          5
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "heras_fence",
         "pos": [
           0,
@@ -18751,16 +30282,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "pos": [
           1,
           3,
-          11
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "steeldeck_8x4",
-        "pos": [
-          1,
-          4,
           11
         ],
         "up": 1,
@@ -18785,8 +30306,223 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          1,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          3,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          3,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          2,
+          2,
+          3
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          2,
+          7
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          4,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          1,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          2,
+          0
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          2,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          3,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          2,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          5,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          5,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          3,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          4,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 2
+      },
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 2
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 76
   },
   {
     "id": "L087",
@@ -18798,6 +30534,30 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "muddy_field",
     "manifest": [
       {
+        "typeId": "flight_small",
+        "count": 2
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 2
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 1
+      },
+      {
         "typeId": "cable_trunk",
         "count": 2
       },
@@ -18815,7 +30575,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 2
+        "count": 3
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
       },
       {
         "typeId": "truss_long",
@@ -18827,7 +30591,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 3
+        "count": 5
       },
       {
         "typeId": "stillage",
@@ -18839,19 +30603,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 4
+        "count": 7
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "parTime": 345,
-    "timeLimit": 570,
+    "parTime": 510,
+    "timeLimit": 840,
     "balanceMin": 55,
     "solution": [
       {
@@ -19075,6 +30839,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          2,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "pedestrian_barrier",
         "pos": [
           0,
@@ -19082,6 +30856,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           0
         ],
         "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          2,
+          2,
+          4
+        ],
+        "up": 1,
         "yaw": 0
       },
       {
@@ -19115,38 +30899,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "cable_trunk",
-        "pos": [
-          3,
-          0,
-          8
-        ],
-        "up": 1,
-        "yaw": 1
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          3,
-          2,
-          12
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          2,
-          2,
-          4
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "steeldeck_4x4",
         "pos": [
           2,
@@ -19156,6 +30908,148 @@ export const CAREER_LEVELS: LevelDef[] = [
         "up": 1,
         "yaw": 0
       },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          3,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          1,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          3,
+          1,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          1,
+          2,
+          8
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          0,
+          4
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          3,
+          2,
+          9
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          4,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          1,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          2,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          0,
+          0,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          1,
+          12
+        ],
+        "up": 0,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "equipment_crate",
         "pos": [
@@ -19175,27 +31069,71 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          0,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          4,
+          12
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          5,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "steeldeck_4x4",
-        "count": 1
+        "typeId": "pallet",
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x4",
         "count": 1
       },
       {
-        "typeId": "equipment_crate",
+        "typeId": "pipe_drape",
         "count": 1
       },
       {
-        "typeId": "line_array_dolly",
-        "count": 2
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
       }
     ],
-    "perfectTarget": 55
+    "perfectTarget": 77
   },
   {
     "id": "L088",
@@ -19211,11 +31149,31 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
         "typeId": "deck_legs_long",
+        "count": 3
+      },
+      {
+        "typeId": "steeldeck_8x2",
         "count": 2
       },
       {
+        "typeId": "pa_speaker",
+        "count": 1
+      },
+      {
         "typeId": "cable_trunk",
+        "count": 3
+      },
+      {
+        "typeId": "flight_large",
         "count": 1
       },
       {
@@ -19231,8 +31189,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "truss_short",
+        "count": 2
+      },
+      {
         "typeId": "pedestrian_barrier",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
@@ -19240,11 +31202,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "equipment_crate",
-        "count": 4
+        "count": 3
       },
       {
         "typeId": "line_array_dolly",
@@ -19255,16 +31217,28 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 4
       },
       {
+        "typeId": "furniture_stack",
+        "count": 3
+      },
+      {
         "typeId": "heras_fence",
         "count": 5
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 1
       },
       {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "parTime": 345,
-    "timeLimit": 570,
+    "parTime": 560,
+    "timeLimit": 925,
     "balanceMin": 55,
     "solution": [
       {
@@ -19578,6 +31552,198 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          9
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          3,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          3,
+          0,
+          10
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          1,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          3,
+          1,
+          14
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          1,
+          14
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          1,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          1,
+          0
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          1,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          4,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          1,
+          5
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          3,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          3,
+          3,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          4,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "equipment_crate",
         "pos": [
           2,
@@ -19586,8 +31752,77 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          1,
+          4,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          3,
+          4,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          5,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          0,
+          5,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 3
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 77
   },
   {
     "id": "L089",
@@ -19599,27 +31834,43 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "muddy_field",
     "manifest": [
       {
+        "typeId": "flight_small",
+        "count": 1
+      },
+      {
         "typeId": "deck_legs_short",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "deck_legs_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x2",
         "count": 2
       },
       {
-        "typeId": "flight_large",
+        "typeId": "pa_speaker",
         "count": 1
       },
       {
-        "typeId": "pallet",
+        "typeId": "cable_trunk",
         "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 3
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
         "count": 1
       },
       {
@@ -19627,8 +31878,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       },
       {
+        "typeId": "truss_short",
+        "count": 1
+      },
+      {
         "typeId": "pedestrian_barrier",
         "count": 4
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 1
       },
       {
         "typeId": "moving_head_case",
@@ -19636,11 +31895,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 2
+        "count": 6
       },
       {
         "typeId": "equipment_crate",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "line_array_dolly",
@@ -19656,19 +31915,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 4
+        "count": 5
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "parTime": 360,
-    "timeLimit": 595,
+    "parTime": 560,
+    "timeLimit": 925,
     "balanceMin": 55,
     "solution": [
       {
@@ -19982,6 +32241,198 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          3,
+          0,
+          8
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          1,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          0,
+          14
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          1,
+          1,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          1,
+          0,
+          7
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          1,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          2,
+          0,
+          13
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          2,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          3,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          1,
+          2,
+          6
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          3,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          2,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          1,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          4,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          2,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          4,
+          4,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "pallet",
         "pos": [
           2,
@@ -20002,16 +32453,69 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "stillage",
         "pos": [
           3,
-          0,
+          4,
           0
         ],
-        "up": 0,
+        "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          5,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "pallet",
+        "count": 2
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 77
   },
   {
     "id": "L090",
@@ -20023,8 +32527,28 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "muddy_field",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_small",
+        "count": 2
+      },
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_4x4",
         "count": 2
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 3
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 1
       },
       {
         "typeId": "flight_large",
@@ -20032,7 +32556,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "subwoofer",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "steeldeck_8x4",
@@ -20040,7 +32564,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "pedestrian_barrier",
@@ -20048,11 +32572,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "moving_head_case",
+        "count": 3
+      },
+      {
+        "typeId": "truss_long",
         "count": 2
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "equipment_crate",
         "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 3
       },
       {
         "typeId": "stillage",
@@ -20064,7 +32596,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "heras_fence",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "fence_foot",
@@ -20072,15 +32604,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_wheeled",
         "count": 4
       }
     ],
-    "parTime": 375,
-    "timeLimit": 620,
+    "parTime": 585,
+    "timeLimit": 965,
     "balanceMin": 55,
     "solution": [
       {
@@ -20244,6 +32776,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "flight_large",
         "pos": [
           1,
@@ -20289,6 +32831,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           2,
           2,
           1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          1,
+          2,
+          4
         ],
         "up": 1,
         "yaw": 0
@@ -20344,6 +32896,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          3,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "pedestrian_barrier",
         "pos": [
           0,
@@ -20392,29 +32954,159 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 0
-      }
-    ],
-    "optionalSolution": [
+      },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          3,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          2,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          3,
+          1,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          4,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
         "pos": [
           3,
           2,
+          8
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          4,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          3,
+          0,
+          11
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          3,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          0,
+          2
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          0,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          2,
+          0,
           3
         ],
         "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "pa_speaker",
         "pos": [
+          4,
           1,
-          2,
-          4
+          9
         ],
         "up": 1,
         "yaw": 0
       },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          2,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          2,
+          11
+        ],
+        "up": 2,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "line_array_dolly",
         "pos": [
@@ -20426,27 +33118,131 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "equipment_crate",
+        "typeId": "pipe_drape",
         "pos": [
           3,
-          3,
-          12
+          4,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          4,
+          13
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          2,
+          4,
+          14
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          2,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          4,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          3,
+          5,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          4,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
       }
     ],
     "optionalManifest": [
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "count": 2
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 2
+      },
       {
         "typeId": "equipment_crate",
         "count": 1
       },
       {
         "typeId": "line_array_dolly",
-        "count": 3
+        "count": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "count": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
       }
     ],
-    "perfectTarget": 57
+    "perfectTarget": 78
   },
   {
     "id": "L091",
@@ -20457,6 +33253,10 @@ export const CAREER_LEVELS: LevelDef[] = [
     "vehicleId": "artic44",
     "location": "christmas",
     "manifest": [
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
       {
         "typeId": "flight_medium",
         "count": 1
@@ -20470,12 +33270,24 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       },
       {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_8x2",
         "count": 1
       },
       {
-        "typeId": "subwoofer",
+        "typeId": "pa_speaker",
         "count": 1
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 2
       },
       {
         "typeId": "pallet",
@@ -20486,28 +33298,32 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 4
       },
       {
+        "typeId": "pipe_drape",
+        "count": 1
+      },
+      {
         "typeId": "lighting_case",
         "count": 1
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "moving_head_case",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "equipment_crate",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "line_array_dolly",
-        "count": 3
+        "count": 2
       },
       {
         "typeId": "stillage",
@@ -20515,19 +33331,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "furniture_stack",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "heras_fence",
         "count": 4
       },
       {
+        "typeId": "scaffold_tubes",
+        "count": 1
+      },
+      {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "parTime": 365,
-    "timeLimit": 600,
+    "parTime": 525,
+    "timeLimit": 865,
     "balanceMin": 55,
     "solution": [
       {
@@ -20851,6 +33671,138 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          2,
+          1,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          1,
+          14
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          4,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          0,
+          3,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          1,
+          1,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          2
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          3,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          2,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          4,
+          2,
+          14
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          2,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          3,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
         "typeId": "line_array_dolly",
         "pos": [
           2,
@@ -20861,16 +33813,79 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "pipe_drape",
         "pos": [
           4,
-          3,
-          9
+          4,
+          2
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          2,
+          4,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          5,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "pipe_drape",
+        "count": 2
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 78
   },
   {
     "id": "L092",
@@ -20883,19 +33898,35 @@ export const CAREER_LEVELS: LevelDef[] = [
     "manifest": [
       {
         "typeId": "ratchet_strap",
+        "count": 2
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "cable_trunk",
         "count": 1
       },
       {
         "typeId": "flight_large",
-        "count": 2
+        "count": 4
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
       },
       {
         "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "pipe_drape",
         "count": 2
       },
       {
         "typeId": "cable_ramp",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "truss_long",
@@ -20915,23 +33946,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "furniture_stack",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "heras_fence",
-        "count": 4
+        "count": 5
       },
       {
         "typeId": "fence_foot",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_wheeled",
-        "count": 4
+        "count": 5
       }
     ],
-    "parTime": 355,
-    "timeLimit": 585,
+    "parTime": 535,
+    "timeLimit": 885,
     "balanceMin": 55,
     "solution": [
       {
@@ -21205,16 +34236,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "pallet",
-        "pos": [
-          2,
-          5,
-          10
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "stillage",
         "pos": [
           3,
@@ -21263,8 +34284,237 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          6
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          4,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          3,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          3,
+          4,
+          12
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          3,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          1,
+          1,
+          7
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          4,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          1,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          2,
+          12
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          1,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          5,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          1,
+          4,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          0,
+          4,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          5,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          5,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 2
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 79
   },
   {
     "id": "L093",
@@ -21275,6 +34525,18 @@ export const CAREER_LEVELS: LevelDef[] = [
     "vehicleId": "artic44",
     "location": "christmas",
     "manifest": [
+      {
+        "typeId": "flight_small",
+        "count": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
       {
         "typeId": "steeldeck_4x4",
         "count": 1
@@ -21289,15 +34551,19 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pa_speaker",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "cable_trunk",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_large",
         "count": 2
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
       },
       {
         "typeId": "pallet",
@@ -21305,11 +34571,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
+        "count": 3
+      },
+      {
+        "typeId": "truss_short",
         "count": 2
       },
       {
         "typeId": "pedestrian_barrier",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "cable_ramp",
@@ -21320,20 +34590,28 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 3
       },
       {
-        "typeId": "equipment_crate",
-        "count": 3
-      },
-      {
-        "typeId": "line_array_dolly",
-        "count": 2
-      },
-      {
-        "typeId": "furniture_stack",
+        "typeId": "truss_long",
         "count": 1
       },
       {
+        "typeId": "equipment_crate",
+        "count": 4
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 3
+      },
+      {
+        "typeId": "furniture_stack",
+        "count": 3
+      },
+      {
         "typeId": "heras_fence",
-        "count": 6
+        "count": 8
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
       },
       {
         "typeId": "scaffold_tubes",
@@ -21344,8 +34622,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 380,
-    "timeLimit": 625,
+    "parTime": 565,
+    "timeLimit": 930,
     "balanceMin": 55,
     "solution": [
       {
@@ -21549,6 +34827,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "flight_large",
         "pos": [
           3,
@@ -21574,6 +34862,16 @@ export const CAREER_LEVELS: LevelDef[] = [
           0,
           0,
           0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          3,
+          12
         ],
         "up": 1,
         "yaw": 0
@@ -21647,29 +34945,179 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 1
-      }
-    ],
-    "optionalSolution": [
+      },
       {
-        "typeId": "equipment_crate",
+        "typeId": "furniture_stack",
         "pos": [
+          0,
           1,
-          3,
           3
         ],
         "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          14
+        ],
+        "up": 0,
         "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "truss_short",
         "pos": [
-          0,
           3,
+          0,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          2,
+          0,
           12
         ],
         "up": 1,
         "yaw": 0
       },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          3,
+          2,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          3,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          2,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          3,
+          2,
+          10
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          3,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          0,
+          1
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          2,
+          1,
+          12
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          3,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          3,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          2,
+          3,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
       {
         "typeId": "steeldeck_4x4",
         "pos": [
@@ -21709,12 +35157,42 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          3,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          3,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          3,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
       }
     ],
     "optionalManifest": [
       {
         "typeId": "steeldeck_4x4",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "steeldeck_8x4",
@@ -21725,15 +35203,11 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
-        "typeId": "equipment_crate",
-        "count": 1
-      },
-      {
-        "typeId": "line_array_dolly",
-        "count": 1
+        "typeId": "stillage",
+        "count": 2
       }
     ],
-    "perfectTarget": 58
+    "perfectTarget": 79
   },
   {
     "id": "L094",
@@ -21746,34 +35220,46 @@ export const CAREER_LEVELS: LevelDef[] = [
     "manifest": [
       {
         "typeId": "deck_legs_short",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "steeldeck_4x4",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "deck_legs_long",
-        "count": 3
+        "count": 4
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
       },
       {
         "typeId": "flight_large",
-        "count": 2
+        "count": 4
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 1
       },
       {
         "typeId": "pallet",
-        "count": 3
+        "count": 1
       },
       {
         "typeId": "steeldeck_8x4",
         "count": 2
       },
       {
-        "typeId": "lighting_case",
+        "typeId": "pipe_drape",
         "count": 1
       },
       {
         "typeId": "pedestrian_barrier",
+        "count": 4
+      },
+      {
+        "typeId": "cable_ramp",
         "count": 2
       },
       {
@@ -21786,23 +35272,31 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "equipment_crate",
-        "count": 3
+        "count": 2
       },
       {
         "typeId": "line_array_dolly",
         "count": 7
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "stillage",
         "count": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "count": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "count": 3
       },
       {
         "typeId": "flight_wheeled",
         "count": 4
       }
     ],
-    "parTime": 380,
-    "timeLimit": 625,
+    "parTime": 545,
+    "timeLimit": 900,
     "balanceMin": 55,
     "solution": [
       {
@@ -22086,36 +35580,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "pallet",
-        "pos": [
-          1,
-          4,
-          10
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "pallet",
-        "pos": [
-          1,
-          5,
-          10
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "equipment_crate",
-        "pos": [
-          3,
-          4,
-          12
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "deck_legs_short",
         "pos": [
           4,
@@ -22146,6 +35610,188 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "flight_large",
+        "pos": [
+          1,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          1,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          1,
+          3
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          3,
+          0,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          9
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          1,
+          2,
+          14
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          5
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          13
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          3,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          3,
+          0,
+          2
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          0,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          1,
+          3,
+          14
+        ],
+        "up": 1,
+        "yaw": 1
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          5,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          4,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "lighting_case",
         "pos": [
           1,
@@ -22164,8 +35810,51 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          4,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          4,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "pallet",
+        "count": 2
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 2
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 80
   },
   {
     "id": "L095",
@@ -22177,6 +35866,18 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "christmas",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_small",
+        "count": 2
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 2
+      },
+      {
         "typeId": "deck_legs_short",
         "count": 1
       },
@@ -22189,6 +35890,10 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
         "typeId": "subwoofer",
         "count": 1
       },
@@ -22197,12 +35902,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 4
       },
       {
+        "typeId": "pipe_drape",
+        "count": 2
+      },
+      {
         "typeId": "pedestrian_barrier",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "cable_ramp",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "equipment_crate",
@@ -22218,23 +35927,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "furniture_stack",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "heras_fence",
-        "count": 6
+        "count": 7
       },
       {
         "typeId": "scaffold_tubes",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "flight_wheeled",
-        "count": 3
+        "count": 2
       }
     ],
-    "parTime": 350,
-    "timeLimit": 580,
+    "parTime": 540,
+    "timeLimit": 890,
     "balanceMin": 55,
     "solution": [
       {
@@ -22528,16 +36237,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "flight_wheeled",
-        "pos": [
-          3,
-          4,
-          13
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "scaffold_tubes",
         "pos": [
           3,
@@ -22556,8 +36255,239 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 0,
         "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          4,
+          1,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          1,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          4,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          1,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          2,
+          2,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          3,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          1,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          14
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          4,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          4,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          3,
+          4,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          3,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          0,
+          5,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          2,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          4,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "pallet",
+        "count": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 2
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 2
+      }
+    ],
+    "perfectTarget": 81
   },
   {
     "id": "L096",
@@ -22569,78 +36499,92 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "christmas",
     "manifest": [
       {
-        "typeId": "steeldeck_4x2",
+        "typeId": "flight_small",
         "count": 1
       },
       {
-        "typeId": "ratchet_strap",
-        "count": 1
+        "typeId": "steeldeck_4x4",
+        "count": 2
       },
       {
         "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 3
+      },
+      {
+        "typeId": "cable_trunk",
         "count": 2
+      },
+      {
+        "typeId": "flight_large",
+        "count": 1
       },
       {
         "typeId": "subwoofer",
-        "count": 2
-      },
-      {
-        "typeId": "lighting_case",
         "count": 1
       },
       {
-        "typeId": "pedestrian_barrier",
+        "typeId": "pallet",
+        "count": 3
+      },
+      {
+        "typeId": "steeldeck_8x4",
         "count": 4
       },
       {
+        "typeId": "pipe_drape",
+        "count": 4
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "count": 5
+      },
+      {
         "typeId": "cable_ramp",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
-        "count": 6
+        "count": 1
       },
       {
         "typeId": "truss_long",
-        "count": 2
+        "count": 3
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 3
       },
       {
         "typeId": "line_array_dolly",
         "count": 3
       },
       {
-        "typeId": "stillage",
-        "count": 3
+        "typeId": "furniture_stack",
+        "count": 1
       },
       {
         "typeId": "heras_fence",
-        "count": 2
+        "count": 4
       },
       {
-        "typeId": "fence_foot",
-        "count": 2
+        "typeId": "scaffold_tubes",
+        "count": 1
       },
       {
         "typeId": "flight_wheeled",
-        "count": 2
+        "count": 3
       }
     ],
-    "parTime": 400,
-    "timeLimit": 660,
+    "parTime": 560,
+    "timeLimit": 925,
     "balanceMin": 55,
     "solution": [
       {
-        "typeId": "pedestrian_barrier",
-        "pos": [
-          2,
-          0,
-          5
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "moving_head_case",
+        "typeId": "flight_wheeled",
         "pos": [
           1,
           0,
@@ -22650,9 +36594,19 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "steeldeck_8x2",
         "pos": [
-          3,
+          2,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          2,
           0,
           7
         ],
@@ -22660,7 +36614,47 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "cable_ramp",
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          0,
+          2
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          2,
+          0,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          3,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
         "pos": [
           0,
           0,
@@ -22670,19 +36664,29 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "line_array_dolly",
+        "typeId": "equipment_crate",
         "pos": [
           0,
           0,
-          6
+          7
         ],
         "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "moving_head_case",
+        "typeId": "subwoofer",
         "pos": [
-          2,
+          4,
+          0,
+          12
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          0,
           0,
           1
         ],
@@ -22690,9 +36694,19 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "stillage",
+        "typeId": "heras_fence",
         "pos": [
-          3,
+          4,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
           0,
           13
         ],
@@ -22700,10 +36714,382 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          0,
+          9
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
         "typeId": "moving_head_case",
+        "pos": [
+          3,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
         "pos": [
           0,
           0,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          2,
+          1,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          3,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          3,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          4,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          2,
+          1,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          0,
+          2,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          3,
+          2,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          2,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          0,
+          2
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          2,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          1,
+          0,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          2,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          3,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          4,
+          0,
+          10
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          1,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          1,
+          1,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          2,
+          3,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          0,
+          3
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          4,
+          0,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          0,
+          9
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "pipe_drape",
+        "pos": [
+          1,
+          3,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          0,
+          0,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          1,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          3,
+          1,
+          9
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          1,
+          1,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          4,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          4,
+          4,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          1,
+          14
+        ],
+        "up": 2,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          4,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          5,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          3,
+          4,
           2
         ],
         "up": 1,
@@ -22712,310 +37098,52 @@ export const CAREER_LEVELS: LevelDef[] = [
       {
         "typeId": "moving_head_case",
         "pos": [
-          2,
           0,
-          11
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "moving_head_case",
-        "pos": [
-          3,
-          0,
-          5
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "line_array_dolly",
-        "pos": [
-          0,
-          0,
-          12
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "flight_wheeled",
-        "pos": [
-          3,
-          0,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "flight_wheeled",
-        "pos": [
-          0,
-          0,
-          0
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "subwoofer",
-        "pos": [
           4,
-          0,
-          9
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "pedestrian_barrier",
-        "pos": [
-          0,
-          0,
-          8
-        ],
-        "up": 0,
-        "yaw": 0
-      },
-      {
-        "typeId": "stillage",
-        "pos": [
-          3,
-          2,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "stillage",
-        "pos": [
-          3,
-          2,
-          13
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "deck_legs_long",
-        "pos": [
-          0,
-          0,
-          9
-        ],
-        "up": 0,
-        "yaw": 1
-      },
-      {
-        "typeId": "fence_foot",
-        "pos": [
-          3,
-          0,
-          0
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "pedestrian_barrier",
-        "pos": [
-          0,
-          0,
-          5
-        ],
-        "up": 0,
-        "yaw": 0
-      },
-      {
-        "typeId": "lighting_case",
-        "pos": [
-          0,
-          2,
-          0
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "heras_fence",
-        "pos": [
-          0,
-          0,
-          14
-        ],
-        "up": 0,
-        "yaw": 0
-      },
-      {
-        "typeId": "fence_foot",
-        "pos": [
-          3,
-          0,
-          9
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "pedestrian_barrier",
-        "pos": [
-          4,
-          0,
           1
         ],
-        "up": 0,
-        "yaw": 1
-      },
-      {
-        "typeId": "heras_fence",
-        "pos": [
-          0,
-          1,
-          9
-        ],
-        "up": 0,
-        "yaw": 1
-      },
-      {
-        "typeId": "ratchet_strap",
-        "pos": [
-          4,
-          0,
-          11
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "truss_long",
-        "pos": [
-          2,
-          0,
-          13
-        ],
-        "up": 2,
-        "yaw": 0
-      },
-      {
-        "typeId": "truss_long",
-        "pos": [
-          2,
-          0,
-          0
-        ],
-        "up": 2,
-        "yaw": 0
-      },
-      {
-        "typeId": "subwoofer",
-        "pos": [
-          0,
-          1,
-          4
-        ],
         "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "steeldeck_4x2",
-        "pos": [
-          3,
-          1,
-          9
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "deck_legs_long",
-        "pos": [
-          2,
-          0,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "moving_head_case",
-        "pos": [
-          3,
-          2,
-          9
-        ],
-        "up": 1,
-        "yaw": 0
-      }
-    ],
-    "optionalSolution": [
-      {
-        "typeId": "equipment_crate",
-        "pos": [
-          0,
-          3,
-          6
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "pallet",
+        "typeId": "flight_wheeled",
         "pos": [
           2,
           4,
-          13
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "moving_head_case",
-        "pos": [
-          3,
-          3,
           7
         ],
         "up": 1,
         "yaw": 0
       },
       {
-        "typeId": "equipment_crate",
+        "typeId": "lighting_case",
         "pos": [
-          0,
+          1,
+          5,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
           3,
+          5,
           12
         ],
         "up": 1,
         "yaw": 0
-      },
-      {
-        "typeId": "stillage",
-        "pos": [
-          3,
-          4,
-          3
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
-        "typeId": "heras_fence",
-        "pos": [
-          2,
-          2,
-          5
-        ],
-        "up": 1,
-        "yaw": 1
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "pallet",
-        "count": 1
+        "typeId": "steeldeck_8x4",
+        "count": 2
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 2
       },
       {
         "typeId": "moving_head_case",
@@ -23023,18 +37151,14 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "equipment_crate",
-        "count": 2
-      },
-      {
-        "typeId": "stillage",
         "count": 1
       },
       {
-        "typeId": "heras_fence",
+        "typeId": "flight_wheeled",
         "count": 1
       }
     ],
-    "perfectTarget": 59
+    "perfectTarget": 81
   },
   {
     "id": "L097",
@@ -23046,7 +37170,27 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "christmas",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_small",
+        "count": 1
+      },
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_4x4",
+        "count": 2
+      },
+      {
+        "typeId": "deck_legs_long",
         "count": 1
       },
       {
@@ -23055,11 +37199,15 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "cable_trunk",
-        "count": 1
+        "count": 4
       },
       {
         "typeId": "flight_large",
-        "count": 1
+        "count": 2
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 3
       },
       {
         "typeId": "pallet",
@@ -23067,19 +37215,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "steeldeck_8x4",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "pipe_drape",
         "count": 1
       },
       {
+        "typeId": "truss_short",
+        "count": 1
+      },
+      {
         "typeId": "pedestrian_barrier",
-        "count": 3
+        "count": 4
       },
       {
         "typeId": "cable_ramp",
-        "count": 2
+        "count": 5
       },
       {
         "typeId": "moving_head_case",
@@ -23098,16 +37250,24 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 4
       },
       {
+        "typeId": "furniture_stack",
+        "count": 1
+      },
+      {
         "typeId": "heras_fence",
         "count": 3
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 1
       },
       {
         "typeId": "flight_wheeled",
         "count": 2
       }
     ],
-    "parTime": 360,
-    "timeLimit": 595,
+    "parTime": 590,
+    "timeLimit": 975,
     "balanceMin": 55,
     "solution": [
       {
@@ -23371,16 +37531,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "steeldeck_8x4",
-        "pos": [
-          1,
-          5,
-          0
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "cable_ramp",
         "pos": [
           0,
@@ -23439,8 +37589,303 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          3,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          1,
+          1,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          2,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          0,
+          0,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          3,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          2,
+          0,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          4,
+          1,
+          10
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          3,
+          2,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          2,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          2,
+          10
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          0,
+          3,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          3,
+          14
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          3,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          4,
+          0,
+          14
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          0,
+          1,
+          4
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          2,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          1,
+          2,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          3,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "steeldeck_8x4",
+        "pos": [
+          1,
+          5,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          1,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          3,
+          4,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          3,
+          5,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          3,
+          5,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "stillage",
+        "pos": [
+          0,
+          4,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          5,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_4x4",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 3
+      }
+    ],
+    "perfectTarget": 81
   },
   {
     "id": "L098",
@@ -23452,6 +37897,14 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "christmas",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 1
+      },
+      {
+        "typeId": "flight_small",
+        "count": 1
+      },
+      {
         "typeId": "ratchet_strap",
         "count": 2
       },
@@ -23464,12 +37917,24 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "deck_legs_long",
+        "count": 3
+      },
+      {
         "typeId": "steeldeck_8x2",
-        "count": 2
+        "count": 3
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 1
       },
       {
         "typeId": "flight_large",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "subwoofer",
@@ -23477,7 +37942,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pallet",
-        "count": 4
+        "count": 3
       },
       {
         "typeId": "steeldeck_8x4",
@@ -23489,15 +37954,23 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_short",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "pedestrian_barrier",
+        "count": 3
+      },
+      {
+        "typeId": "cable_ramp",
         "count": 2
       },
       {
         "typeId": "moving_head_case",
         "count": 3
+      },
+      {
+        "typeId": "truss_long",
+        "count": 4
       },
       {
         "typeId": "equipment_crate",
@@ -23509,11 +37982,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "stillage",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "furniture_stack",
-        "count": 1
+        "count": 4
       },
       {
         "typeId": "heras_fence",
@@ -23528,8 +38001,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 400,
-    "timeLimit": 660,
+    "parTime": 635,
+    "timeLimit": 1050,
     "balanceMin": 55,
     "solution": [
       {
@@ -23853,16 +38326,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "pallet",
-        "pos": [
-          1,
-          4,
-          4
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "pipe_drape",
         "pos": [
           0,
@@ -23893,6 +38356,238 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "steeldeck_4x4",
+        "pos": [
+          1,
+          4,
+          9
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          1,
+          2,
+          0
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          0,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          4,
+          0,
+          5
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          1,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          2,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          2,
+          0,
+          6
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          4,
+          2
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          2,
+          4,
+          6
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          3,
+          0,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          1,
+          0,
+          2
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          3,
+          3,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          0,
+          0,
+          12
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          2,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          3,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          2,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          1,
+          1,
+          6
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          1,
+          2,
+          2
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          0,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          3,
+          2,
+          12
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "pallet",
+        "pos": [
+          1,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "stillage",
         "pos": [
           1,
@@ -23903,16 +38598,89 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "pallet",
+        "pos": [
+          2,
+          5,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x4",
         "pos": [
           1,
-          4,
+          5,
           9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          1,
+          5,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pallet",
+        "pos": [
+          3,
+          5,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          5,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          1,
+          5,
+          6
         ],
         "up": 1,
         "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "flight_medium",
+        "count": 2
+      },
+      {
+        "typeId": "pallet",
+        "count": 3
+      },
+      {
+        "typeId": "steeldeck_8x4",
+        "count": 1
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "stillage",
+        "count": 1
+      }
+    ],
+    "perfectTarget": 81
   },
   {
     "id": "L099",
@@ -23924,7 +38692,39 @@ export const CAREER_LEVELS: LevelDef[] = [
     "location": "christmas",
     "manifest": [
       {
+        "typeId": "steeldeck_4x2",
+        "count": 2
+      },
+      {
+        "typeId": "flight_small",
+        "count": 3
+      },
+      {
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_short",
+        "count": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "count": 4
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 4
+      },
+      {
         "typeId": "flight_large",
+        "count": 3
+      },
+      {
+        "typeId": "subwoofer",
         "count": 1
       },
       {
@@ -23933,19 +38733,27 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "pipe_drape",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "lighting_case",
         "count": 1
       },
       {
+        "typeId": "truss_short",
+        "count": 3
+      },
+      {
         "typeId": "pedestrian_barrier",
-        "count": 2
+        "count": 3
       },
       {
         "typeId": "cable_ramp",
         "count": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "count": 2
       },
       {
         "typeId": "truss_long",
@@ -23953,11 +38761,11 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "equipment_crate",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "line_array_dolly",
-        "count": 4
+        "count": 5
       },
       {
         "typeId": "stillage",
@@ -23984,8 +38792,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "parTime": 370,
-    "timeLimit": 610,
+    "parTime": 645,
+    "timeLimit": 1065,
     "balanceMin": 55,
     "solution": [
       {
@@ -24249,38 +39057,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "heras_fence",
-        "pos": [
-          1,
-          2,
-          0
-        ],
-        "up": 0,
-        "yaw": 0
-      },
-      {
-        "typeId": "furniture_stack",
-        "pos": [
-          4,
-          0,
-          9
-        ],
-        "up": 1,
-        "yaw": 1
-      },
-      {
-        "typeId": "heras_fence",
-        "pos": [
-          4,
-          2,
-          8
-        ],
-        "up": 0,
-        "yaw": 1
-      }
-    ],
-    "optionalSolution": [
-      {
         "typeId": "moving_head_case",
         "pos": [
           0,
@@ -24291,11 +39067,31 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "heras_fence",
+        "pos": [
+          1,
+          2,
+          0
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
         "typeId": "pipe_drape",
         "pos": [
           4,
           3,
           1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          4,
+          0,
+          9
         ],
         "up": 1,
         "yaw": 1
@@ -24321,6 +39117,16 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
+        "typeId": "heras_fence",
+        "pos": [
+          4,
+          2,
+          8
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
         "typeId": "moving_head_case",
         "pos": [
           2,
@@ -24329,27 +39135,365 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          4,
+          0,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          2,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pedestrian_barrier",
+        "pos": [
+          0,
+          1,
+          10
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          0,
+          14
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          1,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          2,
+          0,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          0,
+          1,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          2,
+          1,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          2,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          0,
+          0,
+          6
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          2,
+          2,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_large",
+        "pos": [
+          2,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_short",
+        "pos": [
+          4,
+          1,
+          13
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          0,
+          3,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          0,
+          2,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          4,
+          2,
+          14
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          2,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          4,
+          3,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_small",
+        "pos": [
+          4,
+          3,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          3,
+          3,
+          8
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_4x2",
+        "pos": [
+          4,
+          4,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          4,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_short",
+        "pos": [
+          1,
+          4,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          2,
+          4,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          0,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          3,
+          5,
+          9
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          2,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "moving_head_case",
+        "pos": [
+          0,
+          4,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          2,
+          4,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "ratchet_strap",
+        "pos": [
+          0,
+          4,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          4,
+          5,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          5,
+          5
+        ],
+        "up": 0,
+        "yaw": 1
       }
     ],
     "optionalManifest": [
       {
-        "typeId": "pipe_drape",
+        "typeId": "ratchet_strap",
+        "count": 1
+      },
+      {
+        "typeId": "deck_legs_long",
+        "count": 1
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 1
+      },
+      {
+        "typeId": "subwoofer",
         "count": 1
       },
       {
         "typeId": "moving_head_case",
+        "count": 1
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
         "count": 2
-      },
-      {
-        "typeId": "equipment_crate",
-        "count": 1
-      },
-      {
-        "typeId": "line_array_dolly",
-        "count": 1
       }
     ],
-    "perfectTarget": 61
+    "perfectTarget": 82
   },
   {
     "id": "L100",
@@ -24365,16 +39509,32 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       },
       {
+        "typeId": "flight_medium",
+        "count": 1
+      },
+      {
         "typeId": "steeldeck_4x4",
         "count": 2
       },
       {
         "typeId": "deck_legs_long",
+        "count": 2
+      },
+      {
+        "typeId": "steeldeck_8x2",
         "count": 1
       },
       {
-        "typeId": "subwoofer",
+        "typeId": "pa_speaker",
         "count": 3
+      },
+      {
+        "typeId": "cable_trunk",
+        "count": 2
+      },
+      {
+        "typeId": "subwoofer",
+        "count": 4
       },
       {
         "typeId": "pallet",
@@ -24398,7 +39558,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "truss_long",
-        "count": 1
+        "count": 3
       },
       {
         "typeId": "equipment_crate",
@@ -24406,23 +39566,31 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "line_array_dolly",
-        "count": 7
+        "count": 6
       },
       {
         "typeId": "furniture_stack",
-        "count": 1
+        "count": 2
       },
       {
         "typeId": "heras_fence",
-        "count": 4
+        "count": 6
+      },
+      {
+        "typeId": "fence_foot",
+        "count": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "count": 2
       },
       {
         "typeId": "flight_wheeled",
-        "count": 3
+        "count": 2
       }
     ],
-    "parTime": 375,
-    "timeLimit": 620,
+    "parTime": 585,
+    "timeLimit": 965,
     "balanceMin": 55,
     "solution": [
       {
@@ -24696,16 +39864,6 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "line_array_dolly",
-        "pos": [
-          0,
-          3,
-          1
-        ],
-        "up": 1,
-        "yaw": 0
-      },
-      {
         "typeId": "flight_wheeled",
         "pos": [
           3,
@@ -24766,6 +39924,188 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          2,
+          0,
+          1
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          1,
+          3,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "furniture_stack",
+        "pos": [
+          0,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_medium",
+        "pos": [
+          1,
+          1,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          3,
+          0,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          3,
+          2,
+          4
+        ],
+        "up": 0,
+        "yaw": 1
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          0,
+          4
+        ],
+        "up": 2,
+        "yaw": 0
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "deck_legs_long",
+        "pos": [
+          4,
+          0,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "fence_foot",
+        "pos": [
+          4,
+          1,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "heras_fence",
+        "pos": [
+          0,
+          2,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "subwoofer",
+        "pos": [
+          2,
+          2,
+          11
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "pa_speaker",
+        "pos": [
+          0,
+          0,
+          7
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          1,
+          2,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "cable_trunk",
+        "pos": [
+          4,
+          2,
+          13
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "scaffold_tubes",
+        "pos": [
+          0,
+          0,
+          10
+        ],
+        "up": 0,
+        "yaw": 0
+      },
+      {
+        "typeId": "truss_long",
+        "pos": [
+          4,
+          1,
+          9
+        ],
+        "up": 2,
+        "yaw": 0
+      }
+    ],
+    "optionalSolution": [
+      {
+        "typeId": "line_array_dolly",
+        "pos": [
+          0,
+          3,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
         "typeId": "flight_wheeled",
         "pos": [
           3,
@@ -24774,8 +40114,95 @@ export const CAREER_LEVELS: LevelDef[] = [
         ],
         "up": 1,
         "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          2,
+          4,
+          0
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "pos": [
+          2,
+          4,
+          13
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "equipment_crate",
+        "pos": [
+          1,
+          4,
+          6
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "cable_ramp",
+        "pos": [
+          4,
+          4,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "lighting_case",
+        "pos": [
+          2,
+          5,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "steeldeck_8x2",
+        "pos": [
+          0,
+          4,
+          10
+        ],
+        "up": 1,
+        "yaw": 0
       }
-    ]
+    ],
+    "optionalManifest": [
+      {
+        "typeId": "steeldeck_8x2",
+        "count": 2
+      },
+      {
+        "typeId": "lighting_case",
+        "count": 1
+      },
+      {
+        "typeId": "cable_ramp",
+        "count": 1
+      },
+      {
+        "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "line_array_dolly",
+        "count": 1
+      },
+      {
+        "typeId": "flight_wheeled",
+        "count": 2
+      }
+    ],
+    "perfectTarget": 82
   }
 ];
 

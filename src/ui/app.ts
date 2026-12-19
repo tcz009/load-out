@@ -373,9 +373,9 @@ export class LoadOutApp {
             <span class="meter-track"><i id="balance-fill" class="meter-fill"></i></span>
             <b id="balance-value">0</b>
           </div>
-          <div class="meter">
-            <span class="meter-label">Space</span>
-            <span class="meter-track"><i id="space-fill" class="meter-fill meter-fill-alt"></i></span>
+          <div class="meter" id="space-meter">
+            <span class="meter-label" id="space-label">Space</span>
+            <span class="meter-track"><i id="space-fill" class="meter-fill meter-fill-alt"></i><em id="space-target-mark" class="meter-target" hidden aria-hidden="true"></em></span>
             <b id="space-value">0%</b>
           </div>
         </div>
@@ -818,7 +818,7 @@ export class LoadOutApp {
         ${this.rangeRow('musicVolume', 'Music', 'Original synth soundtrack.', this.save.settings.musicVolume)}
         ${this.rangeRow('sfxVolume', 'Sound effects', 'Clunks, ratchets, doors and horns.', this.save.settings.sfxVolume)}
         ${this.rangeRow('voiceVolume', 'Gaffer voice', 'Optional spoken lines. Subtitles always appear.', this.save.settings.voiceVolume)}
-        ${this.switchRow('voiceEnabled', 'Voiceovers', 'Read the Gaffer’s lines aloud where your browser supports it.')}
+        ${this.switchRow('voiceEnabled', 'Voiceovers', 'Play the Gaffer’s bundled voice lines. Subtitles always stay on.')}
         ${this.switchRow('familyFriendly', 'Family-friendly language', 'Keeps the Gaffer’s cheeky lines in the cupboard.')}
         ${this.switchRow('haptics', 'Haptic feedback', 'Short vibrations on phones that support them.')}
       </section>
@@ -1449,6 +1449,14 @@ export class LoadOutApp {
     this.byId('space-fill').style.width = `${clamp(metrics.volumePct, 0, 100)}%`;
     this.byId('balance-value').textContent = String(metrics.balance);
     this.byId('space-value').textContent = `${metrics.volumePct}%`;
+    const spaceMeter = this.byId('space-meter');
+    const fullTarget = session && session.includeOptional ? session.level.perfectTarget : undefined;
+    this.byId('space-label').textContent = fullTarget === undefined ? 'Space' : `Full ${fullTarget}%`;
+    const targetMark = this.byId('space-target-mark');
+    targetMark.hidden = fullTarget === undefined;
+    if (fullTarget !== undefined) targetMark.style.left = `${clamp(fullTarget, 0, 100)}%`;
+    if (fullTarget === undefined) spaceMeter.removeAttribute('aria-label');
+    else spaceMeter.setAttribute('aria-label', `Space used ${metrics.volumePct}%. Full-load target ${fullTarget}%.`);
     const balanceEnough = isTetris || metrics.balance >= 80;
     this.byId('balance-fill').classList.toggle('is-good', balanceEnough);
     this.byId('balance-fill').classList.toggle('is-bad', !balanceEnough);

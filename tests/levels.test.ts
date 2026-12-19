@@ -67,7 +67,33 @@ describe('career level bank', () => {
       }
     }
     expect(replayed).toBeGreaterThan(1000);
-    expect(bonusLevels).toBeGreaterThanOrEqual(10);
+    expect(bonusLevels).toBe(CAREER_LEVELS.length - 2);
+  });
+
+  it('packs substantially fuller trucks after the two tutorial jobs', () => {
+    const percentage = (level: LevelDef) =>
+      (level.solution.reduce((sum, piece) => sum + cellVolume(equipmentDef(piece.typeId)), 0) /
+        (() => {
+          const vehicle = vehicleDef(level.vehicleId);
+          return vehicle.grid[0] * vehicle.grid[1] * vehicle.grid[2];
+        })()) * 100;
+    const average = (levels: LevelDef[]) => levels.reduce((sum, level) => sum + percentage(level), 0) / levels.length;
+
+    // The two tutorial vans stay gentle; every later truck needs proper packing work.
+    expect(percentage(CAREER_LEVELS[0])).toBeLessThan(16);
+    expect(percentage(CAREER_LEVELS[1])).toBeLessThan(16);
+    expect(percentage(CAREER_LEVELS[2])).toBeGreaterThanOrEqual(22);
+    expect(average(CAREER_LEVELS.slice(2, 10))).toBeGreaterThanOrEqual(24);
+    expect(average(CAREER_LEVELS.slice(10, 20))).toBeGreaterThanOrEqual(28);
+    expect(average(CAREER_LEVELS.slice(20, 40))).toBeGreaterThanOrEqual(36);
+    expect(average(CAREER_LEVELS.slice(40, 60))).toBeGreaterThanOrEqual(47);
+    expect(average(CAREER_LEVELS.slice(60, 80))).toBeGreaterThanOrEqual(56);
+    expect(average(CAREER_LEVELS.slice(80, 100))).toBeGreaterThanOrEqual(66);
+    expect(Math.max(...CAREER_LEVELS.map((level) => level.manifest.reduce((sum, entry) => sum + entry.count, 0)))).toBeGreaterThanOrEqual(50);
+    for (const level of CAREER_LEVELS.slice(2)) {
+      expect(level.optionalSolution?.length, `${level.id} bonus kit`).toBeGreaterThan(0);
+      expect(level.optionalManifest?.length, `${level.id} bonus manifest`).toBeGreaterThan(0);
+    }
   });
 
   it('increases the requested fill across the career', () => {

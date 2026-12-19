@@ -1,7 +1,7 @@
-# QA report — v1.0.0
+# QA report — v1.1.0
 
 **Date:** 19 December 2026  
-**Build under test:** 1.0.0 (`VERSION` = package version)  
+**Build under test:** 1.1.0 (`VERSION` = package version)  
 **Host:** Apple Silicon Mac; Node 24 tooling; headless Chromium and Playwright WebKit  
 **Verdict:** automated unit, level and browser gates PASS after two independent specialist reviews. All critical/high review findings were fixed. A physical iPhone and human playtesting remain unverified — see the last section.
 
@@ -11,12 +11,22 @@
 |---|---|---|
 | Version consistency | `npm run version:check` | PASS (VERSION, package.json, package-lock.json) |
 | TypeScript | `npm run typecheck` | PASS, no errors |
-| Unit suite | `npm run test` | **40/40 passed**, 4 files |
-| Level replay validation | `npm run validate:levels` | **100/100 career levels PASS**, 1,737 required placements + 33 bonus kits replayed through `CargoState`, 29/29 equipment, 5/5 vehicles, 10/10 locations |
-| Production build | `npm run build` | PASS — JS 976.00 kB / 234.77 kB gzip; CSS 38.31 kB / 9.08 kB gzip; Workbox precache 18 entries / 1,363.10 KiB |
-| Browser E2E | `npm run test:e2e` | **29 passed, 1 skipped, 0 failed** (30 tests across Chromium and WebKit) |
+| Unit suite | `npm run test` | **43/43 passed**, 5 files |
+| Level replay validation | `npm run validate:levels` | **100/100 career levels PASS**, 2,635 required placements + 98 bonus kits (471 extra placements) replayed through `CargoState`, 29/29 equipment, 5/5 vehicles, 10/10 locations |
+| Production build | `npm run build` | PASS — JS 1,070.50 kB / 247.50 kB gzip; CSS 38.49 kB / 9.12 kB gzip; Workbox precache 157 entries / 5,088.32 KiB |
+| Browser E2E | `npm run test:e2e` | **31 passed, 1 skipped, 0 failed** (32 tests across Chromium and WebKit) |
 
 The E2E suite builds the production bundle and serves it from `vite preview` before running. Browser contexts are touch-enabled mobile viewports (390×844); the 320 and landscape tests resize the live game.
+
+### v1.1.0 Fuller Loads pass
+
+- Jobs 1–2 stay as the gentle tutorial: 6 items each, 14% required fill. Every job after that is fuller.
+- Required fill (before the optional bonus kit): **25.6%** average for jobs 3–10, **29.3%** for 11–20, **37.8%** for 21–40, **49.0%** for 41–60, **58.4%** for 61–80 and **68.3%** for 81–100. Job 3 is 23%, job 100 is 71% (82% with its bonus kit).
+- Compared with v1.0.0 required fill by the same measure: 14.7%, 19.8%, 25.5%, 35.1%, 44.9% and 53.0% — an increase of roughly 11–15 percentage points in every band.
+- Item count is **5–57** per level (was 3–41); **2,635** required solution placements replay (was 1,737).
+- Every level from 3 to 100 now has an optional bonus kit: **98 bonus kits**, **471 extra placements**, up from 33. The generator budgets for the bonus and then peels it, so the required load gains stay in place; par times and Get Out limits are recalculated from the enlarged manifests.
+- Perfect Load's HUD Space meter now reads `Full <target>%` with a target notch (E2E assert added); the target is 33% on level 3 in the new bank.
+- `npm run check`: 43 unit tests, 100/100 level replay, 29/29 equipment, 5/5 vehicles, 10/10 locations — PASS.
 
 ### End-to-end scenarios (Chromium and WebKit unless noted)
 
@@ -24,7 +34,7 @@ The E2E suite builds the production bundle and serves it from `vite preview` bef
 2. **Real touch-style gameplay on level 1:** select, pointer-drag the ghost, rotate, undo, hint, place, tap a placed 3D item to pick it back up, finish all six items, send, get three stars, persist to localStorage and reload.
 3. **Keyboard button activation:** focus chip → Enter select → focus Rotate → Enter rotates without placing → H → Enter drops. This replaces the original blocker where Enter/Space on any focused dock button dropped a piece.
 4. Pause → help → pause card → resume, hint + place, pause → restart, pause → quit to home.
-5. **Perfect Load:** unlocked level 3, optional bonus kit, target 18% reached, three stars, result 3 and the brief's 80+ balance gate met (balance 93).
+5. **Perfect Load:** unlocked level 3, optional bonus kit, HUD `Full 33%` target notch visible, target 33% reached with balance 90, three stars, result 3.
 6. **Daily Shift:** date-seeded ID matching the current UTC date, completion and `daily[YYYY-MM-DD]` record.
 7. **Truck Tetris:** queue is three, refills after placement, scores, `Clock Off` result and `stats.tetrisBest` update.
 8. **Festival Chaos:** fresh save is refused with the job-060 toast; after setting 59 completed jobs the three-truck scenario runs, `festivalClears.weekender = 1`, final `Festival cleared!`.
@@ -35,8 +45,9 @@ The E2E suite builds the production bundle and serves it from `vite preview` bef
 13. **Reduced motion:** checkbox persists, `reduce-motion` class is applied and the home scene's auto-orbit is off.
 14. **Offline PWA (Chromium):** service worker controls the page; context offline → reload still boots home with 29 thumbnails. *Skipped by design in WebKit; real iOS Safari remains a device check.*
 15. **axe-core WCAG 2 A/AA + 2.1 AA:** zero serious/critical violations on home, level brief, playfield, pause, settings, career and crew.
+16. **Bundled Gaffer voice:** the new clip player resolves a Gaffer line to `/audio/voice/<hash>.m4a`, that asset returns 200 in the PWA build and is over 1 KB.
 
-The final both-browser run on this host took 8.1 minutes (Chromium's software WebGL makes the Festival scenario the slowest test); the WebKit portion is much faster.
+The v1.1 full-suite run on this host took 9.5 minutes (Chromium's software WebGL makes the Festival scenario the slowest test); the WebKit portion is much faster. One axe pass initially sampled a modal mid-transition and saw a contrast false alarm; the scan now waits 400 ms for transitions, and both browser projects pass the scan. The final CI run repeats the full suite on the pushed commit.
 
 ## Independent review and resolution
 
@@ -59,6 +70,14 @@ Fixes made in response include:
 
 The independent UX reviewer also demonstrated that auto-assist is generous (greedy select-and-accept solved 77/100 level checks). It was intentionally left as a mobile-friendly assist; this remains a design limitation, not a rules bug. Full screen-reader playability is also not claimed: the playfield now has a live ghost readout and predictable keyboard focus, but no non-visual coordinate-placement mode.
 
+### Bundled Gaffer voice (v1.1.0)
+
+- The device `speechSynthesis` voice is gone. All **139 unique Gaffer lines** (clean + cheeky) have pre-rendered AAC clips in `public/audio/voice`; `GafferVoice` maps the exact text to its clip.
+- The speaker is Cockney Voice’s local Pocket clone **`pocket:me`** with persona `gaffer` — the “me” voice that the Cockney Voice roster assigns to its Gaffer character. Voice service version was `1.161.85`; all 139 clips generated, zero failures; no paid ElevenLabs call was made.
+- Source MP3s totalled 6.43 MB and were converted to 64 kbps mono AAC: **3.8 MB**. A test transcription of the first line returned the exact text (“Right crew, load it, stack it, strap it, send it.”).
+- `tests/voice.test.ts` fails if any dialogue line lacks a clip or a clip is orphaned; the Playwright suite verifies a clip is served from the built PWA. The 139 files are included in Workbox precache (now 157 entries / 5,088 kB) and work offline.
+- Still unverified: human listening on a real phone; whether this local Pocket take is preferred to the cloud “me” voice. No `speechSynthesis` voices are used any more, so that old real-device caveat no longer applies.
+
 ## Rules and content verification
 
 - 100 career levels, sequential `L001`–`L100`, every manifest backed by a stored solution.
@@ -67,9 +86,9 @@ The independent UX reviewer also demonstrated that auto-assist is generous (gree
 - `CargoState.remove()` refuses removal that would leave another piece unsupported. `metrics().valid` is false when `supportValid()` is false, so a stranded load cannot pass `sendCheck()`.
 - 12 Nightmare levels replay as valid; `fragile_run` jobs contain genuine fragile kit; `surprise` jobs have a manifest-backed hidden type.
 - Daily generator is deterministic for a date and varies across dates; its stored solution replays.
-- Level fill grows from 13% of cells on level 1 to 60% on level 100; item counts range from 3 to 41.
+- Required fill is 14% on level 1 (tutorial) and 71% on level 100; averages rise from 26% (jobs 3–10) to 68% (jobs 81–100). Item counts range from 5 to 57. The full load with the optional bonus reaches 82% on level 100.
 - 29 equipment types, 5 vehicles, 10 locations are all represented in the career bank.
-- 33 Perfect Load levels have optional bonus solutions verified to reach their target percentage.
+- 98 Perfect Load levels — every job after the two tutorials — have optional bonus solutions verified to reach their target percentage. Level 1 and 2 deliberately do not.
 
 Full per-level table: [LEVEL-VALIDATION.md](LEVEL-VALIDATION.md).
 
@@ -130,11 +149,11 @@ Bundle: 976 kB minified JS (235 kB gzip), including levels, data and Three.js. A
 
 ## Not verified / known limits
 
-1. **No physical iPhone was available.** Playwright WebKit is Safari's engine but not iOS Safari. Real-device checks still needed: standalone safe-area, pinch/touch feel, audio unlock after a real tap, `speechSynthesis` voices, haptics (iOS lacks Vibration API), Add to Home Screen, installability, SW update, thermal/battery and long-session memory.
+1. **No physical iPhone was available.** Playwright WebKit is Safari's engine but not iOS Safari. Real-device checks still needed: standalone safe-area, pinch/touch feel, audio unlock after a real tap, actual playback/audibility of the bundled Gaffer clips, haptics (iOS lacks Vibration API), Add to Home Screen, installability, SW update, thermal/battery and long-session memory.
 2. **No Android or desktop manual pass.** Chromium E2E passed but hardware GPU/audio were not used.
 3. **No 60 FPS claim on real hardware.** WebKit headless measured ~60 fps on this Mac, not on a phone.
 4. **No human playtesting.** Retention, difficulty and fun are not established. The independent greedy simulation shows auto-assist is generous (77/100); it is a design limitation.
-5. **Audio not listening-tested.** The 18 SFX/synth loop have not been balanced on phone speakers; loudness is software-mixed.
+5. **Audio not listening-tested.** The 18 SFX/synth loop and the new Gaffer clips have not been balanced on phone speakers; clip text was verified by transcription only, not by ear, and the AAC loudness is not normalised.
 6. **Accessibility is not complete.** Zero axe serious/critical is not full WCAG conformance; the playfield has no full non-visual placement mode. Many labels are small (9–11 px) and need a device/low-vision pass.
 7. **No formal penetration test.** Review was static and focused; no dependency audit beyond the lockfile and pins.
 8. **Rollback of a bad live release was not deliberately triggered.** The branch is implemented/reviewed; script syntax checked. The success/update path is observed live.

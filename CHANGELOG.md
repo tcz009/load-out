@@ -3,6 +3,26 @@
 All notable changes to LOAD OUT – Event Crew Simulator are recorded here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows SemVer.
 
+## [1.1.0] — 2026-12-19 — Fuller Loads
+
+### Changed
+
+- Regenerated all 100 career jobs with fuller targets, keeping jobs 1–2 as the gentle tutorial.
+- Required fill now averages **26%** across jobs 3–10, **29%** across 11–20, **38%** across 21–40, **49%** across 41–60, **58%** across 61–80 and **68%** across 81–100 (previously 15%, 20%, 26%, 35%, 45% and 53%). Job 3 is 23% full; job 100 is 71% required and 82% with its bonus kit.
+- Item counts now run **5–57** (previously 3–41), with **2,635** required solution placements (previously 1,737).
+- The generator now budgets for the bonus kit when setting the target, so adding a bonus does not take fill away from the required load. Par times, Get Out limits and balance-inclusive scoring are recalculated from the new manifests.
+- Every job after the two tutorials now has a Perfect Load bonus kit: **98** bonus kits (previously 33), 471 extra placements replayed and validated in the live rule engine.
+
+### Added
+
+- The Perfect Load HUD Space meter now shows `Full <target>%` and a target notch, so the utilisation goal is visible while loading instead of only in the brief.
+- Bundled the Gaffer’s new voice: all 139 unique clean/cheeky lines are pre-rendered from Cockney Voice’s local Pocket `me` Cockney voice (the voice assigned to the Gaffer persona) and shipped as 3.8 MB of mono AAC. Device `speechSynthesis` is gone; clips play offline from the PWA cache. The Voiceovers toggle, voice volume and always-on subtitles remain.
+- New level-bank regressions ensure the tutorial stays light, every chapter meets its fuller-fill floor, lists reach the larger size, and every post-tutorial job has a bonus kit.
+
+### Fixed
+
+- Validation report now separates required fill from fill-with-bonus, so the target can be judged honestly.
+
 ## [1.0.0] — 2026-12-19 — initial mobile release
 
 ### Added

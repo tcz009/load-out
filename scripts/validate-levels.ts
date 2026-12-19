@@ -19,6 +19,7 @@ interface LevelAudit {
   valid: boolean;
   itemCount: number;
   optionalCount: number;
+  requiredPct: number;
   volumePct: number;
   targetPct?: number;
   error?: string;
@@ -82,6 +83,7 @@ for (const level of CAREER_LEVELS) {
   let optionalCount = 0;
   let optionalError: string | undefined;
   let volumePct = Math.round((level.solution.reduce((sum, piece) => sum + cellVolume(equipmentDef(piece.typeId)), 0) / replayResult.state.totalCells) * 100);
+  let requiredPct = volumePct;
   let targetPct: number | undefined;
 
   if (!solutionOk) {
@@ -92,6 +94,7 @@ for (const level of CAREER_LEVELS) {
     if (metrics.balance < level.balanceMin) errors.push(`${level.id}: required solution balance ${metrics.balance} is below ${level.balanceMin}`);
     if (metrics.totalWeightKg > vehicleDef(level.vehicleId).payloadKg) errors.push(`${level.id}: required solution exceeds payload`);
     volumePct = metrics.volumePct;
+    requiredPct = metrics.volumePct;
   }
 
   const hasOptional = Boolean(level.optionalManifest?.length || level.optionalSolution?.length);
@@ -137,6 +140,7 @@ for (const level of CAREER_LEVELS) {
     valid: replayResult.ok && replayResult.state.metrics().valid,
     itemCount: level.manifest.reduce((sum, entry) => sum + entry.count, 0),
     optionalCount,
+    requiredPct,
     volumePct,
     targetPct,
     error: replayResult.error,
@@ -155,7 +159,9 @@ if (usedTypes.size !== EQUIPMENT.length) {
 }
 if (coveredLocations.size !== LOCATIONS.length) errors.push(`Locations: ${coveredLocations.size}/${LOCATIONS.length}`);
 if (coveredVehicles.size !== VEHICLES.length) errors.push(`Vehicles: ${coveredVehicles.size}/${VEHICLES.length}`);
-if (perfectLevels.length < 10) errors.push(`Only ${perfectLevels.length} Perfect Load levels`);
+if (perfectLevels.length !== CAREER_LEVELS.length - 2) errors.push(`Expected ${CAREER_LEVELS.length - 2} Perfect Load levels, got ${perfectLevels.length}`);
+const missingBonus = CAREER_LEVELS.filter((level) => level.number >= 3 && !level.optionalManifest?.length);
+if (missingBonus.length) errors.push(`Missing bonus kits: ${missingBonus.map((level) => level.id).join(', ')}`);
 
 const counts: Record<string, number> = {};
 for (const level of CAREER_LEVELS) counts[level.vehicleId] = (counts[level.vehicleId] ?? 0) + 1;
@@ -186,8 +192,8 @@ const report = [
   `- Locations represented: **${coveredLocations.size}/${LOCATIONS.length}**`,
   `- Vehicles represented: **${coveredVehicles.size}/${VEHICLES.length}** — ${Object.entries(counts).map(([id, count]) => `${id}: ${count}`).join(', ')}`,
   `- Required items per level: **${minItems}–${maxItems}**`,
-  `- Level 1: ${first.itemCount} items, ${first.volumePct}% of the cargo cells`,
-  `- Level 100: ${last.itemCount} items, ${last.volumePct}% of the cargo cells`,
+  `- Level 1: ${first.itemCount} required items, ${first.requiredPct}% required fill`,
+  `- Level 100: ${last.itemCount} required items, ${last.requiredPct}% required fill (${last.volumePct}% with the bonus kit)`,
   '',
   '## Checks',
   '',
@@ -203,9 +209,9 @@ const report = [
   '',
   '## Level table',
   '',
-  '| Level | Vehicle | Location | Items | Cells used | Optional | Par (s) | Archive |',
+  '| Level | Vehicle | Location | Items | Required fill | With bonus | Optional | Par (s) | Archive |',
   '|---:|---|---|---:|---:|---:|---:|---|',
-  ...audits.map((audit) => `| ${audit.level.number} | ${audit.level.vehicleId} | ${audit.level.location} | ${audit.itemCount} | ${audit.volumePct}% | ${audit.optionalCount || '—'} | ${audit.level.parTime} | ${audit.solutionOk && audit.optionalOk ? 'PASS' : 'FAIL'} |`),
+  ...audits.map((audit) => `| ${audit.level.number} | ${audit.level.vehicleId} | ${audit.level.location} | ${audit.itemCount} | ${audit.requiredPct}% | ${audit.optionalCount ? `${audit.volumePct}%` : '—'} | ${audit.optionalCount || '—'} | ${audit.level.parTime} | ${audit.solutionOk && audit.optionalOk ? 'PASS' : 'FAIL'} |`),
   '',
   ...(errors.length ? ['## Errors', '', ...errors.map((error) => `- ${error}`)] : []),
   '',
