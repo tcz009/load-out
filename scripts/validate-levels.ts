@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CargoState } from '../src/game/board';
@@ -171,7 +171,7 @@ const last = audits[audits.length - 1];
 const report = [
   '# Level validation report',
   '',
-  `Generated: ${new Date().toISOString()}`,
+  `Validated against LOAD OUT v${readFileSync(resolve(ROOT, 'VERSION'), 'utf8').trim()}.`, 
   '',
   errors.length === 0 ? '**Result: PASS — all checks succeeded.**' : `**Result: FAIL — ${errors.length} problem(s).**`,
   '',

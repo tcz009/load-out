@@ -1,6 +1,6 @@
 # Level validation report
 
-Generated: 2026-12-19T09:24:21.733Z
+Validated against LOAD OUT v1.0.0.
 
 **Result: PASS — all checks succeeded.**
 
