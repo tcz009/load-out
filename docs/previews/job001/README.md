@@ -7,6 +7,7 @@ Local preview branch: `gfx/job001-polish`. **Not merged, not pushed, and not dep
 - [390px before/after](compare-390.png) — the main phone comparison
 - [320px before/after](compare-320.png) — short-phone check
 - [1280px desktop before/after](compare-desktop.png)
+- [The Gaffer — portrait crop from the 390px after shot](after/gaffer-portrait.png)
 - [Valid vs blocked feedback](after/feedback-390.png)
 - [Short placement clip](after/placement-clip.webm) — 390×844, select → rotate → drag → snap into place
 
