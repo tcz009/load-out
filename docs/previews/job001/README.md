@@ -1,6 +1,6 @@
 # Job 001 graphics preview — “First Day, First Deck”
 
-**Released as v1.2.0**: merged to `main` at `0d09dbe` and deployed 19 Dec 2026 16:06:07Z after CI run `50505875569` passed. This page remains the accepted preview record; see [the QA report](../../QA-REPORT.md) for the release and live checks.
+**Released in v1.2.0** at `0d09dbe` (19 Dec 2026 16:06:07Z, CI run `50505875569`). The current live build is **v1.2.1** at `22096fa`, which adds the owner-supplied 44.35s take of the theme. This page remains the accepted preview record; see [the QA report](../../QA-REPORT.md) for current release and live checks.
 
 ## Look here
 

@@ -91,6 +91,12 @@ The updater only writes inside `/opt/load-out`, `/var/lock/load-out-updater.lock
 
 ## Verified automatic deployment
 
+### v1.2.1 — 19 Dec 2026, 17:42:33Z
+
+Music-only update: the owner-supplied 44.35s “Doors, Horn, Lovely” take replaced the 20.8s edit. The first CI attempt on `bc9a2bd` failed the level-1 slow-runner 3-star timing check; a deterministic-clock fix and wider timeout (`22096fa`) followed. CI run `50514824168` for `22096fa` completed **success** at 17:38:42Z (quality and docker), and image-publish run `50514824100` succeeded. The two-minute updater deployed after its exact-SHA CI gate: `.deploy/status.json` = `success`, version `1.2.1`, timestamp 17:42:33Z, message `healthy; CI green`. `/opt/load-out` HEAD and the image OCI revision are `22096fa`, OCI version `1.2.1`; the container is **healthy** and images are tagged `load-out:v1.2.1` + `load-out:latest`. Tag `v1.2.1` points at `22096fa`.
+
+Live tailnet checks: `/version.json` = 1.2.1; JS `assets/index-j03exJHU.js` 200; the MP3 is 1,085,911 bytes and SHA-256 `e045c973…e332` (exact supplied file); Gaffer GLB 200 (3,342,452 bytes); `/sw.js` 200. A live Playwright smoke in Chromium and WebKit saw v1.2.1, 8 modes, 29 thumbnails, the Blender Gaffer and a 44.32s looping music buffer with no page errors. Chromium offline reload still loaded both.
+
 ### v1.2.0 — 19 Dec 2026, 16:06:07Z
 
 CI run `50505875569` for `0d09dbe` (Job 001 polish, Suno theme, Blender Gaffer) completed **success** at 16:01:01Z; both `quality` and `docker` jobs passed. The image-publish run `50505875706` also succeeded for the same SHA. The two-minute updater passed the exact-SHA CI gate and deployed on its next tick: `.deploy/status.json` = `success`, version `1.2.0`, timestamp 16:06:07Z, message `healthy; CI green`. `/opt/load-out` HEAD and the container OCI revision are `0d09dbe`, OCI version is `1.2.0`; the container is **healthy** and has tags `load-out:v1.2.0` and `load-out:latest`.

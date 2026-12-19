@@ -3,7 +3,7 @@
 **Date:** 19 December 2026
 **Build under test:** 1.2.1 (`VERSION` = package version)
 **Host:** Apple Silicon Mac; Node 24 tooling; headless Chromium and Playwright WebKit
-**Verdict:** v1.2.1 is a music-only update replacing the 20.8s theme with the owner-supplied 44.35s take of “Doors, Horn, Lovely”. Local release checks pass; final CI and deployment evidence is appended below after release.
+**Verdict:** v1.2.1 is a music-only update replacing the 20.8s theme with the owner-supplied 44.35s take of “Doors, Horn, Lovely”. Local checks, exact-SHA CI, the CI-gated NAS deploy and a live Chromium/WebKit smoke all passed. Physical-iPhone and human-listening/playtesting checks remain unverified.
 
 ## v1.2.1 release gate
 
@@ -13,10 +13,14 @@
 - Music E2E in Chromium and WebKit: **4/4 passed**. Browser-decoded duration is 44.31998s (Chromium) / 44.32s (WebKit), with `loop:true`; blocking the MP3 still brings back the procedural synth fallback.
 - Song audio analysis: 116 BPM, C major, instrumental/no voice, four sections (A–D); the track ends with a fade. The game loops the full buffer through the existing Music gain and slider.
 - First CI attempt `50510789636` on `bc9a2bd` failed only the long-standing slow-runner level-1 3-star timing check (2 stars instead of 3). Fixed by resetting the test-only debug clock to zero immediately before Send (timing rules are covered by session unit tests), raising that one interaction test to 300s and widening the CI quality timeout from 35 to 45 minutes. The rerun of that test passed in both engines (2/2, 3.2m).
+- Corrected CI run `50514824168` for `22096fa`: **success** at 17:38:42Z (quality and docker jobs both green); image-publish run `50514824100` also **success**.
+- CI-gated NAS deploy: `.deploy/status.json` = `success`, version `1.2.1`, commit `22096fa`, timestamp 17:42:33Z, message `healthy; CI green`. Container is **healthy**; OCI labels version 1.2.1 / revision `22096fa`; image tags `load-out:v1.2.1` and `load-out:latest`; tag `v1.2.1` points at `22096fa`.
+- Live tailnet HTTPS: `/version.json` = 1.2.1; hashed JS `assets/index-j03exJHU.js` 200 (1,157,605 bytes); `/audio/music/doors-horn-lovely.mp3` 200 (1,085,911 bytes, SHA-256 `e045c973…e332`, exactly the supplied file); Gaffer GLB 200 (3,342,452 bytes); `/sw.js` 200.
+- Live Playwright smoke on Chromium and WebKit: v1.2.1 UI, 8 modes, 29 thumbnails, Blender Gaffer, `loop:true` and a 44.32s decoded music buffer, no page errors. Chromium offline reload still booted v1.2.1 with the Gaffer and longer track loaded.
 
 ## v1.2.0 release record
 
-## v1.2.0 release gate
+### v1.2.0 release gate
 
 - `npm run check`: PASS — version 1.2.0 consistent, TypeScript clean, 43/43 unit tests, 100 levels and 2,635 required placements.
 - `npm run build`: PASS — JS 1,157.60 kB / 271.23 kB gzip; CSS 39.42 kB / 9.30 kB gzip; Workbox precache 159 entries / 8,954.48 KiB.
