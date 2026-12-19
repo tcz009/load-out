@@ -155,10 +155,12 @@ https://suno.com/song/a88aafa2-80d3-4096-b4ae-cc5f32224318.
   see the scored result. It also checks the Gaffer strip containment, all 80 drop-cell
   centres/8 corners staying visible and every overlay clear. Runs in both Chromium and
   WebKit projects.
-- Full Playwright state after all preview changes (HEAD `d82da4c`): **45 passed, 1 skipped,
+- Full Playwright state after all runtime preview changes (at `d82da4c`): **45 passed, 1 skipped,
   0 failed** across 46 tests in Chromium and WebKit (24.9m). The skip is the WebKit-only
   offline service-worker test. This run includes the Job 001 flows at 390, 320 and 1280px,
   the music loops/fallbacks, the Blender Gaffer/kit recolour checks and both fallback tests.
+- The Blender E2E was then made stricter: it now cycles lime, orange, pink, purple and gold
+  and checks each hi-vis recolour, passing in Chromium and WebKit (2/2, 50.7s).
 - Post-Blender WebKit headless FPS: **60.2 fps home / 60.4 fps L061** (390×844, DPR 2).
   Chromium software WebGL was 7.7 / 8.1 fps; still not a phone-GPU FPS claim.
 - After the Gaffer geometry pass: `npm run check` and `npm run build` still pass, and
@@ -172,8 +174,8 @@ https://suno.com/song/a88aafa2-80d3-4096-b4ae-cc5f32224318.
   analysis/listen reports are the musical check so far.
 - After the Blender Gaffer pass: `npm run check` passes; `npm run build` emits the 3.2 MiB
   asset and the 159-entry PWA precache; the new Blender-rig tests pass in Chromium and
-  WebKit (4/4) including live wave, orange-kit recolouring and the fetch-failure fallback.
-  Full WebKit platform + Job 001 flow: **12 passed, 1 expected offline skip** (1.4m).
+  WebKit (4/4) including live wave, all-five crew-kit recolouring and the fetch-failure
+  fallback. Full WebKit platform + Job 001 flow: **12 passed, 1 expected offline skip** (1.4m).
 - One intermediate Chromium run hit a pre-existing time-based three-star assertion
   (the existing level-1 test finished at 1:19 against a 70s par and got 2 stars); it
   passed when rerun alone (56.9s) and in the final project run. Another intermediate

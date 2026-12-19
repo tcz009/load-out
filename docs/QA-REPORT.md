@@ -14,8 +14,10 @@
 > - `npm run check`: PASS — 43/43 unit tests, 100 levels / 2,635 required placements.
 > - `npm run build`: PASS — JS 1,157.60 kB / 271.23 kB gzip; CSS 39.42 kB / 9.30 kB gzip;
 >   Workbox precache 159 entries / 8,954.48 KiB (includes Suno loop and 3.2 MiB Gaffer GLB).
-> - Full E2E after all preview changes: **45 passed, 1 skipped, 0 failed** (46 tests across
->   Chromium and WebKit, 24.9m). The skip is the known WebKit offline-service-worker test.
+> - Full E2E after all preview changes at `bc8b6b1`: **45 passed, 1 skipped, 0 failed** (46 tests
+>   across Chromium and WebKit, 24.9m). The skip is the known WebKit offline-service-worker
+>   test. A follow-up made the Blender Gaffer test stricter (cycles all five crew kits) and
+>   that test passes 2/2 across Chromium and WebKit.
 > - WebKit headless recheck with the final Gaffer and music: **60.2 fps home, 60.4 fps on
 >   L061** (390×844, DPR 2). Chromium was 7.7 / 8.1 fps in software WebGL; no physical-device
 >   FPS claim is made.

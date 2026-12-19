@@ -219,10 +219,13 @@ test.describe('platform, accessibility and offline', () => {
     const after = await page.evaluate(() => (window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_arm_right').rotation.z);
     expect(after).toBeGreaterThan(before);
 
-    const readKitColours = () => page.evaluate(() => {
+    const readHiVisHexes = () => page.evaluate(() => {
       const root = (window as any).__loadout.scene.gafferRig.root;
-      const wanted = { limeHiVis: [0.68669, 1, 0.0382], orangeHiVis: [1, 0.25415, 0.01298] };
-      const found = { limeHiVis: false, orangeHiVis: false };
+      const toSrgbHex = (v: number) => {
+        const s = v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+        return Math.round(Math.max(0, Math.min(1, s)) * 255).toString(16).padStart(2, '0');
+      };
+      const found = new Set<string>();
       root.traverse((object: any) => {
         if (!object.isMesh) return;
         const attr = object.geometry.getAttribute('color');
@@ -230,27 +233,27 @@ test.describe('platform, accessibility and offline', () => {
         const scale = attr.normalized ? (attr.array instanceof Uint16Array ? 65535 : 255) : 1;
         for (let i = 0; i < attr.count; i += 1) {
           const offset = i * attr.itemSize;
-          const r = attr.array[offset] / scale;
-          const g = attr.array[offset + 1] / scale;
-          const b = attr.array[offset + 2] / scale;
-          for (const [name, target] of Object.entries(wanted)) {
-            if (Math.abs(target[0] - r) < 1e-3 && Math.abs(target[1] - g) < 1e-3 && Math.abs(target[2] - b) < 1e-3) {
-              found[name as keyof typeof found] = true;
-            }
-          }
+          found.add(toSrgbHex(attr.array[offset] / scale) + toSrgbHex(attr.array[offset + 1] / scale) + toSrgbHex(attr.array[offset + 2] / scale));
         }
       });
-      return found;
+      return [...found];
     });
-    expect(await readKitColours()).toMatchObject({ limeHiVis: true, orangeHiVis: false });
-    await page.evaluate(() => {
-      const app = (window as any).__loadout;
-      app.debugSetProgress(30, 3);
-      app.pickCrewKit('orange');
-      app.showScreen('home');
-    });
-    await page.waitForTimeout(250);
-    expect(await readKitColours()).toMatchObject({ limeHiVis: false, orangeHiVis: true });
+    const kits = { lime: 'd8ff37', orange: 'ff8a1e', pink: 'ff5fa2', purple: '7b55ff', gold: 'ffc533' } as const;
+    expect(await readHiVisHexes()).toContain(kits.lime);
+    await page.evaluate(() => (window as any).__loadout.debugSetProgress(100, 3));
+    for (const [kit, hiVis] of Object.entries(kits)) {
+      await page.evaluate((id) => {
+        const app = (window as any).__loadout;
+        app.pickCrewKit(id);
+        app.showScreen('home');
+      }, kit);
+      await page.waitForTimeout(250);
+      const colours = await readHiVisHexes();
+      expect(colours, `${kit} hi-vis`).toContain(hiVis);
+      for (const [otherKit, otherHiVis] of Object.entries(kits)) {
+        if (otherKit !== kit) expect(colours, `${kit} should not still contain ${otherKit}`).not.toContain(otherHiVis);
+      }
+    }
   });
 
   test('the procedural Gaffer stays available if the Blender template cannot load', async ({ page }) => {
