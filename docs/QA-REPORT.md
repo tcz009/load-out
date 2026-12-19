@@ -1,34 +1,34 @@
-# QA report — v1.1.0
+# QA report — v1.2.0
 
-**Date:** 19 December 2026  
-**Build under test:** 1.1.0 (`VERSION` = package version)  
-**Host:** Apple Silicon Mac; Node 24 tooling; headless Chromium and Playwright WebKit  
-**Verdict:** automated unit, level and browser gates PASS after two independent specialist reviews. All critical/high review findings were fixed. A physical iPhone and human playtesting remain unverified — see the last section.
+**Date:** 19 December 2026
+**Build under test:** 1.2.0 (`VERSION` = package version), commit `0d09dbe`
+**Host:** Apple Silicon Mac; Node 24 tooling; headless Chromium and Playwright WebKit
+**Verdict:** v1.2.0 passed the local release gate, exact-SHA GitHub CI and Docker checks, the CI-gated NAS deploy and a live HTTPS/offline smoke. Physical-iPhone, human-listening and human-playtesting checks remain unverified — see the prior release's limits below.
 
-> ## Unreleased preview addendum — 19 Dec 2026
->
-> Branch `gfx/job001-polish` at `d82da4c` (based on current `main` `d24f973`; last live tag `v1.1.0` is `9370fdb`) adds the Job 001
-> hero-camera/kit graphics pass, the Suno theme, and the Blender-polished Gaffer GLB. It is
-> **not merged, pushed or deployed**; version stays 1.1.0 until the preview is accepted.
->
-> - `npm run check`: PASS — 43/43 unit tests, 100 levels / 2,635 required placements.
-> - `npm run build`: PASS — JS 1,157.60 kB / 271.23 kB gzip; CSS 39.42 kB / 9.30 kB gzip;
->   Workbox precache 159 entries / 8,954.48 KiB (includes Suno loop and 3.2 MiB Gaffer GLB).
-> - Full E2E after all preview changes at `bc8b6b1`: **45 passed, 1 skipped, 0 failed** (46 tests
->   across Chromium and WebKit, 24.9m). The skip is the known WebKit offline-service-worker
->   test. A follow-up made the Blender Gaffer test stricter (cycles all five crew kits) and
->   that test passes 2/2 across Chromium and WebKit.
-> - WebKit headless recheck with the final Gaffer and music: **60.2 fps home, 60.4 fps on
->   L061** (390×844, DPR 2). Chromium was 7.7 / 8.1 fps in software WebGL; no physical-device
->   FPS claim is made.
-> - Details, screenshots, Blender source, two-slot music/rig fallbacks and mount logic:
->   [docs/previews/job001/README.md](previews/job001/README.md).
->
-> The rest of this report is the prior v1.1.0 release evidence and remains accurate for the
-> currently live build. Real-device, human listening/playtesting and formal penetration checks
-> remain unverified.
+## v1.2.0 release gate
 
-## Automated gate
+- `npm run check`: PASS — version 1.2.0 consistent, TypeScript clean, 43/43 unit tests, 100 levels and 2,635 required placements.
+- `npm run build`: PASS — JS 1,157.60 kB / 271.23 kB gzip; CSS 39.42 kB / 9.30 kB gzip; Workbox precache 159 entries / 8,954.48 KiB.
+- Full local E2E on the identical runtime code: **45 passed, 1 skipped, 0 failed** (46 tests across Chromium and WebKit, 24.9m). The skip is the known WebKit offline-service-worker test. A stricter Blender-rig test then cycled all five crew kits and passed 2/2 in both engines.
+- WebKit headless with the final Suno loop and Gaffer GLB: **60.2 fps home, 60.4 fps L061** (390×844, DPR 2); Chromium software WebGL was 7.7 / 8.1 fps. No physical-device FPS claim is made.
+- Details, screenshots, Blender source, preview decisions and two-slot fallbacks: [docs/previews/job001/README.md](previews/job001/README.md).
+
+### Live deployment — 19 December 2026
+
+- GitHub Actions **CI** run `50505875569` for `0d09dbe`: **success** at 16:01:01Z (quality and docker jobs both green).
+- **Publish container image** run `50505875706` for the same SHA: **success**.
+- The two-minute NAS updater passed the exact-SHA CI gate and deployed: `.deploy/status.json` = `success`, version `1.2.0`, commit `0d09dbe`, timestamp 16:06:07Z, message `healthy; CI green`.
+- NAS `/opt/load-out` HEAD = `0d09dbe`; container `load-out` = **healthy**; OCI labels version `1.2.0`, revision `0d09dbe`; image tags `load-out:v1.2.0` and `load-out:latest`.
+- Live tailnet HTTPS: `/healthz` ok, `/version.json` = 1.2.0, hashed JS `assets/index-DAn15LGH.js` 200 (1,157,605 bytes), `/audio/music/doors-horn-lovely.mp3` 200 (528,471 bytes), `/assets/gaffer-rig-CUHXV7w3.glb` 200 (3,342,452 bytes).
+- Live Playwright smoke on the tailnet URL: Chromium and WebKit both show v1.2.0, 8 modes, 29 thumbnails, the Blender Gaffer (`headVerts` 32,027) and the 20.77s looping music; no page errors. Chromium offline reload still booted v1.2.0 with the Blender Gaffer and music loaded.
+- Released tag `v1.2.0` points at `0d09dbe`.
+
+## Prior release — v1.1.0
+
+The sections below are the v1.1.0 baseline QA record and remain accurate for that release. Its "latest" wording predates the v1.2.0 deployment above.
+
+## Automated gate — v1.1.0 baseline
+
 
 | Gate | Command | Result |
 |---|---|---|
@@ -161,7 +161,7 @@ Bundle: 976 kB minified JS (235 kB gzip), including levels, data and Three.js. A
 
 ## Live deployment verification (19 Dec 2026)
 
-### v1.1.0 — Fuller Loads + bundled Gaffer voice (latest)
+### v1.1.0 — Fuller Loads + bundled Gaffer voice (previous release)
 
 - CI run **50479584606** for `9370fdb` concluded success at 11:23:04Z. The active two-minute timer picked up the commit on its next tick by itself, held it as `waiting` while CI ran, then deployed after the exact-SHA check.
 - `.deploy/status.json` moved from `waiting` to **`success`** at 11:27:17Z (`"version":"1.1.0"`, commit `9370fdb`, message `"healthy; CI green"`). `/opt/load-out` HEAD and the container OCI revision both equal `9370fdb`.

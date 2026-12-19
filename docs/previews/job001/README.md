@@ -1,6 +1,6 @@
 # Job 001 graphics preview — “First Day, First Deck”
 
-Local preview branch: `gfx/job001-polish`. **Not merged, not pushed, and not deployed.** `main` is still the v1.1.0 release line, and the live NAS container was not touched.
+**Released as v1.2.0**: merged to `main` at `0d09dbe` and deployed 19 Dec 2026 16:06:07Z after CI run `50505875569` passed. This page remains the accepted preview record; see [the QA report](../../QA-REPORT.md) for the release and live checks.
 
 ## Look here
 
@@ -147,7 +147,7 @@ https://suno.com/song/a88aafa2-80d3-4096-b4ae-cc5f32224318.
 
 ## Checks
 
-- `npm run check`: PASS — version 1.1.0 consistent, TypeScript clean, 43/43 unit tests,
+- `npm run check`: PASS — version 1.2.0 consistent, TypeScript clean, 43/43 unit tests,
   100 levels and 2,635 required placements replay through the live rules.
 - New E2E: `tests/e2e/job001-polish.spec.ts` runs the real flow at **390×844, 320×568 and
   1280×800**: open the job, select and rotate a Steeldeck, drag it to a new cell, try a

@@ -91,6 +91,12 @@ The updater only writes inside `/opt/load-out`, `/var/lock/load-out-updater.lock
 
 ## Verified automatic deployment
 
+### v1.2.0 — 19 Dec 2026, 16:06:07Z
+
+CI run `50505875569` for `0d09dbe` (Job 001 polish, Suno theme, Blender Gaffer) completed **success** at 16:01:01Z; both `quality` and `docker` jobs passed. The image-publish run `50505875706` also succeeded for the same SHA. The two-minute updater passed the exact-SHA CI gate and deployed on its next tick: `.deploy/status.json` = `success`, version `1.2.0`, timestamp 16:06:07Z, message `healthy; CI green`. `/opt/load-out` HEAD and the container OCI revision are `0d09dbe`, OCI version is `1.2.0`; the container is **healthy** and has tags `load-out:v1.2.0` and `load-out:latest`.
+
+Live tailnet checks: `/healthz` ok, `/version.json` = 1.2.0, hashed JS `assets/index-DAn15LGH.js` 200, the Suno loop 200 (528,471 bytes), the Gaffer GLB 200 (3,342,452 bytes), `/sw.js` 200. A live Playwright smoke on Chromium and WebKit saw v1.2.0, 8 modes, 29 thumbnails, the Blender Gaffer and the looping music. Chromium's offline reload still booted v1.2.0 with both the Gaffer and music loaded. Tag `v1.2.0` points at `0d09dbe`.
+
 ### v1.1.0 — 19 Dec 2026, 11:27:17Z
 
 CI run `50479584606` (`9370fdb`, Fuller Loads + bundled Gaffer voice) completed successfully at 11:23:04Z. The already-active timer then did the rest by itself: it held the commit at `waiting` while CI was still pending, passed the exact-SHA CI gate on a later tick, rebuilt, recreated the container and wrote `status:success` at 11:27:17Z. Container health is `healthy`; `/version.json` is `1.1.0`; the live PWA serves a voice clip at `/audio/voice/d900f2a60b75.m4a` (HTTP 200). `/opt/load-out` HEAD and the image revision are both `9370fdb`. This was the first fully automatic CI-gated deploy.
