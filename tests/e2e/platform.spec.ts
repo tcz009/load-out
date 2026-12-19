@@ -140,7 +140,7 @@ test.describe('platform, accessibility and offline', () => {
   test('the bundled Suno theme loads as a real looping music bed', async ({ page }) => {
     await startFirstLevel(page);
     await page.waitForFunction(
-      () => (window as any).__loadout.audio.musicSource?.buffer?.duration > 20,
+      () => (window as any).__loadout.audio.musicSource?.buffer?.duration > 40,
       undefined,
       { timeout: 15_000 },
     );
@@ -158,8 +158,8 @@ test.describe('platform, accessibility and offline', () => {
     });
     expect(music.loaded).toBe(true);
     expect(music.loop).toBe(true);
-    expect(music.duration).toBeGreaterThan(20);
-    expect(music.duration).toBeLessThan(21);
+    expect(music.duration).toBeGreaterThan(44);
+    expect(music.duration).toBeLessThan(45);
     expect(music.channels).toBe(2);
     expect(music.contextState).toBe('running');
     expect(music.loadStarted).toBe(true);

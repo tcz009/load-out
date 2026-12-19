@@ -3,6 +3,13 @@
 All notable changes to LOAD OUT – Event Crew Simulator are recorded here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows SemVer.
 
+## [1.2.1] — 2026-12-19 — Longer “Doors, Horn, Lovely”
+
+### Changed
+
+- Replaced the 20.8s “Doors, Horn, Lovely” theme with the owner-supplied **44.35s extended take** (same 116 BPM, C major instrumental in four sections). The Music slider and Web Audio fallback behaviour are unchanged; the full track now loops.
+- Updated the music-loading regression to expect the 44.35s buffer.
+
 ## [1.2.0] — 2026-12-19 — Job 001 polish, new theme and Blender Gaffer
 
 ### Added

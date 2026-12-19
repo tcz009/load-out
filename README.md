@@ -8,7 +8,7 @@ LOAD OUT is a bright, original, mobile-first 3D truck-loading puzzle game. You a
 - **Live (tailnet HTTPS, PWA):** <https://thinkomv.taile5163d.ts.net:9481/>
 - **Live (LAN):** <http://192.168.1.179:8115/>
 - **Source:** <https://github.com/tcz009/load-out>
-- **Release:** v1.2.0 — Job 001 polish, new theme and Blender Gaffer — see [CHANGELOG.md](CHANGELOG.md)
+- **Release:** v1.2.1 — Longer “Doors, Horn, Lovely” theme — see [CHANGELOG.md](CHANGELOG.md)
 - **Test evidence:** [docs/QA-REPORT.md](docs/QA-REPORT.md)
 
 The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is plain HTTP (playable, but home-screen install/offline works on the HTTPS URL).

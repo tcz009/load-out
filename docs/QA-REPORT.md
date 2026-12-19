@@ -1,9 +1,19 @@
-# QA report — v1.2.0
+# QA report — v1.2.1
 
 **Date:** 19 December 2026
-**Build under test:** 1.2.0 (`VERSION` = package version), commit `0d09dbe`
+**Build under test:** 1.2.1 (`VERSION` = package version)
 **Host:** Apple Silicon Mac; Node 24 tooling; headless Chromium and Playwright WebKit
-**Verdict:** v1.2.0 passed the local release gate, exact-SHA GitHub CI and Docker checks, the CI-gated NAS deploy and a live HTTPS/offline smoke. Physical-iPhone, human-listening and human-playtesting checks remain unverified — see the prior release's limits below.
+**Verdict:** v1.2.1 is a music-only update replacing the 20.8s theme with the owner-supplied 44.35s take of “Doors, Horn, Lovely”. Local release checks pass; final CI and deployment evidence is appended below after release.
+
+## v1.2.1 release gate
+
+- Source: owner-supplied `Doors, Horn, Lovely.mp3` (Suno id `a53358d6-8513-422f-81ab-4031ea155283`, 44.35s, 116 BPM, C major, instrumental, four sections). It replaces the 20.8s take at the same app asset path.
+- `npm run check`: PASS — version 1.2.1 consistent, TypeScript clean, 43/43 unit tests, 100 levels and 2,635 required placements.
+- `npm run build`: PASS — JS 1,157.60 kB / 271.23 kB gzip; CSS 39.42 kB / 9.30 kB gzip; Workbox precache 159 entries / 9,498.86 KiB.
+- Music E2E in Chromium and WebKit: **4/4 passed**. Browser-decoded duration is 44.31998s (Chromium) / 44.32s (WebKit), with `loop:true`; blocking the MP3 still brings back the procedural synth fallback.
+- Song audio analysis: 116 BPM, C major, instrumental/no voice, four sections (A–D); the track ends with a fade. The game loops the full buffer through the existing Music gain and slider.
+
+## v1.2.0 release record
 
 ## v1.2.0 release gate
 

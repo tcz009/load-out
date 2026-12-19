@@ -12,7 +12,7 @@
 - [The Gaffer — in-scene portrait crop from the 390px after shot](after/gaffer-portrait.png)
 - [Valid vs blocked feedback](after/feedback-390.png)
 - [Short placement clip](after/placement-clip.webm) — 390×844, select → rotate → drag → snap into place
-- [The new music loop — “Doors, Horn, Lovely”](../../../public/audio/music/doors-horn-lovely.mp3) ([Suno page](https://suno.com/song/0cc51980-71d8-497d-b93c-6d56e8ab337d))
+- [The new music loop — “Doors, Horn, Lovely”](../../../public/audio/music/doors-horn-lovely.mp3) ([Suno page](https://suno.com/song/a53358d6-8513-422f-81ab-4031ea155283))
 - [Gaffer — Blender studio portrait](after/gaffer-blender/gaffer-blender-portrait.png)
 - [Gaffer — Blender face/hat close-up](after/gaffer-blender/gaffer-blender-closeup.png)
 - [Gaffer — editable Blender source](after/gaffer-blender/gaffer-blender.blend)
@@ -124,15 +124,20 @@ through Blender's Python/MCP tools and exported back as the game asset.
 
 ### Music
 
-The procedural soundtrack was replaced with a fresh Suno loop. This was generated
+The procedural soundtrack was replaced with a fresh Suno theme. This was generated
 directly through the Suno MCP connector, after ignoring the earlier East London
-library experiments: **“Doors, Horn, Lovely”**, 20.808s, 116.1 BPM, C major,
-instrumental (no vocals/speech). Suno's audio analysis describes it as playful,
-energetic, groove-led ska/polka/electro-swing with piano, brass, bass and drums.
-The chosen take was the 20.8s one; the 17.2s alternate is at
+library experiments. The v1.2.0 take was **“Doors, Horn, Lovely”**, 20.808s, 116.1 BPM,
+C major, instrumental (no vocals/speech); Suno described it as playful, energetic,
+groove-led ska/polka/electro-swing with piano, brass, bass and drums.
+
+**v1.2.1 update:** the owner supplied a longer take of the same theme, and it is now
+the live asset. It is **44.35s**, 116 BPM, C major, instrumental, four sections (A–D),
+Suno id `a53358d6-8513-422f-81ab-4031ea155283`, created 16:05:24Z. It is the same
+arrangement extended and ends with a fade, so the full track now loops instead of the
+20.8s edit. The old 17.2s alternate remains at
 https://suno.com/song/a88aafa2-80d3-4096-b4ae-cc5f32224318.
 
-- Asset: `public/audio/music/doors-horn-lovely.mp3` (516 KiB, 192 kbps stereo MP3).
+- Asset: `public/audio/music/doors-horn-lovely.mp3` (44.35s, 1,085,911 bytes, stereo MP3).
 - `AudioEngine` fetches and decodes it into the same `AudioContext`, sets
   `source.loop = true`, and routes it through the existing `musicGain`, so the Music
   slider, unlock-on-gesture and separate SFX/voice levels still work.
