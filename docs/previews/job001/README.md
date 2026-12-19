@@ -7,7 +7,9 @@ Local preview branch: `gfx/job001-polish`. **Not merged, not pushed, and not dep
 - [390px before/after](compare-390.png) — the main phone comparison
 - [320px before/after](compare-320.png) — short-phone check
 - [1280px desktop before/after](compare-desktop.png)
-- [The Gaffer — portrait crop from the 390px after shot](after/gaffer-portrait.png)
+- [The Gaffer cleanup — close-up before/after](compare-gaffer.png)
+- [Cleaned Gaffer — full-body studio view](after/gaffer-fullbody.png)
+- [The Gaffer — in-scene portrait crop from the 390px after shot](after/gaffer-portrait.png)
 - [Valid vs blocked feedback](after/feedback-390.png)
 - [Short placement clip](after/placement-clip.webm) — 390×844, select → rotate → drag → snap into place
 
@@ -71,6 +73,26 @@ line still fits at 320px (the “Green is good” guidance was kept). When the G
 new line, the strip shows a quiet “watching the load” state and keeps its height so the
 camera never relayouts when a line expires.
 
+### Gaffer model cleanup
+
+The actual procedural Gaffer rig was cleaned up in `src/render/gaffer-model.ts`; no external
+image generator or one-off repaint was used. The changes keep his silhouette, hi-vis kit,
+hard hat, clipboard, voice and animation hooks:
+
+- blocky rectangular hat brim → smooth oval brim; rounded crown ridge and smaller, tilted CE badge
+- square hat side clips → smaller rounded navy ear defenders
+- four sausage moustache pieces → one smooth upturned moustache in two overlapping halves
+- formal round googly eyes → slightly smaller eyes with warm brown irises and the same glint/blink
+- slanted brows → softer rounded brows with a friendlier lift
+- lighter nose with a gentle highlight, smaller rosy cheeks, and a visible mouth below the moustache
+- collar ring added; blocky shoulder caps, box sleeves, hands and legs → rounded shoulders,
+  capsule sleeves/legs and rounded hands with thumbs; boot toes rounded
+- idle/talk/wave poses checked in the close-up rig (talking mouth and raised-arm sleeve stay attached)
+
+See [the close-up comparison](compare-gaffer.png), [full-body view](after/gaffer-fullbody.png)
+and [wave/talk check](after/gaffer-closeup-wave.png). The same 390/320/desktop in-scene
+screenshots, comparison sheets and placement clip were refreshed after this pass.
+
 ## Checks
 
 - `npm run check`: PASS — version 1.1.0 consistent, TypeScript clean, 43/43 unit tests,
@@ -84,6 +106,10 @@ camera never relayouts when a line expires.
 - Final Playwright state: Chromium project **19/19 passed** (9.0m); WebKit project
   **18 passed, 1 skipped** (the WebKit-only offline service-worker skip). The three
   new Job 001 flow cases passed in both engines at 390, 320 and 1280px.
+- After the Gaffer geometry pass: `npm run check` and `npm run build` still pass, and
+  the WebKit Job 001 flow re-run passed 3/3 (390, 320, desktop; 28.1s). This character-only
+  pass changes rendered mesh geometry and the existing blink/talk expressions, not rules,
+  scoring, hit areas or layout; the full-suite results above predate it.
 - One intermediate Chromium run hit a pre-existing time-based three-star assertion
   (the existing level-1 test finished at 1:19 against a 70s par and got 2 stars); it
   passed when rerun alone (56.9s) and in the final project run. Another intermediate

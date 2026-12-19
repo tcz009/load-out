@@ -6,13 +6,14 @@ type GafferReaction = 'idle' | 'wave' | 'cheer' | 'point' | 'nod' | 'shrug';
 
 const SKIN = '#f0ac7f';
 const SKIN_DARK = '#d98c61';
+const SKIN_NOSE = '#e7a176';
 const HAIR = '#4b3024';
 const NAVY = '#1e2949';
 const BOOT = '#5d3c2c';
 const MOUTH = '#4c1820';
 const EYE_WHITE = '#fffdf5';
 const PUPIL = '#1e2030';
-const CHEEK = '#ff857d';
+const CHEEK = '#f29b90';
 
 const materials = new Map<string, THREE.MeshStandardMaterial>();
 
@@ -32,6 +33,22 @@ function sphere(radius: number, color: string, position: [number, number, number
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   return mesh;
+}
+
+/** A ready-scaled smooth ellipsoid, used for the softer Gaffer shapes. */
+function ellipsoidGeometry(radius: number, scale: [number, number, number], widthSegments = 20, heightSegments = 14): THREE.SphereGeometry {
+  const geometry = new THREE.SphereGeometry(radius, widthSegments, heightSegments);
+  geometry.scale(scale[0], scale[1], scale[2]);
+  return geometry;
+}
+
+/** Darken or lighten a crew-kit colour while keeping its hue. */
+function shade(color: string, delta: number): string {
+  const c = new THREE.Color(color);
+  const hsl = { h: 0, s: 0, l: 0 };
+  c.getHSL(hsl);
+  c.setHSL(hsl.h, hsl.s, Math.max(0.05, Math.min(0.95, hsl.l + delta)));
+  return `#${c.getHexString()}`;
 }
 
 export class GafferRig {
@@ -58,14 +75,15 @@ export class GafferRig {
     this.root.name = 'gaffer';
     const b = new ModelBuilder();
 
-    // Boots and trousers.
+    // Boots and trousers — rounded toes and capsule legs instead of squared-off blocks.
     for (const sx of [-1, 1]) {
-      b.box([0.43, 0.25, 0.84], [sx * 0.3, 0.145, 0.11], BOOT, 0.14);
-      b.box([0.39, 0.16, 0.35], [sx * 0.3, 0.3, 0.25], '#6f482f', 0.07);
-      b.box([0.34, 0.88, 0.37], [sx * 0.29, 0.79, 0], NAVY, 0.09);
+      b.box([0.43, 0.25, 0.84], [sx * 0.3, 0.145, 0.11], BOOT, 0.145);
+      b.box([0.39, 0.16, 0.35], [sx * 0.3, 0.3, 0.25], '#6f482f', 0.08);
+      b.addGeometry(ellipsoidGeometry(0.215, [0.91, 0.58, 1.0], 18, 12), BOOT, [sx * 0.3, 0.14, 0.36]);
+      b.addGeometry(new THREE.CapsuleGeometry(0.165, 0.52, 5, 14), NAVY, [sx * 0.29, 0.79, 0]);
     }
     // Torso: hi-vis jacket with chunky reflective bands.
-    b.box([1.23, 1.17, 0.72], [0, 1.73, 0], kit.hiVis, 0.24, [0, 0, 0], 3);
+    b.box([1.23, 1.17, 0.72], [0, 1.73, 0], kit.hiVis, 0.27, [0, 0, 0], 3);
     for (const y of [1.44, 1.84]) {
       b.box([1.25, 0.125, 0.75], [0, y, 0.01], kit.trim, 0.085);
     }
@@ -77,10 +95,10 @@ export class GafferRig {
     b.box([0.25, 0.18, 0.08], [0, 1.27, 0.34], '#f3c031', 0.035);
     // A little name patch on the chest.
     b.badge('GAFFER', '#f6f0df', '#1b2a4d', 0.54, 0.23, [0.3, 1.94, 0.385]);
-    // Neck.
-    b.cylinder(0.28, 0.22, [0, 2.36, 0], SKIN_DARK, [0, 0, 0], 16);
-    // Shoulder caps sit outside the torso.
-    for (const sx of [-1, 1]) b.box([0.4, 0.4, 0.55], [sx * 0.67, 2.1, 0], kit.hiVis, 0.19);
+    // Neck with a soft collar ring and rounded sleeve caps.
+    b.cylinder(0.27, 0.22, [0, 2.36, 0], SKIN_DARK, [0, 0, 0], 24);
+    b.addGeometry(new THREE.TorusGeometry(0.295, 0.035, 10, 26), shade(kit.hiVis, -0.14), [0, 2.35, 0], [Math.PI / 2, 0, 0]);
+    for (const sx of [-1, 1]) b.addGeometry(ellipsoidGeometry(0.25, [0.88, 0.98, 0.92], 20, 14), kit.hiVis, [sx * 0.64, 2.1, 0]);
     this.body.add(b.build('gaffer-body'));
 
     this.buildArm(this.armLeft, -1, kit);
@@ -89,29 +107,44 @@ export class GafferRig {
 
     // Head: big, friendly and wearing an appropriately oversized hard hat.
     const hb = new ModelBuilder();
-    const headGeo = new THREE.SphereGeometry(0.58, 26, 18);
-    headGeo.scale(1.08, 1.0, 0.96);
+    const headGeo = new THREE.SphereGeometry(0.58, 32, 22);
+    headGeo.scale(1.06, 1.0, 0.95);
     hb.addGeometry(headGeo, SKIN, [0, 0, 0]);
+
     for (const sx of [-1, 1]) {
-      hb.box([0.17, 0.28, 0.16], [sx * 0.65, 0, 0], SKIN_DARK, 0.075);
-      // Cheeky rosy cheeks.
-      const cheek = new THREE.SphereGeometry(0.13, 12, 10);
-      cheek.scale(1.15, 0.75, 0.35);
-      hb.addGeometry(cheek, CHEEK, [sx * 0.37, -0.15, 0.51]);
+      // Soft ears and rosy cheeks.
+      hb.addGeometry(ellipsoidGeometry(0.16, [0.68, 1.0, 0.7], 16, 12), SKIN, [sx * 0.64, -0.03, 0]);
+      hb.addGeometry(ellipsoidGeometry(0.085, [0.42, 0.88, 0.35], 14, 10), SKIN_DARK, [sx * 0.695, -0.03, 0.015]);
+      hb.addGeometry(ellipsoidGeometry(0.12, [1.18, 0.78, 0.35], 16, 12), CHEEK, [sx * 0.365, -0.15, 0.525]);
+      // Sideburns peeking out from under the brim.
+      hb.addGeometry(ellipsoidGeometry(0.13, [0.55, 1.0, 0.55], 16, 10), HAIR, [sx * 0.555, 0.1, 0.16]);
     }
-    hb.addGeometry(new THREE.SphereGeometry(0.17, 16, 12), SKIN_DARK, [0, -0.02, 0.61]);
-    // Moustache.
-    for (const sx of [-1, 1]) hb.box([0.28, 0.11, 0.12], [sx * 0.17, -0.21, 0.6], HAIR, 0.054, [0, 0, sx * 0.12]);
-    for (const sx of [-1, 1]) hb.box([0.18, 0.085, 0.1], [sx * 0.41, -0.27, 0.56], HAIR, 0.04, [0, 0, sx * 0.25]);
-    // Hard hat dome and brim.
-    hb.addGeometry(new THREE.SphereGeometry(0.67, 24, 15, 0, Math.PI * 2, 0, Math.PI / 2), kit.hat, [0, 0.28, 0]);
-    hb.box([1.45, 0.11, 1.0], [0, 0.48, 0.12], kit.hat, 0.2);
-    hb.box([0.42, 0.17, 0.56], [0, 0.93, 0], kit.hat, 0.12);
-    hb.box([0.2, 0.045, 0.58], [0, 0.995, 0], '#f3f1e5', 0.035);
-    hb.badge('CE', '#fff8e7', '#0f2454', 0.38, 0.19, [0, 0.75, 0.56]);
-    // Ear defenders or just helmet side clips.
-    for (const sx of [-1, 1]) hb.box([0.16, 0.3, 0.3], [sx * 0.67, 0.16, 0], kit.hat, 0.09);
-    hb.box([0.62, 0.17, 0.4], [0, 0.33, -0.42], HAIR, 0.08);
+
+    // A rounder nose with a gentle highlight.
+    hb.addGeometry(ellipsoidGeometry(0.17, [1.0, 0.95, 0.92], 24, 18), SKIN_NOSE, [0, -0.03, 0.6]);
+    hb.addGeometry(ellipsoidGeometry(0.032, [1.0, 1.0, 0.6], 12, 8), '#ffd3b5', [-0.045, 0.04, 0.748]);
+
+    // A softer, single-piece moustache with gently upturned tips.
+    for (const sx of [-1, 1]) {
+      hb.addGeometry(ellipsoidGeometry(0.225, [1.0, 0.47, 0.38], 18, 12), HAIR, [sx * 0.185, -0.19, 0.6], [0, 0, sx * 0.15]);
+      hb.addGeometry(ellipsoidGeometry(0.11, [1.0, 0.52, 0.72], 16, 10), HAIR, [sx * 0.405, -0.21, 0.56], [0, 0, sx * 0.32]);
+    }
+
+    // Hard hat: a smooth oval brim replaces the old rectangular slab, and the
+    // dome gets a rounded ridge in place of the blocky top box.
+    hb.addGeometry(new THREE.SphereGeometry(0.67, 30, 18, 0, Math.PI * 2, 0, Math.PI / 2), kit.hat, [0, 0.25, 0]);
+    hb.addGeometry(ellipsoidGeometry(0.77, [1.0, 0.14, 0.95], 32, 16), kit.hat, [0, 0.385, 0.07]);
+    hb.addGeometry(new THREE.TorusGeometry(0.675, 0.028, 10, 30), shade(kit.hat, -0.1), [0, 0.385, 0], [Math.PI / 2, 0, 0]);
+    hb.addGeometry(new THREE.CapsuleGeometry(0.075, 0.32, 4, 10), kit.hat, [0, 0.885, 0], [Math.PI / 2, 0, 0]);
+    hb.addGeometry(new THREE.CapsuleGeometry(0.02, 0.22, 3, 8), '#f3f1e5', [0, 0.976, 0], [Math.PI / 2, 0, 0]);
+    hb.badge('CE', '#fff8e7', '#0f2454', 0.34, 0.17, [0, 0.7, 0.5], [-0.69, 0, 0]);
+
+    // Round ear defenders, in a neutral navy so every crew-kit colour works.
+    for (const sx of [-1, 1]) {
+      hb.addGeometry(new THREE.CylinderGeometry(0.15, 0.17, 0.14, 20), '#2b3d5a', [sx * 0.695, 0.06, -0.005], [0, 0, Math.PI / 2]);
+      hb.addGeometry(new THREE.SphereGeometry(0.032, 12, 8), '#e3b83c', [sx * 0.77, 0.06, -0.005]);
+    }
+    hb.addGeometry(ellipsoidGeometry(0.29, [1.0, 0.38, 0.62], 18, 12), HAIR, [0, 0.25, -0.4]);
     const headMesh = hb.build('gaffer-head');
     this.head.add(headMesh);
     this.head.position.set(0, 2.97, 0);
@@ -120,25 +153,32 @@ export class GafferRig {
     // Eyes are separate so they can blink. Eyebrows are separate so they can raise.
     for (const sx of [-1, 1]) {
       const eye = sx === -1 ? this.eyeLeft : this.eyeRight;
-      eye.position.set(sx * 0.23, 0.02, 0.54);
-      eye.add(sphere(0.145, EYE_WHITE, [0, 0, 0], [0.9, 1.08, 0.55]));
-      const pupil = sphere(0.072, PUPIL, [sx * 0.02, 0, 0.125], [1, 1.08, 0.5]);
-      eye.add(pupil);
-      eye.add(sphere(0.025, EYE_WHITE, [sx * 0.02 + 0.025, 0.035, 0.15]));
+      eye.position.set(sx * 0.225, 0.04, 0.515);
+      eye.add(sphere(0.135, EYE_WHITE, [0, 0, 0], [0.9, 1.02, 0.5]));
+      eye.add(sphere(0.078, '#5b392b', [sx * 0.018, 0, 0.06], [1, 1.04, 0.36]));
+      eye.add(sphere(0.05, PUPIL, [sx * 0.018, 0, 0.081], [1, 1.05, 0.3]));
+      eye.add(sphere(0.017, EYE_WHITE, [sx * 0.018 + 0.017, 0.027, 0.093]));
       this.head.add(eye);
     }
-    this.browLeft = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.07), mat(HAIR));
-    this.browLeft.position.set(-0.23, 0.26, 0.53);
-    this.browLeft.rotation.z = -0.14;
+    this.browLeft = new THREE.Mesh(ellipsoidGeometry(0.15, [1.0, 0.31, 0.36], 16, 10), mat(HAIR));
+    this.browLeft.position.set(-0.23, 0.235, 0.535);
+    this.browLeft.rotation.z = 0.06;
     this.browRight = this.browLeft.clone();
     this.browRight.position.x = 0.23;
-    this.browRight.rotation.z = 0.14;
+    this.browRight.rotation.z = -0.06;
     this.head.add(this.browLeft, this.browRight);
 
-    this.mouth = sphere(0.18, MOUTH, [0, -0.2, 0.555], [1.12, 0.52, 0.5]);
+    this.mouth = sphere(0.18, MOUTH, [0, -0.3, 0.555], [1.12, 0.46, 0.46]);
     this.teeth = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.045, 0.03), mat('#fff8ee'));
-    this.teeth.position.set(0, -0.15, 0.62);
+    this.teeth.position.set(0, -0.26, 0.62);
     this.head.add(this.mouth, this.teeth);
+
+    this.root.traverse((object) => {
+      if (object instanceof THREE.Mesh) {
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
+    });
 
     this.root.traverse((object) => {
       if (object instanceof THREE.Mesh) {
@@ -150,10 +190,10 @@ export class GafferRig {
 
   private buildArm(arm: THREE.Group, side: -1 | 1, kit: CrewKitDef): void {
     const b = new ModelBuilder();
-    b.box([0.34, 0.82, 0.4], [0, -0.38, 0], kit.hiVis, 0.15);
-    b.box([0.36, 0.17, 0.42], [0, -0.62, 0], kit.trim, 0.065);
-    b.box([0.27, 0.27, 0.31], [0, -0.92, 0], SKIN_DARK, 0.12);
-    b.box([0.21, 0.13, 0.27], [side * 0.12, -0.91, 0.06], SKIN_DARK, 0.06);
+    b.addGeometry(new THREE.CapsuleGeometry(0.185, 0.48, 6, 16), kit.hiVis, [0, -0.32, 0]);
+    b.addGeometry(new THREE.CylinderGeometry(0.205, 0.205, 0.15, 20), kit.trim, [0, -0.59, 0]);
+    b.addGeometry(ellipsoidGeometry(0.18, [0.95, 1.05, 0.86], 20, 16), SKIN, [0, -0.87, 0]);
+    b.addGeometry(new THREE.CapsuleGeometry(0.055, 0.13, 4, 10), SKIN, [side * 0.14, -0.85, 0.06], [0, 0, side * 0.45]);
     arm.add(b.build('gaffer-arm'));
     arm.position.set(side * 0.79, 2.13, 0);
     arm.rotation.z = side * 0.16;
@@ -202,7 +242,7 @@ export class GafferRig {
     this.head.position.y = 2.97 + Math.sin(time * 2.25) * 0.006;
 
     const talkOpen = this.talkTime > 0 ? 0.36 + Math.abs(Math.sin(time * 16)) * 0.65 : 0.24;
-    this.mouth.scale.set(1.12, talkOpen, 0.5);
+    this.mouth.scale.set(1.12, talkOpen, 0.46);
     this.teeth.visible = this.talkTime > 0 ? Math.sin(time * 16) > 0.1 : false;
     this.teeth.scale.y = this.talkTime > 0 ? 1 : 0.001;
 
@@ -211,7 +251,7 @@ export class GafferRig {
     this.eyeLeft.scale.y = blink;
     this.eyeRight.scale.y = blink;
     const surprise = this.reaction === 'shrug' ? 0.55 : 0;
-    this.browLeft.position.y = 0.26 + 0.035 * Math.sin(time * 1.6) + surprise;
+    this.browLeft.position.y = 0.235 + 0.03 * Math.sin(time * 1.6) + surprise;
     this.browRight.position.y = this.browLeft.position.y;
 
     let targetLeft = -0.16;
