@@ -15,6 +15,10 @@ The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is
 
 ![LOAD OUT home screen](docs/screenshots/home.png)
 
+![A fully loaded Christmas 44-tonne truck in v1.1](docs/screenshots/fuller-load.png)
+
+*v1.1 Fuller Loads: level 100's 50 required items complete at 71% fill — before the optional bonus kit.*
+
 ## What's in the game
 
 - **8 modes:** Career, Tea Break, Get Out, Truck Tetris, Perfect Load, Festival Chaos, Daily Shift and Nightmare Shift. (Festival Chaos opens once career job 060 is available; the other modes are open from the start.)

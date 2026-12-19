@@ -47,7 +47,7 @@ The E2E suite builds the production bundle and serves it from `vite preview` bef
 15. **axe-core WCAG 2 A/AA + 2.1 AA:** zero serious/critical violations on home, level brief, playfield, pause, settings, career and crew.
 16. **Bundled Gaffer voice:** the new clip player resolves a Gaffer line to `/audio/voice/<hash>.m4a`, that asset returns 200 in the PWA build and is over 1 KB.
 
-The v1.1 full-suite run on this host took 9.5 minutes (Chromium's software WebGL makes the Festival scenario the slowest test); the WebKit portion is much faster. One axe pass initially sampled a modal mid-transition and saw a contrast false alarm; the scan now waits 400 ms for transitions, and both browser projects pass the scan. The final CI run repeats the full suite on the pushed commit.
+The local v1.1 full-suite run took 9.5 minutes (Chromium's software WebGL makes the Festival scenario the slowest test). One axe pass initially sampled a modal mid-transition and saw a contrast false alarm; the scan now waits 400 ms for transitions and passed in both browser projects. GitHub Actions CI run **50479584606** for commit `9370fdb` then completed successfully (quality plus Docker smoke): 31 passed, 1 skipped, 0 failed across the 32 E2E tests.
 
 ## Independent review and resolution
 
@@ -137,6 +137,17 @@ Bundle: 976 kB minified JS (235 kB gzip), including levels, data and Three.js. A
 - Auto-deploy requires green CI for the exact main SHA; updater health-check includes `/healthz`, `/version.json` == built version, and 200 for the JS asset named by the served HTML. Failed deployment restores previous checkout/image; `.deploy/status.json` records waiting/failed/success.
 
 ## Live deployment verification (19 Dec 2026)
+
+### v1.1.0 — Fuller Loads + bundled Gaffer voice (latest)
+
+- CI run **50479584606** for `9370fdb` concluded success at 11:23:04Z. The active two-minute timer picked up the commit on its next tick by itself, held it as `waiting` while CI ran, then deployed after the exact-SHA check.
+- `.deploy/status.json` moved from `waiting` to **`success`** at 11:27:17Z (`"version":"1.1.0"`, commit `9370fdb`, message `"healthy; CI green"`). `/opt/load-out` HEAD and the container OCI revision both equal `9370fdb`.
+- Docker health is `healthy`; `/healthz` returns ok and `/version.json` returns **1.1.0** on the LAN and tailnet URLs. The timer is active again after the deploy.
+- Live HTTPS smoke: `v1.1.0`, 29 thumbnails, 8 modes, no console errors. `/audio/voice/d900f2a60b75.m4a` returned HTTP 200 (21,379 bytes), proving the bundled voice clip is served by the live PWA.
+- Local final gate: **43 unit tests / 5 files**, **32 E2E tests** (31 passed, 1 WebKit offline skipped), **2,635 required + 471 bonus placements** replayed, 100/100 levels PASS; build 1,070.50 kB JS / 247.50 kB gzip and 5,088 kB precache including the 139 voice clips.
+- `v1.1.0` is the tag at `9370fdb`; deploy pipeline uses the same CI-gated updater as `v1.0.x`.
+
+### v1.0.0 review-hardening deployment (history)
 
 - NAS `load-out` container: `healthy`; image label version `1.0.0`; health 200 at LAN `http://192.168.1.179:8115/` and tailnet `https://thinkomv.taile5163d.ts.net:9481/`.
 - Tailscale Serve status: `https://thinkomv.taile5163d.ts.net:9481 (tailnet only) → http://127.0.0.1:8115`.

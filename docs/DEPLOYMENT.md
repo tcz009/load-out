@@ -91,6 +91,12 @@ The updater only writes inside `/opt/load-out`, `/var/lock/load-out-updater.lock
 
 ## Verified automatic deployment
 
+### v1.1.0 — 19 Dec 2026, 11:27:17Z
+
+CI run `50479584606` (`9370fdb`, Fuller Loads + bundled Gaffer voice) completed successfully at 11:23:04Z. The already-active timer then did the rest by itself: it held the commit at `waiting` while CI was still pending, passed the exact-SHA CI gate on a later tick, rebuilt, recreated the container and wrote `status:success` at 11:27:17Z. Container health is `healthy`; `/version.json` is `1.1.0`; the live PWA serves a voice clip at `/audio/voice/d900f2a60b75.m4a` (HTTP 200). `/opt/load-out` HEAD and the image revision are both `9370fdb`. This was the first fully automatic CI-gated deploy.
+
+### v1.0.0 — earlier deployment and transition notes
+
 19 Dec 2026, review-hardening commit `3d55ba9`: the old timer was paused for the transition, the new CI-gated updater was executed only after the exact-SHA `ci.yml` run (`50472777296`) was green, then the timer was restarted. Result: `/opt/load-out` HEAD `3d55ba9`, image label version `1.0.0` and revision `3d55ba9`, `.deploy/status.json` `status:success`, Docker health `healthy` at 10:02:30Z, timer active with the next tick scheduled. The previous CI attempt on `a302fe0` failed because the Festival test exceeded a 120 s per-test timeout on the slower GitHub runner; the limit is now 300 s.
 
 ## Manual deploy / rebuild
