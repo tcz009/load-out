@@ -1,0 +1,2645 @@
+import { AudioEngine, GafferVoice, type SfxName } from '../game/audio';
+import { pieceAtCursor } from '../game/board';
+import { pieceDims } from '../game/orientation';
+import { gafferLine, type GafferKey } from '../game/dialogue';
+import { EQUIPMENT, EQUIPMENT_BY_ID, equipmentDef } from '../game/equipment';
+import { CAREER_LEVELS, CAREER_CHAPTERS } from '../game/levels/career';
+import { getDailyLevel, utcDateKey, dailyLabel } from '../game/levels/daily';
+import { FESTIVAL_SCENARIOS, scenarioJobs, type FestivalScenario } from '../game/levels/festival';
+import { NIGHTMARE_LEVELS } from '../game/levels/nightmare';
+import { locationDef, LOCATIONS } from '../game/locations';
+import {
+  ACHIEVEMENTS,
+  CREW_KITS,
+  LIVERIES,
+  RANKS,
+  activeCrewKit,
+  activeLivery,
+  currentRank,
+  isLevelUnlocked,
+  isVehicleUnlocked,
+  nextRank,
+  recordFestivalClear,
+  recordRun,
+  recordTetrisRun,
+  totalStars,
+  unlockedCrewKits,
+  unlockedLevelNumber,
+  unlockedLiveries,
+  type AchievementDef,
+  type CrewKitDef,
+  type LiveryDef,
+  type RecordOutcome,
+} from '../game/progression';
+import {
+  browserStorage,
+  readSave,
+  resetSave,
+  writeSave,
+  type QualitySetting,
+  type SaveData,
+  type Settings,
+  type StorageLike,
+} from '../game/save';
+import { LevelSession, totalManifestItems, type GhostInfo, type ManifestRow } from '../game/session';
+import { TetrisSession } from '../game/tetris';
+import type { GameMode, LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game/types';
+import { VEHICLES, VEHICLE_BY_ID, vehicleDef } from '../game/vehicles';
+import { SceneController, QUALITY_PROFILES, type GhostSpec, type QualityLevel } from '../render/scene-controller';
+import { renderEquipmentThumbnails, type ThumbnailMap } from '../render/thumbnails';
+
+type MenuScreen = 'home' | 'career' | 'crew' | 'settings';
+type Screen = MenuScreen | 'game';
+type ModalKind =
+  | 'brief'
+  | 'mode-picker'
+  | 'festival-picker'
+  | 'pause'
+  | 'result'
+  | 'failed'
+  | 'confirm-reset'
+  | 'help'
+  | 'tetris-brief'
+  | 'stage-complete';
+type PlaySession = LevelSession | TetrisSession;
+type DismissBehavior = 'close' | 'resume' | 'home';
+
+interface ModeMeta {
+  label: string;
+  cardText: string;
+  icon: string;
+  color: string;
+  ink: string;
+  description: string;
+}
+
+const MODE_ORDER: GameMode[] = ['career', 'tea', 'getout', 'tetris', 'perfect', 'festival', 'daily', 'nightmare'];
+
+const MODE_META: Record<GameMode, ModeMeta> = {
+  career: {
+    label: 'Career',
+    cardText: '100 jobs. Seven ranks. One Gaffer.',
+    icon: '★',
+    color: '#ffd43b',
+    ink: '#172044',
+    description: 'Work your way from Newbie to The Gaffer through 100 hand-built, verified jobs.',
+  },
+  tea: {
+    label: 'Tea Break',
+    cardText: 'No clock. No panic. Just a lovely puzzle.',
+    icon: '☕',
+    color: '#ff8b45',
+    ink: '#1b2448',
+    description: 'A relaxed, untimed shift. The kettle is on. The clock is not.',
+  },
+  getout: {
+    label: 'Get Out',
+    cardText: 'Beat the clock and shut those doors.',
+    icon: '⏱',
+    color: '#ff536f',
+    ink: '#ffffff',
+    description: 'A countdown shift. Load it, balance it and strap it before the clock runs out.',
+  },
+  tetris: {
+    label: 'Truck Tetris',
+    cardText: 'Endless incoming kit. How far can you go?',
+    icon: '▦',
+    color: '#30bdf5',
+    ink: '#10224c',
+    description: 'A three-slot queue with no end. Load each piece as it arrives. The run ends when none of the incoming kit fits.',
+  },
+  perfect: {
+    label: 'Perfect Load',
+    cardText: 'Squeeze in the bonus kit. Chase the target.',
+    icon: '◆',
+    color: '#8a5cff',
+    ink: '#ffffff',
+    description: 'Load the required job, then pack optional bonus kit to hit the space-utilisation target.',
+  },
+  festival: {
+    label: 'Festival Chaos',
+    cardText: 'Load a run of trucks. Keep the crew moving.',
+    icon: '♫',
+    color: '#36cb81',
+    ink: '#102a22',
+    description: 'A sequence of jobs. Complete one truck, then roll straight into the next.',
+  },
+  daily: {
+    label: 'Daily Shift',
+    cardText: 'A fresh seeded job every UTC day.',
+    icon: '☀',
+    color: '#ffb220',
+    ink: '#31210b',
+    description: 'The same seeded puzzle for every crew, every day. Play it as many times as you like.',
+  },
+  nightmare: {
+    label: 'Nightmare Shift',
+    cardText: 'Extra kit, fragile loads, wrong motors.',
+    icon: '☾',
+    color: '#32226b',
+    ink: '#ffffff',
+    description: 'The hardest jobs in the yard, with deliberate surprises. Solvable, but not kind.',
+  },
+};
+
+interface PendingBrief {
+  level: LevelDef;
+  mode: GameMode;
+  festival?: FestivalState | null;
+  dateKey?: string;
+}
+
+interface FestivalState {
+  scenarioId: string;
+  name: string;
+  jobs: LevelDef[];
+  index: number;
+  results: RunResultLike[];
+}
+
+interface RunResultLike {
+  stars: number;
+  score: number;
+  timeSec: number;
+}
+
+interface ResultContext {
+  mode: GameMode;
+  level: LevelDef;
+  result: RunResultLike & { balance?: number; volumePct?: number; items?: number; tetrisItems?: number; waves?: number };
+  outcome: RecordOutcome | null;
+  newAchievements: AchievementDef[];
+  rankUp: ReturnType<typeof currentRank> | null;
+  festival?: FestivalState | null;
+  festivalFinal?: boolean;
+  festivalStage?: boolean;
+  tetrisItems?: number;
+  tetrisWaves?: number;
+}
+
+const WALLET_ICON = '<span class="wallet-icon" aria-hidden="true">★</span>';
+
+function esc(value: unknown): string {
+  return String(value)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function fmtClock(seconds: number, roundUp = false): string {
+  const safe = Math.max(0, roundUp ? Math.ceil(seconds) : Math.floor(seconds));
+  const minutes = Math.floor(safe / 60);
+  const secs = safe % 60;
+  return `${minutes}:${String(secs).padStart(2, '0')}`;
+}
+
+function starRow(count: number, label = true): string {
+  const stars = [0, 1, 2].map((i) => `<span class="${i < count ? 'star-on' : 'star-off'}" aria-hidden="true">★</span>`).join('');
+  return `<span class="star-row"${label ? ` aria-label="${count} out of 3 stars"` : ''}>${stars}</span>`;
+}
+
+function itemsIn(level: LevelDef): number {
+  return totalManifestItems(level.manifest);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function manifestText(level: LevelDef): string {
+  return `${itemsIn(level)} item${itemsIn(level) === 1 ? '' : 's'}`;
+}
+
+function chapterFor(level: LevelDef): { index: number; name: string } {
+  const index = Math.max(0, Math.min(9, Math.floor((level.number - 1) / 10)));
+  return { index, name: CAREER_CHAPTERS[index] ?? 'Bonus shift' };
+}
+
+function achievementCount(): number {
+  return ACHIEVEMENTS.length;
+}
+
+function levelIconBadge(level: LevelDef): string {
+  return `JOB ${String(level.number).padStart(3, '0')}`;
+}
+
+export class LoadOutApp {
+  private readonly appEl: HTMLElement;
+  private readonly storage: StorageLike | null;
+  private save: SaveData;
+  private scene!: SceneController;
+  private readonly audio = new AudioEngine();
+  private readonly voice = new GafferVoice();
+  private thumbs: ThumbnailMap = {};
+
+  private screen: Screen = 'home';
+  private play: PlaySession | null = null;
+  private playMode: GameMode | null = null;
+  private playLevel: LevelDef | null = null;
+  private festival: FestivalState | null = null;
+  private pendingBrief: PendingBrief | null = null;
+  private resultContext: ResultContext | null = null;
+  private modalKind: ModalKind | null = null;
+  private modalDismissible = true;
+  private modalDismissBehavior: DismissBehavior = 'close';
+  private modalBeforeFocus: HTMLElement | null = null;
+
+  private isTetrisMode = false;
+  private autoQuality: QualityLevel = 'high';
+  private qualityMonitorTime = 0;
+  private qualityMonitorFrames = 0;
+
+  private rafHandle = 0;
+  private lastFrame = 0;
+  private timeSec = 0;
+  private hudClockAccum = 0;
+  private lastHudSecond = -1;
+  private timeWarned = false;
+  private lastTickSecond = -1;
+  private readyAnnounced = false;
+  private timeoutPending = false;
+  private tetrisFinishScheduled = false;
+  private completionScheduled = false;
+  private scheduledTimers: number[] = [];
+  private tutorial: { active: boolean; selectedOnce: boolean; placedOnce: boolean; readyOnce: boolean } = {
+    active: false,
+    selectedOnce: false,
+    placedOnce: false,
+    readyOnce: false,
+  };
+
+  private activePointers = new Map<number, { x: number; y: number }>();
+  private gesture: 'orbit' | 'item' | 'pinch' | null = null;
+  private primaryPointerId: number | null = null;
+  private pointerStart = { x: 0, y: 0 };
+  private lastOrbit = { x: 0, y: 0 };
+  private orbitMoved = false;
+  private pinchDistance = 0;
+
+  private bubbleHideAt = 0;
+  private installPrompt: { prompt: () => Promise<void>; userChoice?: Promise<{ outcome: string }> } | null = null;
+
+  constructor(appEl: HTMLElement) {
+    this.appEl = appEl;
+    this.appEl.classList.add('app');
+    this.storage = browserStorage();
+    this.save = readSave(this.storage);
+    this.thumbs = renderEquipmentThumbnails();
+    this.buildShell();
+    this.scene = new SceneController(this.byId<HTMLCanvasElement>('game-canvas'));
+    this.autoQuality = window.matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
+    this.applyAudioAndMotion();
+    this.applyQualityFromSettings();
+    this.bindEvents();
+    this.updateNav('home');
+    this.showScreen('home');
+    this.startLoop();
+
+    if (this.save.stats.jobsCompleted === 0) {
+      this.queueBubble('Welcome to the crew. Ten venues, one hundred shifts and a kettle that is always just about to boil.');
+    }
+  }
+
+  // ----- DOM shell -------------------------------------------------------------
+
+  private buildShell(): void {
+    this.appEl.innerHTML = `
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="game-canvas" aria-label="3D truck loading bay" tabindex="-1"></canvas>
+        <div class="ghost-tools" id="ghost-tools" hidden>
+          <span class="ghost-readout" id="ghost-readout">Drag to move</span>
+          <button type="button" class="mini-button" data-action="layer-down" aria-label="Move preview down one layer" title="Lower preview">↓</button>
+          <button type="button" class="mini-button" data-action="layer-up" aria-label="Move preview up one layer" title="Raise preview">↑</button>
+        </div>
+        <div class="stage-tools" id="stage-tools" aria-label="Camera controls" hidden>
+          <button type="button" class="tool-button" data-action="cam-left" aria-label="Rotate camera left" title="Rotate camera left">⟲</button>
+          <button type="button" class="tool-button" data-action="cam-right" aria-label="Rotate camera right" title="Rotate camera right">⟳</button>
+          <button type="button" class="tool-button" data-action="cam-plus" aria-label="Zoom in" title="Zoom in">＋</button>
+          <button type="button" class="tool-button" data-action="cam-minus" aria-label="Zoom out" title="Zoom out">－</button>
+          <button type="button" class="tool-button" data-action="cam-reset" aria-label="Reset camera" title="Reset camera">◎</button>
+        </div>
+        <div class="gaffer-bubble" id="gaffer-bubble" role="status" aria-live="polite" hidden>
+          <span class="gaffer-name">THE GAFFER</span>
+          <span id="gaffer-text"></span>
+        </div>
+      </div>
+
+      <div class="menu-layer" id="menu-layer">
+        <div class="menu-scroll" id="menu-scroll">
+          <header class="menu-top">
+            <div class="menu-brand"><span class="brand-dot">CE</span><span>COCKNEY ENTERTAINMENT</span></div>
+            <span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)}</span>
+          </header>
+          <section class="screen screen-home" id="screen-home" aria-label="Home"></section>
+          <section class="screen" id="screen-career" aria-label="Career" hidden></section>
+          <section class="screen" id="screen-crew" aria-label="Crew locker" hidden></section>
+          <section class="screen" id="screen-settings" aria-label="Settings" hidden></section>
+        </div>
+        <nav class="bottom-nav" aria-label="Main navigation">
+          <button type="button" class="nav-item" data-action="nav-home" data-nav="home"><span class="nav-icon" aria-hidden="true">⌂</span><span>Home</span></button>
+          <button type="button" class="nav-item" data-action="nav-career" data-nav="career"><span class="nav-icon" aria-hidden="true">▤</span><span>Career</span></button>
+          <button type="button" class="nav-item" data-action="nav-crew" data-nav="crew"><span class="nav-icon" aria-hidden="true">♜</span><span>Crew</span></button>
+          <button type="button" class="nav-item" data-action="nav-settings" data-nav="settings"><span class="nav-icon" aria-hidden="true">⚙</span><span>Settings</span></button>
+        </nav>
+      </div>
+
+      <header class="hud" id="hud" hidden>
+        <button type="button" class="icon-button hud-pause" data-action="pause" aria-label="Pause shift" title="Pause">Ⅱ</button>
+        <div class="hud-title">
+          <span class="hud-mode" id="hud-mode">Career</span>
+          <h1 id="hud-title">Loading…</h1>
+          <div class="hud-progress" aria-hidden="true"><i id="hud-progress-fill"></i></div>
+        </div>
+        <div class="hud-stats">
+          <div class="hud-time">
+            <span id="hud-time-label">Time</span>
+            <strong id="hud-time-value">0:00</strong>
+          </div>
+          <button type="button" class="icon-button" data-action="open-help" aria-label="How to play" title="How to play">?</button>
+        </div>
+      </header>
+
+      <footer class="dock" id="dock" hidden>
+        <div class="dock-topline">
+          <span id="dock-title">MANIFEST</span>
+          <span id="dock-progress">0 / 0 loaded</span>
+        </div>
+        <div class="manifest-chips" id="manifest-chips" role="group" aria-label="Equipment manifest"></div>
+        <div class="dock-meters">
+          <div class="meter">
+            <span class="meter-label">Balance</span>
+            <span class="meter-track"><i id="balance-fill" class="meter-fill"></i></span>
+            <b id="balance-value">0</b>
+          </div>
+          <div class="meter">
+            <span class="meter-label">Space</span>
+            <span class="meter-track"><i id="space-fill" class="meter-fill meter-fill-alt"></i></span>
+            <b id="space-value">0%</b>
+          </div>
+        </div>
+        <div class="dock-actions">
+          <button type="button" class="action-button" data-action="rotate" id="rotate-btn" aria-label="Rotate selected kit 90 degrees" title="Rotate (R)"><span class="action-icon" aria-hidden="true">↻</span><small>Rotate</small></button>
+          <button type="button" class="action-button" data-action="tip" id="tip-btn" aria-label="Tip or stand selected kit" title="Tip / stand (T)"><span class="action-icon" aria-hidden="true">↕</span><small>Tip</small></button>
+          <button type="button" class="action-button" data-action="undo" id="undo-btn" aria-label="Undo last action" title="Undo (U)"><span class="action-icon" aria-hidden="true">↶</span><small>Undo</small></button>
+          <button type="button" class="action-button" data-action="hint" id="hint-btn" aria-label="Show a hint" title="Hint (H)"><span class="action-icon" aria-hidden="true">?</span><small>Hint</small></button>
+          <button type="button" class="send-button" data-action="send" id="send-btn"><span id="send-label">Strap &amp; Send</span><small id="send-sub">Load it all first</small></button>
+        </div>
+        <p class="dock-coach" id="dock-coach">Tap a kit box, then drag it into the van.</p>
+      </footer>
+
+      <div class="modal-root" id="modal-root" hidden></div>
+      <div class="toast-root" id="toast-root" role="status" aria-live="polite" aria-atomic="true"></div>
+    `;
+  }
+
+  private byId<T extends HTMLElement = HTMLElement>(id: string): T {
+    const element = document.getElementById(id);
+    if (!element) throw new Error(`Missing element #${id}`);
+    return element as T;
+  }
+
+  private query<T extends Element = Element>(selector: string, root: ParentNode = document): T | null {
+    return root.querySelector(selector) as T | null;
+  }
+
+  // ----- Persistence / sound ---------------------------------------------------
+
+  private persist(): void {
+    if (!writeSave(this.save, this.storage)) {
+      this.toast('Could not save progress on this device. Storage may be full or blocked.', 4200);
+    }
+  }
+
+  private applyAudioAndMotion(): void {
+    this.audio.setSettings({
+      musicVolume: this.save.settings.musicVolume,
+      sfxVolume: this.save.settings.sfxVolume,
+      voiceVolume: this.save.settings.voiceVolume,
+    });
+    this.voice.configure({
+      voiceEnabled: this.save.settings.voiceEnabled,
+      voiceVolume: this.save.settings.voiceVolume,
+      familyFriendly: this.save.settings.familyFriendly,
+    });
+    this.appEl.classList.toggle('reduce-motion', this.save.settings.reducedMotion);
+  }
+
+  private resolvedQuality(): QualityLevel {
+    const setting = this.save.settings.quality;
+    if (setting === 'auto') return this.autoQuality;
+    return setting;
+  }
+
+  private applyQualityFromSettings(): void {
+    const quality = this.resolvedQuality();
+    this.scene.setQuality(quality, window.devicePixelRatio || 1);
+    this.scene.setAutoOrbit(this.screen !== 'game');
+  }
+
+  private playSound(name: SfxName): void {
+    this.audio.play(name);
+  }
+
+  private haptic(pattern: number | number[]): void {
+    if (!this.save.settings.haptics) return;
+    const vibrate = navigator.vibrate?.bind(navigator);
+    if (vibrate) vibrate(pattern);
+  }
+
+  private say(key: GafferKey, options: { voice?: boolean; duration?: number; force?: boolean } = {}): void {
+    const text = gafferLine(key, this.save.settings.familyFriendly);
+    this.showBubble(text, options.duration ?? 5200);
+    if (options.voice !== false) {
+      const said = this.voice.speak(text, { force: options.force ?? false });
+      if (said) this.scene.gafferRig?.say(Math.min(2.1, text.length / 18));
+    }
+    const reactionByKey: Partial<Record<GafferKey, 'wave' | 'cheer' | 'point' | 'nod' | 'shrug'>> = {
+      success: 'cheer',
+      perfectSuccess: 'cheer',
+      threeStar: 'cheer',
+      rankUp: 'cheer',
+      festivalDone: 'cheer',
+      invalid: 'shrug',
+      fragile: 'point',
+      hint: 'point',
+      ready: 'point',
+      select: 'nod',
+      place: 'nod',
+    };
+    const reaction = reactionByKey[key];
+    if (reaction) this.scene.gafferRig?.react(reaction, 1.3);
+  }
+
+  private showBubble(text: string, durationMs = 4800): void {
+    const bubble = this.byId('gaffer-bubble');
+    this.byId('gaffer-text').textContent = text;
+    bubble.hidden = false;
+    this.bubbleHideAt = performance.now() + durationMs;
+    this.positionGafferBubble();
+  }
+
+  private queueBubble(text: string): void {
+    // Used before the first level for a welcome line. It is presented as a normal toast because
+    // the home screen does not show the in-level speech bubble.
+    this.toast(text, 5200);
+  }
+
+  private hideBubble(): void {
+    this.byId('gaffer-bubble').hidden = true;
+    this.bubbleHideAt = 0;
+  }
+
+  private positionGafferBubble(): void {
+    const bubble = this.byId('gaffer-bubble');
+    if (bubble.hidden || this.screen !== 'game') return;
+    const head = this.scene.worldPositionOfGafferHead();
+    if (!head) return;
+    const p = this.scene.projectToScreen(head);
+    const rect = this.byId('canvas-wrap').getBoundingClientRect();
+    const x = clamp(p.x - rect.left, 130, Math.max(130, rect.width - 130));
+    const y = clamp(p.y - rect.top - 96, 16, Math.max(16, rect.height - 128));
+    bubble.style.left = `${Math.round(x)}px`;
+    bubble.style.top = `${Math.round(y)}px`;
+  }
+
+  private toast(message: string, duration = 2600): void {
+    const root = this.byId('toast-root');
+    const item = document.createElement('div');
+    item.className = 'toast';
+    item.textContent = message;
+    root.appendChild(item);
+    while (root.children.length > 3) root.firstElementChild?.remove();
+    window.setTimeout(() => {
+      item.classList.add('toast-out');
+      window.setTimeout(() => item.remove(), 280);
+    }, duration);
+  }
+
+  // ----- Menu screens ----------------------------------------------------------
+
+  private updateNav(active: MenuScreen | 'game'): void {
+    for (const button of this.appEl.querySelectorAll<HTMLButtonElement>('.nav-item')) {
+      const isActive = button.dataset.nav === active;
+      button.classList.toggle('is-active', isActive);
+      if (isActive) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+  }
+
+  private showScreen(screen: MenuScreen): void {
+    if (this.screen === 'game') this.endRunForMenu();
+    this.screen = screen;
+    this.appEl.classList.remove('is-game', 'layout-landscape');
+    this.appEl.dataset.screen = screen;
+    this.byId('menu-layer').hidden = false;
+    this.byId('hud').hidden = true;
+    this.byId('dock').hidden = true;
+    this.byId('stage-tools').hidden = true;
+    this.byId('ghost-tools').hidden = true;
+    this.hideBubble();
+    this.closeModalInternal();
+    this.updateNav(screen);
+    this.byId('menu-layer').classList.toggle('subpage', screen !== 'home');
+    for (const name of ['home', 'career', 'crew', 'settings'] as MenuScreen[]) {
+      this.byId(`screen-${name}`).hidden = name !== screen;
+    }
+    if (screen === 'home') {
+      this.renderHomeScreen();
+      this.scene.showHome(this.previewLevel(), activeLivery(this.save), activeCrewKit(this.save));
+    } else if (screen === 'career') {
+      this.renderCareerScreen();
+    } else if (screen === 'crew') {
+      this.renderCrewScreen();
+    } else {
+      this.renderSettingsScreen();
+    }
+    this.byId('menu-scroll').scrollTo({ top: 0, behavior: 'auto' });
+    this.requestLayout();
+  }
+
+  private previewLevel(): LevelDef {
+    const number = unlockedLevelNumber(this.save);
+    return CAREER_LEVELS[clamp(number, 1, 100) - 1];
+  }
+
+  private rankStripHtml(): string {
+    const stars = totalStars(this.save);
+    const rank = currentRank(this.save);
+    const next = nextRank(this.save);
+    const from = rank.minStars;
+    const to = next?.minStars ?? Math.max(stars, 300);
+    const pct = clamp(((stars - from) / Math.max(1, to - from)) * 100, 4, 100);
+    return `<div class="rank-strip">
+      <div class="rank-symbol"><span>${rank.index + 1}</span></div>
+      <div class="rank-copy">
+        <span class="eyebrow">YOUR RANK</span>
+        <strong>${esc(rank.name)}</strong>
+        <div class="rank-track"><i style="width:${pct.toFixed(1)}%"></i></div>
+        <small>${next ? `${Math.max(0, next.minStars - stars)} more stars to ${esc(next.name)}` : 'Top of the tree. The Gaffer nods.'}</small>
+      </div>
+      <div class="rank-total"><strong>${stars}</strong><small>stars</small></div>
+    </div>`;
+  }
+
+  private modeCardsHtml(): string {
+    const today = utcDateKey();
+    const dailyDone = this.save.daily[today];
+    return MODE_ORDER.map((id) => {
+      const meta = MODE_META[id];
+      let metaLabel = '';
+      if (id === 'career') metaLabel = `${unlockedLevelNumber(this.save)} / 100`;
+      else if (id === 'daily') metaLabel = dailyDone ? `Done ${'★'.repeat(dailyDone.stars)}` : 'Today';
+      else if (id === 'tetris') metaLabel = `Best ${this.save.stats.tetrisBest}`;
+      else if (id === 'nightmare') metaLabel = `${NIGHTMARE_LEVELS.length} shifts`;
+      else metaLabel = 'Play';
+      return `<button type="button" class="mode-card" data-action="open-mode" data-mode="${id}" style="--mode-color:${meta.color};--mode-ink:${meta.ink}">
+        <span class="mode-icon" aria-hidden="true">${meta.icon}</span>
+        <span class="mode-copy"><strong>${esc(meta.label)}</strong><small>${esc(meta.cardText)}</small></span>
+        <span class="mode-side">${esc(metaLabel)}</span>
+      </button>`;
+    }).join('');
+  }
+
+  private renderHomeScreen(): void {
+    const screen = this.byId('screen-home');
+    const nextNumber = unlockedLevelNumber(this.save);
+    const nextLevel = CAREER_LEVELS[clamp(nextNumber, 1, 100) - 1];
+    const allDone = CAREER_LEVELS.every((level) => (this.save.stars[level.id] ?? 0) > 0);
+    const today = utcDateKey();
+    const dailyDone = this.save.daily[today];
+    const vehicle = vehicleDef(nextLevel.vehicleId);
+    const location = locationDef(nextLevel.location);
+    screen.innerHTML = `
+      <div class="home-hero">
+        <p class="hero-kicker">A COCKNEY ENTERTAINMENT GAME</p>
+        <h1 class="hero-logo" aria-label="Load Out"><span>LOAD</span><span class="logo-out">OUT</span></h1>
+        <p class="hero-sub">EVENT CREW SIMULATOR</p>
+        <p class="hero-tagline">LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
+      </div>
+      <div class="home-scene-gap" aria-hidden="true"></div>
+      <div class="home-sheet">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        ${this.rankStripHtml()}
+        <div class="home-day-strip">
+          <span class="day-pill"><span aria-hidden="true">☀</span> ${esc(dailyLabel(today))}</span>
+          <span class="day-status">${dailyDone ? `Daily done ${starRow(dailyDone.stars)}` : 'Daily Shift is ready'}</span>
+        </div>
+        <button type="button" class="next-job" data-action="open-next">
+          <span class="next-job-copy">
+            <span class="eyebrow">${allDone ? 'CAREER COMPLETE' : `NEXT JOB · ${String(nextNumber).padStart(3, '0')}`}</span>
+            <strong>${esc(allDone ? nextLevel.title : nextLevel.title)}</strong>
+            <small>${esc(vehicle.short)} · ${esc(location.name)} · ${manifestText(nextLevel)}</small>
+          </span>
+          <span class="next-job-go">${allDone ? 'Replay' : 'Open brief'} <span aria-hidden="true">→</span></span>
+        </button>
+        <div class="section-heading"><div><span class="eyebrow">CHOOSE YOUR SHIFT</span><h2>8 ways to load</h2></div><span class="tiny-note">Tap a mode</span></div>
+        <div class="mode-grid">${this.modeCardsHtml()}</div>
+        <p class="home-footnote">No compulsory ads. No pay-to-win. Just trucks, tea and very serious stacking.</p>
+      </div>`;
+  }
+
+  private renderCareerScreen(): void {
+    const screen = this.byId('screen-career');
+    const nextNumber = unlockedLevelNumber(this.save);
+    const chapters = CAREER_CHAPTERS.map((name, chapterIndex) => {
+      const levels = CAREER_LEVELS.slice(chapterIndex * 10, chapterIndex * 10 + 10);
+      const unlockedHere = levels.filter((level) => isLevelUnlocked(this.save, level)).length;
+      const chapterStars = levels.reduce((sum, level) => sum + (this.save.stars[level.id] ?? 0), 0);
+      const currentChapter = nextNumber > chapterIndex * 10 && nextNumber <= (chapterIndex + 1) * 10;
+      const rows = levels.map((level) => {
+        const unlocked = isLevelUnlocked(this.save, level);
+        const stars = this.save.stars[level.id] ?? 0;
+        const isNext = level.number === nextNumber && !CAREER_LEVELS.every((candidate) => (this.save.stars[candidate.id] ?? 0) > 0);
+        return `<button type="button" class="level-row${unlocked ? '' : ' is-locked'}${isNext ? ' is-next' : ''}" data-action="open-level" data-level="${level.id}" ${unlocked ? '' : 'data-locked="1"'}>
+          <span class="level-num">${String(level.number).padStart(3, '0')}</span>
+          <span class="level-main"><strong>${esc(level.title)}</strong><small>${esc(vehicleDef(level.vehicleId).short)} · ${esc(locationDef(level.location).short)} · ${itemsIn(level)} items</small></span>
+          <span class="level-right">${unlocked ? starRow(stars) : '<span class="lock-mark" aria-label="Locked">🔒</span>'}</span>
+        </button>`;
+      }).join('');
+      const loc = locationDef(levels[0].location);
+      return `<details class="chapter" ${currentChapter ? 'open' : ''}>
+        <summary>
+          <span class="chapter-num">${String(chapterIndex + 1).padStart(2, '0')}</span>
+          <span class="chapter-copy"><strong>${esc(name)}</strong><small>${esc(loc.name)} · ${chapterStars} / 30★</small></span>
+          <span class="chapter-count">${unlockedHere} / 10</span>
+        </summary>
+        <div class="level-list">${rows}</div>
+      </details>`;
+    }).join('');
+    screen.innerHTML = `
+      <div class="page-head">
+        <p class="eyebrow">CAREER MODE</p>
+        <h1>Shift by shift.<br>Up the ladder.</h1>
+        <p>Ten venues, one hundred jobs and seven ranks between you and the big chair. New kit turns up as you go.</p>
+      </div>
+      ${this.rankStripHtml()}
+      <div class="chapter-list">${chapters}</div>
+      <p class="page-footnote">Every career job has a stored solution that is replayed through the live rules before release.</p>`;
+  }
+
+  private statCard(label: string, value: string, accent: string): string {
+    return `<div class="stat-card" style="--stat-accent:${accent}"><strong>${esc(value)}</strong><small>${esc(label)}</small></div>`;
+  }
+
+  private truckSvg(v: typeof VEHICLES[number], livery: LiveryDef): string {
+    const body = livery.primary;
+    const stripe = livery.stripe;
+    const isVan = v.cabStyle === 'van';
+    const cab = isVan
+      ? `<path d="M8 43 L8 19 Q8 12 15 12 L58 12 Q65 12 68 20 L78 32 L78 43 Z" fill="${body}" stroke="#13204a" stroke-width="2.5"/>
+         <rect x="46" y="16" width="17" height="13" rx="3" fill="#24437d"/><rect x="16" y="19" width="16" height="10" rx="3" fill="#24437d"/>`
+      : `<rect x="37" y="9" width="56" height="34" rx="4" fill="${body}" stroke="#13204a" stroke-width="2.5"/>
+         <path d="M8 43 L8 30 L16 29 L24 20 L34 20 L34 43 Z" fill="${body}" stroke="#13204a" stroke-width="2.5"/>
+         <rect x="17" y="23" width="13" height="9" rx="2" fill="#24437d"/>`;
+    return `<svg class="truck-svg" viewBox="0 0 104 56" role="img" aria-label="${esc(v.name)}">
+      ${cab}
+      <rect x="43" y="27" width="44" height="6" rx="2" fill="${stripe}" opacity=".95"/>
+      <rect x="45" y="16" width="18" height="9" rx="2" fill="#fff6d8" opacity=".35"/>
+      <circle cx="24" cy="44" r="7" fill="#18203a"/><circle cx="24" cy="44" r="3.2" fill="#e7eef8"/>
+      <circle cx="80" cy="44" r="7" fill="#18203a"/><circle cx="80" cy="44" r="3.2" fill="#e7eef8"/>
+      ${v.cabStyle === 'luton' ? `<rect x="45" y="8" width="47" height="20" rx="3" fill="${body}" stroke="#13204a" stroke-width="2.5"/>` : ''}
+    </svg>`;
+  }
+
+  private renderCrewScreen(): void {
+    const screen = this.byId('screen-crew');
+    const livery = activeLivery(this.save);
+    const kit = activeCrewKit(this.save);
+    const vehicles = VEHICLES.map((vehicle) => {
+      const unlocked = isVehicleUnlocked(this.save, vehicle.unlockLevel);
+      return `<article class="vehicle-card${unlocked ? '' : ' is-locked'}">
+        ${this.truckSvg(vehicle, livery)}
+        <div class="vehicle-card-copy">
+          <span class="eyebrow">${unlocked ? (vehicle.unlockLevel === 1 ? 'STARTER MOTOR' : 'UNLOCKED') : `UNLOCK AT JOB ${vehicle.unlockLevel}`}</span>
+          <h3>${esc(vehicle.name)}</h3>
+          <p>${esc(vehicle.tagline)}</p>
+          <span class="vehicle-specs">Cargo ${vehicle.grid[0]} × ${vehicle.grid[1]} × ${vehicle.grid[2]} · ${vehicle.payloadKg.toLocaleString('en-GB')} kg</span>
+        </div>
+      </article>`;
+    }).join('');
+    const liveries = LIVERIES.map((item) => {
+      const unlocked = item.unlockStars <= totalStars(this.save);
+      const selected = item.id === this.save.settings.selectedLivery;
+      return `<button type="button" class="livery-card${unlocked ? '' : ' is-locked'}${selected ? ' is-selected' : ''}" data-action="pick-livery" data-livery="${item.id}" aria-pressed="${selected}" ${unlocked ? '' : 'data-locked="1"'}>
+        <span class="livery-swatch" style="--swatch-a:${item.primary};--swatch-b:${item.stripe}"></span>
+        <span class="livery-copy"><strong>${esc(item.name)}</strong><small>${unlocked ? 'Unlocked' : `Unlock at ${item.unlockStars}★`}</small></span>
+        <span class="select-mark" aria-hidden="true">${selected ? '✓' : ''}</span>
+      </button>`;
+    }).join('');
+    const kits = CREW_KITS.map((item) => {
+      const unlocked = item.unlockStars <= totalStars(this.save);
+      const selected = item.id === this.save.settings.selectedCrewKit;
+      return `<button type="button" class="kit-card${unlocked ? '' : ' is-locked'}${selected ? ' is-selected' : ''}" data-action="pick-kit" data-kit="${item.id}" aria-pressed="${selected}" ${unlocked ? '' : 'data-locked="1"'} style="--kit-a:${item.hiVis};--kit-b:${item.hat}">
+        <span class="kit-swatch" aria-hidden="true"></span>
+        <span class="kit-copy"><strong>${esc(item.name)}</strong><small>${unlocked ? 'Gaffer gear' : `Unlock at ${item.unlockStars}★`}</small></span>
+      </button>`;
+    }).join('');
+    const achievements = [...ACHIEVEMENTS].sort((a, b) => Number(this.save.achievements[a.id] !== undefined) - Number(this.save.achievements[b.id] !== undefined)).map((item) => {
+      const unlocked = this.save.achievements[item.id] !== undefined;
+      return `<div class="achievement${unlocked ? ' is-unlocked' : ''}">
+        <span class="achievement-icon" aria-hidden="true">${esc(item.icon)}</span>
+        <span class="achievement-copy"><strong>${esc(item.name)}</strong><small>${esc(item.description)}</small></span>
+      </div>`;
+    }).join('');
+    screen.innerHTML = `
+      <div class="page-head">
+        <p class="eyebrow">CREW LOCKER</p>
+        <h1>Your crew.<br>Your kit.</h1>
+        <p>Trucks, liveries and Gaffer-approved high-vis. Every star you earn opens something new.</p>
+      </div>
+      ${this.rankStripHtml()}
+      <div class="stats-grid">
+        ${this.statCard('Jobs completed', String(this.save.stats.jobsCompleted), '#ffd43b')}
+        ${this.statCard('Items loaded', String(this.save.stats.itemsLoaded), '#43cdf5')}
+        ${this.statCard('Truck Tetris best', String(this.save.stats.tetrisBest), '#8d66ff')}
+        ${this.statCard('Daily streak', `${this.save.stats.dailyStreak} day${this.save.stats.dailyStreak === 1 ? '' : 's'}`, '#ff7d48')}
+      </div>
+      <section class="locker-section">
+        <div class="section-heading"><div><span class="eyebrow">THE FLEET</span><h2>Five British motors</h2></div><span class="tiny-note">${VEHICLES.filter((v) => isVehicleUnlocked(this.save, v.unlockLevel)).length} / 5 unlocked</span></div>
+        <div class="vehicle-grid">${vehicles}</div>
+      </section>
+      <section class="locker-section">
+        <div class="section-heading"><div><span class="eyebrow">PAINT SHOP</span><h2>Liveries</h2></div><span class="tiny-note">${unlockedLiveries(this.save).length} / ${LIVERIES.length} unlocked</span></div>
+        <div class="livery-grid">${liveries}</div>
+      </section>
+      <section class="locker-section">
+        <div class="section-heading"><div><span class="eyebrow">THE GAFFER'S WARDROBE</span><h2>Crew kit</h2></div><span class="tiny-note">${unlockedCrewKits(this.save).length} / ${CREW_KITS.length} unlocked</span></div>
+        <div class="kit-grid">${kits}</div>
+      </section>
+      <section class="locker-section">
+        <div class="section-heading"><div><span class="eyebrow">CREW LEGENDS</span><h2>Achievements</h2></div><span class="tiny-note">${Object.keys(this.save.achievements).length} / ${achievementCount()} unlocked</span></div>
+        <div class="achievement-grid">${achievements}</div>
+      </section>
+      <p class="page-footnote">Selected livery: <strong>${esc(livery.name)}</strong> · Gaffer gear: <strong>${esc(kit.name)}</strong></p>`;
+  }
+
+  private rangeRow(setting: keyof Settings, label: string, hint: string, value: number): string {
+    const percent = Math.round(value * 100);
+    return `<label class="setting-row range-row">
+      <span class="setting-copy"><strong>${esc(label)}</strong><small>${esc(hint)}</small></span>
+      <span class="range-wrap"><input type="range" min="0" max="100" step="1" value="${percent}" data-setting="${setting}" aria-label="${esc(label)}" /><output data-output="${setting}">${percent}%</output></span>
+    </label>`;
+  }
+
+  private switchRow(setting: keyof Settings, label: string, hint: string): string {
+    const on = Boolean(this.save.settings[setting]);
+    return `<label class="setting-row switch-row">
+      <span class="setting-copy"><strong>${esc(label)}</strong><small>${esc(hint)}</small></span>
+      <span class="switch"><input type="checkbox" data-setting="${setting}" ${on ? 'checked' : ''} aria-label="${esc(label)}" /><span class="switch-track" aria-hidden="true"></span></span>
+    </label>`;
+  }
+
+  private renderSettingsScreen(): void {
+    const screen = this.byId('screen-settings');
+    const quality = this.save.settings.quality;
+    const qualityOptions: { value: QualitySetting; label: string }[] = [
+      { value: 'auto', label: 'Auto' },
+      { value: 'high', label: 'High' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'low', label: 'Low' },
+    ];
+    const qualityButtons = qualityOptions.map((option) => `<button type="button" class="quality-button${quality === option.value ? ' is-selected' : ''}" data-action="set-quality" data-quality="${option.value}" aria-pressed="${quality === option.value}">${option.label}</button>`).join('');
+    const installCard = this.installPrompt
+      ? `<button type="button" class="primary-button" data-action="install-app">Install LOAD OUT</button><p>Adds the full game to your home screen for quick, full-screen access.</p>`
+      : `<p><strong>On iPhone:</strong> tap Share, then <em>Add to Home Screen</em>.</p><p><strong>On Android/desktop:</strong> use your browser’s Install app button.</p>`;
+    screen.innerHTML = `
+      <div class="page-head">
+        <p class="eyebrow">SETTINGS</p>
+        <h1>Your shift,<br>your way.</h1>
+        <p>Audio, comfort and performance. Every change is saved automatically on this device.</p>
+      </div>
+      <section class="settings-card">
+        <h2>Sound</h2>
+        ${this.rangeRow('musicVolume', 'Music', 'Original synth soundtrack.', this.save.settings.musicVolume)}
+        ${this.rangeRow('sfxVolume', 'Sound effects', 'Clunks, ratchets, doors and horns.', this.save.settings.sfxVolume)}
+        ${this.rangeRow('voiceVolume', 'Gaffer voice', 'Optional spoken lines. Subtitles always appear.', this.save.settings.voiceVolume)}
+        ${this.switchRow('voiceEnabled', 'Voiceovers', 'Read the Gaffer’s lines aloud where your browser supports it.')}
+        ${this.switchRow('familyFriendly', 'Family-friendly language', 'Keeps the Gaffer’s cheeky lines in the cupboard.')}
+        ${this.switchRow('haptics', 'Haptic feedback', 'Short vibrations on phones that support them.')}
+      </section>
+      <section class="settings-card">
+        <h2>Comfort</h2>
+        ${this.switchRow('reducedMotion', 'Reduce motion', 'Turns off UI movement and camera drift. Gameplay stays the same.')}
+      </section>
+      <section class="settings-card">
+        <h2>Graphics quality</h2>
+        <p class="card-note">Auto keeps the frame rate smooth by stepping resolution and shadows down when needed.</p>
+        <div class="quality-group">${qualityButtons}</div>
+      </section>
+      <section class="settings-card">
+        <h2>Add to home screen</h2>
+        <div class="install-copy">${installCard}</div>
+        <p class="tiny-note">LOAD OUT works offline after the first successful load. Your progress stays on this device.</p>
+      </section>
+      <section class="settings-card">
+        <h2>About</h2>
+        <p><strong>LOAD OUT – Event Crew Simulator</strong> <span class="version-pill">v${esc(__APP_VERSION__)}</span></p>
+        <p>A Cockney Entertainment Game. LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
+        <p class="safety-note">Weight, stacking and load-securing are simplified puzzle rules for fun. They are not professional load-planning or safety guidance.</p>
+        <p class="tiny-note">Artwork, models, music and sound are original and generated on-device. No adverts. No pay-to-win.</p>
+      </section>
+      <section class="settings-card danger-card">
+        <h2>Save data</h2>
+        <p>Progress, stars, achievements and settings live in this browser. Clearing site data will remove them.</p>
+        <button type="button" class="secondary-button danger-button" data-action="ask-reset">Reset all progress</button>
+      </section>`;
+  }
+
+  // ----- Modals ----------------------------------------------------------------
+
+  private showModal(html: string, kind: ModalKind, options: { dismissible?: boolean; dismissBehavior?: DismissBehavior; className?: string } = {}): void {
+    this.modalBeforeFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.modalKind = kind;
+    this.modalDismissible = options.dismissible ?? true;
+    this.modalDismissBehavior = options.dismissBehavior ?? 'close';
+    const root = this.byId('modal-root');
+    root.innerHTML = `<div class="modal-backdrop" ${this.modalDismissible ? 'data-action="close-modal"' : ''}><div class="modal-card ${options.className ?? ''}" role="dialog" aria-modal="true">${html}</div></div>`;
+    root.hidden = false;
+    const target = root.querySelector<HTMLElement>('[data-autofocus]') ?? root.querySelector<HTMLElement>('button, [href], input, select, textarea');
+    window.setTimeout(() => target?.focus({ preventScroll: true }), 0);
+  }
+
+  private closeModalInternal(): void {
+    const root = this.byId('modal-root');
+    root.hidden = true;
+    root.innerHTML = '';
+    this.modalKind = null;
+    this.modalDismissible = true;
+    this.modalDismissBehavior = 'close';
+  }
+
+  private dismissModal(): void {
+    if (!this.modalKind) return;
+    if (!this.modalDismissible) return;
+    const behavior = this.modalDismissBehavior;
+    const closingKind = this.modalKind;
+    this.closeModalInternal();
+    if (closingKind === 'brief' || closingKind === 'mode-picker' || closingKind === 'festival-picker') {
+      this.pendingBrief = null;
+    }
+    if (behavior === 'resume') this.resumePlay();
+    else if (behavior === 'home') this.goHome();
+    if (this.modalBeforeFocus?.isConnected) this.modalBeforeFocus.focus({ preventScroll: true });
+  }
+
+  private openModalFromPendingBriefError(): void {
+    this.closeModalInternal();
+  }
+
+  private closeButtonHtml(): string {
+    return `<button type="button" class="modal-x" data-action="close-modal" aria-label="Close dialog">×</button>`;
+  }
+
+  private manifestPreviewHtml(entries: LevelDef['manifest'], label = 'REQUIRED KIT'): string {
+    if (entries.length === 0) return `<p class="empty-note">Nothing to show.</p>`;
+    const rows = entries.map((entry) => {
+      const def = equipmentDef(entry.typeId);
+      return `<div class="brief-kit">
+        <span class="brief-thumb">${this.thumbHtml(entry.typeId)}</span>
+        <span class="brief-kit-copy"><strong>${esc(def.name)}</strong><small>${entry.count} × ${def.weightKg} kg${def.fragile ? ' · fragile' : ''}${def.rotation === 'tip' ? ' · can tip' : ''}</small></span>
+        <b class="brief-kit-count">×${entry.count}</b>
+      </div>`;
+    }).join('');
+    return `<div class="brief-manifest" aria-label="${esc(label)}">${rows}</div>`;
+  }
+
+  private thumbHtml(typeId: string, extraClass = ''): string {
+    const def = equipmentDef(typeId);
+    const src = this.thumbs[typeId];
+    if (src) return `<img class="equipment-thumb ${extraClass}" src="${src}" alt="" draggable="false" />`;
+    return `<span class="equipment-thumb thumb-fallback ${extraClass}" style="--fallback:${def.color};--fallback-ink:${def.accent}" aria-hidden="true">${esc(def.short.slice(0, 2).toUpperCase())}</span>`;
+  }
+
+  private twistCopy(level: LevelDef): string {
+    if (!level.twist) return '';
+    switch (level.twist) {
+      case 'surprise':
+        return 'Unexpected delivery: one extra kit item is already in the solution but appears halfway through this shift.';
+      case 'wrong_truck':
+        return 'Wrong motor: the truck that turned up is smaller than the job expected. It is still solvable.';
+      case 'tight_balance':
+        return 'Tight balance: this shift asks for a more precise centre of gravity than usual.';
+      case 'fragile_run':
+        return 'Fragile run: lots of lighting kit. Nothing can be stacked on top of it.';
+      default:
+        return '';
+    }
+  }
+
+  private openLevelBrief(level: LevelDef, mode: GameMode, festival?: FestivalState | null, dateKey?: string): void {
+    this.pendingBrief = { level, mode, festival: festival ?? null, dateKey };
+    const meta = MODE_META[mode];
+    const vehicle = vehicleDef(level.vehicleId);
+    const loc = locationDef(level.location);
+    const newKit = level.number > 0 && level.id.startsWith('L') ? EQUIPMENT.filter((def) => def.unlockAt === level.number) : [];
+    const optional = mode === 'perfect' ? level.optionalManifest ?? [] : [];
+    const isGetOut = mode === 'getout';
+    const goalThree =
+      mode === 'perfect'
+        ? `Pack the bonus kit and reach ${level.perfectTarget ?? 0}% space`
+        : isGetOut
+          ? `Beat ${fmtClock(level.parTime)} with an 80+ balance`
+          : `Beat the ${fmtClock(level.parTime)} par time with an 80+ balance`;
+    const festivalNote = festival ? `<p class="festival-note"><strong>Truck ${festival.index + 1} of ${festival.jobs.length}</strong> · ${esc(festival.name)}</p>` : '';
+    const footerButtons = mode === 'festival' ? 'Load this truck' : 'Start shift';
+    const primaryAction = 'confirm-start';
+    const twist = this.twistCopy(level);
+    const timeMeta = isGetOut ? `<span class="meta-pill"><span aria-hidden="true">⏱</span>${fmtClock(level.timeLimit)} limit</span>` : `<span class="meta-pill"><span aria-hidden="true">⏱</span>Par ${fmtClock(level.parTime)}</span>`;
+    const kitHtml = newKit.length
+      ? `<div class="brief-new"><span class="new-label">NEW KIT</span>${newKit.map((def) => `<span class="new-kit-pill">${this.thumbHtml(def.id, 'mini-thumb')}${esc(def.short)}</span>`).join('')}</div>`
+      : '';
+    const message = level.twist ? `<div class="twist-note"><strong>GAFFER WARNING</strong><span>${esc(twist)}</span></div>` : '';
+    const html = `
+      ${this.closeButtonHtml()}
+      <p class="modal-kicker">${esc(meta.label)}${level.number > 0 && level.id.startsWith('L') ? ` · JOB ${String(level.number).padStart(3, '0')}` : ''}</p>
+      <h2 class="modal-title">${esc(level.title)}</h2>
+      <p class="modal-client">${esc(level.client)}</p>
+      ${festivalNote}
+      <p class="modal-brief">${esc(level.brief)}</p>
+      <div class="meta-pills">
+        <span class="meta-pill"><span aria-hidden="true">⌖</span>${esc(loc.name)}</span>
+        <span class="meta-pill"><span aria-hidden="true">🚚</span>${esc(vehicle.short)}</span>
+        <span class="meta-pill"><span aria-hidden="true">▣</span>${manifestText(level)}</span>
+        ${timeMeta}
+      </div>
+      ${message}
+      ${kitHtml}
+      <div class="brief-section-head"><span>${optional.length ? 'REQUIRED KIT' : 'MANIFEST'}</span><span>${level.manifest.reduce((sum, entry) => sum + entry.count, 0)} items</span></div>
+      ${this.manifestPreviewHtml(level.manifest, 'Required kit')}
+      ${optional.length ? `<div class="brief-section-head brief-optional-head"><span>BONUS KIT</span><span>Optional · raises space utilisation</span></div>${this.manifestPreviewHtml(optional, 'Bonus kit')}` : ''}
+      <div class="brief-goals">
+        <span><b>★</b> Load all the kit</span>
+        <span><b>★★</b> Finish with balance 80+</span>
+        <span><b>★★★</b> ${esc(goalThree)}</span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary-button" data-action="close-modal">Not yet</button>
+        <button type="button" class="primary-button" data-action="${primaryAction}" data-autofocus>${footerButtons} <span aria-hidden="true">→</span></button>
+      </div>`;
+    this.showModal(html, 'brief', { dismissible: true, dismissBehavior: 'close', className: 'sheet-modal' });
+  }
+
+  private openLevelPicker(mode: GameMode): void {
+    const meta = MODE_META[mode];
+    let levels: LevelDef[];
+    if (mode === 'nightmare') levels = NIGHTMARE_LEVELS;
+    else {
+      const unlocked = CAREER_LEVELS.filter((level) => isLevelUnlocked(this.save, level));
+      levels = mode === 'perfect' ? unlocked.filter((level) => (level.optionalManifest?.length ?? 0) > 0) : unlocked;
+    }
+    let emptyText = 'Finish a few more career jobs to open more shifts.';
+    if (mode === 'perfect') emptyText = 'No Perfect Load jobs are unlocked yet. Finish a couple of career jobs first.';
+    if (mode === 'nightmare') emptyText = 'The nightmare cupboard is empty. That is probably for the best.';
+    const rows = levels.map((level) => {
+      const isNightmare = mode === 'nightmare';
+      const stars = this.save.stars[level.id] ?? 0;
+      const starsText = stars > 0 ? starRow(stars) : '';
+      const metaLine = isNightmare
+        ? this.twistCopy(level).split(':')[0]
+        : `${vehicleDef(level.vehicleId).short} · ${locationDef(level.location).short} · ${manifestText(level)}${mode === 'perfect' ? ` · target ${level.perfectTarget ?? 0}%` : ''}`;
+      return `<button type="button" class="picker-row" data-action="pick-level" data-mode="${mode}" data-level-id="${level.id}">
+        <span class="picker-num">${isNightmare ? String(level.number).padStart(2, '0') : String(level.number).padStart(3, '0')}</span>
+        <span class="picker-copy"><strong>${esc(level.title)}</strong><small>${esc(metaLine)}</small></span>
+        <span class="picker-right">${starsText}</span>
+      </button>`;
+    }).join('');
+    const content = rows || `<div class="empty-state"><span class="empty-state-icon" aria-hidden="true">${esc(meta.icon)}</span><p>${esc(emptyText)}</p></div>`;
+    const rules = mode === 'tea'
+      ? 'Relaxed: no countdown, no pressure. Take as long as you like.'
+      : mode === 'getout'
+        ? 'Countdown: finish before the clock hits zero.'
+        : mode === 'perfect'
+          ? 'Required kit gets the doors shut. Optional bonus kit pushes your space utilisation toward the target.'
+          : mode === 'nightmare'
+            ? 'Unforgiving puzzles with extra twists. Switch on the Gaffer’s warnings.'
+            : meta.description;
+    this.showModal(`
+      ${this.closeButtonHtml()}
+      <p class="modal-kicker">${esc(meta.label)}</p>
+      <h2 class="modal-title">Pick a shift</h2>
+      <p class="modal-brief">${esc(rules)}</p>
+      <div class="picker-list">${content}</div>`, 'mode-picker', { dismissible: true, dismissBehavior: 'close', className: 'picker-modal' });
+  }
+
+  private openFestivalPicker(): void {
+    const rows = FESTIVAL_SCENARIOS.map((scenario) => {
+      const jobs = scenarioJobs(scenario);
+      const vehicles = [...new Set(jobs.map((level) => vehicleDef(level.vehicleId).short))].join(' + ');
+      const starCount = jobs.reduce((sum, level) => sum + (this.save.stars[level.id] ?? 0), 0);
+      return `<button type="button" class="festival-card" data-action="pick-festival" data-scenario="${scenario.id}">
+        <span class="festival-icon" aria-hidden="true">♫</span>
+        <span class="festival-copy"><span class="eyebrow">${jobs.length} TRUCKS · ${vehicles}</span><strong>${esc(scenario.name)}</strong><small>${esc(scenario.tagline)}</small></span>
+        <span class="festival-stars">${starCount}★</span>
+      </button>`;
+    }).join('');
+    this.showModal(`
+      ${this.closeButtonHtml()}
+      <p class="modal-kicker">FESTIVAL CHAOS</p>
+      <h2 class="modal-title">One shift. Several motors.</h2>
+      <p class="modal-brief">Finish each truck and the next one rolls straight in. Complete the run to clear the scenario.</p>
+      <div class="festival-list">${rows}</div>`, 'festival-picker', { dismissible: true, dismissBehavior: 'close', className: 'picker-modal' });
+  }
+
+  private openTetrisBrief(): void {
+    this.showModal(`
+      ${this.closeButtonHtml()}
+      <p class="modal-kicker">TRUCK TETRIS</p>
+      <h2 class="modal-title">Endless incoming kit.</h2>
+      <p class="modal-brief">A three-slot queue keeps refilling. Load any piece from the queue, then another rolls in. The truck never leaves and the kit keeps coming.</p>
+      <div class="brief-goals">
+        <span><b>▦</b> No manifest, no countdown. Just the queue.</span>
+        <span><b>★</b> 12+ items for two stars, 24+ for three.</span>
+        <span><b>◆</b> The shift ends when none of the queue fits.</span>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary-button" data-action="close-modal">Back</button>
+        <button type="button" class="primary-button" data-action="confirm-tetris" data-autofocus>Start Truck Tetris <span aria-hidden="true">→</span></button>
+      </div>`, 'tetris-brief', { dismissible: true, dismissBehavior: 'close' });
+  }
+
+  private openDailyBrief(): void {
+    const dateKey = utcDateKey();
+    const level = getDailyLevel(dateKey);
+    this.openLevelBrief(level, 'daily', null, dateKey);
+  }
+
+  private openHelp(): void {
+    if (this.screen === 'game' && this.play?.status === 'playing') this.play.pause();
+    const html = `
+      ${this.closeButtonHtml()}
+      <p class="modal-kicker">HOW TO LOAD</p>
+      <h2 class="modal-title">Four moves. One lovely load.</h2>
+      <ol class="help-steps">
+        <li><b>1</b><span><strong>Pick a kit box.</strong> Tap a card in the manifest. The ghost preview shows where the auto-assist thinks it fits.</span></li>
+        <li><b>2</b><span><strong>Drag to place.</strong> Drag on the truck to move the preview. Green is good. Tap a preview to drop it.</span></li>
+        <li><b>3</b><span><strong>Rotate, tip, adjust.</strong> Use Rotate and Tip for awkward shapes. The little arrows above the truck move the preview up or down a layer. Tap a placed item to pick it back up.</span></li>
+        <li><b>4</b><span><strong>Strap &amp; Send.</strong> When the manifest is empty and the balance meter is happy, hit the big button. Doors shut, horn goes, stars appear.</span></li>
+      </ol>
+      <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the buttons on the right. Keyboard: R rotate, T tip, U undo, H hint, Enter drop, [ and ] change layer.</p>
+      <div class="modal-actions"><button type="button" class="primary-button" data-action="close-modal" data-autofocus>Got it</button></div>`;
+    this.showModal(html, 'help', { dismissible: true, dismissBehavior: this.screen === 'game' ? 'resume' : 'close' });
+  }
+
+  private openPause(): void {
+    if (this.screen !== 'game' || !this.play || this.play.status !== 'playing' || this.modalKind) return;
+    this.play.pause();
+    this.audio.play('click');
+    this.showModal(`
+      ${this.closeButtonHtml()}
+      <p class="modal-kicker">SHIFT PAUSED</p>
+      <h2 class="modal-title">Brew’s up.</h2>
+      <p class="modal-brief">Take a breath. The truck isn’t going anywhere.</p>
+      <div class="modal-actions modal-actions-stack">
+        <button type="button" class="primary-button" data-action="close-modal" data-autofocus>Back to the load</button>
+        <button type="button" class="secondary-button" data-action="pause-help">How to play</button>
+        <button type="button" class="secondary-button" data-action="pause-restart">Restart shift</button>
+        <button type="button" class="secondary-button danger-button" data-action="pause-home">Quit to home</button>
+      </div>`, 'pause', { dismissible: true, dismissBehavior: 'resume' });
+  }
+
+  private resumePlay(): void {
+    if (this.play && this.play.status === 'playing') this.play.resume();
+  }
+
+  private openTimeoutModal(): void {
+    if (!this.play || !this.playLevel) return;
+    const html = `
+      <p class="modal-kicker">TIME’S UP</p>
+      <h2 class="modal-title">The clock got you.</h2>
+      <p class="modal-brief">${esc(gafferLine('timeUp', this.save.settings.familyFriendly))}</p>
+      <div class="modal-actions modal-actions-stack">
+        <button type="button" class="primary-button" data-action="failed-retry" data-autofocus>Have another go</button>
+        <button type="button" class="secondary-button" data-action="failed-home">Back to home</button>
+      </div>`;
+    this.showModal(html, 'failed', { dismissible: false });
+  }
+
+  private openResetConfirm(): void {
+    this.showModal(`
+      ${this.closeButtonHtml()}
+      <p class="modal-kicker">RESET SAVE</p>
+      <h2 class="modal-title">Start from Newbie again?</h2>
+      <p class="modal-brief">This clears your stars, records, achievements, daily results and unlocked cosmetics on this device. It cannot be undone.</p>
+      <div class="modal-actions">
+        <button type="button" class="secondary-button" data-action="close-modal" data-autofocus>Keep my progress</button>
+        <button type="button" class="primary-button danger-button" data-action="confirm-reset">Reset everything</button>
+      </div>`, 'confirm-reset', { dismissible: true, dismissBehavior: 'close' });
+  }
+
+  // ----- Game flow -------------------------------------------------------------
+
+  private endRunForMenu(): void {
+    this.clearPlay();
+  }
+
+  private clearPlay(): void {
+    this.cancelTimers();
+    this.play = null;
+    this.playMode = null;
+    this.playLevel = null;
+    this.isTetrisMode = false;
+    this.readyAnnounced = false;
+    this.timeoutPending = false;
+    this.tetrisFinishScheduled = false;
+    this.completionScheduled = false;
+    this.tutorial = { active: false, selectedOnce: false, placedOnce: false, readyOnce: false };
+    this.hideBubble();
+    this.scene.clearGhost();
+    document.body.classList.remove('is-gaming');
+  }
+
+  private cancelTimers(): void {
+    for (const timer of this.scheduledTimers) window.clearTimeout(timer);
+    this.scheduledTimers = [];
+  }
+
+  private later(fn: () => void, delay: number): void {
+    const timer = window.setTimeout(() => {
+      this.scheduledTimers = this.scheduledTimers.filter((candidate) => candidate !== timer);
+      fn();
+    }, delay);
+    this.scheduledTimers.push(timer);
+  }
+
+  private setSky(locationId: LevelDef['location']): void {
+    const loc = locationDef(locationId);
+    this.appEl.style.setProperty('--sky-top', loc.skyTop);
+    this.appEl.style.setProperty('--sky-bottom', loc.skyBottom);
+    this.appEl.style.setProperty('--sky-ground', loc.ground);
+    this.appEl.style.setProperty('--sky-accent', loc.accent);
+  }
+
+  private enterGameShell(level: LevelDef): void {
+    this.screen = 'game';
+    this.appEl.classList.add('is-game');
+    this.appEl.dataset.screen = 'game';
+    this.setSky(level.location);
+    this.byId('menu-layer').hidden = true;
+    this.byId('hud').hidden = false;
+    this.byId('dock').hidden = false;
+    this.byId('stage-tools').hidden = false;
+    this.byId('ghost-tools').hidden = true;
+    this.updateNav('game');
+    document.body.classList.add('is-gaming');
+    this.applyResponsiveMode();
+    this.requestLayout();
+  }
+
+  private startLevel(level: LevelDef, mode: GameMode, options: { festival?: FestivalState | null; dateKey?: string } = {}): void {
+    this.byId('toast-root').replaceChildren();
+    this.cancelTimers();
+    this.clearPlay();
+    this.festival = options.festival ?? null;
+    const stageIndex = this.festival && mode === 'festival' ? this.festival.index : undefined;
+    const stageTotal = this.festival && mode === 'festival' ? this.festival.jobs.length : undefined;
+    const session = new LevelSession({
+      mode,
+      level,
+      includeOptional: mode === 'perfect',
+      timeLimitSec: mode === 'getout' ? level.timeLimit : null,
+      dateKey: options.dateKey,
+      stageIndex,
+      stageTotal,
+    });
+    this.play = session;
+    this.playMode = mode;
+    this.playLevel = level;
+    this.isTetrisMode = false;
+    this.readyAnnounced = false;
+    this.timeoutPending = false;
+    this.tetrisFinishScheduled = false;
+    this.completionScheduled = false;
+    this.timeWarned = false;
+    this.lastTickSecond = -1;
+    this.hudClockAccum = 0;
+    this.lastHudSecond = -1;
+    this.gesture = null;
+    this.primaryPointerId = null;
+    this.activePointers.clear();
+    this.tutorial = {
+      active: mode === 'career' && level.id === 'L001' && (this.save.stars[level.id] ?? 0) === 0,
+      selectedOnce: false,
+      placedOnce: false,
+      readyOnce: false,
+    };
+    this.scene.showLevel(level, activeLivery(this.save), activeCrewKit(this.save));
+    this.enterGameShell(level);
+    this.updateHudStatic();
+    this.applyInitialGafferLine(mode, level);
+    this.afterStateChange({ resetChips: true });
+  }
+
+  private applyInitialGafferLine(mode: GameMode, level: LevelDef): void {
+    if (mode === 'career') {
+      if (level.twist === 'wrong_truck') this.showBubble('Wrong motor! Driver’s brought the smaller truck. Same job, less room. Make it fit.', 6500);
+      else this.say('start', { duration: 5200 });
+    } else if (mode === 'tea') this.say('startTea');
+    else if (mode === 'getout') this.say('startGetOut');
+    else if (mode === 'perfect') this.say('startPerfect');
+    else if (mode === 'festival') this.say('startFestival');
+    else if (mode === 'daily') this.say('startDaily');
+    else if (mode === 'nightmare') this.say('startNightmare');
+    else if (mode === 'tetris') this.say('startTetris');
+    if (this.tutorial.active) {
+      this.showBubble('First shift, eh? Tap a kit box below, then drag it into the van. Green is good.', 6500);
+    }
+  }
+
+  private startDaily(): void {
+    const dateKey = utcDateKey();
+    this.startLevel(getDailyLevel(dateKey), 'daily', { dateKey });
+  }
+
+  private startTetris(): void {
+    this.byId('toast-root').replaceChildren();
+    this.cancelTimers();
+    this.clearPlay();
+    const unlocked = unlockedLevelNumber(this.save);
+    const vehicle = [...VEHICLES].filter((candidate) => candidate.unlockLevel <= unlocked).at(-1) ?? VEHICLES[0];
+    const seed = `tetris-${Date.now()}`;
+    const poolLevel = Math.max(10, unlocked);
+    const location = LOCATIONS[Math.abs(parseInt(seed.slice(-5), 10) || 0) % LOCATIONS.length];
+    const session = new TetrisSession({ vehicleId: vehicle.id, locationId: location.id, unlockLevel: poolLevel, seed }, Date.now());
+    this.play = session;
+    this.playMode = 'tetris';
+    this.playLevel = session.level;
+    this.isTetrisMode = true;
+    this.festival = null;
+    this.readyAnnounced = false;
+    this.timeoutPending = false;
+    this.tetrisFinishScheduled = false;
+    this.completionScheduled = false;
+    this.timeWarned = false;
+    this.hudClockAccum = 0;
+    this.lastHudSecond = -1;
+    this.gesture = null;
+    this.primaryPointerId = null;
+    this.activePointers.clear();
+    this.tutorial = { active: false, selectedOnce: false, placedOnce: false, readyOnce: false };
+    this.scene.showLevel(session.level, activeLivery(this.save), activeCrewKit(this.save));
+    this.enterGameShell(session.level);
+    this.updateHudStatic();
+    this.say('startTetris');
+    this.afterStateChange({ resetChips: true });
+  }
+
+  private restartCurrent(): void {
+    const mode = this.playMode;
+    const level = this.playLevel;
+    if (!mode || !level) return;
+    if (this.isTetrisMode) {
+      this.startTetris();
+      return;
+    }
+    const festival = this.festival;
+    if (mode === 'festival' && festival) {
+      this.startLevel(level, mode, { festival });
+    } else {
+      const dateKey = mode === 'daily' ? utcDateKey() : undefined;
+      this.startLevel(level, mode, { dateKey });
+    }
+  }
+
+  private goHome(): void {
+    this.closeModalInternal();
+    this.clearPlay();
+    this.festival = null;
+    this.resultContext = null;
+    this.screen = 'home';
+    this.appEl.classList.remove('is-game', 'layout-landscape');
+    this.byId('menu-layer').hidden = false;
+    this.byId('hud').hidden = true;
+    this.byId('dock').hidden = true;
+    this.byId('stage-tools').hidden = true;
+    this.byId('ghost-tools').hidden = true;
+    this.screen = 'home';
+    this.appEl.dataset.screen = 'home';
+    this.byId('menu-layer').classList.remove('subpage');
+    for (const name of ['home', 'career', 'crew', 'settings'] as MenuScreen[]) this.byId(`screen-${name}`).hidden = name !== 'home';
+    this.renderHomeScreen();
+    this.updateNav('home');
+    this.scene.showHome(this.previewLevel(), activeLivery(this.save), activeCrewKit(this.save));
+    this.scene.setAutoOrbit(true);
+    this.requestLayout();
+  }
+
+  // ----- Game HUD + dock --------------------------------------------------------
+
+  private updateHudStatic(): void {
+    const level = this.playLevel;
+    if (!level || !this.playMode) return;
+    const meta = MODE_META[this.playMode];
+    let label = meta.label;
+    if (this.festival && this.playMode === 'festival') {
+      label = `${meta.label} · ${this.festival.index + 1}/${this.festival.jobs.length}`;
+    }
+    this.byId('hud-mode').textContent = label;
+    this.byId('hud-title').textContent = level.title;
+    this.byId('dock-title').textContent = this.isTetrisMode ? 'INCOMING QUEUE' : 'MANIFEST';
+    this.updateHudClock(true);
+  }
+
+  private updateHudClock(force = false): void {
+    const play = this.play;
+    if (!play) return;
+    const now = Date.now();
+    if (!this.isTetrisMode) {
+      const level = this.playLevel!;
+      const timed = this.playMode === 'getout';
+      const elapsed = play.getElapsedSec(now);
+      const left = timed ? Math.max(0, level.timeLimit - elapsed) : elapsed;
+      const sec = timed ? Math.ceil(left) : Math.floor(left);
+      if (force || sec !== this.lastHudSecond) {
+        this.lastHudSecond = sec;
+        this.byId('hud-time-label').textContent = timed ? 'LEFT' : 'TIME';
+        this.byId('hud-time-value').textContent = fmtClock(Math.max(0, sec));
+        this.byId('hud-time-value').classList.toggle('is-urgent', timed && left <= 20);
+      }
+    } else {
+      const elapsed = play.getElapsedSec(now);
+      const sec = Math.floor(elapsed);
+      if (force || sec !== this.lastHudSecond) {
+        this.lastHudSecond = sec;
+        this.byId('hud-time-label').textContent = 'TIME';
+        this.byId('hud-time-value').textContent = fmtClock(sec);
+        this.byId('hud-time-value').classList.remove('is-urgent');
+      }
+    }
+  }
+
+  private dockChipHtml(row: ManifestRow, selectedType: string | null): string {
+    const def = equipmentDef(row.typeId);
+    const selected = selectedType === row.typeId;
+    const disabled = row.pending <= 0;
+    const optional = row.optional > 0 && row.required === 0;
+    return `<button type="button" class="manifest-chip${selected ? ' is-selected' : ''}${disabled ? ' is-empty' : ''}" data-action="select-kit" data-type-id="${row.typeId}" aria-pressed="${selected}" aria-label="${esc(def.name)}${row.optional ? `, bonus kit, ${row.optional} available` : ''}${row.pending <= 1 ? '' : `, ${row.pending} remaining`}" ${disabled ? 'disabled' : ''} style="--chip-color:${def.color};--chip-accent:${def.accent}">
+      <span class="chip-thumb">${this.thumbHtml(row.typeId)}</span>
+      <span class="chip-copy"><strong>${esc(def.short)}</strong><small>${optional ? 'BONUS ' : ''}${row.pending > 1 ? `× ${row.pending}` : ''}${equipmentDef(row.typeId).fragile ? ' · fragile' : ''}</small></span>
+      <span class="chip-count">${row.pending}</span>
+    </button>`;
+  }
+
+  private renderDock(force = false): void {
+    const play = this.play;
+    if (!play) return;
+    const container = this.byId('manifest-chips');
+    const previousScroll = container.scrollLeft;
+    const rows = play.manifestRows();
+    const visibleRows = rows.filter((row) => row.pending > 0 || (row.hidden ?? 0) > 0);
+    const hiddenCount = visibleRows.reduce((sum, row) => sum + (row.hidden ?? 0), 0);
+    const chips = visibleRows
+      .filter((row) => row.pending > 0 || false)
+      .map((row) => this.dockChipHtml(row, play.selected?.typeId ?? null))
+      .join('');
+    const mystery = hiddenCount > 0
+      ? `<div class="manifest-chip is-mystery" aria-label="One mystery case is on its way"><span class="chip-thumb mystery-thumb" aria-hidden="true">?</span><span class="chip-copy"><strong>Mystery case</strong><small>On its way</small></span></div>`
+      : '';
+    container.innerHTML = `${chips}${mystery}` || `<div class="manifest-empty">All kit loaded. Lovely jubbly.</div>`;
+    container.scrollLeft = previousScroll;
+    const selectedType = play.selected?.typeId ?? null;
+    for (const chip of container.querySelectorAll<HTMLButtonElement>('.manifest-chip[data-type-id]')) {
+      chip.classList.toggle('is-selected', chip.dataset.typeId === selectedType);
+      chip.setAttribute('aria-pressed', String(chip.dataset.typeId === selectedType));
+    }
+
+    const metrics = play.metrics();
+    const isTetris = play instanceof TetrisSession;
+    const session = isTetris ? null : (play as LevelSession);
+    let progressText: string;
+    let progressPct: number;
+    if (isTetris) {
+      progressText = `${play.itemsPlaced} loaded · ${play.score.toLocaleString('en-GB')} pts`;
+      progressPct = Math.min(100, (play.metrics().volumePct ?? 0));
+    } else if (session) {
+      const required = session.requiredTotal;
+      const placed = session.placedRequiredCount();
+      const bonusPlaced = session.includeOptional ? Math.max(0, play.metrics().itemCount - placed) : 0;
+      const extra = bonusPlaced > 0 ? ` · bonus ${bonusPlaced}` : '';
+      progressText = `${placed} / ${required} required${extra}`;
+      progressPct = Math.round((placed / Math.max(1, required)) * 100);
+    } else {
+      progressText = '';
+      progressPct = 0;
+    }
+    this.byId('dock-progress').textContent = progressText;
+    this.byId('hud-progress-fill').style.width = `${clamp(progressPct, 0, 100)}%`;
+    this.byId('balance-fill').style.width = `${clamp(metrics.balance, 0, 100)}%`;
+    this.byId('space-fill').style.width = `${clamp(metrics.volumePct, 0, 100)}%`;
+    this.byId('balance-value').textContent = String(metrics.balance);
+    this.byId('space-value').textContent = `${metrics.volumePct}%`;
+    const balanceEnough = isTetris || metrics.balance >= (this.playLevel?.balanceMin ?? 0);
+    this.byId('balance-fill').classList.toggle('is-good', balanceEnough);
+    this.byId('balance-fill').classList.toggle('is-bad', !balanceEnough);
+    this.byId('balance-value').classList.toggle('is-bad-text', !balanceEnough);
+
+    const hasSelection = Boolean(play.selected);
+    const def = hasSelection ? equipmentDef(play.selected!.typeId) : null;
+    this.byId<HTMLButtonElement>('rotate-btn').disabled = !hasSelection || def?.rotation === 'none';
+    this.byId<HTMLButtonElement>('tip-btn').disabled = !hasSelection || def?.rotation !== 'tip';
+    this.byId<HTMLButtonElement>('undo-btn').disabled = !play.canUndo();
+    this.byId<HTMLButtonElement>('hint-btn').disabled = play.status !== 'playing';
+
+    const sendBtn = this.byId<HTMLButtonElement>('send-btn');
+    const sendLabel = this.byId('send-label');
+    const sendSub = this.byId('send-sub');
+    if (isTetris) {
+      sendLabel.textContent = play.status === 'playing' ? 'Clock Off' : 'Shift Over';
+      sendSub.textContent = play.status === 'playing' ? 'Finish this run' : 'Counting the score';
+      sendBtn.classList.toggle('is-ready', play.status === 'playing');
+      sendBtn.setAttribute('aria-disabled', String(play.status !== 'playing'));
+    } else if (session) {
+      const check = session.sendCheck(Date.now());
+      const ready = check.ok;
+      sendLabel.textContent = 'Strap & Send';
+      sendSub.textContent = ready ? 'Doors, horn, lovely' : check.reason;
+      sendBtn.classList.toggle('is-ready', ready);
+      sendBtn.setAttribute('aria-disabled', String(!ready));
+    }
+
+    if (this.tutorial.active && session) {
+      if (!this.tutorial.selectedOnce) this.byId('dock-coach').textContent = 'Tap a kit box, then drag it into the van.';
+      else if (!this.tutorial.placedOnce) this.byId('dock-coach').textContent = 'Drag the ghost to a green spot. Tap the truck to drop it.';
+      else if (!session.requiredComplete()) this.byId('dock-coach').textContent = 'Rotate or tip awkward kit. The arrows raise and lower the preview.';
+      else this.byId('dock-coach').textContent = 'Tap Strap & Send when the load is complete and balanced.';
+    } else if (isTetris) {
+      this.byId('dock-coach').textContent = 'Incoming kit fills the left. Pick one and keep that queue moving.';
+    } else if (session) {
+      this.byId('dock-coach').textContent = session.selected?.pos && !session.getGhost()?.ok
+        ? 'Red means it won’t fit there. Try another spot, rotate it, or change layer.'
+        : 'Tap kit to preview · drag to move · tap truck to drop · tap placed kit to move it.';
+    }
+    this.syncGhostFromSession(false);
+    this.requestLayout();
+  }
+
+  private syncGhostFromSession(updateTools = true): void {
+    const play = this.play;
+    if (!play) return;
+    const selected = play.selected;
+    const ghost = play.getGhost();
+    if (selected && ghost) {
+      this.scene.setGhost({ typeId: selected.typeId, pos: ghost.pos, up: ghost.up, yaw: ghost.yaw, ok: ghost.ok });
+    } else {
+      this.scene.clearGhost();
+    }
+    if (updateTools) this.updateGhostTools();
+  }
+
+  private updateGhostTools(): void {
+    const play = this.play;
+    const tools = this.byId('ghost-tools');
+    if (!play || !play.selected || play.status !== 'playing') {
+      tools.hidden = true;
+      return;
+    }
+    tools.hidden = false;
+    const def = equipmentDef(play.selected.typeId);
+    const ghost = play.getGhost();
+    const readout = this.byId('ghost-readout');
+    let text = def.short;
+    if (ghost) text += ghost.ok ? ' · good to drop' : ' · blocked';
+    else text += ' · find a spot';
+    readout.textContent = text;
+    readout.classList.toggle('is-bad', Boolean(ghost && !ghost.ok));
+    const layerButtons = tools.querySelectorAll<HTMLButtonElement>('.mini-button');
+    const hasPos = Boolean(play.selected.pos);
+    for (const button of layerButtons) button.disabled = !hasPos;
+  }
+
+  private afterStateChange(options: { resetChips?: boolean } = {}): void {
+    const play = this.play;
+    if (!play) return;
+    const isTetris = play instanceof TetrisSession;
+    if (!isTetris) {
+      const revealed = (play as LevelSession).takeRevealedEvent();
+      if (revealed) {
+        const def = equipmentDef(revealed);
+        this.playSound('drop');
+        this.toast(`Surprise kit: ${def.name}!`, 3200);
+        this.say('surprise');
+        this.haptic([15, 35, 15]);
+      }
+    }
+    this.scene.syncPieces(play.state.pieces);
+    this.renderDock(options.resetChips ?? false);
+    this.syncGhostFromSession();
+    this.updateHudClock(true);
+
+    if (isTetris) {
+      if (play.status === 'complete' && play.result && !this.tetrisFinishScheduled) {
+        this.scheduleTetrisResult(play as TetrisSession);
+      }
+      return;
+    }
+    const session = play as LevelSession;
+    if (session.status === 'playing') {
+      if (session.requiredComplete() && !this.readyAnnounced) {
+        this.readyAnnounced = true;
+        this.say('ready', { duration: 5000 });
+      }
+      if (this.tutorial.active) {
+        if (session.selected && !this.tutorial.selectedOnce) {
+          this.tutorial.selectedOnce = true;
+          this.showBubble('Nice one. Drag it round the load bed. Rotate or tip it if it’s being awkward.', 5200);
+        }
+        if (session.moves > 0 && !this.tutorial.placedOnce) {
+          this.tutorial.placedOnce = true;
+          this.showBubble('Lovely jubbly! Stack it neat and watch the balance meter.', 5200);
+        }
+      }
+    }
+  }
+
+  private syncSelectionToolState(): void {
+    const play = this.play;
+    if (!play) return;
+    this.renderDock();
+    this.syncGhostFromSession();
+  }
+
+  // ----- Actions ---------------------------------------------------------------
+
+  private onClick = (event: MouseEvent): void => {
+    const target = event.target instanceof Element ? event.target : null;
+    const actionEl = target?.closest<HTMLElement>('[data-action]');
+    if (!actionEl) return;
+    const action = actionEl.dataset.action;
+    if (!action) return;
+    if (actionEl instanceof HTMLButtonElement && actionEl.disabled) return;
+    if (action !== 'close-modal') event.preventDefault();
+    void this.audio.unlock();
+    if (action !== 'close-modal') {
+      this.playSound('click');
+    }
+    this.handleAction(action, actionEl, event);
+  };
+
+  private handleAction(action: string, el: HTMLElement, event: MouseEvent): void {
+    const dataset = el.dataset;
+    switch (action) {
+      case 'nav-home':
+        this.goHome();
+        return;
+      case 'nav-career':
+        this.showScreen('career');
+        return;
+      case 'nav-crew':
+        this.showScreen('crew');
+        return;
+      case 'nav-settings':
+        this.showScreen('settings');
+        return;
+      case 'open-next':
+        this.openLevelBrief(this.previewLevel(), 'career');
+        return;
+      case 'open-mode': {
+        const mode = dataset.mode as GameMode;
+        if (mode === 'career') this.showScreen('career');
+        else if (mode === 'tetris') this.openTetrisBrief();
+        else if (mode === 'festival') this.openFestivalPicker();
+        else if (mode === 'daily') this.openDailyBrief();
+        else this.openLevelPicker(mode);
+        return;
+      }
+      case 'open-level': {
+        const level = CAREER_LEVELS.find((candidate) => candidate.id === dataset.level);
+        if (!level) return;
+        if (!isLevelUnlocked(this.save, level)) {
+          this.toast(`Locked. Finish job ${String(level.number - 1).padStart(3, '0')} to unlock this one.`, 3000);
+          this.playSound('invalid');
+          return;
+        }
+        this.openLevelBrief(level, 'career');
+        return;
+      }
+      case 'pick-level': {
+        const mode = dataset.mode as GameMode;
+        const pool = mode === 'nightmare' ? NIGHTMARE_LEVELS : CAREER_LEVELS;
+        const level = pool.find((candidate) => candidate.id === dataset.levelId);
+        if (!level) return;
+        this.openLevelBrief(level, mode);
+        return;
+      }
+      case 'pick-festival': {
+        const scenario = FESTIVAL_SCENARIOS.find((candidate) => candidate.id === dataset.scenario);
+        if (!scenario) return;
+        const jobs = scenarioJobs(scenario);
+        const festival: FestivalState = { scenarioId: scenario.id, name: scenario.name, jobs, index: 0, results: [] };
+        this.openLevelBrief(jobs[0], 'festival', festival);
+        return;
+      }
+      case 'confirm-start':
+        this.confirmPendingBrief();
+        return;
+      case 'confirm-tetris':
+        this.closeModalInternal();
+        this.startTetris();
+        return;
+      case 'close-modal':
+        this.dismissModal();
+        return;
+      case 'pause':
+        this.openPause();
+        return;
+      case 'open-help':
+        this.openHelp();
+        return;
+      case 'pause-help':
+        this.openHelp();
+        return;
+      case 'pause-restart':
+        this.closeModalInternal();
+        this.restartCurrent();
+        return;
+      case 'pause-home':
+        this.closeModalInternal();
+        this.goHome();
+        return;
+      case 'failed-retry':
+        this.closeModalInternal();
+        this.restartCurrent();
+        return;
+      case 'failed-home':
+        this.closeModalInternal();
+        this.goHome();
+        return;
+      case 'ask-reset':
+        this.openResetConfirm();
+        return;
+      case 'confirm-reset':
+        this.resetEverything();
+        return;
+      case 'select-kit':
+        this.selectKit(dataset.typeId ?? '');
+        return;
+      case 'rotate':
+        this.rotateSelected();
+        return;
+      case 'tip':
+        this.tipSelected();
+        return;
+      case 'layer-up':
+        this.shiftLayer(1);
+        return;
+      case 'layer-down':
+        this.shiftLayer(-1);
+        return;
+      case 'undo':
+        this.undo();
+        return;
+      case 'hint':
+        this.useHint();
+        return;
+      case 'send':
+        this.onSend();
+        return;
+      case 'cam-left':
+        this.scene.orbitBy(-0.22, 0);
+        this.positionGafferBubble();
+        return;
+      case 'cam-right':
+        this.scene.orbitBy(0.22, 0);
+        this.positionGafferBubble();
+        return;
+      case 'cam-plus':
+        this.scene.zoomBy(1.12);
+        this.positionGafferBubble();
+        return;
+      case 'cam-minus':
+        this.scene.zoomBy(0.9);
+        this.positionGafferBubble();
+        return;
+      case 'cam-reset':
+        this.scene.resetCamera();
+        this.positionGafferBubble();
+        return;
+      case 'pick-livery':
+        this.pickLivery(dataset.livery ?? '');
+        return;
+      case 'pick-kit':
+        this.pickCrewKit(dataset.kit ?? '');
+        return;
+      case 'set-quality': {
+        const value = dataset.quality as QualitySetting;
+        if (['auto', 'high', 'medium', 'low'].includes(value)) {
+          this.save.settings.quality = value;
+          if (value === 'auto') this.autoQuality = window.matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
+          this.persist();
+          this.applyQualityFromSettings();
+          this.renderSettingsScreen();
+          this.toast(value === 'auto' ? 'Graphics quality set to Auto.' : `Graphics quality set to ${value[0].toUpperCase()}${value.slice(1)}.`);
+        }
+        return;
+      }
+      case 'install-app':
+        void this.promptInstall();
+        return;
+      case 'result-next':
+        this.resultNext();
+        return;
+      case 'result-replay':
+        this.resultReplay();
+        return;
+      case 'result-home':
+        this.resultHome();
+        return;
+      case 'festival-next':
+        this.festivalNext();
+        return;
+      case 'tetris-again':
+        this.closeModalInternal();
+        this.startTetris();
+        return;
+      default:
+        return;
+    }
+  }
+
+  private confirmPendingBrief(): void {
+    const pending = this.pendingBrief;
+    if (!pending) return;
+    this.pendingBrief = null;
+    this.closeModalInternal();
+    if (pending.mode === 'festival' && pending.festival) {
+      const f = pending.festival;
+      this.festival = f;
+      this.startLevel(f.jobs[f.index], 'festival', { festival: f });
+    } else {
+      this.festival = null;
+      this.startLevel(pending.level, pending.mode, { dateKey: pending.dateKey });
+    }
+  }
+
+  private resetEverything(): void {
+    this.save = resetSave(this.storage);
+    this.audio.setSettings({
+      musicVolume: this.save.settings.musicVolume,
+      sfxVolume: this.save.settings.sfxVolume,
+      voiceVolume: this.save.settings.voiceVolume,
+    });
+    this.voice.configure({
+      voiceEnabled: this.save.settings.voiceEnabled,
+      voiceVolume: this.save.settings.voiceVolume,
+      familyFriendly: this.save.settings.familyFriendly,
+    });
+    this.autoQuality = window.matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
+    this.applyQualityFromSettings();
+    this.closeModalInternal();
+    this.goHome();
+    this.toast('Save reset. Fresh hi-vis and a clean slate.', 3000);
+  }
+
+  private pickLivery(id: string): void {
+    const livery = LIVERIES.find((candidate) => candidate.id === id);
+    if (!livery) return;
+    if (livery.unlockStars > totalStars(this.save)) {
+      this.toast(`Earn ${livery.unlockStars} stars to unlock ${livery.name}.`, 3000);
+      this.playSound('invalid');
+      return;
+    }
+    if (this.save.settings.selectedLivery === id) return;
+    this.save.settings.selectedLivery = id;
+    this.persist();
+    this.renderCrewScreen();
+    this.toast(`${livery.name} equipped.`, 2200);
+    this.playSound('select');
+  }
+
+  private pickCrewKit(id: string): void {
+    const kit = CREW_KITS.find((candidate) => candidate.id === id);
+    if (!kit) return;
+    if (kit.unlockStars > totalStars(this.save)) {
+      this.toast(`Earn ${kit.unlockStars} stars to unlock ${kit.name}.`, 3000);
+      this.playSound('invalid');
+      return;
+    }
+    if (this.save.settings.selectedCrewKit === id) return;
+    this.save.settings.selectedCrewKit = id;
+    this.persist();
+    this.renderCrewScreen();
+    this.toast(`${kit.name} now on the Gaffer.`, 2200);
+    this.playSound('select');
+  }
+
+  private selectKit(typeId: string): void {
+    const play = this.play;
+    if (!play || play.status !== 'playing') return;
+    if (!play.selectType(typeId)) {
+      this.playSound('invalid');
+      return;
+    }
+    this.playSound('select');
+    this.syncSelectionToolState();
+    this.updateGhostTools();
+  }
+
+  private rotateSelected(): void {
+    const play = this.play;
+    if (!play || play.status !== 'playing') return;
+    if (play.rotateSelected()) {
+      this.playSound('rotate');
+      this.syncGhostFromSession();
+    }
+  }
+
+  private tipSelected(): void {
+    const play = this.play;
+    if (!play || play.status !== 'playing') return;
+    if (play.tipSelected()) {
+      this.playSound('tip');
+      this.syncGhostFromSession();
+    }
+  }
+
+  private shiftLayer(delta: number): void {
+    const play = this.play;
+    if (!play || play.status !== 'playing' || !play.selected || !play.selected.pos) return;
+    const pos = play.selected.pos;
+    play.moveGhost([pos[0], clamp(pos[1] + delta, 0, play.state.H - 1), pos[2]]);
+    this.playSound('rotate');
+    this.syncGhostFromSession();
+  }
+
+  private undo(): void {
+    const play = this.play;
+    if (!play || play.status !== 'playing') return;
+    if (!play.undo()) {
+      this.playSound('invalid');
+      return;
+    }
+    this.playSound('undo');
+    this.readyAnnounced = false;
+    this.afterStateChange();
+    if (Math.random() < 0.35) this.say('undo', { voice: false });
+  }
+
+  private useHint(): void {
+    const play = this.play;
+    if (!play || play.status !== 'playing') return;
+    if (!play.useHint()) {
+      this.playSound('invalid');
+      this.toast('No hint available right now.', 1800);
+      return;
+    }
+    this.playSound('select');
+    this.say('hint', { voice: false });
+    this.syncSelectionToolState();
+  }
+
+  private placementFromPointer(clientX: number, clientY: number): void {
+    const play = this.play;
+    if (!play || !play.selected || play.status !== 'playing') return;
+    const hit = this.scene.pick(clientX, clientY);
+    if (!hit) return;
+    const anchor = pieceAtCursor(play.state, hit, play.selected.typeId, play.selected.up, play.selected.yaw);
+    play.moveGhost(anchor.pos);
+    this.syncGhostFromSession();
+  }
+
+  private attemptPlaceSelected(): boolean {
+    const play = this.play;
+    if (!play || play.status !== 'playing') return false;
+    if (!play.selected) return false;
+    if (!play.getGhost()?.ok && play.selected.pos) {
+      const reason = play.getGhost()?.reason ?? 'That won’t fit there.';
+      this.invalidMove(reason);
+      return false;
+    }
+    const selectedType = play.selected.typeId;
+    const result = play.placeSelected(Date.now());
+    if (!result.ok) {
+      this.invalidMove(result.reason);
+      return false;
+    }
+    this.readyAnnounced = false;
+    const def = equipmentDef(selectedType);
+    if (def.fragile) this.playSound('drop');
+    else this.playSound('place');
+    this.haptic(12);
+    if (Math.random() < 0.32 && !(this.play instanceof TetrisSession)) this.say('place', { voice: false, duration: 3200 });
+    else if (this.play instanceof TetrisSession && Math.random() < 0.16) this.say('tetrisLoaded', { voice: false, duration: 2800 });
+    this.afterStateChange();
+    return true;
+  }
+
+  private invalidMove(reason: string): void {
+    this.playSound('invalid');
+    this.haptic([12, 28, 12]);
+    this.toast(reason, 2200);
+    if (/fragile|cannot take/i.test(reason)) this.say('fragile', { voice: false, duration: 3800 });
+    else this.say('invalid', { voice: false, duration: 3400 });
+  }
+
+  private onSend(): void {
+    const play = this.play;
+    if (!play || play.status !== 'playing') return;
+    if (play instanceof TetrisSession) {
+      play.finishRun(Date.now());
+      this.afterStateChange();
+      return;
+    }
+    const session = play as LevelSession;
+    const result = session.secureAndComplete(Date.now());
+    if (!result) {
+      const check = session.sendCheck(Date.now());
+      this.invalidMove(check.reason);
+      return;
+    }
+    this.beginCompletionAnimation();
+    this.handleCompletedRun(result, session, this.playLevel!, this.playMode!);
+  }
+
+  private beginCompletionAnimation(): void {
+    this.playSound('strap');
+    this.scene.playSuccess();
+    this.haptic([18, 28, 18, 40, 70]);
+    const tokenPlay = this.play;
+    this.later(() => {
+      if (this.play !== tokenPlay) return;
+      this.playSound('doors');
+    }, 720);
+    this.later(() => {
+      if (this.play !== tokenPlay) return;
+      this.playSound('horn');
+    }, 1080);
+    this.later(() => {
+      if (this.play !== tokenPlay) return;
+      this.playSound('complete');
+    }, 1320);
+  }
+
+  private handleCompletedRun(result: import('../game/types').RunResult, session: LevelSession, level: LevelDef, mode: GameMode): void {
+    const beforeRank = currentRank(this.save);
+    const outcome = recordRun(this.save, result, level, Date.now());
+    let allNewAchievements = [...outcome.newAchievements];
+    let rankUp = outcome.rankUp;
+    let festivalFinal = false;
+    let festivalStage = false;
+
+    if (mode === 'festival' && this.festival) {
+      this.festival.results.push({ stars: result.stars, score: result.score, timeSec: result.timeSec });
+      if (this.festival.index < this.festival.jobs.length - 1) {
+        festivalStage = true;
+      } else {
+        festivalFinal = true;
+        const newly = recordFestivalClear(this.save, this.festival.scenarioId, Date.now());
+        allNewAchievements.push(...newly);
+        if (this.festival.results.length > 0) {
+          const sumStars = this.festival.results.reduce((sum, res) => sum + res.stars, 0);
+          const total = Math.ceil(sumStars / Math.max(1, this.festival.results.length));
+          const starsLift = total - result.stars;
+          if (starsLift > 0) this.save.stars[level.id] = Math.max(this.save.stars[level.id] ?? 0, total);
+        }
+      }
+    }
+    this.persist();
+    this.resultContext = {
+      mode,
+      level,
+      result,
+      outcome,
+      newAchievements: allNewAchievements,
+      rankUp,
+      festival: this.festival,
+      festivalFinal,
+      festivalStage,
+    };
+    void beforeRank;
+
+    const token = this.play;
+    const delay = mode === 'festival' && festivalStage ? 1250 : 1450;
+    this.later(() => {
+      if (this.play !== token) return;
+      this.showResultModal();
+    }, delay);
+  }
+
+  private scheduleTetrisResult(session: TetrisSession): void {
+    if (this.tetrisFinishScheduled) return;
+    this.tetrisFinishScheduled = true;
+    const result = session.result;
+    if (!result) return;
+    const outcome = recordTetrisRun(this.save, result.score, session.itemsPlaced, Date.now());
+    this.persist();
+    this.resultContext = {
+      mode: 'tetris',
+      level: session.level,
+      result,
+      outcome,
+      newAchievements: outcome.newAchievements,
+      rankUp: outcome.rankUp,
+      tetrisItems: session.itemsPlaced,
+      tetrisWaves: session.wave,
+    };
+    this.playSound('complete');
+    this.scene.playSuccess();
+    this.say('tetrisStuck');
+    this.haptic([20, 35, 20]);
+    const token = this.play;
+    this.later(() => {
+      if (this.play !== token) return;
+      this.showResultModal();
+    }, 1450);
+  }
+
+  private showResultModal(): void {
+    const ctx = this.resultContext;
+    if (!ctx) return;
+    if (ctx.festivalStage && ctx.festival) {
+      const html = `
+        <p class="modal-kicker">FESTIVAL CHAOS · TRUCK ${ctx.festival.index + 1} OF ${ctx.festival.jobs.length}</p>
+        <h2 class="modal-title">Truck loaded!</h2>
+        <div class="result-stars">${starRow(ctx.result.stars)}</div>
+        <p class="modal-brief">${esc(gafferLine('festivalStage', this.save.settings.familyFriendly))}</p>
+        ${this.resultExtrasHtml(ctx)}
+        <div class="modal-actions">
+          <button type="button" class="primary-button" data-action="festival-next" data-autofocus>Next truck <span aria-hidden="true">→</span></button>
+        </div>`;
+      this.showModal(html, 'stage-complete', { dismissible: false, dismissBehavior: 'close', className: 'result-modal' });
+      return;
+    }
+    const meta = MODE_META[ctx.mode];
+    const title = ctx.mode === 'tetris'
+      ? 'Truck Tetris — shift over!'
+      : ctx.festivalFinal
+        ? 'Festival cleared!'
+        : ctx.result.stars === 3
+          ? 'Beautiful load!'
+          : ctx.result.stars === 2
+            ? 'Good shift!'
+            : 'It’s in!';
+    const subtitle = ctx.mode === 'tetris' ? `${ctx.tetrisItems ?? 0} items loaded` : `${meta.label}${ctx.level.id.startsWith('L') ? ` · ${String(ctx.level.number).padStart(3, '0')}` : ''}`;
+    const quoteKey: GafferKey = ctx.result.stars === 3 ? 'threeStar' : ctx.result.stars === 2 ? 'twoStar' : 'oneStar';
+    const quote = ctx.result.stars === 3 ? gafferLine('threeStar', this.save.settings.familyFriendly) : gafferLine(quoteKey, this.save.settings.familyFriendly);
+    const items = ctx.mode === 'tetris' ? ctx.tetrisItems ?? 0 : undefined;
+    const waves = ctx.mode === 'tetris' ? ctx.tetrisWaves ?? 0 : undefined;
+    const stats = ctx.mode === 'tetris'
+      ? `<div class="result-stats">
+          <div><strong>${items}</strong><small>items loaded</small></div>
+          <div><strong>${waves}</strong><small>waves</small></div>
+          <div><strong>${ctx.result.score.toLocaleString('en-GB')}</strong><small>score</small></div>
+          <div><strong>${fmtClock(ctx.result.timeSec ?? 0)}</strong><small>shift time</small></div>
+        </div>`
+      : `<div class="result-stats">
+          <div><strong>${fmtClock(ctx.result.timeSec ?? 0)}</strong><small>time</small></div>
+          <div><strong>${ctx.result.balance ?? 0}</strong><small>balance</small></div>
+          <div><strong>${ctx.result.volumePct ?? 0}%</strong><small>space used</small></div>
+          <div><strong>${ctx.result.score.toLocaleString('en-GB')}</strong><small>score</small></div>
+        </div>`;
+    const actions = ctx.mode === 'tetris'
+      ? `<button type="button" class="secondary-button" data-action="result-home">Back to home</button><button type="button" class="primary-button" data-action="tetris-again" data-autofocus>Play again <span aria-hidden="true">→</span></button>`
+      : ctx.festivalFinal
+        ? `<button type="button" class="primary-button" data-action="result-home" data-autofocus>Back to home</button>`
+        : ctx.mode === 'career' || ctx.mode === 'nightmare'
+          ? `<button type="button" class="secondary-button" data-action="result-replay">Replay</button><button type="button" class="primary-button" data-action="result-next" data-autofocus>${ctx.mode === 'nightmare' ? 'Next nightmare' : 'Next job'} <span aria-hidden="true">→</span></button>`
+          : `<button type="button" class="secondary-button" data-action="result-replay">Play again</button><button type="button" class="primary-button" data-action="result-home" data-autofocus>Back to home <span aria-hidden="true">→</span></button>`;
+    const html = `
+      ${ctx.mode === 'tetris' || ctx.festivalFinal ? '' : this.closeButtonHtml()}
+      <p class="modal-kicker">${esc(subtitle.toUpperCase())}</p>
+      <h2 class="modal-title">${esc(title)}</h2>
+      <div class="result-stars">${starRow(ctx.result.stars)}</div>
+      <p class="modal-brief gaffer-quote">“${esc(quote)}”</p>
+      ${ctx.festivalFinal && ctx.festival ? `<div class="festival-summary">${ctx.festival.jobs.map((job, i) => `<span><b>${i + 1}</b>${esc(job.title)} ${starRow(ctx.festival!.results[i]?.stars ?? 0)}</span>`).join('')}</div>` : ''}
+      ${stats}
+      ${this.resultExtrasHtml(ctx)}
+      <div class="modal-actions">${actions}</div>`;
+    this.showModal(html, 'result', { dismissible: ctx.mode !== 'tetris' && !ctx.festivalFinal, dismissBehavior: 'home', className: 'result-modal' });
+    this.scene.gafferRig?.react(ctx.result.stars === 3 ? 'cheer' : 'nod', 1.7);
+    this.scene.gafferRig?.say(1.3);
+  }
+
+  private resultExtrasHtml(ctx: ResultContext): string {
+    const bits: string[] = [];
+    if (ctx.rankUp) bits.push(`<div class="result-banner rank-up"><span class="banner-icon" aria-hidden="true">▲</span><span><strong>New rank: ${esc(ctx.rankUp.name)}</strong><small>${esc(ctx.rankUp.blurb ?? '')}</small></span></div>`);
+    for (const achievement of ctx.newAchievements.slice(0, 3)) {
+      bits.push(`<div class="result-banner achievement-up"><span class="banner-icon" aria-hidden="true">${esc(achievement.icon)}</span><span><strong>${esc(achievement.name)}</strong><small>${esc(achievement.description)}</small></span></div>`);
+    }
+    if (ctx.mode === 'perfect' && ctx.level.perfectTarget !== undefined && (ctx.result.volumePct ?? 0) >= ctx.level.perfectTarget) {
+      bits.push(`<div class="result-banner perfect-banner"><span class="banner-icon" aria-hidden="true">◆</span><span><strong>Perfect target hit</strong><small>${ctx.result.volumePct}% of the truck used.</small></span></div>`);
+    }
+    return bits.length ? `<div class="result-banners">${bits.join('')}</div>` : '';
+  }
+
+  private resultHome(): void {
+    this.closeModalInternal();
+    this.goHome();
+  }
+
+  private resultReplay(): void {
+    const ctx = this.resultContext;
+    this.closeModalInternal();
+    if (!ctx) return;
+    if (ctx.mode === 'tetris') {
+      this.startTetris();
+      return;
+    }
+    if (ctx.mode === 'festival' && this.festival) {
+      this.startLevel(ctx.level, 'festival', { festival: this.festival });
+      return;
+    }
+    const options: { dateKey?: string; festival?: FestivalState | null } = {};
+    if (ctx.mode === 'daily') options.dateKey = utcDateKey();
+    this.startLevel(ctx.level, ctx.mode, options);
+    this.say('replay', { voice: false });
+  }
+
+  private resultNext(): void {
+    const ctx = this.resultContext;
+    this.closeModalInternal();
+    if (!ctx) return;
+    if (ctx.mode === 'career') {
+      const next = CAREER_LEVELS[ctx.level.number];
+      if (next) {
+        this.startLevel(next, 'career');
+        return;
+      }
+      this.goHome();
+      return;
+    }
+    if (ctx.mode === 'nightmare') {
+      const next = NIGHTMARE_LEVELS[ctx.level.number];
+      if (next) {
+        this.startLevel(next, 'nightmare');
+        return;
+      }
+      this.goHome();
+    }
+  }
+
+  private festivalNext(): void {
+    const festival = this.festival;
+    if (!festival) return;
+    this.closeModalInternal();
+    if (festival.index >= festival.jobs.length - 1) {
+      this.goHome();
+      return;
+    }
+    festival.index += 1;
+    this.startLevel(festival.jobs[festival.index], 'festival', { festival });
+  }
+
+  // ----- Input: keyboard + pointer ---------------------------------------------
+
+  private onKeyDown = (event: KeyboardEvent): void => {
+    const target = event.target as HTMLElement | null;
+    const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+
+    if (event.key === 'Tab' && this.modalKind) {
+      const focusable = [...this.byId('modal-root').querySelectorAll<HTMLElement>('button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')]
+        .filter((el) => el.offsetParent !== null);
+      if (focusable.length > 0) {
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      if (this.modalKind) {
+        if (this.modalDismissible) this.dismissModal();
+        else event.preventDefault();
+        return;
+      }
+      if (this.screen === 'game') {
+        event.preventDefault();
+        this.openPause();
+      }
+      return;
+    }
+    if (typing || this.screen !== 'game' || this.modalKind || !this.play || this.play.status !== 'playing') return;
+    const key = event.key.toLowerCase();
+    if (key === 'r') {
+      event.preventDefault();
+      this.rotateSelected();
+    } else if (key === 't') {
+      event.preventDefault();
+      this.tipSelected();
+    } else if (key === 'u' || (key === 'z' && (event.ctrlKey || event.metaKey))) {
+      event.preventDefault();
+      this.undo();
+    } else if (key === 'h') {
+      event.preventDefault();
+      this.useHint();
+    } else if (key === 'enter' || key === ' ') {
+      if (this.play.selected) {
+        event.preventDefault();
+        this.attemptPlaceSelected();
+      }
+    } else if (key === '[' || key === 'pagedown') {
+      event.preventDefault();
+      this.shiftLayer(-1);
+    } else if (key === ']' || key === 'pageup') {
+      event.preventDefault();
+      this.shiftLayer(1);
+    } else if (key.startsWith('arrow')) {
+      if (!this.play.selected) return;
+      event.preventDefault();
+      const pos = this.play.selected.pos;
+      if (!pos) return;
+      let dx = 0;
+      let dz = 0;
+      if (key === 'arrowleft') dx = -1;
+      if (key === 'arrowright') dx = 1;
+      if (key === 'arrowup') dz = 1;
+      if (key === 'arrowdown') dz = -1;
+      this.play.moveGhost([clamp(pos[0] + dx, 0, this.play.state.W - 1), pos[1], clamp(pos[2] + dz, 0, this.play.state.D - 1)]);
+      this.syncGhostFromSession();
+    } else if (key === 'c') {
+      event.preventDefault();
+      this.scene.resetCamera();
+    }
+  };
+
+  private onInput = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    const setting = target.dataset.setting as keyof Settings | undefined;
+    if (!setting) return;
+    if (target.type === 'range') {
+      const value = Number(target.value) / 100;
+      if (!Number.isFinite(value)) return;
+      (this.save.settings as unknown as Record<string, number>)[setting] = clamp(value, 0, 1);
+      this.applyAudioAndMotion();
+      this.persist();
+      const output = this.appEl.querySelector<HTMLOutputElement>(`output[data-output="${setting}"]`);
+      if (output) output.textContent = `${Math.round(value * 100)}%`;
+    }
+  };
+
+  private onChange = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) return;
+    const setting = target.dataset.setting as keyof Settings | undefined;
+    if (!setting || target.type !== 'checkbox') return;
+    (this.save.settings as unknown as Record<string, boolean>)[setting] = target.checked;
+    this.applyAudioAndMotion();
+    if (setting === 'familyFriendly' && this.screen === 'settings') {
+      // The setting text is enough; no need to rebuild the form and lose focus.
+    }
+    this.persist();
+  };
+
+  private onCanvasPointerDown = (event: PointerEvent): void => {
+    if (this.screen !== 'game' || !this.play || this.play.status !== 'playing' || this.modalKind) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const canvas = this.byId<HTMLCanvasElement>('game-canvas');
+    try {
+      canvas.setPointerCapture(event.pointerId);
+    } catch {
+      // pointer capture is a nicety, not required for correctness
+    }
+    this.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (this.activePointers.size === 2) {
+      this.gesture = 'pinch';
+      this.pinchDistance = this.pointerDistance();
+      this.primaryPointerId = null;
+      return;
+    }
+    if (this.activePointers.size > 2) return;
+    this.primaryPointerId = event.pointerId;
+    this.pointerStart = { x: event.clientX, y: event.clientY };
+    this.lastOrbit = { x: event.clientX, y: event.clientY };
+    this.orbitMoved = false;
+    if (this.play.selected) {
+      this.gesture = 'item';
+      this.placementFromPointer(event.clientX, event.clientY);
+    } else {
+      this.gesture = 'orbit';
+    }
+  };
+
+  private onCanvasPointerMove = (event: PointerEvent): void => {
+    if (this.activePointers.has(event.pointerId)) {
+      this.activePointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+    if (this.gesture === 'pinch' && this.activePointers.size >= 2) {
+      const distance = this.pointerDistance();
+      if (distance > 0 && this.pinchDistance > 0) {
+        this.scene.zoomBy(distance / this.pinchDistance);
+        this.positionGafferBubble();
+      }
+      this.pinchDistance = distance;
+      return;
+    }
+    if (event.pointerId !== this.primaryPointerId) return;
+    if (this.gesture === 'item') {
+      const rect = this.byId('game-canvas').getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) return;
+      this.placementFromPointer(event.clientX, event.clientY);
+      return;
+    }
+    if (this.gesture === 'orbit') {
+      const dx = event.clientX - this.lastOrbit.x;
+      const dy = event.clientY - this.lastOrbit.y;
+      if (!this.orbitMoved && Math.hypot(event.clientX - this.pointerStart.x, event.clientY - this.pointerStart.y) > 6) this.orbitMoved = true;
+      if (this.orbitMoved) {
+        this.scene.orbitBy(dx * 0.0085, dy * 0.0045);
+        this.positionGafferBubble();
+      }
+      this.lastOrbit = { x: event.clientX, y: event.clientY };
+    }
+  };
+
+  private pointerDistance(): number {
+    const points = [...this.activePointers.values()];
+    if (points.length < 2) return 0;
+    return Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+  }
+
+  private finishPointer(event: PointerEvent, cancelled: boolean): void {
+    const had = this.activePointers.delete(event.pointerId);
+    if (!had) return;
+    if (this.gesture === 'pinch') {
+      if (this.activePointers.size < 2) {
+        this.gesture = null;
+        this.primaryPointerId = null;
+      }
+      return;
+    }
+    if (event.pointerId !== this.primaryPointerId) return;
+    const gesture = this.gesture;
+    this.gesture = null;
+    this.primaryPointerId = null;
+    if (cancelled || !this.play || this.play.status !== 'playing') return;
+    if (gesture === 'item') {
+      const rect = this.byId('game-canvas').getBoundingClientRect();
+      const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+      if (inside) this.attemptPlaceSelected();
+      else this.syncGhostFromSession();
+    } else if (gesture === 'orbit' && !this.orbitMoved) {
+      const hit = this.scene.pick(event.clientX, event.clientY);
+      if (hit?.uid && this.play.pickup(hit.uid)) {
+        this.playSound('pickup');
+        this.readyAnnounced = false;
+        this.afterStateChange();
+      }
+    }
+  }
+
+  private onCanvasPointerUp = (event: PointerEvent): void => this.finishPointer(event, false);
+  private onCanvasPointerCancel = (event: PointerEvent): void => this.finishPointer(event, true);
+
+  private onWheel = (event: WheelEvent): void => {
+    if (this.screen !== 'game' || this.modalKind) return;
+    event.preventDefault();
+    this.scene.zoomBy(event.deltaY < 0 ? 1.08 : 0.92);
+    this.positionGafferBubble();
+  };
+
+  // ----- Layout + loop ----------------------------------------------------------
+
+  private bindEvents(): void {
+    this.appEl.addEventListener('click', this.onClick);
+    this.appEl.addEventListener('input', this.onInput);
+    this.appEl.addEventListener('change', this.onChange);
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('resize', this.onViewportChange);
+    window.addEventListener('orientationchange', () => {
+      this.onViewportChange();
+      window.setTimeout(() => this.onViewportChange(), 220);
+    });
+    window.addEventListener('wheel', this.onWheel, { passive: false });
+    const canvas = this.byId<HTMLCanvasElement>('game-canvas');
+    canvas.addEventListener('pointerdown', this.onCanvasPointerDown);
+    canvas.addEventListener('pointermove', this.onCanvasPointerMove);
+    canvas.addEventListener('pointerup', this.onCanvasPointerUp);
+    canvas.addEventListener('pointercancel', this.onCanvasPointerCancel);
+    window.addEventListener('pointerup', this.onCanvasPointerUp);
+    window.addEventListener('pointercancel', this.onCanvasPointerCancel);
+    document.addEventListener('pointerdown', () => void this.audio.unlock(), { once: true, capture: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && this.screen === 'game' && this.play?.status === 'playing' && !this.modalKind) this.openPause();
+    });
+    window.addEventListener('pagehide', () => this.persist());
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      this.installPrompt = event as unknown as { prompt: () => Promise<void>; userChoice?: Promise<{ outcome: string }> };
+      if (this.screen === 'settings') this.renderSettingsScreen();
+    });
+  }
+
+  private onViewportChange = (): void => {
+    this.applyResponsiveMode();
+    this.requestLayout();
+  };
+
+  private applyResponsiveMode(): void {
+    if (this.screen !== 'game') {
+      this.appEl.classList.remove('layout-landscape');
+      this.appEl.style.removeProperty('--dock-w');
+      return;
+    }
+    const landscape = window.innerWidth > window.innerHeight && window.innerHeight <= 580;
+    this.appEl.classList.toggle('layout-landscape', landscape);
+    if (landscape) {
+      const dockW = Math.round(clamp(window.innerWidth * 0.39, 290, 360));
+      this.appEl.style.setProperty('--dock-w', `${dockW}px`);
+    } else {
+      this.appEl.style.removeProperty('--dock-w');
+    }
+  }
+
+  private requestLayout(): void {
+    window.requestAnimationFrame(() => this.layoutStage());
+  }
+
+  private layoutStage(): void {
+    const wrap = this.byId('canvas-wrap');
+    if (this.screen !== 'game') {
+      wrap.style.top = '0px';
+      wrap.style.left = '0px';
+      wrap.style.right = '0px';
+      wrap.style.bottom = '0px';
+      const width = wrap.clientWidth || window.innerWidth;
+      const height = wrap.clientHeight || window.innerHeight;
+      this.scene.resize(width, height, window.devicePixelRatio || 1);
+      return;
+    }
+    const landscape = this.appEl.classList.contains('layout-landscape');
+    const hud = this.byId('hud');
+    const dock = this.byId('dock');
+    if (landscape) {
+      const dockW = dock.offsetWidth || parseInt(this.appEl.style.getPropertyValue('--dock-w'), 10) || 320;
+      wrap.style.top = `${hud.offsetHeight}px`;
+      wrap.style.left = `${dockW}px`;
+      wrap.style.right = '0px';
+      wrap.style.bottom = '0px';
+    } else {
+      wrap.style.top = `${hud.offsetHeight}px`;
+      wrap.style.left = '0px';
+      wrap.style.right = '0px';
+      wrap.style.bottom = `${dock.offsetHeight}px`;
+    }
+    const width = Math.max(1, wrap.clientWidth);
+    const height = Math.max(1, wrap.clientHeight);
+    this.scene.resize(width, height, window.devicePixelRatio || 1);
+    this.positionGafferBubble();
+  }
+
+  private startLoop(): void {
+    this.lastFrame = performance.now();
+    const frame = (now: number): void => {
+      const rawDt = (now - this.lastFrame) / 1000;
+      const dt = Math.min(0.05, Math.max(0, rawDt));
+      this.lastFrame = now;
+      this.timeSec += dt;
+      const play = this.play;
+      if (play && this.screen === 'game') {
+        const timed = play instanceof LevelSession;
+        if (timed) {
+          if (play.update(Date.now())) this.handleTimeout();
+          this.updateClockSafely(dt);
+        }
+      }
+      this.scene.update(dt, this.timeSec);
+      this.scene.render();
+      if (this.bubbleHideAt > 0 && performance.now() > this.bubbleHideAt) {
+        this.bubbleHideAt = 0;
+        if (!this.modalKind) this.byId('gaffer-bubble').hidden = true;
+      }
+      if (this.bubbleHideAt > 0) this.positionGafferBubble();
+      this.monitorPerformance(rawDt);
+      this.rafHandle = window.requestAnimationFrame(frame);
+    };
+    this.rafHandle = window.requestAnimationFrame(frame);
+  }
+
+  private updateClockSafely(dt: number): void {
+    this.hudClockAccum += dt;
+    if (this.hudClockAccum >= 0.1) {
+      this.hudClockAccum = 0;
+      this.updateHudClock();
+      const play = this.play;
+      if (play instanceof LevelSession && this.playMode === 'getout' && play.status === 'playing') {
+        const left = Math.ceil(play.timeLimitSec !== null ? play.timeLimitSec - play.getElapsedSec() : 0);
+        if (left <= 20 && !this.timeWarned) {
+          this.timeWarned = true;
+          this.say('lowTime');
+        }
+        if (left <= 10 && left > 0 && left !== this.lastTickSecond) {
+          this.lastTickSecond = left;
+          this.playSound('tick');
+        }
+      }
+    }
+  }
+
+  private handleTimeout(): void {
+    if (this.timeoutPending || this.completionScheduled) return;
+    const play = this.play;
+    if (!(play instanceof LevelSession) || play.status !== 'failed') return;
+    this.timeoutPending = true;
+    this.playSound('invalid');
+    this.say('timeUp', { force: true });
+    this.haptic([25, 40, 25, 40, 60]);
+    this.afterStateChange();
+    this.later(() => {
+      if (this.play === play && this.modalKind === null) this.openTimeoutModal();
+    }, 520);
+  }
+
+  private monitorPerformance(rawDt: number): void {
+    if (document.hidden || this.save.settings.quality !== 'auto' || this.autoQuality === 'low' || rawDt <= 0) return;
+    this.qualityMonitorTime += rawDt;
+    this.qualityMonitorFrames += 1;
+    if (this.qualityMonitorTime < 2.4) return;
+    const fps = this.qualityMonitorFrames / this.qualityMonitorTime;
+    this.qualityMonitorTime = 0;
+    this.qualityMonitorFrames = 0;
+    if (fps >= 50) return;
+    if (fps < 45) {
+      this.autoQuality = this.autoQuality === 'high' ? 'medium' : 'low';
+      this.applyQualityFromSettings();
+    }
+  }
+
+  private async promptInstall(): Promise<void> {
+    if (!this.installPrompt) {
+      this.toast('Use your browser’s Share / Install menu to add LOAD OUT to your home screen.', 3800);
+      return;
+    }
+    const prompt = this.installPrompt;
+    this.installPrompt = null;
+    try {
+      await prompt.prompt();
+      await prompt.userChoice;
+    } catch {
+      // The browser can dismiss the prompt itself; the game is unaffected.
+    }
+    if (this.screen === 'settings') this.renderSettingsScreen();
+  }
+
+  // ----- Debug / test surface ---------------------------------------------------
+
+  getDebugState() {
+    const play = this.play;
+    return {
+      screen: this.screen,
+      modalKind: this.modalKind,
+      pendingBrief: this.pendingBrief ? { levelId: this.pendingBrief.level.id, mode: this.pendingBrief.mode } : null,
+      playMode: this.playMode,
+      playLevelId: this.playLevel?.id ?? null,
+      isTetris: this.isTetrisMode,
+      festival: this.festival ? { id: this.festival.scenarioId, index: this.festival.index, jobCount: this.festival.jobs.length } : null,
+      thumbs: Object.keys(this.thumbs).length,
+      settings: { ...this.save.settings },
+      result: this.resultContext ? { mode: this.resultContext.mode, stars: this.resultContext.result.stars, score: this.resultContext.result.score } : null,
+      play: play ? play.getDebugState() : null,
+      stars: totalStars(this.save),
+      unlockedLevel: unlockedLevelNumber(this.save),
+    };
+  }
+
+  debugProjectCell(x: number, z: number, y = 0) {
+    return this.scene.projectPoint([x + 0.5, y, z + 0.5]);
+  }
+
+  debugPieceScreenPoint(uid: string) {
+    const piece = this.play?.state.pieces.find((candidate) => candidate.uid === uid);
+    if (!piece) return null;
+    const dims = pieceDims(equipmentDef(piece.typeId), piece.up, piece.yaw);
+    return this.scene.projectPoint([piece.pos[0] + dims[0] / 2, piece.pos[1] + dims[1] / 2, piece.pos[2] + dims[2] / 2]);
+  }
+
+  debugStartCareer(levelNumber: number): void {
+    const level = CAREER_LEVELS[clamp(levelNumber, 1, 100) - 1];
+    this.closeModalInternal();
+    this.startLevel(level, 'career');
+  }
+
+  debugSetProgress(completed: number, stars = 3): void {
+    this.save.stars = {};
+    for (let i = 0; i < clamp(completed, 0, 100); i += 1) {
+      this.save.stars[CAREER_LEVELS[i].id] = clamp(stars, 1, 3);
+      if (i < completed - 1 && stars === 3) this.save.achievements['three_star'] = Date.now();
+    }
+    this.persist();
+    if (this.screen === 'home') this.renderHomeScreen();
+    else if (this.screen === 'career') this.renderCareerScreen();
+    else if (this.screen === 'crew') this.renderCrewScreen();
+  }
+
+  debugGetThumbnails(): ThumbnailMap {
+    return this.thumbs;
+  }
+
+  debugStartTetris(): void {
+    this.closeModalInternal();
+    this.startTetris();
+  }
+
+  debugShowDaily(): void {
+    this.openDailyBrief();
+  }
+}
+
+export type { LevelSession };

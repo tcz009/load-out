@@ -1,0 +1,308 @@
+import * as THREE from 'three';
+import { ModelBuilder } from './model-builder';
+import { VEHICLE_MATERIAL } from './materials';
+import type { VehicleDef } from '../game/types';
+
+export const GROUND_Y = -1.1;
+const DARK = '#23263b';
+const TYRE = '#1a1b2a';
+const METAL = '#d7e0ec';
+const GLASS = '#223b77';
+const GLASS_HIGHLIGHT = '#8bc9ff';
+const LAMP = '#fff0a0';
+
+export interface LiveryColors {
+  primary: string;
+  stripe: string;
+}
+
+function addWheel(root: THREE.Group, wheels: THREE.Group[], x: number, z: number, radius: number): void {
+  const group = new THREE.Group();
+  group.position.set(x, GROUND_Y + radius, z);
+  const b = new ModelBuilder();
+  b.cylinder(radius, 0.34, [0, 0, 0], TYRE, [0, 0, Math.PI / 2], 24);
+  b.cylinder(radius * 0.64, 0.36, [0, 0, 0], '#cfd9e7', [0, 0, Math.PI / 2], 20);
+  b.cylinder(radius * 0.34, 0.38, [0, 0, 0], '#2a2c41', [0, 0, Math.PI / 2], 18);
+  b.cylinder(radius * 0.16, 0.41, [0, 0, 0], '#ffd543', [0, 0, Math.PI / 2], 14);
+  // Spokes and a bright dot make the wheel spin readable without needing a texture.
+  b.box([0.39, radius * 0.25, radius * 0.2], [0, radius * 0.48, 0], '#ffdd55', 0.03);
+  b.box([0.39, radius * 0.2, radius * 0.25], [0, -radius * 0.48, 0], '#f6f8ff', 0.03);
+  for (let i = 0; i < 6; i += 1) {
+    const angle = (i / 6) * Math.PI * 2;
+    b.cylinder(radius * 0.07, 0.39, [0, Math.sin(angle) * radius * 0.4, Math.cos(angle) * radius * 0.4], '#aeb9ca', [0, 0, Math.PI / 2], 8);
+  }
+  group.add(b.build('wheel', VEHICLE_MATERIAL));
+  root.add(group);
+  wheels.push(group);
+}
+
+function addCab(
+  b: ModelBuilder,
+  vehicle: VehicleDef,
+  livery: LiveryColors,
+  centerX: number,
+  centerZ: number,
+  length: number,
+  height: number,
+): void {
+  const width = vehicle.grid[0] + 0.12;
+  const front = centerZ - length / 2;
+  const sideX = width / 2 + 0.017;
+  b.box([width, height, length], [centerX, height / 2, centerZ], livery.primary, 0.2, [0, 0, 0], 3);
+  // Front face details.
+  b.box([width * 0.84, height * 0.33, 0.07], [centerX, height * 0.68, front - 0.015], GLASS, 0.07);
+  b.box([width * 0.58, 0.055, 0.085], [centerX, height * 0.78, front - 0.04], GLASS_HIGHLIGHT, 0.02);
+  b.box([width * 0.44, height * 0.17, 0.06], [centerX, height * 0.31, front - 0.03], DARK, 0.045);
+  for (let i = -1; i <= 1; i += 1) {
+    b.box([width * 0.32, 0.04, 0.07], [centerX, height * 0.31 + i * height * 0.045, front - 0.065], METAL, 0.015);
+  }
+  for (const sx of [-1, 1]) {
+    b.box([width * 0.14, height * 0.115, 0.07], [centerX + sx * width * 0.33, height * 0.31, front - 0.045], LAMP, 0.04);
+    b.box([width * 0.04, height * 0.34, length * 0.38], [centerX + sx * (width / 2 + 0.015), height * 0.68, centerZ - length * 0.1], GLASS, 0.04);
+    b.box([width * 0.03, height * 0.17, length * 0.86], [centerX + sx * (width / 2 + 0.02), height * 0.45, centerZ], livery.stripe, 0.03);
+    // Mirrors on stalks.
+    b.box([0.23, 0.29, 0.11], [centerX + sx * (width / 2 + 0.17), height * 0.69, centerZ - length * 0.28], DARK, 0.045);
+    b.box([0.16, 0.07, 0.06], [centerX + sx * (width / 2 + 0.075), height * 0.69, centerZ - length * 0.28], DARK, 0.025);
+  }
+  b.box([width + 0.16, 0.25, 0.23], [centerX, 0.06, front - 0.04], '#2b2e43', 0.07);
+  b.box([width + 0.08, 0.19, 0.18], [centerX, 0.09, centerZ + length / 2 + 0.05], '#2b2e43', 0.06);
+  b.box([0.66, 0.12, 0.22], [centerX, height + 0.055, centerZ - length * 0.1], '#ffbd2b', 0.05);
+  b.box([0.36, 0.045, 0.17], [centerX, height + 0.13, centerZ - length * 0.1], '#fff2c2', 0.025);
+  const badgeY = height * 0.53;
+  const badgeZ = centerZ + length * 0.12;
+  b.badge('LOAD OUT', '#13214d', '#fff9e8', Math.min(1.4, length * 0.76), 0.34, [centerX + width / 2 + 0.031, badgeY, badgeZ], [0, Math.PI / 2, 0]);
+  b.badge('LOAD OUT', '#13214d', '#fff9e8', Math.min(1.4, length * 0.76), 0.34, [centerX - width / 2 - 0.031, badgeY, badgeZ], [0, -Math.PI / 2, 0]);
+  // A little warm grille smile.
+  b.box([width * 0.21, 0.055, 0.07], [centerX, height * 0.23, front - 0.02], livery.stripe, 0.025);
+}
+
+export class VehicleRig {
+  readonly root = new THREE.Group();
+  readonly vehicle: VehicleDef;
+  readonly W: number;
+  readonly H: number;
+  readonly D: number;
+  readonly wheels: THREE.Group[] = [];
+
+  private readonly wallLeft: THREE.Group;
+  private readonly wallRight: THREE.Group;
+  private readonly leftDoor = new THREE.Group();
+  private readonly rightDoor = new THREE.Group();
+  private readonly tailLift: THREE.Group | null = null;
+  private readonly beacon: THREE.Mesh | null = null;
+
+  private doorOpen = 0;
+  private doorTarget = 0;
+  private liftY = 0;
+  private liftTarget = 0;
+  private wheelSpin = 0;
+  private cameraSide: number | null = null;
+
+  constructor(vehicle: VehicleDef, livery: LiveryColors) {
+    this.vehicle = vehicle;
+    this.W = vehicle.grid[0];
+    this.H = vehicle.grid[1];
+    this.D = vehicle.grid[2];
+    this.root.name = `vehicle-${vehicle.id}`;
+    const W = this.W;
+    const H = this.H;
+    const D = this.D;
+    const cx = W / 2;
+
+    const body = new ModelBuilder();
+    // Floor slab: its top is at y = 0, exactly where the grid logic starts.
+    body.box([W + 0.2, 0.18, D + 0.18], [cx, -0.09, D / 2], '#dce8f3', 0.055);
+    // Chassis rails.
+    body.box([W + 0.33, 0.24, D + 0.3], [cx, -0.28, D / 2], DARK, 0.07);
+    // Coloured floor edge so the truck reads at a glance without covering the grid.
+    body.box([W - 0.12, 0.035, 0.075], [cx, 0.012, 0.09], livery.stripe, 0.025);
+    body.box([W - 0.12, 0.035, 0.075], [cx, 0.012, D - 0.09], livery.stripe, 0.025);
+    body.box([0.075, 0.035, D - 0.16], [0.08, 0.012, D / 2], livery.stripe, 0.025);
+    body.box([0.075, 0.035, D - 0.16], [W - 0.08, 0.012, D / 2], livery.stripe, 0.025);
+    // Top rails and four corner posts frame a deliberately open cutaway.
+    for (const sx of [0, W]) {
+      body.box([0.12, 0.13, D + 0.1], [sx, H + 0.025, D / 2], '#eef4fb', 0.035);
+      body.box([0.14, 0.11, D + 0.06], [sx, 0.05, D / 2], METAL, 0.035);
+    }
+    for (const sz of [0, D]) {
+      body.box([W + 0.1, 0.13, 0.12], [cx, H + 0.025, sz], '#eef4fb', 0.035);
+      body.box([0.16, H + 0.08, 0.16], [0, H / 2, sz], METAL, 0.04);
+      body.box([0.16, H + 0.08, 0.16], [W, H / 2, sz], METAL, 0.04);
+    }
+    // Front bulkhead. The far wall is always solid; the near side wall is hidden dynamically.
+    body.box([W, H, 0.08], [cx, H / 2, -0.035], '#d5e4f4', 0.035);
+    body.box([W + 0.02, 0.38, 0.07], [cx, H * 0.56, -0.085], livery.stripe, 0.03);
+    // Rear threshold.
+    body.box([W + 0.2, 0.12, 0.16], [cx, 0.02, D + 0.02], '#f6f8ff', 0.035);
+
+    // Tail lift platform stays attached just behind the rear sill.
+    const rigBody = body.build('vehicle-body', VEHICLE_MATERIAL);
+    this.root.add(rigBody);
+    this.wallLeft = this.buildWall(-1, livery);
+    this.wallRight = this.buildWall(1, livery);
+    this.root.add(this.wallLeft, this.wallRight);
+
+    const cabLen = vehicle.cabStyle === 'van' ? 1.9 : 1.65;
+    const cabH =
+      vehicle.cabStyle === 'van'
+        ? Math.max(2.4, H - 0.25)
+        : Math.min(2.35, Math.max(1.9, H * 0.52));
+    const gap = vehicle.cabStyle === 'artic' ? 1.05 : 0.05;
+    const cabZ = -gap - cabLen / 2;
+    const cab = new ModelBuilder();
+    addCab(cab, vehicle, livery, cx, cabZ, cabLen, cabH);
+    // Chassis link between cab and cargo.
+    cab.box([W * 0.83, 0.27, cabLen + gap + 0.22], [cx, -0.3, -gap / 2 - cabLen / 2 + 0.09], DARK, 0.06);
+    if (vehicle.cabStyle === 'luton') {
+      const podZ = -cabLen * 0.42;
+      const podH = Math.max(1.1, H - cabH + 0.25);
+      cab.box([W + 0.14, podH, cabLen * 0.83], [cx, cabH - 0.12 + podH / 2, podZ], livery.primary, 0.14, [0, 0, 0], 3);
+      cab.box([W + 0.17, 0.24, cabLen * 0.83], [cx, cabH - 0.03 + podH, podZ], '#f6f9ff', 0.06);
+      cab.box([W + 0.17, 0.28, 0.07], [cx, cabH * 0.5, -cabLen * 0.82], livery.stripe, 0.03);
+      cab.badge('LUTON', '#15305e', '#fff6da', 1.25, 0.34, [cx + (W + 0.15) / 2 + 0.005, cabH * 0.56, podZ], [0, Math.PI / 2, 0]);
+    }
+    if (vehicle.cabStyle === 'artic') {
+      cab.box([W * 0.86, 0.35, 0.52], [cx, -0.13, -gap * 0.55], '#f4e9c8', 0.07);
+      cab.box([W * 0.4, 0.15, 0.46], [cx, 0.08, -gap * 0.55], '#f3c532', 0.04);
+    }
+    this.root.add(cab.build('vehicle-cab', VEHICLE_MATERIAL));
+
+    // Wheels. The taller rigs get more axles; the artic has a separate tractor axle too.
+    const wheelR = vehicle.cabStyle === 'van' || vehicle.cabStyle === 'luton' ? 0.5 : 0.55;
+    const axlePositions: number[] = [];
+    if (vehicle.cabStyle === 'van') axlePositions.push(-cabLen * 0.64, D - 1.05);
+    else if (vehicle.cabStyle === 'luton') axlePositions.push(-cabLen * 0.62, D - 1.12);
+    else if (vehicle.cabStyle === 'rigid') axlePositions.push(-cabLen * 0.62, D - 1.1, D - 2.35);
+    else axlePositions.push(cabZ - cabLen * 0.1, cabZ + cabLen * 0.55, D - 1.1, D - 2.35, D - 3.6);
+    const outerX = W + 0.15;
+    for (const z of axlePositions) {
+      addWheel(this.root, this.wheels, -0.12, z, wheelR);
+      addWheel(this.root, this.wheels, outerX, z, wheelR);
+    }
+
+    // Rear door leaves, hinged on their outside edges.
+    const leafWidth = W / 2 - 0.02;
+    this.leftDoor.position.set(0.06, 0, D + 0.08);
+    this.leftDoor.add(this.buildDoor(leafWidth, -1, livery));
+    this.rightDoor.position.set(W - 0.06, 0, D + 0.08);
+    this.rightDoor.add(this.buildDoor(leafWidth, 1, livery));
+    this.root.add(this.leftDoor, this.rightDoor);
+
+    if (vehicle.hasTailLift) {
+      const lift = new THREE.Group();
+      const lb = new ModelBuilder();
+      lb.box([W * 0.86, 0.12, 0.68], [cx, 0, 0.15], '#eef4fc', 0.055);
+      lb.box([W * 0.86, 0.08, 0.16], [cx, -0.025, 0.44], '#ffc935', 0.035);
+      for (let i = 0; i < 5; i += 1) {
+        lb.box([0.22, 0.035, 0.5], [cx - W * 0.26 + i * W * 0.13, 0.065, 0.13], '#272a3e', 0.025);
+      }
+      for (const sx of [-1, 1]) {
+        lb.box([0.16, 0.9, 0.2], [cx + sx * W * 0.26, -0.48, -0.06], METAL, 0.055, [0.42, 0, sx * 0.25]);
+        lb.box([0.16, 0.9, 0.2], [cx + sx * W * 0.26, -0.48, -0.06], '#f4f7ff', 0.055, [-0.42, 0, sx * -0.25]);
+      }
+      lift.add(lb.build('tail-lift', VEHICLE_MATERIAL));
+      lift.position.set(0, -0.86, D + 0.24);
+      this.tailLift = lift;
+      this.liftY = -0.86;
+      this.liftTarget = -0.86;
+      this.root.add(lift);
+    } else {
+      this.tailLift = null;
+    }
+
+    this.setDoorOpenness(1, true);
+    this.setCameraSide(1);
+    void this.beacon;
+  }
+
+  private buildWall(side: -1 | 1, livery: LiveryColors): THREE.Group {
+    const { W, H, D } = this;
+    const b = new ModelBuilder();
+    const x = side === -1 ? -0.06 : W + 0.06;
+    b.box([0.1, H, D], [x, H / 2, D / 2], '#e5eff9', 0.035);
+    b.box([0.02, H * 0.16, D - 0.2], [x + side * 0.064, H * 0.48, D / 2], livery.stripe, 0.025);
+    b.box([0.02, 0.12, D - 0.2], [x + side * 0.064, H * 0.82, D / 2], livery.primary, 0.025);
+    return b.build(`vehicle-wall-${side}`, VEHICLE_MATERIAL);
+  }
+
+  private buildDoor(leafWidth: number, side: -1 | 1, livery: LiveryColors): THREE.Group {
+    const { H } = this;
+    const b = new ModelBuilder();
+    const centerX = side === -1 ? leafWidth / 2 + 0.02 : -leafWidth / 2 - 0.02;
+    b.box([leafWidth, H - 0.14, 0.1], [centerX, H / 2, 0], '#eaf2fb', 0.045);
+    b.box([leafWidth - 0.12, H * 0.1, 0.035], [centerX, H * 0.55, 0.07], livery.stripe, 0.03);
+    b.box([leafWidth - 0.12, H * 0.035, 0.03], [centerX, H * 0.16, 0.075], livery.primary, 0.03);
+    b.box([leafWidth - 0.1, 0.06, 0.04], [centerX, H - 0.12, 0.07], METAL, 0.025);
+    for (const y of [H * 0.38, H * 0.72]) {
+      b.box([0.12, 0.35, 0.075], [centerX + side * -0.22 * leafWidth, y, 0.065], '#2d3047', 0.035);
+    }
+    b.box([0.19, 0.29, 0.11], [centerX - side * Math.max(0.12, leafWidth * 0.32), H * 0.48, 0.08], '#25283f', 0.045);
+    // Reflective chevrons on the lower door.
+    for (let i = 0; i < 3; i += 1) {
+      const z = 0.078;
+      b.box([leafWidth * 0.18, 0.06, 0.035], [centerX - leafWidth * 0.23 + i * leafWidth * 0.23, H * 0.19, z], i % 2 === 0 ? '#ffce35' : '#292c40', 0.025);
+    }
+    const group = new THREE.Group();
+    group.add(b.build('vehicle-door', VEHICLE_MATERIAL));
+    return group;
+  }
+
+  setDoorOpenness(value: number, immediate = false): void {
+    this.doorTarget = Math.max(0, Math.min(1, value));
+    if (immediate) this.doorOpen = this.doorTarget;
+    this.applyDoorPose();
+  }
+
+  private applyDoorPose(): void {
+    const angle = this.doorOpen * 1.93;
+    this.leftDoor.rotation.y = -angle;
+    this.rightDoor.rotation.y = angle;
+    // While the truck is being loaded the cutaway stays clear; the leaves swing in for the send-off.
+    const showLeaves = this.doorOpen < 0.985;
+    this.leftDoor.visible = showLeaves;
+    this.rightDoor.visible = showLeaves;
+  }
+
+  setCameraSide(relativeX: number): void {
+    const side = relativeX >= 0 ? 1 : -1;
+    if (this.cameraSide === side) return;
+    this.cameraSide = side;
+    // Camera on the right: hide the right wall, show the far left wall (and vice versa).
+    this.wallRight.visible = relativeX < 0;
+    this.wallLeft.visible = relativeX >= 0;
+  }
+
+  setTailLiftTarget(y: number, immediate = false): void {
+    this.liftTarget = y;
+    if (immediate && this.tailLift) {
+      this.liftY = y;
+      this.tailLift.position.y = y;
+    }
+  }
+
+  startWheelSpin(speed: number): void {
+    this.wheelSpin = speed;
+  }
+
+  setWheelSpin(speed: number): void {
+    this.wheelSpin = speed;
+  }
+
+  update(dt: number): void {
+    const clampedDt = Math.min(0.05, dt);
+    if (Math.abs(this.doorOpen - this.doorTarget) > 0.0001) {
+      const speed = 1.15;
+      this.doorOpen += Math.sign(this.doorTarget - this.doorOpen) * Math.min(Math.abs(this.doorTarget - this.doorOpen), speed * clampedDt);
+      this.applyDoorPose();
+    }
+    if (this.tailLift) {
+      if (Math.abs(this.liftY - this.liftTarget) > 0.001) {
+        this.liftY += Math.sign(this.liftTarget - this.liftY) * Math.min(Math.abs(this.liftTarget - this.liftY), 0.62 * clampedDt);
+        this.tailLift.position.y = this.liftY;
+      }
+    }
+    if (this.wheelSpin !== 0) {
+      for (const wheel of this.wheels) wheel.rotation.x += this.wheelSpin * clampedDt;
+    }
+  }
+}

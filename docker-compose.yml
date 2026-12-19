@@ -1,0 +1,24 @@
+name: load-out
+
+services:
+  load-out:
+    image: load-out:latest
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: load-out
+    restart: unless-stopped
+    ports:
+      - "${LOAD_OUT_BIND_IP:-0.0.0.0}:${LOAD_OUT_PORT:-8115}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 4s
+      retries: 3
+      start_period: 8s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    stop_grace_period: 10s

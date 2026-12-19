@@ -1,0 +1,39 @@
+name: Publish container image
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push tagged image
+        run: |
+          set -euo pipefail
+          OWNER="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          IMAGE="ghcr.io/$OWNER/load-out"
+          VERSION="$(cat VERSION)"
+          SHORT="${GITHUB_SHA::7}"
+          docker build \
+            --label "org.opencontainers.image.title=LOAD OUT – Event Crew Simulator" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            -t "$IMAGE:v$VERSION" -t "$IMAGE:sha-$SHORT" -t "$IMAGE:latest" .
+          docker push "$IMAGE:v$VERSION"
+          docker push "$IMAGE:sha-$SHORT"
+          docker push "$IMAGE:latest"
+          docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE:sha-$SHORT"

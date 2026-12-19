@@ -1,0 +1,425 @@
+import { CargoState } from './board';
+import { EQUIPMENT, cellVolume, equipmentDef } from './equipment';
+import { allowedUps, allowedYaws, orientationOptions } from './orientation';
+import { makeRng, type Rng } from './rng';
+import type { GhostInfo, ManifestRow, SelectedKit, SessionStatus } from './session';
+import type { EquipmentDef, LevelDef, PlacedPiece, RunResult, UpAxis, Vec3, VehicleDef, Yaw, LocationId } from './types';
+import { VEHICLE_BY_ID } from './vehicles';
+import { LOCATIONS } from './locations';
+
+export interface TetrisOptions {
+  vehicleId: string;
+  locationId: LocationId;
+  unlockLevel: number;
+  seed?: string | number;
+}
+
+interface TetrisSnapshot {
+  pieces: PlacedPiece[];
+  queue: string[];
+  moves: number;
+  itemsPlaced: number;
+  score: number;
+  wave: number;
+}
+
+function deepCopyPieces(pieces: readonly PlacedPiece[]): PlacedPiece[] {
+  return pieces.map((piece) => ({ ...piece, pos: [...piece.pos] as Vec3 }));
+}
+
+function makeTetrisLevel(vehicle: VehicleDef, locationId: LocationId): LevelDef {
+  return {
+    id: 'TETRIS',
+    number: 0,
+    title: 'Truck Tetris',
+    client: 'Cockney Events Co.',
+    brief: 'Endless incoming equipment. Keep loading until the queue no longer fits.',
+    vehicleId: vehicle.id,
+    location: locationId,
+    manifest: [],
+    parTime: 999,
+    timeLimit: 999,
+    balanceMin: 0,
+    solution: [],
+  };
+}
+
+function fitsVehicle(def: EquipmentDef, vehicle: VehicleDef): boolean {
+  return orientationOptions(def).some(
+    (option) => option.dims[0] <= vehicle.grid[0] && option.dims[1] <= vehicle.grid[1] && option.dims[2] <= vehicle.grid[2],
+  );
+}
+
+/**
+ * Truck Tetris: a three-slot hand that refills from an endless weighted pool. There is no
+ * manifest to finish; the run ends when none of the incoming kit can legally go in the truck.
+ */
+export class TetrisSession {
+  readonly mode = 'tetris' as const;
+  readonly state: CargoState;
+  readonly level: LevelDef;
+  readonly vehicle: VehicleDef;
+  readonly initialUnlockLevel: number;
+  readonly seed: string | number;
+
+  status: SessionStatus = 'playing';
+  selected: SelectedKit | null = null;
+  moves = 0;
+  hints = 0;
+  result: RunResult | null = null;
+  queue: string[] = [];
+  itemsPlaced = 0;
+  score = 0;
+  wave = 1;
+
+  private rng: Rng;
+  private history: TetrisSnapshot[] = [];
+  private uidCounter = 0;
+  private drawn = 0;
+
+  private accumulatedMs = 0;
+  private runningSince: number | null;
+  private finalElapsedSec: number | null = null;
+
+  constructor(options: TetrisOptions, now = Date.now()) {
+    this.seed = options.seed ?? Date.now();
+    this.rng = makeRng(this.seed);
+    this.vehicle = VEHICLE_BY_ID[options.vehicleId];
+    this.initialUnlockLevel = options.unlockLevel;
+    this.level = makeTetrisLevel(this.vehicle, options.locationId);
+    this.state = new CargoState(this.vehicle);
+    this.runningSince = now;
+    this.fillQueue();
+  }
+
+  get availableUnlockLevel(): number {
+    return Math.min(100, Math.max(1, this.initialUnlockLevel) + Math.floor(this.itemsPlaced / 4));
+  }
+
+  private pool(): EquipmentDef[] {
+    return EQUIPMENT.filter((def) => def.unlockAt <= this.availableUnlockLevel && fitsVehicle(def, this.vehicle));
+  }
+
+  private drawType(): string | null {
+    const pool = this.pool();
+    if (pool.length === 0) return null;
+    // Bias slightly towards larger pieces so the truck fills with satisfying shapes, not dust.
+    const weights = pool.map((def) => Math.pow(cellVolume(def), 0.55));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
+    let roll = this.rng.next() * total;
+    let chosen = pool[pool.length - 1];
+    for (let i = 0; i < pool.length; i += 1) {
+      roll -= weights[i];
+      if (roll <= 0) {
+        chosen = pool[i];
+        break;
+      }
+    }
+    if (this.queue.length >= 2 && this.queue.every((typeId) => typeId === chosen.id) && pool.length > 1) {
+      chosen = pool[(pool.indexOf(chosen) + 1) % pool.length];
+    }
+    return chosen.id;
+  }
+
+  private fillQueue(): void {
+    let guard = 0;
+    while (this.queue.length < 3 && guard < 10) {
+      guard += 1;
+      const type = this.drawType();
+      if (!type) break;
+      this.queue.push(type);
+      this.drawn += 1;
+    }
+    this.wave = Math.max(1, Math.floor(this.itemsPlaced / 3) + 1);
+  }
+
+  private deltas(typeId: string, up: UpAxis, yaw: Yaw): Vec3 {
+    const [w, h, d] = this.state.dimsOf(typeId, up, yaw);
+    return [w, h, d];
+  }
+
+  // ----- Time -----------------------------------------------------------------
+
+  getElapsedSec(now = Date.now()): number {
+    if (this.finalElapsedSec !== null) return this.finalElapsedSec;
+    return (this.accumulatedMs + (this.runningSince !== null ? Math.max(0, now - this.runningSince) : 0)) / 1000;
+  }
+
+  pause(now = Date.now()): void {
+    if (this.status !== 'playing' || this.runningSince === null) return;
+    this.accumulatedMs += Math.max(0, now - this.runningSince);
+    this.runningSince = null;
+  }
+
+  resume(now = Date.now()): void {
+    if (this.status !== 'playing' || this.runningSince !== null) return;
+    this.runningSince = now;
+  }
+
+  get paused(): boolean {
+    return this.status === 'playing' && this.runningSince === null;
+  }
+
+  update(_now = Date.now()): boolean {
+    // Truck Tetris has no countdown. The run ends on packing deadlock, not the clock.
+    return false;
+  }
+
+  // ----- Queue / counts --------------------------------------------------------
+
+  selectableCount(typeId: string): number {
+    if (this.status !== 'playing') return 0;
+    let count = 0;
+    for (const queued of this.queue) if (queued === typeId) count += 1;
+    return count;
+  }
+
+  manifestRows(): ManifestRow[] {
+    const counts = new Map<string, number>();
+    for (const typeId of this.queue) counts.set(typeId, (counts.get(typeId) ?? 0) + 1);
+    return [...counts.entries()].map(([typeId, pending]) => ({
+      typeId,
+      name: equipmentDef(typeId).name,
+      required: 0,
+      optional: 0,
+      placed: 0,
+      pending,
+      hidden: 0,
+    }));
+  }
+
+  hiddenCountFor(_typeId: string): number {
+    return 0;
+  }
+
+  requiredComplete(): boolean {
+    return false;
+  }
+
+  requiredRemainingTotal(): number {
+    return 0;
+  }
+
+  // ----- Selection and ghost ---------------------------------------------------
+
+  private ghostCheck(): { ok: boolean; reason: string } {
+    if (!this.selected || !this.selected.pos) return { ok: false, reason: 'No spot selected.' };
+    const check = this.state.canPlace(this.selected.typeId, this.selected.pos, this.selected.up, this.selected.yaw);
+    return { ok: check.ok, reason: check.reason };
+  }
+
+  getGhost(): GhostInfo | null {
+    if (!this.selected || !this.selected.pos) return null;
+    const check = this.ghostCheck();
+    return { pos: [...this.selected.pos] as Vec3, up: this.selected.up, yaw: this.selected.yaw, ...check };
+  }
+
+  selectType(typeId: string): boolean {
+    if (this.status !== 'playing' || this.selectableCount(typeId) <= 0) return false;
+    const suggestion = this.state.findBestPlacement(typeId);
+    this.selected = {
+      typeId,
+      up: suggestion?.up ?? 1,
+      yaw: suggestion?.yaw ?? 0,
+      pos: suggestion ? ([...suggestion.pos] as Vec3) : null,
+    };
+    return true;
+  }
+
+  clearSelection(): void {
+    this.selected = null;
+  }
+
+  moveGhost(pos: Vec3): void {
+    if (!this.selected || this.status !== 'playing') return;
+    this.selected.pos = [
+      Math.max(0, Math.min(this.state.W - 1, pos[0])),
+      Math.max(0, Math.min(this.state.H - 1, pos[1])),
+      Math.max(0, Math.min(this.state.D - 1, pos[2])),
+    ];
+  }
+
+  rotateSelected(): boolean {
+    if (!this.selected || this.status !== 'playing') return false;
+    const def = equipmentDef(this.selected.typeId);
+    const allowed = allowedYaws(def);
+    if (allowed.length <= 1) return false;
+    const index = allowed.indexOf(this.selected.yaw);
+    this.selected.yaw = allowed[(index + 1) % allowed.length];
+    if (this.selected.pos === null) {
+      const suggestion = this.state.findBestPlacement(this.selected.typeId, { up: this.selected.up, yaw: this.selected.yaw });
+      if (suggestion) {
+        this.selected.pos = [...suggestion.pos] as Vec3;
+        this.selected.up = suggestion.up;
+        this.selected.yaw = suggestion.yaw;
+      }
+    }
+    return true;
+  }
+
+  tipSelected(): boolean {
+    if (!this.selected || this.status !== 'playing') return false;
+    const def = equipmentDef(this.selected.typeId);
+    const allowed = allowedUps(def);
+    if (allowed.length <= 1) return false;
+    const index = allowed.indexOf(this.selected.up);
+    this.selected.up = allowed[(index + 1) % allowed.length];
+    if (this.selected.pos === null) {
+      const suggestion = this.state.findBestPlacement(this.selected.typeId, { up: this.selected.up, yaw: this.selected.yaw });
+      if (suggestion) {
+        this.selected.pos = [...suggestion.pos] as Vec3;
+        this.selected.up = suggestion.up;
+        this.selected.yaw = suggestion.yaw;
+      }
+    }
+    return true;
+  }
+
+  private snapshot(): TetrisSnapshot {
+    return {
+      pieces: deepCopyPieces(this.state.pieces),
+      queue: [...this.queue],
+      moves: this.moves,
+      itemsPlaced: this.itemsPlaced,
+      score: this.score,
+      wave: this.wave,
+    };
+  }
+
+  placeSelected(_now = Date.now()): { ok: boolean; reason: string } {
+    if (this.status !== 'playing') return { ok: false, reason: 'This shift is already over.' };
+    if (!this.selected || !this.selected.pos) return { ok: false, reason: 'Pick a kit item first.' };
+    if (this.selectableCount(this.selected.typeId) <= 0) return { ok: false, reason: 'That piece is not in the queue.' };
+    const { typeId, pos, up, yaw } = this.selected;
+    const check = this.state.canPlace(typeId, pos, up, yaw);
+    if (!check.ok) return { ok: false, reason: check.reason };
+    const before = this.snapshot();
+    this.history.push(before);
+    const piece: PlacedPiece = { uid: `tetris-${this.uidCounter}`, typeId, pos: [...pos] as Vec3, up, yaw };
+    this.uidCounter += 1;
+    const placed = this.state.place(piece);
+    if (!placed.ok) {
+      this.history.pop();
+      return { ok: false, reason: placed.reason };
+    }
+    const index = this.queue.indexOf(typeId);
+    if (index >= 0) this.queue.splice(index, 1);
+    this.moves += 1;
+    this.itemsPlaced += 1;
+    this.score += Math.round(60 + cellVolume(equipmentDef(typeId)) * 18);
+    this.selected = null;
+    this.fillQueue();
+    this.checkStuck();
+    return { ok: true, reason: placed.reason };
+  }
+
+  pickup(uid: string): boolean {
+    if (this.status !== 'playing') return false;
+    const piece = this.state.pieces.find((candidate) => candidate.uid === uid);
+    if (!piece) return false;
+    this.history.push(this.snapshot());
+    this.selected = { typeId: piece.typeId, up: piece.up, yaw: piece.yaw, pos: [...piece.pos] as Vec3 };
+    this.state.remove(uid);
+    this.queue.unshift(piece.typeId);
+    return true;
+  }
+
+  canUndo(): boolean {
+    return this.history.length > 0 && this.status === 'playing';
+  }
+
+  undo(): boolean {
+    if (!this.canUndo()) return false;
+    const snapshot = this.history.pop();
+    if (!snapshot) return false;
+    this.state.loadPieces(snapshot.pieces);
+    this.queue = [...snapshot.queue];
+    this.moves = snapshot.moves;
+    this.itemsPlaced = snapshot.itemsPlaced;
+    this.score = snapshot.score;
+    this.wave = snapshot.wave;
+    this.selected = null;
+    this.result = null;
+    this.status = 'playing';
+    return true;
+  }
+
+  useHint(): boolean {
+    if (this.status !== 'playing') return false;
+    const types = this.selected ? [this.selected.typeId] : [];
+    for (const typeId of new Set(this.queue)) if (!types.includes(typeId)) types.push(typeId);
+    for (const typeId of types) {
+      if (this.selectableCount(typeId) <= 0) continue;
+      const suggestion = this.state.findBestPlacement(typeId);
+      if (suggestion) {
+        this.selected = { typeId, up: suggestion.up, yaw: suggestion.yaw, pos: [...suggestion.pos] as Vec3 };
+        this.hints += 1;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  private checkStuck(): void {
+    if (this.status !== 'playing') return;
+    for (const typeId of new Set(this.queue)) {
+      if (this.state.findBestPlacement(typeId)) return;
+    }
+    this.finishRun();
+  }
+
+  finishRun(now = Date.now()): RunResult | null {
+    if (this.result) return this.result;
+    if (this.status !== 'playing') return this.result;
+    const elapsed = this.getElapsedSec(now);
+    this.accumulatedMs = elapsed * 1000;
+    this.runningSince = null;
+    this.finalElapsedSec = elapsed;
+    this.status = 'complete';
+    this.selected = null;
+    const metrics = this.state.metrics();
+    const stars = this.itemsPlaced >= 24 ? 3 : this.itemsPlaced >= 12 ? 2 : 1;
+    this.result = {
+      levelId: 'TETRIS',
+      mode: 'tetris',
+      stars,
+      timeSec: Math.round(elapsed * 10) / 10,
+      moves: this.moves,
+      hints: this.hints,
+      restarts: 0,
+      volumePct: metrics.volumePct,
+      balance: metrics.balance,
+      score: this.score,
+      secured: false,
+      completedAt: now,
+    };
+    return this.result;
+  }
+
+  metrics() {
+    return this.state.metrics();
+  }
+
+  getDebugState() {
+    return {
+      status: this.status,
+      mode: this.mode,
+      levelId: 'TETRIS',
+      selected: this.selected ? { ...this.selected, pos: this.selected.pos ? [...this.selected.pos] : null } : null,
+      ghost: this.getGhost(),
+      placed: deepCopyPieces(this.state.pieces),
+      rows: this.manifestRows(),
+      moves: this.moves,
+      hints: this.hints,
+      elapsedSec: this.getElapsedSec(),
+      timeLeftSec: null,
+      metrics: this.metrics(),
+      send: { ok: false, reason: 'Truck Tetris ends when no incoming item fits.' },
+      result: this.result,
+      queue: [...this.queue],
+      itemsPlaced: this.itemsPlaced,
+      score: this.score,
+      wave: this.wave,
+    };
+  }
+}

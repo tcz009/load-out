@@ -1,0 +1,728 @@
+import * as THREE from 'three';
+import type { CrewKitDef, LiveryDef } from '../game/progression';
+import type { LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game/types';
+import { equipmentDef } from '../game/equipment';
+import { orientationQuaternion, pieceDims } from '../game/orientation';
+import { locationDef } from '../game/locations';
+import { GafferRig } from './gaffer-model';
+import { instantiateEquipment } from './equipment-models';
+import { EnvironmentRig } from './environment-models';
+import { GHOST_BAD_MATERIAL, GHOST_OK_MATERIAL } from './materials';
+import { VehicleRig, GROUND_Y } from './vehicle-model';
+import { VEHICLE_BY_ID } from '../game/vehicles';
+
+export type QualityLevel = 'high' | 'medium' | 'low';
+
+export interface QualityProfile {
+  pixelRatioCap: number;
+  shadows: boolean;
+  shadowMapSize: number;
+  antialias: boolean;
+}
+
+export const QUALITY_PROFILES: Record<QualityLevel, QualityProfile> = {
+  high: { pixelRatioCap: 2, shadows: true, shadowMapSize: 2048, antialias: true },
+  medium: { pixelRatioCap: 1.5, shadows: true, shadowMapSize: 1024, antialias: true },
+  low: { pixelRatioCap: 1, shadows: false, shadowMapSize: 512, antialias: true },
+};
+
+export interface SceneHit {
+  point: Vec3;
+  uid: string | null;
+}
+
+export interface GhostSpec {
+  typeId: string;
+  pos: Vec3;
+  up: UpAxis;
+  yaw: Yaw;
+  ok: boolean;
+}
+
+interface ConfettiParticle {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  axis: THREE.Vector3;
+  angle: number;
+  spin: number;
+  scale: number;
+}
+
+function gradientTexture(top: string, bottom: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 16;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+    gradient.addColorStop(0, top);
+    gradient.addColorStop(0.58, bottom);
+    gradient.addColorStop(1, top);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 16, 256);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.LinearFilter;
+  return texture;
+}
+
+function makeGrid(vehicle: { grid: [number, number, number] }): THREE.Group {
+  const [w, h, d] = vehicle.grid;
+  const vertices: number[] = [];
+  for (let x = 0; x <= w; x += 1) vertices.push(x, 0.022, 0, x, 0.022, d);
+  for (let z = 0; z <= d; z += 1) vertices.push(0, 0.022, z, w, 0.022, z);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+  const material = new THREE.LineBasicMaterial({ color: 0x4f6d97, transparent: true, opacity: 0.42, depthWrite: false });
+  const floor = new THREE.LineSegments(geometry, material);
+
+  // Light vertical guides on the rear and the far wall make the 3D grid readable.
+  const vertical: number[] = [];
+  for (let x = 0; x <= w; x += 1) vertical.push(x, 0, d + 0.025, x, h, d + 0.025);
+  for (let y = 0; y <= h; y += 1) vertical.push(0, y, d + 0.025, w, y, d + 0.025);
+  const vgeo = new THREE.BufferGeometry();
+  vgeo.setAttribute('position', new THREE.Float32BufferAttribute(vertical, 3));
+  const rear = new THREE.LineSegments(vgeo, material);
+  const group = new THREE.Group();
+  group.add(floor, rear);
+  return group;
+}
+
+function disposeOwnGeometry(root: THREE.Object3D): void {
+  root.traverse((object) => {
+    if (object instanceof THREE.Mesh) object.geometry?.dispose();
+  });
+}
+
+export class SceneController {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(33, 1, 0.1, 160);
+  readonly canvas: HTMLCanvasElement;
+
+  private readonly environmentsRoot = new THREE.Group();
+  private readonly environments = new Map<string, EnvironmentRig>();
+  private activeEnvironment: EnvironmentRig | null = null;
+  private backgroundTexture: THREE.CanvasTexture | null = null;
+
+  private readonly piecesRoot = new THREE.Group();
+  private readonly pieceGroups = new Map<string, THREE.Group>();
+  private readonly vehicleRoot = new THREE.Group();
+  private readonly gafferRoot = new THREE.Group();
+  private readonly ghostRoot = new THREE.Group();
+  private readonly fxRoot = new THREE.Group();
+  private readonly gridRoot = new THREE.Group();
+
+  private vehicleRig: VehicleRig | null = null;
+  private vehicleKey = '';
+  private gaffer: GafferRig | null = null;
+  private crewKitId = '';
+  private livery: LiveryDef | null = null;
+  private crewKit: CrewKitDef | null = null;
+
+  private ghostGroup: THREE.Group | null = null;
+  private ghostTypeId = '';
+  private ghostVisible = false;
+
+  private readonly hemiLight: THREE.HemisphereLight;
+  private readonly sunLight: THREE.DirectionalLight;
+  private readonly rimLight: THREE.DirectionalLight;
+
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly pointer = new THREE.Vector2();
+  private readonly floorPick = new THREE.Mesh();
+
+  private width = 1;
+  private height = 1;
+  private dpr = 1;
+  private quality: QualityLevel = 'high';
+
+  private target = new THREE.Vector3();
+  private baseDistance = 20;
+  private distanceScale = 1;
+  private azimuth = 0.58;
+  private elevation = 0.52;
+  private readonly baseAzimuth = 0.58;
+  private readonly baseElevation = 0.52;
+  private autoOrbit = false;
+  private draggingCamera = false;
+
+  private levelActive = false;
+  private homeFraming = false;
+  private activeVehicleDims: Vec3 = [4, 4, 5];
+
+  private celebrationElapsed = 0;
+  private celebrating = false;
+  private confettiSpawned = false;
+  private confetti: THREE.InstancedMesh | null = null;
+  private confettiParticles: ConfettiParticle[] = [];
+  private worldTime = 0;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.02;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.enabled = true;
+
+    this.scene.add(this.environmentsRoot, this.vehicleRoot, this.piecesRoot, this.gridRoot, this.gafferRoot, this.ghostRoot, this.fxRoot);
+    this.ghostRoot.visible = false;
+    this.gafferRoot.visible = false;
+
+    this.sunLight = new THREE.DirectionalLight(0xfff5dd, 2.4);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.bias = -0.0008;
+    this.sunLight.shadow.normalBias = 0.03;
+    this.scene.add(this.sunLight);
+
+    this.rimLight = new THREE.DirectionalLight(0x8ebcff, 0.65);
+    this.scene.add(this.rimLight);
+    this.hemiLight = new THREE.HemisphereLight(0xbfd9ff, 0xffd98a, 1.35);
+    this.scene.add(this.hemiLight);
+
+    this.floorPick.rotation.x = -Math.PI / 2;
+    const pickMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+    this.floorPick.material = pickMaterial;
+    this.floorPick.visible = false;
+    this.scene.add(this.floorPick);
+
+    this.resize(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, window.devicePixelRatio || 1);
+    this.applyQuality('high');
+  }
+
+  get currentQuality(): QualityLevel {
+    return this.quality;
+  }
+
+  setQuality(level: QualityLevel, dpr = window.devicePixelRatio || 1): void {
+    this.quality = level;
+    this.applyQuality(level, dpr);
+  }
+
+  private applyQuality(level: QualityLevel, dpr = window.devicePixelRatio || 1): void {
+    this.quality = level;
+    const profile = QUALITY_PROFILES[level];
+    this.dpr = dpr;
+    this.renderer.setPixelRatio(Math.min(dpr, profile.pixelRatioCap));
+    this.renderer.shadowMap.enabled = profile.shadows;
+    this.sunLight.castShadow = profile.shadows;
+    if (this.sunLight.shadow.mapSize.x !== profile.shadowMapSize) {
+      this.sunLight.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
+      if (this.sunLight.shadow.map) {
+        this.sunLight.shadow.map.dispose();
+        this.sunLight.shadow.map = null;
+      }
+      this.sunLight.shadow.needsUpdate = true;
+    }
+    this.renderer.setSize(this.width, this.height, false);
+  }
+
+  resize(width: number, height: number, dpr = window.devicePixelRatio || 1): void {
+    this.width = Math.max(1, Math.floor(width));
+    this.height = Math.max(1, Math.floor(height));
+    this.dpr = dpr;
+    this.camera.aspect = this.width / this.height;
+    this.applyViewFraming();
+    this.renderer.setPixelRatio(Math.min(dpr, QUALITY_PROFILES[this.quality].pixelRatioCap));
+    this.renderer.setSize(this.width, this.height, false);
+    this.recomputeFitDistance();
+    this.updateCamera();
+  }
+
+  private configureForLevel(level: LevelDef, livery: LiveryDef, kit: CrewKitDef): void {
+    const loc = locationDef(level.location);
+    let env = this.environments.get(loc.id);
+    if (!env) {
+      env = new EnvironmentRig(loc);
+      this.environments.set(loc.id, env);
+      this.environmentsRoot.add(env.root);
+    }
+    for (const [id, rig] of this.environments) rig.root.visible = id === loc.id;
+    this.activeEnvironment = env;
+
+    if (!this.backgroundTexture) {
+      this.backgroundTexture = gradientTexture(loc.skyTop, loc.skyBottom);
+      this.scene.background = this.backgroundTexture;
+    } else {
+      this.backgroundTexture.dispose();
+      this.backgroundTexture = gradientTexture(loc.skyTop, loc.skyBottom);
+      this.scene.background = this.backgroundTexture;
+    }
+    this.scene.fog = new THREE.Fog(new THREE.Color(loc.skyBottom), 42, 125);
+    this.hemiLight.color.set(loc.skyTop);
+    this.hemiLight.groundColor.set(loc.ground);
+    this.hemiLight.intensity = loc.timeOfDay === 'night' ? 1.7 : 1.35;
+    this.rimLight.color.set(loc.accentAlt);
+    this.rimLight.intensity = loc.timeOfDay === 'night' ? 0.8 : 0.48;
+
+    this.livery = livery;
+    this.crewKit = kit;
+  }
+
+  private ensureVehicle(vehicleId: string, livery: LiveryDef): void {
+    if (this.vehicleRig && this.vehicleKey === `${vehicleId}:${livery.id}`) return;
+    if (this.vehicleRig) {
+      this.vehicleRoot.remove(this.vehicleRig.root);
+      disposeOwnGeometry(this.vehicleRig.root);
+    }
+    const vehicle = VEHICLE_BY_ID[vehicleId];
+    this.vehicleRig = new VehicleRig(vehicle, { primary: livery.primary, stripe: livery.stripe });
+    this.vehicleKey = `${vehicleId}:${livery.id}`;
+    this.vehicleRoot.add(this.vehicleRig.root);
+    this.activeVehicleDims = [this.vehicleRig.W, this.vehicleRig.H, this.vehicleRig.D];
+    this.rebuildGrid();
+  }
+
+  private rebuildGrid(): void {
+    for (const child of [...this.gridRoot.children]) {
+      this.gridRoot.remove(child);
+      disposeOwnGeometry(child);
+      if (child instanceof THREE.LineSegments) child.geometry.dispose();
+    }
+    if (!this.vehicleRig) return;
+    const grid = makeGrid({ grid: [this.vehicleRig.W, this.vehicleRig.H, this.vehicleRig.D] });
+    this.gridRoot.add(grid);
+    this.gridRoot.visible = this.levelActive;
+    (this.floorPick.geometry as THREE.BufferGeometry | undefined)?.dispose();
+    const geometry = new THREE.PlaneGeometry(this.vehicleRig.W, this.vehicleRig.D);
+    this.floorPick.geometry = geometry;
+    this.floorPick.position.set(this.vehicleRig.W / 2, 0.005, this.vehicleRig.D / 2);
+    this.floorPick.visible = this.levelActive;
+  }
+
+  private ensureGaffer(kit: CrewKitDef): void {
+    if (this.gaffer && this.crewKitId === kit.id) return;
+    if (this.gaffer) {
+      this.gafferRoot.remove(this.gaffer.root);
+      disposeOwnGeometry(this.gaffer.root);
+    }
+    this.gaffer = new GafferRig(kit);
+    this.crewKitId = kit.id;
+    this.gafferRoot.add(this.gaffer.root);
+  }
+
+  private setCameraTargetFromDims(dims: Vec3): void {
+    const [w, h, d] = dims;
+    this.target.set(w / 2 + 0.8, h * 0.44, d * 0.44);
+    const vehicle = this.vehicleRig?.vehicle;
+    const front = vehicle?.cabStyle === 'artic' ? -4.0 : vehicle?.cabStyle === 'van' ? -2.5 : -2.85;
+    this.fitPoints = [];
+    for (const x of [-0.85, w + 2.75]) for (const y of [-0.75, h + 0.65]) for (const z of [front, d + 0.8]) {
+      this.fitPoints.push(new THREE.Vector3(x, y, z));
+    }
+    this.recomputeFitDistance();
+  }
+
+  private fitPoints: THREE.Vector3[] = [];
+
+  private applyViewFraming(): void {
+    if (this.homeFraming) this.camera.setViewOffset(this.width, this.height, 0, this.height * 0.085, this.width, this.height);
+    else this.camera.clearViewOffset();
+    this.camera.updateProjectionMatrix();
+  }
+
+  private recomputeFitDistance(): void {
+    if (this.fitPoints.length === 0) {
+      this.baseDistance = 16;
+      return;
+    }
+    const search = this.fitCamera ?? (this.fitCamera = new THREE.PerspectiveCamera(33, this.camera.aspect, 0.1, 200));
+    search.fov = this.camera.fov;
+    search.aspect = this.camera.aspect;
+    search.updateProjectionMatrix();
+    const dir = new THREE.Vector3(
+      Math.sin(this.baseAzimuth) * Math.cos(this.baseElevation),
+      Math.sin(this.baseElevation),
+      Math.cos(this.baseAzimuth) * Math.cos(this.baseElevation),
+    );
+    let lo = 2;
+    let hi = 140;
+    const projected = new THREE.Vector3();
+    for (let i = 0; i < 22; i += 1) {
+      const mid = (lo + hi) / 2;
+      search.position.copy(this.target).addScaledVector(dir, mid);
+      search.lookAt(this.target);
+      search.updateMatrixWorld();
+      let fits = true;
+      for (const point of this.fitPoints) {
+        projected.copy(point).project(search);
+        if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 0.9 || Math.abs(projected.y) > 0.9) {
+          fits = false;
+          break;
+        }
+      }
+      if (fits) hi = mid;
+      else lo = mid;
+    }
+    this.baseDistance = hi * 1.015;
+  }
+
+  private fitCamera: THREE.PerspectiveCamera | null = null;
+
+  showLevel(level: LevelDef, livery: LiveryDef, kit: CrewKitDef): void {
+    this.resetCelebration();
+    this.configureForLevel(level, livery, kit);
+    this.levelActive = true;
+    this.homeFraming = false;
+    this.applyViewFraming();
+    this.ensureVehicle(level.vehicleId, livery);
+    this.ensureGaffer(kit);
+    this.vehicleRig!.setTailLiftTarget(0);
+    this.vehicleRig!.setDoorOpenness(0);
+    this.vehicleRig!.setDoorOpenness(1);
+    this.vehicleRig!.setWheelSpin(0);
+    this.vehicleRig!.root.position.z = 0;
+    this.setCameraTargetFromDims([this.vehicleRig!.W, this.vehicleRig!.H, this.vehicleRig!.D]);
+    this.gridRoot.visible = true;
+    this.floorPick.visible = true;
+    this.gafferRoot.visible = true;
+    this.positionGaffer();
+    this.autoOrbit = false;
+    this.azimuth = this.baseAzimuth;
+    this.elevation = this.baseElevation;
+    this.distanceScale = 1;
+    this.updateCamera();
+    this.syncPieces([]);
+    this.clearGhost();
+    this.gaffer?.react('point', 1.1);
+  }
+
+  showHome(level: LevelDef, livery: LiveryDef, kit: CrewKitDef): void {
+    this.resetCelebration();
+    this.configureForLevel(level, livery, kit);
+    this.levelActive = false;
+    this.homeFraming = true;
+    this.applyViewFraming();
+    this.ensureVehicle(level.vehicleId, livery);
+    this.ensureGaffer(kit);
+    this.vehicleRig!.setDoorOpenness(0, true);
+    this.vehicleRig!.setTailLiftTarget(-0.86, true);
+    this.vehicleRig!.setWheelSpin(0);
+    this.vehicleRig!.root.position.z = 0;
+    this.setCameraTargetFromDims([this.vehicleRig!.W, this.vehicleRig!.H, this.vehicleRig!.D]);
+    this.gridRoot.visible = false;
+    this.floorPick.visible = false;
+    this.gafferRoot.visible = true;
+    this.positionGaffer();
+    this.autoOrbit = true;
+    this.azimuth = this.baseAzimuth;
+    this.elevation = this.baseElevation;
+    this.distanceScale = 1.04;
+    this.updateCamera();
+    const homePieces: PlacedPiece[] = level.solution.map((piece, index) => ({
+      uid: `home-${index}`,
+      typeId: piece.typeId,
+      pos: [...piece.pos] as Vec3,
+      up: piece.up,
+      yaw: piece.yaw,
+    }));
+    this.syncPieces(homePieces);
+    this.clearGhost();
+    this.gaffer?.react('wave', 2.4);
+    this.gaffer?.say(1.6);
+  }
+
+  syncPieces(pieces: readonly PlacedPiece[]): void {
+    const keep = new Set<string>();
+    for (const piece of pieces) {
+      keep.add(piece.uid);
+      let group = this.pieceGroups.get(piece.uid);
+      const dims = pieceDims(equipmentDef(piece.typeId), piece.up, piece.yaw);
+      const q = orientationQuaternion(piece.up, piece.yaw);
+      if (!group) {
+        group = instantiateEquipment(piece.typeId);
+        group.userData.uid = piece.uid;
+        group.traverse((child) => {
+          child.userData.uid = piece.uid;
+          if (child instanceof THREE.Mesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+          }
+        });
+        this.piecesRoot.add(group);
+        this.pieceGroups.set(piece.uid, group);
+      }
+      group.position.set(piece.pos[0] + dims[0] / 2, piece.pos[1] + dims[1] / 2, piece.pos[2] + dims[2] / 2);
+      group.quaternion.set(q[0], q[1], q[2], q[3]);
+    }
+    for (const [uid, group] of [...this.pieceGroups]) {
+      if (keep.has(uid)) continue;
+      this.piecesRoot.remove(group);
+      this.pieceGroups.delete(uid);
+    }
+  }
+
+  pick(clientX: number, clientY: number): SceneHit | null {
+    if (!this.levelActive) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    this.pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointer, this.camera);
+    const targets: THREE.Object3D[] = [this.floorPick, ...this.piecesRoot.children];
+    const hits = this.raycaster.intersectObjects(targets, true);
+    for (const hit of hits) {
+      let uid: string | null = null;
+      let cursor: THREE.Object3D | null = hit.object;
+      while (cursor) {
+        if (typeof cursor.userData.uid === 'string') {
+          uid = cursor.userData.uid;
+          break;
+        }
+        cursor = cursor.parent;
+      }
+      // An empty floor hit is valid. A badge plane hit resolves back to its parent item via the uid loop.
+      return { point: [hit.point.x, hit.point.y, hit.point.z], uid };
+    }
+    return null;
+  }
+
+  setGhost(spec: GhostSpec | null): void {
+    if (!spec) {
+      this.clearGhost();
+      return;
+    }
+    if (!this.ghostGroup || this.ghostTypeId !== spec.typeId) {
+      if (this.ghostGroup) this.ghostRoot.remove(this.ghostGroup);
+      this.ghostGroup = instantiateEquipment(spec.typeId);
+      this.ghostGroup.traverse((child) => {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = false;
+          child.receiveShadow = false;
+          child.renderOrder = 4;
+        }
+      });
+      this.ghostTypeId = spec.typeId;
+      this.ghostRoot.add(this.ghostGroup);
+    }
+    const dims = pieceDims(equipmentDef(spec.typeId), spec.up, spec.yaw);
+    this.ghostGroup.position.set(spec.pos[0] + dims[0] / 2, spec.pos[1] + dims[1] / 2, spec.pos[2] + dims[2] / 2);
+    const q = orientationQuaternion(spec.up, spec.yaw);
+    this.ghostGroup.quaternion.set(q[0], q[1], q[2], q[3]);
+    const material = spec.ok ? GHOST_OK_MATERIAL : GHOST_BAD_MATERIAL;
+    this.ghostGroup.traverse((child) => {
+      if (child instanceof THREE.Mesh) child.material = material;
+    });
+    this.ghostRoot.visible = true;
+    this.ghostVisible = true;
+  }
+
+  clearGhost(): void {
+    this.ghostRoot.visible = false;
+    this.ghostVisible = false;
+  }
+
+  private positionGaffer(): void {
+    if (!this.gaffer || !this.vehicleRig) return;
+    const { W, D } = this.vehicleRig;
+    this.gaffer.root.position.set(W + 1.5, GROUND_Y, D * 0.45);
+    this.gaffer.root.scale.setScalar(0.95);
+    this.gaffer.root.rotation.y = this.azimuth;
+  }
+
+  private updateCamera(): void {
+    const cosEl = Math.cos(this.elevation);
+    const dir = new THREE.Vector3(Math.sin(this.azimuth) * cosEl, Math.sin(this.elevation), Math.cos(this.azimuth) * cosEl);
+    const dist = this.baseDistance * this.distanceScale;
+    this.camera.position.copy(this.target).addScaledVector(dir, dist);
+    this.camera.lookAt(this.target);
+    this.camera.updateMatrixWorld();
+    if (this.vehicleRig) this.vehicleRig.setCameraSide(this.camera.position.x - this.vehicleRig.W / 2);
+    if (this.gaffer && this.vehicleRig) {
+      const gx = this.gaffer.root.position.x;
+      const gz = this.gaffer.root.position.z;
+      this.gaffer.root.rotation.y = Math.atan2(this.camera.position.x - gx, this.camera.position.z - gz);
+    }
+  }
+
+  orbitBy(deltaX: number, deltaY: number): void {
+    this.autoOrbit = false;
+    this.azimuth = Math.max(-1.08, Math.min(1.08, this.azimuth - deltaX));
+    this.elevation = Math.max(0.2, Math.min(1.05, this.elevation + deltaY));
+    this.updateCamera();
+  }
+
+  zoomBy(factor: number): void {
+    this.distanceScale = Math.max(0.6, Math.min(1.65, this.distanceScale * factor));
+    this.updateCamera();
+  }
+
+  resetCamera(): void {
+    this.azimuth = this.baseAzimuth;
+    this.elevation = this.baseElevation;
+    this.distanceScale = 1;
+    this.updateCamera();
+  }
+
+  getAutoOrbit(): boolean {
+    return this.autoOrbit;
+  }
+
+  setAutoOrbit(value: boolean): void {
+    this.autoOrbit = value;
+  }
+
+  setCameraDragging(value: boolean): void {
+    this.draggingCamera = value;
+  }
+
+  private resetCelebration(): void {
+    this.celebrating = false;
+    this.celebrationElapsed = 0;
+    this.confettiSpawned = false;
+    if (this.vehicleRig) {
+      this.vehicleRig.setWheelSpin(0);
+      this.vehicleRig.root.position.z = 0;
+    }
+    if (this.confetti) this.confetti.visible = false;
+  }
+
+  playSuccess(): void {
+    if (this.celebrating) return;
+    this.celebrating = true;
+    this.celebrationElapsed = 0;
+    this.confettiSpawned = false;
+    if (this.vehicleRig) {
+      this.vehicleRig.setDoorOpenness(0);
+      this.vehicleRig.setTailLiftTarget(-0.86);
+    }
+    this.gaffer?.react('cheer', 2.6);
+    this.gaffer?.say(2.0);
+  }
+
+  private spawnConfetti(): void {
+    this.confettiSpawned = true;
+    const palette = [0xff4f87, 0xffd43c, 0x3ccfff, 0x82e451, 0xa274ff, 0xff8a24, 0xffffff];
+    const count = 150;
+    if (!this.confetti) {
+      const geo = new THREE.PlaneGeometry(0.18, 0.28);
+      const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
+      this.confetti = new THREE.InstancedMesh(geo, mat, count);
+      this.confetti.frustumCulled = false;
+      this.confetti.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      const c = new THREE.Color();
+      for (let i = 0; i < count; i += 1) {
+        c.setHex(palette[i % palette.length]);
+        this.confetti.setColorAt(i, c);
+      }
+      this.confetti.instanceColor!.needsUpdate = true;
+      this.fxRoot.add(this.confetti);
+    }
+    this.confetti.visible = true;
+    this.confettiParticles = [];
+    const dims = this.activeVehicleDims;
+    const origin = new THREE.Vector3(dims[0] / 2, dims[1] + 1.8, dims[2] * 0.48);
+    for (let i = 0; i < count; i += 1) {
+      const a = Math.random() * Math.PI * 2;
+      const speed = 2.6 + Math.random() * 5.2;
+      this.confettiParticles.push({
+        pos: new THREE.Vector3(origin.x + (Math.random() - 0.5) * dims[0], origin.y + (Math.random() - 0.5) * 1.8, origin.z + (Math.random() - 0.5) * dims[2] * 0.7),
+        vel: new THREE.Vector3(Math.cos(a) * speed * 0.55, 3.8 + Math.random() * 4.6, Math.sin(a) * speed * 0.4),
+        axis: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
+        angle: Math.random() * Math.PI,
+        spin: 3 + Math.random() * 8,
+        scale: 0.7 + Math.random() * 0.8,
+      });
+    }
+  }
+
+  private updateConfetti(dt: number): void {
+    if (!this.confetti || !this.confetti.visible) return;
+    const q = new THREE.Quaternion();
+    const m = new THREE.Matrix4();
+    const s = new THREE.Vector3();
+    for (let i = 0; i < this.confettiParticles.length; i += 1) {
+      const p = this.confettiParticles[i];
+      p.vel.y -= 8.5 * dt;
+      p.pos.addScaledVector(p.vel, dt);
+      if (p.pos.y < GROUND_Y + 0.05) {
+        p.pos.y = GROUND_Y + 0.05;
+        p.vel.set(0, 0, 0);
+        p.spin = 0;
+      }
+      p.angle += p.spin * dt;
+      q.setFromAxisAngle(p.axis, p.angle);
+      s.setScalar(p.scale);
+      m.compose(p.pos, q, s);
+      this.confetti.setMatrixAt(i, m);
+    }
+    this.confetti.instanceMatrix.needsUpdate = true;
+  }
+
+  private tickCelebration(dt: number): void {
+    if (!this.celebrating) return;
+    this.celebrationElapsed += dt;
+    if (this.celebrationElapsed > 0.82 && !this.confettiSpawned) {
+      this.spawnConfetti();
+      this.gaffer?.react('cheer', 2.6);
+    }
+    if (this.vehicleRig) {
+      if (this.celebrationElapsed > 0.55) this.vehicleRig.setWheelSpin(7.5);
+      const since = Math.max(0, this.celebrationElapsed - 0.95);
+      const eased = Math.min(1, since / 1.45);
+      this.vehicleRig.root.position.z = -(eased * eased * (3 - 2 * eased)) * 1.4;
+    }
+  }
+
+  update(dt: number, time: number): void {
+    this.worldTime = time;
+    this.tickCelebration(dt);
+    this.activeEnvironment?.update(dt, time);
+    this.vehicleRig?.update(dt);
+    this.gaffer?.update(dt, time);
+    this.updateConfetti(dt);
+    if (this.autoOrbit) {
+      this.azimuth = this.baseAzimuth + Math.sin(time * 0.14) * 0.27;
+      this.updateCamera();
+    }
+    if (this.ghostVisible && this.ghostGroup) {
+      const pulse = 0.42 + Math.sin(time * 5.5) * 0.06;
+      // Material opacity is shared; just a gentle lift in brightness keeps the preview alive.
+      GHOST_OK_MATERIAL.opacity = pulse + 0.05;
+      GHOST_BAD_MATERIAL.opacity = pulse + 0.07;
+    }
+  }
+
+  render(): void {
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  get activeVehicle(): VehicleRig | null {
+    return this.vehicleRig;
+  }
+
+  get gafferRig(): GafferRig | null {
+    return this.gaffer;
+  }
+
+  worldPositionOfGafferHead(target = new THREE.Vector3()): THREE.Vector3 | null {
+    if (!this.gaffer) return null;
+    return this.gaffer.getHeadWorld(target);
+  }
+
+  projectPoint(point: Vec3): { x: number; y: number; inside: boolean } {
+    const p = new THREE.Vector3(point[0], point[1], point[2]).project(this.camera);
+    const rect = this.canvas.getBoundingClientRect();
+    const x = rect.left + ((p.x + 1) / 2) * rect.width;
+    const y = rect.top + ((1 - p.y) / 2) * rect.height;
+    return { x, y, inside: x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom };
+  }
+
+  projectToScreen(world: THREE.Vector3): { x: number; y: number } {
+    const p = world.clone().project(this.camera);
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: rect.left + ((p.x + 1) / 2) * rect.width, y: rect.top + ((1 - p.y) / 2) * rect.height };
+  }
+
+  getVehicleDims(): Vec3 {
+    return this.vehicleRig ? [this.vehicleRig.W, this.vehicleRig.H, this.vehicleRig.D] : [4, 4, 5];
+  }
+
+  getTime(): number {
+    return this.worldTime;
+  }
+}
+

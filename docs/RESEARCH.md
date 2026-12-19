@@ -1,0 +1,103 @@
+# Research notes and decisions
+
+**Research date:** 19 December 2026  
+**Scope:** a desk study for LOAD OUT v1.0. It is not a formal playtest study. Sources are graded **read** (the page/document was opened), **reported** (listing or summary), or **tested** (measured in this project).
+
+## 1. Verdict
+
+The winning shape for LOAD OUT is a short, legible 3D packing turn with big tap targets, instant physical feedback, a visible star goal and a tiny amount of meta progression between shifts. It should feel like a casual puzzle game that happens to be about event crew work — not a forklift simulator.
+
+The release therefore uses:
+
+- Tap/select then drag a translucent ghost onto a snapped, supported cell.
+- Rotate, tip, raise/lower preview, undo, rewind by tapping a placed item, hint and auto-suggest.
+- One glanceable load counter and two honest meters: **Balance** and **Space**.
+- A guaranteed three-star rule that is visible before the job starts.
+- A short Gaffer reaction on every major beat; subtitles are always present and voice is optional.
+- No ads, no energy, no currency, no pay-to-win. A phone call cannot stop a shift.
+
+## 2. What the casual puzzle landscape suggests
+
+| Observation | Evidence | Grade |
+|---|---|---|
+| Pack Master's attractive, colourful objects and confetti are praised even by critics; frequent ads and a difficulty plateau are the recurring complaints in a large review sample. | Apple App Store review page for Pack Master, accessed 19 Dec 2026: <https://apps.apple.com/us/app/pack-master/id1457690430?see-all=reviews&platform=iphone> | read |
+| Pack Master's Google Play listing promises hundreds of levels, "cute" items, travel locations and offline play. | Google Play listing: <https://play.google.com/store/apps/details?id=com.dmg.packmaster> | reported |
+| Pack Master reviews also describe accidental item deletion, hard-to-rearrange objects and repetitive later levels. | App Store review page above | read |
+| Woodoku players describe a simple, untimed block-placement loop with time to think; reviews also criticise ad frequency, occasional slowness and battery use. | Google Play listing/reviews: <https://play.google.com/store/apps/details?id=com.tripledot.woodoku> | reported |
+| A 2026 HCI study of commercial puzzle games lists Candy Crush Saga, Royal Match and Block Blast as examples of difficulty labels and personalised difficulty practice in free-to-play mobile puzzle games. | ACM abstract, "Seeing the Challenge: How Commercial Mobile Puzzle Games Visualize and Personalize Difficulty…", DOI 10.1145/3800965.3834315, 1 Nov 2026: <https://dl.acm.org/doi/10.1145/3800965.3834315> | reported |
+| Block Blast's retention design is the subject of critical coverage connecting aggressive difficulty and ad pressure to revenue; those tactics are not required for a paid-upfront/no-ad puzzle loop to be compelling. | "Block Blast Exposed…" (2026), secondary source: <https://gameindustrylibrary.com/documents/block-blast-exposed-the-45m-dau-game-that-prices-you-before-you-even-play> (page returned 403 when fetched; search summary only) | reported |
+| 3D sorting and stacking games make the object itself the reward: recognisable miniatures, bright colours and a big "everything fits" finish. | Survey of Pack Master, Goods Match 3D and 3D packing listings surfaced by the design search; see app-store listings and search result for "Goods Match 3D"/"Containers Sort 3D" | reported |
+
+### Design decisions taken from that evidence
+
+1. **One screen, one job.** No hub between a load and the next load. Next Shift is the primary button on the result card.
+2. **Readable failure, fast recovery.** Invalid previews are red and explain themselves. Undo, hint, move-a-placed-piece and restart are free.
+3. **Stars before the first tap.** The brief states the exact three goals; the result explains which were met.
+4. **Surprise through mechanics, not locked instructions.** New kit appears on the shift that introduces it; fragile and tip-able items are labelled as such. The first level uses short contextual Gaffer subtitles instead of a long tutorial.
+5. **No monetisation pressure.** There is no shop, timer currency, lives, energy, ad or loot box. Unlocks are deterministic star thresholds.
+6. **Short content, with reasons to replay.** 100 career jobs, 33 Perfect Load bonus kits, 12 Nightmare shifts, three seeded festival routes, a date-seeded daily puzzle and an endless Truck Tetris queue.
+7. **Accessibility is part of the brief.** Large buttons, text alternatives, keyboard controls, reduced motion, audio sliders, subtitles, and a family-friendly dialogue filter.
+
+## 3. Technology choice
+
+| Option | Finding | Decision |
+|---|---|---|
+| **Three.js + Vite + TypeScript** | Small, direct WebGL2 renderer; current package at time of writing: Three.js 0.187.0. Gives direct control over draw calls, shadows, procedural meshes, raycasting and Web Audio. Works on current Safari WebGL2. | **Chosen.** |
+| Babylon.js | Larger engine surface and footprint than this project needs; strong features for physics/XR we would not use. | Ruled out. |
+| Godot web export | Good editor, but Godot 4 web export is WebGL2-only for the Compatibility renderer; the official docs note Safari WebGL2 issues and recommend Chromium/Firefox. Extra WASM download and a second build tool are not justified for a small static puzzle. | Ruled out for v1. |
+| PlayCanvas | Credible mobile-first engine; would add an editor/cloud workflow that does not fit a one-repository, static-app setup. | Not chosen. |
+| General physics engine (Rapier/Ammo/Cannon) | The rules need deterministic cell snapping and exact "is this supported / over capacity?" answers. A rigid-body engine adds non-determinism, cost and tuning while the actual rule surface is small. | Ruled out. Custom deterministic AABB/grid rules instead. |
+
+### Safari / iPhone evidence
+
+- The project was tested in **Playwright WebKit** (Safari's engine family) and Chromium on a 390×844 touch viewport. Level 1 was played through drag, rotate, undo, pickup, hint and completion; save/restore and landscape layout were checked too. This is *not* a substitute for a physical iPhone test.
+- Three.js r187 is the current package resolved by npm on the build date. A May 2026 compatibility review (read) records WebGL2 support on iOS Safari 15.1+ and notes that old iOS 17.0–17.0.3 context-loss issues were fixed in 17.1.1: <https://github.com/alevizio/globestudio/blob/24ffa572811741a8bfe06bea568d8d4508bdb649/docs/research/2026-05-mobile-safari-webgl.md>. That document is a secondary review, so this is graded **reported**; our own build/runtime check is **tested**.
+- WebGL2 browser support reference: <https://caniuse.com/webgl2> (reported).
+- Godot web-export constraints: <https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_web.html> (read from search result).
+
+**Mitigations built in:** a WebGL failure screen, no external fonts/images/APIs, pixels ratio cap, high/medium/low shadow profiles, adaptive auto-downgrade after sustained slow frames, no post-processing passes, shared vertex-coloured geometry, reused prototype models, cached environments, and a single opaque/transparent draw path.
+
+## 4. Event equipment and vehicles
+
+The game uses a **0.6 m conceptual cell** and deliberately coarse grids. The values below are sanity checks, not a load-planning tool.
+
+| Item | Representative real-world figure | Source | LOAD OUT grid / weight |
+|---|---|---|---|---|
+| Steeldeck 8×4 | 2440 × 1220 mm, 180 mm overall height; one manufacturer lists 77 kg | <http://www.steeldeck.co.uk/wp-content/uploads/2023/05/STEELDECK_PRODUCTS.pdf> | 4×1×2 cells; 52 kg |
+| Steeldeck 8×2 | 2440 × 610 mm; 48 kg | same PDF | 4×1×1; 27 kg |
+| Transit L2H2 | cargo length 2750 mm, payload 900 kg (one representative model) | <https://fordglobalfleetsales.com/wp-content/uploads/2024/10/Transit-Refrigerated-Van-Product-Sheet.pdf> | 4×4×5 cells, 900 kg payload |
+| 3.5 t Luton | load length 4090 mm, load height 2200 mm, payload about 933 kg (one listing) | <https://www.contractcars.com/ford-van-lease-deals/personal/transit/luton-350-l4-diesel-fwd-2-0-ecoblue-130ps-leader-luton-van-auto-8spd-dap/> | 4×4×7 cells, 1000 kg payload |
+| Heras fence panel | 3455 × 2000 mm, about 26 kg for one continental product | <https://www.heras.pt/produtos-anti-climb.php> | 4×3×1 cells, 15 kg |
+| Rigid classes | 7.5 t / 18 t / 44 t are represented with 3,000 / 8,000 / 24,000 kg payload budgets and larger cargo grids; body sizes vary widely by make and bodybuilder. | Design target; typical UK class ranges, not a single supplied spec sheet | [4,5,9], [5,5,11], [5,6,15] cells |
+
+The full 29-item data set, including weights, top-load capacities, fragility and rotation laws, lives in [`src/game/equipment.ts`](../src/game/equipment.ts). Values are compressed for puzzle balance; for example, the 8×4 deck is deliberately lighter than the 77 kg trade figure. The intended use is a game, not a professional load plan.
+
+**Sources searched:** Flint Staging catalogue <http://www.flints.co.uk/pdf/catalogue/staging.pdf>; Steeldeck product PDF above; Ford Transit PDF above; Luton listing above; Heras specification above. Dimensions and weights vary with supplier and model, so the game only claims that the shapes and names are recognisably in the right family.
+
+## 5. Cockney Voice reuse investigation
+
+**Finding:** the local Cockney Voice project already has a capable `/api/tts` endpoint (Text-to-speech), a local engine (port 7788) and a running Gateway (port 9461) with health and voice-list endpoints. It is not a drop-in browser dependency.
+
+- `/api/tts` accepts `{text, voice_id}` and returns audio. Its README says POSTs require a same-origin `Sec-Fetch-Site`; the game would need a proxy or capture clips ahead of time.
+- On 19 Dec 2026 the service reported version `1.161.85` and exposed a voice list (read-only `/api/health` and `/api/voices` checks succeeded over the tailnet). A name like “me”/Gaffer exists, but the game should not assume a stable voice id, quota, or API contract.
+- Live wiring would make a single-player offline game depend on the NAS service, its tailnet binding and its quota/billing configuration. That is an unnecessary dependency for v1.
+
+**Decision:** keep the game fully offline. Use the browser's built-in Web Speech API with an `en-GB` voice when the device provides one; if it is unavailable the line is still shown as a subtitle. The optional voice toggle is independent of the music and effects sliders. The AudioEngine still exposes a single `voice` volume value so pre-rendered clips could be added later.
+
+**Future tested route (not implemented):** pre-render a small bank of short Gaffer clips with the existing local (zero marginal cost) engine, get owner approval for the voice asset, check/record the licence, and ship them under `public/audio/voice` behind the same subtitle lines. This keeps the game static and offline; it does not make Cockney Voice a runtime dependency. Do not use the cloud voice route without explicit approval.
+
+## 6. Ruled out
+
+- **Ads / energy / pay-to-win.** They are not part of the brief and the Pack Master reviews show how much they can overshadow a good packing loop.
+- **Always-online leaderboard or cloud save.** No need in v1; local saves are instant and private.
+- **External font/CDN imports.** Removed to keep the PWA truly offline and CSP-friendly.
+- **Generic grey simulator visuals.** The chosen look is a bright, chunky toy set: saturated colours, thick outlines, soft shadows, familiar shapes, and a cheeky Gaffer.
+- **Full physics.** Snapping + support rules + load capacity + centre of gravity are more understandable and testable.
+- **Copying another game's board, level layout, art or sound.** All level layouts, models, naming, writing, music and effects are original or procedurally generated for this project.
+
+## 7. Next tested steps
+
+1. Install on a real iPhone, add to Home Screen, verify safe-area insets, pinching, touch return, standby/resume, and 60 FPS on the oldest supported handset.
+2. Ask a small group of event crew and casual players to play the first ten shifts; record where they hesitate or fail and adjust hint/auto-assist behaviour.
+3. If voiceovers are wanted: owner-approved offline clip bank from the local Cockney Voice engine, kept optional.
+4. Revisit Three.js WebGPU renderer only when Safari 26+ share and TSL tooling justify removing the mature WebGL2 path.

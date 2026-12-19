@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import { CargoState } from '../src/game/board';
+import { equipmentDef } from '../src/game/equipment';
+import { orientationAllowed, pieceDims } from '../src/game/orientation';
+import { VEHICLE_BY_ID } from '../src/game/vehicles';
+import type { PlacedPiece, Vec3 } from '../src/game/types';
+
+function state(vehicleId: 'transit' | 'rigid18' | 'artic44' = 'artic44'): CargoState {
+  return new CargoState(VEHICLE_BY_ID[vehicleId]);
+}
+
+function piece(uid: string, typeId: string, pos: Vec3, up: 0 | 1 | 2 = 1, yaw: 0 | 1 | 2 | 3 = 0): PlacedPiece {
+  return { uid, typeId, pos, up, yaw };
+}
+
+describe('orientation and dimension helpers', () => {
+  it('keeps base dimensions for a flat deck and swaps x/z on a quarter turn', () => {
+    const deck = equipmentDef('steeldeck_4x2');
+    expect(pieceDims(deck, 1, 0)).toEqual([2, 1, 1]);
+    expect(pieceDims(deck, 1, 1)).toEqual([1, 1, 2]);
+    expect(orientationAllowed(deck, 1, 2)).toBe(true);
+    expect(orientationAllowed(deck, 0, 0)).toBe(false);
+  });
+
+  it('allows tip-able kit to stand upright', () => {
+    const truss = equipmentDef('truss_long');
+    expect(orientationAllowed(truss, 2, 0)).toBe(true);
+    expect(pieceDims(truss, 2, 0)).toEqual([1, 4, 1]);
+    expect(pieceDims(truss, 0, 0)).toEqual([1, 1, 4]);
+  });
+
+  it('does not allow rotations for fixed-orientation kit', () => {
+    const ramp = { ...equipmentDef('cable_ramp'), rotation: 'none' as const };
+    expect(orientationAllowed(ramp, 1, 0)).toBe(true);
+    expect(orientationAllowed(ramp, 1, 1)).toBe(false);
+  });
+});
+
+describe('CargoState placement rules', () => {
+  it('rejects overlaps, out-of-bounds placements and floating pieces', () => {
+    const cargo = state('transit');
+    expect(cargo.canPlace('steeldeck_4x2', [0, 0, 0], 1, 0).ok).toBe(true);
+    cargo.place(piece('deck', 'steeldeck_4x2', [0, 0, 0]));
+    expect(cargo.canPlace('flight_small', [0, 0, 0], 1, 0).ok).toBe(false);
+    expect(cargo.canPlace('flight_small', [99, 0, 0], 1, 0).ok).toBe(false);
+    expect(cargo.canPlace('flight_small', [0, 2, 0], 1, 0).ok).toBe(false);
+  });
+
+  it('requires a full supporting surface for anything above the floor', () => {
+    const cargo = state('transit');
+    cargo.place(piece('deck', 'steeldeck_4x2', [0, 0, 0]));
+    expect(cargo.canPlace('flight_small', [0, 1, 0], 1, 0).ok).toBe(true);
+    expect(cargo.canPlace('flight_small', [1, 1, 0], 1, 0).ok).toBe(true);
+    expect(cargo.canPlace('flight_small', [2, 1, 0], 1, 0).ok).toBe(false);
+    expect(cargo.canPlace('flight_small', [0, 2, 0], 1, 0).ok).toBe(false);
+  });
+
+  it('rejects anything on top of fragile kit', () => {
+    const cargo = state('rigid18');
+    cargo.place(piece('lamp', 'lighting_case', [0, 0, 0]));
+    const check = cargo.canPlace('ratchet_strap', [0, 1, 0], 1, 0);
+    expect(check.ok).toBe(false);
+    expect(check.reason).toMatch(/on top/i);
+  });
+
+  it('enforces the stacking load capacity through overlapping supports', () => {
+    const cargo = state('artic44');
+    expect(cargo.place(piece('dolly', 'line_array_dolly', [0, 0, 0])).ok).toBe(true);
+    expect(cargo.place(piece('sub1', 'subwoofer', [0, 3, 0])).ok).toBe(true);
+    expect(cargo.loadOn('dolly')).toBeGreaterThan(50);
+    const second = cargo.canPlace('subwoofer', [0, 3, 1], 1, 0);
+    expect(second.ok).toBe(false);
+    expect(second.reason).toMatch(/on top/i);
+    expect(second.overload).toBe('dolly');
+  });
+
+  it('rejects placements over the vehicle payload and reports valid metrics', () => {
+    const cargo = state('transit');
+    cargo.vehicle.payloadKg = 1;
+    expect(cargo.canPlace('flight_small', [0, 0, 0], 1, 0).ok).toBe(false);
+    cargo.vehicle.payloadKg = 900;
+    cargo.place(piece('deck', 'steeldeck_4x2', [0, 0, 0]));
+    const metrics = cargo.metrics();
+    expect(metrics.valid).toBe(true);
+    expect(metrics.itemCount).toBe(1);
+    expect(metrics.volumePct).toBeGreaterThan(0);
+    expect(metrics.balance).toBeGreaterThanOrEqual(0);
+  });
+
+  it('undo-like removal frees the space and recalculates the load graph', () => {
+    const cargo = state('artic44');
+    cargo.place(piece('dolly', 'line_array_dolly', [0, 0, 0]));
+    cargo.place(piece('sub1', 'subwoofer', [0, 3, 0]));
+    expect(cargo.remove('sub1')).toBe(true);
+    expect(cargo.loadOn('dolly')).toBe(0);
+    expect(cargo.loadPieces).toBeTypeOf('function');
+    expect(cargo.canPlace('subwoofer', [0, 3, 1], 1, 0).ok).toBe(true);
+  });
+
+  it('suggests a legal placement for every newly introduced item', () => {
+    const cargo = state('artic44');
+    for (const typeId of ['steeldeck_4x2', 'flight_small', 'ratchet_strap']) {
+      const suggestion = cargo.findBestPlacement(typeId);
+      expect(suggestion).not.toBeNull();
+      expect(cargo.canPlace(typeId, suggestion!.pos, suggestion!.up, suggestion!.yaw).ok).toBe(true);
+    }
+  });
+
+  it('changes the weight balance as pieces move around', () => {
+    const cargo = state('transit');
+    cargo.place(piece('a', 'steeldeck_4x2', [0, 0, 0]));
+    const left = cargo.metrics().balance;
+    cargo.place(piece('b', 'steeldeck_4x2', [0, 0, 2]));
+    expect(cargo.metrics().balance).toBeGreaterThanOrEqual(0);
+    expect(cargo.metrics().centre.x).not.toBe(2);
+    expect(left).toBeGreaterThanOrEqual(0);
+  });
+});

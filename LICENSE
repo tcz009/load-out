@@ -1,0 +1,11 @@
+LOAD OUT – Event Crew Simulator
+Copyright © 2026 Cockney Entertainment. All rights reserved.
+
+This repository and its game design, level data, writing, procedural artwork, icons,
+audio, and documentation are proprietary work of Cockney Entertainment.
+
+No part may be reproduced, distributed, or used to create derivative commercial
+products without written permission from the copyright owner.
+
+Third-party runtime dependency: Three.js (MIT). Build and test tooling is used
+under its respective open-source licences but is not distributed as game content.

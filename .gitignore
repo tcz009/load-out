@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.vite/
+.npm-cache/
+.verify/
+.qa/
+playwright-report/
+test-results/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+.deploy/
+dev-dist/

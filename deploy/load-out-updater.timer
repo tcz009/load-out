@@ -1,0 +1,13 @@
+[Unit]
+Description=Check GitHub every two minutes for a LOAD OUT release
+Documentation=https://github.com/tcz009/load-out
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=20s
+Persistent=true
+Unit=load-out-updater.service
+
+[Install]
+WantedBy=timers.target

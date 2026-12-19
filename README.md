@@ -1,0 +1,129 @@
+# LOAD OUT — Event Crew Simulator
+
+**Load it. Stack it. Strap it. Send it.**
+*A Cockney Entertainment Game.*
+
+LOAD OUT is a bright, original, mobile-first 3D truck-loading puzzle game. You are part of a British event crew: pick up steel decks, flight cases, speaker stacks, truss, barriers, fences and other familiar kit, rotate and tip it into the right van, keep the weight balanced, then strap it down and send the driver on their way.
+
+- **Live (tailnet HTTPS, PWA):** <https://thinkomv.taile5163d.ts.net:9481/>
+- **Live (LAN):** <http://192.168.1.179:8115/>
+- **Source:** <https://github.com/tcz009/load-out>
+- **Release:** v1.0.0 — see [CHANGELOG.md](CHANGELOG.md)
+- **Test evidence:** [docs/QA-REPORT.md](docs/QA-REPORT.md)
+
+The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is plain HTTP (playable, but home-screen install/offline works on the HTTPS URL).
+
+![LOAD OUT home screen](docs/screenshots/home.png)
+
+## What is in v1.0
+
+- **8 modes:** Career, Tea Break, Get Out, Truck Tetris, Perfect Load, Festival Chaos, Daily Shift and Nightmare Shift.
+- **100 career jobs** across 10 chapters and 10 bright locations, from a Transit in the warehouse to a 44-tonne articulated lorry and a Christmas panto load-in.
+- **5 vehicles:** Transit panel van, 3.5 t Luton, 7.5 t rigid, 18 t rigid and 44-tonne articulated lorry. Unlockable paint liveries and Gaffer crew kit come from stars.
+- **29 pieces of recognisable event kit**, each with dimensions, weight, top-load limit, fragility, stacking behaviour and permitted rotations — not coloured cubes.
+- **7 ranks:** Newbie → Event Crew → Experienced Crew → Forklift Driver → Crew Chief → Site Manager → The Gaffer.
+- **33 Perfect Load bonus kits**, **12 Nightmare Shift twists**, **3 multi-truck Festival scenarios**, a **date-seeded Daily Shift** and an endless **Truck Tetris** queue.
+- **3-star scoring**, achievements, daily streak, records and local save.
+- **Animated Gaffer** with original cheeky lines, always-on subtitles and optional spoken voice.
+- **Original synth soundtrack and 17 generated sound effects** made with Web Audio; separate music, effects and voice volumes.
+- **10 animated 3D environments**, animated truck doors, spinning wheels and a working tail lift.
+- **Installable PWA** with offline cache, safe-area support, portrait and landscape layouts, reduced motion, keyboard controls and axe-tested screens.
+- **No ads, no pay-to-win, no account, no analytics.**
+
+## Play it
+
+Open the tailnet or LAN URL on your phone. On **iPhone**, use **Share → Add to Home Screen** for a full-screen install that works offline after the first load. On a desktop, open the same URL; mouse drag, wheel zoom and keyboard controls work alongside touch.
+
+### Controls
+
+| Action | Touch | Keyboard |
+|---|---|---|
+| Pick a kit | Tap a manifest chip | Tab to a chip, press Enter |
+| Move the ghost | Drag on the truck | Arrow keys |
+| Drop it | Release on a green ghost, or tap the truck | Enter / Space |
+| Rotate / tip | Rotate and Tip buttons | R / T |
+| Move preview up/down a layer | ↑ and ↓ tools above the truck | ] / [ |
+| Pick a placed item back up | Tap it | — |
+| Undo | Undo button | U or ⌘/Ctrl+Z |
+| Hint | Hint button | H |
+| Orbit / zoom camera | Drag empty truck floor; pinch; side buttons | — |
+| Pause / close | HUD pause button / Esc | Esc |
+| Reset camera | ◎ camera button | C |
+
+**Tips:** green preview means the piece is supported, fits, is within the payload and obeys every top-load/fragile rule. Red means something is wrong — the text tells you what. You can move a placed item any time by tapping it. The balance meter turns green when the centre of gravity meets that level's minimum; the space meter simply reports how full the truck is.
+
+## The Gaffer
+
+The Gaffer is an original Cockney crew chief in a hi-vis and hard hat. He points at the truck, nods, waves, cheers, shrugs and delivers short subtitles. His lines have a clean version and an optional cheekier version controlled by **Settings → Family-friendly language**. Spoken voiceovers use the device's built-in `en-GB` speech voice through `speechSynthesis` when available; the subtitles are always shown.
+
+The existing Cockney Voice service was investigated and deliberately **not** made a runtime dependency. It is offline-friendly, has no external audio requests and no account. See [docs/RESEARCH.md](docs/RESEARCH.md#5-cockney-voice-reuse-investigation) for that decision and the future pre-rendered-clip route.
+
+## Screens
+
+| | |
+|---|---|
+| ![Gameplay](docs/screenshots/gameplay.png) | ![Result](docs/screenshots/result.png) |
+| Loading a shift | Three-star result and Gaffer reaction |
+| ![Landscape](docs/screenshots/landscape.png) | ![Career](docs/screenshots/career.png) |
+| Landscape side-dock layout | 100-job career ladder |
+
+## Run and test locally
+
+Requires Node 22 or newer and npm.
+
+```sh
+npm ci
+npm run dev          # Vite dev server on http://localhost:5180
+npm run build        # typecheck + production bundle in dist/
+npm run preview      # production preview on http://localhost:4173
+npm run check        # typecheck, 37 unit tests, 100-level replay validation
+npm run validate:levels
+npm run test:e2e     # Playwright, Chromium + WebKit, built preview server
+npm run version:check
+```
+
+The local Playwright setup looks for browsers at `../.pw-browsers` if `PLAYWRIGHT_BROWSERS_PATH` is unset. Otherwise install browsers with `npx playwright install chromium webkit`.
+
+Useful developer commands:
+
+```sh
+npm run levels                  # regenerate the 100 career levels + Perfect kits
+npx tsx scripts/generate-nightmare.ts
+npx tsx scripts/generate-icons.py   # uses Python + Pillow (bundled runtime works too)
+```
+
+The generator writes `src/game/levels/career.ts`, `src/game/levels/nightmare.ts` and the level validation report; never hand-edit generated level files.
+
+## Level editor / developer tools
+
+v1.0 includes a reproducible data pipeline rather than a separate level-editor UI:
+
+- `scripts/generate-levels.ts` is the level-building tool: chapter titles, writers' briefs, vehicle/location schedule, fill curve, introduction guarantees, balance checks, Perfect Load kit extraction.
+- `scripts/validate-levels.ts` replays and reports every stored solution through the live `CargoState` rule engine and writes [docs/LEVEL-VALIDATION.md](docs/LEVEL-VALIDATION.md).
+- The running game exposes a read-only diagnostics surface for QA at `window.__loadout.getDebugState()` plus debug start/progress helpers. The Playwright suite uses only the public UI for gameplay, with world-to-screen helpers for real pointer/touch verification.
+- All equipment, vehicle, level and mode data is normal TypeScript data in `src/game/`, so new content can be added without touching render or UI code.
+
+## Technical architecture
+
+- **Rendering:** Three.js r187, WebGL2, procedural rounded-box models with per-vertex colours, merged geometry and shared prototypes.
+- **App:** Vite 8 + TypeScript 5.9, zero runtime framework.
+- **Rules:** deterministic 3D cargo grid (`CargoState`) with AABB collision, support, load-path distribution, centre-of-gravity balance and payload limits. No rigid-body physics engine — deliberately.
+- **Audio:** Web Audio synthesis for the original soundtrack and all sound effects; optional browser speech synthesis for the Gaffer.
+- **PWA:** `vite-plugin-pwa` / Workbox precache; installable manifest and maskable icons; service-worker offline shell.
+- **Persistence:** versioned localStorage with defensive normalisation and corrupt-save backup.
+- **Deployment:** multi-stage Docker build + unprivileged nginx; GitHub Actions test/publish; NAS pull-based auto-updater with health check and automatic rollback.
+- **Level data:** 100 deterministic generator-created career levels with guaranteed rule-valid stored solutions; optional bonus solutions for 33 Perfect Load shifts; 12 night shifts; date-seeded daily generator.
+
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RESEARCH.md](docs/RESEARCH.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Deployment in one paragraph
+
+`Dockerfile` builds the static app with Node 22, then copies `dist` into `nginxinc/nginx-unprivileged`. `docker-compose.yml` runs it as container `load-out`, publishes the configured port (default 8115), and has a `/healthz` check. On the NAS, `/opt/load-out` is a clone of `main`; the installed `load-out-updater.timer` checks GitHub every two minutes. When a new commit is found it resets the clone, rebuilds and tags `load-out:v<version>`, recreates the compose service, verifies `/healthz` and rolls back to the previous image if anything fails. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for the exact commands, Tailscale Serve route, manual deploy and rollback steps.
+
+## Safety note
+
+Weight distribution, stacking, fragility, load securing and payload are simplified puzzle rules for entertainment. LOAD OUT is **not** professional load-planning, lifting, rigging, transport-safety or event-safety guidance. Real loads must follow current legislation, risk assessments, manufacturer instructions and competent-person advice.
+
+## Ownership and licences
+
+© 2026 Cockney Entertainment. All game design, level data, writing, procedural 3D models, environments, icons, music and sound effects were created for this project. No third-party art, audio, fonts or game assets are bundled. Runtime dependencies are Three.js (MIT); build/test tooling is MIT/Apache-2.0 and does not ship in the app bundle. The `Cockney Entertainment` name and LOAD OUT branding are original project branding.

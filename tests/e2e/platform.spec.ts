@@ -1,0 +1,88 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { boot, debugState, startFirstLevel } from './helpers';
+
+test.describe('platform, accessibility and offline', () => {
+  test('portrait game becomes a usable side-dock layout in landscape', async ({ page }) => {
+    await startFirstLevel(page);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(500);
+    const layout = await page.evaluate(() => {
+      const app = document.getElementById('app')!;
+      const wrap = document.getElementById('canvas-wrap')!.getBoundingClientRect();
+      const dock = document.getElementById('dock')!.getBoundingClientRect();
+      const hud = document.getElementById('hud')!.getBoundingClientRect();
+      return {
+        landscape: app.classList.contains('layout-landscape'),
+        wrap: { x: wrap.x, y: wrap.y, w: wrap.width, h: wrap.height },
+        dock: { x: dock.x, y: dock.y, w: dock.width, h: dock.height },
+        hud: { x: hud.x, y: hud.y, w: hud.width, h: hud.height },
+        overflow: document.documentElement.scrollWidth > innerWidth + 2,
+      };
+    });
+    expect(layout.landscape).toBe(true);
+    expect(layout.dock.x).toBe(0);
+    expect(layout.dock.h).toBeGreaterThan(380);
+    expect(layout.wrap.x).toBeGreaterThanOrEqual(layout.dock.w - 2);
+    expect(layout.wrap.y).toBeGreaterThanOrEqual(layout.hud.h - 2);
+    expect(layout.wrap.w).toBeGreaterThan(400);
+    expect(layout.wrap.h).toBeGreaterThan(280);
+    expect(layout.hud.x).toBeGreaterThanOrEqual(layout.dock.w - 2);
+    expect(layout.overflow).toBe(false);
+    await page.screenshot({ path: '.qa/e2e-landscape.png' });
+    // Back to portrait sanity.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => document.getElementById('app')!.classList.contains('layout-landscape'))).toBe(false);
+  });
+
+  test('service worker caches the app shell for offline play', async ({ page, context }) => {
+    test.skip(test.info().project.name.includes('webkit'), 'Offline service-worker emulation is covered in Chromium; WebKit Safari needs a real device check.');
+    await boot(page);
+    await page.evaluate(async () => {
+      if (!('serviceWorker' in navigator)) throw new Error('No service worker support');
+      await navigator.serviceWorker.ready;
+    });
+    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), undefined, { timeout: 20_000 });
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 30_000 });
+    await expect(page.locator('.mode-card')).toHaveCount(8);
+    expect((await debugState(page)).thumbs).toBe(29);
+    await context.setOffline(false);
+  });
+
+  test('home, brief, settings and playfield pass a serious/critical axe scan', async ({ page }) => {
+    await boot(page);
+    const scan = async (label: string) => {
+      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+      const bad = results.violations.filter((violation) => violation.impact === 'serious' || violation.impact === 'critical');
+      if (bad.length) {
+        console.log(`AXE ${label}`, JSON.stringify(bad.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 4).map((n) => n.target) })), null, 2));
+      }
+      expect(bad, `axe ${label}`).toEqual([]);
+    };
+    await scan('home');
+    await page.locator('[data-action="open-next"]').click();
+    await page.waitForTimeout(150);
+    await scan('brief');
+    await page.locator('[data-action="confirm-start"]').click();
+    await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'game');
+    await page.waitForTimeout(900);
+    await scan('playfield');
+    await page.locator('[data-action="pause"]').click();
+    await page.waitForTimeout(150);
+    await scan('pause');
+    await page.locator('[data-action="pause-home"]').click();
+    await page.waitForTimeout(250);
+    await page.locator('[data-action="nav-settings"]').click();
+    await page.waitForTimeout(250);
+    await scan('settings');
+    await page.locator('[data-action="nav-career"]').click();
+    await page.waitForTimeout(250);
+    await scan('career');
+    await page.locator('[data-action="nav-crew"]').click();
+    await page.waitForTimeout(250);
+    await scan('crew');
+  });
+});

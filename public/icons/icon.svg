@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0a64ff"/><stop offset="1" stop-color="#6232e0"/></linearGradient></defs>
+      <rect width="512" height="512" rx="112" fill="url(#g)"/>
+      <circle cx="256" cy="282" r="188" fill="none" stroke="#ffffff" stroke-opacity=".16" stroke-width="10"/>
+      <rect x="84" y="160" width="265" height="169" rx="26" fill="#ffce32" stroke="#13224d" stroke-width="13"/>
+      <rect x="77" y="142" width="280" height="42" rx="21" fill="#ffb526" stroke="#13224d" stroke-width="12"/>
+      <rect x="106" y="193" width="62" height="52" rx="9" fill="#31c7f2" stroke="#13224d" stroke-width="6"/>
+      <rect x="176" y="193" width="78" height="52" rx="9" fill="#ff6a8d" stroke="#13224d" stroke-width="6"/>
+      <rect x="262" y="193" width="48" height="52" rx="9" fill="#c8ee3b" stroke="#13224d" stroke-width="6"/>
+      <rect x="106" y="257" width="50" height="61" rx="9" fill="#9c70ff" stroke="#13224d" stroke-width="6"/>
+      <rect x="164" y="257" width="96" height="61" rx="9" fill="#ff8a22" stroke="#13224d" stroke-width="6"/>
+      <rect x="268" y="257" width="48" height="61" rx="9" fill="#44d276" stroke="#13224d" stroke-width="6"/>
+      <path d="M350 225 L424 225 L449 259 L449 329 L350 329 Z" fill="#f8fbff" stroke="#13224d" stroke-width="13" stroke-linejoin="round"/>
+      <path d="M407 242 L430 269 L411 269 Z" fill="#243e76"/>
+      <rect x="366" y="240" width="31" height="40" rx="5" fill="#236ac9"/>
+      <circle cx="426" cy="296" r="12" fill="#fff0a2" stroke="#13224d" stroke-width="4"/>
+      <circle cx="162" cy="348" r="34" fill="#14203f"/><circle cx="162" cy="348" r="15" fill="#f2f7ff"/>
+      <circle cx="395" cy="348" r="34" fill="#14203f"/><circle cx="395" cy="348" r="15" fill="#f2f7ff"/>
+      <text x="256" y="103" text-anchor="middle" font-family="Arial Rounded MT Bold,Arial,Helvetica,sans-serif" font-weight="900" font-size="86" fill="#fff" stroke="#0b255f" stroke-width="9" paint-order="stroke">LOAD</text>
+      <text x="256" y="165" text-anchor="middle" font-family="Arial Rounded MT Bold,Arial,Helvetica,sans-serif" font-weight="900" font-size="86" fill="#ffdc47" stroke="#0b255f" stroke-width="9" paint-order="stroke">OUT</text>
+      <rect x="144" y="466" width="224" height="30" rx="13" fill="#10234d" stroke="#fff" stroke-width="2"/>
+      <text x="256" y="488" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="17" letter-spacing="1.5" fill="#fff4ca">EVENT CREW SIMULATOR</text>
+    </svg>

@@ -1,0 +1,12 @@
+[Unit]
+Description=LOAD OUT auto-updater
+Documentation=https://github.com/tcz009/load-out
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/load-out/deploy/load-out-updater.sh
+TimeoutStartSec=600
+Nice=10
