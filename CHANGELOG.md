@@ -3,6 +3,27 @@
 All notable changes to LOAD OUT – Event Crew Simulator are recorded here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows SemVer.
 
+## [1.2.0] — 2026-12-19 — Job 001 polish, new theme and Blender Gaffer
+
+### Added
+
+- Bundled the instrumental **“Doors, Horn, Lovely”** theme as a 20.8s, 116 BPM Suno loop. It decodes through the existing Web Audio graph and Music slider; the original procedural synth remains the automatic fallback.
+- Blender-passed Gaffer model (`gaffer-rig.glb`): 19 named parts with welded/smoothed head, jacket and arms, a readable chest name patch, live blink/talk/wave animations and vertex recolouring for all five crew kits. The original procedural Gaffer remains the fetch-failure fallback.
+- Blender source, studio renders, before/after comparisons, music and Gaffer preview notes under `docs/previews/job001/`.
+- Regression coverage for the Suno loop and fallback, Blender Gaffer loading/recolouring/fallback, and the complete three-viewport Job 001 flow.
+
+### Changed
+
+- Job 001 now frames the whole cargo volume as the hero; the warehouse palette is softer and shadows are feathered contact shadows.
+- Flight cases, Steeldeck and ratchet straps gained stronger model detail inside the existing footprints and rules. Active placement feedback now uses a bright grid, solid-lime/red ghost cages and a short non-blocking snap pop.
+- The Gaffer subtitle strip moved into a reserved, fixed-height strip above the manifest, clear of the playfield.
+- Gaffer character geometry was softened (rounded hat, moustache, eyes, brows, nose, collar, shoulders, arms, hands and boots) before the Blender smoothing pass.
+
+### Fixed
+
+- The reflective zipper no longer crosses the **GAFFER** chest patch.
+- The procedural fallback badge moved forward to keep the same readable patch.
+
 ## [1.1.0] — 2026-12-19 — Fuller Loads
 
 ### Changed
