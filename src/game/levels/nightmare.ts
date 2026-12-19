@@ -716,7 +716,7 @@ export const NIGHTMARE_LEVELS: LevelDef[] = [
           2
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "steeldeck_4x2",

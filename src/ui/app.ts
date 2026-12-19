@@ -1097,7 +1097,7 @@ export class LoadOutApp {
         <h3>Crew know-how</h3>
         <ul>
           <li><b>Heavy low, light high.</b> Heavy flippers make the base; lighter stackers and handbags (the small cases) go on top.</li>
-          <li><b>Pose wheeled cases.</b> On top: wheels up. As a base: flat, wheels down and locked. Loose on the floor: on its side, long edge up, castors facing out. Use Flip (T).</li>
+          <li><b>Pose wheeled cases.</b> On top: wheels up. As a base: flat, wheels down and locked. Loose on the floor: on its side, long edge up, castors facing the rear doors. Use Flip (T).</li>
           <li><b>Decks travel bare.</b> Steeldeck legs are packed separately — stack the decks flat.</li>
           <li><b>Truss goes by length.</b> Turn or stand each section to make the gap.</li>
         </ul>

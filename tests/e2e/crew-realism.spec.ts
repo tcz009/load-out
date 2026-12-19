@@ -9,6 +9,7 @@ test.describe('crew realism', () => {
     await expect(page.locator('#tip-btn')).toBeEnabled();
     let state = await debugState(page);
     expect(state.play.selected.up).toBe(0);
+    expect(state.play.selected.yaw).toBe(3);
     expect(state.play.ghost.ok).toBe(true);
     await expect(page.locator('#send-label')).toHaveText('DROP HERE');
 
@@ -30,6 +31,7 @@ test.describe('crew realism', () => {
     let state = await debugState(page);
     expect(state.play.selected.typeId).toBe('flight_wheeled');
     expect(state.play.selected.up).toBe(0);
+    expect(state.play.selected.yaw).toBe(3);
 
     await page.locator('#tip-btn').click();
     await expect.poll(async () => (await debugState(page)).play.selected.up).toBe(1);

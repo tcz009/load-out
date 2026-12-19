@@ -382,7 +382,7 @@ export class CargoState {
       for (const yaw of yaws) {
         const dims = this.dimsOf(typeId, up, yaw);
         // Flip cases need all three poses considered even when their footprints match.
-        const dimKey = def.rotation === 'flip' ? `${up}:${dims.join('x')}` : dims.join('x');
+        const dimKey = def.rotation === 'flip' ? `${up}:${yaw}:${dims.join('x')}` : dims.join('x');
         if (seenDims.has(dimKey) && (best === null || up !== preferred?.up || yaw !== preferred?.yaw)) {
           // Only skip duplicate shape extents after we have considered the preferred one.
           if (!(up === preferred?.up && yaw === preferred?.yaw)) continue;
@@ -396,7 +396,7 @@ export class CargoState {
           const preferUp = up === preferred?.up ? 20 : 0;
           const preferYaw = yaw === preferred?.yaw ? 8 : 0;
           const poseBonus = def.rotation === 'flip' && preferred?.up === undefined
-            ? (pos[1] === 0 ? (up === 0 ? 30 : 0) : (up === 3 ? 30 : 0))
+            ? (pos[1] === 0 ? (up === 0 ? 30 + (yaw === 3 ? 15 : 0) : 0) : (up === 3 ? 30 : 0))
             : 0;
           const score = balanceAfter * 1.8 + preferUp + preferYaw + poseBonus - pos[1] * 2.5 - centrePenalty * 0.25;
           if (score > bestScore) {

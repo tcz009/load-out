@@ -76,10 +76,13 @@ describe('CargoState support integrity', () => {
 });
 
 describe('CargoState placement rules', () => {
-  it('auto-assist tips a loose floor case onto its side, not wheels-up and not on its castors', () => {
+  it('auto-assist tips a loose floor case onto its side with wheels facing the rear doors', () => {
     const cargo = state('artic44');
-    expect(cargo.findBestPlacement('flight_wheeled')?.up).toBe(0);
-    expect(cargo.findBestPlacement('flight_medium')?.up).toBe(0);
+    for (const id of ['flight_small', 'flight_medium', 'flight_large', 'flight_wheeled', 'cable_trunk']) {
+      const best = cargo.findBestPlacement(id);
+      expect(best?.up, id).toBe(0);
+      expect(best?.yaw, id).toBe(3);
+    }
   });
 
   it('only allows wheeled cases to carry a load flat with wheels down and locked', () => {

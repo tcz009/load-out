@@ -15,16 +15,16 @@ Preview branch: `gfx/crew-realism-pass` (on top of the control pass at `f577089`
 
 - **Top of a stack:** wheels up.
 - **Base of a stack:** wheels down and locked.
-- **Loose on the floor:** usually on its side, long edge up, castors facing out towards you.
+- **Loose on the floor:** usually on its side, long edge up, castors facing the back of the truck (the rear doors, towards you).
 - **Small square cases:** only stack flipped wheels-up.
 - Decks usually travel with legs off; truss comes in different lengths and the length decides the fit.
 
 ## What changed
 
 1. **Three Flip poses.** `rotation: 'flip'` now allows `up: 3` (wheels-up), `up: 0` (on its side) and `up: 1` (wheels-down locked). The Flip button (still `T`) cycles `3 → 0 → 1`; the old label was Tip. The five castor-case types are `flight_small`, `flight_medium`, `flight_large`, `flight_wheeled` and `cable_trunk`; the other three flight cases now show castors too.
-2. **Height-aware auto-assist.** On the floor, auto-assist prefers the side pose (`up: 0`); above the floor, it prefers the wheels-up top pose (`up: 3`). Flip cycles to choose any other pose.
+2. **Height-aware auto-assist.** On the floor, auto-assist prefers the side pose with the wheel face toward the rear doors (`up: 0, yaw: 3`); above the floor, it prefers the wheels-up top pose (`up: 3`). Flip cycles to choose any other pose.
 3. **Locked-base support rule.** A wheeled case on its side, or a wheels-up top, cannot have anything placed on it. A wheeled base must be flat, wheels-down locked (`up: 1`), before a load can go above it. `CargoState.canPlace` now refuses those placements with plain guidance.
-4. **Stored hints now match the rule.** 159 wheeled hint poses were normalized: 100 top-layer cases to wheels-up, 59 loose floor cases to the side pose where the footprint was unchanged. 251 load-bearing bases stay wheels-down; 27 floor cases remain flat because rotating to a side footprint would not fit the stored layout.
+4. **Stored hints now match the rule.** 159 wheeled hint poses were normalized: 100 top-layer cases to wheels-up, 59 loose floor cases to the side pose where the footprint was unchanged. Of those 59, 42 were turned to `yaw: 3` so the castors face the rear doors; 17 flight-large cases could not turn without changing their stored footprint. 251 load-bearing bases stay wheels-down; 27 floor cases remain flat because a side footprint would not fit the stored layout.
 5. **Crew know-how in Help and kit copy.** Flippers (heavy base), stackers and handbags (small cases) on top, the three wheeled-case poses, bare Steeldeck decks with legs packed separately, and truss length deciding the fit.
 
 ## Deliberate limits of this pass

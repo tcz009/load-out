@@ -67,7 +67,7 @@ export function orientationOptions(def: EquipmentDef): OrientationOption[] {
   for (const up of allowedUps(def)) {
     for (const yaw of allowedYaws(def)) {
       const dims = pieceDims(def, up, yaw);
-      const dimKey = def.rotation === 'flip' ? `${up}:${dims.join('x')}` : dims.join('x');
+      const dimKey = def.rotation === 'flip' ? `${up}:${yaw}:${dims.join('x')}` : dims.join('x');
       if (seen.has(dimKey)) continue;
       seen.add(dimKey);
       result.push({ up, yaw, dims, key: orientationKey(up, yaw) });

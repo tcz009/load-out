@@ -46,7 +46,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "ratchet_strap",
@@ -178,7 +178,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       }
     ]
   },
@@ -395,7 +395,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "deck_legs_long",
@@ -876,7 +876,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "pa_speaker",
@@ -906,7 +906,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       }
     ],
     "optionalSolution": [
@@ -981,7 +981,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           1
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "steeldeck_4x4",
@@ -1371,7 +1371,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "flight_large",
@@ -1381,7 +1381,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "subwoofer",
@@ -1671,7 +1671,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           6
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "steeldeck_4x4",
@@ -2418,7 +2418,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "ratchet_strap",
@@ -3399,7 +3399,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           8
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "subwoofer",
@@ -3592,7 +3592,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           5
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "steeldeck_4x2",
@@ -3825,7 +3825,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           6
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "truss_short",
@@ -4040,7 +4040,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           6
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "pipe_drape",
@@ -4803,7 +4803,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "pedestrian_barrier",
@@ -5504,7 +5504,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           6
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "steeldeck_4x2",
@@ -5713,7 +5713,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "deck_legs_short",
@@ -5920,7 +5920,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "steeldeck_8x2",
@@ -6311,7 +6311,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "cable_trunk",
@@ -8201,7 +8201,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           9
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "pedestrian_barrier",
@@ -9509,7 +9509,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "pedestrian_barrier",
@@ -9569,7 +9569,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "deck_legs_short",
@@ -9948,7 +9948,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           0
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "cable_ramp",
@@ -10189,7 +10189,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           6
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "line_array_dolly",
@@ -11708,7 +11708,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           7
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "pedestrian_barrier",
@@ -11838,7 +11838,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           6
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "truss_long",
@@ -12404,7 +12404,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           8
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "steeldeck_8x2",
@@ -12829,7 +12829,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           8
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "lighting_case",
@@ -17511,7 +17511,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           13
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "pipe_drape",
@@ -18014,7 +18014,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           13
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "steeldeck_8x2",
@@ -18034,7 +18034,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           10
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "truss_long",
@@ -18441,7 +18441,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "stillage",
@@ -18954,7 +18954,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "equipment_crate",
@@ -19054,7 +19054,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           5
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "heras_fence",
@@ -19647,7 +19647,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "flight_medium",
@@ -29580,7 +29580,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           2
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "heras_fence",
@@ -30405,7 +30405,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           6
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "cable_trunk",
@@ -31016,7 +31016,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           9
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "flight_small",
@@ -34303,7 +34303,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           3
         ],
         "up": 0,
-        "yaw": 1
+        "yaw": 3
       },
       {
         "typeId": "flight_large",
@@ -36324,7 +36324,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           4
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "flight_small",
@@ -36334,7 +36334,7 @@ export const CAREER_LEVELS: LevelDef[] = [
           5
         ],
         "up": 0,
-        "yaw": 0
+        "yaw": 3
       },
       {
         "typeId": "heras_fence",
