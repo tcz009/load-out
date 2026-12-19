@@ -62,7 +62,7 @@ type ModalKind =
   | 'tetris-brief'
   | 'stage-complete';
 type PlaySession = LevelSession | TetrisSession;
-type DismissBehavior = 'close' | 'resume' | 'home';
+type DismissBehavior = 'close' | 'resume' | 'home' | 'pause';
 
 interface ModeMeta {
   label: string;
@@ -86,11 +86,11 @@ const MODE_META: Record<GameMode, ModeMeta> = {
   },
   tea: {
     label: 'Tea Break',
-    cardText: 'No clock. No panic. Just a lovely puzzle.',
+    cardText: 'Any unlocked job. No countdown. Par still counts for ★★★.',
     icon: '☕',
     color: '#ff8b45',
     ink: '#1b2448',
-    description: 'A relaxed, untimed shift. The kettle is on. The clock is not.',
+    description: 'Replay any unlocked job without a countdown. The elapsed clock only matters for the third star.',
   },
   getout: {
     label: 'Get Out',
@@ -307,9 +307,9 @@ export class LoadOutApp {
   private buildShell(): void {
     this.appEl.innerHTML = `
       <div class="canvas-wrap" id="canvas-wrap">
-        <canvas id="game-canvas" aria-label="3D truck loading bay" tabindex="-1"></canvas>
+        <canvas id="game-canvas" aria-label="3D truck loading bay" aria-describedby="ghost-readout" tabindex="0"></canvas>
         <div class="ghost-tools" id="ghost-tools" hidden>
-          <span class="ghost-readout" id="ghost-readout">Drag to move</span>
+          <span class="ghost-readout" id="ghost-readout" role="status" aria-live="polite" aria-atomic="true">Drag to move</span>
           <button type="button" class="mini-button" data-action="layer-down" aria-label="Move preview down one layer" title="Lower preview">↓</button>
           <button type="button" class="mini-button" data-action="layer-up" aria-label="Move preview up one layer" title="Raise preview">↑</button>
         </div>
@@ -424,6 +424,8 @@ export class LoadOutApp {
       familyFriendly: this.save.settings.familyFriendly,
     });
     this.appEl.classList.toggle('reduce-motion', this.save.settings.reducedMotion);
+    this.scene.setReducedMotion(this.save.settings.reducedMotion);
+    this.scene.setAutoOrbit(this.screen !== 'game');
   }
 
   private resolvedQuality(): QualityLevel {
@@ -593,6 +595,7 @@ export class LoadOutApp {
       else if (id === 'daily') metaLabel = dailyDone ? `Done ${'★'.repeat(dailyDone.stars)}` : 'Today';
       else if (id === 'tetris') metaLabel = `Best ${this.save.stats.tetrisBest}`;
       else if (id === 'nightmare') metaLabel = `${NIGHTMARE_LEVELS.length} shifts`;
+      else if (id === 'festival') metaLabel = this.festivalUnlocked() ? 'Play' : 'Job 060';
       else metaLabel = 'Play';
       return `<button type="button" class="mode-card" data-action="open-mode" data-mode="${id}" style="--mode-color:${meta.color};--mode-ink:${meta.ink}">
         <span class="mode-icon" aria-hidden="true">${meta.icon}</span>
@@ -879,9 +882,12 @@ export class LoadOutApp {
     if (closingKind === 'brief' || closingKind === 'mode-picker' || closingKind === 'festival-picker') {
       this.pendingBrief = null;
     }
-    if (behavior === 'resume') this.resumePlay();
-    else if (behavior === 'home') this.goHome();
-    if (this.modalBeforeFocus?.isConnected) this.modalBeforeFocus.focus({ preventScroll: true });
+    if (behavior === 'resume') {
+      this.resumePlay();
+      if (this.screen === 'game') this.byId<HTMLCanvasElement>('game-canvas').focus({ preventScroll: true });
+    } else if (behavior === 'home') this.goHome();
+    else if (behavior === 'pause') this.openPause();
+    if (behavior !== 'resume' && this.modalBeforeFocus?.isConnected) this.modalBeforeFocus.focus({ preventScroll: true });
   }
 
   private openModalFromPendingBriefError(): void {
@@ -1007,7 +1013,7 @@ export class LoadOutApp {
     }).join('');
     const content = rows || `<div class="empty-state"><span class="empty-state-icon" aria-hidden="true">${esc(meta.icon)}</span><p>${esc(emptyText)}</p></div>`;
     const rules = mode === 'tea'
-      ? 'Relaxed: no countdown, no pressure. Take as long as you like.'
+      ? 'Relaxed: any unlocked job, no countdown. Take as long as you like; par time only controls the third star.'
       : mode === 'getout'
         ? 'Countdown: finish before the clock hits zero.'
         : mode === 'perfect'
@@ -1023,7 +1029,16 @@ export class LoadOutApp {
       <div class="picker-list">${content}</div>`, 'mode-picker', { dismissible: true, dismissBehavior: 'close', className: 'picker-modal' });
   }
 
+  private festivalUnlocked(): boolean {
+    return unlockedLevelNumber(this.save) >= 60;
+  }
+
   private openFestivalPicker(): void {
+    if (!this.festivalUnlocked()) {
+      this.playSound('invalid');
+      this.toast('Festival Chaos opens after job 059. Keep loading.', 3000);
+      return;
+    }
     const rows = FESTIVAL_SCENARIOS.map((scenario) => {
       const jobs = scenarioJobs(scenario);
       const vehicles = [...new Set(jobs.map((level) => vehicleDef(level.vehicleId).short))].join(' + ');
@@ -1065,8 +1080,8 @@ export class LoadOutApp {
     this.openLevelBrief(level, 'daily', null, dateKey);
   }
 
-  private openHelp(): void {
-    if (this.screen === 'game' && this.play?.status === 'playing') this.play.pause();
+  private openHelp(returnToPause = false): void {
+    if (!returnToPause && this.screen === 'game' && this.play?.status === 'playing') this.play.pause();
     const html = `
       ${this.closeButtonHtml()}
       <p class="modal-kicker">HOW TO LOAD</p>
@@ -1079,7 +1094,7 @@ export class LoadOutApp {
       </ol>
       <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the buttons on the right. Keyboard: R rotate, T tip, U undo, H hint, Enter drop, [ and ] change layer.</p>
       <div class="modal-actions"><button type="button" class="primary-button" data-action="close-modal" data-autofocus>Got it</button></div>`;
-    this.showModal(html, 'help', { dismissible: true, dismissBehavior: this.screen === 'game' ? 'resume' : 'close' });
+    this.showModal(html, 'help', { dismissible: true, dismissBehavior: returnToPause ? 'pause' : this.screen === 'game' ? 'resume' : 'close' });
   }
 
   private openPause(): void {
@@ -1228,6 +1243,11 @@ export class LoadOutApp {
     this.enterGameShell(level);
     this.updateHudStatic();
     this.applyInitialGafferLine(mode, level);
+    if (vehicleDef(level.vehicleId).hasTailLift) {
+      this.later(() => {
+        if (this.play === session) this.playSound('tailLift');
+      }, 180);
+    }
     this.afterStateChange({ resetChips: true });
   }
 
@@ -1429,7 +1449,7 @@ export class LoadOutApp {
     this.byId('space-fill').style.width = `${clamp(metrics.volumePct, 0, 100)}%`;
     this.byId('balance-value').textContent = String(metrics.balance);
     this.byId('space-value').textContent = `${metrics.volumePct}%`;
-    const balanceEnough = isTetris || metrics.balance >= (this.playLevel?.balanceMin ?? 0);
+    const balanceEnough = isTetris || metrics.balance >= 80;
     this.byId('balance-fill').classList.toggle('is-good', balanceEnough);
     this.byId('balance-fill').classList.toggle('is-bad', !balanceEnough);
     this.byId('balance-value').classList.toggle('is-bad-text', !balanceEnough);
@@ -1623,6 +1643,11 @@ export class LoadOutApp {
         return;
       }
       case 'pick-festival': {
+        if (!this.festivalUnlocked()) {
+          this.playSound('invalid');
+          this.toast('Festival Chaos opens after job 059. Keep loading.', 3000);
+          return;
+        }
         const scenario = FESTIVAL_SCENARIOS.find((candidate) => candidate.id === dataset.scenario);
         if (!scenario) return;
         const jobs = scenarioJobs(scenario);
@@ -1647,7 +1672,7 @@ export class LoadOutApp {
         this.openHelp();
         return;
       case 'pause-help':
-        this.openHelp();
+        this.openHelp(true);
         return;
       case 'pause-restart':
         this.closeModalInternal();
@@ -1748,6 +1773,10 @@ export class LoadOutApp {
       case 'festival-next':
         this.festivalNext();
         return;
+      case 'stage-quit':
+        this.closeModalInternal();
+        this.goHome();
+        return;
       case 'tetris-again':
         this.closeModalInternal();
         this.startTetris();
@@ -1823,6 +1852,12 @@ export class LoadOutApp {
     this.playSound('select');
   }
 
+  private focusPlayfield(): void {
+    if (this.screen === 'game' && !this.modalKind) {
+      this.byId<HTMLCanvasElement>('game-canvas').focus({ preventScroll: true });
+    }
+  }
+
   private selectKit(typeId: string): void {
     const play = this.play;
     if (!play || play.status !== 'playing') return;
@@ -1831,8 +1866,11 @@ export class LoadOutApp {
       return;
     }
     this.playSound('select');
+    const pickedDef = equipmentDef(typeId);
+    if (pickedDef.id === 'flight_wheeled' || pickedDef.id === 'cable_trunk') this.playSound('wheels');
     this.syncSelectionToolState();
     this.updateGhostTools();
+    this.focusPlayfield();
   }
 
   private rotateSelected(): void {
@@ -1886,6 +1924,7 @@ export class LoadOutApp {
     this.playSound('select');
     this.say('hint', { voice: false });
     this.syncSelectionToolState();
+    this.focusPlayfield();
   }
 
   private placementFromPointer(clientX: number, clientY: number): void {
@@ -2055,6 +2094,7 @@ export class LoadOutApp {
         <p class="modal-brief">${esc(gafferLine('festivalStage', this.save.settings.familyFriendly))}</p>
         ${this.resultExtrasHtml(ctx)}
         <div class="modal-actions">
+          <button type="button" class="secondary-button" data-action="stage-quit">Quit to home</button>
           <button type="button" class="primary-button" data-action="festival-next" data-autofocus>Next truck <span aria-hidden="true">→</span></button>
         </div>`;
       this.showModal(html, 'stage-complete', { dismissible: false, dismissBehavior: 'close', className: 'result-modal' });
@@ -2217,6 +2257,8 @@ export class LoadOutApp {
     }
     if (typing || this.screen !== 'game' || this.modalKind || !this.play || this.play.status !== 'playing') return;
     const key = event.key.toLowerCase();
+    // Enter and Space belong to a focused button/link; never let the drop shortcut steal them.
+    if ((key === 'enter' || key === ' ') && target?.closest('button, a[href], summary, [role="button"]')) return;
     if (key === 'r') {
       event.preventDefault();
       this.rotateSelected();
@@ -2377,10 +2419,15 @@ export class LoadOutApp {
       else this.syncGhostFromSession();
     } else if (gesture === 'orbit' && !this.orbitMoved) {
       const hit = this.scene.pick(event.clientX, event.clientY);
-      if (hit?.uid && this.play.pickup(hit.uid)) {
-        this.playSound('pickup');
-        this.readyAnnounced = false;
-        this.afterStateChange();
+      if (hit?.uid) {
+        if (this.play.pickup(hit.uid)) {
+          this.playSound('pickup');
+          this.readyAnnounced = false;
+          this.afterStateChange();
+        } else {
+          this.playSound('invalid');
+          this.toast('Something is resting on that. Move the top kit first.');
+        }
       }
     }
   }

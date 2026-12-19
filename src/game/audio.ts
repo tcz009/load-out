@@ -11,6 +11,7 @@ export type SfxName =
   | 'horn'
   | 'doors'
   | 'tailLift'
+  | 'wheels'
   | 'complete'
   | 'star'
   | 'rankUp'
@@ -366,6 +367,10 @@ export class AudioEngine {
         this.sfxTone('sawtooth', 78, t, 0.95, 0.045, 112);
         this.sfxTone('triangle', 156, t, 0.95, 0.03, 224);
         this.sfxNoise(t, 0.05, 0.05, 'bandpass', 1500, 1.2);
+        break;
+      case 'wheels':
+        this.sfxNoise(t, 0.3, 0.055, 'lowpass', 440, 0.7, 0.75);
+        this.sfxTone('triangle', 112, t, 0.28, 0.026, 82);
         break;
       case 'complete': {
         const notes = [72, 76, 79, 84, 88, 91];

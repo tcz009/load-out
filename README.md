@@ -17,7 +17,7 @@ The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is
 
 ## What is in v1.0
 
-- **8 modes:** Career, Tea Break, Get Out, Truck Tetris, Perfect Load, Festival Chaos, Daily Shift and Nightmare Shift.
+- **8 modes:** Career, Tea Break, Get Out, Truck Tetris, Perfect Load, Festival Chaos, Daily Shift and Nightmare Shift. (Festival Chaos opens once career job 060 is available; the other modes are open from the start.)
 - **100 career jobs** across 10 chapters and 10 bright locations, from a Transit in the warehouse to a 44-tonne articulated lorry and a Christmas panto load-in.
 - **5 vehicles:** Transit panel van, 3.5 t Luton, 7.5 t rigid, 18 t rigid and 44-tonne articulated lorry. Unlockable paint liveries and Gaffer crew kit come from stars.
 - **29 pieces of recognisable event kit**, each with dimensions, weight, top-load limit, fragility, stacking behaviour and permitted rotations — not coloured cubes.
@@ -25,7 +25,7 @@ The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is
 - **33 Perfect Load bonus kits**, **12 Nightmare Shift twists**, **3 multi-truck Festival scenarios**, a **date-seeded Daily Shift** and an endless **Truck Tetris** queue.
 - **3-star scoring**, achievements, daily streak, records and local save.
 - **Animated Gaffer** with original cheeky lines, always-on subtitles and optional spoken voice.
-- **Original synth soundtrack and 17 generated sound effects** made with Web Audio; separate music, effects and voice volumes.
+- **Original synth soundtrack and 18 generated sound effects** made with Web Audio; separate music, effects and voice volumes.
 - **10 animated 3D environments**, animated truck doors, spinning wheels and a working tail lift.
 - **Installable PWA** with offline cache, safe-area support, portrait and landscape layouts, reduced motion, keyboard controls and axe-tested screens.
 - **No ads, no pay-to-win, no account, no analytics.**
@@ -76,9 +76,9 @@ npm ci
 npm run dev          # Vite dev server on http://localhost:5180
 npm run build        # typecheck + production bundle in dist/
 npm run preview      # production preview on http://localhost:4173
-npm run check        # typecheck, 37 unit tests, 100-level replay validation
+npm run check        # version check, typecheck, 40 unit tests, 100-level replay validation
 npm run validate:levels
-npm run test:e2e     # Playwright, Chromium + WebKit, built preview server
+npm run test:e2e     # 30 Playwright tests, Chromium + WebKit, built preview server
 npm run version:check
 ```
 
@@ -111,10 +111,10 @@ v1.0 includes a reproducible data pipeline rather than a separate level-editor U
 - **Audio:** Web Audio synthesis for the original soundtrack and all sound effects; optional browser speech synthesis for the Gaffer.
 - **PWA:** `vite-plugin-pwa` / Workbox precache; installable manifest and maskable icons; service-worker offline shell.
 - **Persistence:** versioned localStorage with defensive normalisation and corrupt-save backup.
-- **Deployment:** multi-stage Docker build + unprivileged nginx; GitHub Actions test/publish; NAS pull-based auto-updater with health check and automatic rollback.
+- **Deployment:** multi-stage Docker build + unprivileged nginx; GitHub Actions test/publish (Actions pinned by SHA, base images by digest); NAS pull-based auto-updater that only deploys a commit after CI succeeds for that exact SHA, with content health checks and automatic rollback.
 - **Level data:** 100 deterministic generator-created career levels with guaranteed rule-valid stored solutions; optional bonus solutions for 33 Perfect Load shifts; 12 night shifts; date-seeded daily generator.
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RESEARCH.md](docs/RESEARCH.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RESEARCH.md](docs/RESEARCH.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Independent review reports and the fixes they triggered are in [docs/reviews/](docs/reviews/) and [docs/QA-REPORT.md](docs/QA-REPORT.md).
 
 ## Deployment in one paragraph
 

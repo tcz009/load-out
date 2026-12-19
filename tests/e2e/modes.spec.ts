@@ -79,6 +79,10 @@ test.describe('modes and progression through the UI', () => {
   test('Festival Chaos chains three trucks and clears the scenario', async ({ page }) => {
     test.setTimeout(120_000);
     await boot(page);
+    await page.locator('[data-action="open-mode"][data-mode="festival"]').click();
+    await expect(page.locator('#toast-root')).toContainText('Festival Chaos opens after job 059');
+    expect((await debugState(page)).modalKind).toBeNull();
+    await page.evaluate(() => (window as any).__loadout.debugSetProgress(59, 3));
     await startViaMode(page, 'festival');
     await expect(page.locator('.festival-card')).toHaveCount(3);
     await page.locator('.festival-card').first().click();

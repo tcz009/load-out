@@ -23,7 +23,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
-      includeAssets: ['icons/*.png', 'icons/*.svg', 'healthz'],
+      includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
         name: 'LOAD OUT – Event Crew Simulator',
         short_name: 'LOAD OUT',
@@ -42,7 +42,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,json,mp3,ogg,wav}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,mp3,ogg,wav}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,

@@ -201,7 +201,7 @@ export function extractOptionalKit(
       ...piece,
       pos: [...piece.pos] as Vec3,
     }));
-    state.remove(candidate.piece.uid);
+    if (!state.remove(candidate.piece.uid)) continue;
     const metrics = state.metrics();
     if (
       state.pieces.length >= 3 &&

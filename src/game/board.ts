@@ -200,6 +200,7 @@ export class CargoState {
       occupiedCells += w * h * d;
     }
     const stackOk = this.stackValid();
+    const supportOk = this.supportValid();
     const overCapacity = weight > this.vehicle.payloadKg + 0.001;
     return {
       totalWeightKg: weight,
@@ -209,9 +210,15 @@ export class CargoState {
       volumePct: Math.round((occupiedCells / this.totalCells) * 100),
       itemCount: this.pieces.length,
       loadedWeightPct: Math.round((weight / this.vehicle.payloadKg) * 100),
-      valid: stackOk && !overCapacity,
+      valid: stackOk && supportOk && !overCapacity,
       overCapacity,
-      failure: overCapacity ? 'Over the vehicle payload limit.' : !stackOk ? 'Something has too much stacked on top of it.' : null,
+      failure: overCapacity
+        ? 'Over the vehicle payload limit.'
+        : !supportOk
+          ? 'Something is not supported underneath.'
+          : !stackOk
+            ? 'Something has too much stacked on top of it.'
+            : null,
     };
   }
 
@@ -297,8 +304,14 @@ export class CargoState {
   remove(uid: string): boolean {
     const index = this.pieces.findIndex((piece) => piece.uid === uid);
     if (index < 0) return false;
-    this.pieces.splice(index, 1);
+    const supportedBefore = this.supportValid();
+    const [removed] = this.pieces.splice(index, 1);
     this.recalc();
+    if (supportedBefore && !this.supportValid()) {
+      this.pieces.splice(index, 0, removed);
+      this.recalc();
+      return false;
+    }
     return true;
   }
 

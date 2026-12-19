@@ -125,12 +125,43 @@ test.describe('real mobile gameplay', () => {
     expect(errors).toEqual([]);
   });
 
+  test('focused buttons keep their keyboard activation while a kit is selected', async ({ page }) => {
+    await startFirstLevel(page);
+    const chip = page.locator('.manifest-chip[data-type-id="steeldeck_4x2"]');
+    await chip.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(120);
+    let state = await debugState(page);
+    expect(state.play.selected.typeId).toBe('steeldeck_4x2');
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('game-canvas');
+
+    const yaw = state.play.selected.yaw;
+    await page.locator('#rotate-btn').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(100);
+    state = await debugState(page);
+    expect(state.play.placed).toHaveLength(0);
+    expect(state.play.selected.typeId).toBe('steeldeck_4x2');
+    expect(state.play.selected.yaw).not.toBe(yaw);
+
+    await page.keyboard.press('h');
+    await page.waitForTimeout(80);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(120);
+    state = await debugState(page);
+    expect(state.play.placed).toHaveLength(1);
+  });
+
   test('pause, help, restart and quit keep the run safe', async ({ page, isMobile }) => {
     await startFirstLevel(page);
     await page.locator('[data-action="pause"]').click();
     await expect(page.locator('.modal-title')).toHaveText('Brew’s up.');
     await page.locator('[data-action="pause-help"]').click();
     await expect(page.locator('.modal-title')).toHaveText('Four moves. One lovely load.');
+    await page.locator('#modal-root [data-action="close-modal"]').last().click();
+    await page.waitForTimeout(200);
+    await expect(page.locator('.modal-title')).toHaveText('Brew’s up.');
+    expect((await debugState(page)).modalKind).toBe('pause');
     await page.locator('#modal-root [data-action="close-modal"]').last().click();
     await page.waitForTimeout(200);
     expect((await debugState(page)).modalKind).toBeNull();

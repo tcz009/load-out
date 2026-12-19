@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAREER_LEVELS } from '../src/game/levels/career';
 import { LevelSession } from '../src/game/session';
+import { TetrisSession } from '../src/game/tetris';
 import type { SolutionPiece } from '../src/game/types';
 
 function playPiece(session: LevelSession, piece: SolutionPiece, now: number): boolean {
@@ -58,6 +59,39 @@ describe('LevelSession', () => {
     expect(session.getGhost()?.ok).toBe(true);
     expect(session.undo()).toBe(true);
     expect(session.state.pieces).toHaveLength(1);
+  });
+
+  it('refuses to pick up a supporting item that is holding up another piece', () => {
+    const level = CAREER_LEVELS[2];
+    const session = new LevelSession({ mode: 'career', level });
+    for (const item of level.solution.slice(0, 2)) {
+      expect(playPiece(session, item, 1_000_000)).toBe(true);
+    }
+    expect(session.state.supportValid()).toBe(true);
+    const bottomUid = session.state.pieces[0].uid;
+    const topUid = session.state.pieces[1].uid;
+    expect(session.pickup(bottomUid)).toBe(false);
+    expect(session.state.pieces.map((item) => item.uid)).toEqual([bottomUid, topUid]);
+    expect(session.selected).toBeNull();
+    expect(session.state.supportValid()).toBe(true);
+    expect(session.undo()).toBe(true);
+    expect(session.state.pieces).toHaveLength(1);
+  });
+
+  it('Tetris pickup reverses the score and item count for a piece that is put back', () => {
+    const session = new TetrisSession({ vehicleId: 'transit', locationId: 'warehouse', unlockLevel: 6, seed: 'pickup-regression' }, 1_000);
+    expect(session.useHint()).toBe(true);
+    const first = session.placeSelected(1_000);
+    expect(first.ok).toBe(true);
+    expect(session.itemsPlaced).toBe(1);
+    const earned = session.score;
+    const uid = session.state.pieces[0].uid;
+    expect(session.pickup(uid)).toBe(true);
+    expect(session.itemsPlaced).toBe(0);
+    expect(session.score).toBe(0);
+    expect(session.placeSelected(1_000).ok).toBe(true);
+    expect(session.itemsPlaced).toBe(1);
+    expect(session.score).toBe(earned);
   });
 
   it('flags a load as not ready when missing items and refuses to send', () => {

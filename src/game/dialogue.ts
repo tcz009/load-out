@@ -46,8 +46,8 @@ const LINES: Record<GafferKey, LineSet> = {
     cheeky: ['Let’s go, superstar. The truck won’t load itself.', 'Early finish if you don’t make me come over there.'],
   },
   startTea: {
-    clean: ['Tea break rules: no clock, no panic, no dropping decks on your toes.', 'No timer on this one. Take your time and enjoy a brew.'],
-    cheeky: ['No timer. Just you, the truck and a dangerously large biscuit.', 'Take your time, mate. I’ll put the kettle on. Twice.'],
+    clean: ['Tea break rules: no countdown, no panic, no dropping decks on your toes.', 'Any job, any pace. The par clock only matters if you’re chasing three stars.'],
+    cheeky: ['No countdown. Just you, the truck and a dangerously large biscuit.', 'Take your time, mate. The elapsed clock only bothers the star chasers.'],
   },
   startGetOut: {
     clean: ['Clock’s running. Get it loaded and get those doors shut!', 'Against the clock now. Quick hands, sensible stacking.'],

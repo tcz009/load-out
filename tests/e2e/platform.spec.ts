@@ -36,6 +36,39 @@ test.describe('platform, accessibility and offline', () => {
     expect(await page.evaluate(() => document.getElementById('app')!.classList.contains('layout-landscape'))).toBe(false);
   });
 
+  test('320x568 dock fits its primary Send action without clipping', async ({ page }) => {
+    await startFirstLevel(page);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.waitForTimeout(450);
+    const metrics = await page.evaluate(() => {
+      const send = document.getElementById('send-btn')!.getBoundingClientRect();
+      const actions = document.getElementById('dock')!.querySelector('.dock-actions') as HTMLElement;
+      return {
+        sendRight: send.right,
+        sendWidth: send.width,
+        scrollWidth: actions.scrollWidth,
+        clientWidth: actions.clientWidth,
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+      };
+    });
+    expect(metrics.sendRight).toBeLessThanOrEqual(320.5);
+    expect(metrics.sendWidth).toBeGreaterThan(95);
+    expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.clientWidth + 1);
+    expect(metrics.overflow).toBe(false);
+    await page.screenshot({ path: '.qa/e2e-320.png' });
+  });
+
+  test('reduced motion stops home camera drift and persists', async ({ page }) => {
+    await boot(page);
+    await page.locator('[data-action="nav-settings"]').click();
+    await page.locator('input[data-setting="reducedMotion"]').check({ force: true });
+    await page.locator('[data-action="nav-home"]').click();
+    await page.waitForTimeout(350);
+    expect(await page.evaluate(() => (window as any).__loadout.getDebugState().settings.reducedMotion)).toBe(true);
+    expect(await page.evaluate(() => (window as any).__loadout.scene.getAutoOrbit())).toBe(false);
+    expect(await page.evaluate(() => document.getElementById('app')!.classList.contains('reduce-motion'))).toBe(true);
+  });
+
   test('service worker caches the app shell for offline play', async ({ page, context }) => {
     test.skip(test.info().project.name.includes('webkit'), 'Offline service-worker emulation is covered in Chromium; WebKit Safari needs a real device check.');
     await boot(page);
@@ -52,7 +85,7 @@ test.describe('platform, accessibility and offline', () => {
     await context.setOffline(false);
   });
 
-  test('home, brief, settings and playfield pass a serious/critical axe scan', async ({ page }) => {
+  test('home, brief, settings, playfield, pause, career and crew pass a serious/critical axe scan', async ({ page }) => {
     await boot(page);
     const scan = async (label: string) => {
       const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();

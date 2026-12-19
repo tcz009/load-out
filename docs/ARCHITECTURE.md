@@ -47,6 +47,8 @@ A candidate piece is legal when:
 5. every support it rests on can carry the new load after distributing the candidate's weight through overlapping support footprints and every load path below it;
 6. any fragile item (`topLoadKg = 0`) never receives anything on top.
 
+Removing a placed item is refused when it would leave any other piece floating; a loaded state also fails `metrics().valid` if `supportValid()` is false. This is checked again by `sendCheck()`.
+
 Balance is not a legality test while moving a piece. It is a completion gate: the weighted centre of gravity must sit within a tolerance around the cargo centre. `balanceMin` comes from the level. It is intentionally a simplified radial score — 100 is dead centre — not a real-world axle-load calculation.
 
 ### Completion & stars
@@ -54,7 +56,7 @@ Balance is not a legality test while moving a piece. It is a completion gate: th
 `LevelSession.sendCheck()` requires every required item placed, a valid load and `balance >= balanceMin`. `secureAndComplete()` then:
 
 - **Normal modes:** 1★ = complete; 2★ = balance ≥ 80; 3★ = also elapsed time ≤ par time.
-- **Perfect Load:** 1★ = complete; 2★ = balance ≥ 80; 3★ = packed bonus kit reaches `perfectTarget` percentage of cargo cells.
+- **Perfect Load:** 1★ = complete; 2★ = balance ≥ 80; 3★ = also reach the `perfectTarget` percentage of cargo cells.
 - **Get Out** uses the same rules, but the session's countdown is `level.timeLimit`; reaching zero ends the run. Career/Tea/Perfect/Daily/Nightmare are untimed, though par time still earns the third star.
 - Space utilisation is `occupied item cells / total vehicle cargo cells` and is shown on every HUD. Perfect Load targets are derived from the validated bonus solution.
 - Scoring rewards occupied cells, balance, level number, spare time and stars.
@@ -91,8 +93,8 @@ Fill rises from about 13% of cells on level 1 to about 60% on level 100, with ne
 | Tea Break | `LevelSession('tea')` | No countdown. Pick any unlocked career job. |
 | Get Out | `LevelSession('getout')` | Countdown = `level.timeLimit`; timeout screen with retry/home. |
 | Truck Tetris | `TetrisSession` | Three-slot replenishing queue; `Clock Off` finishes a run; natural deadlock auto-finishes. |
-| Perfect Load | `LevelSession('perfect')` | Adds optional manifest; full solve upgrades to 3★ at the utilisation target. |
-| Festival Chaos | chained `LevelSession('festival')` | Three scenarios; result card becomes "Next truck" until the final truck; records a scenario clear. |
+| Perfect Load | `LevelSession('perfect')` | Adds optional manifest; with 80+ balance, hitting the utilisation target upgrades to 3★. |
+| Festival Chaos | chained `LevelSession('festival')` | Three scenarios; unlocks once job 060 is available so it cannot grant locked career stars. Result card becomes "Next truck" until the final truck; records a scenario clear. |
 | Daily Shift | `LevelSession('daily')` | `getDailyLevel(UTC date)`; date stamped on the result and in `save.daily`; streak updates. |
 | Nightmare Shift | `LevelSession('nightmare')` | 12 generated twist levels; `surprise` hides one manifest count until a threshold and plays a reveal event. |
 
@@ -113,7 +115,7 @@ Fill rises from about 13% of cells on level 1 to about 60% on level 100, with ne
 - Environment sets are built once per location and cached for the session.
 - **Quality profiles:** High (2× pixel cap, 2048 shadow map), Medium (1.5×, 1024), Low (1×, no shadows). Auto starts lower on coarse-pointer devices and downgrades one tier after 2.4 s of sustained <45 FPS. Manual setting is respected.
 - Canvas dimensions track the live playfield only (between HUD and dock or beside the landscape dock), so the world is reframed rather than cropped.
-- `prefers-reduced-motion` and the in-game toggle suppress UI animation/transition and auto camera drift.
+- `prefers-reduced-motion` and the in-game toggle suppress UI animation/transition and 3D auto camera drift/ambient/confetti motion; functional door/tail-lift motion remains.
 
 ## App controller (`src/ui/app.ts`)
 
@@ -144,5 +146,5 @@ dailyStreak, lastDailyDate}, modes {mode: completions}, festivalClears {scenario
 
 - Multi-stage Dockerfile: Node 22 builds the Vite bundle; `nginxinc/nginx-unprivileged` serves `dist` on port 8080. Static, no volumes required.
 - `nginx.conf` adds CSP, immutable asset caching, no-cache shell/SW/version, health and gzip.
-- GitHub Actions runs unit/level/E2E checks, builds and smoke-tests the image, and publishes dated tags to GHCR.
-- On the NAS: `/opt/load-out` is a clone of `main`; a systemd timer runs `deploy/load-out-updater.sh` every two minutes. It fetches, verifies a clean tree and semver, builds and tags the image, recreates compose and polls `/healthz`; on failure it re-tags and restarts the previous container image. See `docs/DEPLOYMENT.md`.
+- GitHub Actions runs unit/level/E2E checks, builds and smoke-tests the image, and publishes dated tags to GHCR (Actions pinned by commit, Docker bases by digest).
+- On the NAS: `/opt/load-out` is a clone of `main`; a systemd timer runs `deploy/load-out-updater.sh` every two minutes. It fetches, verifies a clean tree and semver, and requires a successful `ci.yml` run for that exact SHA via the GitHub API before building. It then builds and tags the image, recreates compose, and polls `/healthz`, `/version.json` and the served JS asset; on failure it restores the previous checkout/image and compose definition. See `docs/DEPLOYMENT.md`.

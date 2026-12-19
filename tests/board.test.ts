@@ -36,6 +36,28 @@ describe('orientation and dimension helpers', () => {
   });
 });
 
+describe('CargoState support integrity', () => {
+  it('refuses to remove a supporting item and flags an unsupported load as invalid', () => {
+    const cargo = state('transit');
+    expect(cargo.place(piece('deck', 'steeldeck_4x2', [0, 0, 0])).ok).toBe(true);
+    expect(cargo.place(piece('case', 'flight_small', [0, 1, 0])).ok).toBe(true);
+    expect(cargo.supportValid()).toBe(true);
+
+    expect(cargo.remove('deck')).toBe(false);
+    expect(cargo.pieces.map((item) => item.uid)).toEqual(['deck', 'case']);
+    expect(cargo.supportValid()).toBe(true);
+
+    // Even if an unsupported layout is loaded directly, it must never pass the completion gate.
+    const stranded = cargo.clone();
+    stranded.loadPieces([
+      piece('deck', 'steeldeck_4x2', [2, 0, 0]),
+      piece('case', 'flight_small', [0, 1, 0]),
+    ]);
+    expect(stranded.supportValid()).toBe(false);
+    expect(stranded.metrics().valid).toBe(false);
+  });
+});
+
 describe('CargoState placement rules', () => {
   it('rejects overlaps, out-of-bounds placements and floating pieces', () => {
     const cargo = state('transit');

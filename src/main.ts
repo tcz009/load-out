@@ -23,7 +23,8 @@ try {
       ? 'LOAD OUT needs WebGL to draw the 3D truck. Try enabling WebGL or using a current version of Safari or Chrome.'
       : 'LOAD OUT could not start on this device. Try reloading the page, or open it in a current version of Safari or Chrome.';
   if (appRoot) {
-    appRoot.innerHTML = `<main class="fatal-error"><div class="fatal-badge">LOAD OUT</div><h1>Oh crumbs.</h1><p>${message}</p><button type="button" onclick="location.reload()">Try again</button></main>`;
+    appRoot.innerHTML = `<main class="fatal-error"><div class="fatal-badge">LOAD OUT</div><h1>Oh crumbs.</h1><p>${message}</p><button type="button" id="fatal-retry">Try again</button></main>`;
+    appRoot.querySelector('#fatal-retry')?.addEventListener('click', () => location.reload());
   }
   window.__loadoutReady = false;
 }

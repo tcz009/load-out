@@ -52,6 +52,8 @@ What that does:
 4. Copies `deploy/load-out-updater.{service,timer}` to `/etc/systemd/system`, reloads systemd and enables/starts the timer.
 5. Adds the tailnet-only route `9481 → http://127.0.0.1:8115` with `tailscale serve --bg --https=9481 …`.
 
+`scripts/deploy.sh` is the operator-run manual path: it runs local checks and pushes, but it does not wait for GitHub CI. The automatic updater (above) is the CI-gated route and is the one that watches `main` continuously.
+
 If the local git tree is dirty, commit first. To deploy without pushing, set `SKIP_PUSH=1`.
 
 ## Automatic updates
@@ -69,12 +71,15 @@ Installed unit paths:
 1. takes `/var/lock/load-out-updater.lock` with `flock`;
 2. fetches `origin main`; exits quietly if the commit is unchanged;
 3. refuses a dirty worktree or a non-semver `VERSION`;
-4. snapshots the current container image id;
-5. hard-resets `/opt/load-out` to the fetched commit;
-6. builds and tags `load-out:v<version>` + `load-out:latest` with OCI version/revision labels;
-7. runs `docker compose up -d --no-build` and polls `/healthz` for up to 25 s;
-8. on any build/start/health failure, re-tags the previous image id as `load-out:latest` and brings the old container back;
-9. writes `/opt/load-out/.deploy/status.json` and appends to `/opt/load-out/.deploy/updater.log`.
+4. asks the GitHub API for the `ci.yml` runs for that exact commit SHA. It only proceeds when one has **conclusion=success**; queued/in-progress runs leave it in `waiting` state and it checks again on the next tick. This is what makes CI a deployment gate;
+5. snapshots the current checkout and container image id;
+6. hard-resets `/opt/load-out` to the fetched commit;
+7. builds and tags `load-out:v<version>` + `load-out:latest` with OCI version/revision labels;
+8. runs `docker compose up -d --no-build` and polls for up to 25 s for: `/healthz` `ok:true`, `/version.json` matching the new `VERSION`, and the JS asset named by the served `index.html` returning 200;
+9. on any build/start/health failure, restores the previous checkout (and therefore its compose config), retags the previous image id as `load-out:latest`, brings the old container back, and writes a `failed` status — so the next tick can retry safely;
+10. on success writes `/opt/load-out/.deploy/status.json` with `status:"success"`, version, commit, message and UTC time, and appends to `/opt/load-out/.deploy/updater.log`.
+
+`.deploy/ci-last.json` stores the last GitHub CI response for debugging. The timer only reads the public GitHub APIs; no GitHub token or secret is stored on the NAS. If the repository becomes private, the API query would need a read token supplied outside the repo.
 
 Check it:
 
@@ -128,6 +133,8 @@ curl -fsS https://thinkomv.taile5163d.ts.net:9481/healthz
 - Use annotated git tags for releases: `git tag -a v1.0.0 -m "LOAD OUT v1.0.0" && git push origin v1.0.0`.
 
 ## Security / privacy notes
+
+- Docker base images are pinned by digest; GitHub Actions are pinned by commit SHA; `npm ci` uses the lockfile. Review dependency updates deliberately.
 
 - No server-side secrets, accounts, analytics or outbound requests from the game.
 - Nginx sets CSP `default-src 'self'`, `script-src 'self'`, `worker-src 'self' blob:`, `connect-src 'self'`, and refuses framing. Fonts are system-only (no remote imports).

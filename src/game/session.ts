@@ -392,7 +392,10 @@ export class LevelSession {
       yaw: piece.yaw,
       pos: [...piece.pos] as Vec3,
     };
-    this.state.remove(uid);
+    if (!this.state.remove(uid)) {
+      this.history.pop();
+      return false;
+    }
     this.selected = selected;
     this.update();
     return true;

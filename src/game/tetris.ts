@@ -318,9 +318,17 @@ export class TetrisSession {
     const piece = this.state.pieces.find((candidate) => candidate.uid === uid);
     if (!piece) return false;
     this.history.push(this.snapshot());
-    this.selected = { typeId: piece.typeId, up: piece.up, yaw: piece.yaw, pos: [...piece.pos] as Vec3 };
-    this.state.remove(uid);
+    const selected: SelectedKit = { typeId: piece.typeId, up: piece.up, yaw: piece.yaw, pos: [...piece.pos] as Vec3 };
+    if (!this.state.remove(uid)) {
+      this.history.pop();
+      return false;
+    }
+    this.selected = selected;
     this.queue.unshift(piece.typeId);
+    const points = Math.round(60 + cellVolume(equipmentDef(piece.typeId)) * 18);
+    this.score = Math.max(0, this.score - points);
+    this.itemsPlaced = Math.max(0, this.itemsPlaced - 1);
+    this.wave = Math.max(1, Math.floor(this.itemsPlaced / 3) + 1);
     return true;
   }
 

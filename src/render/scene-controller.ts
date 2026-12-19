@@ -146,6 +146,7 @@ export class SceneController {
   private readonly baseAzimuth = 0.58;
   private readonly baseElevation = 0.52;
   private autoOrbit = false;
+  private reducedMotion = false;
   private draggingCamera = false;
 
   private levelActive = false;
@@ -407,7 +408,7 @@ export class SceneController {
     this.floorPick.visible = false;
     this.gafferRoot.visible = true;
     this.positionGaffer();
-    this.autoOrbit = true;
+    this.autoOrbit = !this.reducedMotion;
     this.azimuth = this.baseAzimuth;
     this.elevation = this.baseElevation;
     this.distanceScale = 1.04;
@@ -562,7 +563,15 @@ export class SceneController {
   }
 
   setAutoOrbit(value: boolean): void {
-    this.autoOrbit = value;
+    this.autoOrbit = value && !this.reducedMotion;
+  }
+
+  setReducedMotion(value: boolean): void {
+    this.reducedMotion = value;
+    if (value) {
+      this.autoOrbit = false;
+      if (this.confetti) this.confetti.visible = false;
+    }
   }
 
   setCameraDragging(value: boolean): void {
@@ -582,6 +591,15 @@ export class SceneController {
 
   playSuccess(): void {
     if (this.celebrating) return;
+    if (this.reducedMotion) {
+      if (this.vehicleRig) {
+        this.vehicleRig.setDoorOpenness(0, true);
+        this.vehicleRig.setTailLiftTarget(-0.86, true);
+      }
+      this.gaffer?.react('cheer', 2.6);
+      this.gaffer?.say(2.0);
+      return;
+    }
     this.celebrating = true;
     this.celebrationElapsed = 0;
     this.confettiSpawned = false;
@@ -669,6 +687,15 @@ export class SceneController {
 
   update(dt: number, time: number): void {
     this.worldTime = time;
+    if (this.reducedMotion) {
+      // Doors and the tail lift are functional; keep them responding but freeze decorative motion.
+      this.vehicleRig?.update(dt);
+      if (this.ghostVisible && this.ghostGroup) {
+        GHOST_OK_MATERIAL.opacity = 0.47;
+        GHOST_BAD_MATERIAL.opacity = 0.49;
+      }
+      return;
+    }
     this.tickCelebration(dt);
     this.activeEnvironment?.update(dt, time);
     this.vehicleRig?.update(dt);

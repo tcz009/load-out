@@ -3,7 +3,7 @@
 All notable changes to LOAD OUT – Event Crew Simulator are recorded here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows SemVer.
 
-## [1.0.0] — 2026-12-19 — mobile release candidate
+## [1.0.0] — 2026-12-19 — initial mobile release
 
 ### Added
 
@@ -14,7 +14,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning fol
 - 29 original procedural equipment models with data-driven dimensions, weight, top-load limits, fragility, rotation rules and stacking behaviour.
 - 3D touch controls: drag/drop ghost preview, auto-assist, rotate/tip, layer up/down, undo, hint, tap-to-pick-up, orbit, pinch/buttons, reset; keyboard equivalents.
 - Animated Gaffer character with blink, mouth-flap, gestures, reactions, 100+ clean/cheeky dialogue lines, subtitles and optional browser speech voice.
-- Original Web Audio synth soundtrack, 17 effects and separate music/SFX/voice volume controls; optional haptics.
+- Original Web Audio synth soundtrack, 18 effects and separate music/SFX/voice volume controls; optional haptics.
 - 10 animated 3D environments, soft shadows, confetti send-off and open/close truck doors.
 - Installable offline PWA with service worker precache, safe-area support, portrait + landscape phone layouts, reduced motion and adaptive/selectable graphics quality.
 - Versioned local save with tolerant schema normalisation, corrupt-save backup, daily records, achievements and unlock progression.
@@ -26,7 +26,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning fol
 - Home hero now leaves a clear window for the real 3D truck and Gaffer; viewport framing shifts the scene above the bottom sheet.
 - Cutaway cargo floor has a readable grid and no longer gets covered by a solid livery slab. Open door leaves hide during loading and swing in on completion.
 - Reworked small-text contrast and labels after axe QA (level list, settings helper text, vehicle copy, manifest subtext, modal kicker).
-- Perfect Load target alone awards the third star (no hidden balance-80 requirement).
+- Perfect Load follows the brief: the third star needs the utilisation target **and** the 80+ balance shown for two stars.
+
+### Hardening after independent review
+
+- Fixed keyboard activation: Enter/Space on a focused button now clicks that button; selecting a kit or hint moves focus to the playfield; Enter/Space there drops the ghost.
+- Fixed pickup integrity: a supporting item cannot be removed while another piece would be left floating; `metrics().valid` now includes support integrity; the generator checks removal success.
+- Fixed Truck Tetris pickup double-credit: score, item count and wave roll back on pickup and re-award only when the same piece is placed again.
+- Reduced motion now stops 3D camera drift, ambient animation, confetti and ghost pulsing in addition to CSS animation; doors and tail-lift remain functional.
+- Fixed the 320 px dock overflow (Send no longer clips); enlarged the layer and camera buttons to 40/44 px; raised the Send sublabel size.
+- Festival Chaos is locked until job 060 is available and can no longer be used to write locked career stars.
+- The fatal-error Retry button now uses an event listener, not CSP-blocked `onclick`.
+- Auto-update only deploys a commit whose `ci.yml` run succeeded for that exact SHA; health verification checks `/version.json` and the served JS asset; failures restore the previous checkout and container; waiting/failed states are written to `.deploy/status.json`.
+- Docker bases and GitHub Actions are pinned by digest/commit; `/healthz` and `/version.json` are no longer in the Workbox precache.
+- Pause → Help now returns to the pause card instead of resuming; festival stage-complete adds Quit to home; balance green now means the 80+ two-star threshold.
+- Wired tail-lift audio and wheeled-case rolling audio; 18 sound effects total.
 
 ### Fixed
 
