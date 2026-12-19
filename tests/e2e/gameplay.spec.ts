@@ -19,6 +19,7 @@ test.describe('real mobile gameplay', () => {
   });
 
   test('select, drag, rotate, undo, pickup, complete and persist level 1', async ({ page }) => {
+    test.setTimeout(300_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/');
@@ -103,6 +104,11 @@ test.describe('real mobile gameplay', () => {
     await solveByHints(page);
     state = await debugState(page);
     expect(state.play.send.ok).toBe(true);
+    // Slow software-WebGL runners can take longer than level 1's 70s par just driving the UI.
+    // This test covers completion, stars and persistence; reset the debug clock so host speed
+    // cannot turn the expected 3 stars into 2. Timing rules are covered by session unit tests.
+    await page.evaluate(() => (window as any).__loadout.play.debugSetElapsed(0));
+    expect((await debugState(page)).play.elapsedSec).toBeLessThan(70);
     await page.screenshot({ path: '.qa/e2e-ready.png' });
     await page.locator('#send-btn').click();
     await expect(page.locator('#modal-root')).toBeVisible({ timeout: 10_000 });

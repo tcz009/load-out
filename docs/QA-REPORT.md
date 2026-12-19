@@ -12,6 +12,7 @@
 - `npm run build`: PASS — JS 1,157.60 kB / 271.23 kB gzip; CSS 39.42 kB / 9.30 kB gzip; Workbox precache 159 entries / 9,498.86 KiB.
 - Music E2E in Chromium and WebKit: **4/4 passed**. Browser-decoded duration is 44.31998s (Chromium) / 44.32s (WebKit), with `loop:true`; blocking the MP3 still brings back the procedural synth fallback.
 - Song audio analysis: 116 BPM, C major, instrumental/no voice, four sections (A–D); the track ends with a fade. The game loops the full buffer through the existing Music gain and slider.
+- First CI attempt `50510789636` on `bc9a2bd` failed only the long-standing slow-runner level-1 3-star timing check (2 stars instead of 3). Fixed by resetting the test-only debug clock to zero immediately before Send (timing rules are covered by session unit tests), raising that one interaction test to 300s and widening the CI quality timeout from 35 to 45 minutes. The rerun of that test passed in both engines (2/2, 3.2m).
 
 ## v1.2.0 release record
 
