@@ -89,6 +89,10 @@ ssh root@192.168.1.179 'systemctl is-enabled load-out-updater.timer; systemctl s
 
 The updater only writes inside `/opt/load-out`, `/var/lock/load-out-updater.lock`, and the `load-out` container. It does not touch other containers or services.
 
+## Verified automatic deployment
+
+19 Dec 2026, review-hardening commit `3d55ba9`: the old timer was paused for the transition, the new CI-gated updater was executed only after the exact-SHA `ci.yml` run (`50472777296`) was green, then the timer was restarted. Result: `/opt/load-out` HEAD `3d55ba9`, image label version `1.0.0` and revision `3d55ba9`, `.deploy/status.json` `status:success`, Docker health `healthy` at 10:02:30Z, timer active with the next tick scheduled. The previous CI attempt on `a302fe0` failed because the Festival test exceeded a 120 s per-test timeout on the slower GitHub runner; the limit is now 300 s.
+
 ## Manual deploy / rebuild
 
 ```sh

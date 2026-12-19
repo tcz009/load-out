@@ -124,7 +124,9 @@ Bundle: 976 kB minified JS (235 kB gzip), including levels, data and Three.js. A
 - Updater timer enabled/active; manual trigger with no remote change completed with exit 0.
 - Live HTTPS Chromium smoke: status 200, 29 thumbnails, 8 modes, version `v1.0.0`, service-worker controller true, no console errors.
 - Live headers confirmed CSP, `Permissions-Policy`, `Referrer-Policy`, `X-Content-Type-Options` and `X-Frame-Options`.
-- Post-review auto-deploy was verified separately once pushed: see `.deploy/status.json` on the NAS and release notes.
+- CI run `50472777296` for review-hardened commit `3d55ba9` concluded **success** (the previous CI attempt on `a302fe0` failed because the Festival Chromium test exceeded the old 120 s per-test timeout on the slower GitHub runner; the limit was raised to 300 s and the run re-triggered).
+- The old timer was paused while transitioning to the new CI-gated updater. After CI was green, the new updater script was run, reset `/opt/load-out` to `3d55ba9`, built, recreated the container, verified health/version/asset and wrote `.deploy/status.json` = `{"status":"success","version":"1.0.0","commit":"3d55ba9…","message":"healthy; CI green"}` at 10:01:44Z. Container health was `healthy` at 10:02:30Z. The timer was then restarted and is active.
+- Residual transition note: the first deployed updater predates the CI gate. During this upgrade the timer was paused and the new script was invoked only after CI success; every subsequent automatic tick uses the gated script.
 
 ## Not verified / known limits
 
