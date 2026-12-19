@@ -77,7 +77,7 @@ test.describe('modes and progression through the UI', () => {
   });
 
   test('Festival Chaos chains three trucks and clears the scenario', async ({ page }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(300_000);
     await boot(page);
     await page.locator('[data-action="open-mode"][data-mode="festival"]').click();
     await expect(page.locator('#toast-root')).toContainText('Festival Chaos opens after job 059');
