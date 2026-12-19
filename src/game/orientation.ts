@@ -11,7 +11,10 @@ export interface OrientationOption extends Orientation {
 }
 
 export function allowedUps(def: EquipmentDef): UpAxis[] {
-  return def.rotation === 'tip' ? [1, 0, 2] : [1];
+  if (def.rotation === 'tip') return [1, 0, 2];
+  // Wheeled cases start wheels-up (3) and can be flipped back onto their castors (1).
+  if (def.rotation === 'flip') return [3, 1];
+  return [1];
 }
 
 export function allowedYaws(def: EquipmentDef): Yaw[] {
@@ -23,7 +26,8 @@ export function dimsFor(up: UpAxis, yaw: Yaw, base: Vec3): Vec3 {
   let ex: number;
   let ey: number;
   let ez: number;
-  if (up === 1) {
+  if (up === 1 || up === 3) {
+    // Inverted upright has the same footprint; only the rendering changes.
     [ex, ey, ez] = base;
   } else if (up === 0) {
     // Roll the long/local-x axis upright.
@@ -85,7 +89,7 @@ export function nextUp(def: EquipmentDef, up: UpAxis, yaw: Yaw): { up: UpAxis; y
 }
 
 export function describeOrientation(up: UpAxis, yaw: Yaw): string {
-  const upWord = up === 1 ? 'flat' : up === 0 ? 'on its side' : 'stood up';
+  const upWord = up === 1 ? 'flat' : up === 0 ? 'on its side' : up === 2 ? 'stood up' : 'upside down';
   return `${upWord}, ${yaw * 90} degrees`;
 }
 
@@ -109,6 +113,6 @@ function multiply(a: Quat, b: Quat): Quat {
 export function orientationQuaternion(up: UpAxis, yaw: Yaw): Quat {
   const h = Math.SQRT1_2;
   const yawQ: Quat = [0, Math.sin((yaw * Math.PI) / 4), 0, Math.cos((yaw * Math.PI) / 4)];
-  const base: Quat = up === 0 ? [0, 0, h, h] : up === 2 ? [-h, 0, 0, h] : [0, 0, 0, 1];
+  const base: Quat = up === 0 ? [0, 0, h, h] : up === 2 ? [-h, 0, 0, h] : up === 3 ? [1, 0, 0, 0] : [0, 0, 0, 1];
   return multiply(yawQ, base);
 }

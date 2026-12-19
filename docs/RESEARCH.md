@@ -103,3 +103,26 @@ The full 29-item data set, including weights, top-load capacities, fragility and
 2. Ask a small group of event crew and casual players to play the first ten shifts; record where they hesitate or fail and adjust hint/auto-assist behaviour.
 3. Listen to the bundled Pocket Gaffer clips on a real phone and compare against the cloud “me” voice before deciding whether the paid upgrade is worthwhile.
 4. Revisit Three.js WebGPU renderer only when Safari 26+ share and TSL tooling justify removing the mature WebGL2 path.
+
+## 8. Road-case handling and crew language (19 Dec 2026)
+
+**Trigger:** the owner’s crew notes: large flat cases have wheels and are better flipped; heavy “flippers” go on the bottom; lighter “stackers” go above with wheels up; the smallest square cases stack only when flipped off their wheels; decks usually travel without legs fitted; truss length decides how it fits.
+
+| Claim | Evidence found | Grade |
+|---|---|---|
+| Stacking hardware revolves around castor dishes | ROADINGER’s EU-made transport cases are “stapelbar – trotz Rollen” [stackable despite castors]; the castors sink into recesses on the case below when stacked. <https://www.steinigke.de/en/roadinger/> | read |
+| Caster dishes are a real product feature | A supplier lists a recessed castor dish for wheels up to 100 mm, mounted on a case lid, and says a castor case can be stacked on top. <https://www.oktava.hr/index.php?route=product/product&tag=wheel&product_id=198> | read (truncated) |
+| Wheeled cases may use a wheels-down caster-dish stack, while the owner’s crew flips flat cases wheels-up | Manufacturer pages describe wheels sinking into dishes; the owner describes the opposite house convention. Both are real practices; this pass uses the owner’s convention as a game rule and does not claim it is universal. | read + owner report |
+| Steeldeck decks travel separately from their legs | Steeldeck’s product page: “To set up a Steeldeck® platform all you have to do is insert and secure the legs and stand the deck up”; platforms stack flat or on edge and legs can be stored in the stacks or leg racks. <https://steeldeck.com/product-information/> | read |
+| Heavy items low, light items high | UNECE CTU Code packing guidance: “Do not stow heavy goods on top of light goods”; do not concentrate heavy cargo, keep the centre of gravity low. <https://wiki.unece.org/spaces/TransportSustainableCTUCode/pages/23101894/3.3+Packing> | reported |
+| Truss size changes the truck plan fundamentally | TruckPacker compares 12×12 and 20.5×20.5 box truss: across a 100-inch trailer floor the small section gives 64 sticks per cross-section vs 20 for the larger — 3.2× the floor for the same run. 8-ft and 10-ft stock also differ. <https://www.truckpacker.com/newsletter/truss-decides-two-trucks-or-three> | read |
+| “Handbags” is crew slang for small cases | An event-logistics load-planning post (Gabor Szalay, LinkedIn) says “Briefcases on top … the handbags as most crews call them.” <https://www.linkedin.com/posts/gaborszalay_eventlogistics-eventproduction-liveevents-activity-7489363228251197441-N4iU> | reported |
+| “Flipper” and “stacker” as specific catalogue classes | Search did not establish these as manufacturer-standard terms. They are treated as crew shorthand (heavy bottom-layer cases; lighter cases on top), not claimed as industry taxonomy. | negative result |
+
+### Design response (implemented on `gfx/crew-realism-pass`)
+
+- Added a fourth `UpAxis` value (`3`) rendering a 180° flip, and `rotation: 'flip'` for `flight_small`, `flight_medium`, `flight_large`, `flight_wheeled` and `cable_trunk`. Their allowed order is `[3, 1]`, so auto-assist starts them wheels-up and the same control (now labelled **Flip**, key `T`) goes back to wheels-down.
+- Gave the three un-wheeled flight-case models castors so the orientation change is visible in 3D. A rendered side-by-side shows the castors on top vs on the floor.
+- Added **Crew know-how** to the Help sheet with flippers, stackers, handbags, wheels-up flat cases, bare decks and truss lengths. Updated affected kit blurbs.
+- Did **not** block wheels-down stacking: existing saved solutions place 41 `flight_wheeled` and 29 `cable_trunk` pieces above the floor with `up: 1`. They still replay; all 100 career levels remain hint-solvable. A strict wheeled-up-only rule would need level regeneration and is a separate decision.
+- Next candidates from the research: dedicated padded speaker bags / handbag and flipper kit types (new models and level re-solves), a “stack smart” score/advice layer for heavy-low, and deck-leg pack-outs as a separate rack item.

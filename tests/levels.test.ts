@@ -4,6 +4,7 @@ import { EQUIPMENT, cellVolume, equipmentDef } from '../src/game/equipment';
 import { CAREER_LEVELS } from '../src/game/levels/career';
 import { getDailyLevel } from '../src/game/levels/daily';
 import { manifestFromPieces } from '../src/game/levels/generator';
+import { LevelSession } from '../src/game/session';
 import { NIGHTMARE_LEVELS } from '../src/game/levels/nightmare';
 import { LOCATIONS } from '../src/game/locations';
 import type { LevelDef, SolutionPiece } from '../src/game/types';
@@ -68,6 +69,21 @@ describe('career level bank', () => {
     }
     expect(replayed).toBeGreaterThan(1000);
     expect(bonusLevels).toBe(CAREER_LEVELS.length - 2);
+  });
+
+  it('remains hint-solvable for all 100 career loads after wheeled cases gained Flip', () => {
+    for (const level of CAREER_LEVELS) {
+      const session = new LevelSession({ mode: 'career', level }, 1_000);
+      let steps = 0;
+      while (session.status === 'playing' && !session.requiredComplete()) {
+        expect(session.useHint(), `${level.id} hint`).toBe(true);
+        const result = session.placeSelected(1_000 + steps);
+        expect(result.ok, `${level.id} hint ${steps + 1}: ${result.reason}`).toBe(true);
+        steps += 1;
+        expect(steps).toBeLessThan(200);
+      }
+      expect(session.sendCheck().ok, level.id).toBe(true);
+    }
   });
 
   it('packs substantially fuller trucks after the two tutorial jobs', () => {

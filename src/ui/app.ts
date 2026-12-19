@@ -389,7 +389,7 @@ export class LoadOutApp {
         </div>
         <div class="dock-actions">
           <button type="button" class="action-button" data-action="rotate" id="rotate-btn" aria-label="Rotate selected kit 90 degrees" title="Rotate (R)"><span class="action-icon" aria-hidden="true">↻</span><small>Rotate</small></button>
-          <button type="button" class="action-button" data-action="tip" id="tip-btn" aria-label="Tip or stand selected kit" title="Tip / stand (T)"><span class="action-icon" aria-hidden="true">↕</span><small>Tip</small></button>
+          <button type="button" class="action-button" data-action="tip" id="tip-btn" aria-label="Tip or stand selected kit" title="Tip / stand (T)"><span class="action-icon" aria-hidden="true">↕</span><small id="tip-label">Tip</small></button>
           <button type="button" class="action-button" data-action="undo" id="undo-btn" aria-label="Undo last action" title="Undo (U)"><span class="action-icon" aria-hidden="true">↶</span><small>Undo</small></button>
           <button type="button" class="action-button" data-action="hint" id="hint-btn" aria-label="Show a hint" title="Hint (H)"><span class="action-icon" aria-hidden="true">?</span><small>Hint</small></button>
           <button type="button" class="send-button" data-action="send" id="send-btn"><span id="send-label">Strap &amp; Send</span><small id="send-sub">Load it all first</small></button>
@@ -905,7 +905,7 @@ export class LoadOutApp {
       const def = equipmentDef(entry.typeId);
       return `<div class="brief-kit">
         <span class="brief-thumb">${this.thumbHtml(entry.typeId)}</span>
-        <span class="brief-kit-copy"><strong>${esc(def.name)}</strong><small>${entry.count} × ${def.weightKg} kg${def.fragile ? ' · fragile' : ''}${def.rotation === 'tip' ? ' · can tip' : ''}</small></span>
+        <span class="brief-kit-copy"><strong>${esc(def.name)}</strong><small>${entry.count} × ${def.weightKg} kg${def.fragile ? ' · fragile' : ''}${def.rotation === 'tip' ? ' · can tip' : ''}${def.rotation === 'flip' ? ' · flip to stack' : ''}</small></span>
         <b class="brief-kit-count">×${entry.count}</b>
       </div>`;
     }).join('');
@@ -1090,10 +1090,19 @@ export class LoadOutApp {
       <ol class="help-steps">
         <li><b>1</b><span><strong>Pick a kit box.</strong> Tap a card in the manifest. The ghost preview shows where the auto-assist thinks it fits.</span></li>
         <li><b>2</b><span><strong>Drop it in place.</strong> Drag on the truck to move the preview. Green is good. Tap DROP HERE (or the truck) to drop it. Tap the selected kit card again to cancel.</span></li>
-        <li><b>3</b><span><strong>Rotate, tip, adjust.</strong> Use Rotate and Tip for awkward shapes. The Layer ↑ and ↓ buttons move the preview up or down one level. Tap a placed item to pick it back up.</span></li>
+        <li><b>3</b><span><strong>Rotate, tip, flip.</strong> Use Rotate and Tip for awkward shapes — wheeled cases get Flip to turn them wheels-up for stacking. The Layer ↑ and ↓ buttons move the preview up or down one level. Tap a placed item to pick it back up.</span></li>
         <li><b>4</b><span><strong>Strap &amp; Send.</strong> When the manifest is empty and the balance meter is happy, hit the big button. Doors shut, horn goes, stars appear.</span></li>
       </ol>
-      <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the VIEW buttons on the right. Keyboard: R rotate, T tip, U undo, H hint, Enter drop, [ and ] change layer.</p>
+      <section class="crew-notes" aria-label="Crew know-how">
+        <h3>Crew know-how</h3>
+        <ul>
+          <li><b>Heavy low, light high.</b> Heavy flippers make the base; lighter stackers and handbags (the small cases) go on top.</li>
+          <li><b>Flip a wheeled case.</b> A flipped flat case stacks wheels-up, clear of its castors. Use Flip (T).</li>
+          <li><b>Decks travel bare.</b> Steeldeck legs are packed separately — stack the decks flat.</li>
+          <li><b>Truss goes by length.</b> Turn or stand each section to make the gap.</li>
+        </ul>
+      </section>
+      <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the VIEW buttons on the right. Keyboard: R rotate, T tip or flip, U undo, H hint, Enter drop, [ and ] change layer.</p>
       <div class="modal-actions"><button type="button" class="primary-button" data-action="close-modal" data-autofocus>Got it</button></div>`;
     this.showModal(html, 'help', { dismissible: true, dismissBehavior: returnToPause ? 'pause' : this.screen === 'game' ? 'resume' : 'close' });
   }
@@ -1466,7 +1475,12 @@ export class LoadOutApp {
     const hasSelection = Boolean(play.selected);
     const def = hasSelection ? equipmentDef(play.selected!.typeId) : null;
     this.byId<HTMLButtonElement>('rotate-btn').disabled = !hasSelection || def?.rotation === 'none';
-    this.byId<HTMLButtonElement>('tip-btn').disabled = !hasSelection || def?.rotation !== 'tip';
+    const tipBtn = this.byId<HTMLButtonElement>('tip-btn');
+    const isFlipCase = def?.rotation === 'flip';
+    tipBtn.disabled = !hasSelection || (def?.rotation !== 'tip' && !isFlipCase);
+    tipBtn.title = isFlipCase ? 'Flip wheels up or down (T)' : 'Tip / stand (T)';
+    tipBtn.setAttribute('aria-label', isFlipCase ? 'Flip selected case wheels up or down' : 'Tip or stand selected kit');
+    this.byId('tip-label').textContent = isFlipCase ? 'Flip' : 'Tip';
     this.byId<HTMLButtonElement>('undo-btn').disabled = !play.canUndo();
     this.byId<HTMLButtonElement>('hint-btn').disabled = play.status !== 'playing';
 

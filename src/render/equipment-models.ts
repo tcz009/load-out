@@ -281,7 +281,7 @@ function buildFor(def: EquipmentDef): THREE.Group {
     deckLegs(b, w, h, def.accent);
   } else if (id === 'flight_small' || id === 'flight_medium' || id === 'flight_large') {
     const badge = id === 'flight_large' ? 'FLIGHT' : id === 'flight_medium' ? 'KIT' : 'FX';
-    flightCase(b, w, h, d, def.color, def.accent, { badge });
+    flightCase(b, w, h, d, def.color, def.accent, { wheels: true, badge });
   } else if (id === 'flight_wheeled') {
     flightCase(b, w, h, d, def.color, def.accent, { wheels: true, badge: 'FLIGHT' });
   } else if (id === 'cable_trunk') {

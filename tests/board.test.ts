@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CargoState } from '../src/game/board';
 import { equipmentDef } from '../src/game/equipment';
-import { orientationAllowed, pieceDims } from '../src/game/orientation';
+import { allowedUps, describeOrientation, nextUp, orientationAllowed, orientationQuaternion, pieceDims } from '../src/game/orientation';
 import { VEHICLE_BY_ID } from '../src/game/vehicles';
 import type { PlacedPiece, Vec3 } from '../src/game/types';
 
@@ -34,6 +34,21 @@ describe('orientation and dimension helpers', () => {
     expect(orientationAllowed(ramp, 1, 0)).toBe(true);
     expect(orientationAllowed(ramp, 1, 1)).toBe(false);
   });
+
+  it('offers a wheels-up flip state for wheeled cases while keeping wheels-down valid', () => {
+    for (const id of ['flight_small', 'flight_medium', 'flight_large', 'flight_wheeled', 'cable_trunk']) {
+      const def = equipmentDef(id);
+      expect(def.rotation, id).toBe('flip');
+      expect(allowedUps(def), id).toEqual([3, 1]);
+      expect(orientationAllowed(def, 3, 0), id).toBe(true);
+      expect(orientationAllowed(def, 1, 0), id).toBe(true);
+      expect(pieceDims(def, 3, 0), id).toEqual(def.dims);
+      expect(nextUp(def, 3, 0).up, id).toBe(1);
+    }
+    expect(orientationQuaternion(3, 0)).toEqual([1, 0, 0, 0]);
+    expect(describeOrientation(3, 0)).toContain('upside down');
+    expect(allowedUps(equipmentDef('steeldeck_4x2'))).toEqual([1]);
+  });
 });
 
 describe('CargoState support integrity', () => {
@@ -59,6 +74,11 @@ describe('CargoState support integrity', () => {
 });
 
 describe('CargoState placement rules', () => {
+  it('auto-assist offers wheeled cases wheels-up rather than standing on their castors', () => {
+    const cargo = state('artic44');
+    expect(cargo.findBestPlacement('flight_wheeled')?.up).toBe(3);
+  });
+
   it('rejects overlaps, out-of-bounds placements and floating pieces', () => {
     const cargo = state('transit');
     expect(cargo.canPlace('steeldeck_4x2', [0, 0, 0], 1, 0).ok).toBe(true);

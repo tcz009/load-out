@@ -1,7 +1,7 @@
 export type Vec3 = [number, number, number];
-export type UpAxis = 0 | 1 | 2;
+export type UpAxis = 0 | 1 | 2 | 3;
 export type Yaw = 0 | 1 | 2 | 3;
-export type RotationMode = 'none' | 'yaw' | 'tip';
+export type RotationMode = 'none' | 'yaw' | 'tip' | 'flip';
 
 export type EquipmentCategory = 'staging' | 'cases' | 'audio' | 'rigging' | 'site' | 'accessories';
 
