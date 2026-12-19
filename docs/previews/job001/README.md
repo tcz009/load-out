@@ -155,9 +155,12 @@ https://suno.com/song/a88aafa2-80d3-4096-b4ae-cc5f32224318.
   see the scored result. It also checks the Gaffer strip containment, all 80 drop-cell
   centres/8 corners staying visible and every overlay clear. Runs in both Chromium and
   WebKit projects.
-- Final Playwright state: Chromium project **19/19 passed** (9.0m); WebKit project
-  **18 passed, 1 skipped** (the WebKit-only offline service-worker skip). The three
-  new Job 001 flow cases passed in both engines at 390, 320 and 1280px.
+- Full Playwright state after all preview changes (HEAD `d82da4c`): **45 passed, 1 skipped,
+  0 failed** across 46 tests in Chromium and WebKit (24.9m). The skip is the WebKit-only
+  offline service-worker test. This run includes the Job 001 flows at 390, 320 and 1280px,
+  the music loops/fallbacks, the Blender Gaffer/kit recolour checks and both fallback tests.
+- Post-Blender WebKit headless FPS: **60.2 fps home / 60.4 fps L061** (390×844, DPR 2).
+  Chromium software WebGL was 7.7 / 8.1 fps; still not a phone-GPU FPS claim.
 - After the Gaffer geometry pass: `npm run check` and `npm run build` still pass, and
   the WebKit Job 001 flow re-run passed 3/3 (390, 320, desktop; 28.1s). This character-only
   pass changes rendered mesh geometry and the existing blink/talk expressions, not rules,

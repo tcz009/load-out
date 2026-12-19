@@ -5,6 +5,27 @@
 **Host:** Apple Silicon Mac; Node 24 tooling; headless Chromium and Playwright WebKit  
 **Verdict:** automated unit, level and browser gates PASS after two independent specialist reviews. All critical/high review findings were fixed. A physical iPhone and human playtesting remain unverified — see the last section.
 
+> ## Unreleased preview addendum — 19 Dec 2026
+>
+> Branch `gfx/job001-polish` at `d82da4c` (based on current `main` `d24f973`; last live tag `v1.1.0` is `9370fdb`) adds the Job 001
+> hero-camera/kit graphics pass, the Suno theme, and the Blender-polished Gaffer GLB. It is
+> **not merged, pushed or deployed**; version stays 1.1.0 until the preview is accepted.
+>
+> - `npm run check`: PASS — 43/43 unit tests, 100 levels / 2,635 required placements.
+> - `npm run build`: PASS — JS 1,157.60 kB / 271.23 kB gzip; CSS 39.42 kB / 9.30 kB gzip;
+>   Workbox precache 159 entries / 8,954.48 KiB (includes Suno loop and 3.2 MiB Gaffer GLB).
+> - Full E2E after all preview changes: **45 passed, 1 skipped, 0 failed** (46 tests across
+>   Chromium and WebKit, 24.9m). The skip is the known WebKit offline-service-worker test.
+> - WebKit headless recheck with the final Gaffer and music: **60.2 fps home, 60.4 fps on
+>   L061** (390×844, DPR 2). Chromium was 7.7 / 8.1 fps in software WebGL; no physical-device
+>   FPS claim is made.
+> - Details, screenshots, Blender source, two-slot music/rig fallbacks and mount logic:
+>   [docs/previews/job001/README.md](previews/job001/README.md).
+>
+> The rest of this report is the prior v1.1.0 release evidence and remains accurate for the
+> currently live build. Real-device, human listening/playtesting and formal penetration checks
+> remain unverified.
+
 ## Automated gate
 
 | Gate | Command | Result |
