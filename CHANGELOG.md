@@ -3,6 +3,29 @@
 All notable changes to LOAD OUT – Event Crew Simulator are recorded here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows SemVer.
 
+## [1.3.0] — 2026-12-19 — Clearer controls and crew-realistic handling
+
+### Added
+
+- **Contextual big action:** while a kit is selected, the primary button becomes **DROP HERE** (or **BLOCKED HERE** with a move/rotate hint) instead of Strap & Send. It places the kit in the same way as tapping the truck.
+- **Safe cancel:** tap the selected manifest card again to cancel. A kit picked up from the truck is returned to its exact previous placement through its undo snapshot.
+- **Flip poses for wheeled cases:** `flight_small`, `flight_medium`, `flight_large`, `flight_wheeled` and `cable_trunk` can be wheels-up, side-on or wheels-down locked. The action is labelled **Flip** and the auto-assist picks the side-on floor pose with castors facing the rear doors, wheels-up for top-layer placements, and leaves a base flat, wheels-down and locked.
+- **Locked-base support rule:** a side-on or wheels-up castor case cannot carry a load; a wheeled base must be flat and locked first.
+- **Crew know-how** in Help: heavy flippers low, lighter stackers and handbags high, the three wheeled-case poses, bare Steeldeck decks with separate legs, and truss length deciding the fit. Kit copy and research notes updated.
+- **Clearer tool labels and targets:** Layer 1/4 readout with ↑/↓ order, VIEW camera rail, bigger action buttons (50px; 44×48px at 320px) and larger layer buttons.
+
+### Changed
+
+- Auto-assist chooses floor-side, upper-layer-wheels-up poses. Existing hint poses were normalised to match: 100 top-layer wheeled cases to wheels-up, 59 loose floor cases to side-on (42 turned to face the rear), with 251 base cases left wheels-down and 27 floor cases left flat where the side footprint would not fit.
+- The tutorial coach now updates immediately when a kit is chosen or placed; the previous one-action lag is fixed.
+- The three non-castor flight cases gained visible wheels; all five castor types use the Flip action.
+
+### Tests
+
+- Unit suite: 51 tests, including wheels-up/side/locked-base orientation, rear-facing yaw, auto-assist defaults and all-100-level hint solvability.
+- New Playwright specs cover the contextual primary action, cancel and pickup restore, 320px targets, three-pose Flip and Help copy.
+- Stored career and Nightmare solutions still replay; gap/rule validation remains 100 levels, 2,635 required placements, 98 bonus kits.
+
 ## [1.2.1] — 2026-12-19 — Longer “Doors, Horn, Lovely”
 
 ### Changed

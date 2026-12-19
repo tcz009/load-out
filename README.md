@@ -8,7 +8,7 @@ LOAD OUT is a bright, original, mobile-first 3D truck-loading puzzle game. You a
 - **Live (tailnet HTTPS, PWA):** <https://thinkomv.taile5163d.ts.net:9481/>
 - **Live (LAN):** <http://192.168.1.179:8115/>
 - **Source:** <https://github.com/tcz009/load-out>
-- **Release:** v1.2.1 — Longer “Doors, Horn, Lovely” theme — see [CHANGELOG.md](CHANGELOG.md)
+- **Release:** v1.3.0 — Clearer controls and crew-realistic handling — see [CHANGELOG.md](CHANGELOG.md)
 - **Test evidence:** [docs/QA-REPORT.md](docs/QA-REPORT.md)
 
 The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is plain HTTP (playable, but home-screen install/offline works on the HTTPS URL).
@@ -26,6 +26,8 @@ The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is
 - **Fuller Loads (v1.1):** after the two tutorial jobs the trucks are properly packed. Required fill averages **26%** across jobs 3–10, **38%** across 21–40 and **68%** across 81–100 (up from 15%, 26% and 53%); lists run 5–57 items (was 3–41). Job 100 is 71% required, 82% with its bonus kit.
 - **5 vehicles:** Transit panel van, 3.5 t Luton, 7.5 t rigid, 18 t rigid and 44-tonne articulated lorry. Unlockable paint liveries and Gaffer crew kit come from stars.
 - **29 pieces of recognisable event kit**, each with dimensions, weight, top-load limit, fragility, stacking behaviour and permitted rotations — not coloured cubes.
+- **Crew-realistic handling (v1.3):** wheeled cases get **Flip** for three poses — wheels-up on top, wheels-down locked as a base, or side-on with castors facing the rear doors. A base must be flat and locked before anything stacks on it.
+- **Clearer controls (v1.3):** the big action becomes **DROP HERE / BLOCKED HERE** while a kit is selected, tap the selected kit again to cancel, and the tools now show **Layer 1/4** and a **VIEW** camera rail.
 - **7 ranks:** Newbie → Event Crew → Experienced Crew → Forklift Driver → Crew Chief → Site Manager → The Gaffer.
 - **98 Perfect Load bonus kits** (every job after the two tutorials), **12 Nightmare Shift twists**, **3 multi-truck Festival scenarios**, a **date-seeded Daily Shift** and an endless **Truck Tetris** queue. Perfect Load now shows its full-load target on the HUD Space meter.
 - **3-star scoring**, achievements, daily streak, records and local save.
@@ -45,10 +47,11 @@ Open the tailnet or LAN URL on your phone. On **iPhone**, use **Share → Add to
 |---|---|---|
 | Pick a kit | Tap a manifest chip | Tab to a chip, press Enter |
 | Move the ghost | Drag on the truck | Arrow keys |
-| Drop it | Release on a green ghost, or tap the truck | Enter / Space |
-| Rotate / tip | Rotate and Tip buttons | R / T |
+| Drop it | Tap **DROP HERE**, or tap the truck on a green ghost | Enter / Space |
+| Rotate / tip / flip | Rotate, Tip or Flip (wheeled cases) buttons | R / T |
 | Move preview up/down a layer | ↑ and ↓ tools above the truck | ] / [ |
 | Pick a placed item back up | Tap it | — |
+| Cancel selected kit | Tap the selected manifest card again | — |
 | Undo | Undo button | U or ⌘/Ctrl+Z |
 | Hint | Hint button | H |
 | Orbit / zoom camera | Drag empty truck floor; pinch; side buttons | — |
@@ -81,7 +84,7 @@ npm ci
 npm run dev          # Vite dev server on http://localhost:5180
 npm run build        # typecheck + production bundle in dist/
 npm run preview      # production preview on http://localhost:4173
-npm run check        # version check, typecheck, 43 unit tests, 100-level replay validation
+npm run check        # version check, typecheck, 51 unit tests, 100-level replay validation
 npm run validate:levels
 npm run test:e2e     # 32 Playwright tests, Chromium + WebKit, built preview server
 npm run version:check

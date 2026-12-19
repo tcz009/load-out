@@ -1,4 +1,23 @@
-# QA report — v1.2.1
+# QA report — v1.3.0
+
+**Date:** 19 December 2026
+**Build under test:** 1.3.0 (`VERSION` = package version)
+**Host:** Apple Silicon Mac; Node 24 tooling; headless Chromium and Playwright WebKit
+**Verdict:** v1.3.0 merges the controls pass and crew-realism pass: contextual DROP HERE action, safe tap-again cancel, clearer layer/view controls, and three-pose Flip handling for wheeled cases. Local checks and the affected browser suites pass; exact-SHA CI and the CI-gated NAS deploy are recorded below once complete. Physical-iPhone and human playtesting/listening remain unverified.
+
+## v1.3.0 release gate
+
+- Branches: `gfx/controls-pass` (`f577089`) and `gfx/crew-realism-pass` (`23a9f2b`), fast-forward merged into `main`.
+- `npm run check`: PASS — version 1.3.0 consistent, TypeScript clean, **51/51 unit tests**, 100 levels and 2,635 required placements; every stored solution replays.
+- New `tests/e2e/controls-pass.spec.ts`: 3 tests × 2 browsers pass.
+- New `tests/e2e/crew-realism.spec.ts`: 3 tests × 2 browsers pass.
+- Affected WebKit suites (controls, crew realism, Job 001 polish at 390/320/desktop, core gameplay): **13/13 passed**. Chromium controls + crew-realism slice: **6/6 passed**.
+- Local level checks: all 100 career levels remain hint-solvable; 100 top-layer wheeled hint poses are wheels-up, 59 loose floor hints are side-on (42 with rear-facing castors), 251 bases stay wheels-down; 27 floor cases stay flat where a side footprint would not fit.
+- Known UI limits: manual placement can still put a wheeled case wheels-down on top; auto-assist, hints and stored solutions use wheels-up there. The locked-base support rule is enforced.
+- No new level types or level-ladder regeneration: a sanctioned `npm run levels` run would replace 7,646 career lines because flip scoring changes generation, so the validated existing ladder was kept and hint poses were normalised deterministically.
+
+## Previous release — v1.2.1
+
 
 **Date:** 19 December 2026
 **Build under test:** 1.2.1 (`VERSION` = package version)
