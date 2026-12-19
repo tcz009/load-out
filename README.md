@@ -30,7 +30,7 @@ The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is
 - **98 Perfect Load bonus kits** (every job after the two tutorials), **12 Nightmare Shift twists**, **3 multi-truck Festival scenarios**, a **date-seeded Daily Shift** and an endless **Truck Tetris** queue. Perfect Load now shows its full-load target on the HUD Space meter.
 - **3-star scoring**, achievements, daily streak, records and local save.
 - **Animated Gaffer** with original cheeky lines, always-on subtitles and 139 bundled voice clips — a proper Cockney Gaffer voice, not a device TTS robot.
-- **Original synth soundtrack and 18 generated sound effects** made with Web Audio; separate music, effects and voice volumes.
+- **Bundled “Doors, Horn, Lovely” theme** (Suno) and 18 generated Web Audio sound effects; separate music, effects and voice volumes.
 - **10 animated 3D environments**, animated truck doors, spinning wheels and a working tail lift.
 - **Installable PWA** with offline cache, safe-area support, portrait and landscape layouts, reduced motion, keyboard controls and axe-tested screens.
 - **No ads, no pay-to-win, no account, no analytics.**
@@ -113,7 +113,7 @@ v1.0 includes a reproducible data pipeline rather than a separate level-editor U
 - **Rendering:** Three.js r187, WebGL2, procedural rounded-box models with per-vertex colours, merged geometry and shared prototypes.
 - **App:** Vite 8 + TypeScript 5.9, zero runtime framework.
 - **Rules:** deterministic 3D cargo grid (`CargoState`) with AABB collision, support, load-path distribution, centre-of-gravity balance and payload limits. No rigid-body physics engine — deliberately.
-- **Audio:** Web Audio synthesis for the original soundtrack and all sound effects; bundled pre-rendered Gaffer voice clips (local Pocket `me` voice) with subtitles always on. No device speech synthesis.
+- **Audio:** bundled Suno instrumental theme decoded through Web Audio, procedural Web Audio sound effects, and bundled pre-rendered Gaffer voice clips (local Pocket `me` voice) with subtitles always on. No device speech synthesis.
 - **PWA:** `vite-plugin-pwa` / Workbox precache; installable manifest and maskable icons; service-worker offline shell.
 - **Persistence:** versioned localStorage with defensive normalisation and corrupt-save backup.
 - **Deployment:** multi-stage Docker build + unprivileged nginx; GitHub Actions test/publish (Actions pinned by SHA, base images by digest); NAS pull-based auto-updater that only deploys a commit after CI succeeds for that exact SHA, with content health checks and automatic rollback.
@@ -131,4 +131,4 @@ Weight distribution, stacking, fragility, load securing and payload are simplifi
 
 ## Ownership and licences
 
-© 2026 Cockney Entertainment. All game design, level data, writing, procedural 3D models, environments, icons, music and sound effects were created for this project. No third-party art, audio, fonts or game assets are bundled. Runtime dependencies are Three.js (MIT); build/test tooling is MIT/Apache-2.0 and does not ship in the app bundle. The `Cockney Entertainment` name and LOAD OUT branding are original project branding.
+© 2026 Cockney Entertainment. All game design, level data, writing, procedural 3D models, environments, icons and sound effects were created for this project. The LOAD OUT theme “Doors, Horn, Lovely” was generated for the project with Suno on its Pro plan. No third-party art, fonts or other audio are bundled. Runtime dependencies are Three.js (MIT); build/test tooling is MIT/Apache-2.0 and does not ship in the app bundle. The `Cockney Entertainment` name and LOAD OUT branding are original project branding.

@@ -135,4 +135,52 @@ test.describe('platform, accessibility and offline', () => {
     await page.waitForTimeout(250);
     await scan('crew');
   });
+
+
+  test('the bundled Suno theme loads as a real looping music bed', async ({ page }) => {
+    await startFirstLevel(page);
+    await page.waitForFunction(
+      () => (window as any).__loadout.audio.musicSource?.buffer?.duration > 20,
+      undefined,
+      { timeout: 15_000 },
+    );
+    const music = await page.evaluate(() => {
+      const audio = (window as any).__loadout.audio;
+      return {
+        loaded: Boolean(audio.musicSource),
+        loop: audio.musicSource?.loop,
+        duration: audio.musicSource?.buffer?.duration,
+        channels: audio.musicSource?.buffer?.numberOfChannels,
+        contextState: audio.context?.state,
+        loadStarted: audio.musicLoadStarted,
+        synthTimer: audio.musicTimer,
+      };
+    });
+    expect(music.loaded).toBe(true);
+    expect(music.loop).toBe(true);
+    expect(music.duration).toBeGreaterThan(20);
+    expect(music.duration).toBeLessThan(21);
+    expect(music.channels).toBe(2);
+    expect(music.contextState).toBe('running');
+    expect(music.loadStarted).toBe(true);
+    expect(music.synthTimer).toBeNull();
+  });
+
+  test('the procedural soundtrack remains the fallback if the bundled theme cannot load', async ({ page }) => {
+    // Block at window.fetch level: a service worker can satisfy page.route() from its cache.
+    await page.addInitScript(() => {
+      const originalFetch = window.fetch.bind(window);
+      window.fetch = (input, init) => String(input).includes('doors-horn-lovely.mp3')
+        ? Promise.reject(new Error('theme blocked for fallback test'))
+        : originalFetch(input, init);
+    });
+    await startFirstLevel(page);
+    await page.waitForFunction(() => (window as any).__loadout.audio.musicTimer !== null, undefined, { timeout: 15_000 });
+    const music = await page.evaluate(() => {
+      const audio = (window as any).__loadout.audio;
+      return { synthTimer: audio.musicTimer, recordedSource: audio.musicSource };
+    });
+    expect(music.synthTimer).not.toBeNull();
+    expect(music.recordedSource).toBeNull();
+  });
 });

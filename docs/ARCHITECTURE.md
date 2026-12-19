@@ -32,7 +32,7 @@ index.html
 | `levels/festival.ts` | Three multi-truck scenario definitions referencing career jobs. |
 | `save.ts` | Versioned localStorage schema, tolerant normalisation, corrupt-save backup, write/read/reset. |
 | `progression.ts` | Ranks, livery/crew-kit unlocks, 19 achievements, daily streak, record keeping and achievement evaluation. |
-| `audio.ts` | Web Audio synth music + SFX; bundled-m4a Gaffer voice clip player (no device TTS, no network calls). |
+| `audio.ts` | Web Audio-decoded Suno theme loop + procedural SFX; bundled-m4a Gaffer voice clip player (no device TTS, no external runtime APIs). |
 | `dialogue.ts` | Gaffer lines with clean/cheeky variants for the family-friendly setting; exports the complete text list used to build the clip bank. |
 | `voice-clips.ts` | Generated text → clip mapping for all 139 Gaffer lines (AAC clips in `public/audio/voice`). |
 | `rng.ts` | FNV-1a + Mulberry32 deterministic RNG. |

@@ -12,6 +12,7 @@ Local preview branch: `gfx/job001-polish`. **Not merged, not pushed, and not dep
 - [The Gaffer — in-scene portrait crop from the 390px after shot](after/gaffer-portrait.png)
 - [Valid vs blocked feedback](after/feedback-390.png)
 - [Short placement clip](after/placement-clip.webm) — 390×844, select → rotate → drag → snap into place
+- [The new music loop — “Doors, Horn, Lovely”](../../../public/audio/music/doors-horn-lovely.mp3) ([Suno page](https://suno.com/song/0cc51980-71d8-497d-b93c-6d56e8ab337d))
 
 The raw captures live in `before/` and `after/`. Both sides show the same shift and state
 (Career Job 001 with the 4×2 Deck selected); the before shots were taken from the v1.1.0
@@ -93,6 +94,29 @@ See [the close-up comparison](compare-gaffer.png), [full-body view](after/gaffer
 and [wave/talk check](after/gaffer-closeup-wave.png). The same 390/320/desktop in-scene
 screenshots, comparison sheets and placement clip were refreshed after this pass.
 
+### Music
+
+The procedural soundtrack was replaced with a fresh Suno loop. This was generated
+directly through the Suno MCP connector, after ignoring the earlier East London
+library experiments: **“Doors, Horn, Lovely”**, 20.808s, 116.1 BPM, C major,
+instrumental (no vocals/speech). Suno's audio analysis describes it as playful,
+energetic, groove-led ska/polka/electro-swing with piano, brass, bass and drums.
+The chosen take was the 20.8s one; the 17.2s alternate is at
+https://suno.com/song/a88aafa2-80d3-4096-b4ae-cc5f32224318.
+
+- Asset: `public/audio/music/doors-horn-lovely.mp3` (516 KiB, 192 kbps stereo MP3).
+- `AudioEngine` fetches and decodes it into the same `AudioContext`, sets
+  `source.loop = true`, and routes it through the existing `musicGain`, so the Music
+  slider, unlock-on-gesture and separate SFX/voice levels still work.
+- If the theme request or decode fails, the original procedural synth resumes as a
+  fallback. The old synth scheduler therefore stays available but is idle when the
+  Suno loop loads.
+- The MP3 is included in the Workbox precache (`dist/sw.js`), so the PWA remains
+  offline-capable after its first load.
+- Account impact: 2 song credits for the two-take Sounds generation and 1 download
+  credit for the chosen take. Suno is on the account's Pro plan; confirm commercial
+  terms before public release.
+
 ## Checks
 
 - `npm run check`: PASS — version 1.1.0 consistent, TypeScript clean, 43/43 unit tests,
@@ -110,6 +134,11 @@ screenshots, comparison sheets and placement clip were refreshed after this pass
   the WebKit Job 001 flow re-run passed 3/3 (390, 320, desktop; 28.1s). This character-only
   pass changes rendered mesh geometry and the existing blink/talk expressions, not rules,
   scoring, hit areas or layout; the full-suite results above predate it.
+- After the music pass: `npm run check` and `npm run build` pass, the MP3 appears in the
+  Workbox precache, and two new platform tests pass in Chromium and WebKit (4/4): the
+  Suno loop loads/decodes with `loop:true`, and blocking its fetch brings the procedural
+  synth fallback back. No physical-device listening pass was done; Suno's own
+  analysis/listen reports are the musical check so far.
 - One intermediate Chromium run hit a pre-existing time-based three-star assertion
   (the existing level-1 test finished at 1:19 against a 70s par and got 2 stars); it
   passed when rerun alone (56.9s) and in the final project run. Another intermediate

@@ -44,14 +44,15 @@ const PROGRESSION: ChordBar[] = [
 
 const BPM = 116;
 const STEP_SECONDS = 60 / BPM / 4;
+const MUSIC_TRACK_URL = 'audio/music/doors-horn-lovely.mp3';
 
 function midiToHz(midi: number): number {
   return 440 * Math.pow(2, (midi - 69) / 12);
 }
 
 /**
- * Small original synth soundtrack plus all the tactile clunks, ratchets and horns.
- * No samples or remote audio: everything is generated on the device by Web Audio.
+ * Bundled “Doors, Horn, Lovely” Suno loop, procedural fallback soundtrack, and all
+ * the tactile clunks, ratchets and horns. Everything is served from this app.
  */
 export class AudioEngine {
   private ctx: AudioContext | null = null;
@@ -59,6 +60,8 @@ export class AudioEngine {
   private sfxGain: GainNode | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private musicTimer: number | null = null;
+  private musicSource: AudioBufferSourceNode | null = null;
+  private musicLoadStarted = false;
   private nextStepTime = 0;
   private step = 0;
   private settings: AudioSettings = { musicVolume: 0.34, sfxVolume: 0.75, voiceVolume: 0.85 };
@@ -122,6 +125,35 @@ export class AudioEngine {
   }
 
   private startMusic(): void {
+    if (!this.ctx || !this.musicGain || this.musicLoadStarted) return;
+    this.musicLoadStarted = true;
+    void this.startRecordedMusic();
+  }
+
+  /**
+   * The LOAD OUT theme is a bundled Suno loop. Decode it into the same AudioContext
+   * so the music slider, SFX gain and autoplay unlock all behave exactly as before.
+   * If the file cannot load (for example offline in a dev build), keep the old
+   * procedural loop as a silent fallback rather than dropping the soundtrack.
+   */
+  private async startRecordedMusic(): Promise<void> {
+    if (!this.ctx || !this.musicGain) return;
+    try {
+      const response = await fetch(new URL(MUSIC_TRACK_URL, document.baseURI));
+      if (!response.ok) throw new Error(`Music fetch failed: ${response.status}`);
+      const buffer = await this.ctx.decodeAudioData(await response.arrayBuffer());
+      const source = this.ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(this.musicGain);
+      source.start();
+      this.musicSource = source;
+    } catch {
+      this.startSynthMusic();
+    }
+  }
+
+  private startSynthMusic(): void {
     if (!this.ctx || !this.musicGain || this.musicTimer !== null) return;
     this.nextStepTime = this.ctx.currentTime + 0.12;
     this.step = 0;

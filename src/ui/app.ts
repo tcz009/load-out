@@ -814,7 +814,7 @@ export class LoadOutApp {
       </div>
       <section class="settings-card">
         <h2>Sound</h2>
-        ${this.rangeRow('musicVolume', 'Music', 'Original synth soundtrack.', this.save.settings.musicVolume)}
+        ${this.rangeRow('musicVolume', 'Music', '“Doors, Horn, Lovely” — the LOAD OUT theme.', this.save.settings.musicVolume)}
         ${this.rangeRow('sfxVolume', 'Sound effects', 'Clunks, ratchets, doors and horns.', this.save.settings.sfxVolume)}
         ${this.rangeRow('voiceVolume', 'Gaffer voice', 'Optional spoken lines. Subtitles always appear.', this.save.settings.voiceVolume)}
         ${this.switchRow('voiceEnabled', 'Voiceovers', 'Play the Gaffer’s bundled voice lines. Subtitles always stay on.')}
@@ -840,7 +840,7 @@ export class LoadOutApp {
         <p><strong>LOAD OUT – Event Crew Simulator</strong> <span class="version-pill">v${esc(__APP_VERSION__)}</span></p>
         <p>A Cockney Entertainment Game. LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
         <p class="safety-note">Weight, stacking and load-securing are simplified puzzle rules for fun. They are not professional load-planning or safety guidance.</p>
-        <p class="tiny-note">Artwork, models, music and sound are original and generated on-device. No adverts. No pay-to-win.</p>
+        <p class="tiny-note">Artwork, models and sound effects are generated on-device. The LOAD OUT theme “Doors, Horn, Lovely” was made for the game with Suno. No adverts. No pay-to-win.</p>
       </section>
       <section class="settings-card danger-card">
         <h2>Save data</h2>
