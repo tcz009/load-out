@@ -22,38 +22,69 @@ function flightCase(
 ): void {
   const wheelSpace = options.wheels ? 0.18 : 0;
   const bodyBottom = -h / 2 + wheelSpace + 0.025;
-  const bodyTop = h / 2 - 0.025;
+  const bodyTop = h / 2 - 0.045;
   const bodyH = bodyTop - bodyBottom;
   const bodyY = (bodyTop + bodyBottom) / 2;
   const bw = w - 0.09;
   const bd = d - 0.09;
+  const front = bd / 2;
+  const silver = '#e9f1fa';
+  const silverEdge = '#bdcde0';
+  const recess = '#1a2942';
 
+  // Coloured shell with a softer inner face so the hardware reads against it.
   b.box([bw, bodyH, bd], [0, bodyY, 0], color, 0.1);
-  // Lid seam and protective bands.
-  const seamY = bodyTop - Math.min(0.28, bodyH * 0.25);
-  b.box([bw + 0.015, 0.055, bd + 0.015], [0, seamY, 0], accent, 0.025);
-  b.box([bw + 0.012, 0.06, 0.06], [0, bodyBottom + 0.09, bd / 2 + 0.005], DEEP_METAL, 0.025);
-  b.box([bw + 0.012, 0.06, 0.06], [0, bodyBottom + 0.09, -bd / 2 - 0.005], DEEP_METAL, 0.025);
+  b.box([bw * 0.8, bodyH * 0.66, 0.035], [0, bodyY - 0.05, front + 0.015], vignette(color), 0.05);
 
-  // Bright metal corners.
-  const cornerX = bw / 2 - 0.075;
-  const cornerZ = bd / 2 - 0.075;
+  const seamY = bodyTop - Math.min(0.28, bodyH * 0.25);
+  // Lid seam and protective bands.
+  b.box([bw + 0.018, 0.065, bd + 0.018], [0, seamY, 0], accent, 0.025);
+  b.box([bw + 0.012, 0.07, 0.06], [0, bodyBottom + 0.09, front + 0.006], '#788ca6', 0.025);
+  b.box([bw + 0.012, 0.07, 0.06], [0, bodyBottom + 0.09, -front - 0.006], '#788ca6', 0.025);
+
+  // Silver corner castings on every corner, plus slim aluminium edge posts.
+  const cornerX = bw / 2 - 0.08;
+  const cornerZ = bd / 2 - 0.08;
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      for (const sy of [bodyBottom + 0.07, bodyTop - 0.07]) {
-        b.box([0.17, 0.17, 0.17], [sx * cornerX, sy, sz * cornerZ], SKY_METAL, 0.045);
+      for (const y of [bodyBottom + 0.085, bodyTop - 0.075]) {
+        b.box([0.19, 0.19, 0.19], [sx * cornerX, y, sz * cornerZ], silver, 0.05);
+        b.box([0.06, 0.19, 0.2], [sx * (cornerX - 0.065), y, sz * cornerZ], silverEdge, 0.025);
       }
+      b.box([0.075, Math.max(0.16, bodyH - 0.3), 0.075], [sx * (bw / 2 - 0.035), bodyY, sz * (bd / 2 - 0.035)], '#c4d3e5', 0.02);
     }
   }
 
-  // Recessed side handles.
+  // Recessed side handles: dark pocket, steel bar and two little mounts.
+  const handleH = Math.min(0.24, bodyH * 0.27);
+  const handleW = Math.min(0.58, d * 0.5);
   for (const sx of [-1, 1]) {
-    b.box([0.07, 0.17, Math.min(0.48, d * 0.45)], [sx * (bw / 2 + 0.015), bodyY + 0.12, 0], RUBBER, 0.025);
+    b.box([0.055, handleH, handleW], [sx * (bw / 2 + 0.015), bodyY + 0.1, 0], recess, 0.045);
+    b.box([0.055, 0.045, handleW * 0.74], [sx * (bw / 2 + 0.06), bodyY + 0.115, 0], silver, 0.025);
+    for (const sz of [-1, 1]) {
+      b.box([0.045, handleH * 0.52, 0.07], [sx * (bw / 2 + 0.044), bodyY + 0.085, sz * handleW * 0.31], '#aebfd4', 0.02);
+    }
   }
 
-  // Front latches.
-  for (const sx of [-0.28, 0.28]) {
-    b.box([0.15, 0.17, 0.07], [sx * Math.min(1, w * 0.65), seamY - 0.02, bd / 2 + 0.025], '#f6c735', 0.03);
+  // A recessed top carry handle, visible from the loading camera.
+  const topHandleW = Math.min(0.56, Math.max(0.3, bw * 0.4));
+  b.box([topHandleW + 0.14, 0.035, 0.2], [0, bodyTop + 0.008, 0], recess, 0.02);
+  b.box([topHandleW, 0.055, 0.075], [0, bodyTop + 0.035, 0], silver, 0.023);
+  for (const sx of [-1, 1]) b.box([0.065, 0.06, 0.13], [sx * topHandleW * 0.4, bodyTop + 0.018, 0], '#c5d5e6', 0.023);
+
+  // Chunky butterfly latches straddling the lid seam on the front face.
+  const latchX = Math.min(bw * 0.34, 0.56);
+  for (const sx of [-1, 1]) {
+    const x = sx * latchX;
+    b.box([0.205, 0.27, 0.085], [x, seamY + 0.005, front + 0.035], silver, 0.04);
+    b.box([0.135, 0.17, 0.055], [x, seamY + 0.018, front + 0.07], '#c5a84c', 0.03);
+    b.box([0.08, 0.095, 0.06], [x, seamY + 0.01, front + 0.095], accent, 0.022);
+    b.box([0.035, 0.095, 0.045], [x, seamY - 0.01, front + 0.125], '#44546a', 0.015);
+  }
+
+  // Aluminium front edge trim.
+  for (const y of [bodyBottom + 0.055, bodyTop - 0.09]) {
+    b.box([bw - 0.22, 0.04, 0.035], [0, y, front + 0.022], silverEdge, 0.018);
   }
 
   if (options.wheels) {
@@ -71,40 +102,73 @@ function flightCase(
   }
 
   if (options.badge) {
-    b.badge(options.badge, '#f7f4e9', '#1c2140', Math.min(bw * 0.58, 1.25), Math.min(0.32, bodyH * 0.34), [0, bodyY - 0.03, bd / 2 + 0.012]);
+    b.badge(options.badge, '#f7f4e9', '#1c2140', Math.min(bw * 0.56, 1.25), Math.min(0.3, bodyH * 0.32), [0, bodyY - 0.095, front + 0.045]);
   }
+}
+
+/** A gentle darkening of the case shell for inset front panels. */
+function vignette(hex: string): string {
+  const color = new THREE.Color(hex);
+  const hsl = { h: 0, s: 0, l: 0 };
+  color.getHSL(hsl);
+  color.setHSL(hsl.h, Math.max(0, hsl.s - 0.04), Math.max(0.12, hsl.l - 0.1));
+  return `#${color.getHexString()}`;
 }
 
 function steelDeck(b: ModelBuilder, w: number, h: number, d: number, accent: string): void {
   const top = h / 2;
   const slabH = Math.min(0.3, h * 0.34);
   const slabY = top - slabH / 2;
-  b.box([w - 0.09, slabH, d - 0.09], [0, slabY, 0], '#24263d', 0.06);
-  b.box([w - 0.26, 0.035, d - 0.26], [0, top - 0.005, 0], '#343855', 0.035);
-  // The top panels are raised strips: a subtle but recognisable Steeldeck look.
-  const strips = Math.max(2, Math.round(w * 1.2));
-  for (let i = 0; i < strips; i += 1) {
-    const x = -w / 2 + 0.22 + (i * (w - 0.44)) / Math.max(1, strips - 1);
-    b.box([0.055, 0.02, d - 0.28], [x, top + 0.018, 0], '#1d1f32', 0.018);
-  }
-  // Aluminium frame rails.
+  const steel = '#e4edf8';
+  const steelDark = '#aebfd3';
+
+  // Dark structural deck, with the bright aluminium perimeter sitting proud of it.
+  b.box([w - 0.16, slabH, d - 0.16], [0, slabY, 0], '#262a46', 0.057);
+  b.box([w - 0.36, 0.036, d - 0.36], [0, top - 0.04, 0], '#303653', 0.03);
+
+  // Four visible silver frame rails around the top — the Steeldeck signature.
   for (const sz of [-1, 1]) {
-    b.box([w - 0.13, 0.11, 0.11], [0, slabY - 0.005, sz * (d / 2 - 0.1)], SKY_METAL, 0.035);
+    b.box([w - 0.06, 0.115, 0.1], [0, top - 0.052, sz * (d / 2 - 0.061)], steel, 0.035);
+    b.box([w - 0.2, 0.036, d * 0 + 0.03], [0, top - 0.104, sz * (d / 2 - 0.061)], steelDark, 0.012);
   }
   for (const sx of [-1, 1]) {
-    b.box([0.11, 0.11, d - 0.13], [sx * (w / 2 - 0.1), slabY - 0.005, 0], SKY_METAL, 0.035);
+    b.box([0.1, 0.115, d - 0.1], [sx * (w / 2 - 0.061), top - 0.052, 0], steel, 0.035);
+    b.box([0.03, 0.036, d - 0.2], [sx * (w / 2 - 0.061), top - 0.104, 0], steelDark, 0.012);
   }
-  // Chunky corner bumpers.
+
+  // Thin colour-coded inlay next to the frame, like the tape marks crews use on decks.
+  b.box([w - 0.38, 0.018, 0.035], [0, top - 0.015, d / 2 - 0.19], accent, 0.012);
+  b.box([w - 0.38, 0.018, 0.035], [0, top - 0.015, -d / 2 + 0.19], accent, 0.012);
+  b.box([0.035, 0.018, d - 0.38], [w / 2 - 0.19, top - 0.015, 0], accent, 0.012);
+  b.box([0.035, 0.018, d - 0.38], [-w / 2 + 0.19, top - 0.015, 0], accent, 0.012);
+
+  // Panel grooves across the dark top so it reads as a hinged stage deck.
+  const strips = Math.max(3, Math.round(w * 1.35) + 1);
+  for (let i = 1; i < strips; i += 1) {
+    const x = -w / 2 + 0.23 + (i * (w - 0.46)) / strips;
+    b.box([0.038, 0.012, d - 0.48], [x, top - 0.004, 0], '#181b2e', 0.011);
+  }
+
+  // Chunky colour-coded corner castings. Silver lock boss inside each.
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
-      b.box([0.17, 0.18, 0.17], [sx * (w / 2 - 0.11), slabY, sz * (d / 2 - 0.11)], accent, 0.04);
+      b.box([0.225, 0.13, 0.225], [sx * (w / 2 - 0.15), top - 0.032, sz * (d / 2 - 0.15)], accent, 0.045);
+      b.cylinder(0.05, 0.022, [sx * (w / 2 - 0.15), top + 0.038, sz * (d / 2 - 0.15)], '#f4f8ff', [0, 0, 0], 12);
     }
   }
-  // Under-frame bars.
-  b.box([w - 0.34, 0.1, 0.1], [0, top - slabH - 0.13, d * 0.27], '#1c1d2e', 0.03);
-  b.box([w - 0.34, 0.1, 0.1], [0, top - slabH - 0.13, -d * 0.27], '#1c1d2e', 0.03);
+
+  // Size stencil on the top, so the four deck footprints are unmistakable at a glance.
+  const sizeLabel = `${w * 2}×${d * 2}`;
+  b.badge(sizeLabel, '#f4edd9', '#25314c', Math.min(0.48, d * 0.42), Math.min(0.24, d * 0.2), [0, top - 0.001, 0], [-Math.PI / 2, 0, 0]);
+
+  // Under-frame rails and legs give a proper profile at the edges.
+  b.box([w - 0.34, 0.1, 0.1], [0, top - slabH - 0.13, d * 0.27], steelDark, 0.03);
+  b.box([w - 0.34, 0.1, 0.1], [0, top - slabH - 0.13, -d * 0.27], steelDark, 0.03);
   for (const sx of [-1, 1]) {
     b.box([0.1, Math.max(0.1, h * 0.25), d - 0.4], [sx * (w / 2 - 0.2), -h / 2 + h * 0.12, 0], DEEP_METAL, 0.03);
+  }
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    b.box([0.17, 0.07, 0.17], [sx * (w / 2 - 0.16), -h / 2 + 0.055, sz * (d / 2 - 0.16)], '#3c4561', 0.028);
   }
 }
 
@@ -352,12 +416,36 @@ function buildFor(def: EquipmentDef): THREE.Group {
     for (const sx of [-1, 1]) for (const sy of [-1, 1]) b.box([0.19, 0.19, 0.19], [sx * (w / 2 - 0.08), sy * (h / 2 - 0.08), d / 2 - 0.08], SKY_METAL, 0.045);
     b.badge('CREW', '#f5edd8', '#3c4d30', 0.95, 0.36, [0, -h * 0.03, d / 2 + 0.061]);
   } else if (id === 'ratchet_strap') {
-    b.box([w - 0.14, h - 0.16, d - 0.18], [0, -0.02, 0], def.color, 0.11);
-    b.box([w * 0.82, 0.07, 0.24], [0, h / 2 - 0.05, 0], '#25263a', 0.035);
-    b.box([0.24, 0.2, 0.16], [w * 0.2, 0.07, 0], '#e4ebf6', 0.05);
-    b.box([0.1, 0.2, 0.22], [w * 0.2, 0.08, 0], '#25263a', 0.035, [0, 0, 0.55]);
-    b.box([0.31, 0.13, 0.7], [-w * 0.15, h / 2 - 0.05, 0], '#ff8e1f', 0.055);
-    b.badge('STRAP', '#fff8e7', '#5f3008', 0.76, 0.28, [0, -0.12, d / 2 - 0.075]);
+    // Orange canvas strap bag with webbing loops, a steel ratchet and a visible lever.
+    const bagH = h * 0.68;
+    const bagY = -h / 2 + bagH / 2 + 0.03;
+    b.box([w - 0.16, bagH, d - 0.18], [0, bagY, 0], def.color, 0.13);
+    b.box([w - 0.25, 0.08, d - 0.24], [0, bagY - bagH * 0.35, 0], '#d9680d', 0.06);
+    b.box([w * 0.68, 0.045, 0.05], [0, bagY + bagH * 0.27, d / 2 - 0.068], '#fff1d2', 0.02);
+    // Webbing: two orange bands with dark stitched edges.
+    for (const z of [-0.21, 0.21]) {
+      b.box([w * 0.78, 0.06, 0.19], [-0.02, 0.275, z], '#ff8b26', 0.035);
+      b.box([w * 0.7, 0.018, 0.04], [-0.02, 0.315, z - 0.065], '#4b2b16', 0.01);
+      b.box([w * 0.7, 0.018, 0.04], [-0.02, 0.315, z + 0.065], '#4b2b16', 0.01);
+    }
+    // Loose coiled tail (torus laid flat) — the classic orange strap coil.
+    const coil = new THREE.TorusGeometry(0.19, 0.058, 8, 22);
+    coil.scale(1.25, 1, 0.72);
+    b.addGeometry(coil, '#ff932b', [-w * 0.27, 0.34, 0], [Math.PI / 2, 0, 0.06]);
+    b.addGeometry(new THREE.TorusGeometry(0.12, 0.04, 8, 18), '#ffb34f', [-w * 0.27, 0.32, 0], [Math.PI / 2, 0, 0]);
+    // Chunky silver ratchet body with a yellow release lever and dark pivot.
+    b.box([0.36, 0.17, 0.31], [w * 0.14, 0.36, 0], '#dce7f4', 0.045);
+    b.box([0.25, 0.062, 0.34], [w * 0.14, 0.435, 0], '#45536a', 0.022);
+    b.box([0.31, 0.06, 0.09], [w * 0.14 + 0.11, 0.465, 0], '#f5ce55', 0.025, [0, 0, -0.38]);
+    b.cylinder(0.045, 0.36, [w * 0.14, 0.45, 0], '#76869b', [0, 0, Math.PI / 2], 12);
+    // Steel J-hooks at both ends of the bag.
+    for (const sx of [-1, 1]) {
+      const x = sx * (w / 2 - 0.14);
+      b.box([0.05, 0.21, 0.07], [x, 0.3, 0.28], '#e2ebf6', 0.025);
+      b.box([0.14, 0.045, 0.07], [x - sx * 0.045, 0.21, 0.28], '#d4dfeb', 0.022);
+    }
+    b.badge('STRAP', '#fff8e7', '#5f3008', 0.72, 0.27, [-0.1, bagY - 0.03, d / 2 - 0.062]);
+
   } else {
     // Unknown equipment should still look like a bright labelled case rather than a grey cube.
     flightCase(b, w, h, d, def.color, def.accent, { badge: def.short.slice(0, 8).toUpperCase() });

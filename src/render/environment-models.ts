@@ -183,71 +183,106 @@ function stageRig(
   }
 }
 
+let warehouseShadowTexture: THREE.CanvasTexture | null = null;
+
+/** Soft, radial contact-shadow card. The centre is darker and the edge feathers to nothing. */
+function getWarehouseShadowTexture(): THREE.CanvasTexture {
+  if (warehouseShadowTexture) return warehouseShadowTexture;
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const gradient = ctx.createRadialGradient(64, 64, 8, 64, 64, 64);
+    gradient.addColorStop(0, 'rgba(17, 29, 53, 0.6)');
+    gradient.addColorStop(0.52, 'rgba(17, 29, 53, 0.28)');
+    gradient.addColorStop(0.82, 'rgba(17, 29, 53, 0.07)');
+    gradient.addColorStop(1, 'rgba(17, 29, 53, 0)');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  warehouseShadowTexture = new THREE.CanvasTexture(canvas);
+  return warehouseShadowTexture;
+}
+
 function buildWarehouse(rig: EnvironmentRig, loc: LocationDef): void {
   const b = new ModelBuilder();
-  groundDisc(b, loc.ground);
-  // Cheerful floor markings.
-  flatPatch(b, 0, 1.5, 26, 0.26, '#fff1bc');
-  flatPatch(b, -12, 3, 0.26, 11, '#fff1bc');
-  flatPatch(b, 12, 3, 0.26, 11, '#fff1bc');
-  b.box([46, 14, 0.5], [0, 7, -10], '#92cae7', 0.08);
-  b.box([46, 1.9, 0.58], [0, 1, -9.7], '#2e3e69', 0.05);
-  b.box([46, 0.38, 0.7], [0, 14.1, -9.7], '#ffcf38', 0.06);
+  // Job 001 warehouse pass: warm, desaturated sand and cool bay doors keep the Transit
+  // and its cargo the brightest, crispest shapes in the frame.
+  groundDisc(b, '#e9d7b4');
+  // Soft floor markings frame the loading spot without flaring like road paint.
+  flatPatch(b, 0, 1.5, 26, 0.26, '#f5e8ce');
+  flatPatch(b, -12, 3, 0.26, 11, '#f5e8ce');
+  flatPatch(b, 12, 3, 0.26, 11, '#f5e8ce');
+  b.box([46, 14, 0.5], [0, 7, -10], '#b4d2dd', 0.08);
+  b.box([46, 1.9, 0.58], [0, 1, -9.7], '#5f7190', 0.05);
+  b.box([46, 0.38, 0.7], [0, 14.1, -9.7], '#d9c07c', 0.06);
   const bays = [-12, 0, 12];
-  const bayColors = ['#ff8c2b', '#2c9dff', '#ffd642'];
+  const bayColors = ['#dba77f', '#80b5d5', '#d8c182'];
   bays.forEach((x, i) => {
-    b.box([8.2, 8.6, 0.25], [x, 4.8, -9.38], '#283354', 0.12);
+    b.box([8.2, 8.6, 0.25], [x, 4.8, -9.38], '#66758f', 0.12);
     b.box([7.5, 7.7, 0.18], [x, 4.45, -9.25], bayColors[i], 0.07);
     for (let slat = 0; slat < 9; slat += 1) {
-      b.box([7.25, 0.09, 0.11], [x, 1.1 + slat * 0.75, -9.12], '#fff3cc', 0.025);
-      b.box([7.25, 0.07, 0.11], [x, 1.45 + slat * 0.75, -9.12], '#7e4c26', 0.025);
+      b.box([7.25, 0.09, 0.11], [x, 1.1 + slat * 0.75, -9.12], '#efe1ca', 0.025);
+      b.box([7.25, 0.07, 0.11], [x, 1.45 + slat * 0.75, -9.12], '#947961', 0.025);
     }
-    b.box([8.6, 0.25, 0.45], [x, 9.2, -9.25], '#ffcf38', 0.05);
-    b.badge(`BAY ${i + 1}`, '#1e2a4c', '#fff2b5', 2.3, 0.9, [x, 10.3, -9.4]);
+    b.box([8.6, 0.25, 0.45], [x, 9.2, -9.25], '#d8c17f', 0.05);
+    b.badge(`BAY ${i + 1}`, '#42536b', '#f1e4c7', 2.3, 0.9, [x, 10.3, -9.4]);
   });
-  // Racking either side.
+  // Racking either side — cooler and quieter than the older orange-on-blue set.
   for (const sx of [-1, 1]) {
     const rx = sx * 18.5;
     for (const z of [-5, -1.5]) {
-      b.box([0.4, 8.5, 0.4], [rx, 4.25, z], '#2c77cf', 0.05);
-      b.box([9, 0.3, 0.5], [rx - sx * 4, 2.3, z], '#ff8a23', 0.05);
-      b.box([9, 0.3, 0.5], [rx - sx * 4, 5.1, z], '#ff8a23', 0.05);
-      b.box([9, 0.3, 0.5], [rx - sx * 4, 7.9, z], '#ff8a23', 0.05);
+      b.box([0.4, 8.5, 0.4], [rx, 4.25, z], '#6683a6', 0.05);
+      b.box([9, 0.3, 0.5], [rx - sx * 4, 2.3, z], '#c5a17c', 0.05);
+      b.box([9, 0.3, 0.5], [rx - sx * 4, 5.1, z], '#c5a17c', 0.05);
+      b.box([9, 0.3, 0.5], [rx - sx * 4, 7.9, z], '#c5a17c', 0.05);
     }
     for (let k = 0; k < 6; k += 1) {
       const bx = rx - sx * (1.5 + (k % 3) * 2.2);
       const by = 0.8 + Math.floor(k / 3) * 2.75 + ((k * 13) % 22) / 100;
-      const bc = ['#ff6c8d', '#fff06a', '#46d3ef', '#b693ff'][k % 4];
+      const bc = ['#d992a2', '#dfd28b', '#88c0ce', '#aaa0c9'][k % 4];
       b.box([1.5 + (k % 2) * 0.2, 0.8 + (k % 3) * 0.15, 1.1], [bx, by + 0.8, -5 + (k % 3) * 0.2], bc, 0.06);
     }
   }
-  // A small forklift parked to the left adds event-crew flavour.
-  b.box([3.1, 1.1, 1.8], [-10, 0.9, -3.6], '#ffcf33', 0.25);
-  b.box([1.7, 1.9, 1.6], [-11.15, 2.1, -3.6], '#f4bb26', 0.23);
-  b.box([1.1, 0.95, 0.08], [-11.1, 2.25, -2.78], '#25457f', 0.06);
-  for (const sz of [-3.1, 4.1]) b.cylinder(0.56, 0.38, [-10.85, 0.6, sz], '#1a1c2c', [0, 0, Math.PI / 2], 16);
-  b.box([0.18, 4, 0.18], [-8.25, 2.2, -4.05], '#343952', 0.05);
-  b.box([0.18, 4, 0.18], [-8.25, 2.2, -3.18], '#343952', 0.05);
-  b.box([1.55, 0.16, 0.18], [-8.25, 0.25, -4.05], '#d8e1f0', 0.05);
-  b.box([1.55, 0.16, 0.18], [-8.25, 0.25, -3.18], '#d8e1f0', 0.05);
+  // A small forklift parked to the left adds event-crew flavour without shouting.
+  b.box([3.1, 1.1, 1.8], [-10, 0.9, -3.6], '#cfb65f', 0.25);
+  b.box([1.7, 1.9, 1.6], [-11.15, 2.1, -3.6], '#c3a442', 0.23);
+  b.box([1.1, 0.95, 0.08], [-11.1, 2.25, -2.78], '#3f5a77', 0.06);
+  for (const sz of [-3.1, 4.1]) b.cylinder(0.56, 0.38, [-10.85, 0.6, sz], '#2b2f3c', [0, 0, Math.PI / 2], 16);
+  b.box([0.18, 4, 0.18], [-8.25, 2.2, -4.05], '#46546e', 0.05);
+  b.box([0.18, 4, 0.18], [-8.25, 2.2, -3.18], '#46546e', 0.05);
+  b.box([1.55, 0.16, 0.18], [-8.25, 0.25, -4.05], '#c9d4e1', 0.05);
+  b.box([1.55, 0.16, 0.18], [-8.25, 0.25, -3.18], '#c9d4e1', 0.05);
   rig.root.add(b.build('env-warehouse'));
 
   const signGroup = new THREE.Group();
   const sb = new ModelBuilder();
-  sb.box([5.2, 1.75, 0.25], [0, 0, 0], '#172444', 0.15);
-  sb.badge('LOAD OUT', '#ffd23d', '#152044', 4.7, 1.25, [0, 0, 0.14]);
-  sb.box([0.09, 2.2, 0.09], [-2, 1.8, 0], '#d8e1f0', 0.025);
-  sb.box([0.09, 2.2, 0.09], [2, 1.8, 0], '#d8e1f0', 0.025);
+  sb.box([5.2, 1.75, 0.25], [0, 0, 0], '#34445f', 0.15);
+  sb.badge('LOAD OUT', '#e8cf8d', '#21324d', 4.7, 1.25, [0, 0, 0.14]);
+  sb.box([0.09, 2.2, 0.09], [-2, 1.8, 0], '#c9d4e1', 0.025);
+  sb.box([0.09, 2.2, 0.09], [2, 1.8, 0], '#c9d4e1', 0.025);
   signGroup.add(sb.build('warehouse-sign'));
   signGroup.position.set(3, 11.6, -8.6);
   rig.root.add(signGroup);
   addBob(rig, signGroup, 0.06, 1.4, 0.3);
 
-  // A soft contact shadow under the truck area anchors the big shapes.
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(9.5, 40), SHADOW_MAT);
+  // Feathered contact shadow under the truck area. Unlike the old flat disc, the
+  // radial alpha leaves the yard clean around the wheels and cargo.
+  const shadow = new THREE.Mesh(
+    new THREE.CircleGeometry(8.8, 44),
+    new THREE.MeshBasicMaterial({
+      map: getWarehouseShadowTexture(),
+      transparent: true,
+      opacity: 0.32,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.set(2.8, 0.035, 5);
   shadow.scale.z = 1.35;
+  shadow.renderOrder = 1;
   rig.root.add(shadow);
 }
 

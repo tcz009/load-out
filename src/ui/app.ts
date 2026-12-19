@@ -320,10 +320,6 @@ export class LoadOutApp {
           <button type="button" class="tool-button" data-action="cam-minus" aria-label="Zoom out" title="Zoom out">－</button>
           <button type="button" class="tool-button" data-action="cam-reset" aria-label="Reset camera" title="Reset camera">◎</button>
         </div>
-        <div class="gaffer-bubble" id="gaffer-bubble" role="status" aria-live="polite" hidden>
-          <span class="gaffer-name">THE GAFFER</span>
-          <span id="gaffer-text"></span>
-        </div>
       </div>
 
       <div class="menu-layer" id="menu-layer">
@@ -362,6 +358,16 @@ export class LoadOutApp {
       </header>
 
       <footer class="dock" id="dock" hidden>
+        <div class="gaffer-slot" id="gaffer-slot">
+          <div class="gaffer-idle" id="gaffer-idle" aria-hidden="true">
+            <span class="gaffer-avatar">G</span>
+            <span class="gaffer-idle-copy"><strong>THE GAFFER</strong> · watching the load</span>
+          </div>
+          <div class="gaffer-bubble" id="gaffer-bubble" role="status" aria-live="polite" hidden>
+            <span class="gaffer-avatar" aria-hidden="true">G</span>
+            <span class="gaffer-copy"><span class="gaffer-name">THE GAFFER</span> <span id="gaffer-text"></span></span>
+          </div>
+        </div>
         <div class="dock-topline">
           <span id="dock-title">MANIFEST</span>
           <span id="dock-progress">0 / 0 loaded</span>
@@ -478,8 +484,8 @@ export class LoadOutApp {
     const bubble = this.byId('gaffer-bubble');
     this.byId('gaffer-text').textContent = text;
     bubble.hidden = false;
+    this.byId('gaffer-slot').classList.add('is-speaking');
     this.bubbleHideAt = performance.now() + durationMs;
-    this.positionGafferBubble();
   }
 
   private queueBubble(text: string): void {
@@ -490,20 +496,13 @@ export class LoadOutApp {
 
   private hideBubble(): void {
     this.byId('gaffer-bubble').hidden = true;
+    this.byId('gaffer-slot').classList.remove('is-speaking');
     this.bubbleHideAt = 0;
   }
 
   private positionGafferBubble(): void {
-    const bubble = this.byId('gaffer-bubble');
-    if (bubble.hidden || this.screen !== 'game') return;
-    const head = this.scene.worldPositionOfGafferHead();
-    if (!head) return;
-    const p = this.scene.projectToScreen(head);
-    const rect = this.byId('canvas-wrap').getBoundingClientRect();
-    const x = clamp(p.x - rect.left, 130, Math.max(130, rect.width - 130));
-    const y = clamp(p.y - rect.top - 96, 16, Math.max(16, rect.height - 128));
-    bubble.style.left = `${Math.round(x)}px`;
-    bubble.style.top = `${Math.round(y)}px`;
+    // The Gaffer speaks from the compact dock strip above the manifest on every screen size.
+    // It is laid out by CSS, so there is no projection or overlap with the cargo area.
   }
 
   private toast(message: string, duration = 2600): void {
@@ -1263,7 +1262,7 @@ export class LoadOutApp {
     else if (mode === 'nightmare') this.say('startNightmare');
     else if (mode === 'tetris') this.say('startTetris');
     if (this.tutorial.active) {
-      this.showBubble('First shift, eh? Tap a kit box below, then drag it into the van. Green is good.', 6500);
+      this.showBubble('First shift? Tap a kit box, drag it in. Green is good.', 6500);
     }
   }
 
@@ -1570,11 +1569,11 @@ export class LoadOutApp {
       if (this.tutorial.active) {
         if (session.selected && !this.tutorial.selectedOnce) {
           this.tutorial.selectedOnce = true;
-          this.showBubble('Nice one. Drag it round the load bed. Rotate or tip it if it’s being awkward.', 5200);
+          this.showBubble('Nice one. Drag it round the bed. Rotate or tip it if it’s awkward.', 5200);
         }
         if (session.moves > 0 && !this.tutorial.placedOnce) {
           this.tutorial.placedOnce = true;
-          this.showBubble('Lovely jubbly! Stack it neat and watch the balance meter.', 5200);
+          this.showBubble('Lovely jubbly! Stack it neat and watch the balance.', 5200);
         }
       }
     }
@@ -1965,9 +1964,11 @@ export class LoadOutApp {
     if (def.fragile) this.playSound('drop');
     else this.playSound('place');
     this.haptic(12);
+    const placedUid = play.state.pieces[play.state.pieces.length - 1]?.uid;
     if (Math.random() < 0.32 && !(this.play instanceof TetrisSession)) this.say('place', { voice: false, duration: 3200 });
     else if (this.play instanceof TetrisSession && Math.random() < 0.16) this.say('tetrisLoaded', { voice: false, duration: 2800 });
     this.afterStateChange();
+    if (placedUid) this.scene.snapPiece(placedUid);
     return true;
   }
 
@@ -2559,9 +2560,8 @@ export class LoadOutApp {
       this.scene.render();
       if (this.bubbleHideAt > 0 && performance.now() > this.bubbleHideAt) {
         this.bubbleHideAt = 0;
-        if (!this.modalKind) this.byId('gaffer-bubble').hidden = true;
+        if (!this.modalKind) this.hideBubble();
       }
-      if (this.bubbleHideAt > 0) this.positionGafferBubble();
       this.monitorPerformance(rawDt);
       this.rafHandle = window.requestAnimationFrame(frame);
     };

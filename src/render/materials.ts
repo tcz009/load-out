@@ -28,6 +28,27 @@ export const GHOST_BAD_MATERIAL = new THREE.MeshStandardMaterial({
   emissiveIntensity: 0.45,
 });
 
+/** Placement outlines: solid lime for a legal drop, dashed red for a blocked one. */
+export const GHOST_OK_OUTLINE = new THREE.LineBasicMaterial({
+  color: 0xc9ff32,
+  transparent: true,
+  opacity: 1,
+  depthWrite: false,
+  depthTest: false,
+  toneMapped: false,
+});
+
+export const GHOST_BAD_OUTLINE = new THREE.LineDashedMaterial({
+  color: 0xff7080,
+  transparent: true,
+  opacity: 1,
+  depthWrite: false,
+  depthTest: false,
+  toneMapped: false,
+  dashSize: 0.22,
+  gapSize: 0.12,
+});
+
 export const LABEL_MATERIAL_CACHE = new Map<string, THREE.MeshBasicMaterial>();
 
 export function hexToRgb(hex: string): [number, number, number] {

@@ -7,7 +7,7 @@ import { locationDef } from '../game/locations';
 import { GafferRig } from './gaffer-model';
 import { instantiateEquipment } from './equipment-models';
 import { EnvironmentRig } from './environment-models';
-import { GHOST_BAD_MATERIAL, GHOST_OK_MATERIAL } from './materials';
+import { GHOST_BAD_MATERIAL, GHOST_BAD_OUTLINE, GHOST_OK_MATERIAL, GHOST_OK_OUTLINE } from './materials';
 import { VehicleRig, GROUND_Y } from './vehicle-model';
 import { VEHICLE_BY_ID } from '../game/vehicles';
 
@@ -113,6 +113,7 @@ export class SceneController {
   private readonly ghostRoot = new THREE.Group();
   private readonly fxRoot = new THREE.Group();
   private readonly gridRoot = new THREE.Group();
+  private gridMaterial: THREE.LineBasicMaterial | null = null;
 
   private vehicleRig: VehicleRig | null = null;
   private vehicleKey = '';
@@ -124,6 +125,7 @@ export class SceneController {
   private ghostGroup: THREE.Group | null = null;
   private ghostTypeId = '';
   private ghostVisible = false;
+  private snapAnimations = new Map<string, number>();
 
   private readonly hemiLight: THREE.HemisphereLight;
   private readonly sunLight: THREE.DirectionalLight;
@@ -143,8 +145,12 @@ export class SceneController {
   private distanceScale = 1;
   private azimuth = 0.58;
   private elevation = 0.52;
-  private readonly baseAzimuth = 0.58;
-  private readonly baseElevation = 0.52;
+  private readonly defaultAzimuth = 0.58;
+  private readonly defaultElevation = 0.52;
+  private baseAzimuth = 0.58;
+  private baseElevation = 0.52;
+  private fitLimit = 0.9;
+  private focusMode: 'full' | 'hero' = 'full';
   private autoOrbit = false;
   private reducedMotion = false;
   private draggingCamera = false;
@@ -166,7 +172,7 @@ export class SceneController {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.02;
-    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.shadowMap.enabled = true;
 
     this.scene.add(this.environmentsRoot, this.vehicleRoot, this.piecesRoot, this.gridRoot, this.gafferRoot, this.ghostRoot, this.fxRoot);
@@ -177,6 +183,7 @@ export class SceneController {
     this.sunLight.castShadow = true;
     this.sunLight.shadow.bias = -0.0008;
     this.sunLight.shadow.normalBias = 0.03;
+    this.sunLight.shadow.intensity = 0.56;
     this.scene.add(this.sunLight);
 
     this.rimLight = new THREE.DirectionalLight(0x8ebcff, 0.65);
@@ -286,6 +293,10 @@ export class SceneController {
     if (!this.vehicleRig) return;
     const grid = makeGrid({ grid: [this.vehicleRig.W, this.vehicleRig.H, this.vehicleRig.D] });
     this.gridRoot.add(grid);
+    this.gridRoot.traverse((child) => {
+      if (child instanceof THREE.LineSegments && child.material instanceof THREE.LineBasicMaterial) this.gridMaterial = child.material;
+    });
+    if (this.gridMaterial) this.gridMaterial.opacity = 0.5;
     this.gridRoot.visible = this.levelActive;
     (this.floorPick.geometry as THREE.BufferGeometry | undefined)?.dispose();
     const geometry = new THREE.PlaneGeometry(this.vehicleRig.W, this.vehicleRig.D);
@@ -307,21 +318,62 @@ export class SceneController {
 
   private setCameraTargetFromDims(dims: Vec3): void {
     const [w, h, d] = dims;
-    this.target.set(w / 2 + 0.8, h * 0.44, d * 0.44);
     const vehicle = this.vehicleRig?.vehicle;
     const front = vehicle?.cabStyle === 'artic' ? -4.0 : vehicle?.cabStyle === 'van' ? -2.5 : -2.85;
     this.fitPoints = [];
-    for (const x of [-0.85, w + 2.75]) for (const y of [-0.75, h + 0.65]) for (const z of [front, d + 0.8]) {
-      this.fitPoints.push(new THREE.Vector3(x, y, z));
+
+    if (this.focusMode === 'hero') {
+      // Job 001 hero framing: fit the full cargo volume (every drop cell stays on
+      // screen), not the cab, forklift and yard. The bed becomes the hero object.
+      this.target.set(w / 2, h * 0.47, d * 0.5);
+      for (const x of [-0.26, w + 0.26]) for (const y of [-0.3, h + 0.28]) for (const z of [-0.36, d + 0.36]) {
+        this.fitPoints.push(new THREE.Vector3(x, y, z));
+      }
+    } else {
+      this.target.set(w / 2 + 0.8, h * 0.44, d * 0.44);
+      for (const x of [-0.85, w + 2.75]) for (const y of [-0.75, h + 0.65]) for (const z of [front, d + 0.8]) {
+        this.fitPoints.push(new THREE.Vector3(x, y, z));
+      }
     }
+    this.fitSunLight(dims);
     this.recomputeFitDistance();
+  }
+
+  /** Centre a gentle directional shadow rig on the vehicle so kit casts soft contact shadows. */
+  private fitSunLight(dims: Vec3): void {
+    const [w, h, d] = dims;
+    const cx = w / 2;
+    const cz = d / 2;
+    this.sunLight.position.set(cx + 4.2, h + 12, cz + 6.2);
+    this.sunLight.target.position.set(cx, 0, cz);
+    this.sunLight.target.updateMatrixWorld();
+    const shadowCamera = this.sunLight.shadow.camera as THREE.OrthographicCamera;
+    const spanX = Math.max(6, w * 0.95 + 1.8);
+    const spanZ = Math.max(7, d * 0.8 + 1.8);
+    shadowCamera.left = -spanX;
+    shadowCamera.right = spanX;
+    shadowCamera.top = spanZ;
+    shadowCamera.bottom = -spanZ;
+    shadowCamera.near = 1;
+    shadowCamera.far = 64;
+    shadowCamera.updateProjectionMatrix();
+    this.sunLight.shadow.needsUpdate = true;
   }
 
   private fitPoints: THREE.Vector3[] = [];
 
   private applyViewFraming(): void {
-    if (this.homeFraming) this.camera.setViewOffset(this.width, this.height, 0, this.height * 0.085, this.width, this.height);
-    else this.camera.clearViewOffset();
+    if (this.homeFraming) {
+      this.camera.setViewOffset(this.width, this.height, 0, this.height * 0.085, this.width, this.height);
+    } else if (this.focusMode === 'hero' && this.height < 380) {
+      // Short phone stages (notably 320x568 after the new Gaffer strip) need a
+      // few pixels of downward guard so the top-left cargo corner clears the
+      // layer buttons. This moves the whole fitted load, it does not crop it.
+      const guard = Math.min(20, (380 - this.height) * 0.25);
+      this.camera.setViewOffset(this.width, this.height, 0, -guard, this.width, this.height);
+    } else {
+      this.camera.clearViewOffset();
+    }
     this.camera.updateProjectionMatrix();
   }
 
@@ -350,7 +402,7 @@ export class SceneController {
       let fits = true;
       for (const point of this.fitPoints) {
         projected.copy(point).project(search);
-        if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > 0.9 || Math.abs(projected.y) > 0.9) {
+        if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > this.fitLimit || Math.abs(projected.y) > this.fitLimit) {
           fits = false;
           break;
         }
@@ -366,6 +418,10 @@ export class SceneController {
   showLevel(level: LevelDef, livery: LiveryDef, kit: CrewKitDef): void {
     this.resetCelebration();
     this.configureForLevel(level, livery, kit);
+    this.focusMode = level.id === 'L001' ? 'hero' : 'full';
+    this.baseAzimuth = this.focusMode === 'hero' ? 0.38 : this.defaultAzimuth;
+    this.baseElevation = this.focusMode === 'hero' ? 0.44 : this.defaultElevation;
+    this.fitLimit = this.focusMode === 'hero' ? 0.94 : 0.9;
     this.levelActive = true;
     this.homeFraming = false;
     this.applyViewFraming();
@@ -394,6 +450,10 @@ export class SceneController {
   showHome(level: LevelDef, livery: LiveryDef, kit: CrewKitDef): void {
     this.resetCelebration();
     this.configureForLevel(level, livery, kit);
+    this.focusMode = 'full';
+    this.baseAzimuth = this.defaultAzimuth;
+    this.baseElevation = this.defaultElevation;
+    this.fitLimit = 0.9;
     this.levelActive = false;
     this.homeFraming = true;
     this.applyViewFraming();
@@ -453,6 +513,7 @@ export class SceneController {
       if (keep.has(uid)) continue;
       this.piecesRoot.remove(group);
       this.pieceGroups.delete(uid);
+      this.snapAnimations.delete(uid);
     }
   }
 
@@ -489,38 +550,77 @@ export class SceneController {
     if (!this.ghostGroup || this.ghostTypeId !== spec.typeId) {
       if (this.ghostGroup) this.ghostRoot.remove(this.ghostGroup);
       this.ghostGroup = instantiateEquipment(spec.typeId);
+      const meshes: THREE.Mesh[] = [];
       this.ghostGroup.traverse((child) => {
-        if (child instanceof THREE.Mesh) {
-          child.castShadow = false;
-          child.receiveShadow = false;
-          child.renderOrder = 4;
-        }
+        if (child instanceof THREE.Mesh) meshes.push(child);
       });
+      for (const mesh of meshes) {
+        mesh.castShadow = false;
+        mesh.receiveShadow = false;
+        mesh.renderOrder = 4;
+        // Outline only the merged body mesh — not every tiny badge plane.
+        if (mesh.material instanceof THREE.MeshStandardMaterial && mesh.geometry instanceof THREE.BufferGeometry) {
+          const outline = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 38), GHOST_OK_OUTLINE);
+          outline.computeLineDistances();
+          outline.renderOrder = 5;
+          mesh.add(outline);
+        }
+      }
+      const cage = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), GHOST_OK_OUTLINE);
+      cage.name = 'ghost-cage';
+      cage.renderOrder = 6;
+      cage.computeLineDistances();
+      this.ghostGroup.add(cage);
       this.ghostTypeId = spec.typeId;
       this.ghostRoot.add(this.ghostGroup);
     }
     const dims = pieceDims(equipmentDef(spec.typeId), spec.up, spec.yaw);
+    const cage = this.ghostGroup.getObjectByName('ghost-cage');
+    if (cage) cage.scale.set(dims[0] + 0.04, dims[1] + 0.05, dims[2] + 0.04);
     this.ghostGroup.position.set(spec.pos[0] + dims[0] / 2, spec.pos[1] + dims[1] / 2, spec.pos[2] + dims[2] / 2);
     const q = orientationQuaternion(spec.up, spec.yaw);
     this.ghostGroup.quaternion.set(q[0], q[1], q[2], q[3]);
     const material = spec.ok ? GHOST_OK_MATERIAL : GHOST_BAD_MATERIAL;
+    const outline = spec.ok ? GHOST_OK_OUTLINE : GHOST_BAD_OUTLINE;
     this.ghostGroup.traverse((child) => {
       if (child instanceof THREE.Mesh) child.material = material;
+      else if (child instanceof THREE.LineSegments) child.material = outline;
     });
     this.ghostRoot.visible = true;
     this.ghostVisible = true;
+    if (this.gridMaterial) {
+      this.gridMaterial.opacity = 0.82;
+      this.gridMaterial.color.set(0x255d9d);
+    }
   }
 
   clearGhost(): void {
     this.ghostRoot.visible = false;
     this.ghostVisible = false;
+    if (this.gridMaterial) {
+      this.gridMaterial.opacity = 0.5;
+      this.gridMaterial.color.set(0x4f6d97);
+    }
+  }
+
+  /** A tiny, non-blocking scale pop when a piece lands. */
+  snapPiece(uid: string): void {
+    if (this.reducedMotion) return;
+    this.snapAnimations.set(uid, performance.now());
   }
 
   private positionGaffer(): void {
     if (!this.gaffer || !this.vehicleRig) return;
     const { W, D } = this.vehicleRig;
-    this.gaffer.root.position.set(W + 1.5, GROUND_Y, D * 0.45);
-    this.gaffer.root.scale.setScalar(0.95);
+    if (this.focusMode === 'hero') {
+      // Job 001: the Gaffer tucks in at the right-rear corner, clear of the bed
+      // and the camera-tool column, so the truck stays the hero.
+      this.gaffer.root.position.set(W + 0.85, GROUND_Y, D * 0.82);
+      this.gaffer.root.scale.setScalar(0.78);
+    } else {
+      this.gaffer.root.position.set(W + 1.5, GROUND_Y, D * 0.45);
+      this.gaffer.root.scale.setScalar(0.95);
+    }
     this.gaffer.root.rotation.y = this.azimuth;
   }
 
@@ -687,6 +787,21 @@ export class SceneController {
 
   update(dt: number, time: number): void {
     this.worldTime = time;
+    if (!this.reducedMotion && this.snapAnimations.size > 0) {
+      const now = performance.now();
+      for (const [uid, startedAt] of [...this.snapAnimations]) {
+        const group = this.pieceGroups.get(uid);
+        const age = (now - startedAt) / 1000;
+        if (!group || age >= 0.16) {
+          if (group) group.scale.setScalar(1);
+          this.snapAnimations.delete(uid);
+          continue;
+        }
+        const p = Math.max(0, age / 0.16);
+        const ease = 1 - Math.pow(1 - p, 3);
+        group.scale.setScalar(1.075 - 0.075 * ease + Math.sin(p * Math.PI) * 0.016);
+      }
+    }
     if (this.reducedMotion) {
       // Doors and the tail lift are functional; keep them responding but freeze decorative motion.
       this.vehicleRig?.update(dt);
