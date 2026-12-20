@@ -95,7 +95,7 @@ npm run version:check
 
 The local Playwright setup looks for browsers at `../.pw-browsers` if `PLAYWRIGHT_BROWSERS_PATH` is unset. Otherwise install browsers with `npx playwright install chromium webkit`.
 
-Playwright runs tests fully in parallel in isolated browser contexts; CI uses 3 workers. Override locally with `PW_WORKERS=2 npm run test:e2e` if you need to conserve CPU.
+Playwright runs tests fully in parallel in isolated browser contexts. CI splits the suite across 3 shards, each with 3 workers. Override locally with `PW_WORKERS=2 npm run test:e2e` if you need to conserve CPU.
 
 Useful developer commands:
 

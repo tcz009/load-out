@@ -2,7 +2,7 @@
 
 ## Unreleased — faster E2E testing
 
-- Playwright E2E tests now run fully in parallel across isolated browser contexts instead of one worker. CI uses 3 workers (override with `PW_WORKERS`), and the per-test cap rises from 150s to 240s for concurrent-load headroom. No tests were removed or skipped.
+- Playwright E2E tests now run fully in parallel across isolated browser contexts instead of one worker. CI splits the suite across **3 shards**, each with 3 workers (override locally with `PW_WORKERS`), and the per-test cap rises from 150s to 240s for concurrent-load headroom. No tests were removed or skipped.
 
 ## 1.6.5 — Audio playtest
 
