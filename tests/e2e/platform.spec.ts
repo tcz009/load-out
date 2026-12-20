@@ -7,7 +7,16 @@ test.describe('platform, accessibility and offline', () => {
   test('portrait game becomes a usable side-dock layout in landscape', async ({ page }) => {
     await startFirstLevel(page);
     await page.setViewportSize({ width: 844, height: 390 });
-    await page.waitForTimeout(500);
+    // Resize handling queues the side-dock geometry in requestAnimationFrame.
+    // Wait for that frame to apply instead of racing it with a fixed sleep on a busy runner.
+    await expect.poll(async () => page.evaluate(() => {
+      const app = document.getElementById('app')!;
+      const wrap = document.getElementById('canvas-wrap')!.getBoundingClientRect();
+      const dock = document.getElementById('dock')!.getBoundingClientRect();
+      const hud = document.getElementById('hud')!.getBoundingClientRect();
+      return app.classList.contains('layout-landscape') && dock.width > 0
+        && wrap.x >= dock.width - 2 && wrap.y >= hud.height - 2;
+    }), { timeout: 15_000 }).toBe(true);
     const layout = await page.evaluate(() => {
       const app = document.getElementById('app')!;
       const wrap = document.getElementById('canvas-wrap')!.getBoundingClientRect();
@@ -33,8 +42,7 @@ test.describe('platform, accessibility and offline', () => {
     await page.screenshot({ path: '.qa/e2e-landscape.png' });
     // Back to portrait sanity.
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.waitForTimeout(300);
-    expect(await page.evaluate(() => document.getElementById('app')!.classList.contains('layout-landscape'))).toBe(false);
+    await expect.poll(async () => page.evaluate(() => document.getElementById('app')!.classList.contains('layout-landscape')), { timeout: 5_000 }).toBe(false);
   });
 
   test('320x568 dock fits its primary Send action without clipping', async ({ page }) => {
