@@ -119,6 +119,10 @@ No tier drops a test from the release path: **all 92 E2E tests still run on ever
 
 
 
+### v2.0 follow-up rebalance
+
+Adding the four v2 browser tests shifted Playwright’s round-robin `--shard` assignment: shard 3 grew from 9 tests to 20 (it absorbed the 11 slow `platform.spec` Chromium tests) and ran for **21.8 min**, making the v2.0 release CI 23.1 min with only that one outlier. Using the actual per-test durations downloaded from the green v2 run, a 14-shard matrix projected a worst-case **12.0 min** (next: 7.3, 5.7, 5.1 min). The workflow matrix was updated from 10 to 14 shards; single-worker test semantics are unchanged. The final measured v2 run is recorded in the release follow-up/QA report.
+
 ## 6. Remaining improvement candidates
 
 - Count-based `--shard` is still uneven. A duration-aware shard manifest (or a dedicated shard for the 270s Festival Chaos test) is the next step; measured per-test times are now recorded in this audit as input.

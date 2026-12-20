@@ -23,6 +23,7 @@ A coordinated integrated update in the existing LOAD OUT app (no second app or c
 - Home launch cards; lazy-loaded overlay chunks; one active WebGL overlay at a time; 225 unit tests, 96 Chromium + WebKit E2E tests; existing 100 career levels and Forklift Frenzy preserved.
 - Tiered CI, shared build, browser cache and release gate preserved. Detailed evidence in docs/QA-REPORT.md, docs/PERFORMANCE-REPORT.md and docs/DEVELOPMENT-ROADMAP.md.
 - CI hardening: cold-start laziness test now matches the versioned Gaffer GLB URL; generated asset docs remain in sync via `assets:check`; Docker build/push has bounded retries for transient Docker Hub timeout (no quality gate bypassed).
+- Final CI polish: 14 shards (rebalanced after the new tests pushed all 11 slow `platform.spec` Chromium tests into shard 3); nginx CSP now permits blob connections for the Gaffer GLB embedded textures so production logs stay clean.
 
 ## 1.7.3 — Faster, tiered CI and a stable animation check
 

@@ -102,7 +102,7 @@ npm run version:check
 npm run validate:levels
 ```
 
-**CI tiers:** every push runs the fast gate (typecheck, unit tests, 100-level validation, production build); pull requests also run the targeted gameplay tier; pushes to `main` run the full 10-shard regression, the Docker health check and the release validation gate. `workflow_dispatch` can run `fast`, `targeted` or `full` on a branch. No tests are skipped on a release: every one of the 96 Chromium + WebKit tests runs against the production build before the updater deploys. See [docs/CI-PERFORMANCE-AUDIT.md](docs/CI-PERFORMANCE-AUDIT.md).
+**CI tiers:** every push runs the fast gate (typecheck, unit tests, 100-level validation, production build); pull requests also run the targeted gameplay tier; pushes to `main` run the full 14-shard regression, the Docker health check and the release validation gate. `workflow_dispatch` can run `fast`, `targeted` or `full` on a branch. No tests are skipped on a release: every one of the 96 Chromium + WebKit tests runs against the production build before the updater deploys. See [docs/CI-PERFORMANCE-AUDIT.md](docs/CI-PERFORMANCE-AUDIT.md).
 
 The local Playwright setup looks for browsers at `../.pw-browsers` if `PLAYWRIGHT_BROWSERS_PATH` is unset. Otherwise install browsers with `npx playwright install chromium webkit`.
 
