@@ -6,6 +6,7 @@
 - Split verification into four tiers: fast static checks, targeted gameplay (PR), full 92-test regression (main), and release validation (container health + version/artifact gate). `workflow_dispatch` can choose `fast`, `targeted` or `full`.
 - CI now builds and typechecks once, shares `dist` via an artifact with test shards, and caches Playwright browsers instead of having all ten shards download/install them independently.
 - Full regression still runs for every push to `main`; no tests or release checks were removed. Details and measurements: `docs/CI-PERFORMANCE-AUDIT.md`.
+- Hardened two timing races exposed by the faster parallel pipeline: the landscape side-dock check now waits for geometry to apply instead of sleeping 500ms, and the Forklift HUD updates only changed text nodes so WebKit PICK UP clicks are not lost to per-frame DOM churn.
 
 ## 1.7.2 — Saturday Morning Swagger
 

@@ -742,25 +742,32 @@ export class ForkliftFrenzy {
 
   private updateHud(): void {
     if (this.mode !== 'play') return;
+    const text = (id: string, value: string): void => {
+      const el = document.getElementById(id);
+      if (el && el.textContent !== value) el.textContent = value;
+    };
     const seconds = Math.floor(this.elapsed);
-    const time = document.getElementById('ff-time');
-    if (time) time.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
-    const count = document.getElementById('ff-count');
-    if (count) count.textContent = `${this.loadedCount()} / ${this.requiredCount()}`;
+    text('ff-time', `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`);
+    text('ff-count', `${this.loadedCount()} / ${this.requiredCount()}`);
     const balance = document.getElementById('ff-balance');
-    if (balance) {
-      const metrics = this.truckMetrics();
-      balance.textContent = String(metrics.minBalance);
-      balance.classList.toggle('is-warn', metrics.minBalance < this.balanceFloor());
-    }
-    const damage = document.getElementById('ff-damage');
-    if (damage) damage.textContent = String(this.damage);
+    const metrics = this.truckMetrics();
+    text('ff-balance', String(metrics.minBalance));
+    if (balance) balance.classList.toggle('is-warn', metrics.minBalance < this.balanceFloor());
+    text('ff-damage', String(this.damage));
+    // Only rewrite text nodes when their value changes. Replacing a button's
+    // text between pointerdown and pointerup can swallow the click on WebKit.
     const camera = document.getElementById('ff-camera');
-    if (camera) camera.innerHTML = `VIEW <small>${this.cameraMode.toUpperCase()}</small>`;
+    const cameraLabel = this.cameraMode.toUpperCase();
+    if (camera && camera.dataset.cameraMode !== cameraLabel) {
+      camera.dataset.cameraMode = cameraLabel;
+      camera.innerHTML = `VIEW <small>${cameraLabel}</small>`;
+    }
     const assist = document.getElementById('ff-assist');
     if (assist) {
-      assist.textContent = `ASSIST ${this.autoAssist ? 'ON' : 'OFF'}`;
-      assist.setAttribute('aria-pressed', String(this.autoAssist));
+      const label = `ASSIST ${this.autoAssist ? 'ON' : 'OFF'}`;
+      if (assist.textContent !== label) assist.textContent = label;
+      const pressed = String(this.autoAssist);
+      if (assist.getAttribute('aria-pressed') !== pressed) assist.setAttribute('aria-pressed', pressed);
     }
     for (const li of this.ui.querySelectorAll<HTMLElement>('[data-ff-load]')) {
       const loadId = li.dataset.ffLoad ?? '';
@@ -768,20 +775,16 @@ export class ForkliftFrenzy {
       const required = this.level.trucks[truckIndex]?.cargo.find((entry) => entry.loadId === loadId)?.count ?? 0;
       const loaded = this.cargos.filter((cargo) => cargo.truck === truckIndex && cargo.loadId === loadId && cargo.state === 'loaded').length;
       const i = li.querySelector('i');
-      if (i) i.textContent = `${loaded} / ${required}`;
+      if (i && i.textContent !== `${loaded} / ${required}`) i.textContent = `${loaded} / ${required}`;
     }
-    const toast = document.getElementById('ff-toast');
-    if (toast) toast.textContent = this.toastTimer > 0 ? this.toastText : '';
-    const gaffer = document.getElementById('ff-gaffer-text');
-    if (gaffer) gaffer.textContent = this.gafferTimer > 0 ? this.gafferText : '';
-    const prompt = document.getElementById('ff-prompt');
-    if (prompt) prompt.textContent = this.promptText();
-    const primary = document.getElementById('ff-primary');
-    if (primary) primary.textContent = this.carry ? (this.carriedTargetTruck >= 0 ? 'RELEASE' : 'RELEASE AT FLATBED') : 'PICK UP';
+    text('ff-toast', this.toastTimer > 0 ? this.toastText : '');
+    text('ff-gaffer-text', this.gafferTimer > 0 ? this.gafferText : '');
+    text('ff-prompt', this.promptText());
+    text('ff-primary', this.carry ? (this.carriedTargetTruck >= 0 ? 'RELEASE' : 'RELEASE AT FLATBED') : 'PICK UP');
     const send = document.getElementById('ff-send') as HTMLButtonElement | null;
     if (send) {
       const ready = this.isReadyToSend();
-      send.disabled = !ready;
+      if (send.disabled === ready) send.disabled = !ready;
       send.classList.toggle('is-ready', ready);
     }
   }
