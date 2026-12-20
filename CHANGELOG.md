@@ -9,6 +9,7 @@
 - Forklift loads reuse the existing 33-piece equipment artwork and are placed through CargoState (snapping, top-load and support validation, balance).
 - Virtual joystick, hold-to-lift/tilt/side-shift controls, HORN, VIEW (follow / iso / cab / overhead), assist toggle, live green placement preview, automatic placement close-up, Gaffer guidance, stars, best score and local progress save.
 - Confetti/star result card, celebration, engine hover sound, hydraulic cues, reversing beep, beacon pulse, dust-free clean shadows and animated bunting/environment touches.
+- CI keeps the original single-worker test timing but shards the 92-test suite across ten parallel jobs, keeping each shard under the 45-minute gate and cutting wall time.
 
 ## 1.6.5 — Audio playtest
 
