@@ -488,6 +488,21 @@
   white-space: nowrap;
 }
 
+/* GLB + SHOWROOM tags stack in the auto-width column instead of squeezing names. */
+.vs-vehicle-tags {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.vs-vehicle-tag.vs-tag-glb {
+  color: #8ff2ff;
+  border-color: rgba(111, 227, 255, 0.5);
+  background: rgba(111, 227, 255, 0.08);
+}
+
 .vs-library-note {
   flex: none;
   display: flex;
@@ -594,6 +609,25 @@
   color: #b7f5cb;
   border-color: rgba(134, 232, 168, 0.45);
   background: rgba(134, 232, 168, 0.1);
+}
+
+/* Active-source pills: supplied GLB, GLB loading, fallback (procedural shown). */
+.vs-pill-fleet {
+  color: #8ff2ff;
+  border-color: rgba(111, 227, 255, 0.55);
+  background: rgba(111, 227, 255, 0.12);
+}
+
+.vs-pill-fleet.vs-pill-loading {
+  color: #ffe38a;
+  border-color: rgba(255, 212, 59, 0.5);
+  background: rgba(255, 212, 59, 0.1);
+}
+
+.vs-pill-fallback {
+  color: #ffc3ad;
+  border-color: rgba(255, 140, 105, 0.55);
+  background: rgba(255, 140, 105, 0.12);
 }
 
 .vs-pill-status[data-status='gameplay'] {
@@ -950,6 +984,17 @@
   color: var(--vs-faint);
 }
 
+.vs-fleet-note {
+  margin-top: 7px;
+  padding: 6px 8px;
+  border-left: 2px solid rgba(111, 227, 255, 0.45);
+  border-radius: 0 7px 7px 0;
+  background: rgba(111, 227, 255, 0.06);
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--vs-muted);
+}
+
 /* -------------------------------------------------------------------------- */
 /* Controls                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -1017,6 +1062,27 @@
   border-color: var(--vs-amber);
   background: var(--vs-amber);
   box-shadow: 0 0 0 3px rgba(255, 212, 59, 0.22);
+}
+
+/* A control that the active supplied GLB cannot honour (e.g. TC/T9 stabilisers). */
+.vs-toggle.is-disabled,
+.vs-toggle:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  border-style: dashed;
+  background: transparent;
+  color: var(--vs-muted);
+}
+
+.vs-toggle.is-disabled:hover,
+.vs-toggle:disabled:hover {
+  background: transparent;
+}
+
+.vs-toggle.is-disabled .vs-toggle-dot {
+  border-color: var(--vs-faint);
+  background: transparent;
+  box-shadow: none;
 }
 
 .vs-att-note {
@@ -1426,6 +1492,29 @@
 }
 
 .vs-chip-ghost {
+  color: var(--vs-muted);
+}
+
+/* Caption source chip mirrors getDebugState().fleet.status. */
+.vs-chip-source[data-fleet='glb'] {
+  color: #8ff2ff;
+  border-color: rgba(111, 227, 255, 0.55);
+  background: rgba(111, 227, 255, 0.12);
+}
+
+.vs-chip-source[data-fleet='loading'] {
+  color: #ffe38a;
+  border-color: rgba(255, 212, 59, 0.5);
+  background: rgba(255, 212, 59, 0.1);
+}
+
+.vs-chip-source[data-fleet='fallback'] {
+  color: #ffc3ad;
+  border-color: rgba(255, 140, 105, 0.55);
+  background: rgba(255, 140, 105, 0.12);
+}
+
+.vs-chip-source[data-fleet='procedural'] {
   color: var(--vs-muted);
 }
 

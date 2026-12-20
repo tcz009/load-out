@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import { ModelBuilder } from './model-builder';
 import { VEHICLE_MATERIAL } from './materials';
+import {
+  CAREER_FLEET_MODEL,
+  FLEET_MODELS,
+  FleetGlb,
+  loadFleetGlb,
+  type FleetCode,
+} from './fleet-glb';
 import type { VehicleDef } from '../game/types';
 
 export const GROUND_Y = -1.1;
@@ -14,6 +21,23 @@ const LAMP = '#fff0a0';
 export interface LiveryColors {
   primary: string;
   stripe: string;
+}
+
+/**
+ * Honest state of the fleet GLB for one gameplay vehicle. `procedural` means
+ * no load has been requested yet, `loading` means the procedural rig is on
+ * screen while the GLB is in flight, `glb` means the supplied model took over
+ * and `fallback` means the load failed and the procedural rig stays active.
+ */
+export type FleetGameplayStatus = 'loading' | 'glb' | 'fallback' | 'procedural';
+
+export interface FleetGameplayState {
+  code: FleetCode;
+  assetId: string;
+  status: FleetGameplayStatus;
+  reason: string | null;
+  /** Number of procedural visual roots switched off when the GLB activated. */
+  hiddenProcedural: number;
 }
 
 function addWheel(root: THREE.Group, wheels: THREE.Group[], x: number, z: number, radius: number): void {
@@ -183,12 +207,15 @@ export class VehicleRig {
   readonly D: number;
   readonly wheels: THREE.Group[] = [];
 
+  private readonly livery: LiveryColors;
   private readonly wallLeft: THREE.Group;
   private readonly wallRight: THREE.Group;
   private readonly departureRoof: THREE.Group;
   private readonly leftDoor = new THREE.Group();
   private readonly rightDoor = new THREE.Group();
   private readonly tailLift: THREE.Group | null = null;
+  /** Top-level procedural visuals that the GLB replaces (never floorPick/cargo/straps). */
+  private readonly proceduralVisuals: THREE.Object3D[] = [];
 
   private doorOpen = 0;
   private doorTarget = 0;
@@ -197,11 +224,34 @@ export class VehicleRig {
   private wheelSpin = 0;
   private cameraSide = 1;
 
+  private readonly fleetCode: FleetCode;
+  private readonly fleetState: FleetGameplayState;
+  private fleetGlb: FleetGlb | null = null;
+  private fleetLoad: Promise<void> | null = null;
+  private fleetLoadToken = 0;
+  private fleetDisposed = false;
+  private fleetScaleY = 1;
+  private fleetWheelRoll = 0;
+  private fleetWallsLeft: string[] = [];
+  private fleetWallsRight: string[] = [];
+  private fleetSlats: string[] = [];
+  private fleetSlatHeight = 0;
+  private fleetHasTailLift = false;
+
   constructor(vehicle: VehicleDef, livery: LiveryColors) {
     this.vehicle = vehicle;
+    this.livery = livery;
     this.W = vehicle.grid[0];
     this.H = vehicle.grid[1];
     this.D = vehicle.grid[2];
+    this.fleetCode = CAREER_FLEET_MODEL[vehicle.id];
+    this.fleetState = {
+      code: this.fleetCode,
+      assetId: FLEET_MODELS[this.fleetCode].assetId,
+      status: 'procedural',
+      reason: null,
+      hiddenProcedural: 0,
+    };
     this.root.name = `vehicle-${vehicle.id}`;
     const W = this.W;
     const H = this.H;
@@ -355,6 +405,131 @@ export class VehicleRig {
 
     this.setDoorOpenness(1, true);
     this.setCameraSide(1);
+    // Snapshot the procedural rig as it was built. The fleet GLB hides exactly
+    // these roots (once) when it takes over; grid, floor pick, cargo and straps
+    // live outside this rig and are never touched.
+    this.proceduralVisuals.push(...this.root.children);
+  }
+
+  /** Current fleet GLB state; safe to call at any point in the lifecycle. */
+  getFleetState(): FleetGameplayState {
+    return { ...this.fleetState };
+  }
+
+  getDebugState() {
+    return {
+      vehicleId: this.vehicle.id,
+      grid: [this.W, this.H, this.D],
+      fleet: this.getFleetState(),
+    };
+  }
+
+  /** Loaded fleet model (or null while procedural / after fallback / dispose). */
+  get fleetModel(): FleetGlb | null {
+    return this.fleetGlb;
+  }
+
+  /**
+   * Lazy-load the mapped supplied GLB after the procedural rig exists. Never
+   * rejects: failures leave the procedural rig untouched and record an honest
+   * `fallback` state. Resolves after the model attached, failed, or was stale.
+   */
+  loadFleetModel(): Promise<void> {
+    if (this.fleetLoad) return this.fleetLoad;
+    if (this.fleetDisposed) return Promise.resolve();
+    const token = ++this.fleetLoadToken;
+    const code = this.fleetCode;
+    this.fleetState.status = 'loading';
+    this.fleetState.reason = null;
+    this.fleetLoad = loadFleetGlb(code)
+      .then((glb) => {
+        if (this.fleetDisposed || token !== this.fleetLoadToken) {
+          glb.dispose();
+          return;
+        }
+        try {
+          this.activateFleetModel(glb);
+        } catch (error) {
+          glb.dispose();
+          this.markFallback(error);
+        }
+      })
+      .catch((error: unknown) => {
+        if (this.fleetDisposed || token !== this.fleetLoadToken) return;
+        this.markFallback(error);
+      });
+    return this.fleetLoad;
+  }
+
+  private markFallback(error: unknown): void {
+    this.fleetState.status = 'fallback';
+    this.fleetState.reason = error instanceof Error ? error.message : String(error);
+    this.fleetState.hiddenProcedural = 0;
+  }
+
+  /**
+   * Fit the enclosed GLB to the fixed game bay. Source cabs face +Z, so the
+   * model is rotated 180° about Y; the deck zone then spans the bay footprint
+   * and the roof underside sits at the bay ceiling. Playable dimensions are
+   * never touched.
+   */
+  private activateFleetModel(glb: FleetGlb): void {
+    const code = this.fleetCode;
+    const deckSize = FLEET_MODELS[code].deckSize;
+    const deckNode = glb.node('Deck0');
+    const roofNode = glb.node('Roof');
+    if (!deckSize || !deckNode || !roofNode) {
+      throw new Error(`Fleet ${code} is missing enclosed deck nodes`);
+    }
+    glb.root.updateMatrixWorld(true);
+    const deck = deckNode.getWorldPosition(new THREE.Vector3());
+    const roofBounds = new THREE.Box3().setFromObject(roofNode);
+    const interiorHeight = roofBounds.min.y - deck.y;
+    if (!(interiorHeight > 0.05) || !(deckSize[0] > 0.05) || !(deckSize[1] > 0.05)) {
+      throw new Error(`Fleet ${code} has invalid enclosed dimensions`);
+    }
+    const sx = this.W / deckSize[0];
+    const sy = this.H / interiorHeight;
+    const sz = this.D / deckSize[1];
+    glb.root.position.set(0, 0, 0);
+    glb.root.rotation.set(0, Math.PI, 0);
+    glb.root.scale.set(sx, sy, sz);
+    // Rotate 180° about Y then translate so the deck centre lands on the bay
+    // floor centre: deck front-left = (0,0,0), rear doors at +Z.
+    glb.root.position.set(
+      this.W / 2 + sx * deck.x,
+      -sy * deck.y,
+      this.D / 2 + sz * deck.z,
+    );
+    glb.root.updateMatrixWorld(true);
+    glb.setShadows(true, true);
+    glb.setPaint(this.livery.primary);
+
+    const names = [...glb.nodes.keys()];
+    this.fleetWallsLeft = names.filter((name) => /^Wall-1_/.test(name));
+    this.fleetWallsRight = names.filter((name) => /^(?:Wall1_|Slider1_)/.test(name));
+    this.fleetSlats = names.filter((name) => /^Slat\d+$/.test(name)).sort();
+    this.fleetSlatHeight = 0;
+    if (this.fleetSlats.length > 1) {
+      const ys = this.fleetSlats.map((name) => glb.restPositions.get(name)?.y ?? 0);
+      this.fleetSlatHeight = ((ys[ys.length - 1]! - ys[0]!) * this.fleetSlats.length) / (this.fleetSlats.length - 1);
+    }
+    this.fleetHasTailLift = Boolean(glb.node('LiftHinge') && glb.node('TailLift'));
+    this.fleetScaleY = sy;
+    this.fleetGlb = glb;
+    this.root.add(glb.root);
+
+    // Hide every procedural visual root exactly once. From here on the
+    // procedural pose toggles are skipped so nothing can re-show a mesh.
+    let hidden = 0;
+    for (const object of this.proceduralVisuals) {
+      if (object.visible) hidden += 1;
+      object.visible = false;
+    }
+    this.fleetState.status = 'glb';
+    this.fleetState.reason = null;
+    this.fleetState.hiddenProcedural = hidden;
+    this.applyFleetPose();
   }
 
   private buildWall(side: -1 | 1, livery: LiveryColors): THREE.Group {
@@ -410,6 +585,10 @@ export class VehicleRig {
   }
 
   private applyDoorPose(): void {
+    if (this.fleetGlb) {
+      this.applyFleetPose();
+      return;
+    }
     const angle = this.doorOpen * 1.93;
     this.leftDoor.rotation.y = -angle;
     this.rightDoor.rotation.y = angle;
@@ -426,6 +605,10 @@ export class VehicleRig {
   }
 
   private applyExteriorPose(): void {
+    if (this.fleetGlb) {
+      this.applyFleetPose();
+      return;
+    }
     // The roof is decoration for the animated departure, not the home/loading view.
     // Wait for closed rear doors so strapping and the cutaway remain readable.
     const enclosed = this.wheelSpin !== 0 && this.doorTarget === 0 && this.doorOpen <= 0.015;
@@ -442,9 +625,62 @@ export class VehicleRig {
     }
   }
 
+  /**
+   * Drive the supplied GLB from the same door / camera / lift / spin state the
+   * procedural rig uses. The Roof only appears for the closed send-off; the
+   * near side wall and closed rear closure are hidden for the loading cutaway.
+   */
+  private applyFleetPose(): void {
+    const glb = this.fleetGlb;
+    if (!glb) return;
+    const enclosed = this.wheelSpin !== 0 && this.doorTarget === 0 && this.doorOpen <= 0.015;
+    glb.setVisible('Roof', enclosed);
+    // The root is rotated 180° about Y, so source Wall-1_* (x<0) is the game's
+    // +X wall and source Wall1_*/Slider1_* is the game's -X wall. Hide the near
+    // side exactly like the procedural wallLeft/wallRight cutaway.
+    for (const name of this.fleetWallsLeft) glb.setVisible(name, enclosed || this.cameraSide < 0);
+    for (const name of this.fleetWallsRight) glb.setVisible(name, enclosed || this.cameraSide >= 0);
+    const showLeaves = this.doorOpen < 0.985;
+    if (this.fleetSlats.length > 1) {
+      // BX75 has a roller shutter: each slat rolls up and twists as the rear opens.
+      const count = this.fleetSlats.length;
+      this.fleetSlats.forEach((name, index) => {
+        glb.setVisible(name, showLeaves);
+        const travel = this.doorOpen * (((count - 1 - index) * this.fleetSlatHeight) / count);
+        const rest = glb.restPositions.get(name);
+        glb.translate(name, 'y', travel);
+        // FleetGlb.translate() resets to the rest pose, so add the z roll travel
+        // on the node directly after the y offset.
+        const node = glb.node(name);
+        if (node && rest) node.position.z = rest.z + travel;
+        glb.rotate(name, 'x', -this.doorOpen * Math.PI * 0.5);
+      });
+    } else {
+      const angle = this.doorOpen * 1.93;
+      glb.rotate('Door-1', 'y', angle);
+      glb.rotate('Door1', 'y', -angle);
+      glb.setVisible('Door-1', showLeaves);
+      glb.setVisible('Door1', showLeaves);
+    }
+    if (this.fleetHasTailLift) {
+      const stowed = this.doorTarget === 0 ? Math.max(0, 1 - this.doorOpen * 3) : 0;
+      // liftY is in bay units; the lift translates in source units so its
+      // loading surface stays at deck height and lowers / stows like before.
+      glb.translate('TailLift', 'y', (this.liftY * (1 - stowed)) / this.fleetScaleY);
+      glb.rotate('LiftHinge', 'x', stowed * Math.PI * 0.49);
+    }
+    this.applyFleetWheels();
+  }
+
+  private applyFleetWheels(): void {
+    const glb = this.fleetGlb;
+    if (!glb) return;
+    for (const pair of glb.wheels) glb.rotate(pair.wheel.name, 'x', this.fleetWheelRoll);
+  }
+
   setTailLiftTarget(y: number, immediate = false): void {
     this.liftTarget = y;
-    if (immediate && this.tailLift) {
+    if (immediate && (this.tailLift || this.fleetGlb)) {
       this.liftY = y;
       this.applyExteriorPose();
     }
@@ -474,7 +710,30 @@ export class VehicleRig {
       }
     }
     if (this.wheelSpin !== 0) {
-      for (const wheel of this.wheels) wheel.rotation.x += this.wheelSpin * clampedDt;
+      if (this.fleetGlb) {
+        this.fleetWheelRoll += this.wheelSpin * clampedDt;
+        this.applyFleetWheels();
+      } else {
+        for (const wheel of this.wheels) wheel.rotation.x += this.wheelSpin * clampedDt;
+      }
     }
+  }
+
+  /**
+   * Tear down the fleet model and invalidate any in-flight load. The scene
+   * controller still disposes the procedural geometries after this call.
+   */
+  dispose(): void {
+    if (this.fleetDisposed) return;
+    this.fleetDisposed = true;
+    this.fleetLoadToken += 1;
+    if (this.fleetGlb) {
+      this.fleetGlb.dispose();
+      this.fleetGlb = null;
+    }
+    this.fleetWallsLeft = [];
+    this.fleetWallsRight = [];
+    this.fleetSlats = [];
+    this.fleetHasTailLift = false;
   }
 }

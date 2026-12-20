@@ -43,6 +43,22 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,m4a,mp3,ogg,wav,glb}'],
+        // The 23 supplied fleet GLBs (~12 MB) are lazy on-demand art, not app shell.
+        // Keep them out of install-time precache; fetch them through the versioned
+        // runtime cache below. Before a vehicle is cached, offline use keeps the
+        // procedural rig fallback. Gaffer's smaller bundled GLB stays precached.
+        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => /\/assets\/models\/(vehicles|forklifts|flatbeds|telehandlers)\/[^/]+\.glb$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'loadout-fleet-glb-v2.1.0',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 24, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+        ],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,

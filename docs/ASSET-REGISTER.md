@@ -2,8 +2,8 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
-- **Manifest version:** `2.0.0` · schema v1 · target game version `2.0.0` · updated 2026-12-20
-- **Assets:** 113 total — 52 production, 2 fallback, 2 placeholder, 57 planned
+- **Manifest version:** `2.1.0` · schema v1 · target game version `2.1.0` · updated 2026-12-20
+- **Assets:** 120 total — 75 production, 2 fallback, 2 placeholder, 41 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -32,7 +32,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 ### Paths and cache busting
 
 - **Registry path** (`path` in the manifest) is relative to the public root: `assets/...` or `icons/...` are files under `public/`; `bundled: true` entries live under `src/` and are hashed by Vite (equipment thumbnails and the Gaffer GLB).
-- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`2.0.0`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
+- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`2.1.0`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
 - **Fallbacks:** resolution order is runtime override → primary file → `fallback` chain → generated labelled placeholder (images) / `available: false` (models). A URL that fails to load is remembered and skipped on the next call.
 - **Per-asset `version`:** content revision of that entry (`0.0.0` while planned). Bump it with `manifestVersion` when the bytes change.
 - **Offline / PWA:** `public/assets/**` is copied as-is and precached through Workbox `globPatterns`. `vite.config.ts` sets `ignoreURLParametersMatching: [/.*/]`, so the `?v=` query still matches the precached URL. When the first **WebP** artwork ships, add `webp` to `workbox.globPatterns` (PNG, SVG and GLB are covered today). The manifest JSON is not fetched at runtime — it is compiled into the JS bundle from `src/assets/asset-manifest.generated.ts`.
@@ -49,13 +49,13 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 1 | 0 | 1 | 2 | P0:2 P1:0 P2:1 P3:1 |
 | Equipment thumbnails (`equipment`) | 45 | 45 | 0 | 0 | 0 | P0:0 P1:0 P2:45 P3:0 |
-| Vehicles, liveries & 3D models (`vehicle`) | 18 | 0 | 0 | 0 | 18 | P0:0 P1:3 P2:8 P3:7 |
+| Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **113** | **52** | **2** | **2** | **57** | P0:6 P1:17 P2:78 P3:12 |
+| **Total** | **120** | **75** | **2** | **2** | **41** | P0:6 P1:24 P2:78 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -64,22 +64,29 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Asset ID | Display name | Status | Priority | File / target | Format | Budget |
 |---|---|---|---|---|---|---|
 | `model.gaffer` | Gaffer character model (GLB) | `production` | P3 | `src/render/gaffer-rig.glb` | GLB | Current: 121,648 triangles, 66,687 vertices, 31 nodes, 18 mesh nodes, 9 materials, 2 embedded PNG textures, 3.2 MB. Replacement target: ≤ 80k triangles, ≤ 2.5 MB, same node contract. |
-| `model.vehicle.transit` | Transit Panel Van 3D model (GLB) | `planned` | P1 | target `public/assets/models/vehicles/transit.glb` | GLB | Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes. |
-| `model.vehicle.luton` | 3.5 Tonne Luton Van 3D model (GLB) | `planned` | P1 | target `public/assets/models/vehicles/luton.glb` | GLB | Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes. |
-| `model.vehicle.rigid7_5` | 7.5 Tonne Rigid Truck 3D model (GLB) | `planned` | P2 | target `public/assets/models/vehicles/rigid7_5.glb` | GLB | Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes. |
-| `model.vehicle.rigid18` | 18 Tonne Rigid Truck 3D model (GLB) | `planned` | P2 | target `public/assets/models/vehicles/rigid18.glb` | GLB | Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes. |
-| `model.vehicle.artic44` | 44 Tonne Articulated Lorry 3D model (GLB) | `planned` | P1 | target `public/assets/models/vehicles/artic44.glb` | GLB | Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes. |
-| `model.forklift.counterbalance` | Standard Counterbalance 3D model (GLB) | `planned` | P2 | target `public/assets/models/forklifts/counterbalance.glb` | GLB | Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback. |
-| `model.forklift.compact-electric` | Compact Electric Warehouse 3D model (GLB) | `planned` | P2 | target `public/assets/models/forklifts/compact-electric.glb` | GLB | Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback. |
-| `model.forklift.heavy-duty` | Heavy-Duty Counterbalance 3D model (GLB) | `planned` | P2 | target `public/assets/models/forklifts/heavy-duty.glb` | GLB | Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback. |
-| `model.forklift.rough-terrain` | Rough-Terrain Forklift 3D model (GLB) | `planned` | P2 | target `public/assets/models/forklifts/rough-terrain.glb` | GLB | Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback. |
-| `model.forklift.telehandler` | Telehandler 3D model (GLB) | `planned` | P2 | target `public/assets/models/forklifts/telehandler.glb` | GLB | Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback. |
-| `model.flatbed.dropside35` | 3.5T Dropside 3D model (GLB) | `planned` | P3 | target `public/assets/models/flatbeds/dropside35.glb` | GLB | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
-| `model.flatbed.flatbed75` | 7.5T Flatbed 3D model (GLB) | `planned` | P3 | target `public/assets/models/flatbeds/flatbed75.glb` | GLB | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
-| `model.flatbed.rigid18` | 18T Rigid Flatbed 3D model (GLB) | `planned` | P3 | target `public/assets/models/flatbeds/rigid18.glb` | GLB | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
-| `model.flatbed.rigid26` | 26T Rigid Flatbed 3D model (GLB) | `planned` | P3 | target `public/assets/models/flatbeds/rigid26.glb` | GLB | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
-| `model.flatbed.artic44` | 44T Articulated Flatbed 3D model (GLB) | `planned` | P3 | target `public/assets/models/flatbeds/artic44.glb` | GLB | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
-| `model.flatbed.stepframe` | Step-Frame Trailer 3D model (GLB) | `planned` | P3 | target `public/assets/models/flatbeds/stepframe.glb` | GLB | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
+| `model.vehicle.transit` | Transit Panel Van 3D model (GLB) | `production` | P1 | `public/assets/models/vehicles/transit.glb` | GLB | 5,636 triangles, 442,588 bytes, ≤ 8 materials, no atlas textures. |
+| `model.vehicle.luton` | 3.5 Tonne Luton Van 3D model (GLB) | `production` | P1 | `public/assets/models/vehicles/luton.glb` | GLB | 5,452 triangles, 437,404 bytes, ≤ 8 materials, no atlas textures. |
+| `model.vehicle.rigid7_5` | 7.5 Tonne Rigid Truck 3D model (GLB) | `production` | P2 | `public/assets/models/vehicles/rigid7_5.glb` | GLB | 6,564 triangles, 548,464 bytes, ≤ 8 materials, no atlas textures. |
+| `model.vehicle.rigid18` | 18 Tonne Rigid Truck 3D model (GLB) | `production` | P2 | `public/assets/models/vehicles/rigid18.glb` | GLB | 6,316 triangles, 504,820 bytes, ≤ 8 materials, no atlas textures. |
+| `model.vehicle.artic44` | 44 Tonne Articulated Lorry 3D model (GLB) | `production` | P1 | `public/assets/models/vehicles/artic44.glb` | GLB | 11,596 triangles, 873,948 bytes, ≤ 8 materials, no atlas textures. |
+| `model.forklift.counterbalance` | Standard Counterbalance 3D model (GLB) | `production` | P2 | `public/assets/models/forklifts/counterbalance.glb` | GLB | 4,776 triangles, 366,420 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| `model.forklift.compact-electric` | Compact Electric Warehouse 3D model (GLB) | `production` | P2 | `public/assets/models/forklifts/compact-electric.glb` | GLB | 4,636 triangles, 354,292 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| `model.forklift.heavy-duty` | Heavy-Duty Counterbalance 3D model (GLB) | `production` | P2 | `public/assets/models/forklifts/heavy-duty.glb` | GLB | 4,908 triangles, 376,392 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| `model.forklift.rough-terrain` | Rough-Terrain Forklift 3D model (GLB) | `production` | P2 | `public/assets/models/forklifts/rough-terrain.glb` | GLB | 5,872 triangles, 451,776 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| `model.forklift.telehandler` | Telehandler 3D model (GLB) | `production` | P2 | `public/assets/models/forklifts/telehandler.glb` | GLB | 5,192 triangles, 403,272 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| `model.flatbed.dropside35` | 3.5T Dropside 3D model (GLB) | `production` | P3 | `public/assets/models/flatbeds/dropside35.glb` | GLB | 5,228 triangles, 410,120 bytes, ≤ 8 materials, no atlas textures. |
+| `model.flatbed.flatbed75` | 7.5T Flatbed 3D model (GLB) | `production` | P3 | `public/assets/models/flatbeds/flatbed75.glb` | GLB | 5,688 triangles, 439,872 bytes, ≤ 8 materials, no atlas textures. |
+| `model.flatbed.rigid18` | 18T Rigid Flatbed 3D model (GLB) | `production` | P3 | `public/assets/models/flatbeds/rigid18.glb` | GLB | 5,856 triangles, 452,952 bytes, ≤ 8 materials, no atlas textures. |
+| `model.flatbed.rigid26` | 26T Rigid Flatbed 3D model (GLB) | `production` | P3 | `public/assets/models/flatbeds/rigid26.glb` | GLB | 7,220 triangles, 548,500 bytes, ≤ 8 materials, no atlas textures. |
+| `model.flatbed.artic44` | 44T Articulated Flatbed 3D model (GLB) | `production` | P3 | `public/assets/models/flatbeds/artic44.glb` | GLB | 11,540 triangles, 856,828 bytes, ≤ 8 materials, no atlas textures. |
+| `model.flatbed.stepframe` | Step-Frame Trailer 3D model (GLB) | `production` | P3 | `public/assets/models/flatbeds/stepframe.glb` | GLB | 11,696 triangles, 869,948 bytes, ≤ 8 materials, no atlas textures. |
+| `model.forklift.diesel-35` | 3.5T Diesel Counterbalance 3D model (GLB) | `production` | P1 | `public/assets/models/forklifts/diesel-35.glb` | GLB | 4,940 triangles, 377,716 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| `model.forklift.heavy-5t` | 5T Heavy Counterbalance 3D model (GLB) | `production` | P1 | `public/assets/models/forklifts/heavy-5t.glb` | GLB | 5,124 triangles, 389,268 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| `model.telehandler.compact` | Compact Telehandler 3D model (GLB) | `production` | P1 | `public/assets/models/telehandlers/compact.glb` | GLB | 5,148 triangles, 399,692 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| `model.telehandler.14m` | 14 m Telehandler 3D model (GLB) | `production` | P1 | `public/assets/models/telehandlers/tele-14m.glb` | GLB | 5,444 triangles, 429,496 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| `model.vehicle.curtainsider44` | 44T Curtainsider 3D model (GLB) | `production` | P1 | `public/assets/models/vehicles/curtainsider44.glb` | GLB | 13,932 triangles, 1,143,300 bytes, ≤ 8 materials, no atlas textures. |
+| `model.vehicle.crane26` | 26T Flatbed + Loader Crane 3D model (GLB) | `production` | P1 | `public/assets/models/vehicles/crane26.glb` | GLB | 7,928 triangles, 614,484 bytes, ≤ 8 materials, no atlas textures. |
+| `model.vehicle.box26` | 26T Box Van 3D model (GLB) | `production` | P1 | `public/assets/models/vehicles/box26.glb` | GLB | 7,608 triangles, 594,704 bytes, ≤ 8 materials, no atlas textures. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1383,199 +1390,211 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
 |---|---|---|---|---|---|---|
-| `model.vehicle.transit` | Transit Panel Van 3D model (GLB) | `planned` | P1 | 0.0.0 | GLB | target `public/assets/models/vehicles/transit.glb` |
-| `model.vehicle.luton` | 3.5 Tonne Luton Van 3D model (GLB) | `planned` | P1 | 0.0.0 | GLB | target `public/assets/models/vehicles/luton.glb` |
-| `model.vehicle.rigid7_5` | 7.5 Tonne Rigid Truck 3D model (GLB) | `planned` | P2 | 0.0.0 | GLB | target `public/assets/models/vehicles/rigid7_5.glb` |
-| `model.vehicle.rigid18` | 18 Tonne Rigid Truck 3D model (GLB) | `planned` | P2 | 0.0.0 | GLB | target `public/assets/models/vehicles/rigid18.glb` |
-| `model.vehicle.artic44` | 44 Tonne Articulated Lorry 3D model (GLB) | `planned` | P1 | 0.0.0 | GLB | target `public/assets/models/vehicles/artic44.glb` |
+| `model.vehicle.transit` | Transit Panel Van 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/vehicles/transit.glb` |
+| `model.vehicle.luton` | 3.5 Tonne Luton Van 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/vehicles/luton.glb` |
+| `model.vehicle.rigid7_5` | 7.5 Tonne Rigid Truck 3D model (GLB) | `production` | P2 | 1.1.0 | GLB | `public/assets/models/vehicles/rigid7_5.glb` |
+| `model.vehicle.rigid18` | 18 Tonne Rigid Truck 3D model (GLB) | `production` | P2 | 1.1.0 | GLB | `public/assets/models/vehicles/rigid18.glb` |
+| `model.vehicle.artic44` | 44 Tonne Articulated Lorry 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/vehicles/artic44.glb` |
 | `vehicle.livery.atlas` | Truck livery & decal atlas | `planned` | P2 | 0.0.0 | WEBP | target `public/assets/vehicles/livery-atlas.webp` |
 | `vehicle.material.atlas` | Vehicle PBR material texture set | `planned` | P3 | 0.0.0 | WEBP | target `public/assets/vehicles/vehicle-material-atlas.webp` |
-| `model.forklift.counterbalance` | Standard Counterbalance 3D model (GLB) | `planned` | P2 | 0.0.0 | GLB | target `public/assets/models/forklifts/counterbalance.glb` |
-| `model.forklift.compact-electric` | Compact Electric Warehouse 3D model (GLB) | `planned` | P2 | 0.0.0 | GLB | target `public/assets/models/forklifts/compact-electric.glb` |
-| `model.forklift.heavy-duty` | Heavy-Duty Counterbalance 3D model (GLB) | `planned` | P2 | 0.0.0 | GLB | target `public/assets/models/forklifts/heavy-duty.glb` |
-| `model.forklift.rough-terrain` | Rough-Terrain Forklift 3D model (GLB) | `planned` | P2 | 0.0.0 | GLB | target `public/assets/models/forklifts/rough-terrain.glb` |
-| `model.forklift.telehandler` | Telehandler 3D model (GLB) | `planned` | P2 | 0.0.0 | GLB | target `public/assets/models/forklifts/telehandler.glb` |
-| `model.flatbed.dropside35` | 3.5T Dropside 3D model (GLB) | `planned` | P3 | 0.0.0 | GLB | target `public/assets/models/flatbeds/dropside35.glb` |
-| `model.flatbed.flatbed75` | 7.5T Flatbed 3D model (GLB) | `planned` | P3 | 0.0.0 | GLB | target `public/assets/models/flatbeds/flatbed75.glb` |
-| `model.flatbed.rigid18` | 18T Rigid Flatbed 3D model (GLB) | `planned` | P3 | 0.0.0 | GLB | target `public/assets/models/flatbeds/rigid18.glb` |
-| `model.flatbed.rigid26` | 26T Rigid Flatbed 3D model (GLB) | `planned` | P3 | 0.0.0 | GLB | target `public/assets/models/flatbeds/rigid26.glb` |
-| `model.flatbed.artic44` | 44T Articulated Flatbed 3D model (GLB) | `planned` | P3 | 0.0.0 | GLB | target `public/assets/models/flatbeds/artic44.glb` |
-| `model.flatbed.stepframe` | Step-Frame Trailer 3D model (GLB) | `planned` | P3 | 0.0.0 | GLB | target `public/assets/models/flatbeds/stepframe.glb` |
+| `model.forklift.counterbalance` | Standard Counterbalance 3D model (GLB) | `production` | P2 | 1.1.0 | GLB | `public/assets/models/forklifts/counterbalance.glb` |
+| `model.forklift.compact-electric` | Compact Electric Warehouse 3D model (GLB) | `production` | P2 | 1.1.0 | GLB | `public/assets/models/forklifts/compact-electric.glb` |
+| `model.forklift.heavy-duty` | Heavy-Duty Counterbalance 3D model (GLB) | `production` | P2 | 1.1.0 | GLB | `public/assets/models/forklifts/heavy-duty.glb` |
+| `model.forklift.rough-terrain` | Rough-Terrain Forklift 3D model (GLB) | `production` | P2 | 1.1.0 | GLB | `public/assets/models/forklifts/rough-terrain.glb` |
+| `model.forklift.telehandler` | Telehandler 3D model (GLB) | `production` | P2 | 1.1.0 | GLB | `public/assets/models/forklifts/telehandler.glb` |
+| `model.flatbed.dropside35` | 3.5T Dropside 3D model (GLB) | `production` | P3 | 1.1.0 | GLB | `public/assets/models/flatbeds/dropside35.glb` |
+| `model.flatbed.flatbed75` | 7.5T Flatbed 3D model (GLB) | `production` | P3 | 1.1.0 | GLB | `public/assets/models/flatbeds/flatbed75.glb` |
+| `model.flatbed.rigid18` | 18T Rigid Flatbed 3D model (GLB) | `production` | P3 | 1.1.0 | GLB | `public/assets/models/flatbeds/rigid18.glb` |
+| `model.flatbed.rigid26` | 26T Rigid Flatbed 3D model (GLB) | `production` | P3 | 1.1.0 | GLB | `public/assets/models/flatbeds/rigid26.glb` |
+| `model.flatbed.artic44` | 44T Articulated Flatbed 3D model (GLB) | `production` | P3 | 1.1.0 | GLB | `public/assets/models/flatbeds/artic44.glb` |
+| `model.flatbed.stepframe` | Step-Frame Trailer 3D model (GLB) | `production` | P3 | 1.1.0 | GLB | `public/assets/models/flatbeds/stepframe.glb` |
+| `model.forklift.diesel-35` | 3.5T Diesel Counterbalance 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/forklifts/diesel-35.glb` |
+| `model.forklift.heavy-5t` | 5T Heavy Counterbalance 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/forklifts/heavy-5t.glb` |
+| `model.telehandler.compact` | Compact Telehandler 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/telehandlers/compact.glb` |
+| `model.telehandler.14m` | 14 m Telehandler 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/telehandlers/tele-14m.glb` |
+| `model.vehicle.curtainsider44` | 44T Curtainsider 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/vehicles/curtainsider44.glb` |
+| `model.vehicle.crane26` | 26T Flatbed + Loader Crane 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/vehicles/crane26.glb` |
+| `model.vehicle.box26` | 26T Box Van 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/vehicles/box26.glb` |
 
 ### `model.vehicle.transit` — Transit Panel Van 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P1 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/vehicles/transit.glb` (registry path `assets/models/vehicles/transit.glb`)
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/vehicles/transit.glb` (registry path `assets/models/vehicles/transit.glb`; served from the public root, 432.2 KB)
 - **Purpose:** High-fidelity drop-in GLB for the Transit Panel Van (“Little Legend”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
 - **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
-- **Format / max size:** GLB · max 6.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 6.00 MB · shipped 432.2 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/vehicles/transit.glb; set path "assets/models/vehicles/transit.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; the procedural VehicleRig in src/render/vehicle-model.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied PV35.glb (5,636 tris, 442,588 bytes); career gameplay fit + procedural fallback.
 - **Creative direction:** Bright stylised 3D truck matching the in-game Transit: panel van cab, cab colour #eff7ff, stripe #ffd42e, cargo bay 4 × 4 × 5 units (W × H × D), no tail lift, door decal “LOAD OUT · CREW 01”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
-- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 4 × 5. No GLB is shipped for this vehicle yet.
-- **Tags:** `3d`, `model`, `vehicle`, `glb`, `truck`, `transit`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json PV35; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `glb`, `truck`, `transit`, `fleet-v1.1`, `enclosed`
 
 **3D contract — `model.vehicle.transit`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Cargo bay 4 × 4 × 5 units (W × H × D). Overall with cab, wheels and tail lift ≈ 7.5 L × 4.6 W × 5.3 H units. 1 unit = 1 cargo cell (≈ 0.5 m of real kit). |
-| Coordinate system | glTF 2.0 right-handed, +Y up. Cargo bay spans x 0…4, y 0…4, z 0…5; rear doors are at +Z (z = 5) and the cab projects toward −Z. Origin at the front-left corner of the cargo floor. |
-| Scale | 1.0 at export; 1 unit = 1 cargo cell. Do not bake a global scale. Keep the bay exactly 4 × 4 × 5 units so CargoState cell positions and cargo models still line up. |
-| Pivot | Root node "vehicle-transit" pivots at the cargo-floor front-left corner (0, 0, 0). |
-| Origin | (0, 0, 0) = top of the cargo floor at the front-left corner. Ground/road sits at y ≈ −1.1 (GROUND_Y); rear threshold at z = 5. |
-| Animations | No baked clips required. VehicleRig animates procedural nodes: wheel spin (rig.wheels), rear door leaves (vehicle-door-left / vehicle-door-right, 0 → 1.93 rad), no tail lift on this vehicle, departure roof. Keep those nodes separate and their pivots at the hinges/mounts. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Required: vehicle-transit (root), vehicle-body, vehicle-cab, vehicle-departure-roof, vehicle-wall--1, vehicle-wall-1, vehicle-door-left, vehicle-door-right. Wheels are separate spinning groups exposed through rig.wheels. |
-| Materials | Stylised PBR: painted cab (#eff7ff), accent stripe (#ffd42e), dark tyres, light metal trim, blue-tinted glass, warm lamps. Six unlockable liveries (lime, tangerine, grape, sunshine, ocean, santa) recolour cab/stripe; keep paint slots tintable or expose named material slots. No baked ground or road. |
-| Collision | No mesh collider. Cargo legality is grid-based in CargoState; keep the bay clear above the floor for placed cargo and do not add physics proxies. |
-| Attachments | Door leaves hinge at x = 0.06 and x = 4 − 0.06, z = 5 + 0.08; no tail lift on this vehicle. |
-| Loading points | Cargo grid 4 × 4 × 5 integer cells from (0, 0, 0) on the cargo floor; the rear loading aperture spans the full bay at z = 5. Cargo items are bottom-centre anchored by CargoState. |
-| Connection points | Rear door hinge line at z = 5 + 0.08, x = 0.06 / 4 − 0.06; cab joins the cargo box at z = 0. Keep the bay-floor origin and rear plane (z = 5) unchanged. |
-| Budget | Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes. |
-| Runtime / consumer | Procedural fallback: src/render/vehicle-model.ts (VehicleRig). Planned showroom/gameplay consumer reads assetUrl("model.vehicle.transit") once shipped; resolveAsset() reports available:false while planned. |
-| Cargo grid | 4 × 4 × 5 cells (W × H × D); payload 900 kg; unlock level 1. |
+| Physical dimensions | DeepSeek Fleet v1.1 PV35: 5,636 triangles, 442,588 bytes. Metre-scale source envelope; deck zone 1.838 × 3.52 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cab/front is +Z. Career gameplay rotates the supplied enclosed truck 180° about Y so the cab is at −Z and rear doors open at +Z, matching the existing vehicle bay. |
+| Scale | Career gameplay fits the enclosed GLB to the unchanged playable bay: art is scaled from its deck zone and interior height; the bay grid is never distorted. Source metre scale is used directly in the showroom. |
+| Pivot | Root PV35 at source ground y=0; Deck0 from fleet.json; Roof, Wall*, Door* and TailLift nodes remain separate for cutaway and transport poses. |
+| Origin | Career bay origin is the front-left cargo floor corner (0, 0, 0) of the unchanged internal grid; rear doors are at +Z (z = D). Source deck corners are mapped to that bay. |
+| Animations | Supplied clips: Steer, Operate (0/1.6/3.2 s illustrative rest→demo→rest). Live gameplay drives wheel spin, doors, roof cutaway and tail lift from existing VehicleRig state; demo clips do not run over gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | PV35 (root), PV35, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Deck0, Roof, Wall-1_0, Slider1_0, Wall1_1, Door-1, Door1 |
+| Materials | ≤ 8 PBR materials; paint recoloured for showroom colours, vertex colours preserved; vertex-coloured trim/glass/rubber/metal are not replaced. |
+| Collision | No GLB mesh collider. Existing grid-based cargo legality, floor pick, bounds and VehicleRig geometry remain authoritative. Roof is hidden for the cutaway, not removed from the asset. |
+| Attachments | No gameplay attachments. Cutaway hides Roof while loading so cargo remains visible; closed doors never obscure gameplay; tail lift is stowed for transport and shown for loading. PV35 sliding side door/Wall nodes remain separate. |
+| Loading points | Existing internal cargo grid is unchanged: 4 × 4 × 5 (W × H × D). Pickup floor, collision grid and payload rules are untouched. |
+| Connection points | Steer_* → Wheel_* pairs; Doors, Roof, Wall*, TailLift/LiftHinge and PV35 Slider; wheel spin is local X. VehicleRig door/camera-side/lift/wheel API remains authoritative. |
+| Budget | 5,636 triangles, 442,588 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts, attached as a visual overlay in src/render/vehicle-model.ts; the procedural VehicleRig stays as the fallback (and for showroom entries without a substitute). |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted; glass/trim/rubber/metallic/lights remain supplied. |
+| Cargo grid | Internal grid is unchanged: 4 × 4 × 5 (W × H × D). Do not distort the playable bay to match art; cargo and collision rules remain grid-based. |
 
 ### `model.vehicle.luton` — 3.5 Tonne Luton Van 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P1 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/vehicles/luton.glb` (registry path `assets/models/vehicles/luton.glb`)
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/vehicles/luton.glb` (registry path `assets/models/vehicles/luton.glb`; served from the public root, 427.2 KB)
 - **Purpose:** High-fidelity drop-in GLB for the 3.5 Tonne Luton Van (“The Workhorse”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
 - **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
-- **Format / max size:** GLB · max 6.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 6.00 MB · shipped 427.2 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/vehicles/luton.glb; set path "assets/models/vehicles/luton.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; the procedural VehicleRig in src/render/vehicle-model.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied LU35.glb (5,452 tris, 437,404 bytes); career gameplay fit + procedural fallback.
 - **Creative direction:** Bright stylised 3D truck matching the in-game Luton: Luton cab with over-cab pod, cab colour #f8fbff, stripe #ff8a1e, cargo bay 4 × 4 × 7 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 02”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
-- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 4 × 7. No GLB is shipped for this vehicle yet.
-- **Tags:** `3d`, `model`, `vehicle`, `glb`, `truck`, `luton`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json LU35; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `glb`, `truck`, `luton`, `fleet-v1.1`, `enclosed`
 
 **3D contract — `model.vehicle.luton`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Cargo bay 4 × 4 × 7 units (W × H × D). Overall with cab, wheels and tail lift ≈ 9.3 L × 4.6 W × 5.2 H units. 1 unit = 1 cargo cell (≈ 0.5 m of real kit). |
-| Coordinate system | glTF 2.0 right-handed, +Y up. Cargo bay spans x 0…4, y 0…4, z 0…7; rear doors are at +Z (z = 7) and the cab projects toward −Z. Origin at the front-left corner of the cargo floor. |
-| Scale | 1.0 at export; 1 unit = 1 cargo cell. Do not bake a global scale. Keep the bay exactly 4 × 4 × 7 units so CargoState cell positions and cargo models still line up. |
-| Pivot | Root node "vehicle-luton" pivots at the cargo-floor front-left corner (0, 0, 0). |
-| Origin | (0, 0, 0) = top of the cargo floor at the front-left corner. Ground/road sits at y ≈ −1.1 (GROUND_Y); rear threshold at z = 7. |
-| Animations | No baked clips required. VehicleRig animates procedural nodes: wheel spin (rig.wheels), rear door leaves (vehicle-door-left / vehicle-door-right, 0 → 1.93 rad), tail lift (vehicle-tail-lift, liftY −0.86 → liftTarget), departure roof. Keep those nodes separate and their pivots at the hinges/mounts. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Required: vehicle-luton (root), vehicle-body, vehicle-cab, vehicle-departure-roof, vehicle-wall--1, vehicle-wall-1, vehicle-door-left, vehicle-door-right, vehicle-tail-lift. Wheels are separate spinning groups exposed through rig.wheels. |
-| Materials | Stylised PBR: painted cab (#f8fbff), accent stripe (#ff8a1e), dark tyres, light metal trim, blue-tinted glass, warm lamps. Six unlockable liveries (lime, tangerine, grape, sunshine, ocean, santa) recolour cab/stripe; keep paint slots tintable or expose named material slots. No baked ground or road. |
-| Collision | No mesh collider. Cargo legality is grid-based in CargoState; keep the bay clear above the floor for placed cargo and do not add physics proxies. |
-| Attachments | Door leaves hinge at x = 0.06 and x = 4 − 0.06, z = 7 + 0.08; tail lift mounts at z = 7 + 0.24 with the deck at y ≈ −0.86. |
-| Loading points | Cargo grid 4 × 4 × 7 integer cells from (0, 0, 0) on the cargo floor; the rear loading aperture spans the full bay at z = 7; tail lift presents at y ≈ −0.86, z = 7 + 0.24. Cargo items are bottom-centre anchored by CargoState. |
-| Connection points | Rear door hinge line at z = 7 + 0.08, x = 0.06 / 4 − 0.06; tail-lift mount at z = 7 + 0.24; cab joins the cargo box at z = 0. Keep the bay-floor origin and rear plane (z = 7) unchanged. |
-| Budget | Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes. |
-| Runtime / consumer | Procedural fallback: src/render/vehicle-model.ts (VehicleRig). Planned showroom/gameplay consumer reads assetUrl("model.vehicle.luton") once shipped; resolveAsset() reports available:false while planned. |
-| Cargo grid | 4 × 4 × 7 cells (W × H × D); payload 1000 kg; unlock level 9. |
+| Physical dimensions | DeepSeek Fleet v1.1 LU35: 5,452 triangles, 437,404 bytes. Metre-scale source envelope; deck zone 1.9780000000000002 × 3.52 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cab/front is +Z. Career gameplay rotates the supplied enclosed truck 180° about Y so the cab is at −Z and rear doors open at +Z, matching the existing vehicle bay. |
+| Scale | Career gameplay fits the enclosed GLB to the unchanged playable bay: art is scaled from its deck zone and interior height; the bay grid is never distorted. Source metre scale is used directly in the showroom. |
+| Pivot | Root LU35 at source ground y=0; Deck0 from fleet.json; Roof, Wall*, Door* and TailLift nodes remain separate for cutaway and transport poses. |
+| Origin | Career bay origin is the front-left cargo floor corner (0, 0, 0) of the unchanged internal grid; rear doors are at +Z (z = D). Source deck corners are mapped to that bay. |
+| Animations | Supplied clips: Steer, Operate, Stow, Lower (0/1.6/3.2 s illustrative rest→demo→rest). Live gameplay drives wheel spin, doors, roof cutaway and tail lift from existing VehicleRig state; demo clips do not run over gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | LU35 (root), LU35, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Deck0, Roof, Shelf, Wall-1_0, Wall1_0, Door-1, Door1, LiftHinge, TailLift, LiftSurface |
+| Materials | ≤ 8 PBR materials; paint recoloured for showroom colours, vertex colours preserved; vertex-coloured trim/glass/rubber/metal are not replaced. |
+| Collision | No GLB mesh collider. Existing grid-based cargo legality, floor pick, bounds and VehicleRig geometry remain authoritative. Roof is hidden for the cutaway, not removed from the asset. |
+| Attachments | No gameplay attachments. Cutaway hides Roof while loading so cargo remains visible; closed doors never obscure gameplay; tail lift is stowed for transport and shown for loading. PV35 sliding side door/Wall nodes remain separate. |
+| Loading points | Existing internal cargo grid is unchanged: 4 × 4 × 7 (W × H × D). Pickup floor, collision grid and payload rules are untouched. |
+| Connection points | Steer_* → Wheel_* pairs; Doors, Roof, Wall*, TailLift/LiftHinge and PV35 Slider; wheel spin is local X. VehicleRig door/camera-side/lift/wheel API remains authoritative. |
+| Budget | 5,452 triangles, 437,404 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts, attached as a visual overlay in src/render/vehicle-model.ts; the procedural VehicleRig stays as the fallback (and for showroom entries without a substitute). |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted; glass/trim/rubber/metallic/lights remain supplied. |
+| Cargo grid | Internal grid is unchanged: 4 × 4 × 7 (W × H × D). Do not distort the playable bay to match art; cargo and collision rules remain grid-based. |
 
 ### `model.vehicle.rigid7_5` — 7.5 Tonne Rigid Truck 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P2 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/vehicles/rigid7_5.glb` (registry path `assets/models/vehicles/rigid7_5.glb`)
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/vehicles/rigid7_5.glb` (registry path `assets/models/vehicles/rigid7_5.glb`; served from the public root, 535.6 KB)
 - **Purpose:** High-fidelity drop-in GLB for the 7.5 Tonne Rigid Truck (“The Big Friendly Rigid”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
 - **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
-- **Format / max size:** GLB · max 6.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 6.00 MB · shipped 535.6 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/vehicles/rigid7_5.glb; set path "assets/models/vehicles/rigid7_5.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; the procedural VehicleRig in src/render/vehicle-model.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied BX75.glb (6,564 tris, 548,464 bytes); career gameplay fit + procedural fallback.
 - **Creative direction:** Bright stylised 3D truck matching the in-game 7.5 Tonne: rigid cab, cab colour #ffc42e, stripe #1462f0, cargo bay 4 × 5 × 9 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 07”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
-- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 5 × 9. No GLB is shipped for this vehicle yet.
-- **Tags:** `3d`, `model`, `vehicle`, `glb`, `truck`, `rigid7_5`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json BX75; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `glb`, `truck`, `rigid7_5`, `fleet-v1.1`, `enclosed`
 
 **3D contract — `model.vehicle.rigid7_5`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Cargo bay 4 × 5 × 9 units (W × H × D). Overall with cab, wheels and tail lift ≈ 11.3 L × 4.6 W × 6.2 H units. 1 unit = 1 cargo cell (≈ 0.5 m of real kit). |
-| Coordinate system | glTF 2.0 right-handed, +Y up. Cargo bay spans x 0…4, y 0…5, z 0…9; rear doors are at +Z (z = 9) and the cab projects toward −Z. Origin at the front-left corner of the cargo floor. |
-| Scale | 1.0 at export; 1 unit = 1 cargo cell. Do not bake a global scale. Keep the bay exactly 4 × 5 × 9 units so CargoState cell positions and cargo models still line up. |
-| Pivot | Root node "vehicle-rigid7_5" pivots at the cargo-floor front-left corner (0, 0, 0). |
-| Origin | (0, 0, 0) = top of the cargo floor at the front-left corner. Ground/road sits at y ≈ −1.1 (GROUND_Y); rear threshold at z = 9. |
-| Animations | No baked clips required. VehicleRig animates procedural nodes: wheel spin (rig.wheels), rear door leaves (vehicle-door-left / vehicle-door-right, 0 → 1.93 rad), tail lift (vehicle-tail-lift, liftY −0.86 → liftTarget), departure roof. Keep those nodes separate and their pivots at the hinges/mounts. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Required: vehicle-rigid7_5 (root), vehicle-body, vehicle-cab, vehicle-departure-roof, vehicle-wall--1, vehicle-wall-1, vehicle-door-left, vehicle-door-right, vehicle-tail-lift. Wheels are separate spinning groups exposed through rig.wheels. |
-| Materials | Stylised PBR: painted cab (#ffc42e), accent stripe (#1462f0), dark tyres, light metal trim, blue-tinted glass, warm lamps. Six unlockable liveries (lime, tangerine, grape, sunshine, ocean, santa) recolour cab/stripe; keep paint slots tintable or expose named material slots. No baked ground or road. |
-| Collision | No mesh collider. Cargo legality is grid-based in CargoState; keep the bay clear above the floor for placed cargo and do not add physics proxies. |
-| Attachments | Door leaves hinge at x = 0.06 and x = 4 − 0.06, z = 9 + 0.08; tail lift mounts at z = 9 + 0.24 with the deck at y ≈ −0.86. |
-| Loading points | Cargo grid 4 × 5 × 9 integer cells from (0, 0, 0) on the cargo floor; the rear loading aperture spans the full bay at z = 9; tail lift presents at y ≈ −0.86, z = 9 + 0.24. Cargo items are bottom-centre anchored by CargoState. |
-| Connection points | Rear door hinge line at z = 9 + 0.08, x = 0.06 / 4 − 0.06; tail-lift mount at z = 9 + 0.24; cab joins the cargo box at z = 0. Keep the bay-floor origin and rear plane (z = 9) unchanged. |
-| Budget | Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes. |
-| Runtime / consumer | Procedural fallback: src/render/vehicle-model.ts (VehicleRig). Planned showroom/gameplay consumer reads assetUrl("model.vehicle.rigid7_5") once shipped; resolveAsset() reports available:false while planned. |
-| Cargo grid | 4 × 5 × 9 cells (W × H × D); payload 3000 kg; unlock level 21. |
+| Physical dimensions | DeepSeek Fleet v1.1 BX75: 6,564 triangles, 548,464 bytes. Metre-scale source envelope; deck zone 2.298 × 4.34 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cab/front is +Z. Career gameplay rotates the supplied enclosed truck 180° about Y so the cab is at −Z and rear doors open at +Z, matching the existing vehicle bay. |
+| Scale | Career gameplay fits the enclosed GLB to the unchanged playable bay: art is scaled from its deck zone and interior height; the bay grid is never distorted. Source metre scale is used directly in the showroom. |
+| Pivot | Root BX75 at source ground y=0; Deck0 from fleet.json; Roof, Wall*, Door* and TailLift nodes remain separate for cutaway and transport poses. |
+| Origin | Career bay origin is the front-left cargo floor corner (0, 0, 0) of the unchanged internal grid; rear doors are at +Z (z = D). Source deck corners are mapped to that bay. |
+| Animations | Supplied clips: Steer, Operate, Stow, Lower (0/1.6/3.2 s illustrative rest→demo→rest). Live gameplay drives wheel spin, doors, roof cutaway and tail lift from existing VehicleRig state; demo clips do not run over gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | BX75 (root), BX75, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Deck0, Roof, Wall-1_0, Wall1_0, Slat00, Slat01, Slat02, Slat03, Slat04, Slat05, Slat06, Slat07, Slat08, Slat09, Slat10, Slat11, Slat12, Slat13, Slat14, Slat15, LiftHinge, TailLift, LiftSurface |
+| Materials | ≤ 8 PBR materials; paint recoloured for showroom colours, vertex colours preserved; vertex-coloured trim/glass/rubber/metal are not replaced. |
+| Collision | No GLB mesh collider. Existing grid-based cargo legality, floor pick, bounds and VehicleRig geometry remain authoritative. Roof is hidden for the cutaway, not removed from the asset. |
+| Attachments | No gameplay attachments. Cutaway hides Roof while loading so cargo remains visible; closed doors never obscure gameplay; tail lift is stowed for transport and shown for loading. PV35 sliding side door/Wall nodes remain separate. |
+| Loading points | Existing internal cargo grid is unchanged: 4 × 5 × 9 (W × H × D). Pickup floor, collision grid and payload rules are untouched. |
+| Connection points | Steer_* → Wheel_* pairs; Doors, Roof, Wall*, TailLift/LiftHinge and PV35 Slider; wheel spin is local X. VehicleRig door/camera-side/lift/wheel API remains authoritative. |
+| Budget | 6,564 triangles, 548,464 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts, attached as a visual overlay in src/render/vehicle-model.ts; the procedural VehicleRig stays as the fallback (and for showroom entries without a substitute). |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted; glass/trim/rubber/metallic/lights remain supplied. |
+| Cargo grid | Internal grid is unchanged: 4 × 5 × 9 (W × H × D). Do not distort the playable bay to match art; cargo and collision rules remain grid-based. |
 
 ### `model.vehicle.rigid18` — 18 Tonne Rigid Truck 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P2 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/vehicles/rigid18.glb` (registry path `assets/models/vehicles/rigid18.glb`)
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/vehicles/rigid18.glb` (registry path `assets/models/vehicles/rigid18.glb`; served from the public root, 493.0 KB)
 - **Purpose:** High-fidelity drop-in GLB for the 18 Tonne Rigid Truck (“The Heavy Mover”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
 - **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
-- **Format / max size:** GLB · max 6.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 6.00 MB · shipped 493.0 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/vehicles/rigid18.glb; set path "assets/models/vehicles/rigid18.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; the procedural VehicleRig in src/render/vehicle-model.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied BX18.glb (6,316 tris, 504,820 bytes); career gameplay fit + procedural fallback.
 - **Creative direction:** Bright stylised 3D truck matching the in-game 18 Tonne: rigid cab, cab colour #f45b9d, stripe #ffe14a, cargo bay 5 × 5 × 11 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 18”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
-- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 5 × 5 × 11. No GLB is shipped for this vehicle yet.
-- **Tags:** `3d`, `model`, `vehicle`, `glb`, `truck`, `rigid18`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json BX18; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `glb`, `truck`, `rigid18`, `fleet-v1.1`, `enclosed`
 
 **3D contract — `model.vehicle.rigid18`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Cargo bay 5 × 5 × 11 units (W × H × D). Overall with cab, wheels and tail lift ≈ 13.3 L × 5.6 W × 6.2 H units. 1 unit = 1 cargo cell (≈ 0.5 m of real kit). |
-| Coordinate system | glTF 2.0 right-handed, +Y up. Cargo bay spans x 0…5, y 0…5, z 0…11; rear doors are at +Z (z = 11) and the cab projects toward −Z. Origin at the front-left corner of the cargo floor. |
-| Scale | 1.0 at export; 1 unit = 1 cargo cell. Do not bake a global scale. Keep the bay exactly 5 × 5 × 11 units so CargoState cell positions and cargo models still line up. |
-| Pivot | Root node "vehicle-rigid18" pivots at the cargo-floor front-left corner (0, 0, 0). |
-| Origin | (0, 0, 0) = top of the cargo floor at the front-left corner. Ground/road sits at y ≈ −1.1 (GROUND_Y); rear threshold at z = 11. |
-| Animations | No baked clips required. VehicleRig animates procedural nodes: wheel spin (rig.wheels), rear door leaves (vehicle-door-left / vehicle-door-right, 0 → 1.93 rad), tail lift (vehicle-tail-lift, liftY −0.86 → liftTarget), departure roof. Keep those nodes separate and their pivots at the hinges/mounts. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Required: vehicle-rigid18 (root), vehicle-body, vehicle-cab, vehicle-departure-roof, vehicle-wall--1, vehicle-wall-1, vehicle-door-left, vehicle-door-right, vehicle-tail-lift. Wheels are separate spinning groups exposed through rig.wheels. |
-| Materials | Stylised PBR: painted cab (#f45b9d), accent stripe (#ffe14a), dark tyres, light metal trim, blue-tinted glass, warm lamps. Six unlockable liveries (lime, tangerine, grape, sunshine, ocean, santa) recolour cab/stripe; keep paint slots tintable or expose named material slots. No baked ground or road. |
-| Collision | No mesh collider. Cargo legality is grid-based in CargoState; keep the bay clear above the floor for placed cargo and do not add physics proxies. |
-| Attachments | Door leaves hinge at x = 0.06 and x = 5 − 0.06, z = 11 + 0.08; tail lift mounts at z = 11 + 0.24 with the deck at y ≈ −0.86. |
-| Loading points | Cargo grid 5 × 5 × 11 integer cells from (0, 0, 0) on the cargo floor; the rear loading aperture spans the full bay at z = 11; tail lift presents at y ≈ −0.86, z = 11 + 0.24. Cargo items are bottom-centre anchored by CargoState. |
-| Connection points | Rear door hinge line at z = 11 + 0.08, x = 0.06 / 5 − 0.06; tail-lift mount at z = 11 + 0.24; cab joins the cargo box at z = 0. Keep the bay-floor origin and rear plane (z = 11) unchanged. |
-| Budget | Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes. |
-| Runtime / consumer | Procedural fallback: src/render/vehicle-model.ts (VehicleRig). Planned showroom/gameplay consumer reads assetUrl("model.vehicle.rigid18") once shipped; resolveAsset() reports available:false while planned. |
-| Cargo grid | 5 × 5 × 11 cells (W × H × D); payload 8000 kg; unlock level 41. |
+| Physical dimensions | DeepSeek Fleet v1.1 BX18: 6,316 triangles, 504,820 bytes. Metre-scale source envelope; deck zone 2.298 × 6.33 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cab/front is +Z. Career gameplay rotates the supplied enclosed truck 180° about Y so the cab is at −Z and rear doors open at +Z, matching the existing vehicle bay. |
+| Scale | Career gameplay fits the enclosed GLB to the unchanged playable bay: art is scaled from its deck zone and interior height; the bay grid is never distorted. Source metre scale is used directly in the showroom. |
+| Pivot | Root BX18 at source ground y=0; Deck0 from fleet.json; Roof, Wall*, Door* and TailLift nodes remain separate for cutaway and transport poses. |
+| Origin | Career bay origin is the front-left cargo floor corner (0, 0, 0) of the unchanged internal grid; rear doors are at +Z (z = D). Source deck corners are mapped to that bay. |
+| Animations | Supplied clips: Steer, Operate, Stow, Lower (0/1.6/3.2 s illustrative rest→demo→rest). Live gameplay drives wheel spin, doors, roof cutaway and tail lift from existing VehicleRig state; demo clips do not run over gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | BX18 (root), BX18, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Deck0, Roof, Wall-1_0, Wall1_0, Door-1, Door1, LiftHinge, TailLift, LiftSurface |
+| Materials | ≤ 8 PBR materials; paint recoloured for showroom colours, vertex colours preserved; vertex-coloured trim/glass/rubber/metal are not replaced. |
+| Collision | No GLB mesh collider. Existing grid-based cargo legality, floor pick, bounds and VehicleRig geometry remain authoritative. Roof is hidden for the cutaway, not removed from the asset. |
+| Attachments | No gameplay attachments. Cutaway hides Roof while loading so cargo remains visible; closed doors never obscure gameplay; tail lift is stowed for transport and shown for loading. PV35 sliding side door/Wall nodes remain separate. |
+| Loading points | Existing internal cargo grid is unchanged: 5 × 5 × 11 (W × H × D). Pickup floor, collision grid and payload rules are untouched. |
+| Connection points | Steer_* → Wheel_* pairs; Doors, Roof, Wall*, TailLift/LiftHinge and PV35 Slider; wheel spin is local X. VehicleRig door/camera-side/lift/wheel API remains authoritative. |
+| Budget | 6,316 triangles, 504,820 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts, attached as a visual overlay in src/render/vehicle-model.ts; the procedural VehicleRig stays as the fallback (and for showroom entries without a substitute). |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted; glass/trim/rubber/metallic/lights remain supplied. |
+| Cargo grid | Internal grid is unchanged: 5 × 5 × 11 (W × H × D). Do not distort the playable bay to match art; cargo and collision rules remain grid-based. |
 
 ### `model.vehicle.artic44` — 44 Tonne Articulated Lorry 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P1 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/vehicles/artic44.glb` (registry path `assets/models/vehicles/artic44.glb`)
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/vehicles/artic44.glb` (registry path `assets/models/vehicles/artic44.glb`; served from the public root, 853.5 KB)
 - **Purpose:** High-fidelity drop-in GLB for the 44 Tonne Articulated Lorry (“The Festival Flagship”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
 - **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
-- **Format / max size:** GLB · max 6.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 6.00 MB · shipped 853.5 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/vehicles/artic44.glb; set path "assets/models/vehicles/artic44.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; the procedural VehicleRig in src/render/vehicle-model.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied AB44.glb (11,596 tris, 873,948 bytes); career gameplay fit + procedural fallback.
 - **Creative direction:** Bright stylised 3D truck matching the in-game 44 Tonne: articulated tractor unit, cab colour #7a54ff, stripe #46e07d, cargo bay 5 × 6 × 15 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 44”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
-- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 5 × 6 × 15. No GLB is shipped for this vehicle yet.
-- **Tags:** `3d`, `model`, `vehicle`, `glb`, `truck`, `artic44`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json AB44; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `glb`, `truck`, `artic44`, `fleet-v1.1`, `enclosed`
 
 **3D contract — `model.vehicle.artic44`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Cargo bay 5 × 6 × 15 units (W × H × D). Overall with cab, wheels and tail lift ≈ 18.3 L × 5.6 W × 7.2 H units. 1 unit = 1 cargo cell (≈ 0.5 m of real kit). |
-| Coordinate system | glTF 2.0 right-handed, +Y up. Cargo bay spans x 0…5, y 0…6, z 0…15; rear doors are at +Z (z = 15) and the cab projects toward −Z. Origin at the front-left corner of the cargo floor. |
-| Scale | 1.0 at export; 1 unit = 1 cargo cell. Do not bake a global scale. Keep the bay exactly 5 × 6 × 15 units so CargoState cell positions and cargo models still line up. |
-| Pivot | Root node "vehicle-artic44" pivots at the cargo-floor front-left corner (0, 0, 0). |
-| Origin | (0, 0, 0) = top of the cargo floor at the front-left corner. Ground/road sits at y ≈ −1.1 (GROUND_Y); rear threshold at z = 15. |
-| Animations | No baked clips required. VehicleRig animates procedural nodes: wheel spin (rig.wheels), rear door leaves (vehicle-door-left / vehicle-door-right, 0 → 1.93 rad), tail lift (vehicle-tail-lift, liftY −0.86 → liftTarget), departure roof. Keep those nodes separate and their pivots at the hinges/mounts. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Required: vehicle-artic44 (root), vehicle-body, vehicle-cab, vehicle-departure-roof, vehicle-wall--1, vehicle-wall-1, vehicle-door-left, vehicle-door-right, vehicle-tail-lift. Wheels are separate spinning groups exposed through rig.wheels. |
-| Materials | Stylised PBR: painted cab (#7a54ff), accent stripe (#46e07d), dark tyres, light metal trim, blue-tinted glass, warm lamps. Six unlockable liveries (lime, tangerine, grape, sunshine, ocean, santa) recolour cab/stripe; keep paint slots tintable or expose named material slots. No baked ground or road. |
-| Collision | No mesh collider. Cargo legality is grid-based in CargoState; keep the bay clear above the floor for placed cargo and do not add physics proxies. |
-| Attachments | Door leaves hinge at x = 0.06 and x = 5 − 0.06, z = 15 + 0.08; tail lift mounts at z = 15 + 0.24 with the deck at y ≈ −0.86; tractor–trailer gap 1.05 units at z ∈ [−1.05, 0]. |
-| Loading points | Cargo grid 5 × 6 × 15 integer cells from (0, 0, 0) on the cargo floor; the rear loading aperture spans the full bay at z = 15; tail lift presents at y ≈ −0.86, z = 15 + 0.24. Cargo items are bottom-centre anchored by CargoState. |
-| Connection points | Rear door hinge line at z = 15 + 0.08, x = 0.06 / 5 − 0.06; tail-lift mount at z = 15 + 0.24; artic coupling gap at z ∈ [−1.05, 0]. Keep the bay-floor origin and rear plane (z = 15) unchanged. |
-| Budget | Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes. |
-| Runtime / consumer | Procedural fallback: src/render/vehicle-model.ts (VehicleRig). Planned showroom/gameplay consumer reads assetUrl("model.vehicle.artic44") once shipped; resolveAsset() reports available:false while planned. |
-| Cargo grid | 5 × 6 × 15 cells (W × H × D); payload 24000 kg; unlock level 61. |
+| Physical dimensions | DeepSeek Fleet v1.1 AB44: 11,596 triangles, 873,948 bytes. Metre-scale source envelope; deck zone 2.298 × 12.370000000000001 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cab/front is +Z. Career gameplay rotates the supplied enclosed truck 180° about Y so the cab is at −Z and rear doors open at +Z, matching the existing vehicle bay. |
+| Scale | Career gameplay fits the enclosed GLB to the unchanged playable bay: art is scaled from its deck zone and interior height; the bay grid is never distorted. Source metre scale is used directly in the showroom. |
+| Pivot | Root AB44 at source ground y=0; Deck0 from fleet.json; Roof, Wall*, Door* and TailLift nodes remain separate for cutaway and transport poses. |
+| Origin | Career bay origin is the front-left cargo floor corner (0, 0, 0) of the unchanged internal grid; rear doors are at +Z (z = D). Source deck corners are mapped to that bay. |
+| Animations | Supplied clips: Steer, Turn, Operate (0/1.6/3.2 s illustrative rest→demo→rest). Live gameplay drives wheel spin, doors, roof cutaway and tail lift from existing VehicleRig state; demo clips do not run over gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | AB44 (root), AB44, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Steer_Drive1L, Wheel_Drive1L, Steer_Drive1R, Wheel_Drive1R, Kingpin, Bogie0, Steer_Trailer0L, Wheel_Trailer0L, Steer_Trailer0R, Wheel_Trailer0R, Bogie1, Steer_Trailer1L, Wheel_Trailer1L, Steer_Trailer1R, Wheel_Trailer1R, Bogie2, Steer_Trailer2L, Wheel_Trailer2L, Steer_Trailer2R, Wheel_Trailer2R, Deck0, Roof, Wall-1_0, Wall1_0, Door-1, Door1 |
+| Materials | ≤ 8 PBR materials; paint recoloured for showroom colours, vertex colours preserved; vertex-coloured trim/glass/rubber/metal are not replaced. |
+| Collision | No GLB mesh collider. Existing grid-based cargo legality, floor pick, bounds and VehicleRig geometry remain authoritative. Roof is hidden for the cutaway, not removed from the asset. |
+| Attachments | No gameplay attachments. Cutaway hides Roof while loading so cargo remains visible; closed doors never obscure gameplay; tail lift is stowed for transport and shown for loading. PV35 sliding side door/Wall nodes remain separate. |
+| Loading points | Existing internal cargo grid is unchanged: 5 × 6 × 15 (W × H × D). Pickup floor, collision grid and payload rules are untouched. |
+| Connection points | Steer_* → Wheel_* pairs; Doors, Roof, Wall*, TailLift/LiftHinge and PV35 Slider; wheel spin is local X. VehicleRig door/camera-side/lift/wheel API remains authoritative. |
+| Budget | 11,596 triangles, 873,948 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts, attached as a visual overlay in src/render/vehicle-model.ts; the procedural VehicleRig stays as the fallback (and for showroom entries without a substitute). |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted; glass/trim/rubber/metallic/lights remain supplied. |
+| Cargo grid | Internal grid is unchanged: 5 × 6 × 15 (W × H × D). Do not distort the playable bay to match art; cargo and collision rules remain grid-based. |
 
 ### `vehicle.livery.atlas` — Truck livery & decal atlas
 
@@ -1611,382 +1630,651 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 ### `model.forklift.counterbalance` — Standard Counterbalance 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P2 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/forklifts/counterbalance.glb` (registry path `assets/models/forklifts/counterbalance.glb`)
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/forklifts/counterbalance.glb` (registry path `assets/models/forklifts/counterbalance.glb`; served from the public root, 357.8 KB)
 - **Purpose:** Drop-in GLB for the Standard Counterbalance in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
 - **Screens:** `forklift-gameplay`, `showroom`
-- **Format / max size:** GLB · max 5.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 5.00 MB · shipped 357.8 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/forklifts/counterbalance.glb; set path "assets/models/forklifts/counterbalance.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; procedural buildForklift() in src/forklift/forklift-rigs.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied F25.glb (4,776 tris, 366,420 bytes); Forklift Frenzy machine + showroom; procedural fallback.
 - **Creative direction:** Bright, friendly stylised forklift matching the Counterbalance: body #ffb81c, accent #24335c, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
-- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 1.9, fork length 1.35, mast height 3.4, lift travel ≥ 1.6. No GLB shipped yet.
-- **Tags:** `3d`, `model`, `vehicle`, `forklift`, `glb`, `counterbalance`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json F25; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `forklift`, `glb`, `counterbalance`, `fleet-v1.1`
 
 **3D contract — `model.forklift.counterbalance`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Authored to the procedural footprint: wheelbase 1.9 units, fork length 1.35 units, mast height 3.4 units; overall ≈ 4.2 L × 1.7 W × 3.4 H units (1 unit = 0.5 m cargo cell). |
-| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and mast face +Z). Origin at ground level under the chassis centre. |
-| Scale | 1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale. |
-| Pivot | Root at ground level (y = 0) under the chassis centre, midway between the front and rear axles. |
-| Origin | (0, 0, 0) = ground contact plane under the chassis centre. Wheel pivots sit at y = wheel radius; fork carriage rests at y ≈ 0.34 with cargo carried at BED_TOP = 1.07. |
-| Animations | Procedural, not baked: wheel spin and rear-wheel steer, mast lift, carriage travel, fork tilt, side-shift, chain and hydraulic-ram motion, beacon pulse (ForkliftRig). Keep moving parts as separate nodes. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Root "forklift-counterbalance"; separate groups for wheels (pivot + spin, rear-wheel-steer flag), mastPivot, carriage, fork pair, chains and beacon. Forks must travel with the carriage; the telehandler needs a boom group instead of a fixed mast. |
-| Materials | Stylised PBR: body #ffb81c, accent #24335c, dark chassis, rubber tyres, light metal mast/forks, glass guard, bright beacon. Keep body paint as a tintable material slot. |
-| Collision | No mesh collider. Arcade driving and load pickup use fork-tip / load boxes; keep carriage and fork geometry aligned with the existing fork tip and BED_TOP (1.07) so snapping still works. |
-| Attachments | Fork pair and carriage hang on mastPivot; telehandler pairs a telescopic boom with the same carriage; beacon sits on the overhead guard; wheels slide into the four wheel pivots. |
-| Loading points | Cargo rests on the forks at BED_TOP = 1.07; fork tips project forward along +Z by forkLength units from the carriage; the carriage travels along the mast for lift. |
-| Connection points | Mast base pivot at the chassis front; carriage slides on the mast; fork heels lock to the carriage; wheel pivots at ±track and ±wheelbase/2 around the origin. |
-| Budget | Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback. |
-| Runtime / consumer | Forklift Frenzy rig: src/forklift/forklift-rigs.ts (buildForklift). Planned slot; no GLB shipped. The showroom consumes it once delivered. |
-| Drive specification | Kind counterbalance; max speed 4.1–4.8 units/s (spec in FORKLIFTS); mast height 3.4; fork length 1.35; wheelbase 1.9. |
+| Physical dimensions | DeepSeek Fleet v1.1 F25: 4,776 triangles, 366,420 bytes. Metre-scale source envelope is recorded in fleet.json; forklift proportions are supplied by the fleet art, not the old procedural envelope. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and cab point +Z); ground at y=0. Showroom uses the supplied axes; gameplay keeps the machine facing +Z. |
+| Scale | Showroom uses source metre scale. Gameplay keeps the existing arcade physics, steering and collision rules; the fork contact surface is calibrated from ForkSocket to existing pickup and BED_TOP values. |
+| Pivot | Root F25 at ground y=0 under the chassis; ForkSocket is the visual anchor at (0, 0.175, ~2.1). |
+| Origin | Source origin (0, 0, 0) = ground contact under the chassis centre. Wheel pivots carry local X spin; steering parents rotate about Y. |
+| Animations | Supplied clips: Steer, Tilt, Operate, Shift (rest at 0/3.2 s, illustrative mid-pose at 1.6 s). Live controls drive the named pivots directly; demo clips never play over active gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | F25 (root), F25, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_BackL, Wheel_BackL, Steer_BackR, Wheel_BackR, Beacon9, MastTilt, SlideRails, Carriage, SideShift, Tines, ForkSocket |
+| Materials | ≤ 8 PBR materials. Paint material is recoloured for showroom liveries; vertex colours and all non-paint materials are preserved. |
+| Collision | No GLB mesh collider. Existing arcade bounds, truck hit boxes, fork pickup rules and wheelbase handling are unchanged; procedural rig is the fallback. |
+| Attachments | Original attachments and work-light controls are retained. ForkSocket anchors pallet forks/carried cargo; Tines/ForkFrame and AttachmentTilt are kept as separate visual nodes. |
+| Loading points | Pickup thresholds and BED_TOP = 1.07 are unchanged. ForkSocket and Carriage are the fork-contact reference used to calibrate the visual anchor. |
+| Connection points | Steer_* parents carry Wheel_* spin about local X; MastTilt → SlideRails → Carriage → SideShift → Tines (forklifts); BoomElevation → Extension_* → AttachmentTilt → ForkFrame (telehandlers). |
+| Budget | 4,776 triangles, 366,420 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts; procedural fallback remains in src/forklift/forklift-rigs.ts for active gameplay. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint is a separate material slot. No baked ground. |
+| Cargo grid | No cargo grid on a machine. Existing Forklift Frenzy pickup/release thresholds, BED_TOP and machine physics are unchanged. |
 
 ### `model.forklift.compact-electric` — Compact Electric Warehouse 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P2 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/forklifts/compact-electric.glb` (registry path `assets/models/forklifts/compact-electric.glb`)
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/forklifts/compact-electric.glb` (registry path `assets/models/forklifts/compact-electric.glb`; served from the public root, 346.0 KB)
 - **Purpose:** Drop-in GLB for the Compact Electric Warehouse in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
 - **Screens:** `forklift-gameplay`, `showroom`
-- **Format / max size:** GLB · max 5.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 5.00 MB · shipped 346.0 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/forklifts/compact-electric.glb; set path "assets/models/forklifts/compact-electric.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; procedural buildForklift() in src/forklift/forklift-rigs.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied E18.glb (4,636 tris, 354,292 bytes); Forklift Frenzy machine + showroom; procedural fallback.
 - **Creative direction:** Bright, friendly stylised forklift matching the Compact Electric: body #28c7a5, accent #123c4a, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
-- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 1.5, fork length 1.2, mast height 3.1, lift travel ≥ 1.6. No GLB shipped yet.
-- **Tags:** `3d`, `model`, `vehicle`, `forklift`, `glb`, `compact-electric`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json E18; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `forklift`, `glb`, `compact-electric`, `fleet-v1.1`
 
 **3D contract — `model.forklift.compact-electric`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Authored to the procedural footprint: wheelbase 1.5 units, fork length 1.2 units, mast height 3.1 units; overall ≈ 3.6 L × 1.7 W × 3.1 H units (1 unit = 0.5 m cargo cell). |
-| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and mast face +Z). Origin at ground level under the chassis centre. |
-| Scale | 1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale. |
-| Pivot | Root at ground level (y = 0) under the chassis centre, midway between the front and rear axles. |
-| Origin | (0, 0, 0) = ground contact plane under the chassis centre. Wheel pivots sit at y = wheel radius; fork carriage rests at y ≈ 0.34 with cargo carried at BED_TOP = 1.07. |
-| Animations | Procedural, not baked: wheel spin and rear-wheel steer, mast lift, carriage travel, fork tilt, side-shift, chain and hydraulic-ram motion, beacon pulse (ForkliftRig). Keep moving parts as separate nodes. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Root "forklift-compact-electric"; separate groups for wheels (pivot + spin, rear-wheel-steer flag), mastPivot, carriage, fork pair, chains and beacon. Forks must travel with the carriage; the telehandler needs a boom group instead of a fixed mast. |
-| Materials | Stylised PBR: body #28c7a5, accent #123c4a, dark chassis, rubber tyres, light metal mast/forks, glass guard, bright beacon. Keep body paint as a tintable material slot. |
-| Collision | No mesh collider. Arcade driving and load pickup use fork-tip / load boxes; keep carriage and fork geometry aligned with the existing fork tip and BED_TOP (1.07) so snapping still works. |
-| Attachments | Fork pair and carriage hang on mastPivot; telehandler pairs a telescopic boom with the same carriage; beacon sits on the overhead guard; wheels slide into the four wheel pivots. |
-| Loading points | Cargo rests on the forks at BED_TOP = 1.07; fork tips project forward along +Z by forkLength units from the carriage; the carriage travels along the mast for lift. |
-| Connection points | Mast base pivot at the chassis front; carriage slides on the mast; fork heels lock to the carriage; wheel pivots at ±track and ±wheelbase/2 around the origin. |
-| Budget | Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback. |
-| Runtime / consumer | Forklift Frenzy rig: src/forklift/forklift-rigs.ts (buildForklift). Planned slot; no GLB shipped. The showroom consumes it once delivered. |
-| Drive specification | Kind electric; max speed 4.1–4.8 units/s (spec in FORKLIFTS); mast height 3.1; fork length 1.2; wheelbase 1.5. |
+| Physical dimensions | DeepSeek Fleet v1.1 E18: 4,636 triangles, 354,292 bytes. Metre-scale source envelope is recorded in fleet.json; forklift proportions are supplied by the fleet art, not the old procedural envelope. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and cab point +Z); ground at y=0. Showroom uses the supplied axes; gameplay keeps the machine facing +Z. |
+| Scale | Showroom uses source metre scale. Gameplay keeps the existing arcade physics, steering and collision rules; the fork contact surface is calibrated from ForkSocket to existing pickup and BED_TOP values. |
+| Pivot | Root E18 at ground y=0 under the chassis; ForkSocket is the visual anchor at (0, 0.175, ~2.1). |
+| Origin | Source origin (0, 0, 0) = ground contact under the chassis centre. Wheel pivots carry local X spin; steering parents rotate about Y. |
+| Animations | Supplied clips: Steer, Tilt, Operate, Shift (rest at 0/3.2 s, illustrative mid-pose at 1.6 s). Live controls drive the named pivots directly; demo clips never play over active gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | E18 (root), E18, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_BackL, Wheel_BackL, Steer_BackR, Wheel_BackR, Beacon9, MastTilt, SlideRails, Carriage, SideShift, Tines, ForkSocket |
+| Materials | ≤ 8 PBR materials. Paint material is recoloured for showroom liveries; vertex colours and all non-paint materials are preserved. |
+| Collision | No GLB mesh collider. Existing arcade bounds, truck hit boxes, fork pickup rules and wheelbase handling are unchanged; procedural rig is the fallback. |
+| Attachments | Original attachments and work-light controls are retained. ForkSocket anchors pallet forks/carried cargo; Tines/ForkFrame and AttachmentTilt are kept as separate visual nodes. |
+| Loading points | Pickup thresholds and BED_TOP = 1.07 are unchanged. ForkSocket and Carriage are the fork-contact reference used to calibrate the visual anchor. |
+| Connection points | Steer_* parents carry Wheel_* spin about local X; MastTilt → SlideRails → Carriage → SideShift → Tines (forklifts); BoomElevation → Extension_* → AttachmentTilt → ForkFrame (telehandlers). |
+| Budget | 4,636 triangles, 354,292 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts; procedural fallback remains in src/forklift/forklift-rigs.ts for active gameplay. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint is a separate material slot. No baked ground. |
+| Cargo grid | No cargo grid on a machine. Existing Forklift Frenzy pickup/release thresholds, BED_TOP and machine physics are unchanged. |
 
 ### `model.forklift.heavy-duty` — Heavy-Duty Counterbalance 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P2 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/forklifts/heavy-duty.glb` (registry path `assets/models/forklifts/heavy-duty.glb`)
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/forklifts/heavy-duty.glb` (registry path `assets/models/forklifts/heavy-duty.glb`; served from the public root, 367.6 KB)
 - **Purpose:** Drop-in GLB for the Heavy-Duty Counterbalance in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
 - **Screens:** `forklift-gameplay`, `showroom`
-- **Format / max size:** GLB · max 5.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 5.00 MB · shipped 367.6 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/forklifts/heavy-duty.glb; set path "assets/models/forklifts/heavy-duty.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; procedural buildForklift() in src/forklift/forklift-rigs.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied H30.glb (4,908 tris, 376,392 bytes); Forklift Frenzy machine + showroom; procedural fallback.
 - **Creative direction:** Bright, friendly stylised forklift matching the Heavy Counterbalance: body #f26b3a, accent #31264d, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
-- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.3, fork length 1.6, mast height 4.2, lift travel ≥ 1.6. No GLB shipped yet.
-- **Tags:** `3d`, `model`, `vehicle`, `forklift`, `glb`, `heavy-duty`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json H30; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `forklift`, `glb`, `heavy-duty`, `fleet-v1.1`
 
 **3D contract — `model.forklift.heavy-duty`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Authored to the procedural footprint: wheelbase 2.3 units, fork length 1.6 units, mast height 4.2 units; overall ≈ 4.8 L × 1.7 W × 4.2 H units (1 unit = 0.5 m cargo cell). |
-| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and mast face +Z). Origin at ground level under the chassis centre. |
-| Scale | 1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale. |
-| Pivot | Root at ground level (y = 0) under the chassis centre, midway between the front and rear axles. |
-| Origin | (0, 0, 0) = ground contact plane under the chassis centre. Wheel pivots sit at y = wheel radius; fork carriage rests at y ≈ 0.34 with cargo carried at BED_TOP = 1.07. |
-| Animations | Procedural, not baked: wheel spin and rear-wheel steer, mast lift, carriage travel, fork tilt, side-shift, chain and hydraulic-ram motion, beacon pulse (ForkliftRig). Keep moving parts as separate nodes. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Root "forklift-heavy-duty"; separate groups for wheels (pivot + spin, rear-wheel-steer flag), mastPivot, carriage, fork pair, chains and beacon. Forks must travel with the carriage; the telehandler needs a boom group instead of a fixed mast. |
-| Materials | Stylised PBR: body #f26b3a, accent #31264d, dark chassis, rubber tyres, light metal mast/forks, glass guard, bright beacon. Keep body paint as a tintable material slot. |
-| Collision | No mesh collider. Arcade driving and load pickup use fork-tip / load boxes; keep carriage and fork geometry aligned with the existing fork tip and BED_TOP (1.07) so snapping still works. |
-| Attachments | Fork pair and carriage hang on mastPivot; telehandler pairs a telescopic boom with the same carriage; beacon sits on the overhead guard; wheels slide into the four wheel pivots. |
-| Loading points | Cargo rests on the forks at BED_TOP = 1.07; fork tips project forward along +Z by forkLength units from the carriage; the carriage travels along the mast for lift. |
-| Connection points | Mast base pivot at the chassis front; carriage slides on the mast; fork heels lock to the carriage; wheel pivots at ±track and ±wheelbase/2 around the origin. |
-| Budget | Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback. |
-| Runtime / consumer | Forklift Frenzy rig: src/forklift/forklift-rigs.ts (buildForklift). Planned slot; no GLB shipped. The showroom consumes it once delivered. |
-| Drive specification | Kind heavy; max speed 4.1–4.8 units/s (spec in FORKLIFTS); mast height 4.2; fork length 1.6; wheelbase 2.3. |
+| Physical dimensions | DeepSeek Fleet v1.1 H30: 4,908 triangles, 376,392 bytes. Metre-scale source envelope is recorded in fleet.json; forklift proportions are supplied by the fleet art, not the old procedural envelope. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and cab point +Z); ground at y=0. Showroom uses the supplied axes; gameplay keeps the machine facing +Z. |
+| Scale | Showroom uses source metre scale. Gameplay keeps the existing arcade physics, steering and collision rules; the fork contact surface is calibrated from ForkSocket to existing pickup and BED_TOP values. |
+| Pivot | Root H30 at ground y=0 under the chassis; ForkSocket is the visual anchor at (0, 0.175, ~2.1). |
+| Origin | Source origin (0, 0, 0) = ground contact under the chassis centre. Wheel pivots carry local X spin; steering parents rotate about Y. |
+| Animations | Supplied clips: Steer, Tilt, Operate, Shift (rest at 0/3.2 s, illustrative mid-pose at 1.6 s). Live controls drive the named pivots directly; demo clips never play over active gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | H30 (root), H30, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_BackL, Wheel_BackL, Steer_BackR, Wheel_BackR, Beacon9, MastTilt, SlideRails, Carriage, SideShift, Tines, ForkSocket |
+| Materials | ≤ 8 PBR materials. Paint material is recoloured for showroom liveries; vertex colours and all non-paint materials are preserved. |
+| Collision | No GLB mesh collider. Existing arcade bounds, truck hit boxes, fork pickup rules and wheelbase handling are unchanged; procedural rig is the fallback. |
+| Attachments | Original attachments and work-light controls are retained. ForkSocket anchors pallet forks/carried cargo; Tines/ForkFrame and AttachmentTilt are kept as separate visual nodes. |
+| Loading points | Pickup thresholds and BED_TOP = 1.07 are unchanged. ForkSocket and Carriage are the fork-contact reference used to calibrate the visual anchor. |
+| Connection points | Steer_* parents carry Wheel_* spin about local X; MastTilt → SlideRails → Carriage → SideShift → Tines (forklifts); BoomElevation → Extension_* → AttachmentTilt → ForkFrame (telehandlers). |
+| Budget | 4,908 triangles, 376,392 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts; procedural fallback remains in src/forklift/forklift-rigs.ts for active gameplay. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint is a separate material slot. No baked ground. |
+| Cargo grid | No cargo grid on a machine. Existing Forklift Frenzy pickup/release thresholds, BED_TOP and machine physics are unchanged. |
 
 ### `model.forklift.rough-terrain` — Rough-Terrain Forklift 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P2 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/forklifts/rough-terrain.glb` (registry path `assets/models/forklifts/rough-terrain.glb`)
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/forklifts/rough-terrain.glb` (registry path `assets/models/forklifts/rough-terrain.glb`; served from the public root, 441.2 KB)
 - **Purpose:** Drop-in GLB for the Rough-Terrain Forklift in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
 - **Screens:** `forklift-gameplay`, `showroom`
-- **Format / max size:** GLB · max 5.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 5.00 MB · shipped 441.2 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/forklifts/rough-terrain.glb; set path "assets/models/forklifts/rough-terrain.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; procedural buildForklift() in src/forklift/forklift-rigs.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied RT.glb (5,872 tris, 451,776 bytes); Forklift Frenzy machine + showroom; procedural fallback.
 - **Creative direction:** Bright, friendly stylised forklift matching the Rough Terrain: body #f2bc22, accent #1e4a37, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
-- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.05, fork length 1.45, mast height 3.8, lift travel ≥ 1.6. No GLB shipped yet.
-- **Tags:** `3d`, `model`, `vehicle`, `forklift`, `glb`, `rough-terrain`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json RT; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `forklift`, `glb`, `rough-terrain`, `fleet-v1.1`
 
 **3D contract — `model.forklift.rough-terrain`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Authored to the procedural footprint: wheelbase 2.05 units, fork length 1.45 units, mast height 3.8 units; overall ≈ 4.4 L × 1.7 W × 3.8 H units (1 unit = 0.5 m cargo cell). |
-| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and mast face +Z). Origin at ground level under the chassis centre. |
-| Scale | 1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale. |
-| Pivot | Root at ground level (y = 0) under the chassis centre, midway between the front and rear axles. |
-| Origin | (0, 0, 0) = ground contact plane under the chassis centre. Wheel pivots sit at y = wheel radius; fork carriage rests at y ≈ 0.34 with cargo carried at BED_TOP = 1.07. |
-| Animations | Procedural, not baked: wheel spin and rear-wheel steer, mast lift, carriage travel, fork tilt, side-shift, chain and hydraulic-ram motion, beacon pulse (ForkliftRig). Keep moving parts as separate nodes. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Root "forklift-rough-terrain"; separate groups for wheels (pivot + spin, rear-wheel-steer flag), mastPivot, carriage, fork pair, chains and beacon. Forks must travel with the carriage; the telehandler needs a boom group instead of a fixed mast. |
-| Materials | Stylised PBR: body #f2bc22, accent #1e4a37, dark chassis, rubber tyres, light metal mast/forks, glass guard, bright beacon. Keep body paint as a tintable material slot. |
-| Collision | No mesh collider. Arcade driving and load pickup use fork-tip / load boxes; keep carriage and fork geometry aligned with the existing fork tip and BED_TOP (1.07) so snapping still works. |
-| Attachments | Fork pair and carriage hang on mastPivot; telehandler pairs a telescopic boom with the same carriage; beacon sits on the overhead guard; wheels slide into the four wheel pivots. |
-| Loading points | Cargo rests on the forks at BED_TOP = 1.07; fork tips project forward along +Z by forkLength units from the carriage; the carriage travels along the mast for lift. |
-| Connection points | Mast base pivot at the chassis front; carriage slides on the mast; fork heels lock to the carriage; wheel pivots at ±track and ±wheelbase/2 around the origin. |
-| Budget | Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback. |
-| Runtime / consumer | Forklift Frenzy rig: src/forklift/forklift-rigs.ts (buildForklift). Planned slot; no GLB shipped. The showroom consumes it once delivered. |
-| Drive specification | Kind rough; max speed 4.1–4.8 units/s (spec in FORKLIFTS); mast height 3.8; fork length 1.45; wheelbase 2.05. |
+| Physical dimensions | DeepSeek Fleet v1.1 RT: 5,872 triangles, 451,776 bytes. Metre-scale source envelope is recorded in fleet.json; forklift proportions are supplied by the fleet art, not the old procedural envelope. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and cab point +Z); ground at y=0. Showroom uses the supplied axes; gameplay keeps the machine facing +Z. |
+| Scale | Showroom uses source metre scale. Gameplay keeps the existing arcade physics, steering and collision rules; the fork contact surface is calibrated from ForkSocket to existing pickup and BED_TOP values. |
+| Pivot | Root RT at ground y=0 under the chassis; ForkSocket is the visual anchor at (0, 0.175, ~2.1). |
+| Origin | Source origin (0, 0, 0) = ground contact under the chassis centre. Wheel pivots carry local X spin; steering parents rotate about Y. |
+| Animations | Supplied clips: Steer, Tilt, Operate, Shift (rest at 0/3.2 s, illustrative mid-pose at 1.6 s). Live controls drive the named pivots directly; demo clips never play over active gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | RT (root), RT, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_BackL, Wheel_BackL, Steer_BackR, Wheel_BackR, Beacon9, MastTilt, SlideRails, Carriage, SideShift, Tines, ForkSocket |
+| Materials | ≤ 8 PBR materials. Paint material is recoloured for showroom liveries; vertex colours and all non-paint materials are preserved. |
+| Collision | No GLB mesh collider. Existing arcade bounds, truck hit boxes, fork pickup rules and wheelbase handling are unchanged; procedural rig is the fallback. |
+| Attachments | Original attachments and work-light controls are retained. ForkSocket anchors pallet forks/carried cargo; Tines/ForkFrame and AttachmentTilt are kept as separate visual nodes. |
+| Loading points | Pickup thresholds and BED_TOP = 1.07 are unchanged. ForkSocket and Carriage are the fork-contact reference used to calibrate the visual anchor. |
+| Connection points | Steer_* parents carry Wheel_* spin about local X; MastTilt → SlideRails → Carriage → SideShift → Tines (forklifts); BoomElevation → Extension_* → AttachmentTilt → ForkFrame (telehandlers). |
+| Budget | 5,872 triangles, 451,776 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts; procedural fallback remains in src/forklift/forklift-rigs.ts for active gameplay. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint is a separate material slot. No baked ground. |
+| Cargo grid | No cargo grid on a machine. Existing Forklift Frenzy pickup/release thresholds, BED_TOP and machine physics are unchanged. |
 
 ### `model.forklift.telehandler` — Telehandler 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P2 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/forklifts/telehandler.glb` (registry path `assets/models/forklifts/telehandler.glb`)
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/forklifts/telehandler.glb` (registry path `assets/models/forklifts/telehandler.glb`; served from the public root, 393.8 KB)
 - **Purpose:** Drop-in GLB for the Telehandler in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
 - **Screens:** `forklift-gameplay`, `showroom`
-- **Format / max size:** GLB · max 5.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 5.00 MB · shipped 393.8 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/forklifts/telehandler.glb; set path "assets/models/forklifts/telehandler.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; procedural buildForklift() in src/forklift/forklift-rigs.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied T9.glb (5,192 tris, 403,272 bytes); showroom candidate; generic gameplay slot stays disabled; procedural fallback.
 - **Creative direction:** Bright, friendly stylised forklift matching the Telehandler: body #fa5c43, accent #20475a, telescopic boom and big tyres. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
-- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.5, fork length 1.7, mast height 4.6, lift travel ≥ 1.6. No GLB shipped yet.
-- **Tags:** `3d`, `model`, `vehicle`, `forklift`, `glb`, `telehandler`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json T9; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `forklift`, `glb`, `telehandler`, `fleet-v1.1`
 
 **3D contract — `model.forklift.telehandler`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Authored to the procedural footprint: wheelbase 2.5 units, fork length 1.7 units, mast height 4.6 units; overall ≈ 5.1 L × 1.7 W × 4.6 H units (1 unit = 0.5 m cargo cell). |
-| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and mast face +Z). Origin at ground level under the chassis centre. |
-| Scale | 1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale. |
-| Pivot | Root at ground level (y = 0) under the chassis centre, midway between the front and rear axles. |
-| Origin | (0, 0, 0) = ground contact plane under the chassis centre. Wheel pivots sit at y = wheel radius; fork carriage rests at y ≈ 0.34 with cargo carried at BED_TOP = 1.07. |
-| Animations | Procedural, not baked: wheel spin and rear-wheel steer, mast lift, carriage travel, fork tilt, side-shift, chain and hydraulic-ram motion, beacon pulse (ForkliftRig). Keep moving parts as separate nodes. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Root "forklift-telehandler"; separate groups for wheels (pivot + spin, rear-wheel-steer flag), mastPivot, carriage, fork pair, chains and beacon. Forks must travel with the carriage; the telehandler needs a boom group instead of a fixed mast. |
-| Materials | Stylised PBR: body #fa5c43, accent #20475a, dark chassis, rubber tyres, light metal mast/forks, glass guard, bright beacon. Keep body paint as a tintable material slot. |
-| Collision | No mesh collider. Arcade driving and load pickup use fork-tip / load boxes; keep carriage and fork geometry aligned with the existing fork tip and BED_TOP (1.07) so snapping still works. |
-| Attachments | Fork pair and carriage hang on mastPivot; telehandler pairs a telescopic boom with the same carriage; beacon sits on the overhead guard; wheels slide into the four wheel pivots. |
-| Loading points | Cargo rests on the forks at BED_TOP = 1.07; fork tips project forward along +Z by forkLength units from the carriage; the carriage travels along the mast for lift. |
-| Connection points | Mast base pivot at the chassis front; carriage slides on the mast; fork heels lock to the carriage; wheel pivots at ±track and ±wheelbase/2 around the origin. |
-| Budget | Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback. |
-| Runtime / consumer | Forklift Frenzy rig: src/forklift/forklift-rigs.ts (buildForklift). Planned slot; no GLB shipped. The showroom consumes it once delivered. |
-| Drive specification | Kind telehandler; max speed 4.1–4.8 units/s (spec in FORKLIFTS); mast height 4.6; fork length 1.7; wheelbase 2.5. |
+| Physical dimensions | DeepSeek Fleet v1.1 T9: 5,192 triangles, 403,272 bytes. Metre-scale source envelope is recorded in fleet.json; telehandler proportions are supplied by the fleet art, not the old procedural envelope. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and cab point +Z); ground at y=0. Showroom uses the supplied axes; gameplay keeps the machine facing +Z. |
+| Scale | Showroom uses source metre scale. Gameplay keeps the existing arcade physics, steering and collision rules; the fork contact surface is calibrated from ForkSocket to existing pickup and BED_TOP values. |
+| Pivot | Root T9 at ground y=0 under the chassis; ForkSocket is the visual anchor at (-0.16, 0.255, 3.0). |
+| Origin | Source origin (0, 0, 0) = ground contact under the chassis centre. Wheel pivots carry local X spin; steering parents rotate about Y. |
+| Animations | Supplied clips: Steer, Operate (rest at 0/3.2 s, illustrative mid-pose at 1.6 s). Live controls drive the named pivots directly; demo clips never play over active gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | T9 (root), T9, Steer_BL, Wheel_BL, Steer_BR, Wheel_BR, Steer_FL, Wheel_FL, Steer_FR, Wheel_FR, Beacon9, BoomElevation, Extension_0, Extension_1, AttachmentTilt, ForkFrame, ForkSocket |
+| Materials | ≤ 8 PBR materials. Paint material is recoloured for showroom liveries; vertex colours and all non-paint materials are preserved. |
+| Collision | No GLB mesh collider. Existing arcade bounds, truck hit boxes, fork pickup rules and wheelbase handling are unchanged; procedural rig is the fallback. |
+| Attachments | Original attachments and work-light controls are retained. ForkSocket anchors pallet forks/carried cargo; Tines/ForkFrame and AttachmentTilt are kept as separate visual nodes. |
+| Loading points | Pickup thresholds and BED_TOP = 1.07 are unchanged. ForkSocket and Carriage are the fork-contact reference used to calibrate the visual anchor. |
+| Connection points | Steer_* parents carry Wheel_* spin about local X; MastTilt → SlideRails → Carriage → SideShift → Tines (forklifts); BoomElevation → Extension_* → AttachmentTilt → ForkFrame (telehandlers). |
+| Budget | 5,192 triangles, 403,272 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts; procedural fallback remains in src/forklift/forklift-rigs.ts and is showroom-only; generic telehandler gameplay slot stays disabled.. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint is a separate material slot. No baked ground. |
+| Cargo grid | No cargo grid on a machine. Existing Forklift Frenzy pickup/release thresholds, BED_TOP and machine physics are unchanged. |
 
 ### `model.flatbed.dropside35` — 3.5T Dropside 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P3 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/flatbeds/dropside35.glb` (registry path `assets/models/flatbeds/dropside35.glb`)
+- **Status:** `production` · **Priority:** P3 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/flatbeds/dropside35.glb` (registry path `assets/models/flatbeds/dropside35.glb`; served from the public root, 400.5 KB)
 - **Purpose:** Drop-in GLB for the 3.5T Dropside flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Screens:** `forklift-gameplay`, `showroom`
-- **Format / max size:** GLB · max 5.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 5.00 MB · shipped 400.5 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/dropside35.glb; set path "assets/models/flatbeds/dropside35.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied DS35.glb (5,228 tris, 410,120 bytes); Forklift Frenzy flatbed + procedural fallback.
 - **Creative direction:** Bright stylised dropside truck matching the in-game rig: cab #ffb81c, body #3473c8, open cargo deck 5 × 4 × 10 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-dropside35; grid 5 × 4 × 10; payload 1400 kg. No GLB shipped yet.
-- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `dropside35`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json DS35; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `dropside35`, `fleet-v1.1`
 
 **3D contract — `model.flatbed.dropside35`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Deck: 2.5 W × 5.0 L units (5 × 10 cargo cells of 0.5 units); cargo stack height 4 cells; deck top at y = 1.07 (BED_TOP). |
-| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z. |
-| Scale | 1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up. |
-| Pivot | Root "flatbed-forklift-dropside35" at ground level under the centre of the deck (x = 0, z = 0). |
-| Origin | (0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07. |
-| Animations | No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Required: flatbed-forklift-dropside35 (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint. |
-| Materials | Stylised PBR: cab #ffb81c, body #3473c8, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground. |
-| Collision | No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies. |
-| Attachments | Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading. |
-| Loading points | Cargo grid 5 × 4 × 10 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07. |
-| Connection points | Deck centre origin; cab joins the deck at the −Z end; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07. |
-| Budget | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
-| Runtime / consumer | Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered. |
+| Physical dimensions | DeepSeek Fleet v1.1 DS35: 5,228 triangles, 410,120 bytes. Source metre-scale deck zone: centre (0, 0.89, -1.931), 1.9780000000000002 × 3.52 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cabs and decks point +Z with ground y=0. Forklift Frenzy also uses cab +Z and deck centred at origin; the supplied orientation is preserved after translating the deck centre to the existing BED_TOP deck. |
+| Scale | The supplied deck is translated so its centre meets the existing playable deck centre at y = BED_TOP = 1.07; the playable grid is not changed. SF44 uses its two deck zones separately. |
+| Pivot | Root DS35 at ground y=0; Deck0 centre from fleet.json (0, 0.89, -1.931). Steering/wheel nodes are separate. |
+| Origin | Source origin at ground y=0 under the chassis. Gameplay translates the deck centre to the existing deck centre (0, BED_TOP, 0), keeping the playable grid centred. |
+| Animations | Supplied clips: Steer, Operate. Live wheel spin runs on local X under the supplied steer parents; the showroom spin test also exercises this; no conflicting clips are played. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | DS35 (root), DS35, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Deck0, Sideboard-1, Sideboard1, Tailboard |
+| Materials | ≤ 8 PBR materials; paint recoloured by showroom colours, vertex colours preserved; rubber, glass, metallic, lights and beacon materials shared per instance. |
+| Collision | No GLB mesh collider. Existing FlatbedRig root, width/length/height, loading-zone bounds and truck collision remain authoritative. |
+| Attachments | No attachments on flatbeds. Existing cargo stack maths and BED_TOP stay authoritative; all six procedural flatbed rigs remain the fallback. |
+| Loading points | Existing Forklift Frenzy grid and BED_TOP = 1.07 are unchanged. Deck floor zones from fleet.json are aligned to the existing deck centre; SF44 keeps its stepped decks. |
+| Connection points | Steer_* → Wheel_* pairs; steering axle(s) from the supplied hierarchy; Arrow/control, spin and beacon controls remain. Chains/straps and cargo physics stay on the existing rig. |
+| Budget | 5,228 triangles, 410,120 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB via src/render/fleet-glb.ts, attached by src/forklift/forklift-rigs.ts/forklift-frenzy.ts; original buildFlatbed stays as the fallback. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted for liveries. |
+| Cargo grid | Existing Forklift Frenzy flatbed grid (cells × 0.5 m) and BED_TOP remain unchanged; only the visual truck is replaced. |
 
 ### `model.flatbed.flatbed75` — 7.5T Flatbed 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P3 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/flatbeds/flatbed75.glb` (registry path `assets/models/flatbeds/flatbed75.glb`)
+- **Status:** `production` · **Priority:** P3 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/flatbeds/flatbed75.glb` (registry path `assets/models/flatbeds/flatbed75.glb`; served from the public root, 429.6 KB)
 - **Purpose:** Drop-in GLB for the 7.5T Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Screens:** `forklift-gameplay`, `showroom`
-- **Format / max size:** GLB · max 5.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 5.00 MB · shipped 429.6 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/flatbed75.glb; set path "assets/models/flatbeds/flatbed75.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied FB75.glb (5,688 tris, 439,872 bytes); Forklift Frenzy flatbed + procedural fallback.
 - **Creative direction:** Bright stylised flatbed truck matching the in-game rig: cab #e94b3e, body #2f68c9, open cargo deck 6 × 4 × 13 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-flatbed75; grid 6 × 4 × 13; payload 3600 kg. No GLB shipped yet.
-- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `flatbed75`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json FB75; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `flatbed75`, `fleet-v1.1`
 
 **3D contract — `model.flatbed.flatbed75`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Deck: 3.0 W × 6.5 L units (6 × 13 cargo cells of 0.5 units); cargo stack height 4 cells; deck top at y = 1.07 (BED_TOP). |
-| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z. |
-| Scale | 1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up. |
-| Pivot | Root "flatbed-forklift-flatbed75" at ground level under the centre of the deck (x = 0, z = 0). |
-| Origin | (0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07. |
-| Animations | No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Required: flatbed-forklift-flatbed75 (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint. |
-| Materials | Stylised PBR: cab #e94b3e, body #2f68c9, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground. |
-| Collision | No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies. |
-| Attachments | Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading. |
-| Loading points | Cargo grid 6 × 4 × 13 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07. |
-| Connection points | Deck centre origin; cab joins the deck at the −Z end; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07. |
-| Budget | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
-| Runtime / consumer | Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered. |
+| Physical dimensions | DeepSeek Fleet v1.1 FB75: 5,688 triangles, 439,872 bytes. Source metre-scale deck zone: centre (0, 1.113, -2.3409999999999997), 2.298 × 4.34 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cabs and decks point +Z with ground y=0. Forklift Frenzy also uses cab +Z and deck centred at origin; the supplied orientation is preserved after translating the deck centre to the existing BED_TOP deck. |
+| Scale | The supplied deck is translated so its centre meets the existing playable deck centre at y = BED_TOP = 1.07; the playable grid is not changed. SF44 uses its two deck zones separately. |
+| Pivot | Root FB75 at ground y=0; Deck0 centre from fleet.json (0, 1.113, -2.3409999999999997). Steering/wheel nodes are separate. |
+| Origin | Source origin at ground y=0 under the chassis. Gameplay translates the deck centre to the existing deck centre (0, BED_TOP, 0), keeping the playable grid centred. |
+| Animations | Supplied clips: Steer. Live wheel spin runs on local X under the supplied steer parents; the showroom spin test also exercises this; no conflicting clips are played. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | FB75 (root), FB75, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Deck0 |
+| Materials | ≤ 8 PBR materials; paint recoloured by showroom colours, vertex colours preserved; rubber, glass, metallic, lights and beacon materials shared per instance. |
+| Collision | No GLB mesh collider. Existing FlatbedRig root, width/length/height, loading-zone bounds and truck collision remain authoritative. |
+| Attachments | No attachments on flatbeds. Existing cargo stack maths and BED_TOP stay authoritative; all six procedural flatbed rigs remain the fallback. |
+| Loading points | Existing Forklift Frenzy grid and BED_TOP = 1.07 are unchanged. Deck floor zones from fleet.json are aligned to the existing deck centre; SF44 keeps its stepped decks. |
+| Connection points | Steer_* → Wheel_* pairs; steering axle(s) from the supplied hierarchy; Arrow/control, spin and beacon controls remain. Chains/straps and cargo physics stay on the existing rig. |
+| Budget | 5,688 triangles, 439,872 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB via src/render/fleet-glb.ts, attached by src/forklift/forklift-rigs.ts/forklift-frenzy.ts; original buildFlatbed stays as the fallback. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted for liveries. |
+| Cargo grid | Existing Forklift Frenzy flatbed grid (cells × 0.5 m) and BED_TOP remain unchanged; only the visual truck is replaced. |
 
 ### `model.flatbed.rigid18` — 18T Rigid Flatbed 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P3 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/flatbeds/rigid18.glb` (registry path `assets/models/flatbeds/rigid18.glb`)
+- **Status:** `production` · **Priority:** P3 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/flatbeds/rigid18.glb` (registry path `assets/models/flatbeds/rigid18.glb`; served from the public root, 442.3 KB)
 - **Purpose:** Drop-in GLB for the 18T Rigid Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Screens:** `forklift-gameplay`, `showroom`
-- **Format / max size:** GLB · max 5.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 5.00 MB · shipped 442.3 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/rigid18.glb; set path "assets/models/flatbeds/rigid18.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied FB18.glb (5,856 tris, 452,952 bytes); Forklift Frenzy flatbed + procedural fallback.
 - **Creative direction:** Bright stylised flatbed truck matching the in-game rig: cab #2ac3a1, body #2b5cb8, open cargo deck 6 × 5 × 15 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-rigid18; grid 6 × 5 × 15; payload 9000 kg. No GLB shipped yet.
-- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `rigid18`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json FB18; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `rigid18`, `fleet-v1.1`
 
 **3D contract — `model.flatbed.rigid18`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Deck: 3.0 W × 7.5 L units (6 × 15 cargo cells of 0.5 units); cargo stack height 5 cells; deck top at y = 1.07 (BED_TOP). |
-| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z. |
-| Scale | 1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up. |
-| Pivot | Root "flatbed-forklift-rigid18" at ground level under the centre of the deck (x = 0, z = 0). |
-| Origin | (0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07. |
-| Animations | No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Required: flatbed-forklift-rigid18 (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint. |
-| Materials | Stylised PBR: cab #2ac3a1, body #2b5cb8, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground. |
-| Collision | No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies. |
-| Attachments | Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading. |
-| Loading points | Cargo grid 6 × 5 × 15 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07. |
-| Connection points | Deck centre origin; cab joins the deck at the −Z end; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07. |
-| Budget | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
-| Runtime / consumer | Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered. |
+| Physical dimensions | DeepSeek Fleet v1.1 FB18: 5,856 triangles, 452,952 bytes. Source metre-scale deck zone: centre (0, 1.18, -3.336), 2.298 × 6.33 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cabs and decks point +Z with ground y=0. Forklift Frenzy also uses cab +Z and deck centred at origin; the supplied orientation is preserved after translating the deck centre to the existing BED_TOP deck. |
+| Scale | The supplied deck is translated so its centre meets the existing playable deck centre at y = BED_TOP = 1.07; the playable grid is not changed. SF44 uses its two deck zones separately. |
+| Pivot | Root FB18 at ground y=0; Deck0 centre from fleet.json (0, 1.18, -3.336). Steering/wheel nodes are separate. |
+| Origin | Source origin at ground y=0 under the chassis. Gameplay translates the deck centre to the existing deck centre (0, BED_TOP, 0), keeping the playable grid centred. |
+| Animations | Supplied clips: Steer. Live wheel spin runs on local X under the supplied steer parents; the showroom spin test also exercises this; no conflicting clips are played. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | FB18 (root), FB18, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Deck0 |
+| Materials | ≤ 8 PBR materials; paint recoloured by showroom colours, vertex colours preserved; rubber, glass, metallic, lights and beacon materials shared per instance. |
+| Collision | No GLB mesh collider. Existing FlatbedRig root, width/length/height, loading-zone bounds and truck collision remain authoritative. |
+| Attachments | No attachments on flatbeds. Existing cargo stack maths and BED_TOP stay authoritative; all six procedural flatbed rigs remain the fallback. |
+| Loading points | Existing Forklift Frenzy grid and BED_TOP = 1.07 are unchanged. Deck floor zones from fleet.json are aligned to the existing deck centre; SF44 keeps its stepped decks. |
+| Connection points | Steer_* → Wheel_* pairs; steering axle(s) from the supplied hierarchy; Arrow/control, spin and beacon controls remain. Chains/straps and cargo physics stay on the existing rig. |
+| Budget | 5,856 triangles, 452,952 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB via src/render/fleet-glb.ts, attached by src/forklift/forklift-rigs.ts/forklift-frenzy.ts; original buildFlatbed stays as the fallback. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted for liveries. |
+| Cargo grid | Existing Forklift Frenzy flatbed grid (cells × 0.5 m) and BED_TOP remain unchanged; only the visual truck is replaced. |
 
 ### `model.flatbed.rigid26` — 26T Rigid Flatbed 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P3 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/flatbeds/rigid26.glb` (registry path `assets/models/flatbeds/rigid26.glb`)
+- **Status:** `production` · **Priority:** P3 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/flatbeds/rigid26.glb` (registry path `assets/models/flatbeds/rigid26.glb`; served from the public root, 535.6 KB)
 - **Purpose:** Drop-in GLB for the 26T Rigid Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Screens:** `forklift-gameplay`, `showroom`
-- **Format / max size:** GLB · max 5.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 5.00 MB · shipped 535.6 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/rigid26.glb; set path "assets/models/flatbeds/rigid26.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied FB26.glb (7,220 tris, 548,500 bytes); Forklift Frenzy flatbed + procedural fallback.
 - **Creative direction:** Bright stylised flatbed truck matching the in-game rig: cab #f16a44, body #1750a6, open cargo deck 7 × 5 × 17 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-rigid26; grid 7 × 5 × 17; payload 13000 kg. No GLB shipped yet.
-- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `rigid26`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json FB26; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `rigid26`, `fleet-v1.1`
 
 **3D contract — `model.flatbed.rigid26`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Deck: 3.5 W × 8.5 L units (7 × 17 cargo cells of 0.5 units); cargo stack height 5 cells; deck top at y = 1.07 (BED_TOP). |
-| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z. |
-| Scale | 1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up. |
-| Pivot | Root "flatbed-forklift-rigid26" at ground level under the centre of the deck (x = 0, z = 0). |
-| Origin | (0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07. |
-| Animations | No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Required: flatbed-forklift-rigid26 (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint. |
-| Materials | Stylised PBR: cab #f16a44, body #1750a6, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground. |
-| Collision | No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies. |
-| Attachments | Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading. |
-| Loading points | Cargo grid 7 × 5 × 17 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07. |
-| Connection points | Deck centre origin; cab joins the deck at the −Z end; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07. |
-| Budget | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
-| Runtime / consumer | Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered. |
+| Physical dimensions | DeepSeek Fleet v1.1 FB26: 7,220 triangles, 548,500 bytes. Source metre-scale deck zone: centre (0, 1.18, -4.2010000000000005), 2.298 × 8.06 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cabs and decks point +Z with ground y=0. Forklift Frenzy also uses cab +Z and deck centred at origin; the supplied orientation is preserved after translating the deck centre to the existing BED_TOP deck. |
+| Scale | The supplied deck is translated so its centre meets the existing playable deck centre at y = BED_TOP = 1.07; the playable grid is not changed. SF44 uses its two deck zones separately. |
+| Pivot | Root FB26 at ground y=0; Deck0 centre from fleet.json (0, 1.18, -4.2010000000000005). Steering/wheel nodes are separate. |
+| Origin | Source origin at ground y=0 under the chassis. Gameplay translates the deck centre to the existing deck centre (0, BED_TOP, 0), keeping the playable grid centred. |
+| Animations | Supplied clips: Steer. Live wheel spin runs on local X under the supplied steer parents; the showroom spin test also exercises this; no conflicting clips are played. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | FB26 (root), FB26, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Steer_Drive1L, Wheel_Drive1L, Steer_Drive1R, Wheel_Drive1R, Deck0 |
+| Materials | ≤ 8 PBR materials; paint recoloured by showroom colours, vertex colours preserved; rubber, glass, metallic, lights and beacon materials shared per instance. |
+| Collision | No GLB mesh collider. Existing FlatbedRig root, width/length/height, loading-zone bounds and truck collision remain authoritative. |
+| Attachments | No attachments on flatbeds. Existing cargo stack maths and BED_TOP stay authoritative; all six procedural flatbed rigs remain the fallback. |
+| Loading points | Existing Forklift Frenzy grid and BED_TOP = 1.07 are unchanged. Deck floor zones from fleet.json are aligned to the existing deck centre; SF44 keeps its stepped decks. |
+| Connection points | Steer_* → Wheel_* pairs; steering axle(s) from the supplied hierarchy; Arrow/control, spin and beacon controls remain. Chains/straps and cargo physics stay on the existing rig. |
+| Budget | 7,220 triangles, 548,500 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB via src/render/fleet-glb.ts, attached by src/forklift/forklift-rigs.ts/forklift-frenzy.ts; original buildFlatbed stays as the fallback. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted for liveries. |
+| Cargo grid | Existing Forklift Frenzy flatbed grid (cells × 0.5 m) and BED_TOP remain unchanged; only the visual truck is replaced. |
 
 ### `model.flatbed.artic44` — 44T Articulated Flatbed 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P3 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/flatbeds/artic44.glb` (registry path `assets/models/flatbeds/artic44.glb`)
+- **Status:** `production` · **Priority:** P3 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/flatbeds/artic44.glb` (registry path `assets/models/flatbeds/artic44.glb`; served from the public root, 836.7 KB)
 - **Purpose:** Drop-in GLB for the 44T Articulated Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Screens:** `forklift-gameplay`, `showroom`
-- **Format / max size:** GLB · max 5.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 5.00 MB · shipped 836.7 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/artic44.glb; set path "assets/models/flatbeds/artic44.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied AF44.glb (11,540 tris, 856,828 bytes); Forklift Frenzy flatbed + procedural fallback.
 - **Creative direction:** Bright stylised articulated flatbed matching the in-game rig: cab #ffcb38, body #1e4ca4, open cargo deck 7 × 6 × 20 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-artic44; grid 7 × 6 × 20; payload 22000 kg. No GLB shipped yet.
-- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `artic44`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json AF44; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `artic44`, `fleet-v1.1`
 
 **3D contract — `model.flatbed.artic44`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Deck: 3.5 W × 10.0 L units (7 × 20 cargo cells of 0.5 units); cargo stack height 6 cells; deck top at y = 1.07 (BED_TOP). |
-| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z. |
-| Scale | 1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up. |
-| Pivot | Root "flatbed-forklift-artic44" at ground level under the centre of the deck (x = 0, z = 0). |
-| Origin | (0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07. |
-| Animations | No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Required: flatbed-forklift-artic44 (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint. |
-| Materials | Stylised PBR: cab #ffcb38, body #1e4ca4, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground. |
-| Collision | No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies. |
-| Attachments | Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading. |
-| Loading points | Cargo grid 7 × 6 × 20 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07. |
-| Connection points | Deck centre origin; artic coupling at the cab/trailer gap toward −Z; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07. |
-| Budget | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
-| Runtime / consumer | Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered. |
+| Physical dimensions | DeepSeek Fleet v1.1 AF44: 11,540 triangles, 856,828 bytes. Source metre-scale deck zone: centre (0, 0.16199999999999992, -4.94), 2.298 × 12.370000000000001 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cabs and decks point +Z with ground y=0. Forklift Frenzy also uses cab +Z and deck centred at origin; the supplied orientation is preserved after translating the deck centre to the existing BED_TOP deck. |
+| Scale | The supplied deck is translated so its centre meets the existing playable deck centre at y = BED_TOP = 1.07; the playable grid is not changed. SF44 uses its two deck zones separately. |
+| Pivot | Root AF44 at ground y=0; Deck0 centre from fleet.json (0, 0.16199999999999992, -4.94). Steering/wheel nodes are separate. |
+| Origin | Source origin at ground y=0 under the chassis. Gameplay translates the deck centre to the existing deck centre (0, BED_TOP, 0), keeping the playable grid centred. |
+| Animations | Supplied clips: Steer, Turn. Live wheel spin runs on local X under the supplied steer parents; the showroom spin test also exercises this; no conflicting clips are played. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | AF44 (root), AF44, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Steer_Drive1L, Wheel_Drive1L, Steer_Drive1R, Wheel_Drive1R, Kingpin, Bogie0, Steer_Trailer0L, Wheel_Trailer0L, Steer_Trailer0R, Wheel_Trailer0R, Bogie1, Steer_Trailer1L, Wheel_Trailer1L, Steer_Trailer1R, Wheel_Trailer1R, Bogie2, Steer_Trailer2L, Wheel_Trailer2L, Steer_Trailer2R, Wheel_Trailer2R, Deck0 |
+| Materials | ≤ 8 PBR materials; paint recoloured by showroom colours, vertex colours preserved; rubber, glass, metallic, lights and beacon materials shared per instance. |
+| Collision | No GLB mesh collider. Existing FlatbedRig root, width/length/height, loading-zone bounds and truck collision remain authoritative. |
+| Attachments | No attachments on flatbeds. Existing cargo stack maths and BED_TOP stay authoritative; all six procedural flatbed rigs remain the fallback. |
+| Loading points | Existing Forklift Frenzy grid and BED_TOP = 1.07 are unchanged. Deck floor zones from fleet.json are aligned to the existing deck centre; SF44 keeps its stepped decks. |
+| Connection points | Steer_* → Wheel_* pairs; steering axle(s) from the supplied hierarchy; Arrow/control, spin and beacon controls remain. Chains/straps and cargo physics stay on the existing rig. |
+| Budget | 11,540 triangles, 856,828 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB via src/render/fleet-glb.ts, attached by src/forklift/forklift-rigs.ts/forklift-frenzy.ts; original buildFlatbed stays as the fallback. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted for liveries. |
+| Cargo grid | Existing Forklift Frenzy flatbed grid (cells × 0.5 m) and BED_TOP remain unchanged; only the visual truck is replaced. |
 
 ### `model.flatbed.stepframe` — Step-Frame Trailer 3D model (GLB)
 
-- **Status:** `planned` · **Priority:** P3 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/models/flatbeds/stepframe.glb` (registry path `assets/models/flatbeds/stepframe.glb`)
+- **Status:** `production` · **Priority:** P3 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/flatbeds/stepframe.glb` (registry path `assets/models/flatbeds/stepframe.glb`; served from the public root, 849.6 KB)
 - **Purpose:** Drop-in GLB for the Step-Frame Trailer flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Screens:** `forklift-gameplay`, `showroom`
-- **Format / max size:** GLB · max 5.00 MB · not shipped yet · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 5.00 MB · shipped 849.6 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/stepframe.glb; set path "assets/models/flatbeds/stepframe.glb", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied SF44.glb (11,696 tris, 869,948 bytes); Forklift Frenzy flatbed + procedural fallback.
 - **Creative direction:** Bright stylised step-frame trailer matching the in-game rig: cab #e3405a, body #3d4fa5, open cargo deck 7 × 6 × 20 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-stepframe; grid 7 × 6 × 20; payload 24000 kg. No GLB shipped yet.
-- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `stepframe`
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json SF44; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `3d`, `model`, `vehicle`, `flatbed`, `glb`, `stepframe`, `fleet-v1.1`
 
 **3D contract — `model.flatbed.stepframe`**
 
 | Field | Requirement |
 |---|---|
-| Physical dimensions | Deck: 3.5 W × 10.0 L units (7 × 20 cargo cells of 0.5 units); cargo stack height 6 cells; deck top at y = 1.07 (BED_TOP). |
-| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z. |
-| Scale | 1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up. |
-| Pivot | Root "flatbed-forklift-stepframe" at ground level under the centre of the deck (x = 0, z = 0). |
-| Origin | (0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07. |
-| Animations | No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid. |
-| Bones | None — rigid node hierarchy (no armature or skin). |
-| Bones / nodes | Required: flatbed-forklift-stepframe (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint. |
-| Materials | Stylised PBR: cab #e3405a, body #3d4fa5, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground. |
-| Collision | No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies. |
-| Attachments | Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading. |
-| Loading points | Cargo grid 7 × 6 × 20 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07. |
-| Connection points | Deck centre origin; cab joins the deck at the −Z end; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07. |
-| Budget | Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback. |
-| Runtime / consumer | Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered. |
+| Physical dimensions | DeepSeek Fleet v1.1 SF44: 11,696 triangles, 869,948 bytes. Source metre-scale deck zone: centre (0, 0.16199999999999992, -0.10499999999999998), 2.298 × 2.6999999999999997 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cabs and decks point +Z with ground y=0. Forklift Frenzy also uses cab +Z and deck centred at origin; the supplied orientation is preserved after translating the deck centre to the existing BED_TOP deck. |
+| Scale | The supplied deck is translated so its centre meets the existing playable deck centre at y = BED_TOP = 1.07; the playable grid is not changed. SF44 uses its two deck zones separately. |
+| Pivot | Root SF44 at ground y=0; Deck0 centre from fleet.json (0, 0.16199999999999992, -0.10499999999999998). Steering/wheel nodes are separate. |
+| Origin | Source origin at ground y=0 under the chassis. Gameplay translates the deck centre to the existing deck centre (0, BED_TOP, 0), keeping the playable grid centred. |
+| Animations | Supplied clips: Steer, Turn. Live wheel spin runs on local X under the supplied steer parents; the showroom spin test also exercises this; no conflicting clips are played. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | SF44 (root), SF44, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Steer_Drive1L, Wheel_Drive1L, Steer_Drive1R, Wheel_Drive1R, Kingpin, Bogie0, Steer_Trailer0L, Wheel_Trailer0L, Steer_Trailer0R, Wheel_Trailer0R, Bogie1, Steer_Trailer1L, Wheel_Trailer1L, Steer_Trailer1R, Wheel_Trailer1R, Bogie2, Steer_Trailer2L, Wheel_Trailer2L, Steer_Trailer2R, Wheel_Trailer2R, Deck0, Deck1 |
+| Materials | ≤ 8 PBR materials; paint recoloured by showroom colours, vertex colours preserved; rubber, glass, metallic, lights and beacon materials shared per instance. |
+| Collision | No GLB mesh collider. Existing FlatbedRig root, width/length/height, loading-zone bounds and truck collision remain authoritative. |
+| Attachments | No attachments on flatbeds. Existing cargo stack maths and BED_TOP stay authoritative; all six procedural flatbed rigs remain the fallback. |
+| Loading points | Existing Forklift Frenzy grid and BED_TOP = 1.07 are unchanged. Deck floor zones from fleet.json are aligned to the existing deck centre; SF44 keeps its stepped decks. |
+| Connection points | Steer_* → Wheel_* pairs; steering axle(s) from the supplied hierarchy; Arrow/control, spin and beacon controls remain. Chains/straps and cargo physics stay on the existing rig. |
+| Budget | 11,696 triangles, 869,948 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB via src/render/fleet-glb.ts, attached by src/forklift/forklift-rigs.ts/forklift-frenzy.ts; original buildFlatbed stays as the fallback. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted for liveries. |
+| Cargo grid | Existing Forklift Frenzy flatbed grid (cells × 0.5 m) and BED_TOP remain unchanged; only the visual truck is replaced. |
+
+### `model.forklift.diesel-35` — 3.5T Diesel Counterbalance 3D model (GLB)
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/forklifts/diesel-35.glb` (registry path `assets/models/forklifts/diesel-35.glb`; served from the public root, 368.9 KB)
+- **Purpose:** Supplied DeepSeek Fleet v1.1 D35 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Screens:** `showroom`
+- **Format / max size:** GLB · max 5.00 MB · shipped 368.9 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Already delivered by DeepSeek Fleet v1.1 — no external action required beyond optional future art revisions.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied D35.glb (4,940 tris, 377,716 bytes); Forklift Frenzy machine + showroom; procedural fallback.
+- **Creative direction:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json D35; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `glb`, `fleet-v1.1`, `vehicle`, `forklift`
+
+**3D contract — `model.forklift.diesel-35`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | DeepSeek Fleet v1.1 D35: 4,940 triangles, 377,716 bytes. Metre-scale source envelope is recorded in fleet.json; forklift proportions are supplied by the fleet art, not the old procedural envelope. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and cab point +Z); ground at y=0. Showroom uses the supplied axes; gameplay keeps the machine facing +Z. |
+| Scale | Showroom uses source metre scale. Gameplay keeps the existing arcade physics, steering and collision rules; the fork contact surface is calibrated from ForkSocket to existing pickup and BED_TOP values. |
+| Pivot | Root D35 at ground y=0 under the chassis; ForkSocket is the visual anchor at (0, 0.175, ~2.1). |
+| Origin | Source origin (0, 0, 0) = ground contact under the chassis centre. Wheel pivots carry local X spin; steering parents rotate about Y. |
+| Animations | Supplied clips: Steer, Tilt, Operate, Shift (rest at 0/3.2 s, illustrative mid-pose at 1.6 s). Live controls drive the named pivots directly; demo clips never play over active gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | D35 (root), D35, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_BackL, Wheel_BackL, Steer_BackR, Wheel_BackR, Beacon9, MastTilt, SlideRails, Carriage, SideShift, Tines, ForkSocket |
+| Materials | ≤ 8 PBR materials. Paint material is recoloured for showroom liveries; vertex colours and all non-paint materials are preserved. |
+| Collision | No GLB mesh collider. Existing arcade bounds, truck hit boxes, fork pickup rules and wheelbase handling are unchanged; procedural rig is the fallback. |
+| Attachments | Original attachments and work-light controls are retained. ForkSocket anchors pallet forks/carried cargo; Tines/ForkFrame and AttachmentTilt are kept as separate visual nodes. |
+| Loading points | Pickup thresholds and BED_TOP = 1.07 are unchanged. ForkSocket and Carriage are the fork-contact reference used to calibrate the visual anchor. |
+| Connection points | Steer_* parents carry Wheel_* spin about local X; MastTilt → SlideRails → Carriage → SideShift → Tines (forklifts); BoomElevation → Extension_* → AttachmentTilt → ForkFrame (telehandlers). |
+| Budget | 4,940 triangles, 377,716 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts; procedural fallback remains in src/forklift/forklift-rigs.ts for active gameplay. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint is a separate material slot. No baked ground. |
+| Cargo grid | No cargo grid on a machine. Existing Forklift Frenzy pickup/release thresholds, BED_TOP and machine physics are unchanged. |
+
+### `model.forklift.heavy-5t` — 5T Heavy Counterbalance 3D model (GLB)
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/forklifts/heavy-5t.glb` (registry path `assets/models/forklifts/heavy-5t.glb`; served from the public root, 380.1 KB)
+- **Purpose:** Supplied DeepSeek Fleet v1.1 H50 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Screens:** `showroom`
+- **Format / max size:** GLB · max 5.00 MB · shipped 380.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Already delivered by DeepSeek Fleet v1.1 — no external action required beyond optional future art revisions.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied H50.glb (5,124 tris, 389,268 bytes); Forklift Frenzy machine + showroom; procedural fallback.
+- **Creative direction:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json H50; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `glb`, `fleet-v1.1`, `vehicle`, `forklift`
+
+**3D contract — `model.forklift.heavy-5t`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | DeepSeek Fleet v1.1 H50: 5,124 triangles, 389,268 bytes. Metre-scale source envelope is recorded in fleet.json; forklift proportions are supplied by the fleet art, not the old procedural envelope. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and cab point +Z); ground at y=0. Showroom uses the supplied axes; gameplay keeps the machine facing +Z. |
+| Scale | Showroom uses source metre scale. Gameplay keeps the existing arcade physics, steering and collision rules; the fork contact surface is calibrated from ForkSocket to existing pickup and BED_TOP values. |
+| Pivot | Root H50 at ground y=0 under the chassis; ForkSocket is the visual anchor at (0, 0.175, ~2.1). |
+| Origin | Source origin (0, 0, 0) = ground contact under the chassis centre. Wheel pivots carry local X spin; steering parents rotate about Y. |
+| Animations | Supplied clips: Steer, Tilt, Operate, Shift (rest at 0/3.2 s, illustrative mid-pose at 1.6 s). Live controls drive the named pivots directly; demo clips never play over active gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | H50 (root), H50, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_BackL, Wheel_BackL, Steer_BackR, Wheel_BackR, Beacon9, MastTilt, SlideRails, Carriage, SideShift, Tines, ForkSocket |
+| Materials | ≤ 8 PBR materials. Paint material is recoloured for showroom liveries; vertex colours and all non-paint materials are preserved. |
+| Collision | No GLB mesh collider. Existing arcade bounds, truck hit boxes, fork pickup rules and wheelbase handling are unchanged; procedural rig is the fallback. |
+| Attachments | Original attachments and work-light controls are retained. ForkSocket anchors pallet forks/carried cargo; Tines/ForkFrame and AttachmentTilt are kept as separate visual nodes. |
+| Loading points | Pickup thresholds and BED_TOP = 1.07 are unchanged. ForkSocket and Carriage are the fork-contact reference used to calibrate the visual anchor. |
+| Connection points | Steer_* parents carry Wheel_* spin about local X; MastTilt → SlideRails → Carriage → SideShift → Tines (forklifts); BoomElevation → Extension_* → AttachmentTilt → ForkFrame (telehandlers). |
+| Budget | 5,124 triangles, 389,268 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts; procedural fallback remains in src/forklift/forklift-rigs.ts for active gameplay. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint is a separate material slot. No baked ground. |
+| Cargo grid | No cargo grid on a machine. Existing Forklift Frenzy pickup/release thresholds, BED_TOP and machine physics are unchanged. |
+
+### `model.telehandler.compact` — Compact Telehandler 3D model (GLB)
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/telehandlers/compact.glb` (registry path `assets/models/telehandlers/compact.glb`; served from the public root, 390.3 KB)
+- **Purpose:** Supplied DeepSeek Fleet v1.1 TC candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Screens:** `showroom`
+- **Format / max size:** GLB · max 5.00 MB · shipped 390.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Already delivered by DeepSeek Fleet v1.1 — no external action required beyond optional future art revisions.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied TC.glb (5,148 tris, 399,692 bytes); showroom candidate; generic gameplay slot stays disabled; procedural fallback.
+- **Creative direction:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json TC; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `glb`, `fleet-v1.1`, `vehicle`, `telehandler`
+
+**3D contract — `model.telehandler.compact`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | DeepSeek Fleet v1.1 TC: 5,148 triangles, 399,692 bytes. Metre-scale source envelope is recorded in fleet.json; telehandler proportions are supplied by the fleet art, not the old procedural envelope. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and cab point +Z); ground at y=0. Showroom uses the supplied axes; gameplay keeps the machine facing +Z. |
+| Scale | Showroom uses source metre scale. Gameplay keeps the existing arcade physics, steering and collision rules; the fork contact surface is calibrated from ForkSocket to existing pickup and BED_TOP values. |
+| Pivot | Root TC at ground y=0 under the chassis; ForkSocket is the visual anchor at (-0.16, 0.255, 2.55). |
+| Origin | Source origin (0, 0, 0) = ground contact under the chassis centre. Wheel pivots carry local X spin; steering parents rotate about Y. |
+| Animations | Supplied clips: Steer, Operate (rest at 0/3.2 s, illustrative mid-pose at 1.6 s). Live controls drive the named pivots directly; demo clips never play over active gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | TC (root), TC, Steer_BL, Wheel_BL, Steer_BR, Wheel_BR, Steer_FL, Wheel_FL, Steer_FR, Wheel_FR, Beacon9, BoomElevation, Extension_0, AttachmentTilt, ForkFrame, ForkSocket |
+| Materials | ≤ 8 PBR materials. Paint material is recoloured for showroom liveries; vertex colours and all non-paint materials are preserved. |
+| Collision | No GLB mesh collider. Existing arcade bounds, truck hit boxes, fork pickup rules and wheelbase handling are unchanged; procedural rig is the fallback. |
+| Attachments | Original attachments and work-light controls are retained. ForkSocket anchors pallet forks/carried cargo; Tines/ForkFrame and AttachmentTilt are kept as separate visual nodes. |
+| Loading points | Pickup thresholds and BED_TOP = 1.07 are unchanged. ForkSocket and Carriage are the fork-contact reference used to calibrate the visual anchor. |
+| Connection points | Steer_* parents carry Wheel_* spin about local X; MastTilt → SlideRails → Carriage → SideShift → Tines (forklifts); BoomElevation → Extension_* → AttachmentTilt → ForkFrame (telehandlers). |
+| Budget | 5,148 triangles, 399,692 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts; procedural fallback remains in src/forklift/forklift-rigs.ts and is showroom-only; generic telehandler gameplay slot stays disabled.. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint is a separate material slot. No baked ground. |
+| Cargo grid | No cargo grid on a machine. Existing Forklift Frenzy pickup/release thresholds, BED_TOP and machine physics are unchanged. |
+
+### `model.telehandler.14m` — 14 m Telehandler 3D model (GLB)
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/telehandlers/tele-14m.glb` (registry path `assets/models/telehandlers/tele-14m.glb`; served from the public root, 419.4 KB)
+- **Purpose:** Supplied DeepSeek Fleet v1.1 T14 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Screens:** `showroom`
+- **Format / max size:** GLB · max 5.00 MB · shipped 419.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Already delivered by DeepSeek Fleet v1.1 — no external action required beyond optional future art revisions.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied T14.glb (5,444 tris, 429,496 bytes); showroom candidate; generic gameplay slot stays disabled; procedural fallback.
+- **Creative direction:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json T14; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `glb`, `fleet-v1.1`, `vehicle`, `telehandler`
+
+**3D contract — `model.telehandler.14m`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | DeepSeek Fleet v1.1 T14: 5,444 triangles, 429,496 bytes. Metre-scale source envelope is recorded in fleet.json; telehandler proportions are supplied by the fleet art, not the old procedural envelope. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (forks and cab point +Z); ground at y=0. Showroom uses the supplied axes; gameplay keeps the machine facing +Z. |
+| Scale | Showroom uses source metre scale. Gameplay keeps the existing arcade physics, steering and collision rules; the fork contact surface is calibrated from ForkSocket to existing pickup and BED_TOP values. |
+| Pivot | Root T14 at ground y=0 under the chassis; ForkSocket is the visual anchor at (-0.16, 0.255, 3.44). |
+| Origin | Source origin (0, 0, 0) = ground contact under the chassis centre. Wheel pivots carry local X spin; steering parents rotate about Y. |
+| Animations | Supplied clips: Steer, Operate, Stabilise (rest at 0/3.2 s, illustrative mid-pose at 1.6 s). Live controls drive the named pivots directly; demo clips never play over active gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | T14 (root), T14, Steer_BL, Wheel_BL, Steer_BR, Wheel_BR, Steer_FL, Wheel_FL, Steer_FR, Wheel_FR, Beacon9, BoomElevation, Extension_0, Extension_1, Extension_2, AttachmentTilt, ForkFrame, ForkSocket, Leg-1, Pad-1, Leg1, Pad1 |
+| Materials | ≤ 8 PBR materials. Paint material is recoloured for showroom liveries; vertex colours and all non-paint materials are preserved. |
+| Collision | No GLB mesh collider. Existing arcade bounds, truck hit boxes, fork pickup rules and wheelbase handling are unchanged; procedural rig is the fallback. |
+| Attachments | Original attachments and work-light controls are retained. ForkSocket anchors pallet forks/carried cargo; Tines/ForkFrame and AttachmentTilt are kept as separate visual nodes. |
+| Loading points | Pickup thresholds and BED_TOP = 1.07 are unchanged. ForkSocket and Carriage are the fork-contact reference used to calibrate the visual anchor. |
+| Connection points | Steer_* parents carry Wheel_* spin about local X; MastTilt → SlideRails → Carriage → SideShift → Tines (forklifts); BoomElevation → Extension_* → AttachmentTilt → ForkFrame (telehandlers). |
+| Budget | 5,444 triangles, 429,496 bytes, ≤ 8 materials, no atlas textures — within the replacement budget. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts; procedural fallback remains in src/forklift/forklift-rigs.ts and is showroom-only; generic telehandler gameplay slot stays disabled.. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint is a separate material slot. No baked ground. |
+| Cargo grid | No cargo grid on a machine. Existing Forklift Frenzy pickup/release thresholds, BED_TOP and machine physics are unchanged. |
+
+### `model.vehicle.curtainsider44` — 44T Curtainsider 3D model (GLB)
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/vehicles/curtainsider44.glb` (registry path `assets/models/vehicles/curtainsider44.glb`; served from the public root, 1.09 MB)
+- **Purpose:** Supplied DeepSeek Fleet v1.1 CS44 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Screens:** `showroom`
+- **Format / max size:** GLB · max 6.00 MB · shipped 1.09 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Already delivered by DeepSeek Fleet v1.1 — no external action required beyond optional future art revisions.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied CS44.glb (13,932 tris, 1,143,300 bytes); career gameplay fit + procedural fallback.
+- **Creative direction:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json CS44; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `glb`, `fleet-v1.1`, `vehicle`, `enclosed`
+
+**3D contract — `model.vehicle.curtainsider44`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | DeepSeek Fleet v1.1 CS44: 13,932 triangles, 1,143,300 bytes. Metre-scale source envelope; deck zone 2.298 × 12.370000000000001 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cab/front is +Z. Career gameplay rotates the supplied enclosed truck 180° about Y so the cab is at −Z and rear doors open at +Z, matching the existing vehicle bay. |
+| Scale | Career gameplay fits the enclosed GLB to the unchanged playable bay: art is scaled from its deck zone and interior height; the bay grid is never distorted. Source metre scale is used directly in the showroom. |
+| Pivot | Root CS44 at source ground y=0; Deck0 from fleet.json; Roof, Wall*, Door* and TailLift nodes remain separate for cutaway and transport poses. |
+| Origin | Career bay origin is the front-left cargo floor corner (0, 0, 0) of the unchanged internal grid; rear doors are at +Z (z = D). Source deck corners are mapped to that bay. |
+| Animations | Supplied clips: Steer, Turn, Operate (0/1.6/3.2 s illustrative rest→demo→rest). Live gameplay drives wheel spin, doors, roof cutaway and tail lift from existing VehicleRig state; demo clips do not run over gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | CS44 (root), CS44, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Steer_Drive1L, Wheel_Drive1L, Steer_Drive1R, Wheel_Drive1R, Kingpin, Bogie0, Steer_Trailer0L, Wheel_Trailer0L, Steer_Trailer0R, Wheel_Trailer0R, Bogie1, Steer_Trailer1L, Wheel_Trailer1L, Steer_Trailer1R, Wheel_Trailer1R, Bogie2, Steer_Trailer2L, Wheel_Trailer2L, Steer_Trailer2R, Wheel_Trailer2R, Deck0, Roof, Curtain_-1_00, Curtain_-1_01, Curtain_-1_02, Curtain_-1_03, Curtain_-1_04, Curtain_-1_05, Curtain_-1_06, Curtain_-1_07, Curtain_-1_08, Curtain_-1_09, Curtain_-1_10, Curtain_-1_11, Curtain_-1_12, Curtain_-1_13, Curtain_-1_14, Curtain_-1_15, Curtain_-1_16, Curtain_-1_17, Post_-1_1, Post_-1_2, Post_-1_3, Curtain_1_00, Curtain_1_01, Curtain_1_02, Curtain_1_03, Curtain_1_04, Curtain_1_05, Curtain_1_06, Curtain_1_07, Curtain_1_08, Curtain_1_09, Curtain_1_10, Curtain_1_11, Curtain_1_12, Curtain_1_13, Curtain_1_14, Curtain_1_15, Curtain_1_16, Curtain_1_17, Post_1_1, Post_1_2, Post_1_3, Door-1, Door1 |
+| Materials | ≤ 8 PBR materials; paint recoloured for showroom colours, vertex colours preserved; vertex-coloured trim/glass/rubber/metal are not replaced. |
+| Collision | No GLB mesh collider. Existing grid-based cargo legality, floor pick, bounds and VehicleRig geometry remain authoritative. Roof is hidden for the cutaway, not removed from the asset. |
+| Attachments | No gameplay attachments. Cutaway hides Roof while loading so cargo remains visible; closed doors never obscure gameplay; tail lift is stowed for transport and shown for loading. PV35 sliding side door/Wall nodes remain separate. |
+| Loading points | Existing internal cargo grid is unchanged: 5 × 6 × 15 (W × H × D). Pickup floor, collision grid and payload rules are untouched. |
+| Connection points | Steer_* → Wheel_* pairs; Doors, Roof, Wall*, TailLift/LiftHinge and PV35 Slider; wheel spin is local X. VehicleRig door/camera-side/lift/wheel API remains authoritative. |
+| Budget | 13,932 triangles, 1,143,300 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts, attached as a visual overlay in src/render/vehicle-model.ts; the procedural VehicleRig stays as the fallback (and for showroom entries without a substitute). |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted; glass/trim/rubber/metallic/lights remain supplied. |
+| Cargo grid | Internal grid is unchanged: 5 × 6 × 15 (W × H × D). Do not distort the playable bay to match art; cargo and collision rules remain grid-based. |
+
+### `model.vehicle.crane26` — 26T Flatbed + Loader Crane 3D model (GLB)
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/vehicles/crane26.glb` (registry path `assets/models/vehicles/crane26.glb`; served from the public root, 600.1 KB)
+- **Purpose:** Supplied DeepSeek Fleet v1.1 LC26 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Screens:** `showroom`
+- **Format / max size:** GLB · max 6.00 MB · shipped 600.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Already delivered by DeepSeek Fleet v1.1 — no external action required beyond optional future art revisions.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied LC26.glb (7,928 tris, 614,484 bytes); Forklift Frenzy flatbed + procedural fallback.
+- **Creative direction:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json LC26; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `glb`, `fleet-v1.1`, `vehicle`, `flatbed`
+
+**3D contract — `model.vehicle.crane26`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | DeepSeek Fleet v1.1 LC26: 7,928 triangles, 614,484 bytes. Source metre-scale deck zone: centre (0, 1.18, -4.886), 2.298 × 6.69 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cabs and decks point +Z with ground y=0. Forklift Frenzy also uses cab +Z and deck centred at origin; the supplied orientation is preserved after translating the deck centre to the existing BED_TOP deck. |
+| Scale | The supplied deck is translated so its centre meets the existing playable deck centre at y = BED_TOP = 1.07; the playable grid is not changed. SF44 uses its two deck zones separately. |
+| Pivot | Root LC26 at ground y=0; Deck0 centre from fleet.json (0, 1.18, -4.886). Steering/wheel nodes are separate. |
+| Origin | Source origin at ground y=0 under the chassis. Gameplay translates the deck centre to the existing deck centre (0, BED_TOP, 0), keeping the playable grid centred. |
+| Animations | Supplied clips: Steer, Operate, Stabilise. Live wheel spin runs on local X under the supplied steer parents; the showroom spin test also exercises this; no conflicting clips are played. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | LC26 (root), LC26, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Steer_Drive1L, Wheel_Drive1L, Steer_Drive1R, Wheel_Drive1R, Slew, InnerBoom, RamA, Knuckle, RamB, Extension, Outrigger-1, Foot-1, Outrigger1, Foot1, Deck0 |
+| Materials | ≤ 8 PBR materials; paint recoloured by showroom colours, vertex colours preserved; rubber, glass, metallic, lights and beacon materials shared per instance. |
+| Collision | No GLB mesh collider. Existing FlatbedRig root, width/length/height, loading-zone bounds and truck collision remain authoritative. |
+| Attachments | No attachments on flatbeds. Existing cargo stack maths and BED_TOP stay authoritative; all six procedural flatbed rigs remain the fallback. |
+| Loading points | Existing Forklift Frenzy grid and BED_TOP = 1.07 are unchanged. Deck floor zones from fleet.json are aligned to the existing deck centre; SF44 keeps its stepped decks. |
+| Connection points | Steer_* → Wheel_* pairs; steering axle(s) from the supplied hierarchy; Arrow/control, spin and beacon controls remain. Chains/straps and cargo physics stay on the existing rig. |
+| Budget | 7,928 triangles, 614,484 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB via src/render/fleet-glb.ts, attached by src/forklift/forklift-rigs.ts/forklift-frenzy.ts; original buildFlatbed stays as the fallback. |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted for liveries. |
+| Cargo grid | Existing Forklift Frenzy flatbed grid (cells × 0.5 m) and BED_TOP remain unchanged; only the visual truck is replaced. |
+
+### `model.vehicle.box26` — 26T Box Van 3D model (GLB)
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/assets/models/vehicles/box26.glb` (registry path `assets/models/vehicles/box26.glb`; served from the public root, 580.8 KB)
+- **Purpose:** Supplied DeepSeek Fleet v1.1 BX26 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Screens:** `showroom`
+- **Format / max size:** GLB · max 6.00 MB · shipped 580.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Already delivered by DeepSeek Fleet v1.1 — no external action required beyond optional future art revisions.
+- **License:** Supplied by the project owner for LOAD OUT as the DeepSeek Fleet v1.1 package (20 December 2026). No separate licence file was included; confirm redistribution terms with the owner before external release.
+- **Source:** DeepSeek Fleet v1.1 — supplied BX26.glb (7,608 tris, 594,704 bytes); career gameplay fit + procedural fallback.
+- **Creative direction:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json BX26; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+- **Tags:** `glb`, `fleet-v1.1`, `vehicle`, `enclosed`
+
+**3D contract — `model.vehicle.box26`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | DeepSeek Fleet v1.1 BX26: 7,608 triangles, 594,704 bytes. Metre-scale source envelope; deck zone 2.298 × 8.06 (W × L). |
+| Coordinate system | glTF 2.0 right-handed, +Y up; source cab/front is +Z. Career gameplay rotates the supplied enclosed truck 180° about Y so the cab is at −Z and rear doors open at +Z, matching the existing vehicle bay. |
+| Scale | Career gameplay fits the enclosed GLB to the unchanged playable bay: art is scaled from its deck zone and interior height; the bay grid is never distorted. Source metre scale is used directly in the showroom. |
+| Pivot | Root BX26 at source ground y=0; Deck0 from fleet.json; Roof, Wall*, Door* and TailLift nodes remain separate for cutaway and transport poses. |
+| Origin | Career bay origin is the front-left cargo floor corner (0, 0, 0) of the unchanged internal grid; rear doors are at +Z (z = D). Source deck corners are mapped to that bay. |
+| Animations | Supplied clips: Steer, Operate, Stow, Lower (0/1.6/3.2 s illustrative rest→demo→rest). Live gameplay drives wheel spin, doors, roof cutaway and tail lift from existing VehicleRig state; demo clips do not run over gameplay. |
+| Bones | None — supplied rigid node hierarchy (no armature or skin). |
+| Bones / nodes | BX26 (root), BX26, Beacon1, Beacon2, Steer_FrontL, Wheel_FrontL, Steer_FrontR, Wheel_FrontR, Steer_Drive0L, Wheel_Drive0L, Steer_Drive0R, Wheel_Drive0R, Steer_Drive1L, Wheel_Drive1L, Steer_Drive1R, Wheel_Drive1R, Deck0, Roof, Wall-1_0, Wall1_0, Door-1, Door1, LiftHinge, TailLift, LiftSurface |
+| Materials | ≤ 8 PBR materials; paint recoloured for showroom colours, vertex colours preserved; vertex-coloured trim/glass/rubber/metal are not replaced. |
+| Collision | No GLB mesh collider. Existing grid-based cargo legality, floor pick, bounds and VehicleRig geometry remain authoritative. Roof is hidden for the cutaway, not removed from the asset. |
+| Attachments | No gameplay attachments. Cutaway hides Roof while loading so cargo remains visible; closed doors never obscure gameplay; tail lift is stowed for transport and shown for loading. PV35 sliding side door/Wall nodes remain separate. |
+| Loading points | Existing internal cargo grid is unchanged: — (showroom candidate) (W × H × D). Pickup floor, collision grid and payload rules are untouched. |
+| Connection points | Steer_* → Wheel_* pairs; Doors, Roof, Wall*, TailLift/LiftHinge and PV35 Slider; wheel spin is local X. VehicleRig door/camera-side/lift/wheel API remains authoritative. |
+| Budget | 7,608 triangles, 594,704 bytes, ≤ 8 materials, no atlas textures. |
+| Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts, attached as a visual overlay in src/render/vehicle-model.ts; the procedural VehicleRig stays as the fallback (and for showroom entries without a substitute). |
+| Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted; glass/trim/rubber/metallic/lights remain supplied. |
+| Cargo grid | Internal grid is unchanged: — (showroom candidate) (W × H × D). Do not distort the playable bay to match art; cargo and collision rules remain grid-based. |
 
 ## 10. Badges & rewards (`reward`)
 

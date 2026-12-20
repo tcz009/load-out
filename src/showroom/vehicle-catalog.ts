@@ -5,9 +5,12 @@
  * WebGL, so it can be imported by node-based Vitest tests and by the showroom alike.
  *
  * Honesty contract:
- *  - every entry in this catalog is an original procedural Three.js model built in
+ *  - every entry keeps an original procedural Three.js fallback rig built in
  *    `src/showroom/showroom-models.ts` (reusing the existing forklift/flatbed rigs
- *    where noted). There is no imported GLB, glTF or Blender source for any vehicle.
+ *    where noted). Where `fleet` is set, a supplied DeepSeek Fleet v1.1 GLB is loaded
+ *    lazily through `src/render/fleet-glb.ts` and replaces the procedural rig when it
+ *    arrives; the procedural rig stays as the fallback for missing/corrupt files.
+ *  - `curtain18` and `crane18` have no supplied GLB and stay procedural-only.
  *  - payload / lift / reach figures are showroom class envelopes used for the studio
  *    presentation only. They are not load charts or engineering ratings.
  *  - "gameplay" entries reuse rigs that already exist in Forklift Frenzy data;
@@ -15,14 +18,18 @@
  *    physics, collision or saves.
  */
 
-export const SHOWROOM_VERSION = '2.0.0';
-export const SHOWROOM_ASSET_REVISION = 'showroom-2026.12-r1';
+import type { FleetCode } from '../render/fleet-glb';
+
+export const SHOWROOM_VERSION = '2.1.0';
+export const SHOWROOM_ASSET_REVISION = 'showroom-2026.12-r2-fleet-v1.1';
+/** Version of the supplied DeepSeek Fleet v1.1 package (asset manifest entries are 1.1.0). */
+export const FLEET_ASSET_VERSION = '1.1.0';
 
 export type VehicleGroup = 'forklift' | 'telehandler' | 'commercial';
 
 export type VehicleStatus = 'gameplay' | 'showroom' | 'showroom-variant';
 
-export type AssetKind = 'procedural';
+export type AssetKind = 'procedural' | 'fleet-glb';
 
 export type SteerMode = 'front' | 'four' | 'crab';
 
@@ -36,7 +43,7 @@ export type AttachmentId =
 export type VehicleBuild =
   | { family: 'forklift'; forkliftId: string; trim?: 'diesel' | 'five-tonne' }
   | { family: 'telehandler'; teleId: 'tele-compact' | 'tele-9m' | 'tele-14m' }
-  | { family: 'flatbed'; flatbedKey: string; trim?: 'box' | 'curtain' | 'crane' };
+  | { family: 'flatbed'; flatbedKey: string; trim?: 'box' | 'curtain' | 'crane' | 'luton' };
 
 export interface VehicleFeatures {
   /** Counterbalance mast: lift, mast tilt and side shift. */
@@ -65,6 +72,12 @@ export interface VehicleDimensions {
 
 export interface ShowroomVehicle {
   id: string;
+  /**
+   * Supplied DeepSeek Fleet v1.1 GLB code for this slot (mirrors SHOWROOM_FLEET_MODEL
+   * in src/render/fleet-glb.ts; asserted equal in tests), or null for a procedural-only
+   * entry (curtain18, crane18).
+   */
+  fleet: FleetCode | null;
   name: string;
   short: string;
   /** Fleet plate shown on the library card, e.g. F01 / T02 / C03. */
@@ -111,7 +124,7 @@ export interface GroupDef {
 export const SHOWROOM_GROUPS: GroupDef[] = [
   { id: 'forklift', label: 'Forklifts', blurb: 'Counterbalance workhorses with mast, tilt and side shift.' },
   { id: 'telehandler', label: 'Telehandlers', blurb: 'Telescopic boom handlers with stabilisers and attachments.' },
-  { id: 'commercial', label: 'Commercial', blurb: 'The six flatbeds plus three showroom body and crane variants.' },
+  { id: 'commercial', label: 'Commercial', blurb: 'Six flatbeds, showroom bodies and the supplied van, Luton, box and crane trucks.' },
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -298,7 +311,12 @@ const TELEHANDLER_FEATURES: VehicleFeatures = {
 const COMMERCIAL_FEATURES: VehicleFeatures = { ...ALL_FEATURES };
 
 const STATUS_SOURCE_NOTE =
-  'Procedural Three.js geometry generated in-engine. No GLB, glTF or Blender source file exists.';
+  'Procedural Three.js geometry generated in-engine; no supplied DeepSeek Fleet v1.1 GLB is mapped to this slot (no GLB or Blender source exists).';
+
+/** Shared honest note for every slot that maps to a supplied DeepSeek Fleet v1.1 GLB. */
+export function fleetNote(code: FleetCode): string {
+  return `Supplied model: DeepSeek Fleet v1.1 GLB ${code} via src/render/fleet-glb.ts, loaded lazily; the original procedural rig stays as the fallback for missing or corrupt files. Paint colour tints only the supplied paint material; vertex colours are preserved.`;
+}
 
 const CLASS_ENVELOPE_NOTE =
   'Class envelope for showroom display only — not a load chart, engineering rating or gameplay tuning.';
@@ -307,6 +325,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
   /* ------------------------------ Forklifts ------------------------------ */
   {
     id: 'compact-electric',
+    fleet: 'E18',
     name: 'Compact Electric Warehouse',
     short: 'Compact Electric',
     badge: 'F01',
@@ -328,13 +347,14 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'gameplay',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildForklift(FORKLIFTS["compact-electric"]) · src/forklift/forklift-rigs.ts',
-    caveats: [STATUS_SOURCE_NOTE, CLASS_ENVELOPE_NOTE],
+    source: 'DeepSeek Fleet v1.1 GLB (E18) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["compact-electric"]) · src/forklift/forklift-rigs.ts',
+    caveats: [fleetNote('E18'), CLASS_ENVELOPE_NOTE],
   },
   {
     id: 'counterbalance',
+    fleet: 'F25',
     name: 'Standard Counterbalance',
     short: 'Counterbalance 2.5T',
     badge: 'F02',
@@ -356,13 +376,14 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'gameplay',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildForklift(FORKLIFTS["counterbalance"]) · src/forklift/forklift-rigs.ts',
-    caveats: [STATUS_SOURCE_NOTE, CLASS_ENVELOPE_NOTE],
+    source: 'DeepSeek Fleet v1.1 GLB (F25) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["counterbalance"]) · src/forklift/forklift-rigs.ts',
+    caveats: [fleetNote('F25'), CLASS_ENVELOPE_NOTE],
   },
   {
     id: 'diesel-35',
+    fleet: 'D35',
     name: '3.5T Diesel Counterbalance',
     short: '3.5T Diesel',
     badge: 'F03',
@@ -384,17 +405,18 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'showroom',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildForklift(showroom spec) + diesel trim · src/showroom/showroom-models.ts',
+    source: 'DeepSeek Fleet v1.1 GLB (D35) via src/render/fleet-glb.ts; procedural fallback: buildForklift(showroom spec) + diesel trim · src/showroom/showroom-models.ts',
     caveats: [
-      STATUS_SOURCE_NOTE,
+      fleetNote('D35'),
       CLASS_ENVELOPE_NOTE,
       'Showroom-only class: built on the shared counterbalance rig with a showroom spec and diesel trim. Not in Forklift Frenzy gameplay or saves.',
     ],
   },
   {
     id: 'heavy-duty',
+    fleet: 'H30',
     name: 'Heavy-Duty Counterbalance',
     short: 'Heavy-Duty 3T',
     badge: 'F04',
@@ -416,13 +438,14 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'gameplay',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildForklift(FORKLIFTS["heavy-duty"]) · src/forklift/forklift-rigs.ts',
-    caveats: [STATUS_SOURCE_NOTE, CLASS_ENVELOPE_NOTE],
+    source: 'DeepSeek Fleet v1.1 GLB (H30) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["heavy-duty"]) · src/forklift/forklift-rigs.ts',
+    caveats: [fleetNote('H30'), CLASS_ENVELOPE_NOTE],
   },
   {
     id: 'heavy-5t',
+    fleet: 'H50',
     name: '5T Heavy Counterbalance',
     short: '5T Heavy',
     badge: 'F05',
@@ -444,17 +467,18 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'night-crew',
     status: 'showroom',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildForklift(showroom spec) + five-tonne trim · src/showroom/showroom-models.ts',
+    source: 'DeepSeek Fleet v1.1 GLB (H50) via src/render/fleet-glb.ts; procedural fallback: buildForklift(showroom spec) + five-tonne trim · src/showroom/showroom-models.ts',
     caveats: [
-      STATUS_SOURCE_NOTE,
+      fleetNote('H50'),
       CLASS_ENVELOPE_NOTE,
       'Showroom-only class: built on the shared heavy forklift rig with a showroom spec and extra counterweight. Not in Forklift Frenzy gameplay or saves.',
     ],
   },
   {
     id: 'rough-terrain',
+    fleet: 'RT',
     name: 'Rough-Terrain Forklift',
     short: 'Rough-Terrain',
     badge: 'F06',
@@ -476,15 +500,16 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'gameplay',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildForklift(FORKLIFTS["rough-terrain"]) · src/forklift/forklift-rigs.ts',
-    caveats: [STATUS_SOURCE_NOTE, CLASS_ENVELOPE_NOTE],
+    source: 'DeepSeek Fleet v1.1 GLB (RT) via src/render/fleet-glb.ts; procedural fallback: buildForklift(FORKLIFTS["rough-terrain"]) · src/forklift/forklift-rigs.ts',
+    caveats: [fleetNote('RT'), CLASS_ENVELOPE_NOTE],
   },
 
   /* ----------------------------- Telehandlers ---------------------------- */
   {
     id: 'tele-compact',
+    fleet: 'TC',
     name: 'Compact Telehandler',
     short: 'Compact Tele',
     badge: 'T01',
@@ -506,18 +531,20 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'showroom',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildTelehandler("tele-compact") · src/showroom/telehandler-rig.ts',
+    source: 'DeepSeek Fleet v1.1 GLB (TC) via src/render/fleet-glb.ts; procedural fallback: buildTelehandler("tele-compact") · src/showroom/telehandler-rig.ts',
     caveats: [
-      STATUS_SOURCE_NOTE,
+      fleetNote('TC'),
       CLASS_ENVELOPE_NOTE,
       'Showroom-only class. No telehandler is playable in Forklift Frenzy; the legacy FORKLIFTS "telehandler" row stays a future placeholder and is untouched.',
-      'Boom, ram and stabiliser motion is cosmetic showroom animation, not a load-moment or stability calculation.',
+      'Boom elevation, extension and tilt motion are cosmetic showroom animation, not a load-moment or stability calculation.',
+      'The supplied TC and T9 GLBs have no Leg/Pad outrigger nodes; the Stabilisers control only moves the T14 GLB (or the procedural fallback).',
     ],
   },
   {
     id: 'tele-9m',
+    fleet: 'T9',
     name: '9 m Telehandler',
     short: '9 m Tele',
     badge: 'T02',
@@ -539,18 +566,20 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'showroom',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildTelehandler("tele-9m") · src/showroom/telehandler-rig.ts',
+    source: 'DeepSeek Fleet v1.1 GLB (T9) via src/render/fleet-glb.ts; procedural fallback: buildTelehandler("tele-9m") · src/showroom/telehandler-rig.ts',
     caveats: [
-      STATUS_SOURCE_NOTE,
+      fleetNote('T9'),
       CLASS_ENVELOPE_NOTE,
       'Showroom-only class. No telehandler is playable in Forklift Frenzy; the legacy FORKLIFTS "telehandler" row stays a future placeholder and is untouched.',
-      'Boom, ram and stabiliser motion is cosmetic showroom animation, not a load-moment or stability calculation.',
+      'Boom elevation, extension and tilt motion are cosmetic showroom animation, not a load-moment or stability calculation.',
+      'The supplied TC and T9 GLBs have no Leg/Pad outrigger nodes; the Stabilisers control only moves the T14 GLB (or the procedural fallback).',
     ],
   },
   {
     id: 'tele-14m',
+    fleet: 'T14',
     name: '14 m Telehandler',
     short: '14 m Tele',
     badge: 'T03',
@@ -572,20 +601,21 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'showroom',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildTelehandler("tele-14m") · src/showroom/telehandler-rig.ts',
+    source: 'DeepSeek Fleet v1.1 GLB (T14) via src/render/fleet-glb.ts; procedural fallback: buildTelehandler("tele-14m") · src/showroom/telehandler-rig.ts',
     caveats: [
-      STATUS_SOURCE_NOTE,
+      fleetNote('T14'),
       CLASS_ENVELOPE_NOTE,
       'Showroom-only class. No telehandler is playable in Forklift Frenzy; the legacy FORKLIFTS "telehandler" row stays a future placeholder and is untouched.',
-      'Boom, ram and stabiliser motion is cosmetic showroom animation, not a load-moment or stability calculation.',
+      'Boom elevation, extension and tilt motion are cosmetic showroom animation, not a load-moment or stability calculation. The supplied T14 GLB includes the Leg/Pad outrigger nodes.',
     ],
   },
 
   /* ------------------------------ Commercial ----------------------------- */
   {
     id: 'dropside35',
+    fleet: 'DS35',
     name: '3.5T Dropside',
     short: '3.5T Dropside',
     badge: 'C01',
@@ -607,13 +637,14 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'gameplay',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildFlatbed(FLATBEDS.dropside35) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
-    caveats: [STATUS_SOURCE_NOTE, CLASS_ENVELOPE_NOTE],
+    source: 'DeepSeek Fleet v1.1 GLB (DS35) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.dropside35) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    caveats: [fleetNote('DS35'), CLASS_ENVELOPE_NOTE],
   },
   {
     id: 'flatbed75',
+    fleet: 'FB75',
     name: '7.5T Flatbed',
     short: '7.5T Flatbed',
     badge: 'C02',
@@ -635,13 +666,14 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'gameplay',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildFlatbed(FLATBEDS.flatbed75) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
-    caveats: [STATUS_SOURCE_NOTE, CLASS_ENVELOPE_NOTE],
+    source: 'DeepSeek Fleet v1.1 GLB (FB75) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.flatbed75) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    caveats: [fleetNote('FB75'), CLASS_ENVELOPE_NOTE],
   },
   {
     id: 'rigid18',
+    fleet: 'FB18',
     name: '18T Rigid Flatbed',
     short: '18T Rigid',
     badge: 'C03',
@@ -663,13 +695,14 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'gameplay',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildFlatbed(FLATBEDS.rigid18) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
-    caveats: [STATUS_SOURCE_NOTE, CLASS_ENVELOPE_NOTE],
+    source: 'DeepSeek Fleet v1.1 GLB (FB18) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.rigid18) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    caveats: [fleetNote('FB18'), CLASS_ENVELOPE_NOTE],
   },
   {
     id: 'rigid26',
+    fleet: 'FB26',
     name: '26T Rigid Flatbed',
     short: '26T Rigid',
     badge: 'C04',
@@ -691,13 +724,14 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'gameplay',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildFlatbed(FLATBEDS.rigid26) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
-    caveats: [STATUS_SOURCE_NOTE, CLASS_ENVELOPE_NOTE],
+    source: 'DeepSeek Fleet v1.1 GLB (FB26) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.rigid26) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    caveats: [fleetNote('FB26'), CLASS_ENVELOPE_NOTE],
   },
   {
     id: 'artic44',
+    fleet: 'AF44',
     name: '44T Articulated Flatbed',
     short: '44T Artic',
     badge: 'C05',
@@ -719,13 +753,14 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'gameplay',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildFlatbed(FLATBEDS.artic44) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
-    caveats: [STATUS_SOURCE_NOTE, CLASS_ENVELOPE_NOTE],
+    source: 'DeepSeek Fleet v1.1 GLB (AF44) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.artic44) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    caveats: [fleetNote('AF44'), CLASS_ENVELOPE_NOTE],
   },
   {
     id: 'stepframe',
+    fleet: 'SF44',
     name: 'Step-Frame Trailer',
     short: 'Step-Frame',
     badge: 'C06',
@@ -747,13 +782,14 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'gameplay',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildFlatbed(FLATBEDS.stepframe) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
-    caveats: [STATUS_SOURCE_NOTE, CLASS_ENVELOPE_NOTE],
+    source: 'DeepSeek Fleet v1.1 GLB (SF44) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.stepframe) · src/forklift/forklift-rigs.ts + showroom plates/overlays',
+    caveats: [fleetNote('SF44'), CLASS_ENVELOPE_NOTE],
   },
   {
     id: 'box75',
+    fleet: 'BX75',
     name: '7.5T Box Van',
     short: '7.5T Box Van',
     badge: 'C07',
@@ -775,17 +811,18 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
     defaultAttachment: 'pallet-forks',
     defaultLivery: 'factory',
     status: 'showroom-variant',
-    assetKind: 'procedural',
+    assetKind: 'fleet-glb',
     version: SHOWROOM_VERSION,
-    source: 'buildFlatbed(FLATBEDS.flatbed75) + showroom box body · src/showroom/showroom-models.ts',
+    source: 'DeepSeek Fleet v1.1 GLB (BX75) via src/render/fleet-glb.ts; procedural fallback: buildFlatbed(FLATBEDS.flatbed75) + showroom box body · src/showroom/showroom-models.ts',
     caveats: [
-      STATUS_SOURCE_NOTE,
+      fleetNote('BX75'),
       CLASS_ENVELOPE_NOTE,
       'Showroom-only body variant on the 7.5T flatbed chassis. It has no interior, no cargo collision and is not a Forklift Frenzy truck.',
     ],
   },
   {
     id: 'curtain18',
+    fleet: null,
     name: '18T Curtainsider',
     short: '18T Curtainsider',
     badge: 'C08',
@@ -818,6 +855,7 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
   },
   {
     id: 'crane18',
+    fleet: null,
     name: '18T Flatbed + Loader Crane',
     short: '18T + Loader Crane',
     badge: 'C09',
@@ -848,6 +886,270 @@ export const SHOWROOM_VEHICLES: ShowroomVehicle[] = [
       'Showroom-only crane variant on the 18T flatbed chassis. Crane deployment is cosmetic animation; no lift chart, stabiliser legs or load physics are simulated.',
     ],
   },
+
+  /* --------------------- Supplied Fleet v1.1 candidates ------------------ */
+  {
+    id: 'curtainsider44',
+    fleet: 'CS44',
+    name: '44T Curtainsider',
+    short: '44T Curtainsider',
+    badge: 'C10',
+    group: 'commercial',
+    classLabel: '44 t GCW · 3 axles · 12.4 m curtainsider',
+    tagline: 'Showroom candidate: the supplied 44-tonne curtainsider with opening curtain panels.',
+    payloadKg: 24000,
+    liftHeightM: null,
+    drive: '6×2 articulated unit · curtainsider body',
+    dimensions: { lengthM: 12.76, widthM: 4.3, heightM: 3.57 },
+    factoryColour: '#1e4ca4',
+    factoryAccent: '#1e4ca4',
+    factoryCab: '#ffcb38',
+    factoryStripe: '#24335c',
+    plate: 'VS44 CUR',
+    build: { family: 'flatbed', flatbedKey: 'artic44', trim: 'curtain' },
+    features: {
+      ...COMMERCIAL_FEATURES,
+    },
+    attachments: [],
+    defaultAttachment: 'pallet-forks',
+    defaultLivery: 'factory',
+    status: 'showroom-variant',
+    assetKind: 'fleet-glb',
+    version: SHOWROOM_VERSION,
+    source: 'DeepSeek Fleet v1.1 GLB (CS44) via src/render/fleet-glb.ts; procedural fallback: showroom curtainsider body on buildFlatbed(FLATBEDS.artic44) · src/showroom/showroom-models.ts',
+    caveats: [
+      fleetNote('CS44'),
+      CLASS_ENVELOPE_NOTE,
+      'Showroom-only candidate on the existing 44T articulated flatbed chassis. It is not in Forklift Frenzy gameplay or saves; curtain18 remains a separate procedural-only entry, not a substitute for CS44.',
+      'Procedural fallback is a curtainsider body on the existing flatbed rig (a stand-in for the supplied CS44 GLB geometry).',
+    ],
+  },
+
+  {
+    id: 'crane26',
+    fleet: 'LC26',
+    name: '26T Flatbed + Loader Crane',
+    short: '26T + Loader Crane',
+    badge: 'C11',
+    group: 'commercial',
+    classLabel: '26 t GVW · 3 axles · loader crane + outriggers',
+    tagline: 'Showroom candidate: the supplied 26-tonne flatbed with knuckle crane and outriggers.',
+    payloadKg: 13000,
+    liftHeightM: null,
+    drive: '6×2 rigid · flatbed with loader crane',
+    dimensions: { lengthM: 11.07, widthM: 4.18, heightM: 4.76 },
+    factoryColour: '#1750a6',
+    factoryAccent: '#1750a6',
+    factoryCab: '#f16a44',
+    factoryStripe: '#ffffff',
+    plate: 'VS26 CRN',
+    build: { family: 'flatbed', flatbedKey: 'rigid26', trim: 'crane' },
+    features: {
+      ...COMMERCIAL_FEATURES,
+      crane: true,
+      stabilisers: true,
+    },
+    attachments: [],
+    defaultAttachment: 'pallet-forks',
+    defaultLivery: 'factory',
+    status: 'showroom-variant',
+    assetKind: 'fleet-glb',
+    version: SHOWROOM_VERSION,
+    source: 'DeepSeek Fleet v1.1 GLB (LC26) via src/render/fleet-glb.ts; procedural fallback: showroom loader crane on buildFlatbed(FLATBEDS.rigid26) · src/showroom/showroom-models.ts',
+    caveats: [
+      fleetNote('LC26'),
+      CLASS_ENVELOPE_NOTE,
+      'Showroom-only candidate on the existing 26T rigid flatbed chassis; not in Forklift Frenzy gameplay or saves. crane18 remains the separate procedural 18T crane.',
+      'Procedural fallback is the showroom knuckle crane on the existing flatbed rig. Crane and outrigger motion is cosmetic; no lift chart or stability calculation.',
+    ],
+  },
+
+  {
+    id: 'box26',
+    fleet: 'BX26',
+    name: '26T Box Van',
+    short: '26T Box Van',
+    badge: 'C12',
+    group: 'commercial',
+    classLabel: '26 t GVW · 3 axles · box body',
+    tagline: 'Showroom candidate: a tall 26-tonne box body for the biggest stage cases.',
+    payloadKg: 12000,
+    liftHeightM: null,
+    drive: '6×2 rigid · box body',
+    dimensions: { lengthM: 11.07, widthM: 4.18, heightM: 3.63 },
+    factoryColour: '#1750a6',
+    factoryAccent: '#1750a6',
+    factoryCab: '#f16a44',
+    factoryStripe: '#ffffff',
+    plate: 'VS26 BOX',
+    build: { family: 'flatbed', flatbedKey: 'rigid26', trim: 'box' },
+    features: {
+      ...COMMERCIAL_FEATURES,
+    },
+    attachments: [],
+    defaultAttachment: 'pallet-forks',
+    defaultLivery: 'factory',
+    status: 'showroom-variant',
+    assetKind: 'fleet-glb',
+    version: SHOWROOM_VERSION,
+    source: 'DeepSeek Fleet v1.1 GLB (BX26) via src/render/fleet-glb.ts; procedural fallback: showroom box body on buildFlatbed(FLATBEDS.rigid26) · src/showroom/showroom-models.ts',
+    caveats: [
+      fleetNote('BX26'),
+      CLASS_ENVELOPE_NOTE,
+      'Showroom-only candidate on the existing 26T rigid flatbed chassis; not in Forklift Frenzy gameplay or saves.',
+      'Procedural fallback is a box body on the existing flatbed rig (a stand-in for the supplied BX26 GLB geometry, exterior only).',
+    ],
+  },
+
+  {
+    id: 'box18',
+    fleet: 'BX18',
+    name: '18T Box Van',
+    short: '18T Box Van',
+    badge: 'C13',
+    group: 'commercial',
+    classLabel: '18 t GVW · 2 axles · box body',
+    tagline: 'Showroom candidate: the supplied 18-tonne box truck with roller shutter.',
+    payloadKg: 9000,
+    liftHeightM: null,
+    drive: '4×2 rigid · box body',
+    dimensions: { lengthM: 10.13, widthM: 3.68, heightM: 3.63 },
+    factoryColour: '#2b5cb8',
+    factoryAccent: '#2b5cb8',
+    factoryCab: '#2ac3a1',
+    factoryStripe: '#fff7cf',
+    plate: 'VS18 BOX',
+    build: { family: 'flatbed', flatbedKey: 'rigid18', trim: 'box' },
+    features: {
+      ...COMMERCIAL_FEATURES,
+    },
+    attachments: [],
+    defaultAttachment: 'pallet-forks',
+    defaultLivery: 'factory',
+    status: 'showroom-variant',
+    assetKind: 'fleet-glb',
+    version: SHOWROOM_VERSION,
+    source: 'DeepSeek Fleet v1.1 GLB (BX18) via src/render/fleet-glb.ts; procedural fallback: showroom box body on buildFlatbed(FLATBEDS.rigid18) · src/showroom/showroom-models.ts',
+    caveats: [
+      fleetNote('BX18'),
+      CLASS_ENVELOPE_NOTE,
+      'Showroom-only candidate on the existing 18T rigid flatbed chassis; not in Forklift Frenzy gameplay or saves.',
+      'Procedural fallback is a box body on the existing flatbed rig (a stand-in for the supplied BX18 GLB geometry, exterior only).',
+    ],
+  },
+
+  {
+    id: 'box44',
+    fleet: 'AB44',
+    name: '44T Articulated Box Van',
+    short: '44T Artic Box',
+    badge: 'C14',
+    group: 'commercial',
+    classLabel: '44 t GCW · 3 axles · box semi-trailer',
+    tagline: 'Showroom candidate: the supplied 44-tonne articulated box van.',
+    payloadKg: 22000,
+    liftHeightM: null,
+    drive: '6×2 articulated unit · box semi-trailer',
+    dimensions: { lengthM: 12.54, widthM: 4.3, heightM: 3.63 },
+    factoryColour: '#1e4ca4',
+    factoryAccent: '#1e4ca4',
+    factoryCab: '#ffcb38',
+    factoryStripe: '#24335c',
+    plate: 'VS44 BOX',
+    build: { family: 'flatbed', flatbedKey: 'artic44', trim: 'box' },
+    features: {
+      ...COMMERCIAL_FEATURES,
+    },
+    attachments: [],
+    defaultAttachment: 'pallet-forks',
+    defaultLivery: 'factory',
+    status: 'showroom-variant',
+    assetKind: 'fleet-glb',
+    version: SHOWROOM_VERSION,
+    source: 'DeepSeek Fleet v1.1 GLB (AB44) via src/render/fleet-glb.ts; procedural fallback: showroom box body on buildFlatbed(FLATBEDS.artic44) · src/showroom/showroom-models.ts',
+    caveats: [
+      fleetNote('AB44'),
+      CLASS_ENVELOPE_NOTE,
+      'Showroom-only candidate on the existing 44T articulated flatbed chassis; not in Forklift Frenzy gameplay or saves.',
+      'Procedural fallback is a box body on the existing flatbed rig (a stand-in for the supplied AB44 GLB geometry, exterior only).',
+    ],
+  },
+
+  {
+    id: 'luton',
+    fleet: 'LU35',
+    name: '3.5T Luton Van',
+    short: '3.5T Luton',
+    badge: 'C15',
+    group: 'commercial',
+    classLabel: '3.5 t GVW · 2 axles · luton body',
+    tagline: 'Showroom candidate: the supplied 3.5-tonne Luton van with tail lift.',
+    payloadKg: 1200,
+    liftHeightM: null,
+    drive: '4×2 rigid · luton body',
+    dimensions: { lengthM: 8.46, widthM: 3.11, heightM: 4.03 },
+    factoryColour: '#3473c8',
+    factoryAccent: '#3473c8',
+    factoryCab: '#ffb81c',
+    factoryStripe: '#f4f7ff',
+    plate: 'VS35 LUT',
+    build: { family: 'flatbed', flatbedKey: 'dropside35', trim: 'luton' },
+    features: {
+      ...COMMERCIAL_FEATURES,
+    },
+    attachments: [],
+    defaultAttachment: 'pallet-forks',
+    defaultLivery: 'factory',
+    status: 'showroom-variant',
+    assetKind: 'fleet-glb',
+    version: SHOWROOM_VERSION,
+    source: 'DeepSeek Fleet v1.1 GLB (LU35) via src/render/fleet-glb.ts; procedural fallback: showroom Luton stand-in (box body + over-cab pod + tail-lift platform) on buildFlatbed(FLATBEDS.dropside35) · src/showroom/showroom-models.ts',
+    caveats: [
+      fleetNote('LU35'),
+      CLASS_ENVELOPE_NOTE,
+      'Showroom-only candidate on the existing 3.5T dropside chassis; not in Forklift Frenzy gameplay or saves.',
+      'Procedural fallback is a Luton stand-in only (box body, over-cab pod and a simple tail-lift platform); the supplied LU35 GLB is the detailed Luton model.',
+    ],
+  },
+
+  {
+    id: 'transit-panel',
+    fleet: 'PV35',
+    name: 'Transit Panel Van',
+    short: 'Transit Panel',
+    badge: 'C16',
+    group: 'commercial',
+    classLabel: '3.5 t GVW · 2 axles · panel van',
+    tagline: 'Showroom candidate: the supplied 3.5-tonne panel van for tight city drops.',
+    payloadKg: 1400,
+    liftHeightM: null,
+    drive: '4×2 rigid · panel van',
+    dimensions: { lengthM: 7.79, widthM: 3.11, heightM: 3.63 },
+    factoryColour: '#3473c8',
+    factoryAccent: '#3473c8',
+    factoryCab: '#ffb81c',
+    factoryStripe: '#f4f7ff',
+    plate: 'VS35 VAN',
+    build: { family: 'flatbed', flatbedKey: 'dropside35', trim: 'box' },
+    features: {
+      ...COMMERCIAL_FEATURES,
+    },
+    attachments: [],
+    defaultAttachment: 'pallet-forks',
+    defaultLivery: 'factory',
+    status: 'showroom-variant',
+    assetKind: 'fleet-glb',
+    version: SHOWROOM_VERSION,
+    source: 'DeepSeek Fleet v1.1 GLB (PV35) via src/render/fleet-glb.ts; procedural fallback: showroom box-body stand-in on buildFlatbed(FLATBEDS.dropside35) · src/showroom/showroom-models.ts',
+    caveats: [
+      fleetNote('PV35'),
+      CLASS_ENVELOPE_NOTE,
+      'Showroom-only candidate on the existing 3.5T dropside chassis; not in Forklift Frenzy gameplay or saves.',
+      'Procedural fallback is a box-body stand-in, not a van body; the supplied PV35 GLB is the actual panel van model.',
+    ],
+  },
+
+
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -910,9 +1212,12 @@ export function isGameplayRig(vehicle: ShowroomVehicle): boolean {
   return vehicle.status === 'gameplay';
 }
 
-/** A truthful one-line provenance statement for the inspector. */
+/** A truthful one-line provenance statement for the catalog entry (steady state). */
 export function provenanceLine(vehicle: ShowroomVehicle): string {
-  return `Procedural · ${vehicle.version} · ${statusLabel(vehicle.status)} · no GLB/Blender source`;
+  if (vehicle.fleet) {
+    return `DeepSeek Fleet v1.1 GLB ${vehicle.fleet} + procedural fallback · showroom v${vehicle.version} · no texture atlases`;
+  }
+  return `Procedural · v${vehicle.version} · ${statusLabel(vehicle.status)} · no supplied GLB`;
 }
 
 /** Colour options for one vehicle: factory finish first, then the shared palette. */

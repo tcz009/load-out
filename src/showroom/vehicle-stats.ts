@@ -50,6 +50,8 @@ export interface CompareSubject {
   vehicle: ShowroomVehicle;
   /** Measured stats when a rig has been built; catalog envelope is used otherwise. */
   stats?: ModelStats | null;
+  /** Active source state of the slot (glb / loading / fallback / procedural), when known. */
+  fleet?: { model: string | null; status: string } | null;
 }
 
 export interface CompareRow {
@@ -302,9 +304,18 @@ export function compareRows(a: CompareSubject | null, b: CompareSubject | null):
   const textures = (s: CompareSubject): string => (s.stats ? String(s.stats.textures) : '—');
   const attachments = (s: CompareSubject): string =>
     s.vehicle.attachments.length === 0 ? 'None' : `${s.vehicle.attachments.length} interchangeable`;
+  const activeModel = (s: CompareSubject): string => {
+    const fleet = s.fleet;
+    if (!fleet) return s.vehicle.fleet ? `Fleet v1.1 GLB ${s.vehicle.fleet} + fallback` : 'Procedural only';
+    if (fleet.status === 'glb') return `GLB · ${fleet.model}`;
+    if (fleet.status === 'loading') return `Loading ${fleet.model} GLB · procedural fallback`;
+    if (fleet.status === 'fallback') return `Procedural fallback · ${fleet.model} GLB unavailable`;
+    return 'Procedural only';
+  };
   const rows: CompareRow[] = [
     { label: 'Group', a: pick(a, (s) => groupLabel(s.vehicle.group)), b: pick(b, (s) => groupLabel(s.vehicle.group)) },
     { label: 'Class', a: pick(a, (s) => s.vehicle.classLabel), b: pick(b, (s) => s.vehicle.classLabel) },
+    { label: 'Active model', a: pick(a, activeModel), b: pick(b, activeModel) },
     { label: 'Payload class', a: pick(a, payload), b: pick(b, payload) },
     { label: 'Lift class', a: pick(a, lift), b: pick(b, lift) },
     { label: 'Envelope · L × W × H', a: pick(a, dims), b: pick(b, dims) },

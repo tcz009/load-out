@@ -335,7 +335,7 @@ function addDecalPlane(
 const MARKER_CYAN = '#5fe3ff';
 
 /** Add an attachment-point marker. Returns its group (visibility handled by the rig). */
-function addMarker(parent: THREE.Object3D, position: [number, number, number], label: string): THREE.Group {
+export function addMarker(parent: THREE.Object3D, position: [number, number, number], label: string): THREE.Group {
   const group = new THREE.Group();
   group.name = `vs-marker-${label.toLowerCase().replace(/\s+/g, '-')}`;
   group.position.set(position[0], position[1], position[2]);
@@ -385,7 +385,7 @@ function addMarker(parent: THREE.Object3D, position: [number, number, number], l
   return group;
 }
 
-function makeProxyMaterial(): THREE.MeshBasicMaterial {
+export function makeProxyMaterial(): THREE.MeshBasicMaterial {
   const material = new THREE.MeshBasicMaterial({
     color: '#ff5d6c',
     wireframe: true,
@@ -399,7 +399,7 @@ function makeProxyMaterial(): THREE.MeshBasicMaterial {
   return material;
 }
 
-function addProxyBox(
+export function addProxyBox(
   parent: THREE.Object3D,
   size: [number, number, number],
   position: [number, number, number],
@@ -1213,8 +1213,9 @@ function buildFlatbedHandle(vehicle: ShowroomVehicle): ShowroomRigHandle {
   let rearPlateY = 0.74;
   let rearPlateZ = -length / 2 - 0.11;
   let trimProxy: { size: [number, number, number]; pos: [number, number, number] } | null = null;
+  void trimProxy;
 
-  if (trim === 'box') {
+  if (trim === 'box' || trim === 'luton') {
     const bodyW = width + 0.06;
     const bodyL = length + 0.04;
     const bodyH = 2.38;
@@ -1255,10 +1256,35 @@ function buildFlatbedHandle(vehicle: ShowroomVehicle): ShowroomRigHandle {
       // Rear mud flaps.
       addBox(root, [0.46, 0.42, 0.035], [sx * (width / 2 - 0.3), 0.52, -length / 2 + 0.06], '#1d263b', { rough: 0.9 });
     }
+    if (trim === 'luton') {
+      // Over-cab Luton pod and a simple tail-lift platform: an honest procedural stand-in
+      // for the supplied LU35 GLB (the box body alone would not read as a Luton).
+      const cabRoof = cabFloor + 2.1;
+      const podW = bodyW * 0.98;
+      const podH = 0.86;
+      const podY = bottom + bodyH + 0.02;
+      addBox(root, [podW, podH, 2.15], [0, podY, cabZ - 0.2], bodyColour, { metal: 0.1, rough: 0.55 });
+      addBox(root, [podW + 0.04, 0.09, 2.2], [0, podY + podH / 2 + 0.03, cabZ - 0.2], white, { metal: 0.15 });
+      addBox(root, [podW * 0.96, 0.5, 0.3], [0, podY - 0.28, cabZ + 0.82], bodyColour, { metal: 0.1, rough: 0.55, rot: [0.32, 0, 0] });
+      addBox(root, [podW * 0.9, 0.06, 0.11], [0, podY + 0.06, cabZ + 0.86], stripeColour, { metal: 0.15 });
+      for (const sx of [-1, 1]) {
+        addBox(root, [0.06, 0.44, 0.3], [sx * (podW / 2 + 0.02), podY - 0.24, cabZ + 0.82], bodyColour, { metal: 0.1, rough: 0.55, rot: [0.32, 0, 0] });
+        addBox(root, [0.06, podH * 0.9, 0.08], [sx * (podW / 2 + 0.02), podY, cabZ + 0.88], white, { metal: 0.2 });
+        // Tail-lift side arms and the platform (stowed/low position behind the box).
+        addBox(root, [0.07, 0.9, 0.1], [sx * (bodyW / 2 - 0.08), 0.68, -bodyL / 2 - 0.07], '#27314a', { metal: 0.35 });
+        addBox(root, [0.2, 0.06, 0.9], [sx * (bodyW / 2 - 0.28), 0.3, -bodyL / 2 - 0.5], '#c9d4e1', { metal: 0.5 });
+      }
+      addBox(root, [bodyW * 0.82, 0.075, 0.95], [0, 0.28, -bodyL / 2 - 0.55], '#cdd9e5', { metal: 0.65, rough: 0.3 });
+      addBox(root, [bodyW * 0.82, 0.035, 0.12], [0, 0.28, -bodyL / 2 - 1.0], stripeColour, { metal: 0.2 });
+      addBox(root, [bodyW * 0.86, 0.1, 0.12], [0, 0.62, -bodyL / 2 - 0.06], '#27314a', { metal: 0.35 });
+      // Keep the roof at the pod height for clean references.
+      addBox(root, [podW, 0.05, 0.12], [0, Math.max(podY + podH / 2, cabRoof - 0.2) + 0.02, cabZ + 0.84], stripeColour, { metal: 0.15 });
+      trimProxy = { size: [bodyW + 0.08, podY + podH / 2 + 0.2, 3.0], pos: [0, (podY + podH / 2) / 2, cabZ - 0.2] };
+    }
     markerY = bottom + bodyH + 0.1;
     rearPlateY = bottom + 0.44;
     rearPlateZ = -bodyL / 2 - 0.085;
-    trimProxy = { size: [bodyW + 0.08, bodyH + 0.2, bodyL + 0.06], pos: [0, centreY, 0] };
+    if (trim !== 'luton') trimProxy = { size: [bodyW + 0.08, bodyH + 0.2, bodyL + 0.06], pos: [0, centreY, 0] };
   } else if (trim === 'curtain') {
     const bodyL = length;
     const postH = 2.36;

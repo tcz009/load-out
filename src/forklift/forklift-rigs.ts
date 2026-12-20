@@ -1,10 +1,75 @@
 import * as THREE from 'three';
 import { buildEquipmentModel } from '../render/equipment-models';
 import { equipmentDef } from '../game/equipment';
+import {
+  FLEET_MODELS,
+  FLATBED_FLEET_MODEL,
+  FORKLIFT_FLEET_MODEL,
+  FleetGlb,
+  loadFleetGlb,
+  type FleetCode,
+} from '../render/fleet-glb';
 import type { FlatbedSpec, ForkliftSpec, ForkliftLoadDef } from './forklift-data';
 
 export const CELL = 0.5;
 export const BED_TOP = 1.07;
+
+/** Probe height of the procedural fork blade top (mast pivot + carriage - fork half thickness). */
+const PROCEDURAL_FORK_TOP = 0.12 + 0.34 - 0.18 + 0.075 / 2;
+/** Fork blade top of the supplied GLB at its rest pose. */
+const GLB_FORK_TOP_REST = 0.16 + 0.29 - 0.34 + 0.065;
+/** Extra travel added to the GLB carriage so its fork top follows the procedural contact curve. */
+const FORK_LIFT_OFFSET = PROCEDURAL_FORK_TOP - GLB_FORK_TOP_REST;
+/** source/fleet.json SF44 zone Deck0 (the raised front deck) spans 2.70 m. */
+const SF44_UPPER_ZONE_LENGTH = 2.7;
+
+export type FleetGameplayStatus = 'loading' | 'glb' | 'fallback' | 'procedural';
+
+export interface FleetGameplayState {
+  code: FleetCode | null;
+  assetId: string | null;
+  status: FleetGameplayStatus;
+  reason: string | null;
+  /** Number of procedural visual roots switched off when the GLB activated. */
+  hiddenProcedural: number;
+}
+
+function initialFleetState(code: FleetCode | null, reason: string | null = null): FleetGameplayState {
+  return {
+    code,
+    assetId: code ? FLEET_MODELS[code].assetId : null,
+    status: 'procedural',
+    reason,
+    hiddenProcedural: 0,
+  };
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function beaconMaterials(root: THREE.Object3D): THREE.MeshStandardMaterial[] {
+  const found = new Set<THREE.MeshStandardMaterial>();
+  root.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of list) {
+      const standard = material as THREE.MeshStandardMaterial;
+      if (standard && standard.isMeshStandardMaterial && /^Beacon/.test(standard.name)) found.add(standard);
+    }
+  });
+  return [...found];
+}
+
+function hideProcedural(nodes: readonly THREE.Object3D[]): number {
+  let hidden = 0;
+  for (const node of nodes) {
+    if (node.visible) hidden += 1;
+    node.visible = false;
+  }
+  return hidden;
+}
 
 const materials = new Map<string, THREE.MeshStandardMaterial>();
 const TAU = Math.PI * 2;
@@ -56,6 +121,14 @@ export function addCylinder(
   return mesh;
 }
 
+export interface ForkliftPose {
+  steer: number;
+  roll: number;
+  lift: number;
+  tilt: number;
+  shift: number;
+}
+
 export interface ForkliftRig {
   root: THREE.Group;
   wheels: { pivot: THREE.Group; spin: THREE.Group; rear: boolean }[];
@@ -68,6 +141,18 @@ export interface ForkliftRig {
   trackFront: number;
   trackRear: number;
   bodyTop: number;
+  /** Honest fleet GLB state for this machine. */
+  fleet: FleetGameplayState;
+  fleetModel: FleetGlb | null;
+  /** Lazy-load the mapped supplied GLB; never rejects, falls back to procedural. */
+  loadFleetModel(): Promise<void>;
+  /** Apply live controls to the GLB pivots when it is active (no-op otherwise). */
+  syncFleet(pose: ForkliftPose): void;
+  /** Pulse both the procedural and GLB beacon materials. */
+  setBeaconGlow(glow: number): void;
+  /** GLB ForkSocket anchor for carried cargo, or null while procedural. */
+  forkSocket(): THREE.Object3D | null;
+  dispose(): void;
 }
 
 export function buildForklift(spec: ForkliftSpec): ForkliftRig {
@@ -189,6 +274,22 @@ export function buildForklift(spec: ForkliftSpec): ForkliftRig {
     addCylinder(root, 0.075, 0.03, [sx * width * 0.28, bodyY + 0.53, spec.wheelbase / 2 + 0.17], '#fff5bc', { rot: [Math.PI / 2, 0, 0], metal: 0.05 });
   }
 
+  root.traverse((child) => {
+    if (child instanceof THREE.Mesh) child.castShadow = child.castShadow ?? true;
+  });
+
+  const liftTravel = Math.max(1.6, mastH - 1.15);
+  // The showroom reuses this builder for trim variants with their own ids; only
+  // the four active gameplay machine ids have a fleet mapping.
+  const fleetCode = FORKLIFT_FLEET_MODEL[spec.id] ?? null;
+  const fleetState: FleetGameplayState = initialFleetState(fleetCode);
+  const proceduralNodes = [...root.children];
+  let fleetGlb: FleetGlb | null = null;
+  let fleetLoad: Promise<void> | null = null;
+  let fleetToken = 0;
+  let fleetDisposed = false;
+  let fleetBeacons: THREE.MeshStandardMaterial[] = [];
+
   const rig: ForkliftRig = {
     root,
     wheels,
@@ -196,15 +297,122 @@ export function buildForklift(spec: ForkliftSpec): ForkliftRig {
     carriage,
     chains,
     beaconMaterial,
-    liftTravel: Math.max(1.6, mastH - 1.15),
+    liftTravel,
     wheelRadius,
     trackFront: frontZ,
     trackRear: rearZ,
     bodyTop: bodyY + guardH * 0.72,
+    fleet: fleetState,
+    fleetModel: null,
+    loadFleetModel,
+    syncFleet,
+    setBeaconGlow,
+    forkSocket,
+    dispose,
   };
-  root.traverse((child) => {
-    if (child instanceof THREE.Mesh) child.castShadow = child.castShadow ?? true;
-  });
+
+  function markFallback(error: unknown): void {
+    fleetState.status = 'fallback';
+    fleetState.reason = errorMessage(error);
+    fleetState.hiddenProcedural = 0;
+  }
+
+  function activateFleet(glb: FleetGlb): void {
+    const code = fleetCode;
+    if (!code) throw new Error('No fleet mapping for this machine');
+    if (FLEET_MODELS[code].family !== 'forklift') throw new Error(`Fleet ${code} is not a forklift model`);
+    for (const name of ['MastTilt', 'SlideRails', 'Carriage', 'SideShift', 'ForkSocket']) {
+      if (!glb.node(name)) throw new Error(`Fleet ${code} is missing ${name}`);
+    }
+    glb.root.position.set(0, 0, 0);
+    glb.root.rotation.set(0, 0, 0);
+    glb.root.scale.set(1, 1, 1);
+    glb.setShadows(true, true);
+    glb.setPaint(spec.color);
+    fleetBeacons = beaconMaterials(glb.root);
+    root.add(glb.root);
+    fleetGlb = glb;
+    rig.fleetModel = glb;
+    fleetState.hiddenProcedural = hideProcedural(proceduralNodes);
+    fleetState.status = 'glb';
+    fleetState.reason = null;
+  }
+
+  function loadFleetModel(): Promise<void> {
+    if (fleetLoad) return fleetLoad;
+    if (fleetDisposed) return Promise.resolve();
+    if (!fleetCode) {
+      fleetState.reason = `No fleet mapping for ${spec.id}`;
+      return Promise.resolve();
+    }
+    // T9 is a showroom-only reference for the future telehandler slot: never
+    // fetch or show it in gameplay even if a future rig is constructed early.
+    if (spec.future) {
+      fleetState.reason = 'Future machine: showroom only';
+      return Promise.resolve();
+    }
+    const token = ++fleetToken;
+    const code = fleetCode;
+    fleetState.status = 'loading';
+    fleetState.reason = null;
+    fleetLoad = loadFleetGlb(code)
+      .then((glb) => {
+        if (fleetDisposed || token !== fleetToken) {
+          glb.dispose();
+          return;
+        }
+        try {
+          activateFleet(glb);
+        } catch (error) {
+          glb.dispose();
+          markFallback(error);
+        }
+      })
+      .catch((error: unknown) => {
+        if (fleetDisposed || token !== fleetToken) return;
+        markFallback(error);
+      });
+    return fleetLoad;
+  }
+
+  function syncFleet(pose: ForkliftPose): void {
+    const glb = fleetGlb;
+    if (!glb) return;
+    // Tilt the whole mast (the supplied Tilt clip rotates MastTilt, rest at 0).
+    glb.rotate('MastTilt', 'x', -pose.tilt * 0.24);
+    // Split the calibrated lift across the two supplied carriage stages so the
+    // fork contact surface stays on the procedural 0.3175 + lift*liftTravel curve.
+    const half = (FORK_LIFT_OFFSET + pose.lift * liftTravel) / 2;
+    glb.translate('SlideRails', 'y', half);
+    glb.translate('Carriage', 'y', half);
+    glb.translate('SideShift', 'x', pose.shift * 0.3);
+    for (const pair of glb.wheels) {
+      if (pair.steer) glb.rotate(pair.steer.name, 'y', pair.rear ? pose.steer * 0.52 : 0);
+      glb.rotate(pair.wheel.name, 'x', pose.roll * (pair.rear ? 1 : 1.05));
+    }
+  }
+
+  function setBeaconGlow(glow: number): void {
+    beaconMaterial.emissiveIntensity = glow;
+    for (const material of fleetBeacons) material.emissiveIntensity = glow;
+  }
+
+  function forkSocket(): THREE.Object3D | null {
+    return fleetGlb ? fleetGlb.node('ForkSocket') : null;
+  }
+
+  function dispose(): void {
+    if (fleetDisposed) return;
+    fleetDisposed = true;
+    fleetToken += 1;
+    if (fleetGlb) {
+      fleetGlb.dispose();
+      fleetGlb = null;
+      rig.fleetModel = null;
+    }
+    fleetBeacons = [];
+  }
+
   return rig;
 }
 
@@ -215,6 +423,20 @@ export interface FlatbedRig {
   height: number;
   wheels: THREE.Object3D[];
   beaconMaterial: THREE.MeshStandardMaterial;
+  /** Honest fleet GLB state for this lorry. */
+  fleet: FleetGameplayState;
+  fleetModel: FleetGlb | null;
+  loadFleetModel(): Promise<void>;
+  /** Spin all wheels (GLB nodes when active, procedural groups on fallback). */
+  setWheelRoll(angle: number): void;
+  setBeaconGlow(glow: number): void;
+  /**
+   * Top surface height for a cargo footprint centred at localZ. Flat decks are
+   * always BED_TOP; SF44 returns the raised front deck height when a load lands
+   * on its upper step (visual placement only, CargoState is unchanged).
+   */
+  deckSurfaceY(localZ: number, depth: number): number;
+  dispose(): void;
 }
 
 export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
@@ -313,7 +535,151 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
   if (spec.axles >= 3) addAxle(-length / 2 + 2.05);
   if (spec.style === 'artic') addAxle(cabZ - 1.45);
 
-  const rig: FlatbedRig = { root, width, length, height: BED_TOP, wheels, beaconMaterial };
+  const fleetCode = FLATBED_FLEET_MODEL[spec.id] ?? null;
+  const fleetState: FleetGameplayState = initialFleetState(fleetCode);
+  const proceduralNodes = [...root.children];
+  let fleetGlb: FleetGlb | null = null;
+  let fleetLoad: Promise<void> | null = null;
+  let fleetToken = 0;
+  let fleetDisposed = false;
+  let fleetBeacons: THREE.MeshStandardMaterial[] = [];
+  let fleetRoll = 0;
+  let upperDeck: { startZ: number; topY: number } | null = null;
+
+  const rig: FlatbedRig = {
+    root,
+    width,
+    length,
+    height: BED_TOP,
+    wheels,
+    beaconMaterial,
+    fleet: fleetState,
+    fleetModel: null,
+    loadFleetModel,
+    setWheelRoll,
+    setBeaconGlow,
+    deckSurfaceY,
+    dispose,
+  };
+
+  function markFallback(error: unknown): void {
+    fleetState.status = 'fallback';
+    fleetState.reason = errorMessage(error);
+    fleetState.hiddenProcedural = 0;
+  }
+
+  /**
+   * Pure translation, no flip and no scale: source cabs already face +Z. The
+   * supplied deck zone centre is moved to the existing deck centre at BED_TOP.
+   * SF44 is handled by deck: the long rear low deck (Deck1) carries the game
+   * grid and is aligned to BED_TOP; the short front upper deck (Deck0) keeps
+   * its 0.341 step and is recorded for cargo that lands on it.
+   */
+  function activateFleet(glb: FleetGlb): void {
+    const code = fleetCode;
+    if (!code) throw new Error('No fleet mapping for this lorry');
+    if (FLEET_MODELS[code].family !== 'flatbed') throw new Error(`Fleet ${code} is not a flatbed model`);
+    const deck = glb.node('Deck0');
+    if (!deck) throw new Error(`Fleet ${code} is missing Deck0`);
+    glb.root.position.set(0, 0, 0);
+    glb.root.rotation.set(0, 0, 0);
+    glb.root.scale.set(1, 1, 1);
+    glb.root.updateMatrixWorld(true);
+    upperDeck = null;
+    if (code === 'SF44') {
+      const lower = glb.node('Deck1');
+      if (!lower) throw new Error('Fleet SF44 is missing its main Deck1');
+      const lowerWorld = lower.getWorldPosition(new THREE.Vector3());
+      glb.root.position.set(0, BED_TOP - lowerWorld.y, -lowerWorld.z);
+      glb.root.updateMatrixWorld(true);
+      const upper = deck.getWorldPosition(new THREE.Vector3());
+      // source/fleet.json SF44 zones: Deck0 length 2.70, Deck1 length 9.49.
+      upperDeck = { startZ: upper.z - SF44_UPPER_ZONE_LENGTH / 2, topY: upper.y };
+    } else {
+      const deckWorld = deck.getWorldPosition(new THREE.Vector3());
+      glb.root.position.set(0, BED_TOP - deckWorld.y, -deckWorld.z);
+      glb.root.updateMatrixWorld(true);
+    }
+    glb.setShadows(true, true);
+    glb.setPaint(spec.cabColor);
+    fleetBeacons = beaconMaterials(glb.root);
+    root.add(glb.root);
+    fleetGlb = glb;
+    rig.fleetModel = glb;
+    fleetState.hiddenProcedural = hideProcedural(proceduralNodes);
+    fleetState.status = 'glb';
+    fleetState.reason = null;
+    if (fleetRoll !== 0) setWheelRoll(fleetRoll);
+  }
+
+  function loadFleetModel(): Promise<void> {
+    if (fleetLoad) return fleetLoad;
+    if (fleetDisposed) return Promise.resolve();
+    if (!fleetCode) {
+      fleetState.reason = `No fleet mapping for ${spec.id}`;
+      return Promise.resolve();
+    }
+    const token = ++fleetToken;
+    const code = fleetCode;
+    fleetState.status = 'loading';
+    fleetState.reason = null;
+    fleetLoad = loadFleetGlb(code)
+      .then((glb) => {
+        if (fleetDisposed || token !== fleetToken) {
+          glb.dispose();
+          return;
+        }
+        try {
+          activateFleet(glb);
+        } catch (error) {
+          glb.dispose();
+          markFallback(error);
+        }
+      })
+      .catch((error: unknown) => {
+        if (fleetDisposed || token !== fleetToken) return;
+        markFallback(error);
+      });
+    return fleetLoad;
+  }
+
+  function setWheelRoll(angle: number): void {
+    fleetRoll = angle;
+    const glb = fleetGlb;
+    if (glb) {
+      for (const pair of glb.wheels) glb.rotate(pair.wheel.name, 'x', angle);
+      return;
+    }
+    for (const wheel of wheels) wheel.rotation.x = angle;
+  }
+
+  function setBeaconGlow(glow: number): void {
+    beaconMaterial.emissiveIntensity = glow;
+    for (const material of fleetBeacons) material.emissiveIntensity = glow;
+  }
+
+  function deckSurfaceY(localZ: number, depth: number): number {
+    if (!fleetGlb || !upperDeck) return BED_TOP;
+    const z0 = localZ - depth / 2;
+    const z1 = localZ + depth / 2;
+    if (z0 >= upperDeck.startZ) return upperDeck.topY;
+    if (z1 <= upperDeck.startZ) return BED_TOP;
+    return localZ > upperDeck.startZ ? upperDeck.topY : BED_TOP;
+  }
+
+  function dispose(): void {
+    if (fleetDisposed) return;
+    fleetDisposed = true;
+    fleetToken += 1;
+    if (fleetGlb) {
+      fleetGlb.dispose();
+      fleetGlb = null;
+      rig.fleetModel = null;
+    }
+    fleetBeacons = [];
+    upperDeck = null;
+  }
+
   return rig;
 }
 

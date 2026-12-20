@@ -35,7 +35,7 @@ export interface ControlState {
   stabiliser: boolean;
   steerMode: SteerMode;
   attachmentId: AttachmentId;
-  /** Loader crane fold/deploy, 0..1 (crane18 only). */
+  /** Loader crane fold/deploy, 0..1 (crane18 procedural fallback, crane26 GLB/fallback). */
   crane: number;
   /** Auto demo: the studio animates a showcase pose loop. */
   demo: boolean;
@@ -88,6 +88,26 @@ export interface LiveMetrics {
   rollRad: number;
 }
 
+/** Where the currently visible model came from. */
+export type FleetSourceStatus = 'glb' | 'loading' | 'fallback' | 'procedural';
+
+/**
+ * Truthful active-source state for one slot (A or B).
+ *  - `glb`        : supplied DeepSeek Fleet v1.1 GLB is attached and the procedural rig is hidden.
+ *  - `loading`    : GLB is being fetched; the procedural rig is shown meanwhile.
+ *  - `fallback`   : a GLB is mapped for this slot but could not be loaded/parsed; procedural rig is shown.
+ *  - `procedural` : no supplied GLB exists for this slot (curtain18, crane18); original procedural rig only.
+ */
+export interface FleetDebugState {
+  /** Supplied fleet model code (e.g. 'F25'), or null when no GLB is mapped. */
+  model: string | null;
+  status: FleetSourceStatus;
+  assetId: string | null;
+  source: 'DeepSeek Fleet v1.1' | 'procedural';
+  /** Human-readable error when status === 'fallback' (null otherwise). */
+  reason: string | null;
+}
+
 export interface ScreenshotInfo {
   filename: string;
   bytes: number;
@@ -128,6 +148,10 @@ export interface ShowroomDebugState {
   group: VehicleGroup;
   vehicleIds: string[];
   compare: { enabled: boolean; secondId: string | null; secondName: string | null };
+  /** Active-source state of vehicle A: supplied GLB, loading, fallback or procedural-only. */
+  fleet: FleetDebugState;
+  /** Active-source state of compare vehicle B, or null when compare mode is off. */
+  compareFleet: FleetDebugState | null;
   cleanMode: boolean;
   view: ShowroomView;
   orbit: OrbitSnapshot;

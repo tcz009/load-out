@@ -75,11 +75,14 @@ import {
   type ShowroomView,
 } from './orbit';
 import { buildShowroomRig, telehandlerSpec, type ShowroomRigHandle } from './showroom-models';
+import { createFleetRig, type FleetVehicleRig } from './fleet-rig';
 import {
   DEFAULT_CONTROLS,
   DEFAULT_OVERLAYS,
   type ControlState,
   type DebugStats,
+  type FleetDebugState,
+  type FleetSourceStatus,
   type LayoutMode,
   type LiveMetrics,
   type MobileTab,
@@ -276,6 +279,92 @@ function icon(name: string): string {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Fleet source labels (truthful active-source wording)                       */
+/* -------------------------------------------------------------------------- */
+
+const FLEET_ASSET_VERSION = '1.1.0';
+const NO_FLEET_STATE: FleetDebugState = {
+  model: null,
+  status: 'procedural',
+  assetId: null,
+  source: 'procedural',
+  reason: null,
+};
+
+/** Short pill label for the active source state, e.g. `GLB · F25` or `FALLBACK · F25`. */
+function fleetBadge(state: FleetDebugState): string {
+  switch (state.status) {
+    case 'glb':
+      return `GLB · ${state.model}`;
+    case 'loading':
+      return `LOADING GLB · ${state.model}`;
+    case 'fallback':
+      return `FALLBACK · ${state.model}`;
+    default:
+      return 'PROCEDURAL ONLY';
+  }
+}
+
+function fleetBadgeClass(state: FleetDebugState): string {
+  switch (state.status) {
+    case 'glb':
+      return 'vs-pill-fleet';
+    case 'loading':
+      return 'vs-pill-fleet vs-pill-loading';
+    case 'fallback':
+      return 'vs-pill-fallback';
+    default:
+      return 'vs-pill-procedural';
+  }
+}
+
+function activeModelText(state: FleetDebugState): string {
+  switch (state.status) {
+    case 'glb':
+      return `DeepSeek Fleet v1.1 GLB · ${state.model}`;
+    case 'loading':
+      return `Procedural fallback shown while ${state.model} GLB loads`;
+    case 'fallback':
+      return `Procedural fallback · ${state.model} GLB unavailable`;
+    default:
+      return 'Procedural only · no supplied GLB for this slot';
+  }
+}
+
+function activeVersionText(vehicle: ShowroomVehicle, state: FleetDebugState): string {
+  if (state.status === 'glb') return `Fleet v1.1 · asset v${FLEET_ASSET_VERSION} · ${state.model}`;
+  if (state.status === 'fallback') return `Showroom v${vehicle.version} · procedural fallback`;
+  return `Showroom v${vehicle.version} · procedural`;
+}
+
+function activeSourceText(vehicle: ShowroomVehicle, state: FleetDebugState): string {
+  // `vehicle.source` already names the supplied GLB, the shared loader and the
+  // procedural fallback rig, so one canonical string avoids duplicated provenance.
+  if (state.status === 'fallback') {
+    return `Procedural fallback active · ${vehicle.source}`;
+  }
+  return vehicle.source;
+}
+
+function activeProvenanceText(vehicle: ShowroomVehicle, state: FleetDebugState): string {
+  switch (state.status) {
+    case 'glb':
+      return `DeepSeek Fleet v1.1 GLB ${state.model} · paint + vertex colours · procedural rig hidden (0 draw calls)`;
+    case 'loading':
+      return `Procedural fallback shown while Fleet v1.1 ${state.model} GLB loads`;
+    case 'fallback':
+      return `Procedural fallback · Fleet v1.1 ${state.model} GLB could not be loaded`;
+    default:
+      return provenanceLine(vehicle);
+  }
+}
+
+/** True when the supplied candidate GLB is mapped for this slot (catalog mirror). */
+function isFleetMapped(vehicle: ShowroomVehicle): boolean {
+  return vehicle.fleet !== null;
+}
+
+/* -------------------------------------------------------------------------- */
 /* VehicleShowroom                                                             */
 /* -------------------------------------------------------------------------- */
 
@@ -296,9 +385,9 @@ export class VehicleShowroom {
   private backdropTexture: THREE.Texture | null = null;
   private floorTexture: THREE.Texture | null = null;
 
-  /* Rigs */
-  private rigA: ShowroomRigHandle | null = null;
-  private rigB: ShowroomRigHandle | null = null;
+  /* Rigs (procedural fallback + lazy supplied GLB layer, one wrapper per slot) */
+  private rigA: FleetVehicleRig | null = null;
+  private rigB: FleetVehicleRig | null = null;
   private modelStatsA: ModelStats | null = null;
   private modelStatsB: ModelStats | null = null;
 
@@ -368,6 +457,7 @@ export class VehicleShowroom {
   private captionName!: HTMLElement;
   private captionSub!: HTMLElement;
   private captionStatus!: HTMLElement;
+  private captionSource!: HTMLElement;
   private bannerAName!: HTMLElement;
   private bannerBName!: HTMLElement;
   private inspectorPill!: HTMLElement;
@@ -569,12 +659,14 @@ export class VehicleShowroom {
       azimuthDeg: orbitSnap.azimuthDeg,
       elevationDeg: orbitSnap.elevationDeg,
     };
+    const fleetA = this.fleetStateOf('A');
+    const fleetB = compareEnabled ? this.fleetStateOf('B') : null;
     const statsA = this.rigA && this.modelStatsA ? this.toDebugStats(this.rigA, this.modelStatsA, vehicle) : null;
     const statsB = this.rigB && this.modelStatsB && second ? this.toDebugStats(this.rigB, this.modelStatsB, second) : null;
     const rows = compareEnabled && second
       ? compareRows(
-          { vehicle, stats: this.modelStatsA },
-          { vehicle: second, stats: this.modelStatsB },
+          { vehicle, stats: this.modelStatsA, fleet: fleetA },
+          { vehicle: second, stats: this.modelStatsB, fleet: fleetB },
         )
       : [];
     return {
@@ -586,6 +678,8 @@ export class VehicleShowroom {
       group: vehicle.group,
       vehicleIds: SHOWROOM_VEHICLES.map((v) => v.id),
       compare: { enabled: compareEnabled, secondId: second?.id ?? null, secondName: second?.name ?? null },
+      fleet: { ...fleetA },
+      compareFleet: fleetB ? { ...fleetB } : null,
       cleanMode: this.cleanMode,
       view: this.view,
       orbit,
@@ -925,7 +1019,7 @@ export class VehicleShowroom {
         <div class="vs-brand">
           <span class="vs-brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
           <div class="vs-brand-copy">
-            <p class="vs-kicker">LOAD OUT · v2.0 · IN-ENGINE ASSETS</p>
+            <p class="vs-kicker">LOAD OUT · v2.1 · IN-ENGINE ASSETS</p>
             <h1>Vehicle Asset Studio</h1>
           </div>
         </div>
@@ -946,7 +1040,7 @@ export class VehicleShowroom {
           <span class="vs-count">${SHOWROOM_VEHICLES.length} vehicles</span>
         </div>
         <div class="vs-library-scroll" data-vs="library-list" role="list"></div>
-        <p class="vs-library-note"><span class="vs-note-dot" aria-hidden="true"></span>Original procedural Three.js models. No imported GLB or Blender source files.</p>
+        <p class="vs-library-note"><span class="vs-note-dot" aria-hidden="true"></span>Supplied DeepSeek Fleet v1.1 GLBs load lazily; the original procedural rigs remain the fallback. No texture atlases.</p>
       </aside>
 
       <aside class="vs-inspector" aria-label="Vehicle inspector and animation lab">
@@ -989,7 +1083,7 @@ export class VehicleShowroom {
         <span class="vs-caption-badge" data-vs="caption-badge">F02</span>
         <span class="vs-caption-copy"><strong data-vs="caption-name">Standard Counterbalance</strong><small data-vs="caption-sub">Forklifts · 2.5 t</small></span>
         <span class="vs-chip vs-chip-status" data-vs="caption-status">Gameplay rig</span>
-        <span class="vs-chip vs-chip-ghost">PROCEDURAL</span>
+        <span class="vs-chip vs-chip-source" data-vs="caption-source">PROCEDURAL</span>
       </div>
 
       <div class="vs-compare-banner" data-vs="compare-banner" hidden>
@@ -1083,6 +1177,7 @@ export class VehicleShowroom {
     this.captionName = q('[data-vs="caption-name"]');
     this.captionSub = q('[data-vs="caption-sub"]');
     this.captionStatus = q('[data-vs="caption-status"]');
+    this.captionSource = q('[data-vs="caption-source"]');
     this.bannerAName = q('[data-vs="cmp-a-name"]');
     this.bannerBName = q('[data-vs="cmp-b-name"]');
     this.inspectorPill = q('[data-vs="inspector-pill"]');
@@ -1280,34 +1375,78 @@ export class VehicleShowroom {
     if (!vehicle.features.steerModes.includes(this.controls.steerMode)) this.controls.steerMode = 'front';
     clampControlsFor(vehicle, this.controls);
     try {
-      this.rigA = buildShowroomRig(vehicle);
-      this.rigA.root.position.set(0, 0, 0);
-      this.scene.add(this.rigA.root);
-      this.rigA.setColors(resolveColorHex(vehicle, this.colorId), resolveLivery(vehicle, this.liveryId));
-      this.modelStatsA = computeModelStats(this.rigA.root);
-      this.rigA.update({ controls: this.controls, dt: 0, time: this.time, reducedMotion: this.reducedMotion });
+      const base = buildShowroomRig(vehicle);
+      const rig = createFleetRig(vehicle, base, { onChange: (state) => this.handleFleetChange('A', state) });
+      this.rigA = rig;
+      rig.root.position.set(0, 0, 0);
+      this.scene.add(rig.root);
+      rig.setColors(resolveColorHex(vehicle, this.colorId), resolveLivery(vehicle, this.liveryId));
+      this.modelStatsA = rig.stats;
+      rig.update({ controls: this.controls, dt: 0, time: this.time, reducedMotion: this.reducedMotion });
     } catch (error) {
       this.rigA = null;
       this.modelStatsA = null;
       this.noteError(`Failed to build ${vehicle.name}: ${error instanceof Error ? error.message : String(error)}`);
     }
     this.applyOverlays();
+    this.root.dataset.fleet = this.rigA?.fleetState.status ?? 'procedural';
+    // Lazy supplied GLB load (procedural rig is visible until / unless it attaches).
+    this.rigA?.requestFleet();
   }
 
   private mountCompareRig(id: string): void {
     const vehicle = vehicleById(id);
     if (!vehicle) return;
     try {
-      this.rigB = buildShowroomRig(vehicle);
-      this.rigB.setColors(vehicle.factoryColour, resolveLivery(vehicle, vehicle.defaultLivery));
-      this.scene.add(this.rigB.root);
-      this.modelStatsB = computeModelStats(this.rigB.root);
-      this.rigB.update({ controls: this.controls, dt: 0, time: this.time, reducedMotion: this.reducedMotion });
+      const base = buildShowroomRig(vehicle);
+      const rig = createFleetRig(vehicle, base, { onChange: (state) => this.handleFleetChange('B', state) });
+      this.rigB = rig;
+      rig.setColors(vehicle.factoryColour, resolveLivery(vehicle, vehicle.defaultLivery));
+      this.scene.add(rig.root);
+      this.modelStatsB = rig.stats;
+      rig.update({ controls: this.controls, dt: 0, time: this.time, reducedMotion: this.reducedMotion });
     } catch (error) {
       this.rigB = null;
       this.modelStatsB = null;
       this.noteError(`Failed to build compare vehicle ${vehicle.name}: ${error instanceof Error ? error.message : String(error)}`);
     }
+    this.applyOverlays();
+    this.rigB?.requestFleet();
+  }
+
+  /** Active-source state for slot A or B (safe default when no rig is mounted). */
+  private fleetStateOf(slot: 'A' | 'B'): FleetDebugState {
+    const rig = slot === 'A' ? this.rigA : this.rigB;
+    return rig ? rig.fleetState : { ...NO_FLEET_STATE };
+  }
+
+  /**
+   * Called by the fleet wrapper whenever its active source changes (loading → glb,
+   * loading → fallback, or procedural-only). Re-measures stats/bounds, re-frames the
+   * camera and refreshes the parts of the UI that talk about the active model, without
+   * rebuilding the controls DOM (so an in-progress slider drag keeps focus).
+   */
+  private handleFleetChange(slot: 'A' | 'B', _state: FleetDebugState): void {
+    if (this.destroyed) return;
+    const rig = slot === 'A' ? this.rigA : this.rigB;
+    if (!rig) return;
+    if (slot === 'A') this.modelStatsA = rig.stats;
+    else this.modelStatsB = rig.stats;
+    this.root.dataset.fleet = this.rigA?.fleetState.status ?? 'procedural';
+    // During construction the stage rect is still 0×0; the constructor's layout() call
+    // immediately follows and does the first framing / UI sync.
+    if (this.stageRect.width < 2 || this.stageRect.height < 2) return;
+    this.applyFinish();
+    this.applyOverlays();
+    this.refreshFraming({});
+    this.layout();
+    this.syncCaption();
+    this.renderInfo();
+    this.renderFinish();
+    this.renderCompareCard();
+    this.renderCompareSelect();
+    this.syncControlAvailability();
+    this.updateLiveReadouts();
   }
 
   private disposeRigB(): void {
@@ -1778,13 +1917,15 @@ export class VehicleShowroom {
           const isNew = vehicle.status !== 'gameplay';
           return `
             <button type="button" class="vs-vehicle" data-vs-vehicle="${vehicle.id}" aria-pressed="false"
-              aria-label="Select ${escapeHtml(vehicle.name)}. ${escapeHtml(vehicle.classLabel)}. ${escapeHtml(statusLabel(vehicle.status))}.">
+              aria-label="Select ${escapeHtml(vehicle.name)}. ${escapeHtml(vehicle.classLabel)}. ${escapeHtml(statusLabel(vehicle.status))}.${isFleetMapped(vehicle) ? ' Supplied DeepSeek Fleet v1.1 GLB with procedural fallback.' : ' Procedural only.'}">
               <span class="vs-vehicle-badge" style="--badge:${vehicle.factoryColour};--badge-ink:${isLightHex(vehicle.factoryColour) ? '#07101f' : '#ffffff'}">${vehicle.badge}</span>
               <span class="vs-vehicle-copy">
                 <span class="vs-vehicle-name">${escapeHtml(vehicle.short)}</span>
                 <span class="vs-vehicle-meta">${escapeHtml(cardMeta(vehicle))}</span>
               </span>
-              ${isNew ? '<span class="vs-vehicle-tag">SHOWROOM</span>' : ''}
+              ${isNew || isFleetMapped(vehicle)
+                ? `<span class="vs-vehicle-tags">${isFleetMapped(vehicle) ? '<span class="vs-vehicle-tag vs-tag-glb">GLB</span>' : ''}${isNew ? '<span class="vs-vehicle-tag">SHOWROOM</span>' : ''}</span>`
+                : ''}
             </button>`;
         })
         .join('');
@@ -1839,6 +1980,7 @@ export class VehicleShowroom {
 
   private syncCaption(): void {
     const vehicle = vehicleOrThrow(this.vehicleId);
+    const fleet = this.fleetStateOf('A');
     this.captionBadge.textContent = vehicle.badge;
     this.captionBadge.style.setProperty('--badge', vehicle.factoryColour);
     this.captionBadge.style.setProperty('--badge-ink', isLightHex(vehicle.factoryColour) ? '#07101f' : '#ffffff');
@@ -1846,13 +1988,19 @@ export class VehicleShowroom {
     this.captionSub.textContent = `${groupLabel(vehicle.group)} · ${vehicle.classLabel}`;
     this.captionStatus.textContent = statusShortLabel(vehicle.status);
     this.captionStatus.dataset.status = vehicle.status;
-    this.inspectorPill.textContent = 'PROCEDURAL';
-    this.inspectorPill.title = 'Original procedural Three.js model — no imported GLB or Blender source';
+    this.captionSource.textContent = fleetBadge(fleet);
+    this.captionSource.dataset.fleet = fleet.status;
+    this.captionSource.title = activeModelText(fleet);
+    this.inspectorPill.textContent = fleetBadge(fleet);
+    this.inspectorPill.dataset.fleet = fleet.status;
+    this.inspectorPill.className = `vs-pill ${fleetBadgeClass(fleet)}`;
+    this.inspectorPill.title = `${activeModelText(fleet)} — ${activeProvenanceText(vehicle, fleet)}`;
   }
 
   private renderInfo(): void {
     const vehicle = vehicleOrThrow(this.vehicleId);
     const stats = this.modelStatsA;
+    const fleet = this.fleetStateOf('A');
     const measured = stats?.dimensions ?? vehicle.dimensions;
     const textureSummary = stats ? describeTextures(stats) : '—';
     const detailList = stats && stats.textureDetails.length > 0
@@ -1860,9 +2008,25 @@ export class VehicleShowroom {
           .map((detail) => `<li><span>${escapeHtml(detail.name)}</span><span>${detail.width}×${detail.height} · ${escapeHtml(detail.slot)}</span></li>`)
           .join('')}</ul>`
       : '';
-    const caveats = vehicle.caveats
+    const fleetLines: string[] = [];
+    if (fleet.status === 'glb') {
+      fleetLines.push(
+        `Active model: supplied DeepSeek Fleet v1.1 GLB ${fleet.model} (${fleet.assetId}). Body colour swatches recolour the paint material only; supplied vertex colours (trim, rubber, glass, lights) are preserved. Livery colour roles apply to the procedural fallback only.`,
+      );
+      if (vehicle.features.attachments) {
+        fleetLines.push('Pallet forks are the supplied GLB forks. The other four attachments are the studio’s original procedural carriage attachments mounted on the supplied fork heel.');
+      }
+    } else if (fleet.status === 'loading') {
+      fleetLines.push(`Loading supplied DeepSeek Fleet v1.1 GLB ${fleet.model} (${fleet.assetId}); the procedural fallback is shown meanwhile.`);
+    } else if (fleet.status === 'fallback') {
+      fleetLines.push(`Supplied DeepSeek Fleet v1.1 GLB ${fleet.model} could not be loaded — ${fleet.reason ?? 'unavailable'}. Showing the procedural fallback; the studio stays fully usable.`);
+    } else {
+      fleetLines.push('No supplied DeepSeek Fleet v1.1 GLB is mapped to this slot; original procedural geometry only.');
+    }
+    const caveats = [...fleetLines, ...vehicle.caveats.filter((line) => !line.startsWith('Supplied model:'))]
       .map((line) => `<li>${escapeHtml(line)}</li>`)
       .join('');
+    const activeModel = activeModelText(fleet);
     this.infoBody.innerHTML = `
       <div class="vs-info-head">
         <span class="vs-info-badge" style="--badge:${vehicle.factoryColour};--badge-ink:${isLightHex(vehicle.factoryColour) ? '#07101f' : '#ffffff'}">${vehicle.badge}</span>
@@ -1873,9 +2037,9 @@ export class VehicleShowroom {
       </div>
       <p class="vs-info-tagline">${escapeHtml(vehicle.tagline)}</p>
       <div class="vs-pill-row">
-        <span class="vs-pill vs-pill-procedural">Procedural only</span>
+        <span class="vs-pill ${fleetBadgeClass(fleet)}" data-vs="fleet-pill" data-fleet="${fleet.status}">${escapeHtml(fleetBadge(fleet))}</span>
         <span class="vs-pill vs-pill-status" data-status="${vehicle.status}">${escapeHtml(statusLabel(vehicle.status))}</span>
-        <span class="vs-pill vs-pill-ghost">Model v${escapeHtml(vehicle.version)}</span>
+        <span class="vs-pill vs-pill-ghost">Showroom v${escapeHtml(vehicle.version)}</span>
       </div>
       <dl class="vs-stat-grid">
         <div class="vs-stat vs-stat-wide"><dt>Measured envelope · L × W × H</dt><dd>${formatEnvelope(measured)}</dd></div>
@@ -1894,18 +2058,20 @@ export class VehicleShowroom {
         <div class="vs-stat"><dt>Overlay meshes</dt><dd>excluded</dd></div>
       </dl>
       <dl class="vs-meta-list">
+        <div><dt>Active model</dt><dd data-vs="active-model" data-fleet="${fleet.status}">${escapeHtml(activeModel)}</dd></div>
+        <div><dt>Fleet asset</dt><dd><code data-vs="fleet-asset">${escapeHtml(fleet.assetId ? `${fleet.model} · ${fleet.assetId}` : '—')}</code></dd></div>
         <div><dt>Drive</dt><dd>${escapeHtml(vehicle.drive)}</dd></div>
-        <div><dt>Model version</dt><dd>v${escapeHtml(vehicle.version)} · ${escapeHtml(vehicle.assetKind)}</dd></div>
-        <div><dt>Source</dt><dd><code>${escapeHtml(vehicle.source)}</code></dd></div>
-        <div><dt>Status</dt><dd>${escapeHtml(statusLabel(vehicle.status))} (${escapeHtml(vehicle.status)})</dd></div>
-        <div><dt>Provenance</dt><dd>${escapeHtml(provenanceLine(vehicle))}</dd></div>
+        <div><dt>Model version</dt><dd>${escapeHtml(activeVersionText(vehicle, fleet))}</dd></div>
+        <div><dt>Source</dt><dd><code>${escapeHtml(activeSourceText(vehicle, fleet))}</code></dd></div>
+        <div><dt>Status</dt><dd>${escapeHtml(statusLabel(vehicle.status))} (${escapeHtml(vehicle.status)}) · ${escapeHtml(fleet.status)}</dd></div>
+        <div><dt>Provenance</dt><dd>${escapeHtml(activeProvenanceText(vehicle, fleet))}</dd></div>
         <div><dt>Live sample</dt><dd><span data-vs-live="sample">—</span></dd></div>
       </dl>
       <div class="vs-caveats">
         <p class="vs-subhead">Honest notes</p>
         <ul>${caveats}</ul>
       </div>
-      <p class="vs-disclaimer">Assets are original procedural geometry. Measurements are taken from the in-engine rig with its default attachment; payload and lift figures are showroom class envelopes, not engineering data.</p>
+      <p class="vs-disclaimer">Measurements are taken from the active in-engine model (the supplied GLB once loaded, otherwise the procedural fallback) with its default attachment; hidden overlays are excluded. Payload and lift figures are showroom class envelopes, not engineering data.</p>
     `;
   }
 
@@ -1944,6 +2110,9 @@ export class VehicleShowroom {
       <p class="vs-subhead">Livery <span class="vs-hint">${vehicle.group === 'commercial' ? 'cab + stripe' : 'accent + trim'}</span></p>
       <div class="vs-livery-list" role="group" aria-label="Livery">${liveryButtons}</div>
       <p class="vs-livery-desc">${escapeHtml(activeLivery.description)}</p>
+      ${this.fleetStateOf('A').status === 'glb'
+        ? '<p class="vs-fleet-note" data-vs="livery-glb-note">The supplied GLB has no livery material: livery colour roles apply to the procedural fallback only. Body colour swatches recolour the supplied paint material; vertex colours are kept.</p>'
+        : ''}
     `;
   }
 
@@ -1969,9 +2138,16 @@ export class VehicleShowroom {
     toggles.push(this.toggleButton('spin', 'Wheel spin + steer', c.spinTest, 'Wheels spin and the steering sweeps through its range — the steering / spin test.'));
     toggles.push(this.toggleButton('beacon', 'Beacon', c.beacon, 'Toggle the amber beacon and its glow.'));
     toggles.push(this.toggleButton('lights', 'Work lights', c.lights, 'Toggle the headlights and roof work lights.'));
+    let stabiliserDisabled = false;
     if (vehicle.features.stabilisers) {
-      toggles.push(this.toggleButton('stabiliser', 'Stabilisers', c.stabiliser, 'Deploy or raise the stabiliser outriggers.'));
+      const canStabilise = this.rigA ? this.rigA.stabilisersAvailable() : true;
+      stabiliserDisabled = !canStabilise;
+      const description = canStabilise
+        ? 'Deploy or raise the stabiliser outriggers.'
+        : 'The active supplied GLB has no outrigger nodes; stabilisers work on the T14 GLB and on the procedural fallback.';
+      toggles.push(this.toggleButton('stabiliser', 'Stabilisers', c.stabiliser, description, !canStabilise));
     }
+    void stabiliserDisabled;
     toggles.push(this.toggleButton('demo', 'Auto demo', c.demo, 'Run an automatic showcase pose loop. Any manual control stops the demo.'));
 
     const sliders: string[] = [];
@@ -2009,8 +2185,32 @@ export class VehicleShowroom {
     this.controlsBody.dataset.vehicle = vehicle.id;
   }
 
-  private toggleButton(key: string, label: string, pressed: boolean, description: string): string {
-    return `<button type="button" class="vs-toggle${pressed ? ' is-active' : ''}" data-vs-control="${key}" aria-pressed="${pressed}" aria-label="${escapeHtml(label)}. ${escapeHtml(description)}" title="${escapeHtml(description)}"><span class="vs-toggle-dot" aria-hidden="true"></span><span>${escapeHtml(label)}</span></button>`;
+  private toggleButton(key: string, label: string, pressed: boolean, description: string, disabled = false): string {
+    return `<button type="button" class="vs-toggle${pressed ? ' is-active' : ''}${disabled ? ' is-disabled' : ''}" data-vs-control="${key}" aria-pressed="${disabled ? 'false' : pressed}" aria-disabled="${disabled ? 'true' : 'false'}"${disabled ? ' disabled' : ''} aria-label="${escapeHtml(label)}. ${escapeHtml(description)}" title="${escapeHtml(description)}"><span class="vs-toggle-dot" aria-hidden="true"></span><span>${escapeHtml(label)}</span></button>`;
+  }
+
+  /**
+   * Enable/disable the stabiliser toggle to match the active layer: the supplied TC
+   * and T9 GLBs have no Leg/Pad nodes (only T14 does); the procedural fallback does.
+   */
+  private syncControlAvailability(): void {
+    const vehicle = vehicleOrThrow(this.vehicleId);
+    if (!vehicle.features.stabilisers) return;
+    const canStabilise = this.rigA ? this.rigA.stabilisersAvailable() : true;
+    const button = this.root.querySelector<HTMLButtonElement>('[data-vs-control="stabiliser"]');
+    if (!button) return;
+    button.disabled = !canStabilise;
+    button.classList.toggle('is-disabled', !canStabilise);
+    button.setAttribute('aria-disabled', canStabilise ? 'false' : 'true');
+    if (!canStabilise) {
+      button.setAttribute('aria-pressed', 'false');
+      button.classList.remove('is-active');
+    }
+    const description = canStabilise
+      ? 'Deploy or raise the stabiliser outriggers.'
+      : 'The active supplied GLB has no outrigger nodes; stabilisers work on the T14 GLB and on the procedural fallback.';
+    button.title = description;
+    button.setAttribute('aria-label', `Stabilisers. ${description}`);
   }
 
   private sliderRow(key: string, label: string, min: number, max: number, step: number, value: number, ariaLabel: string): string {
@@ -2044,8 +2244,8 @@ export class VehicleShowroom {
     }
     this.compareCard.hidden = false;
     const rows = compareRows(
-      { vehicle: a, stats: this.modelStatsA },
-      { vehicle: second, stats: this.modelStatsB },
+      { vehicle: a, stats: this.modelStatsA, fleet: this.fleetStateOf('A') },
+      { vehicle: second, stats: this.modelStatsB, fleet: this.fleetStateOf('B') },
     );
     this.compareTable.innerHTML = `
       <table class="vs-cmp-table">
@@ -2069,6 +2269,8 @@ export class VehicleShowroom {
     this.applyFinish();
     this.syncViewButtons();
     this.syncControlButtons();
+    this.syncControlAvailability();
+    this.root.dataset.fleet = this.rigA?.fleetState.status ?? 'procedural';
   }
 
   /** Update swatch / livery pressed states and ticks in place (keeps keyboard focus). */
@@ -2827,7 +3029,9 @@ export class VehicleShowroom {
   /* Debug helpers                                                           */
   /* ====================================================================== */
 
-  private toDebugStats(rig: ShowroomRigHandle, stats: ModelStats, vehicle: ShowroomVehicle): DebugStats {
+  private toDebugStats(rig: FleetVehicleRig, stats: ModelStats, vehicle: ShowroomVehicle): DebugStats {
+    const fleet = rig.fleetState;
+    const isGlb = fleet.status === 'glb';
     return {
       ...stats,
       drawCallsLive: this.live.drawCalls,
@@ -2835,16 +3039,28 @@ export class VehicleShowroom {
       fps: this.meter.fps,
       frameMs: roundTo(this.meter.frameMs, 1),
       frames: this.meter.frames,
-      modelVersion: `v${vehicle.version}`,
-      source: vehicle.source,
-      status: statusLabel(vehicle.status),
-      assetKind: 'procedural',
-      provenance: provenanceLine(vehicle),
+      modelVersion: isGlb
+        ? `Fleet v1.1 · asset v${FLEET_ASSET_VERSION} · ${fleet.model}`
+        : `Showroom v${vehicle.version} · procedural${fleet.status === 'fallback' ? ' fallback' : ''}`,
+      source: isGlb
+        ? `DeepSeek Fleet v1.1 GLB (${fleet.assetId}) via src/render/fleet-glb.ts`
+        : vehicle.source,
+      status: isGlb
+        ? `glb (${fleet.model})`
+        : fleet.status === 'fallback'
+          ? `procedural fallback (${fleet.model} GLB unavailable)`
+          : fleet.status === 'loading'
+            ? `procedural fallback while ${fleet.model} GLB loads`
+            : statusLabel(vehicle.status),
+      assetKind: isGlb ? 'fleet-glb' : 'procedural',
+      provenance: activeProvenanceText(vehicle, fleet),
     };
   }
 }
 
 /* Re-export catalog helpers/types for convenience so hosts can import from one place. */
+export { FleetVehicleRig, createFleetRig, FORKLIFT_CALIBRATION, TELE_EXTENSION_CALIBRATION, T14_STABILISER_CALIBRATION, CRANE_CALIBRATION } from './fleet-rig';
+export type { FleetRigOptions } from './fleet-rig';
 export {
   SHOWROOM_VEHICLES,
   SHOWROOM_GROUPS,
@@ -2876,6 +3092,8 @@ export {
 };
 
 export type {
+  FleetDebugState,
+  FleetSourceStatus,
   ShowroomVehicle,
   VehicleGroup,
   AttachmentId,

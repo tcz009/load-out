@@ -1,683 +1,589 @@
 # LOAD OUT — Vehicle Library & Vehicle Asset Studio
 
-**Status:** v2.0.0 · showroom implementation and measured library reference · 2026-12-20
-**Owner:** showroom-engineer (task-2) · **Scope:** `src/showroom/**`, `tests/showroom.test.ts`, this document.
-**Files:** `src/showroom/vehicle-catalog.ts`, `src/showroom/vehicle-stats.ts`, `src/showroom/orbit.ts`, `src/showroom/attachments.ts`, `src/showroom/telehandler-rig.ts`, `src/showroom/showroom-models.ts`, `src/showroom/vehicle-showroom.ts`, `src/showroom/showroom-types.ts`, `src/showroom/showroom.css` · `tests/showroom.test.ts` · `docs/VEHICLE-LIBRARY.md`.
+**Status:** v2.1.0 · showroom implementation, supplied Fleet v1.1 GLB integration and measured library reference · 2026-12-20
+**Scope:** `src/showroom/**`, `src/render/fleet-glb.ts` (shared loader, owned by the lead), `tests/showroom.test.ts`, `tests/e2e/v2-showroom.spec.ts`, this document.
+**Owner:** showroom-engineer (task-6). Manifest, README, CHANGELOG, shared loader, gameplay files and the build are lead-owned.
 
 ---
 
 ## 1. What this is (and what it is not)
 
-The **Vehicle Asset Studio** is a developer-facing, interactive 3D vehicle library delivered as a
-self-contained overlay for LOAD OUT v2.0. It reuses the existing Forklift Frenzy procedural rigs
-(`buildForklift`, `buildFlatbed`) without changing them, adds new showroom machinery, and wraps
-every machine in one inspection / animation / compare / debug contract.
+The Vehicle Asset Studio is a self-contained overlay opened from Home. It shows every vehicle in
+the LOAD OUT fleet on one lit turntable and lets you orbit, pose, recolour, compare, inspect and
+export it. v2.1 adds the **supplied DeepSeek Fleet v1.1 GLB** models.
 
-**Provenance — read this first**
+- **23 of the 25 catalog slots map to a supplied Fleet v1.1 GLB** (`SHOWROOM_FLEET_MODEL`,
+  `src/render/fleet-glb.ts`). The GLB is fetched lazily through the shared `loadFleetGlb()` when a
+  slot is selected or compared; the original procedural rig is shown while it loads and stays as
+  the fallback for missing/corrupt files.
+- **`curtain18` and `crane18` have no supplied GLB** and stay procedural-only. They are not
+  substitutes for `curtainsider44` (CS44) or `crane26` (LC26).
+- **Every slot still has an original procedural Three.js fallback** built in-engine by
+  `src/showroom/showroom-models.ts` (reusing the existing forklift/flatbed rigs). It is what you
+  see during the load, on a fallback, or for the two procedural-only slots.
+- **Truthful provenance.** `getDebugState().fleet` (+ `compareFleet`) says which layer is active;
+  the inspector, caption chip, compare table and `stats` block all follow it. Nothing claims a GLB
+  is active while the procedural rig is shown, and nothing claims "procedural only" while a
+  supplied GLB is on screen.
+- Not a load chart, engineering tool, gameplay editor or collision editor. Payload / lift figures
+  are showroom class envelopes. Posed motion is illustrative, driven by the supplied GLB clips.
+- Not a texture-atlas showcase: the supplied GLBs use flat PBR colour materials plus vertex
+  colours; textures = 0.
 
-- **Every one of the 18 library entries is an original procedural Three.js model** generated in the
-  browser by this repository. There is **no GLB, glTF, OBJ or Blender source file** for any vehicle,
-  and nothing here is an imported or downloaded asset pack.
-- The inspector labels every vehicle `PROCEDURAL`; the provenance line reads
-  `Procedural · v2.0.0 · <status> · no GLB/Blender source`. No tool output is faked: screenshots are
-  real WebGL canvas captures composited with a brand footer, and the stats below are measured from
-  the built rigs by `computeModelStats()`.
-- The two "texture" maps per commercial vehicle (and one per forklift/telehandler) are **runtime
-  canvas-drawn decals** (brand badge and number plate) — not external art. Other surfaces are flat
-  PBR colour materials.
-- Payload, lift and reach figures are **showroom class envelopes** for presentation. They are not
-  load charts, engineering ratings, stability calculations or gameplay tuning.
-- **New machines are showroom-only.** The 3.5T diesel, 5T heavy, three telehandler classes and the
-  box / curtainsider / loader-crane commercial variants are **not** wired into Forklift Frenzy
-  gameplay, physics, collision, levels or saves. Existing forklift/flatbed data and physics are
-  unchanged. The legacy `FORKLIFTS["telehandler"]` row remains a future gameplay placeholder and is
-  not used by the showroom.
+## 2. Supplied Fleet v1.1 GLB integration
 
----
+### 2.1 Mapping (single source of truth: `src/render/fleet-glb.ts`)
 
-## 2. Library at a glance
+The catalog entry's `fleet` field mirrors `SHOWROOM_FLEET_MODEL[vehicle.id]` (a unit test asserts
+equality for all 25 slots). 23 codes in, 23 unique catalog entries out.
 
-**18 vehicles in three groups:** 6 forklifts · 3 telehandlers · 9 commercial (the 6 existing flatbeds
-plus 3 showroom body / crane variants).
-
-Measurements are taken from the built in-engine rig in its rest pose with the **default pallet forks**
-and **stowed stabilisers**, **including** the runtime decal planes and work-light point lights,
-**excluding** the hidden collision proxies and attachment markers. Totals: **45,308 triangles**,
-**81,271 vertices** across all 18 vehicles. Node measurement uses a tiny 2D-canvas stub so the
-decal textures exist exactly as they do in the browser; the same numbers are asserted by the Vitest
-suite.
-
-### At a glance
-
-| Catalog ID | Group | Default attachment | Tris | Vertices | Status |
-|---|---|---|---:|---:|---|
-| `compact-electric` | forklift | pallet-forks | 1,924 | 3,492 | gameplay |
-| `counterbalance` | forklift | pallet-forks | 1,912 | 3,468 | gameplay |
-| `diesel-35` | forklift | pallet-forks | 2,332 | 4,208 | showroom |
-| `heavy-duty` | forklift | pallet-forks | 1,948 | 3,540 | gameplay |
-| `heavy-5t` | forklift | pallet-forks | 2,328 | 4,256 | showroom |
-| `rough-terrain` | forklift | pallet-forks | 1,912 | 3,468 | gameplay |
-| `tele-compact` | telehandler | pallet-forks | 4,920 | 8,864 | showroom |
-| `tele-9m` | telehandler | pallet-forks | 5,216 | 9,384 | showroom |
-| `tele-14m` | telehandler | pallet-forks | 5,216 | 9,384 | showroom |
-| `dropside35` | commercial | none | 1,492 | 2,676 | gameplay |
-| `flatbed75` | commercial | none | 1,492 | 2,676 | gameplay |
-| `rigid18` | commercial | none | 1,492 | 2,676 | gameplay |
-| `rigid26` | commercial | none | 1,812 | 3,200 | gameplay |
-| `artic44` | commercial | none | 2,132 | 3,724 | gameplay |
-| `stepframe` | commercial | none | 1,884 | 3,344 | gameplay |
-| `box75` | commercial | none | 2,044 | 3,780 | showroom-variant |
-| `curtain18` | commercial | none | 2,344 | 4,380 | showroom-variant |
-| `crane18` | commercial | none | 2,908 | 4,751 | showroom-variant |
-
-### 2.1 Forklifts (6)
-
-| Catalog ID | Badge | Name | Class label | Payload class | Lift class | Measured L × W × H (m) | Triangles | Vertices | Meshes | Materials | Textures | Lights | Status |
-|---|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| `compact-electric` | F01 | Compact Electric Warehouse | 1.5 t · electric · 3.1 m mast | 1,500 kg | 3.1 m | 3.85 × 1.13 × 3.23 | 1,924 | 3,492 | 108 | 34 | 1 | 4 | gameplay |
-| `counterbalance` | F02 | Standard Counterbalance | 2.5 t · LPG or electric · 3.4 m mast | 2,500 kg | 3.4 m | 4.40 × 1.29 × 3.53 | 1,912 | 3,468 | 107 | 33 | 1 | 4 | gameplay |
-| `diesel-35` | F03 | 3.5T Diesel Counterbalance | 3.5 t · diesel · 4.0 m mast | 3,500 kg | 4 m | 4.72 × 1.76 × 4.13 | 2,332 | 4,208 | 127 | 42 | 1 | 4 | showroom |
-| `heavy-duty` | F04 | Heavy-Duty Counterbalance | 3.0 t class · 4.2 m mast | 3,000 kg | 4.2 m | 5.05 × 1.55 × 4.33 | 1,948 | 3,540 | 110 | 34 | 1 | 4 | gameplay |
-| `heavy-5t` | F05 | 5T Heavy Counterbalance | 5.0 t class · 4.6 m mast | 5,000 kg | 4.6 m | 5.70 × 2.03 × 4.73 | 2,328 | 4,256 | 135 | 40 | 1 | 4 | showroom |
-| `rough-terrain` | F06 | Rough-Terrain Forklift | 2.6 t · 4WD · 3.8 m mast | 2,600 kg | 3.8 m | 4.65 × 1.29 × 3.93 | 1,912 | 3,468 | 107 | 33 | 1 | 4 | gameplay |
-
-- `compact-electric`, `counterbalance`, `heavy-duty`, `rough-terrain` reuse the existing
-  `FORKLIFTS` gameplay specs via `buildForklift(spec)` — **status `gameplay`** (shared rig).
-- `diesel-35` and `heavy-5t` are **showroom-only** classes built with `buildForklift()` from
-  showroom specs plus extra trim (exhaust stack, intake, side steps, mirrors, wider bumper, roof work
-  lights; extra counterweight slabs, buttresses, second beacon and lower lamps for the 5T).
-- Dimensions include the showroom mirrors / work-light bar and the pallet forks.
-
-### 2.2 Telehandlers (3) — new procedural rigs
-
-| Catalog ID | Badge | Name | Class label | Payload class | Lift class | Measured L × W × H (m) | Triangles | Vertices | Meshes | Materials | Textures | Lights | Status |
-|---|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| `tele-compact` | T01 | Compact Telehandler | 2.6 t · 6.0 m lift · 4.1 m reach | 2,600 kg | 6 m | 5.76 × 2.25 × 2.83 | 4,920 | 8,864 | 263 | 62 | 1 | 4 | showroom |
-| `tele-9m` | T02 | 9 m Telehandler | 3.5 t · 9.0 m lift · 6.8 m reach | 3,500 kg | 9 m | 8.25 × 2.57 × 3.01 | 5,216 | 9,384 | 277 | 62 | 1 | 4 | showroom |
-| `tele-14m` | T03 | 14 m Telehandler | 4.0 t · 14.0 m lift · 11.1 m reach | 4,000 kg | 14 m | 9.75 × 2.85 × 3.13 | 5,216 | 9,384 | 277 | 62 | 1 | 4 | showroom |
-
-All three are **showroom-only**. Their fork-tip lift at maximum boom elevation and full extension
-matches the class name: **6.01 m**, **9.04 m**, **13.96 m** (`teleForkTip()` in
-`src/showroom/telehandler-rig.ts`; asserted in tests). Class reach (fork tip at zero elevation, full
-extension): **4.1 m / 6.8 m / 11.1 m**. `tele-compact` has two front stabilisers; `tele-9m` and
-`tele-14m` have four.
-
-### 2.3 Commercial (9)
-
-| Catalog ID | Badge | Name | Class label | Payload class | Lift class | Measured L × W × H (m) | Triangles | Vertices | Meshes | Materials | Textures | Lights | Status |
-|---|---|---|---|---|---|---|---:|---:|---:|---:|---:|---:|---|
-| `dropside35` | C01 | 3.5T Dropside | 3.5 t GVW · 2 axles · 5.0 m bed | 1,400 kg | — | 7.79 × 3.11 × 2.98 | 1,492 | 2,676 | 81 | 36 | 2 | 3 | gameplay |
-| `flatbed75` | C02 | 7.5T Flatbed | 7.5 t GVW · 2 axles · 6.5 m bed | 3,600 kg | — | 9.20 × 3.68 × 2.98 | 1,492 | 2,676 | 81 | 36 | 2 | 3 | gameplay |
-| `rigid18` | C03 | 18T Rigid Flatbed | 18 t GVW · 2 axles · 7.5 m bed | 9,000 kg | — | 10.13 × 3.68 × 2.98 | 1,492 | 2,676 | 81 | 36 | 2 | 3 | gameplay |
-| `rigid26` | C04 | 26T Rigid Flatbed | 26 t GVW · 3 axles · 8.5 m bed | 13,000 kg | — | 11.07 × 4.18 × 2.98 | 1,812 | 3,200 | 90 | 36 | 2 | 3 | gameplay |
-| `artic44` | C05 | 44T Articulated Flatbed | 44 t GCW · 3 axles · 10.0 m bed | 22,000 kg | — | 12.50 × 4.30 × 2.98 | 2,132 | 3,724 | 99 | 36 | 2 | 3 | gameplay |
-| `stepframe` | C06 | Step-Frame Trailer | Low-deck trailer · 3 axles · 10.0 m bed | 24,000 kg | — | 12.50 × 4.18 × 2.98 | 1,884 | 3,344 | 96 | 37 | 2 | 3 | gameplay |
-| `box75` | C07 | 7.5T Box Van | 7.5 t GVW · 2 axles · 2.4 m box body | 3,000 kg | — | 9.20 × 3.68 × 3.63 | 2,044 | 3,780 | 127 | 49 | 2 | 3 | showroom-variant |
-| `curtain18` | C08 | 18T Curtainsider | 18 t GVW · 2 axles · 2.5 m curtainsider body | 8,000 kg | — | 10.26 × 3.68 × 3.56 | 2,344 | 4,380 | 152 | 49 | 2 | 3 | showroom-variant |
-| `crane18` | C09 | 18T Flatbed + Loader Crane | 18 t GVW · 2 axles · folded knuckle loader crane | 7,000 kg | — | 10.13 × 3.68 × 4.76 | 2,908 | 4,751 | 124 | 56 | 2 | 3 | showroom-variant |
-
-- `dropside35`, `flatbed75`, `rigid18`, `rigid26`, `artic44`, `stepframe` reuse `FLATBEDS` through
-  `buildFlatbed(spec)` — **status `gameplay`** (shared rig). Catalog ids are the `FLATBEDS` keys;
-  the `spec.id` values keep their `forklift-…` prefix, and the `plate` strings come from `FLATBEDS`.
-- `box75`, `curtain18`, `crane18` are **showroom variants** on existing flatbed chassis: a 2.38 m box
-  body with roller shutter, a tensioned curtainsider with roof bows and rear doors, and a
-  rear-mounted knuckle loader crane (fold / unfold slider) respectively. They are not gameplay
-  trucks: no cargo grid, physics or interior.
-- Each commercial vehicle has **2 textures**: the brand decal and its number plate.
-- Flatbeds show the existing 6 entries at their real rig sizes; the extra width/length comes from
-  the existing mirror/beacon/cab geometry, not from new gameplay dimensions.
-
----
-
-## 3. Attachments (`src/showroom/attachments.ts`)
-
-All attachments are modelled in the existing forklift **carriage frame** (origin at carriage centre,
-+Z out along the tines), so the same five fit every forklift and every telehandler. Commercial
-vehicles have no carriage and list no attachments.
-
-| ID | Name | Control kind | Notes |
+| Slot | Fleet code | Asset ID | GLB file |
 |---|---|---|---|
-| `pallet-forks` | Pallet Forks | `tines` | Forklifts reuse the **actual built-in gameplay fork meshes** pulled from `rig.carriage`; telehandlers get newly modelled tines. |
-| `extended-forks` | Extended Forks | `tines` | Long tines (+1.15 m) with sliding lock collar, sleeve and hazard tip band. |
-| `bucket` | General-Purpose Bucket | `bucket` | Wide bucket (1.78 / 2.02 / 2.20 m by telehandler class; 1.90 m on forklifts) with cutting edge, five teeth and hazard plates. Tilt curls / dumps. |
-| `lifting-jib` | Lifting Jib | `jib` | Fixed jib arm, tip block, pulley, chain drop, hook and red safety latch. |
-| `material-handling` | Material Handling Clamp | `clamp` | Cross-beam hydraulic clamp with rubber pads, closing cylinder and hazard chevrons. |
+| `compact-electric` | E18 | `model.forklift.compact-electric` | `public/assets/models/forklifts/compact-electric.glb` |
+| `counterbalance` | F25 | `model.forklift.counterbalance` | `public/assets/models/forklifts/counterbalance.glb` |
+| `diesel-35` | D35 | `model.forklift.diesel-35` | `public/assets/models/forklift/diesel-35.glb` |
+| `heavy-duty` | H30 | `model.forklift.heavy-duty` | `public/assets/models/forklifts/heavy-duty.glb` |
+| `heavy-5t` | H50 | `model.forklift.heavy-5t` | `public/assets/models/forklift/heavy-5t.glb` |
+| `rough-terrain` | RT | `model.forklift.rough-terrain` | `public/assets/models/forklifts/rough-terrain.glb` |
+| `tele-compact` | TC | `model.telehandler.compact` | `public/assets/models/telehandlers/compact.glb` |
+| `tele-9m` | T9 | `model.forklift.telehandler` | `public/assets/models/forklifts/telehandler.glb` |
+| `tele-14m` | T14 | `model.telehandler.14m` | `public/assets/models/telehandlers/tele-14m.glb` |
+| `dropside35` | DS35 | `model.flatbed.dropside35` | `public/assets/models/flatbeds/dropside35.glb` |
+| `flatbed75` | FB75 | `model.flatbed.flatbed75` | `public/assets/models/flatbeds/flatbed75.glb` |
+| `rigid18` | FB18 | `model.flatbed.rigid18` | `public/assets/models/flatbeds/rigid18.glb` |
+| `rigid26` | FB26 | `model.flatbed.rigid26` | `public/assets/models/flatbeds/rigid26.glb` |
+| `artic44` | AF44 | `model.flatbed.artic44` | `public/assets/models/flatbeds/artic44.glb` |
+| `stepframe` | SF44 | `model.flatbed.stepframe` | `public/assets/models/flatbeds/stepframe.glb` |
+| `box75` | BX75 | `model.forklift.rigid7_5` | `public/assets/models/vehicles/rigid7_5.glb` |
+| `box44` | AB44 | `model.vehicle.artic44` | `public/assets/models/vehicles/artic44.glb` |
+| `box18` | BX18 | `model.vehicle.rigid18` | `public/assets/models/vehicles/rigid18.glb` |
+| `box26` | BX26 | `model.vehicle.box26` | `public/assets/models/vehicles/box26.glb` |
+| `curtainsider44` | CS44 | `model.vehicle.curtainsider44` | `public/assets/models/vehicles/curtainsider44.glb` |
+| `crane26` | LC26 | `model.vehicle.crane26` | `public/assets/models/vehicles/crane26.glb` |
+| `luton` | LU35 | `model.vehicle.luton` | `public/assets/models/vehicles/luton.glb` |
+| `transit-panel` | PV35 | `model.vehicle.transit` | `public/assets/models/vehicles/transit.glb` |
 
-Switching is a visibility swap on pre-built groups (no geometry rebuild); the stats in this document
-are measured with `pallet-forks` mounted. Changing the attachment therefore changes the visible
-triangle count on screen, while the inspector keeps reporting the default-attachment measurement.
-Attachment tilt (`-22° … +26°`) rotates the carriage (forklift) or tilt head (telehandler) — for the
-bucket this curls/dumps; for the clamp it tilts the whole clamp.
+`curtain18` (C08) and `crane18` (C09) have `fleet: null` and no mapping. `tele-9m` stays
+showroom-only (never gameplay). New candidate slots are `showroom-variant`. The 10 gameplay ids
+are unchanged from v2.0.
 
----
+### 2.2 Lifecycle (`src/showroom/fleet-rig.ts`)
 
-## 4. Rig parts and animation contracts
+`FleetVehicleRig` wraps one procedural `ShowroomRigHandle` (`base`) and implements the same
+handle contract, so orbit, framing, compare, clean view, screenshots and stats keep working
+regardless of which layer is active. The showroom's `rigA` / `rigB` are these wrappers.
 
-Common to every rig handle returned by `buildShowroomRig(vehicle)` (`src/showroom/showroom-models.ts`):
+States per slot (`FleetDebugState.status`):
 
-```ts
-interface ShowroomRigHandle {
-  vehicle: ShowroomVehicle;
-  root: THREE.Group;
-  stats: ModelStats;                      // measured once (default attachment; overlays excluded)
-  update(frame: { controls: ControlState; dt: number; time: number; reducedMotion: boolean }): void;
-  setColors(bodyHex: string, livery: ResolvedLivery): void;
-  setWireframe(on: boolean): void;
-  setCollisionProxy(on: boolean): void;
-  setMarkers(on: boolean): void;
-  getMetrics(): LiveMetrics;
-  dispose(): void;
-}
-```
-
-### 4.1 Material isolation, colour and livery
-
-`buildForklift` / `buildFlatbed` use a module-level `mat()` material cache. The studio therefore
-**clones every material on the finished rig** before recolouring, wireframing or adding lights, and
-tags the clones by role:
-
-| Role | Forklift / telehandler | Commercial |
+| status | visible layer | meaning |
 |---|---|---|
-| `body` | body panels, counterweight, boom sections | deck / bed / box / curtain body |
-| `accent` | roof slats, body stripe, boom stripes, hubs (livery) | crane structure (fixed hazard yellow, not a livery role) |
-| `cab` | — | cab paint (livery) |
-| `stripe` | — | stripe / band colour (livery) |
-| `light` | material colour `#fff5bc` → emissive work lights | same |
+| `loading` | procedural (`base.root.visible = true`) | lazy `loadFleetGlb(code)` is in flight |
+| `glb` | supplied GLB (`base.root.visible = false`) | parsed + attached; procedural root contributes **zero draw calls** |
+| `fallback` | procedural | mapped GLB missing / rejected / corrupt; `reason` records why |
+| `procedural` | procedural | no supplied GLB is mapped (`curtain18`, `crane18`) |
 
-- **Body colour swatches**: per-vehicle `Factory finish` + 8 shared colours (`sunburst`, `signal`,
-  `flame`, `forest`, `teal`, `cobalt`, `violet`, `arctic`). Applied to the `body` role.
-- **Liveries** (`factory`, `night-crew`, `showtime`, `arctic`, `hazard`): forklift / telehandler
-  liveries change the `accent` role; commercial liveries change `cab` + `stripe`. Livery is a
-  material colour grade, **not** a wrapped print texture.
-- Test `clones shared materials so colour / wireframe never leak into gameplay rigs` proves the
-  shared `mat('#ffb81c', 0.68, 0.04)` instance keeps its original colour and `wireframe = false`
-  after the showroom recolours and switches to wireframe.
+- `requestFleet()` is called once when a slot is mounted (vehicle select / compare enable) and is
+  a no-op for the unmapped slots. The loader is never called eagerly.
+- **Tokens / stale safety:** every request takes a token. If the slot is disposed (vehicle
+  switched, compare off, overlay closed, or a newer request supersedes it), a late-resolving
+  `FleetGlb` is `dispose()`d immediately and never attached; no state event fires after dispose.
+- **Fallback is total:** 404, network reject, a synchronously throwing loader, or a corrupt GLB
+  body is caught, recorded in `fleet.reason`, and the procedural rig stays/returns visible and
+  fully usable. `getDebugState().errors` stays empty for handled fallbacks (no uncaught errors).
+  `requestFleet()` can be called again to retry a failed slot (tested: 404 → fallback → retry → glb).
+- **Dispose:** both layers are released; the GLB's `FleetGlb.dispose()` clears its node maps,
+  paint materials and GPU resources; our attachment clones, marker/proxy geometry, materials,
+  textures and lights are disposed too. `dispose()` is idempotent and safe during a pending load.
+- **Zero procedural draw calls while GLB is active:** the procedural root stays parented (so a
+  fallback/retry can restore it) but `base.root.visible = false`, so Three.js skips the whole
+  subtree. Measured in headless Chrome (F25): 29 visible model meshes, 0 of them under the
+  procedural root; `renderer.info.render.calls` 62 (29 GLB meshes through shadow + main passes +
+  stage) versus **193** draw calls for the procedural fallback (107 meshes).
+- **Stats / framing:** after attach, `modelStatsA/B` becomes the GLB layer's measured stats
+  (tris, vertices, meshes, materials, textures 0, lights, bounds, dimensions); `handleFleetChange`
+  re-applies finish/overlays, re-frames the camera to the new bounds (keeping the current orbit
+  angles), refreshes inspector/caption/finish/compare cards and the stabiliser availability. It
+  does not rebuild the controls DOM, so an in-progress slider drag keeps focus.
+- **Shadows / lighting:** all GLB meshes cast + receive; three-point studio rig is unchanged.
+  Beacon materials (`Beacon9` / `Beacon1` / `Beacon2`) and the supplied `lights` material get
+  emissive pulses plus point lights added at the supplied beacon nodes and two front work-light
+  points. Lights in rig = 3 for single-beacon machines (beacon + 2 work), 4 for twin-beacon trucks.
 
-### 4.2 Forklift contract (counterbalance, 6 entries)
+### 2.3 Orientation and fit in the showroom
 
-Reused `buildForklift` fields: `root`, `wheels[{pivot, spin, rear}]`, `mastPivot`, `carriage`,
-`chains`, `beaconMaterial`, `liftTravel`. Showroom additions:
+The showroom keeps the supplied source axes directly: **Y up, +Z is the vehicle front**
+(forks / boom / cab). GLBs are placed at their natural metre scale with ground at y = 0 and the
+wrapper root positioned by the studio's framing from the measured bounding box. This matches the
+procedural showroom convention (cab at +Z, forks toward +Z, "Rear" shows the rear doors).
 
-- **Attachments** are children of `carriage` (`group.userData.vsAttachment = id`; one visible at a
-  time). The six built-in fork meshes are detached from `carriage` and reused as `pallet-forks`.
-- **Wheels**: `rear.pivot.rotation.y = steer × 0.52 rad`; front pivot stays 0 (rear-wheel steer, as
-  in gameplay). Spin test: all `spin.rotation.x = roll`, `roll += dt × 4.8` while `spinTest`.
-- **Mast**: `mastPivot.rotation.x = -degToRad(mastTiltDeg)`; `carriage.position.y = 0.34 + lift ×
-  liftTravel`; `carriage.position.x = sideShift × 0.30`; `carriage.rotation.x = -tiltRad × 0.35`;
-  chains scale to the mast top exactly as in gameplay.
-- **Lights**: beacon (existing + extra 5T beacon) shares the cloned `beaconMaterial`; work lights
-  are the existing `#fff5bc` lamp meshes plus a new roof light bar. Heartbeat pulse in `update`
-  (steady glow under reduced motion). Headlights: point lights at the `#fff5bc` meshes (max 3).
-- **Decals**: brand badge planes on both body flanks (`x = ±(bodyWidth/2 + 0.043)`); no plate.
-- **Sizes**: widths differ by kind (electric 1.04, standard 1.20, heavy 1.46 + showroom belly bars);
-  get real numbers from `stats`.
+The START-HERE guidance to rotate flatbeds/enclosed vehicles 180° and fit enclosed bodies to the
+5×5×11 bay applies to the **career gameplay** bay; the showroom does not fit to a gameplay grid
+and does not distort the vehicle. Bays/gameplay collision are untouched by this task.
 
-### 4.3 Telehandler contract (`src/showroom/telehandler-rig.ts`)
+### 2.4 Control calibration (taken from the supplied GLB clips, not guessed)
 
-Parts (names are stable for tests / debug):
+Constants are exported from `fleet-rig.ts` and asserted in tests.
 
-- `vs-wheel-pivot-front-*` / `vs-wheel-pivot-rear-*` → `vs-wheel-spin-*`: four chunky wheels with
-  14 block-tread lugs each, steer pivots and spin groups.
-- `vs-boom-pivot`: rotates about X; three telescopic section groups:
-  - outer (fixed on boom pivot), mid (child, `position.z = (L0 − overlap) + extend × slide1`),
-    inner (child of mid, `position.z = (L1 − overlap) + extend × slide2`).
-  - `tipMount` → `vs-attachment-head` (`rotation.x = -degToRad(attachmentTiltDeg)`) →
-    `vs-attachment-mount` (all five attachments) → `vs-fork-tip-anchor`.
-- `vs-stabiliser-0…3` → `vs-stabiliser-leg-*`: outrigger pivots fold up (`rotation.z = ±1.44 ×
-  stow`) and retract their legs (`leg.scale.y = 1 − 0.70 × stow`) when stowed; deployed at
-  `rotation.z = 0`, pad on the floor. Retraction is damped (≈7.5/s) unless reduced motion.
-- **Hydraulics**: two lift rams between chassis clevises and the boom underside (re-oriented every
-  frame via `placeRam`), two tilt rams between the boom tip and the head bracket, and an extension
-  rod sliding along the outer section. All three move with elevation / extension / tilt.
-- **Boom**: `elevation` 0…`maxElevationDeg` (64° / 66° / 70° by class), extension 0…1. The camera
-  auto-fits the live fork tip (see §6.3).
-- **Steering programs** (`steerMode`): `front` → front +angle, rear 0; `four` → front +angle, rear
-  −angle; `crab` → both +angle (`steerFactors()` in the catalog; full angle 0.56 rad).
-- **Spin test** sweeps steering `sin(time × 1.55) × 0.85` and rolls the wheels.
-- **Lighting**: beacon material + point light; cab headlights and roof work lights are `#fff5bc`
-  lamps with showroom point lights.
-- **Metrics** (`getMetrics()`): live `tipHeightM`, `tipReachM` (fork-tip anchor world position,
-  relative to the rig origin), `boomElevationDeg`, `boomExtend`, `attachmentTiltDeg`,
-  `stabiliserAmount`, `effectiveSteerDeg`, `rollRad`.
-- **Canonical pose numbers**: `teleForkTip(spec, extend, elevationRad, tiltRad)` reproduces the tip
-  position analytically; tests compare it to the measured live metric. At full extension / max
-  elevation / tilt 0 the height is 6.01 m, 9.04 m, 13.96 m for the three classes.
+| Family | Control | Supplied-node mapping |
+|---|---|---|
+| Forklift | mast lift 0..1 | `SlideRails.position.y += 1.18 × lift`; `Carriage.position.y += 1.18 × lift` (rest 0.29) |
+| Forklift | mast tilt −6°..+12° | `MastTilt.rotation.x = −tilt` (same sign as the procedural rig) |
+| Forklift | side shift −1..1 | `SideShift.position.x += 0.14 × shift` |
+| Forklift | steer | rear `Steer_BackL/R` yaw = `steer × maxSteerRadians` (0.52 rad); front wheels stay straight |
+| Tele | boom elevation 0..max | `BoomElevation.rotation.x = −elevation` |
+| Tele | boom extension 0..1 | every `Extension_k` node `.z += slide × extend` — TC 1.951 (1 node, `Extension_0`), T9 2.326 (2 nodes), T14 2.686 (3 nodes) |
+| Tele | attachment tilt −22°..+26° | `AttachmentTilt.rotation.x = elevation − tilt` → forks stay level when tilt = 0; positive tilt raises the tips |
+| Tele | steering program | front / four-wheel / crab factors on `Steer_FL/FR/BL/BR`; same factors and max steer as the procedural rig |
+| Tele T14 only | stabilisers | `Leg-1` z +0.83, `Leg1` z −0.83; pads counter-rotate; `Pad-1`/`Pad1` y −0.279; damped (instant under reduced motion) |
+| Trucks | steer | `Steer_FrontL/R` yaw; `Steer_Drive*` / `Steer_Trailer*` are not steered by the front-axle program |
+| LC26 crane | crane 0..1 | `Slew` y +0.83; `InnerBoom` z −0.19; `Knuckle` z +1.89; `Extension` offset (−0.41, −0.584) |
+| LC26 outriggers | stabilisers | `Outrigger-1` x −0.71, `Outrigger1` x +0.71; `Foot-1`/`Foot1` y −0.59 |
+| All | wheels | every `Wheel_*` spins around local X (`roll`, 4.2–4.8 rad/s in the spin test); steering is on the `Steer_*` parents |
 
-### 4.4 Commercial contract
+`tele-handler` hydraulic/clip motion is cosmetic. Live metrics for the GLB layer come from the
+supplied pivots: forklift `carriageHeightM` = `ForkSocket` height (0.175 m at rest, 2.65 m posed at
+lift 1 + tilt 10°); tele `tipHeightM` / `tipReachM` from the fork-tip anchor (4.03 m reach at rest
+for T14; 8.42 m / 6.66 m at 50° elevation, 0.8 extension); truck metrics are steer/roll only.
 
-Reused `buildFlatbed`: `root`, `wheels`, `beaconMaterial`, `width`, `length`, `height` (= bed top
-1.07 m from `BED_TOP`). Showroom additions:
+### 2.5 Colour, vertex colours, livery, wireframe
 
-- Front two wheel groups are wrapped in `vs-wheel-pivot-front-*` groups so the front axle can steer:
-  `pivot.rotation.y = steer × 0.46 rad`. All wheels spin (`wheel.rotation.x = roll`).
-- **Trims** (`trim` in the catalog build descriptor): `box` adds the box body, roller shutter,
-  lights, mud flaps and underrun guards; `curtain` adds corner posts, roof bows, three curtain panels
-  per side, straps/buckles, rear doors with lock rods; `crane` adds the loader crane.
-- **Loader crane** (`vs-crane` → `vs-crane-lower` → `vs-crane-upper` → `vs-crane-ext` →
-  `vs-crane-hook`): `crane` slider 0…1 folds/deploys; lower angle 1.62→0.95 rad, upper relative
-  2.97→0.80 rad, extension slides +0.72 m, crane slews, and the hook group counter-rotates so the
-  hook always hangs vertically. **No load chart, no crane outriggers, no load physics** — cosmetic
-  motion only.
-- **Lights**: beacon point light at the cloned beacon material; the two existing `#fff5bc` headlights
-  become switchable emissive work lights with point lights. 3 lights in total (1 beacon + 2
-  headlights).
-- **Decals**: brand badge on both cab doors; front plate on the bumper and rear plate on the bed
-  underrun (`0.5 × 0.125 m`, 256×64 canvas) — for box/curtain variants the rear plate sits on the
-  rear door.
-- **Stats** include the trim body and both plates.
+- Colour swatches call `FleetGlb.setPaint(hex)` — **only the supplied `paint` material** changes.
+  The other supplied materials (`trim`, `rubber`, `lights`, `metallic`, glass, beacon) keep their
+  white base colour and `vertexColors: true`, so all supplied trim/rubber/glass detail is
+  preserved. Verified live: `/tmp`-style test asserts paint `#7b5ce6`, trim `#ffffff`,
+  `vertexColors true`.
+- The supplied GLBs have **no livery material**. Livery colour roles (accent / cab / stripe) apply
+  to the procedural fallback only; the Finish panel shows an honest note while a GLB is active.
+- Wireframe applies to supplied GLB materials and our cloned attachment materials; it never
+  touches the shared `mat()` cache (the fallback/other rigs keep their materials).
+- Attachments: **`pallet-forks` = the supplied GLB's own forks** (`Tines` on forklifts,
+  `ForkFrame` on telehandlers). The other four (`bucket`, `extended-forks`, `lifting-jib`,
+  `material-handling`) are the studio's original procedural carriage attachments, mounted on the
+  supplied fork heel (`SideShift` for forklifts, `AttachmentTilt` for telehandlers) with the
+  supplied fork mesh hidden. They follow lift/tilt/shift/boom/tilt through the node hierarchy.
+  See §6 for the honest note shown in the inspector.
 
-### 4.5 Overlays (developer tools)
+### 2.6 Debug / UI contract additions (v2.1)
 
-- **Wireframe**: toggles `wireframe` on every cloned material (not the shared cache, not decals).
-- **Collision proxy**: box meshes (`userData.vsProxy = true`, `vsOverlay = true`) wired to follow
-  the animation — chassis, mast (child of `mastPivot`), carriage/attachment proxy (child of
-  `carriage`), telehandler boom proxy (child of `boomPivot`, length set from `teleTipDistance`),
-  head proxy, stabiliser beam proxies, commercial cab/bed/body/crane boxes. All proxy meshes are
-  hidden at rest and toggled together.
-- **Attachment-point markers**: cyan rings + dot + canvas-label sprites: `Tine tip`, `Mast top`,
-  `Hitch`, `CG` (forklifts); `Fork tip`, `Boom pivot`, `Mount`, `Hitch`, `CG`, `Stab pad`
-  (telehandlers); `Bed front`, `Bed rear`, `Hitch`, `CG`, `Crane base` (commercial).
-- **Stats invariant**: `computeModelStats()` skips any subtree tagged `userData.vsOverlay = true`, so
-  triangles / vertices / meshes / textures do not change when any overlay is on (tested; 584 live
-  draw calls with all overlays on vs 193 without, while the model stats stay 5,216 / 9,384 / 277).
-- **Clean mode** forces all three overlays off (and hides chrome) without losing the developer's
-  requested toggles; `getDebugState().overlays` reports the effective state and
-  `requestedOverlays` the saved selection.
+- `getDebugState().fleet` and `getDebugState().compareFleet`:
+  ```ts
+  { model: 'F25' | 'T9' | ... | null,
+    status: 'glb' | 'loading' | 'fallback' | 'procedural',
+    assetId: 'model.forklift.counterbalance' | null,
+    source: 'DeepSeek Fleet v1.1' | 'procedural',
+    reason: string | null }
+  ```
+  `model` stays the mapped code even in `fallback`/`loading`; `reason` is a human-readable
+  `GLB unavailable — showing the procedural fallback: ...` in fallback and `null` otherwise.
+- `getDebugState().stats` / `compareStats` follow the **active** layer: `assetKind` is
+  `'fleet-glb'` when a GLB is attached else `'procedural'`; `modelVersion` is
+  `Fleet v1.1 · asset v1.1.0 · <code>` or `Showroom v2.1.0 · procedural`; `status`, `source`,
+  `provenance` are dynamic. `triangles` etc. are the active layer's measured stats.
+- `compareSummary` now has **14 rows** including `Active model` (`GLB · T9`,
+  `Procedural fallback · F25 GLB unavailable`, `Loading … GLB · procedural fallback`,
+  `Procedural only`).
+- Root `[data-vs-root]` gets `data-fleet="glb|loading|fallback|procedural"`.
+- New/updated DOM hooks: `[data-vs="fleet-pill"]` (inspector pill, now dynamic and classed
+  `vs-pill-fleet` / `vs-pill-loading` / `vs-pill-fallback` / `vs-pill-procedural`),
+  `[data-vs="caption-source"]`, `[data-vs="active-model"]`, `[data-vs="fleet-asset"]`.
+  Existing hooks are unchanged. `[data-vs-control="stabiliser"]` is `disabled` (and
+  `aria-disabled="true"`) when the active GLB has no outrigger nodes.
+- Library cards for the 23 mapped slots show a small `GLB` tag next to the existing `SHOWROOM`
+  tag; the library note now reads: “Supplied DeepSeek Fleet v1.1 GLBs load lazily; the original
+  procedural rigs remain the fallback. No texture atlases.”
 
----
+## 3. Library at a glance (25 entries)
 
-## 5. Showroom UX & controls
+**6 forklifts · 3 telehandlers · 16 commercial.** Badges F01–F06, T01–T03, C01–C16.
+The table's numbers are **measured**. `Fallback` = procedural rig with default pallet forks;
+`GLB` = supplied DeepSeek Fleet v1.1 model with default forks. Column cells are
+`triangles / meshes / materials`, fallback also `textures / lights`. Dimensions are metres
+(L × W × H) of the active model's bounding box.
 
-Full-screen fixed root `.vs-root[data-vs-root]` with a full-bleed canvas. The renderer aims its
-viewport/scissor at the measured **stage window** between the chrome (top bar + caption strip, side
-panels or mobile sheet, view bar) so the 3D subject is never hidden under UI. The canvas itself
-remains full-screen.
+| Slot | Code | Badge | Group | Status | Fallback tris / meshes / mats / tex / lights | GLB tris / meshes / mats | Fallback L × W × H | GLB L × W × H |
+|---|---|---|---|---|---|---|---|---|
+| `compact-electric` | E18 | F01 | forklift | gameplay | 1924 / 108 / 34 / 1 / 4 | 4636 / 29 / 6 | 3.85 × 1.13 × 3.23 | 3.53 × 1.32 × 2.43 |
+| `counterbalance` | F25 | F02 | forklift | gameplay | 1912 / 107 / 33 / 1 / 4 | 4776 / 29 / 6 | 4.40 × 1.29 × 3.53 | 3.81 × 1.4 × 2.53 |
+| `diesel-35` | D35 | F03 | forklift | showroom | 2332 / 127 / 42 / 1 / 4 | 4940 / 29 / 6 | 4.72 × 1.76 × 4.13 | 4 × 1.46 × 2.57 |
+| `heavy-duty` | H30 | F04 | forklift | gameplay | 1948 / 110 / 34 / 1 / 4 | 4908 / 29 / 6 | 5.05 × 1.55 × 4.33 | 4 × 1.48 × 2.57 |
+| `heavy-5t` | H50 | F05 | forklift | showroom | 2328 / 135 / 40 / 1 / 4 | 5124 / 29 / 6 | 5.70 × 2.03 × 4.73 | 4.34 × 1.84 × 2.67 |
+| `rough-terrain` | RT | F06 | forklift | gameplay | 1912 / 107 / 33 / 1 / 4 | 5872 / 30 / 7 | 4.65 × 1.29 × 3.93 | 4.71 × 1.82 × 2.89 |
+| `tele-compact` | TC | T01 | telehandler | showroom | 4920 / 263 / 62 / 1 / 4 | 5148 / 30 / 7 | 5.76 × 2.25 × 2.83 | 4.73 × 2.33 × 2.75 |
+| `tele-9m` | T9 | T02 | telehandler | showroom | 5216 / 277 / 62 / 1 / 4 | 5192 / 31 / 7 | 8.25 × 2.57 × 3.01 | 5.51 × 2.33 × 2.75 |
+| `tele-14m` | T14 | T03 | telehandler | showroom | 5216 / 277 / 62 / 1 / 4 | 5444 / 36 / 7 | 9.75 × 2.85 × 3.13 | 6.26 × 2.33 × 2.75 |
+| `dropside35` | DS35 | C01 | commercial | gameplay | 1492 / 81 / 36 / 2 / 3 | 5228 / 25 / 8 | 7.79 × 3.11 × 2.98 | 6.22 × 2.65 × 2.83 |
+| `flatbed75` | FB75 | C02 | commercial | gameplay | 1492 / 81 / 36 / 2 / 3 | 5688 / 22 / 8 | 9.20 × 3.68 × 2.98 | 7.04 × 2.98 × 3.27 |
+| `rigid18` | FB18 | C03 | commercial | gameplay | 1492 / 81 / 36 / 2 / 3 | 5856 / 22 / 8 | 10.13 × 3.68 × 2.98 | 9.03 × 2.98 × 3.27 |
+| `rigid26` | FB26 | C04 | commercial | gameplay | 1812 / 90 / 36 / 2 / 3 | 7220 / 28 / 8 | 11.07 × 4.18 × 2.98 | 10.76 × 2.98 × 3.27 |
+| `artic44` | AF44 | C05 | commercial | gameplay | 2132 / 99 / 36 / 2 / 3 | 11540 / 52 / 8 | 12.50 × 4.30 × 2.98 | 16.28 × 2.98 × 3.89 |
+| `stepframe` | SF44 | C06 | commercial | gameplay | 1884 / 96 / 37 / 2 / 3 | 11696 / 52 / 8 | 12.50 × 4.18 × 2.98 | 16.28 × 2.98 × 3.89 |
+| `box75` | BX75 | C07 | commercial | showroom-variant | 2044 / 127 / 49 / 2 / 3 | 6564 / 47 / 8 | 9.20 × 3.68 × 3.63 | 8.4 × 2.98 × 3.73 |
+| `curtain18` | — | C08 | commercial | showroom-variant | 2344 / 152 / 49 / 2 / 3 | — | 10.26 × 3.68 × 3.56 | — |
+| `crane18` | — | C09 | commercial | showroom-variant | 2908 / 124 / 56 / 2 / 3 | — | 10.13 × 3.68 × 4.76 | — |
+| `curtainsider44` | CS44 | C10 | commercial | showroom-variant | 2984 / 170 / 49 / 2 / 3 | 13932 / 171 / 8 | 12.76 × 4.30 × 3.57 | 16.29 × 2.98 × 3.89 |
+| `crane26` | LC26 | C11 | commercial | showroom-variant | 3228 / 133 / 56 / 2 / 3 | 7928 / 42 / 8 | 11.07 × 4.18 × 4.76 | 10.76 × 2.98 × 3.73 |
+| `box26` | BX26 | C12 | commercial | showroom-variant | 2364 / 136 / 49 / 2 / 3 | 7608 / 41 / 8 | 11.07 × 4.18 × 3.63 | 12.12 × 2.98 × 3.79 |
+| `box18` | BX18 | C13 | commercial | showroom-variant | 2044 / 127 / 49 / 2 / 3 | 6316 / 35 / 8 | 10.13 × 3.68 × 3.63 | 10.39 × 2.98 × 3.79 |
+| `box44` | AB44 | C14 | commercial | showroom-variant | 2684 / 145 / 49 / 2 / 3 | 11596 / 63 / 8 | 12.54 × 4.30 × 3.63 | 16.29 × 2.98 × 3.89 |
+| `luton` | LU35 | C15 | commercial | showroom-variant | 2236 / 143 / 51 / 2 / 3 | 5452 / 35 / 8 | 8.46 × 3.11 × 4.03 | 7.58 × 2.65 × 3.13 |
+| `transit-panel` | PV35 | C16 | commercial | showroom-variant | 2044 / 127 / 49 / 2 / 3 | 5636 / 38 / 8 | 7.79 × 3.11 × 3.63 | 6.24 × 2.65 × 2.87 |
 
-### Desktop (`data-layout="desktop"`: width ≥ 1024 px, or landscape ≤ 640 px tall)
+Sums: procedural fallbacks total **62,892 triangles**; supplied GLBs total **158,300 triangles**
+(measured, equal to `FLEET_MODELS[*].triangles` in every case). Both are larger than the v2.0
+18-vehicle procedural-only set. GLB triangle counts are interestingly *larger* than the fallback
+for most entries but with far fewer meshes (e.g. F25: 4,776 tris / 29 meshes vs 1,912 / 107), so
+the GLB layer is cheaper to draw.
 
-- Top bar: brand, **Compare**, **Clean view**, **Save PNG**, **Exit studio** (all 44 px high).
-- Left **Library**: grouped Forklifts / Telehandlers / Commercial cards with badge, short name,
-  compact class meta, `SHOWROOM` tag for non-gameplay rigs, active highlight.
-- Right **Inspector**: Compare stats (when comparing) → Model facts (name, class, tagline, pills,
-  measured envelope, triangles, vertices, meshes, materials, live draw calls, frame triangles, FPS,
-  frame time, texture info + texture list, payload class, lift class, rig lights, overlay note, drive,
-  model version / source / status / provenance, live sample, honest notes, disclaimer) → Finish
-  (body colour swatches, livery list + description) → Animation lab (attachments, showcase motion
-  toggles, sliders, steering program, developer overlays).
-- Bottom-centre **view bar**: Front, Side, Rear, 3/4, Reset · −, +, Pan.
-- Stage caption pill (badge/name/class/status) sits in its own strip above the 3D stage.
-- Short landscape windows (≤ 680 px tall) switch to a compact layout (narrower panels, truncated
-  caption, icon-only Reset, tighter view buttons).
+> The `curtain18` and `crane18` fallbacks are the original v2.0 procedural variants and have no
+> supplied GLB. New candidate fallbacks (`curtainsider44`, `crane26`, `box26`, `box18`, `box44`,
+> `luton`, `transit-panel`) reuse the existing flatbed builders with a box / curtain / crane body
+> or a Luton stand-in.
 
-### Mobile (`data-layout="mobile"`: width < 1024 px and not short-landscape)
+## 4. Catalog groups and entries
 
-- Top bar: brand + 44 px icon buttons (Compare, Clean view, Save PNG, Exit) with accessible labels.
-- Full-width stage between the caption strip and the view bar, then a bottom **dock** with four tabs:
-  **Library**, **Controls**, **Finish**, **Info**.
-- Tapping a tab opens a scrollable bottom sheet (max 40 dvh / 360 px). Tapping the active tab again
-  collapses it to give the 3D stage the whole screen. On the Info tab the compare table and model
-  facts sit together; on Controls the animation lab + developer overlays sit together.
-- The view bar compresses: Front / Side / Rear / 3-4 / Reset icon / − / + / Pan icon — fits exactly at
-  390 px with zero horizontal scroll (`scrollWidth === clientWidth === 372`).
-- At 390 × 844: `innerWidth = 390`, `documentElement.scrollWidth = 390`, root scroll = 390 × 844; no
-  page or panel horizontal overflow in any tab, compare mode or clean mode (measured).
+### 4.1 Forklifts (6) — all mapped to GLBs
 
-### Interaction
+`compact-electric` (E18), `counterbalance` (F25), `diesel-35` (D35), `heavy-duty` (H30),
+`heavy-5t` (H50), `rough-terrain` (RT). Gameplay status: compact-electric, counterbalance,
+heavy-duty, rough-terrain. `diesel-35` and `heavy-5t` stay showroom-only classes (they now show
+the supplied D35 / H50 GLB as well as their procedural fallback).
 
-| Input | Behaviour |
+Supplied GLBs include the mast/carriage pivots, rear steering and dual beacons/lamps as
+described in §2.4. Class labels/lift envelopes remain showroom class labels, not load charts.
+
+### 4.2 Telehandlers (3) — all showroom-only, all mapped
+
+`tele-compact` (TC, 6 m class), `tele-9m` (T9, 9 m class), `tele-14m` (T14, 14 m class).
+All three have boom elevation, extension, attachment tilt, steering programs (front / four-wheel
+/ crab), 5 interchangeable attachments, auto demo and class-envelope body styling.
+
+**Honest stabiliser gap:** only the supplied **T14** GLB has `Leg-1` / `Pad-1` / `Leg1` / `Pad1`
+outrigger nodes. The supplied **TC** and **T9** GLBs have none. When a TC/T9 GLB is active the
+Stabilisers toggle is disabled with a title explaining this; it stays functional on the T14 GLB
+and on all procedural fallbacks. `getDebugState().metrics.stabiliserAmount` stays 0 when the GLB
+has no legs; `fleet`/`stats` truthfully show `glb`.
+
+### 4.3 Commercial (16)
+
+**Six gameplay flatbeds** (same ids/data as v2.0, now supplied GLBs + procedural fallback):
+`dropside35` (DS35), `flatbed75` (FB75), `rigid18` (FB18), `rigid26` (FB26), `artic44` (AF44),
+`stepframe` (SF44). GLB-only extras: SF44/AF44 `Kingpin`, bogie and trailer steer nodes exist;
+the studio steers the front axle only (the supplied `Turn`/kingpin clip is not an interactive
+control).
+
+**Original showroom variants:** `box75` (C07) maps to the supplied BX75 GLB and keeps its
+procedural box-body fallback. **Procedural-only entries (no GLB):** `curtain18` (C08) and
+`crane18` (C09), both unchanged from v2.0 and not replaced by CS44 / LC26.
+
+**Seven new supplied candidate slots (C10–C16), all `showroom-variant`, showroom-only:**
+
+| Slot | Badge | GLB | Procedural fallback (honest stand-in) |
+|---|---|---|---|
+| `curtainsider44` | C10 | CS44 — 44 t curtainsider | curtainsider body on `buildFlatbed(FLATBEDS.artic44)` |
+| `crane26` | C11 | LC26 — 26 t flatbed + knuckle crane + outriggers | showroom loader crane on `buildFlatbed(FLATBEDS.rigid26)` |
+| `box26` | C12 | BX26 — 26 t box van | box body on `buildFlatbed(FLATBEDS.rigid26)` |
+| `box18` | C13 | BX18 — 18 t box van | box body on `buildFlatbed(FLATBEDS.rigid18)` |
+| `box44` | C14 | AB44 — 44 t articulated box van | box body on `buildFlatbed(FLATBEDS.artic44)` |
+| `luton` | C15 | LU35 — 3.5 t Luton van | **Luton stand-in**: box body + over-cab pod + tail-lift platform on `buildFlatbed(FLATBEDS.dropside35)` (new `trim: 'luton'`) |
+| `transit-panel` | C16 | PV35 — 3.5 t panel van | **box-body stand-in** on `buildFlatbed(FLATBEDS.dropside35)` (not a van body) |
+
+`crane26` gets `features.crane = true` and `features.stabilisers = true`; the crane slider drives
+LC26's `Slew` / `InnerBoom` / `Knuckle` / `Extension`, the stabiliser toggle drives its four
+outrigger/foot nodes. `crane18` (procedural) remains the separate 18 t crane. All new entries have
+no attachments; `transit-panel` and `luton` reuse the 3.5T dropside chassis. Their catalog
+`dimensions` match the measured procedural fallback bounding boxes (including decal planes); GLB
+envelopes differ and are shown in the inspector once the GLB attaches.
+
+### 4.4 Statuses & provenance fields
+
+- `status`: `gameplay` (10 ids: 4 forklifts + 6 flatbeds, unchanged), `showroom` (3 telehandlers),
+  `showroom-variant` (box75, curtain18, crane18 + the 7 new candidates).
+- `assetKind`: `'fleet-glb'` for the 23 mapped slots (supplied GLB + procedural fallback),
+  `'procedural'` for curtain18 / crane18.
+- `source`: `DeepSeek Fleet v1.1 GLB (<CODE>) via src/render/fleet-glb.ts; procedural fallback:
+  <rig>` for mapped slots; the original procedural source for the two unmapped slots.
+- `caveats`: every mapped entry carries `fleetNote(<CODE>)` (“Supplied model: DeepSeek Fleet v1.1
+  GLB <CODE> … loaded lazily; the original procedural rig stays as the fallback … Paint colour
+  tints only the supplied paint material; vertex colours are preserved.”) plus the class-envelope
+  note; unmapped entries carry the explicit “no supplied DeepSeek Fleet v1.1 GLB is mapped to this
+  slot” note. `curtain18`/`crane18` caveats still say they are separate procedural entries.
+- `provenanceLine()` is catalog-level steady state; the live `stats.provenance` and inspector
+  `Provenance` row are dynamic (§2.6).
+
+## 5. Procedural fallback rigs (unchanged contracts)
+
+Everything in v2.0's procedural contracts remains true for the fallback layer; this section is
+the condensed reference.
+
+- **Builders:** `buildForkliftHandle` (6), `buildTelehandlerHandle` (3) and `buildFlatbedHandle`
+  (flatbed + `box` / `curtain` / `crane` / new `luton` trims) → `buildShowroomRig(vehicle)`.
+  The rig owns every material clone, decal/plate canvas texture, light, proxy, marker and
+  geometry; `dispose()` releases them. Shared `mat()` originals are never attached.
+- **Materials:** cloned copies; body `#…` colours + livery roles (`body/accent/cab/stripe/light`)
+  apply to cloned materials only; the shared gameplay-rig materials never change. Forklift /
+  telehandler have one canvas decal (`vs-brand-<id>` 640×168); commercial adds a plate
+  (`vs-plate-…` 256×64). Wireframe / collision proxy / markers are `userData.vsOverlay` and are
+  excluded from measured stats even when visible.
+- **Forklift:** mast lift → carriage + chains; tilt; side shift; rear-wheel steering; wheel spin;
+  5 attachments. (fallback constants `liftTravel`, `tilt` via `mastPivot.rotation.x = −tiltRad`).
+- **Telehandler:** boom elevation, extension, head tilt (positive = tips up), stabilisers,
+  steering programs, 5 attachments, auto-fit framing to the live tip. `teleForkTip` /
+  `teleTipDistance` remain the analytic class-envelope helpers (not used for GLB metrics).
+- **Commercial:** steer front axle, spin all wheels, crane fold/deploy (`crane18` +
+  `crane26` fallback), stabilisers on the crane fallback, box / curtain / crane / luton bodies.
+- **Overlays:** wireframe, collision proxy (coarse boxes), attachment markers (canvas label
+  sprites + rings). For the GLB layer these are rebuilt on the supplied nodes: prox boxes follow
+  `MastTilt` / `SideShift` (forklift), `BoomElevation` / `AttachmentTilt` (tele) with a boom box
+  that re-scales with extension, or the truck hull + supplied deck centre (`FLEET_MODELS.deck` /
+  `deckSize`); markers sit at fork tip, mast top / boom pivot, hitch, CG and (LC26) crane base.
+  Toggling either overlay never changes `stats` (tested against all 23 GLBs).
+- **Attachments:** 5 ids — `pallet-forks` (default), `bucket`, `extended-forks`, `lifting-jib`,
+  `material-handling`. In GLB mode the four non-default groups are cloned procedural attachments
+  anchored to the fork heel; see §2.5. In the fallback they are the original carriage-mounted
+  groups.
+
+## 6. Controls, compare, clean view, screenshots
+
+- **Desktop** (width ≥ 1024 px or short landscape): library rail · stage · inspector/controls
+  column; **mobile**: stage + tabbed dock (Library / Controls / Finish / Info). All controls from
+  v2.0 are unchanged: orbit (drag, wheel/pinch, arrow keys, +/−, pan mode), views (Front/Side/Rear/
+  3-4/Reset, keys 1–4/0), steer slider + wheels steer/spin test, beacon, lights, mast lift / tilt /
+  side shift, boom elevation / extension / attachment tilt, steer programs, stabiliser, crane,
+  attachment chips, auto demo (3.2 s loop, rest → pose at 1.6 s → rest), colour swatches, liveries,
+  overlays, clean view, PNG screenshot, compare mode (A/B select, swap, 14-row table), reduced
+  motion (damped vs instant), full keyboard shortcuts and focus management.
+- **Auto demo** still drives the shared `ControlState`; the fleet layer maps those values through
+  §2.4. `spinTest` drives steering sweep + wheel roll on GLB nodes too.
+- **Compare:** both slots load their own GLB independently with separate tokens; either/both may
+  be procedural (loading/fallback/procedural-only). Stats, metrics and `compareSummary` follow the
+  active layer per slot. `Active model` rows: e.g. `GLB · T9` vs `GLB · T14`.
+- **Clean view** hides chrome but not the model; **screenshot** exports the stage canvas with the
+  caption/footer (now includes active source wording where shown); overlays excluded by default.
+- **Reduced motion:** `prefers-reduced-motion` switches orbit damping and stabiliser damping to
+  instant. (In the CDP check `reducedMotion` was true after emulation on desktop; emulation is
+  reset when navigating with mobile metrics — not an app-state issue.)
+- **Accessibility:** root is `role="dialog" aria-modal="true" aria-label="Vehicle Asset Studio"`
+  after the host's `activateOverlay`; background shell inert; `data-layout`, `data-tab`, stage
+  `role=application` canvas, live region announcements, 44 px controls, no horizontal overflow at
+  390×844 (measured `scrollWidth == innerWidth == 390`). Disabled stabiliser toggle has
+  `aria-disabled="true"` + title explanation.
+
+## 7. Integration contract
+
+### 7.1 Public API (`src/showroom/vehicle-showroom.ts`)
+
+`new VehicleShowroom(host, { audio, onExit })` → `root`, `update(dt)`, `destroy()`,
+`getDebugState()`, plus public methods used by UI/e2e/debug: `selectVehicle(id)`, `setView(view)`,
+`resetView()`, `setCompare(id|null)`, `setOverlay(name,on)`, `setColor(id)`, `setLivery(id)`,
+`setAttachment(id)`, `setControls(partial)`, `setCleanMode(on)`, `takeScreenshot()`. Unchanged
+from v2.0. New exports: `FleetVehicleRig`, `createFleetRig`, `FORKLIFT_CALIBRATION`,
+`TELE_EXTENSION_CALIBRATION`, `T14_STABILISER_CALIBRATION`, `CRANE_CALIBRATION`, `FleetRigOptions`,
+`FleetDebugState`, `FleetSourceStatus`.
+
+`src/showroom/fleet-rig.ts` exports: `FleetVehicleRig` (implements `ShowroomRigHandle`),
+`createFleetRig(vehicle, base, { load?, onChange? })`, calibration constants; `fleetState`,
+`fleet`, `activeSource`, `mappedCode()`, `stabilisersAvailable()`, `requestFleet()`, `dispose()`.
+Default `load` is `loadFleetGlb` from `src/render/fleet-glb.ts` (not modified).
+
+### 7.2 Wiring from Home (lead-owned, unchanged here)
+
+`src/ui/app.ts` dynamically imports `VehicleShowroom`, calls `activateOverlay(root,'Vehicle Asset
+Studio','open-vehicle-showroom')`, drives `showroom.update(dt)` from its frame loop, and on
+`onExit` destroys it. No changes were made to app.ts or any lead-owned file. The host needs the
+same manifest entries as the 16 original slots plus the 7 candidate ids from the lead's manifest
+work (already present in `public/assets/models/**` and `asset-manifest.generated.ts` at handoff
+time). `SHOWROOM_FLEET_MODEL` comes from the shared loader.
+
+### 7.3 Framing / camera behaviour
+
+Unchanged from v2.0, now fed by the active layer's bounds/metrics: fit distance from measured
+bounding sphere + FOV, stage-rect aspect; tele live tip auto-fit; compare rigs placed left/right
+of the look target on the camera-right axis; orbit keeps azimuth/elevation on view presets and
+`refreshFraming` after fleet state changes keeps the current orbit angles while fitting new
+bounds. `MAX_PULLBACK` etc. remain.
+
+### 7.4 `getDebugState()` additions
+
+See §2.6. Full shape (v2.1) = v2.0 shape + `fleet: FleetDebugState`, `compareFleet:
+FleetDebugState | null`; `compareSummary` 14 rows; `stats`/`compareStats` active-aware; new root
+`data-fleet`. All existing fields/hook names remain. Example after F25 loads:
+```json
+"fleet": { "model":"F25","status":"glb","assetId":"model.forklift.counterbalance",
+           "source":"DeepSeek Fleet v1.1","reason":null },
+"stats": { "triangles":4776,"meshes":29,"materials":6,"textures":0,"lights":3,
+           "assetKind":"fleet-glb","modelVersion":"Fleet v1.1 · asset v1.1.0 · F25", "...": "..." }
+```
+Fallback example: `fleet.status:"fallback"`, `stats.assetKind:"procedural"`, `stats.triangles`
+1,912 (F25 fallback), `fleet.reason` begins `GLB unavailable — showing the procedural fallback:`.
+
+### 7.5 Stable UI hooks (new/changed only)
+
+| Selector | Meaning |
 |---|---|
-| Drag (mouse left / one finger) | 360° orbit (azimuth wraps; elevation clamped 0.03…1.32 rad) |
-| Wheel / pinch | Zoom (0.0014 × clamped deltaY; pinch ratio of two pointers); 0.28×…2.7× fitted distance |
-| Shift+drag, right/middle-drag, **Pan** toggle + drag, two-finger drag | Pan in the camera screen plane, clamped to the anchor |
-| Double-click / Reset / `0` / Home | Back to the 3/4 fitted view, pan cleared |
-| Front / Side / Rear / 3-4 / keys `1`–`4` | Preset views with per-view perspective-safe fit |
-| `+`/`-` (or =/_), zoom buttons | Zoom in/out |
-| `P` / Pan button | Toggle pan mode for left-drag / one finger |
-| Arrows (Shift = pan; in pan mode always pan) | Orbit / pan by keyboard |
-| `C` | Toggle clean presentation view |
-| `Esc` | Exit clean view → else exit the studio (`onExit`) |
-| `Tab` / focus ring | All controls are real buttons / labelled selects / native range inputs; canvas is a `role=application` with keyboard help in its aria-label |
+| `[data-vs-root]` `data-fleet` | active source status (`glb`,`loading`,`fallback`,`procedural`) |
+| `[data-vs="fleet-pill"]` | inspector pill: `GLB · F25`, `LOADING GLB · F25`, `FALLBACK · F25`, `PROCEDURAL ONLY` |
+| `[data-vs="caption-source"]` | caption chip, same wording, `data-fleet` set |
+| `[data-vs="active-model"]` | inspector “Active model” value |
+| `[data-vs="fleet-asset"]` | `CODE · asset.id` or `—` |
+| `[data-vs="livery-glb-note"]` | Finish note shown while a GLB is active |
+| `.vs-tag-glb`, `.vs-vehicle-tags` | library `GLB` tag / stacking wrapper |
+| `[data-vs-control="stabiliser"]` | now can be `disabled` (active GLB without leg nodes) |
 
-**Animation lab** (state is shared by both rigs in compare mode; attachments, colour and livery apply
-to vehicle A only):
+All existing selectors from v2.0 (vehicle cards, controls, outputs, overlays, compare, clean,
+screenshot, captions) are unchanged.
 
-- **Attachments** (forklift + telehandler): chips for the 5 attachments + description of the active one.
-- **Wheel spin + steer** toggle: spins wheels, sweeps steering (manual steer is bypassed while on).
-- **Beacon**, **Work lights**, **Stabilisers** (telehandler), **Auto demo** toggles.
-- **Steer** slider (−1…1, shown in degrees; bypassed by the spin test; moving it stops the spin test).
-- Forklift: **Mast lift** (0…1 → live carriage height m), **Mast tilt** (−6°…+12°), **Side shift**
-  (−1…1 → ±0.30 m).
-- Telehandler: **Boom elevation** (0…64/66/70°), **Boom extension** (0…1, live tip height in the
-  readout), **Attachment tilt** (−22°…+26°), **Steering program** (Front / Four-wheel / Crab).
-- Crane variant: **Loader crane** (0…1 fold → deploy).
-- **Auto demo**: scripted showcase loop — telehandler raises and extends the boom, tilts the head
-  and deploys stabilisers; forklifts lift, tilt and side-shift; crane folds/unfolds. Any manual
-  control stops the demo and **restores the pre-demo snapshot** (then applies the user's change).
+## 8. Tests and evidence
 
-### Compare mode
+### 8.1 Unit tests — `tests/showroom.test.ts` (58 tests, Vitest node, no WebGL)
 
-- Top-bar **Compare** toggles a second rig (default: next vehicle in the same group). The stage
-  banner shows `A name · VS · B name`, a **Swap A/B** icon button and a grouped `<select>` to pick
-  vehicle B (grouped by Forklifts / Telehandlers / Commercial).
-- The two rigs are placed **on the camera's right axis at ±offset** (`offset = projectedHalfWidth +
-  gap/2`), so A is always screen-left and B screen-right, even from the Side view and while orbiting
-  — no overlap. Orbit/zoom/pan still work; view presets refit both.
-- **Compare stats** table: Group, Class, Payload class, Lift class, Envelope (measured), Triangles,
-  Vertices, Meshes, Textures, Attachments, Drive, Model status, Model version. 13 rows.
-- A/B swap keeps controls (clamped for the new A) and resets A's colour/livery/attachment to its
-  defaults. Turning compare off disposes rig B and frees its GPU resources.
+Run: `node_modules/.bin/vitest run tests/showroom.test.ts` → **58 passed** (≈3.7 s).
+`npx tsc --noEmit` → clean.
 
-### Clean presentation mode
+- **43 catalog/stats/orbit/procedural tests** (v2.0's 41 updated + 2 new): 25 entries 6/3/16,
+  badges unique; 7 candidates’ builds/features/caveats; `SHOWROOM_FLEET_MODEL` mirror test (23
+  keys, every code used once, equals `FLEET_MODELS` count, curtain18/crane18 unmapped);
+  v2.1.0 provenance honesty per mapped/unmapped slot; compare rows 14 including `Active model`
+  (`GLB · F25`, fallback, loading, procedural); all 25 fallback rigs build with finite bounds,
+  floor contact, measured envelope == catalog dims; textures, material isolation, attachment
+  exclusivity, lift/tilt/steer, tele class tips & steering modes, stabiliser, crane, overlays.
+- **15 new fleet-layer tests** (live GLB parse via the real shared `loadFleetGlb`, `fetch` stubbed
+  to serve `public/assets/models/**`; no mocked geometry):
+  1. lazy loader: never called before `requestFleet`; unmapped `curtain18` stays `procedural`
+     with a reason and zero loader calls; mapped slot starts `loading` before request.
+  2. F25 attach: `loading → glb` events, state fields; base root parented but hidden; stats =
+     4,776 tris / 29 meshes / 6 mats / 0 textures; bounds/dims; **visible mesh count 29 = drawCalls,
+     0 from base**; `computeModelStats(rig.root)` matches; rest `carriageHeightM` 0.175.
+  3. forklift controls: lift (SlideRails/Carriage), tilt, side shift, rear steer, wheel roll +
+     spin sweep; back to rest.
+  4. forklift attachments: supplied `Tines` visible only for `pallet-forks`; each of the four
+     procedural groups mounts/alone visible; lift still moves attachment; stats unchanged.
+  5. T9 tele: elevation 30°, extend 0.5 → Extension_0/1 `.z`, head level at +30°, tilt 10° →
+     +20°; tip height/reach rise; front/four/crab steering; no Leg nodes → stabiliser unavailable
+     & amount 0; bucket replaces ForkFrame, tip metrics finite.
+  6. T14: 3 extension stages, leg/pad angles + pad drop at stabiliser=1, returns to 0; tip reach
+     grows by ≈ 3 × slide; T14 is stabiliser-capable.
+  7. trucks: FB18 front steer only (Drive0L not steered), all wheels spin; LC26 crane slew/
+     inner/knuckle/extension and outrigger/foot offsets; return to rest.
+  8. all 23 supplied slots: attach each real GLB → stats equal `FLEET_MODELS` triangles, meshes,
+     materials, lights, 0 textures, ground ~0, base hidden, visible mesh count = stats.meshes,
+     0 from base; pose frame safe.
+  9. paint-only recolour + vertex colours preserved; livery does not touch trim; fallback still
+     gets colours.
+  10. wireframe / collision proxy / markers on GLB: proxies > 2, markers > 2, stats unchanged
+      (tris/verts/meshes/drawCalls), toggles off; markers include hidden overlay objects.
+  11. beacon/lights emissive thresholds on supplied materials.
+  12. 404 → `fallback` reason, procedural stats & full controls usages; retry → `loading → glb`,
+      procedural hidden again.
+  13. corrupt payload → fallback; sync-throwing loader → fallback; async reject → fallback; no
+      throws; procedural usable.
+  14. stale loads: dispose while loading (late GLB disposed once, never attached, no emit after
+      dispose); two requests (first stale disposed, second attaches); vehicle switch (old slot’s
+      late GLB disposed; new slot attaches).
+  15. dispose safety: 3 attach/dispose cycles; holder cleared, GLB root detached, paint materials
+      cleared, double dispose + post-dispose request safe.
+  (The suite also includes the compare-rows checks in the 43 above.)
 
-- Enter from **Clean view** (or `C`): the top bar, library, inspector, view bar, dock, caption and
-  compare banner disappear, all developer overlays are suppressed, and the renderer viewport expands
-  to the whole root (1440×900 or 390×844). Only a small translucent **Exit clean view** pill
-  (44 px, top-right, safe-area aware) remains; focus moves to it; `Esc` returns to the studio and
-  restores focus + overlays. (Rings/floor remain — they are part of the presentation stage.)
+### 8.2 E2E spec — `tests/e2e/v2-showroom.spec.ts` (updated, **not run by me**)
 
-### Screenshot export (PNG)
+The lead runs the Playwright suite. The spec now has two tests:
+1. updated v2.0 flow: wordmark `?v=2.1.0`; 25 vehicle ids; waits for F25 `glb`, asserts
+   `fleet` fields, 4,776 tris, 29 meshes, `data-fleet`, caption/pill text; T9 `glb` 5,192 tris;
+   boom 55 metrics; bucket; disabled stabiliser for T9; compare T14 `glb` 5,444 tris with
+   `Active model` = `GLB · T9` / `GLB · T14` and 14 rows; clean mode; exit/focus/inert.
+2. new fallback flow: `page.route` 404 for `counterbalance.glb*` and 200+crap for
+   `compact-electric.glb*`; waits for `fallback`, checks `fleet`/reason/`data-fleet`/caption/pill,
+   procedural triangle range & usable lift; then selects `tele-9m` → loads its GLB normally;
+   no page errors.
 
-- **Save PNG** button or `takeScreenshot()`: re-renders the current stage synchronously, copies the
-  stage region from the WebGL drawing buffer to an offscreen 2D canvas scaled to **960–1600 px wide**,
-  and adds a branded footer strip: amber rules, `LOAD OUT · VEHICLE ASSET STUDIO`, vehicle/compare
-  line, triangle count, `PROCEDURAL · MODEL v2.0.0 · NO GLB SOURCE · IN-ENGINE CAPTURE`.
-- Downloads via an `<a download>` blob (`load-out-vehicle-<id>.png`, or
-  `load-out-vehicle-<a>-vs-<b>.png` in compare mode); falls back to a data URL if `toBlob` fails.
-  Returns `ScreenshotInfo { filename, bytes, width, height, downloadAttempted, downloaded, at }`;
-  `getDebugState().screenshotCount / lastScreenshot` record it. Verified via CDP: the button wrote
-  `load-out-vehicle-counterbalance.png` (1,417,507 bytes, 1600×1465) to the download folder.
-- The capture is the 3D stage only (never UI chrome), so it works in normal and clean mode. On
-  systems where a download is blocked, the overlay reports it in the toast and `lastScreenshot`; the
-  composed image is still created.
+### 8.3 Manual browser check (headless Chrome 159 via CDP, Vite dev, isolated copy)
 
-### Accessibility & responsiveness
+Not the Playwright suite. Done on an isolated copy (`/tmp/loadout-verify`, dev server
+`http://127.0.0.1:5199`) because the lead was concurrently editing lead-owned files on the
+working tree. 1440×900 desktop + 390×844 mobile; `prefers-reduced-motion` emulation; 0
+`pageerror`s and 0 console errors.
 
-- Every interactive control is a native `<button>`, `<select>` or `<input type="range">`; toggle
-  buttons use `aria-pressed`; the compare select has a label; range inputs have labels + live
-  `<output>` values and `aria-valuetext`; the canvas has `role="application"` plus a full
-  interaction aria-label; the toast and a visually hidden polite live region announce selection,
-  view, attachment and clean-mode changes; clean mode manages focus; icon-only buttons carry
-  `aria-label` + `title`.
-- **44 px minimum targets** (audited across 61 controls on desktop, 55 in compare, 35/33/31/17/19 on
-  mobile tabs/compare; 0 smaller, 0 unnamed).
-- **Safe areas**: top bar, panels, dock and exit pill use `env(safe-area-inset-*)` with `max()`
-  fallbacks; panels are inside 12 px gutters; no page scroll.
-- **Reduced motion**: `prefers-reduced-motion: reduce` (CSS + `matchMedia` listener) removes
-  transitions, makes camera view/ease changes instant, makes the beacon pulse steady and the
-  stabiliser stow instant. Explicit wheel-spin / boom tests still run because the user requested
-  them. Emulated in CDP: `reducedMotion` became true and Rear view landed at 180° in the same frame.
-- **No overflow**: `documentElement.scrollWidth === innerWidth` at 1440×900, 1024×768, 844×390 and
-  390×844 (and 768×1024); panels scroll internally (`overflow-y: auto; overscroll-behavior: contain`).
+- F25: `fleet=glb`, 4,776 tris / 29 meshes / 6 mats / 0 tex / 3 lights; visible model meshes 29,
+  from procedural root 0; `renderer.info.render.calls` 62; `stats.drawCallsLive` 62; base hidden.
+  Pose: lift 1 + tilt 10° + shift 0.7 + steer 0.6 → `carriageHeightM` 2.65, `effectiveSteerDeg`
+  17.876°, `SlideRails.y` 1.18, `Carriage.y` 1.47, `SideShift.x` 0.098, `MastTilt.x` −0.175.
+- T9: 5,192 tris / 31 meshes; 55° + 0.7 extend → `tipHeightM` 5.577, `tipReachM` 3.628; bucket
+  mounted and rendered (screenshot); stabiliser toggle `disabled`/`aria-disabled=true` with
+  explanation.
+- T14: 5,444 tris / 36 meshes; 50° + 0.8 + stabiliser → `tipHeightM` 8.419, `tipReachM` 6.663,
+  `stabiliserAmount` 0.632 after a couple of slow SwiftShader frames (node test proves the
+  1.0 pose: Leg-1 z 0.83, pads y −1.019). Screenshots show the outrigger pads.
+- LC26: 7,928 tris / 42 meshes; crane 1 + stabiliser → `Slew` y 0.83, `Knuckle` z 1.89,
+  `Extension` (−1.27, −1.81), `Outrigger-1.x` −1.87, `Foot-1.y` −1.11,
+  `stabiliserAmount` 0.984→1 (polled).
+- CS44: 13,932 tris / 171 meshes, 8 materials; compare T9 vs T14: both `glb`; compare triangles
+  5,192/5,444; `Active model` row `GLB · T9` / `GLB · T14`; 14 rows.
+- Fallback (blocked `counterbalance.glb*`): `fallback` with reason `GLB unavailable — showing the
+  procedural fallback: Fleet F25 network failure (...): Failed to fetch`; 1,912 tris / 107 meshes;
+  `assetKind procedural`; caption `FALLBACK · F25`; visible meshes 107 (all from base), renderer
+  calls 193 (vs 62 for GLB); procedural lift worked (`carriageHeightM` 2.71 at lift 1).
+- Mobile 390×844: 25 vehicle cards/23 GLB tags, no horizontal overflow (`scrollWidth 390`),
+  info tab pill `GLB · F25`, active model string; screenshots captured for library/info/controls.
+- Note: headless SwiftShader is slow for heavy scenes (e.g. ~0.1–0.5 s/frame in compare); some
+  timing probes in the first pass read metrics before a frame applied. Re-polled checks and the
+  node tests confirm the values above. Not verified on real iPhone / WebKit / physical GPU.
 
----
+### 8.4 Not run by me
 
-## 6. Integration contract
+- Playwright E2E (`tests/e2e/v2-showroom.spec.ts`): updated but left to the lead.
+- `npm run build` / full `npm run check` / commit: lead-owned. I ran only
+  `tests/showroom.test.ts`, `npx tsc --noEmit`, and the dev-server CDP checks. I deleted my
+  temporary inspection scripts (`src/showroom/__inspect*.ts`, `tests/__fleet-smoke.test.ts`,
+  `tests/__measure.test.ts`, `tests/__docmeasure.test.ts`).
 
-### 6.1 Public API (`src/showroom/vehicle-showroom.ts`)
+## 9. Honest gaps and limitations
 
-```ts
-export interface ShowroomOptions {
-  audio: AudioEngine;      // the app's existing engine (no second AudioContext is created)
-  onExit: () => void;      // called from Exit / Esc; the host closes and calls destroy()
-}
+1. **No GLB testing of every browser.** Verified on Chromium headless + SwiftShader only. Real
+   Safari/WebKit GLB parsing may surface codec/GPU quirks; no Playwright run yet (lead).
+2. **TC and T9 supplied GLBs have no stabiliser legs.** The control is disabled with an honest
+   explanation; T14 and every procedural fallback keep working stabilisers. `tele-compact`'s
+   catalog `features.stabilisers` stays `true` because its procedural fallback has them.
+3. **Livery on GLB**: supplied GLBs have only `paint` + vertex-coloured trim/rubber/glass/lights;
+   livery colour roles affect the procedural fallback only. The Finish panel says so while a GLB
+   is active. Body colour swatches work on the GLB paint material.
+4. **Attachments on GLB**: only `pallet-forks` is supplied geometry; the other four mounts are the
+   studio's own procedural carriage groups anchored to the fork heel (inspector says so). Bucket
+   teeth etc. are not GLB-authored.
+5. **GLB motion is illustrative**, rebuilt from supplied clips and pivots (not a physics or load
+   chart). Forklift lift uses both SlideRails + Carriage (+1.18 each); boom extension applies the
+   supplied per-stage slide to each `Extension_k` node. Auto-demo loop timings are unchanged from
+   v2.0. Kingpin articulation (`Turn` clip on AF44/SF44) is not an interactive control.
+6. **Envelopes differ between layers.** Catalog `dimensions`, payload, lift class and the class
+   labels describe the showroom class / fallback; the inspector's "Measured envelope" is the
+   active layer's measured bounds. A GLB can be smaller (F25: 3.81×1.40×2.53 m) than the
+   procedural fallback (4.40×1.29×3.53 m). That is honest, not a bug.
+7. **Textures = 0 for supplied GLBs.** They use flat PBR colour + vertex colours; no atlas or
+   replacement texture is claimed.
+8. **Fleet runtime perf under headless SwiftShader is poor** (compare mode 2–4 fps, slow frame
+   pacing). Real GPU performance not measured; per-frame draw calls are 62 (F25 GLB) vs 193
+   (F25 procedural) in the same harness.
+9. **New candidate fallbacks are stand-ins**, especially `transit-panel` (box body, not a van)
+   and `luton` (box + over-cab pod + simple tail-lift platform). Documented in their caveats.
+10. **`curtain18` / `crane18` are not replaced** by CS44 / LC26; they remain separate
+    procedural-only entries as instructed.
+11. **Not touched**: manifest, README, CHANGELOG, `src/render/fleet-glb.ts`, gameplay files,
+    V2_META (`showroomVehicles` should become 25 — lead).
 
-export class VehicleShowroom {
-  readonly root: HTMLDivElement;
-  constructor(host: HTMLElement, options: ShowroomOptions);
-  update(dt: number): void;              // host's existing rAF loop drives everything
-  destroy(): void;                       // removes root + listeners; disposes all GPU resources
-  getDebugState(): ShowroomDebugState;   // plain-object snapshot for E2E/debug
-  // convenience / debug hooks used by the UI:
-  selectVehicle(id: string): boolean;
-  setView(view: 'front' | 'side' | 'rear' | '3q' | 'reset'): void;
-  resetView(): void;
-  setCompare(secondId: string | null): void;
-  setOverlay(name: 'wireframe' | 'collisionProxy' | 'attachmentMarkers', on: boolean): void;
-  setColor(colorId: string): void;
-  setLivery(liveryId: string): void;
-  setAttachment(id: AttachmentId): void;
-  setControls(partial: Partial<ControlState>): void;
-  setCleanMode(on: boolean): void;
-  takeScreenshot(): Promise<ScreenshotInfo | null>;
-}
-```
-
-**No internal rAF loop, timers for rendering, or WebGL context of its own beyond the single
-`THREE.WebGLRenderer` it owns.** CSS is imported by the TS module (`import './showroom.css'`).
-
-### 6.2 Wiring from Home (lead-owned files)
-
-```ts
-// Home click handler:
-this.showroom = new VehicleShowroom(this.appEl, {
-  audio: this.audio,
-  onExit: () => this.closeShowroom(),     // closeShowroom: showroom.destroy(); showroom = null; restore Home
-});
-window.__loadout.showroom = this.showroom; // expose for debug / E2E (lead adds this assignment)
-
-// in the existing rAF loop (alongside `if (this.forklift) this.forklift.update(dt)`):
-if (this.showroom) this.showroom.update(dt);
-
-// closeShowroom:
-this.showroom?.destroy();
-this.showroom = null;
-```
-
-`destroy()` removes the overlay, disconnects observers/listeners, disposes all rig + stage
-geometries/materials/textures (including cloned materials and canvas decal textures), calls
-`renderer.dispose()` and `forceContextLoss()`. Verified by creating, destroying and recreating a
-studio in the same page (1 root, fresh `ready: true`, 1,912 triangles) with zero errors. No
-localStorage keys are read or written. `audio.play()` is wrapped in try/catch; failures never break
-the studio.
-
-### 6.3 Framing / camera behaviour
-
-- Rig bounding boxes come from **measured stats bounds** (not centred on the origin). Single mode
-  normalises the box centre to world origin and sets the look-at target to
-  `[0, halfHeight × 0.9, 0]`; compare mode positions the two box centres left/right by
-  `projectedHalfWidth + COMPARE_GAP/2` along the camera-right axis.
-- `fitDistanceFor(az, el, aspect)` uses projected half-extents + a depth term (to avoid perspective
-  cropping) + 3% margin, clamped 3.2…80 m. Presets (Front/Side/Rear/3-4) each get their own fit.
-- **Live pose framing**: each frame, telehandler metrics (`tipHeightM`, `tipReachM`) grow the
-  framing box if the boom tip leaves the rest envelope; the camera scales its goal + current
-  distance together (preserving the user's relative zoom) and lifts the target, so a raised boom
-  never leaves the stage; lowering it returns to the rest fit. Compare mode applies this to both
-  rigs. Test evidence: at 9 m telehandler, boom 64°, extend 0.9, Side view → camera distance 16.0 m,
-  target y 4.1 m, bucket tip fully in frame.
-- `OrbitRig` (`src/showroom/orbit.ts`) is pure and unit-tested: wrap/shortest-delta angles, fit
-  distance, orbit/zoom/pan clamping, damping (15/s) and instant snap under reduced motion.
-  `orbit` in debug state = current smoothed state; `orbitGoal` = target state.
-
-### 6.4 Debug state (`getDebugState()`)
-
-Plain JSON-serialisable object; stable for E2E assertions:
-
-```
-open, ready, error, destroyed,
-vehicleId, vehicleName, group, vehicleIds[18],
-compare: { enabled, secondId, secondName },
-cleanMode, view ('front'|'side'|'rear'|'3q'|'free'),
-orbit: { azimuth, polar, elevation, azimuthDeg, elevationDeg, distance, target:[x,y,z] },   // radians; polar = elevation above horizon
-orbitGoal: { azimuth, elevation, distance, target },
-colorId, colorHex, liveryId, attachmentId (effective),
-controls: { steer, spinTest, beacon, lights, lift, mastTiltDeg, sideShift, boomExtend,
-            boomElevationDeg, attachmentTiltDeg, stabiliser, steerMode, attachmentId, crane, demo },
-overlays: { wireframe, collisionProxy, attachmentMarkers },   // effective (clean mode forces false)
-requestedOverlays: { ... },
-stats: { triangles, vertices, meshes, materials, textures, textureDetails[], lights, drawCalls,
-         dimensions:{lengthM,widthM,heightM}, bounds:{min,max},
-         drawCallsLive, trianglesLive, fps, frameMs, frames,
-         modelVersion, source, status, assetKind, provenance } | null,
-compareStats: same | null,
-metrics: { tipHeightM, tipReachM, carriageHeightM, boomElevationDeg, boomExtend,
-           attachmentTiltDeg, stabiliserAmount, effectiveSteerDeg, rollRad } | null,
-compareMetrics: same | null,
-compareSummary: [{ label, a, b }],   // 13 rows while comparing, [] otherwise
-screenshotCount, lastScreenshot: {filename,bytes,width,height,downloadAttempted,downloaded,at} | null,
-reducedMotion,
-viewport: { width, height, dpr, mode, stage:{x,y,width,height} },
-mobile: { tab, panelOpen, dockVisible },
-errors: string[]
-```
-
-`stats.fps/frameMs/frames` come from a 30-frame rolling mean (`FrameRateMeter`) fed by `update(dt)`.
-`drawCallsLive` / `trianglesLive` come from `renderer.info.render` for the latest frame (includes
-shadow-map passes). `renderer.info.memory` values are read too.
-
-### 6.5 Stable UI hooks (`data-vs-*`)
-
-| Selector | Purpose |
-|---|---|
-| `[data-vs-root]` | fixed overlay root (`data-layout`, `data-tab`, `data-clean`, `data-compare`, `data-pan`, `data-vehicle`, `data-ready`) |
-| `[data-vs-vehicle="<id>"]` | library vehicle button (`aria-pressed` active) |
-| `[data-vs-group="forklift|telehandler|commercial"]` | library group |
-| `[data-vs-tab="library|controls|finish|info"]` | mobile dock tabs |
-| `[data-vs-action="compare|clean|close-clean|screenshot|exit|reset|zoom-in|zoom-out|view-front|view-side|view-rear|view-3q|pan-mode|swap-compare"]` | toolbars |
-| `[data-vs-control="steer|spin|beacon|lights|lift|tilt|sideShift|boomExtend|boomElevation|attachmentTilt|stabiliser|demo|crane"]` | ranges (`input`) and toggle buttons (click) |
-| `[data-vs-control="steerMode-front|steerMode-four|steerMode-crab"]` | steering program buttons |
-| `[data-vs-attachment="pallet-forks|extended-forks|bucket|lifting-jib|material-handling"]` | attachment chips |
-| `[data-vs-color="factory|sunburst|signal|flame|forest|teal|cobalt|violet|arctic"]` | colour swatches |
-| `[data-vs-livery="factory|night-crew|showtime|arctic|hazard"]` | livery buttons |
-| `[data-vs-overlay="wireframe|collisionProxy|attachmentMarkers"]` | developer overlay toggles |
-| `[data-vs="compare-select"]` | vehicle B `<select>` (grouped optgroups) |
-| `[data-vs-live="drawCalls|trianglesLive|fps|frameMs|sample"]` | live readout spans |
-| `[data-vs-out="steer|lift|tilt|sideShift|boomElevation|boomExtend|attachmentTilt|crane|color"]` | control readouts |
-
-Range inputs are native sliders; to set one from Playwright either focus + arrow keys or use the
-native value setter and dispatch `input` (bubbling). All buttons are clickable via normal
-`locator.click()`.
-
----
-
-## 7. Tests and evidence
-
-### Unit tests — `tests/showroom.test.ts` (Vitest, node environment, no WebGL)
-
-**41 tests, all passing** (`npx vitest run tests/showroom.test.ts`):
-
-- **Catalog (12 tests)**: 18 unique entries in 6 / 3 / 9 groups; all six existing flatbeds map to
-  `FLATBEDS` payloads/plates; 3.5T diesel + 5T heavy present; telehandler classes 6 / 9 / 14 m with
-  boom, stabilisers, three steering programs, all five attachments; livery/colour resolution;
-  factory-first palette; steering helpers; formatting; card meta; honesty contract (procedural only,
-  v2.0.0, the "No GLB, glTF or Blender source" note on every entry, no false "gameplay" status for
-  showroom-only classes).
-- **Stats helpers (7 tests)**: indexed/non-indexed triangle counting; visible-only stats with
-  materials/textures/lights/bounds; overlay exclusion (even when visible); hidden geometry in
-  `countModelTriangles`; material dedupe; texture description; compare rows; FrameRateMeter rolling
-  window.
-- **Orbit maths (8 tests)**: wrap/delta, fit-distance monotonicity with radius/aspect/margin,
-  camera position at front/side/rear, presets, orbit & elevation clamps, zoom limits, preset match &
-  damping convergence, pan direction + anchor clamps + reset, reduced-motion snap, camera write.
-- **Procedural rigs (14 tests)**: all 18 rigs build with finite bounds, floor contact `−0.02…0.02 m`,
-  catalog envelope == measured envelope (±0.011 m); texture names/dimensions (640×168 brand,
-  256×64 plate); overlay stats invariant; material-cache isolation for colour + wireframe; one
-  attachment visible at a time; mast lift/tilt/side-shift/steer; wheel spin test across four wheels;
-  telehandler fork-tip lift matches 6 / 9 / 14 m class (live metric vs analytic `teleForkTip`);
-  front/four/crab steering splits; stabiliser deploy/stow + damping + reduced-motion snap; commercial
-  front-axle steer + spin + crane fold/deploy/hook vertical; overlay defaults & hidden-at-rest;
-  `ControlState` shape.
-
-### Type check
-
-`npx tsc --noEmit` reports **zero errors in `src/showroom/**` and `tests/showroom.test.ts`**
-(project-wide, only unrelated in-progress modules may report).
-
-### Browser self-check (headless Chrome via CDP; **not** the lead's Playwright suite)
-
-During development I drove a temporary preview harness (deleted before handoff) in headless Chrome
-159 on macOS with `Emulation.setDeviceMetricsOverride` and touch emulation. Results:
-
-- **Viewports**: 1440×900, 1024×768, 844×390 (compact landscape), 768×1024, 390×844 — zero document
-  overflow; all interactive controls ≥ 44 px and named; no panel/card overflow; view bar fits at
-  390 px (372/372) and 1024 px.
-- **Interaction**: click tele-9m → 5,216 tris; attachment bucket; boom 64° + extension 0.9 +
-  stabilisers → live `tipHeightM` 7.66 at mid values, camera auto-fit; Side view az 90°; reset 36°;
-  colour cobalt (#2d6fe0) + Showtime; wireframe + proxy + markers (stats unchanged 5,216 / 9,384 /
-  277; overlays 584 draw calls); compare tele-9m vs tele-14m then vs crane18 (13 rows); swap; compare
-  off; clean → stage 1440×900, overlays off, focus on Exit pill; Escape → restored, focus on Clean;
-  screenshot button wrote a 1600×1465 PNG; mouse drag orbit (36° → 7°, elevation 22°, view `free`);
-  wheel zoom (9.36 → 13.1 m); keyboard `2` → side 90°, ArrowRight → 98°, `0` → 36°; touch drag orbit
-  on 390×844 (36° → 10°); demo runs (spin/beacon/lift/boom animate) and any manual control stops it
-  and restores the snapshot; reduced motion emulation → `reducedMotion: true`, Rear view at 180° in
-  the same frame; compare Side view puts the two rigs side by side with no overlap; destroy →
-  root removed, `destroyed: true, open: false`; recreate in the same host → ready with 1,912 tris.
-- **Console errors**: 0 across all runs (`Runtime.exceptionThrown` / error logs / `console.error`).
-- **Screenshots reviewed**: default desktop forklift, heavy 5T compare, 9 m telehandler at 64° with
-  bucket & stabilisers (Side), crane18 deployed, box/curtain/crane finish, overlays, clean mode,
-  mobile 390 library / controls / finish / info / compare / collapsed / clean, 1024×768, 844×390.
-- **Not run by me**: Playwright E2E (lead owns), physical iOS/Android devices, Firefox/Safari (the
-  tests run in node; rendering was checked only in Chromium).
-
----
-
-## 8. Honest gaps and limitations
-
-1. **No imported assets.** No GLB/glTF/Blender source exists for any vehicle. All geometry is
-   procedural Three.js; the "texture info" in the inspector lists the runtime canvas decal/plate
-   maps, not external art. Livery is a material colour grade, not a printed wrap.
-2. **New vehicles are showroom-only.** 3.5T diesel, 5T heavy, telehandlers, box75, curtain18 and
-   crane18 are not selectable in Forklift Frenzy, have no gameplay physics/collision, and are not in
-   any save. Existing gameplay rigs share only their geometry builder — data, physics, collision and
-   saves are untouched (materials are cloned before any showroom change).
-3. **Payload / lift / reach are display class envelopes**, not load charts. Telehandler boom and
-   stabiliser motion is cosmetic; there is no stability or load-moment calculation and the
-   stabilisers do not have to be deployed before raising the boom. The crane has no outriggers and
-   no load chart.
-4. **Telehandler class numbers are tuned to the geometry** (6.01 / 9.04 / 13.96 m fork-tip lift at max
-   elevation + full extension, tilt 0) — measurements in this document reflect the in-engine rig, not
-   any real machine.
-5. **Box / curtain variants are exterior-only solids** — no interior, no cargo grid, no door
-   animation. The box is a box body; curtains are solid panels with straps/bows. Plates show
-   `VS75 BOX`, `VS18 CUR`, `VS18 CRN`.
-6. **Collision proxies are coarse boxes** for visual/debug reference (chassis, mast, boom, head,
-   carriage/attachment, stabilisers, cab, body/crane). They are not physics colliders and are not
-   used for hit detection.
-7. **Stats are measured with the default pallet forks** and stowed stabilisers. Switching attachment
-   or raising the boom changes the live frame's triangle/draw-call counts, while the inspector's
-   model stats remain the default-attachment measurement (documented in the card as "measured").
-   `drawCallsLive`/`trianglesLive` reflect the real frame (including shadow passes).
-8. **FPS numbers are environment-dependent.** Headless Chrome SwiftShader readings (20–60 fps) are
-   not representative of real devices; no physical phone/tablet performance measurement was made by
-   this workstream. DPR is capped at 1.75 (1.5 on coarse pointers); shadow map 2048 (1024 coarse);
-   geometry per rig 1.5k–5.2k triangles; no post-processing, no external network requests.
-9. **Screenshot export** captures the 3D stage (what is between the chrome) at 960–1600 px wide plus
-   the brand footer; the download is a blob `<a download>` and may be blocked in embedded webviews
-   (reported in toast + `lastScreenshot.downloaded`). Footer text uses the loaded `Nunito` fallback
-   stack — in the headless self-check the system fallback was used. Export is always a clean 3D
-   frame; UI chrome is never included.
-10. **Reduced motion** makes camera transitions instant and beacon/out-of-range motion steady but
-    still runs user-initiated wheel spin / boom / stabiliser tests (explicit animation controls).
-11. **Heavy assets compare**: two large trucks side by side on a 390 px portrait stage are small by
-    geometry (long vehicles in a narrow viewport); collapsing the sheet helps, rotating to landscape
-    gives the compact three-column layout with the full stage. Compare view defaults to two rigs on
-    the same camera (not split-screen per-vehicle cameras).
-12. **Wheel spin does not drive the vehicle**; there is no drive-around mode in the studio, and the
-    gameplay forklift physics/controls are untouched.
-13. **Temporary preview harness removed.** The CDP self-check ran against a localStorage-free
-    `src/showroom/__preview.*` page that is deleted; only the library, tests and this document remain
-    in the deliverable. Home integration, Playwright coverage and final release QA belong to the
-    lead's files (`src/ui/app.ts`, `src/style.css`, E2E tests, QA report).
-
----
-
-## 9. File map
+## 10. File map
 
 | File | Role |
 |---|---|
-| `src/showroom/vehicle-catalog.ts` | Pure catalog: 18 vehicles, groups, colours, liveries, attachments, steering helpers, formatters. No THREE/DOM. |
-| `src/showroom/showroom-types.ts` | Shared public types: `ControlState`, `OverlayState`, `ShowroomDebugState`, `ScreenshotInfo`, `ShowroomOptions`. |
-| `src/showroom/vehicle-stats.ts` | Pure stats: `computeModelStats`, triangle counting, texture details, `compareRows`, `FrameRateMeter`. |
-| `src/showroom/orbit.ts` | Pure orbit camera rig: presets, fit distance, orbit/zoom/pan, damping, reduced-motion snap. |
-| `src/showroom/attachments.ts` | Five carriage-frame attachments (pallet forks, extended forks, bucket, lifting jib, handling clamp). |
-| `src/showroom/telehandler-rig.ts` | Three telehandler classes: wheels, cab, telescopic boom, rams, tilt head, stabilisers, `teleForkTip`. |
-| `src/showroom/showroom-models.ts` | Rig assembly: forklift/telehandler/flatbed adapters, material cloning + roles, decals, plates, lights, polygon proxies, markers, crane/box/curtain trim, handle contract. |
-| `src/showroom/vehicle-showroom.ts` | `VehicleShowroom` overlay: renderer, scene, input, UI, compare, clean, screenshot, debug state. |
-| `src/showroom/showroom.css` | Scoped studio chrome: desktop/compact/mobile layouts, safe areas, 44 px targets, focus, reduced motion. |
-| `tests/showroom.test.ts` | 41 pure tests (catalog, stats, orbit, procedural rigs). |
+| `src/showroom/fleet-rig.ts` | **New.** `FleetLayer` (GLB calibration, attachments, overlays, lights, metrics) + `FleetVehicleRig` (lazy load with tokens, fallback, state, handle API) + calibration constants. |
+| `src/showroom/vehicle-showroom.ts` | Wrapper rigs; fleet state handling / UI truthfulness / active-aware stats & compare; caption & pill; stabiliser availability; new data hooks. |
+| `src/showroom/vehicle-catalog.ts` | 25 entries, `fleet` field, `assetKind` (`fleet-glb`/`procedural`), `fleetNote`, new candidates incl. `luton` trim, v2.1.0, `FLEET_ASSET_VERSION`. |
+| `src/showroom/showroom-types.ts` | `FleetDebugState`, `FleetSourceStatus`; `ShowroomDebugState.fleet` / `compareFleet`; tilt comment corrected. |
+| `src/showroom/vehicle-stats.ts` | `CompareSubject.fleet`; 14-row `compareRows` incl. `Active model`. |
+| `src/showroom/showroom-models.ts` | `luton` trim (over-cab pod + tail-lift); exports `addMarker`, `addProxyBox`, `makeProxyMaterial` for reuse. |
+| `src/showroom/showroom.css` | Fleet pill/chip/tag styles, disabled toggle, `.vs-fleet-note`, `.vs-vehicle-tags`. |
+| `tests/showroom.test.ts` | 58 tests: updated catalog/provenance/compare + 15 new live-GLB/fallback/stale/dispose tests. |
+| `tests/e2e/v2-showroom.spec.ts` | Updated 2-test Playwright spec (GLB happy path + fallback/corrupt path). |
 | `docs/VEHICLE-LIBRARY.md` | This document. |
+| `src/render/fleet-glb.ts` (lead) | Shared loader: `FLEET_MODELS`, `SHOWROOM_FLEET_MODEL`, `loadFleetGlb`, `FleetGlb` — read only, not edited. |
+| `public/assets/models/**` (lead) | 23 supplied GLBs, manifest entries `model.*` (v1.1.0) — not edited here. |
 
-For any future asset-replacement work: the vehicle entries are the stable IDs (`compact-electric`,
-`counterbalance`, `diesel-35`, `heavy-duty`, `heavy-5t`, `rough-terrain`, `tele-compact`, `tele-9m`,
-`tele-14m`, `dropside35`, `flatbed75`, `rigid18`, `rigid26`, `artic44`, `stepframe`, `box75`,
-`curtain18`, `crane18`). If an imported GLB is ever added, it must be labelled as imported and
-`assetKind`/`version`/`source` updated honestly — nothing in this build pretends to be one.
+— End of document. Maintained by showroom-engineer. For v2.0's long-form procedural rig notes,
+the relevant contracts are summarised in §5; git history of this file has the full v2.0 text.

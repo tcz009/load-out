@@ -3062,6 +3062,7 @@ export class LoadOutApp {
       play: play ? play.getDebugState() : null,
       stars: totalStars(this.save),
       unlockedLevel: unlockedLevelNumber(this.save),
+      fleet: this.scene.getFleetDebugState(),
     };
   }
 

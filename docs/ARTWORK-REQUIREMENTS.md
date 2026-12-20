@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.0.0` · 113 assets (57 planned slots + 56 shipped assets that can be upgraded).
+Manifest version `2.1.0` · 120 assets (41 planned slots + 79 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,9 +17,9 @@ Manifest version `2.0.0` · 113 assets (57 planned slots + 56 shipped assets tha
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 17 | 14 | 3 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 78 | 30 | 48 |
-| **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 9 | 3 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 24 | 11 | 13 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 78 | 23 | 55 |
+| **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
 
@@ -35,7 +35,7 @@ Every artwork family the game can show has at least one registry entry:
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
 | Equipment icons / thumbnails | `equipment.*` | 45 | 0 | 0 | 45 | 0 |
-| Vehicles, liveries & 3D models | `vehicle.*` | 18 | 0 | 3 | 8 | 7 |
+| Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
 | Environment backdrops | `environment.*` | 10 | 0 | 0 | 10 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*17 assets · 14 planned slots · 3 optional upgrades of shipped assets.*
+*24 assets · 11 planned slots · 13 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -208,30 +208,93 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.vehicle.transit` — Transit Panel Van 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
+- **Today:** production shipped — optional upgrade (`public/assets/models/vehicles/transit.glb`) · **Version:** 1.1.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
-- **Goes to:** `public/assets/models/vehicles/transit.glb` (then set `path` to `assets/models/vehicles/transit.glb`)
+- **Goes to:** replace `public/assets/models/vehicles/transit.glb` or add the new file at the path in the register
 - **Why:** High-fidelity drop-in GLB for the Transit Panel Van (“Little Legend”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
 - **Art brief:** Bright stylised 3D truck matching the in-game Transit: panel van cab, cab colour #eff7ff, stripe #ffd42e, cargo bay 4 × 4 × 5 units (W × H × D), no tail lift, door decal “LOAD OUT · CREW 01”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
-- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 4 × 5. No GLB is shipped for this vehicle yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json PV35; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.vehicle.luton` — 3.5 Tonne Luton Van 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
+- **Today:** production shipped — optional upgrade (`public/assets/models/vehicles/luton.glb`) · **Version:** 1.1.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
-- **Goes to:** `public/assets/models/vehicles/luton.glb` (then set `path` to `assets/models/vehicles/luton.glb`)
+- **Goes to:** replace `public/assets/models/vehicles/luton.glb` or add the new file at the path in the register
 - **Why:** High-fidelity drop-in GLB for the 3.5 Tonne Luton Van (“The Workhorse”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
 - **Art brief:** Bright stylised 3D truck matching the in-game Luton: Luton cab with over-cab pod, cab colour #f8fbff, stripe #ff8a1e, cargo bay 4 × 4 × 7 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 02”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
-- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 4 × 7. No GLB is shipped for this vehicle yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json LU35; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.vehicle.artic44` — 44 Tonne Articulated Lorry 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
+- **Today:** production shipped — optional upgrade (`public/assets/models/vehicles/artic44.glb`) · **Version:** 1.1.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
-- **Goes to:** `public/assets/models/vehicles/artic44.glb` (then set `path` to `assets/models/vehicles/artic44.glb`)
+- **Goes to:** replace `public/assets/models/vehicles/artic44.glb` or add the new file at the path in the register
 - **Why:** High-fidelity drop-in GLB for the 44 Tonne Articulated Lorry (“The Festival Flagship”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
 - **Art brief:** Bright stylised 3D truck matching the in-game 44 Tonne: articulated tractor unit, cab colour #7a54ff, stripe #46e07d, cargo bay 5 × 6 × 15 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 44”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
-- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 5 × 6 × 15. No GLB is shipped for this vehicle yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json AB44; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+
+#### `model.forklift.diesel-35` — 3.5T Diesel Counterbalance 3D model (GLB)
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/forklifts/diesel-35.glb`) · **Version:** 1.1.0 · **Screens:** `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** replace `public/assets/models/forklifts/diesel-35.glb` or add the new file at the path in the register
+- **Why:** Supplied DeepSeek Fleet v1.1 D35 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Art brief:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json D35; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+
+#### `model.forklift.heavy-5t` — 5T Heavy Counterbalance 3D model (GLB)
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/forklifts/heavy-5t.glb`) · **Version:** 1.1.0 · **Screens:** `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** replace `public/assets/models/forklifts/heavy-5t.glb` or add the new file at the path in the register
+- **Why:** Supplied DeepSeek Fleet v1.1 H50 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Art brief:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json H50; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+
+#### `model.telehandler.compact` — Compact Telehandler 3D model (GLB)
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/telehandlers/compact.glb`) · **Version:** 1.1.0 · **Screens:** `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** replace `public/assets/models/telehandlers/compact.glb` or add the new file at the path in the register
+- **Why:** Supplied DeepSeek Fleet v1.1 TC candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Art brief:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json TC; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+
+#### `model.telehandler.14m` — 14 m Telehandler 3D model (GLB)
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/telehandlers/tele-14m.glb`) · **Version:** 1.1.0 · **Screens:** `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** replace `public/assets/models/telehandlers/tele-14m.glb` or add the new file at the path in the register
+- **Why:** Supplied DeepSeek Fleet v1.1 T14 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Art brief:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json T14; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+
+#### `model.vehicle.curtainsider44` — 44T Curtainsider 3D model (GLB)
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/vehicles/curtainsider44.glb`) · **Version:** 1.1.0 · **Screens:** `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
+- **Goes to:** replace `public/assets/models/vehicles/curtainsider44.glb` or add the new file at the path in the register
+- **Why:** Supplied DeepSeek Fleet v1.1 CS44 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Art brief:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json CS44; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+
+#### `model.vehicle.crane26` — 26T Flatbed + Loader Crane 3D model (GLB)
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/vehicles/crane26.glb`) · **Version:** 1.1.0 · **Screens:** `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
+- **Goes to:** replace `public/assets/models/vehicles/crane26.glb` or add the new file at the path in the register
+- **Why:** Supplied DeepSeek Fleet v1.1 LC26 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Art brief:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json LC26; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
+
+#### `model.vehicle.box26` — 26T Box Van 3D model (GLB)
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/vehicles/box26.glb`) · **Version:** 1.1.0 · **Screens:** `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
+- **Goes to:** replace `public/assets/models/vehicles/box26.glb` or add the new file at the path in the register
+- **Why:** Supplied DeepSeek Fleet v1.1 BX26 candidate used in the Vehicle Asset Studio. Shows the real supplied geometry without substituting it for a different class.
+- **Art brief:** Owner-supplied GLB; original vertex-coloured geometry retained. Procedural fallback remains for missing/corrupt/offline loads.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json BX26; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `reward.badge.star-set` — Star rating sprite (4 states)
 
@@ -253,7 +316,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*78 assets · 30 planned slots · 48 optional upgrades of shipped assets.*
+*78 assets · 23 planned slots · 55 optional upgrades of shipped assets.*
 
 #### `brand.studio.cockney-lockup` — Cockney Entertainment studio lockup
 
@@ -743,21 +806,21 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.vehicle.rigid7_5` — 7.5 Tonne Rigid Truck 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
+- **Today:** production shipped — optional upgrade (`public/assets/models/vehicles/rigid7_5.glb`) · **Version:** 1.1.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
-- **Goes to:** `public/assets/models/vehicles/rigid7_5.glb` (then set `path` to `assets/models/vehicles/rigid7_5.glb`)
+- **Goes to:** replace `public/assets/models/vehicles/rigid7_5.glb` or add the new file at the path in the register
 - **Why:** High-fidelity drop-in GLB for the 7.5 Tonne Rigid Truck (“The Big Friendly Rigid”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
 - **Art brief:** Bright stylised 3D truck matching the in-game 7.5 Tonne: rigid cab, cab colour #ffc42e, stripe #1462f0, cargo bay 4 × 5 × 9 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 07”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
-- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 5 × 9. No GLB is shipped for this vehicle yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json BX75; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.vehicle.rigid18` — 18 Tonne Rigid Truck 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
+- **Today:** production shipped — optional upgrade (`public/assets/models/vehicles/rigid18.glb`) · **Version:** 1.1.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
-- **Goes to:** `public/assets/models/vehicles/rigid18.glb` (then set `path` to `assets/models/vehicles/rigid18.glb`)
+- **Goes to:** replace `public/assets/models/vehicles/rigid18.glb` or add the new file at the path in the register
 - **Why:** High-fidelity drop-in GLB for the 18 Tonne Rigid Truck (“The Heavy Mover”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
 - **Art brief:** Bright stylised 3D truck matching the in-game 18 Tonne: rigid cab, cab colour #f45b9d, stripe #ffe14a, cargo bay 5 × 5 × 11 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 18”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
-- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 5 × 5 × 11. No GLB is shipped for this vehicle yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json BX18; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `vehicle.livery.atlas` — Truck livery & decal atlas
 
@@ -770,48 +833,48 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.forklift.counterbalance` — Standard Counterbalance 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Today:** production shipped — optional upgrade (`public/assets/models/forklifts/counterbalance.glb`) · **Version:** 1.1.0 · **Screens:** `forklift-gameplay`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
-- **Goes to:** `public/assets/models/forklifts/counterbalance.glb` (then set `path` to `assets/models/forklifts/counterbalance.glb`)
+- **Goes to:** replace `public/assets/models/forklifts/counterbalance.glb` or add the new file at the path in the register
 - **Why:** Drop-in GLB for the Standard Counterbalance in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
 - **Art brief:** Bright, friendly stylised forklift matching the Counterbalance: body #ffb81c, accent #24335c, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
-- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 1.9, fork length 1.35, mast height 3.4, lift travel ≥ 1.6. No GLB shipped yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json F25; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.forklift.compact-electric` — Compact Electric Warehouse 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Today:** production shipped — optional upgrade (`public/assets/models/forklifts/compact-electric.glb`) · **Version:** 1.1.0 · **Screens:** `forklift-gameplay`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
-- **Goes to:** `public/assets/models/forklifts/compact-electric.glb` (then set `path` to `assets/models/forklifts/compact-electric.glb`)
+- **Goes to:** replace `public/assets/models/forklifts/compact-electric.glb` or add the new file at the path in the register
 - **Why:** Drop-in GLB for the Compact Electric Warehouse in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
 - **Art brief:** Bright, friendly stylised forklift matching the Compact Electric: body #28c7a5, accent #123c4a, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
-- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 1.5, fork length 1.2, mast height 3.1, lift travel ≥ 1.6. No GLB shipped yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json E18; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.forklift.heavy-duty` — Heavy-Duty Counterbalance 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Today:** production shipped — optional upgrade (`public/assets/models/forklifts/heavy-duty.glb`) · **Version:** 1.1.0 · **Screens:** `forklift-gameplay`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
-- **Goes to:** `public/assets/models/forklifts/heavy-duty.glb` (then set `path` to `assets/models/forklifts/heavy-duty.glb`)
+- **Goes to:** replace `public/assets/models/forklifts/heavy-duty.glb` or add the new file at the path in the register
 - **Why:** Drop-in GLB for the Heavy-Duty Counterbalance in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
 - **Art brief:** Bright, friendly stylised forklift matching the Heavy Counterbalance: body #f26b3a, accent #31264d, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
-- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.3, fork length 1.6, mast height 4.2, lift travel ≥ 1.6. No GLB shipped yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json H30; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.forklift.rough-terrain` — Rough-Terrain Forklift 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Today:** production shipped — optional upgrade (`public/assets/models/forklifts/rough-terrain.glb`) · **Version:** 1.1.0 · **Screens:** `forklift-gameplay`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
-- **Goes to:** `public/assets/models/forklifts/rough-terrain.glb` (then set `path` to `assets/models/forklifts/rough-terrain.glb`)
+- **Goes to:** replace `public/assets/models/forklifts/rough-terrain.glb` or add the new file at the path in the register
 - **Why:** Drop-in GLB for the Rough-Terrain Forklift in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
 - **Art brief:** Bright, friendly stylised forklift matching the Rough Terrain: body #f2bc22, accent #1e4a37, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
-- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.05, fork length 1.45, mast height 3.8, lift travel ≥ 1.6. No GLB shipped yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json RT; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.forklift.telehandler` — Telehandler 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Today:** production shipped — optional upgrade (`public/assets/models/forklifts/telehandler.glb`) · **Version:** 1.1.0 · **Screens:** `forklift-gameplay`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
-- **Goes to:** `public/assets/models/forklifts/telehandler.glb` (then set `path` to `assets/models/forklifts/telehandler.glb`)
+- **Goes to:** replace `public/assets/models/forklifts/telehandler.glb` or add the new file at the path in the register
 - **Why:** Drop-in GLB for the Telehandler in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
 - **Art brief:** Bright, friendly stylised forklift matching the Telehandler: body #fa5c43, accent #20475a, telescopic boom and big tyres. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
-- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.5, fork length 1.7, mast height 4.6, lift travel ≥ 1.6. No GLB shipped yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json T9; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `reward.badge.achievements` — Achievement badge sheet (19 badges)
 
@@ -949,7 +1012,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 
-*12 assets · 9 planned slots · 3 optional upgrades of shipped assets.*
+*12 assets · 3 planned slots · 9 optional upgrades of shipped assets.*
 
 #### `icon.app.favicon-32` — Favicon 32
 
@@ -988,57 +1051,57 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.flatbed.dropside35` — 3.5T Dropside 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Today:** production shipped — optional upgrade (`public/assets/models/flatbeds/dropside35.glb`) · **Version:** 1.1.0 · **Screens:** `forklift-gameplay`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
-- **Goes to:** `public/assets/models/flatbeds/dropside35.glb` (then set `path` to `assets/models/flatbeds/dropside35.glb`)
+- **Goes to:** replace `public/assets/models/flatbeds/dropside35.glb` or add the new file at the path in the register
 - **Why:** Drop-in GLB for the 3.5T Dropside flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Art brief:** Bright stylised dropside truck matching the in-game rig: cab #ffb81c, body #3473c8, open cargo deck 5 × 4 × 10 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-dropside35; grid 5 × 4 × 10; payload 1400 kg. No GLB shipped yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json DS35; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.flatbed.flatbed75` — 7.5T Flatbed 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Today:** production shipped — optional upgrade (`public/assets/models/flatbeds/flatbed75.glb`) · **Version:** 1.1.0 · **Screens:** `forklift-gameplay`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
-- **Goes to:** `public/assets/models/flatbeds/flatbed75.glb` (then set `path` to `assets/models/flatbeds/flatbed75.glb`)
+- **Goes to:** replace `public/assets/models/flatbeds/flatbed75.glb` or add the new file at the path in the register
 - **Why:** Drop-in GLB for the 7.5T Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Art brief:** Bright stylised flatbed truck matching the in-game rig: cab #e94b3e, body #2f68c9, open cargo deck 6 × 4 × 13 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-flatbed75; grid 6 × 4 × 13; payload 3600 kg. No GLB shipped yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json FB75; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.flatbed.rigid18` — 18T Rigid Flatbed 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Today:** production shipped — optional upgrade (`public/assets/models/flatbeds/rigid18.glb`) · **Version:** 1.1.0 · **Screens:** `forklift-gameplay`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
-- **Goes to:** `public/assets/models/flatbeds/rigid18.glb` (then set `path` to `assets/models/flatbeds/rigid18.glb`)
+- **Goes to:** replace `public/assets/models/flatbeds/rigid18.glb` or add the new file at the path in the register
 - **Why:** Drop-in GLB for the 18T Rigid Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Art brief:** Bright stylised flatbed truck matching the in-game rig: cab #2ac3a1, body #2b5cb8, open cargo deck 6 × 5 × 15 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-rigid18; grid 6 × 5 × 15; payload 9000 kg. No GLB shipped yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json FB18; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.flatbed.rigid26` — 26T Rigid Flatbed 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Today:** production shipped — optional upgrade (`public/assets/models/flatbeds/rigid26.glb`) · **Version:** 1.1.0 · **Screens:** `forklift-gameplay`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
-- **Goes to:** `public/assets/models/flatbeds/rigid26.glb` (then set `path` to `assets/models/flatbeds/rigid26.glb`)
+- **Goes to:** replace `public/assets/models/flatbeds/rigid26.glb` or add the new file at the path in the register
 - **Why:** Drop-in GLB for the 26T Rigid Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Art brief:** Bright stylised flatbed truck matching the in-game rig: cab #f16a44, body #1750a6, open cargo deck 7 × 5 × 17 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-rigid26; grid 7 × 5 × 17; payload 13000 kg. No GLB shipped yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json FB26; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.flatbed.artic44` — 44T Articulated Flatbed 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Today:** production shipped — optional upgrade (`public/assets/models/flatbeds/artic44.glb`) · **Version:** 1.1.0 · **Screens:** `forklift-gameplay`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
-- **Goes to:** `public/assets/models/flatbeds/artic44.glb` (then set `path` to `assets/models/flatbeds/artic44.glb`)
+- **Goes to:** replace `public/assets/models/flatbeds/artic44.glb` or add the new file at the path in the register
 - **Why:** Drop-in GLB for the 44T Articulated Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Art brief:** Bright stylised articulated flatbed matching the in-game rig: cab #ffcb38, body #1e4ca4, open cargo deck 7 × 6 × 20 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-artic44; grid 7 × 6 × 20; payload 22000 kg. No GLB shipped yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json AF44; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `model.flatbed.stepframe` — Step-Frame Trailer 3D model (GLB)
 
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Today:** production shipped — optional upgrade (`public/assets/models/flatbeds/stepframe.glb`) · **Version:** 1.1.0 · **Screens:** `forklift-gameplay`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
-- **Goes to:** `public/assets/models/flatbeds/stepframe.glb` (then set `path` to `assets/models/flatbeds/stepframe.glb`)
+- **Goes to:** replace `public/assets/models/flatbeds/stepframe.glb` or add the new file at the path in the register
 - **Why:** Drop-in GLB for the Step-Frame Trailer flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
 - **Art brief:** Bright stylised step-frame trailer matching the in-game rig: cab #e3405a, body #3d4fa5, open cargo deck 7 × 6 × 20 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
-- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-stepframe; grid 7 × 6 × 20; payload 24000 kg. No GLB shipped yet.
+- **Notes:** Delivered in the owner-supplied LOAD OUT DeepSeek Fleet v1.1 package (20 Dec 2026). Source: fleet.json SF44; mapping is explicit in src/render/fleet-glb.ts. Procedural rig remains the fallback for offline/missing/corrupt GLB cases.
 
 #### `reward.badge.placeholder` — Reward badge — labelled placeholder
 

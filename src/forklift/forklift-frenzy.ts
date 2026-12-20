@@ -215,8 +215,25 @@ export class ForkliftFrenzy {
     document.removeEventListener('visibilitychange', this.onVisibility);
     window.removeEventListener('blur', this.clearInputs);
     this.stopEngineAudio();
+    this.clearLevel();
     this.root.remove();
     this.renderer.dispose();
+  }
+
+  /** Honest active-model snapshot for debug / QA (GLB vs procedural fallback). */
+  getDebugState() {
+    const forklift = this.rig ? { ...this.rig.fleet } : null;
+    return {
+      mode: this.mode,
+      levelId: this.level.id,
+      levelIndex: this.levelIndex,
+      cameraMode: this.cameraMode,
+      fork: { ...this.fork },
+      fleet: {
+        forklift,
+        flatbeds: this.trucks.map((truck) => ({ id: truck.spec.id, ...truck.rig.fleet })),
+      },
+    };
   }
 
   update(dt: number): void {
@@ -423,6 +440,7 @@ export class ForkliftFrenzy {
   // ----- Hub and game UI --------------------------------------------------------
 
   private showHub(): void {
+    this.clearLevel();
     this.mode = 'hub';
     this.clearInputs();
     this.root.dataset.mode = 'hub';
@@ -518,11 +536,17 @@ export class ForkliftFrenzy {
     this.stopEngineAudio();
     for (const cargo of this.cargos) cargo.group.removeFromParent();
     this.cargos = [];
+    // Dispose the fleet GLBs (and invalidate any in-flight loads) on level
+    // switch, return to the garage and overlay teardown.
+    this.rig?.dispose();
+    this.rig = null;
+    for (const truck of this.trucks) truck.rig.dispose();
     this.trucks = [];
     this.world.removeFromParent();
     this.scene = new THREE.Scene();
     this.world = new THREE.Group();
     this.envAnimated = [];
+    this.ghost = null;
   }
 
   private buildLevelWorld(): void {
@@ -552,10 +576,12 @@ export class ForkliftFrenzy {
       rig.root.position.set(x, 0, 0);
       this.scene.add(rig.root);
       this.trucks.push({ spec, rig, state: new CargoState(spec), x, z: 0 });
+      void rig.loadFleetModel();
     });
     this.spawnCargo();
     this.rig = buildForklift(this.spec);
     this.scene.add(this.rig.root);
+    void this.rig.loadFleetModel();
     this.buildGaffer();
   }
 
@@ -884,15 +910,29 @@ export class ForkliftFrenzy {
       chain.scale.y = length;
       chain.position.y = rig.carriage.position.y + length / 2;
     }
+    rig.syncFleet({ steer: fk.steer, roll: fk.roll, lift: fk.lift, tilt: fk.tilt, shift: fk.shift });
     this.beaconClock += dt;
     const glow = this.paused ? 0.15 : 0.5 + Math.max(0, Math.sin(this.beaconClock * 9)) * 1.2;
-    rig.beaconMaterial.emissiveIntensity = glow;
-    for (const truck of this.trucks) truck.rig.beaconMaterial.emissiveIntensity = 0.35 + Math.max(0, Math.sin(this.beaconClock * 3)) * 0.75;
+    rig.setBeaconGlow(glow);
+    for (const truck of this.trucks) truck.rig.setBeaconGlow(0.35 + Math.max(0, Math.sin(this.beaconClock * 3)) * 0.75);
   }
 
   private updateCarried(): void {
     const cargo = this.carry;
     if (!cargo || !this.rig) return;
+    // GLB path: carry the load on the supplied ForkSocket anchor so lift, tilt,
+    // side shift and the mast all move the pallet together without touching
+    // the gameplay thresholds or collision.
+    const socket = this.rig.forkSocket();
+    if (socket) {
+      if (cargo.group.parent !== socket) {
+        cargo.group.removeFromParent();
+        socket.add(cargo.group);
+        cargo.group.position.set(0, (cargo.visual.dims[1] * CELL) / 2, 0);
+        cargo.group.rotation.set(0, 0, 0);
+      }
+      return;
+    }
     // The pallet sits on the fork tips; keeping it a child of the root makes it follow the steer and tilt.
     const fk = this.fork;
     cargo.group.position.set(fk.shift * 0.3, 0.35 + fk.lift * this.rig.liftTravel + 0.18, this.spec.wheelbase / 2 + 0.63 + this.spec.forkLength * 0.45);
@@ -989,7 +1029,7 @@ export class ForkliftFrenzy {
     const dims = truck.state.dimsOf(cargo.typeId, suggestion.up, suggestion.yaw);
     const wx = truck.x + (suggestion.pos[0] + dims[0] / 2 - truck.state.W / 2) * CELL;
     const wz = truck.z + (suggestion.pos[2] + dims[2] / 2 - truck.state.D / 2) * CELL;
-    const wy = BED_TOP + (suggestion.pos[1] + dims[1] / 2) * CELL;
+    const wy = truck.rig.deckSurfaceY(wz - truck.z, dims[2] * CELL) + (suggestion.pos[1] + dims[1] / 2) * CELL;
     cargo.group.removeFromParent();
     cargo.group.position.set(wx, wy, wz);
     const q = orientationQuaternion(suggestion.up, suggestion.yaw);
@@ -1157,7 +1197,8 @@ export class ForkliftFrenzy {
       this.ghost.visible = true;
       const x = truck.x + (canPlace.pos[0] + dims[0] / 2 - truck.state.W / 2) * CELL;
       const z = truck.z + (canPlace.pos[2] + dims[2] / 2 - truck.state.D / 2) * CELL;
-      this.ghost.position.set(x, BED_TOP + (canPlace.pos[1] + dims[1] / 2) * CELL, z);
+      const deckY = truck.rig.deckSurfaceY(z - truck.z, dims[2] * CELL);
+      this.ghost.position.set(x, deckY + (canPlace.pos[1] + dims[1] / 2) * CELL, z);
       this.ghost.scale.set(dims[0] * CELL, dims[1] * CELL, dims[2] * CELL);
       this.ghost.rotation.y = (canPlace.yaw * Math.PI) / 2;
     } else if (this.ghost) {

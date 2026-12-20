@@ -317,6 +317,7 @@ export class SceneController {
   private ensureVehicle(vehicleId: string, livery: LiveryDef): void {
     if (this.vehicleRig && this.vehicleKey === `${vehicleId}:${livery.id}`) return;
     if (this.vehicleRig) {
+      this.vehicleRig.dispose();
       this.vehicleRoot.remove(this.vehicleRig.root);
       disposeOwnGeometry(this.vehicleRig.root);
     }
@@ -326,6 +327,9 @@ export class SceneController {
     this.vehicleRoot.add(this.vehicleRig.root);
     this.activeVehicleDims = [this.vehicleRig.W, this.vehicleRig.H, this.vehicleRig.D];
     this.rebuildGrid();
+    // Lazy fleet GLB: procedural rig is already on screen and stays until the
+    // supplied model has loaded and been fitted to the bay.
+    void this.vehicleRig.loadFleetModel();
   }
 
   private rebuildGrid(): void {
@@ -934,6 +938,25 @@ export class SceneController {
     return this.vehicleRig;
   }
 
+  /** Honest active-model state for the selected career vehicle (debug / QA). */
+  getFleetDebugState() {
+    return {
+      vehicleId: this.vehicleRig?.vehicle.id ?? null,
+      fleet: this.vehicleRig ? this.vehicleRig.getFleetState() : null,
+    };
+  }
+
+  /** Dispose the fleet model and detach the current vehicle rig. */
+  dispose(): void {
+    if (this.vehicleRig) {
+      this.vehicleRig.dispose();
+      this.vehicleRoot.remove(this.vehicleRig.root);
+      disposeOwnGeometry(this.vehicleRig.root);
+      this.vehicleRig = null;
+      this.vehicleKey = '';
+    }
+  }
+
   get gafferRig(): GafferRig | null {
     return this.gaffer;
   }
@@ -965,4 +988,3 @@ export class SceneController {
     return this.worldTime;
   }
 }
-
