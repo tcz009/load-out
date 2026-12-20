@@ -517,7 +517,8 @@ export class LevelSession {
       if (metrics.balance >= 80) stars = 2;
       if (stars === 2 && elapsedSec <= this.level.parTime) stars = 3;
     }
-    const scoreBase = 400 + metrics.occupiedCells * 8 + metrics.balance * 6 + this.level.number * 3;
+    const tidyBonus = Math.round(metrics.stackSense * 1.2);
+    const scoreBase = 400 + metrics.occupiedCells * 8 + metrics.balance * 6 + this.level.number * 3 + tidyBonus;
     const timeBonus = Math.max(0, this.level.parTime - elapsedSec) * 3;
     const score = Math.round(scoreBase + timeBonus + stars * 150);
     this.result = {
@@ -530,6 +531,8 @@ export class LevelSession {
       restarts: 0,
       volumePct: metrics.volumePct,
       balance: metrics.balance,
+      stackSense: metrics.stackSense,
+      tidyBonus,
       score,
       secured: true,
       completedAt: now,

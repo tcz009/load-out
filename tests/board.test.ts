@@ -19,7 +19,33 @@ describe('orientation and dimension helpers', () => {
     expect(pieceDims(deck, 1, 0)).toEqual([2, 1, 1]);
     expect(pieceDims(deck, 1, 1)).toEqual([1, 1, 2]);
     expect(orientationAllowed(deck, 1, 2)).toBe(true);
-    expect(orientationAllowed(deck, 0, 0)).toBe(false);
+    expect(orientationAllowed(deck, 0, 0)).toBe(true);
+    expect(pieceDims(deck, 0, 0)).toEqual([1, 2, 1]);
+  });
+
+  it('flips decks flat, upside down and on edge without attached legs', () => {
+    for (const id of ['steeldeck_4x2', 'steeldeck_4x4', 'steeldeck_8x2', 'steeldeck_8x4', 'alideck_4x2', 'alideck_4x4', 'alideck_8x2', 'alideck_8x4']) {
+      const def = equipmentDef(id);
+      expect(def.rotation, id).toBe('flip');
+      expect(def.flipStyle, id).toBe('deck');
+      expect(allowedUps(def), id).toEqual([3, 0, 1]);
+      expect(orientationAllowed(def, 3, 0), id).toBe(true);
+      expect(orientationAllowed(def, 0, 0), id).toBe(true);
+      expect(nextUp(def, 1, 0).up, id).toBe(3);
+      expect(nextUp(def, 3, 0).up, id).toBe(0);
+      expect(nextUp(def, 0, 0).up, id).toBe(1);
+    }
+  });
+
+  it('makes Alideck the same size but a lot lighter than Steeldeck', () => {
+    for (const size of ['4x2', '4x4', '8x2', '8x4']) {
+      const steel = equipmentDef(`steeldeck_${size}`);
+      const ali = equipmentDef(`alideck_${size}`);
+      expect(ali.dims, size).toEqual(steel.dims);
+      expect(ali.weightKg, size).toBeLessThan(steel.weightKg);
+      expect(steel.weightKg / ali.weightKg, size).toBeGreaterThanOrEqual(1.5);
+      expect(ali.unlockAt, size).toBeGreaterThan(steel.unlockAt);
+    }
   });
 
   it('allows tip-able kit to stand upright', () => {
@@ -49,11 +75,19 @@ describe('orientation and dimension helpers', () => {
     }
     expect(orientationQuaternion(3, 0)).toEqual([1, 0, 0, 0]);
     expect(describeOrientation(3, 0)).toContain('upside down');
-    expect(allowedUps(equipmentDef('steeldeck_4x2'))).toEqual([1]);
+    expect(allowedUps(equipmentDef('steeldeck_4x2'))).toEqual([3, 0, 1]);
   });
 });
 
 describe('CargoState support integrity', () => {
+  it('lets a flipped deck carry a load without the castor-case lock', () => {
+    const cargo = state('transit');
+    expect(cargo.place(piece('deck', 'steeldeck_4x2', [0, 0, 0], 3, 0)).ok).toBe(true);
+    expect(cargo.canPlace('flight_small', [0, 1, 0], 1, 0).ok).toBe(true);
+    expect(cargo.place(piece('case', 'flight_small', [0, 1, 0])).ok).toBe(true);
+    expect(cargo.supportValid()).toBe(true);
+  });
+
   it('refuses to remove a supporting item and flags an unsupported load as invalid', () => {
     const cargo = state('transit');
     expect(cargo.place(piece('deck', 'steeldeck_4x2', [0, 0, 0])).ok).toBe(true);
@@ -148,6 +182,36 @@ describe('CargoState placement rules', () => {
     expect(metrics.itemCount).toBe(1);
     expect(metrics.volumePct).toBeGreaterThan(0);
     expect(metrics.balance).toBeGreaterThanOrEqual(0);
+  });
+
+  it('reports stack sense at 100 for an empty or flat load', () => {
+    const cargo = state('artic44');
+    expect(cargo.metrics().stackSense).toBe(100);
+    cargo.place(piece('deck', 'steeldeck_4x2', [0, 0, 0]));
+    expect(cargo.metrics().stackSense).toBe(100);
+  });
+
+  it('drops stack sense when heavier kit sits on a lighter case', () => {
+    const cargo = state('artic44');
+    cargo.place(piece('deck', 'steeldeck_4x2', [0, 0, 0]));
+    cargo.place(piece('medium', 'flight_medium', [0, 1, 0]));
+    expect(cargo.metrics().stackSense).toBe(0);
+  });
+
+  it('keeps stack sense at 100 when a lighter case sits on top', () => {
+    const cargo = state('artic44');
+    cargo.place(piece('deck', 'steeldeck_4x2', [0, 0, 0]));
+    cargo.place(piece('small', 'flight_small', [0, 1, 0]));
+    expect(cargo.metrics().stackSense).toBe(100);
+  });
+
+  it('publishes crew shorthand roles for the handling kit', () => {
+    expect(equipmentDef('flight_small').crewRole).toBe('Handbag');
+    expect(equipmentDef('flight_medium').crewRole).toBe('Stacker');
+    expect(equipmentDef('flight_wheeled').crewRole).toBe('Flipper');
+    expect(equipmentDef('pa_speaker').crewRole).toBe('Padded speaker');
+    expect(equipmentDef('steeldeck_4x2').crewRole).toBe('Bare deck');
+    expect(equipmentDef('truss_long').crewRole).toBe('Truss');
   });
 
   it('undo-like removal frees the space and recalculates the load graph', () => {

@@ -115,15 +115,22 @@ PREV_ID="$(docker inspect --format '{{.Image}}' load-out 2>/dev/null || true)"
 git reset --hard "$REMOTE" >/dev/null
 log "updating $LOCAL -> $REMOTE (v$NEW_VERSION)"
 
-if ! docker build \
-  --label "org.opencontainers.image.title=LOAD OUT – Event Crew Simulator" \
-  --label "org.opencontainers.image.version=$NEW_VERSION" \
-  --label "org.opencontainers.image.revision=$REMOTE" \
-  -t "load-out:v$NEW_VERSION" -t load-out:latest . >>"$LOG" 2>&1; then
-  log "docker build failed; restoring the previous checkout and container"
-  git reset --hard "$LOCAL" >/dev/null 2>&1 || true
-  write_status failed "$PREV_VERSION" "$LOCAL" "docker build failed for $REMOTE"
-  exit 1
+BUILD_ARGS=(
+  --label "org.opencontainers.image.title=LOAD OUT – Event Crew Simulator"
+  --label "org.opencontainers.image.version=$NEW_VERSION"
+  --label "org.opencontainers.image.revision=$REMOTE"
+  -t "load-out:v$NEW_VERSION" -t load-out:latest
+)
+if ! docker build "${BUILD_ARGS[@]}" . >>"$LOG" 2>&1; then
+  # A cached npm layer can survive normal invalidation with a missing optional
+  # native binding (seen on Alpine with Rolldown). Retry once from a clean build.
+  log "docker build failed; retrying once with --no-cache"
+  if ! docker build --no-cache "${BUILD_ARGS[@]}" . >>"$LOG" 2>&1; then
+    log "docker build failed after no-cache retry; restoring the previous checkout and container"
+    git reset --hard "$LOCAL" >/dev/null 2>&1 || true
+    write_status failed "$PREV_VERSION" "$LOCAL" "docker build failed for $REMOTE"
+    exit 1
+  fi
 fi
 
 if ! docker compose up -d --no-build >>"$LOG" 2>&1; then

@@ -127,6 +127,22 @@ The full 29-item data set, including weights, top-load capacities, fragility and
 - Normalized stored hint poses: 100 top-layer wheeled cases to wheels-up, 59 loose floor cases to the side pose where the footprint was unchanged, 251 load-bearing bases left wheels-down. 42 of the 59 floor cases were yawed to 3 so castors face the rear doors; 17 flight-large cases could not turn at the same footprint. 27 floor cases stay flat where a side footprint would not fit the layout. All 100 levels remain valid and hint-solvable.
 - Gave the three other flight-case models castors so the orientation change is visible in 3D.
 - Added **Crew know-how** to the Help sheet: heavy flippers low, lighter stackers and handbags (small cases) high, the three wheeled-case poses, decks travelling bare with legs separate, and truss length deciding the fit.
-- Next candidates from the research: dedicated padded speaker bags / handbag and flipper kit types (new models and level re-solves), a “stack smart” score/advice layer for heavy-low, and deck-leg pack-outs as a separate rack item.
+- Followed up in v1.4: crew-role tags for handbags, stackers, flippers and padded speakers, a tidy-stack cue, and bare-deck correction (legless models, Flip poses, lighter Alideck variants).
 
 **Correction note:** an earlier pass incorrectly made wheels-up the default for every castor case. The owner clarified that wheels-up is for the top case, the base is wheels-down and locked, and a loose floor case is usually tipped long-edge-up with wheels facing out. The rules, defaults and stored hints above reflect that corrected rule.
+
+
+## 9. Crew roles and tidy-stack cue (20 Dec 2026)
+
+The owner's crew language is now surfaced directly in briefs and Help: **Handbag** (small flight case), **Stacker** (medium flight case), **Flipper** (large/wheeled cases, cable trunk), **Padded speaker** (PA speaker/subwoofer), **Bare deck**, **Truss** and **Loose legs**. These are crew shorthand labels, not manufacturer taxonomy; no new equipment types or level data were added.
+
+The heavy-low / stacker-high rule was already in the Help copy from §8. A proposed strict score was rejected after a measurement: applying "each stacked piece no heavier than the average kit below it" to the 100 stored official solutions gives an average of **57%** and only 24 levels at 100% (12 at 0%). Making that a star gate would invalidate many legitimate solutions. Instead `CargoState.stackSense()` is shown as a live **TIDY %** in the manifest line, is explained in Help and the result banner, and adds a positive `tidyBonus` (up to 120 points) to the result score. Stars and pass rules remain unchanged.
+
+
+## 10. Bare decks, deck flip and Alideck (20 Dec 2026)
+
+The owner corrected v1.3's deck handling: decks have **no attached legs**, come in different sizes and materials (**Steeldeck** and **Alideck/Ali deck**), can be flipped different ways, and steel is a lot heavier than aluminium. The v1.4 pass removed the Steeldeck model's under-frame legs, feet and leg blocks; deck legs remain the separate `deck_legs_short` / `deck_legs_long` kit. All eight decks now allow Flat (default), Upside down and On edge through Flip.
+
+Weight evidence: Steeldeck Inc says a 4′×8′ Steeldeck platform weighs about 150 lb (68 kg) and its frame is about half the deck weight [Steeldeck product information](https://steeldeck.com/product-information/). SICO lists an aircraft-aluminium 4′×4′ deck at 70 lb (32 kg) [SICO TechLite sheet](https://www.sicoinc.com/wp-content/uploads/2023/10/TechLite-InfoSheet-R1-WEB.pdf), and Wenger lists aluminium StageTek 4′×8′ at 85 lb (39 kg) / 4′×4′ at 72 lb (33 kg) [Wenger StageTek PDF](https://www.wengercorp.com/Lit/Wenger_StageTek%20Outdoor%20Staging%20Systems_PS.pdf). These are different product families, so the game values are illustrative, not a manufacturer spec.
+
+Implemented game weights: Steeldeck 4×2 14, 4×4 28, 8×2 27, 8×4 52 kg; Alideck 4×2 8, 4×4 17, 8×2 16, 8×4 31 kg (steel ~1.65–1.75× heavier). The steel weights were kept because they are the validated ladder's values: simulations showed even a 5% increase breaks stored top-load constraints in 10 placements; Alideck variants were introduced by a deterministic one-piece substitution at L022 (4×4), L031 (4×2), L045 (8×4) and L055 (8×2), leaving same-size Steeldeck in each manifest. Validation after the migration: 100 levels, 2,635 required placements, 98 bonus kits, 33/33 equipment coverage.

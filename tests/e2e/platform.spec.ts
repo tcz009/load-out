@@ -166,6 +166,33 @@ test.describe('platform, accessibility and offline', () => {
     expect(music.synthTimer).toBeNull();
   });
 
+  test('locking the screen suspends the music and returning resumes it', async ({ page }) => {
+    await startFirstLevel(page);
+    await page.waitForFunction(
+      () => {
+        const audio = (window as any).__loadout.audio;
+        return audio.musicSource?.buffer?.duration > 40 && audio.context?.state === 'running';
+      },
+      undefined,
+      { timeout: 15_000 },
+    );
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect.poll(async () => page.evaluate(() => (window as any).__loadout.audio.context.state)).toBe('suspended');
+    await expect(page.locator('.modal-kicker')).toHaveText('SHIFT PAUSED');
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect.poll(async () => page.evaluate(() => (window as any).__loadout.audio.context.state)).toBe('running');
+  });
+
   test('the procedural soundtrack remains the fallback if the bundled theme cannot load', async ({ page }) => {
     // Block at window.fetch level: a service worker can satisfy page.route() from its cache.
     await page.addInitScript(() => {

@@ -34,6 +34,21 @@ describe('LevelSession', () => {
     expect(session.status).toBe('complete');
     expect(session.result?.secured).toBe(true);
     expect(session.result?.score).toBeGreaterThan(0);
+    expect(session.result?.stackSense).toBeGreaterThanOrEqual(0);
+    expect(session.result?.stackSense).toBeLessThanOrEqual(100);
+    expect(session.result?.tidyBonus).toBe(Math.round((session.result?.stackSense ?? 0) * 1.2));
+  });
+
+  it('auto-assists a deck flat and Flip cycles upside down then on edge', () => {
+    const session = new LevelSession({ mode: 'career', level: CAREER_LEVELS[0] });
+    expect(session.selectType('steeldeck_4x2')).toBe(true);
+    expect(session.selected?.up).toBe(1);
+    expect(session.tipSelected()).toBe(true);
+    expect(session.selected?.up).toBe(3);
+    expect(session.tipSelected()).toBe(true);
+    expect(session.selected?.up).toBe(0);
+    expect(session.tipSelected()).toBe(true);
+    expect(session.selected?.up).toBe(1);
   });
 
   it('undo restores pieces and move count after a placement', () => {

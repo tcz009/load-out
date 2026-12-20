@@ -188,6 +188,28 @@ export class CargoState {
     return { weight, x, z };
   }
 
+  /**
+   * Heavy-low / stacker-high cue: share of stacked pieces no heavier than the
+   * average kit directly underneath. 100 when nothing is stacked yet.
+   */
+  stackSense(): number {
+    let considered = 0;
+    let tidy = 0;
+    for (const piece of this.pieces) {
+      if (piece.pos[1] === 0) continue;
+      const shares = this.supportShares(piece);
+      if (shares.length === 0) continue;
+      considered += 1;
+      let belowKg = 0;
+      for (const share of shares) {
+        const below = this.pieces.find((candidate) => candidate.uid === share.uid);
+        if (below) belowKg += equipmentDef(below.typeId).weightKg * share.share;
+      }
+      if (equipmentDef(piece.typeId).weightKg <= belowKg + 1e-6) tidy += 1;
+    }
+    return considered === 0 ? 100 : Math.round((tidy / considered) * 100);
+  }
+
   metrics(): Metrics {
     const moment = this.totalMoment();
     const weight = moment.weight;
@@ -202,6 +224,7 @@ export class CargoState {
     const stackOk = this.stackValid();
     const supportOk = this.supportValid();
     const overCapacity = weight > this.vehicle.payloadKg + 0.001;
+    const stackSense = this.stackSense();
     return {
       totalWeightKg: weight,
       centre: { x: cx, z: cz },
@@ -210,6 +233,7 @@ export class CargoState {
       volumePct: Math.round((occupiedCells / this.totalCells) * 100),
       itemCount: this.pieces.length,
       loadedWeightPct: Math.round((weight / this.vehicle.payloadKg) * 100),
+      stackSense,
       valid: stackOk && supportOk && !overCapacity,
       overCapacity,
       failure: overCapacity
@@ -263,7 +287,9 @@ export class CargoState {
     if (supports === null) return { ok: false, reason: 'Needs a solid surface underneath.' };
     for (const support of supports) {
       const below = this.pieces.find((candidate) => candidate.uid === support.uid);
-      if (!below || equipmentDef(below.typeId).rotation !== 'flip') continue;
+      if (!below) continue;
+      const belowDef = equipmentDef(below.typeId);
+      if (belowDef.flipStyle !== 'castor') continue;
       if (below.up === 3) {
         return { ok: false, reason: 'Wheels-up cases go on top. Nothing stacks on them — flip it flat first.' };
       }
@@ -396,7 +422,9 @@ export class CargoState {
           const preferUp = up === preferred?.up ? 20 : 0;
           const preferYaw = yaw === preferred?.yaw ? 8 : 0;
           const poseBonus = def.rotation === 'flip' && preferred?.up === undefined
-            ? (pos[1] === 0 ? (up === 0 ? 30 + (yaw === 3 ? 15 : 0) : 0) : (up === 3 ? 30 : 0))
+            ? def.flipStyle === 'deck'
+              ? (up === 1 ? 30 : 0)
+              : (pos[1] === 0 ? (up === 0 ? 30 + (yaw === 3 ? 15 : 0) : 0) : (up === 3 ? 30 : 0))
             : 0;
           const score = balanceAfter * 1.8 + preferUp + preferYaw + poseBonus - pos[1] * 2.5 - centrePenalty * 0.25;
           if (score > bestScore) {

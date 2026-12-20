@@ -3,6 +3,28 @@
 All notable changes to LOAD OUT – Event Crew Simulator are recorded here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows SemVer.
 
+## [1.4.0] — 2026-12-20 — Crew handling, bare decks and lock-screen audio
+
+### Added
+
+- **Crew-role labels:** briefs and Help now name the handling shorthand — **Handbag** (small flight case), **Stacker** (medium flight case), **Flipper** (large and wheeled flight cases, cable trunk), **Padded speaker** (PA speaker and subwoofer), **Bare deck**, **Truss** and **Loose legs**.
+- **Alideck 4 × 2, 4 × 4, 8 × 2 and 8 × 4:** four lighter aluminium stage decks (8 / 17 / 16 / 31 kg) alongside the existing Steeldecks (14 / 28 / 27 / 52 kg — around 1.7× heavier). They share the same footprints and top loads. Introduced at jobs 31, 22, 55 and 45 by a deterministic one-for-one stored-solution migration.
+- **Decks can Flip:** flat, upside down or on edge. Deck auto-placement starts flat instead of inheriting the castor-case side/wheels-up defaults, and the castor-only locked-base rule no longer applies to decks.
+- **Legless deck models:** removed the under-frame legs, feet and leg blocks from the Steeldeck 3D model. Steeldeck and Alideck are now bare slabs; deck legs remain a separate kit. Alideck is silver with cyan trim and reads differently from the dark steel decks.
+- **Tidy stack cue:** the manifest line shows a live **TIDY %** — the share of stacked kit that is no heavier than the kit underneath it. It starts at 100% and drops when a heavier case goes on a lighter one. The result modal shows the stack sense, and the final score includes a tidy-stack bonus of up to 120 points. Stars and level pass rules are unchanged.
+- Help explains the crew tags, the deck flip poses, steel-vs-Ali weight and the heavy-low / stacker-high tidy rule.
+
+### Fixed
+
+- **Lock-screen music:** when the page is hidden, the AudioContext is suspended, Gaffer's voice clip is cancelled and hidden-triggered SFX cannot resume it. Returning to the page resumes audio; pointer gestures can retry a browser-blocked resume. `pagehide` suspends too and `pageshow` resumes.
+- The NAS updater now retries a failed cached Docker build once with `--no-cache`. This recovers from the stale npm layer that lacked the Alpine Rolldown native binding during the v1.3.0 deploy.
+- v1.3.0 CI and deployment evidence is now recorded in `docs/QA-REPORT.md` and `docs/DEPLOYMENT.md`.
+
+### Tests
+
+- Unit suite: **59 tests**, including stack-sense ordering, crew-role metadata, deck flip poses, deck load support, Alideck weights and tidy-bonus result fields.
+- Playwright suite: **66 tests** across Chromium and WebKit, including the deck flip cycle, the Job 022 Alideck introduction and a lock-screen suspend/resume test.
+
 ## [1.3.0] — 2026-12-19 — Clearer controls and crew-realistic handling
 
 ### Added

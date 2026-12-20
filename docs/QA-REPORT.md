@@ -1,20 +1,47 @@
-# QA report — v1.3.0
+# QA report — v1.4.0
 
-**Date:** 19 December 2026
-**Build under test:** 1.3.0 (`VERSION` = package version)
+**Date:** 20 December 2026
+**Build under test:** 1.4.0 (`VERSION` = package version)
 **Host:** Apple Silicon Mac; Node 24 tooling; headless Chromium and Playwright WebKit
-**Verdict:** v1.3.0 merges the controls pass and crew-realism pass: contextual DROP HERE action, safe tap-again cancel, clearer layer/view controls, and three-pose Flip handling for wheeled cases. Local checks and the affected browser suites pass; exact-SHA CI and the CI-gated NAS deploy are recorded below once complete. Physical-iPhone and human playtesting/listening remain unverified.
+**Verdict:** v1.4.0 adds crew-role labels and a visible tidy-stack cue, corrects bare-deck handling (legless Steeldeck/Alideck in four sizes, deck Flip, aluminium much lighter than steel) and fixes music continuing on the phone lock screen. Local gate and focused Chromium/WebKit specs pass; exact-SHA CI and the repaired updater deploy will be recorded below. Physical-iPhone and human playtesting remain unverified.
 
-## v1.3.0 release gate
+## v1.4.0 release gate
 
-- Branches: `gfx/controls-pass` (`f577089`) and `gfx/crew-realism-pass` (`23a9f2b`), fast-forward merged into `main`.
+- `npm run check`: PASS — version 1.4.0 consistent, TypeScript clean, **59/59 unit tests**, 100 levels and 2,635 required placements; every stored solution replays. Coverage is 33/33 equipment, 5/5 vehicles, 10/10 locations.
+- New unit coverage: stack sense is 100 for empty/flat loads, 0 for a heavier case over a lighter one, 100 for a lighter case on top; crew-role metadata; all eight decks support flat/upside-down/on-edge Flip; decks can carry load when flipped; Alideck footprints match Steeldeck and steel is at least 1.5× heavier; LevelSession results carry `stackSense` and a matching `tidyBonus`.
+- Focused Chromium + WebKit browser runs: crew-realism **10/10** (includes deck Flip cycle and Job 022 Alideck), lock-screen suspend/resume **2/2**, and controls + crew-realism **14/14** after the tidy HUD/help additions and before the two deck-specific tests were added.
+- Crew-role labels: Handbag (small flight case), Stacker (medium flight case), Flipper (large/wheeled cases, cable trunk), Padded speaker (PA speaker, subwoofer), Bare deck, Truss and Loose legs.
+- Tidy-stack cue: `CargoState.stackSense()` is the percentage of stacked pieces no heavier than the average support directly below (100 when nothing is stacked). It is shown as `Tidy N%` in the manifest line, in a result banner, and adds up to 120 points to the result score (`tidyBonus`); stars and pass rules are unchanged. The 100 official solutions average 57% under the strict metric, so it is deliberately a positive bonus/coaching cue, never a gate.
+- **Deck correction:** Steeldeck has no attached legs in the 3D model; the under-frame legs, feet and leg blocks are gone, and legs remain a separate kit. Decks use Flip for flat (default), upside down and on edge; `flipStyle: 'deck'` keeps the castor-case locked-base support rule and wheels-up defaults off decks. Deck load support was tested in the flipped pose.
+- **Alideck:** four new lighter counterparts — 4×2 8 kg, 4×4 17 kg, 8×2 16 kg, 8×4 31 kg — beside Steeldeck 4×2 14 kg, 4×4 28 kg, 8×2 27 kg, 8×4 52 kg (steel is ~1.65–1.75× heavier). They share footprints and top loads; the Alideck is silver with cyan trim. Steel weights were kept at the values the current ladder was validated against because even a 5% increase breaks stored top-load constraints.
+- **Alideck migration:** a deterministic one-piece substitution at L022 (4×4), L031 (4×2), L045 (8×4) and L055 (8×2) introduced each Alideck while leaving same-size Steeldeck in the manifest. `npm run validate:levels` passes after the migration: 100 levels, 2,635 required placements, 98 bonus kits, 33/33 equipment coverage. No ladder regeneration; Nightmare is unchanged.
+- **Lock-screen audio:** on `visibilitychange` hidden, the AudioContext is suspended, Gaffer voice is cancelled, and SFX are guarded so the hidden-triggered Pause click cannot resume it. Visible resumes, `pagehide` suspends, `pageshow` resumes, and the retained pointerdown listener retries a browser-blocked resume. The E2E test simulates hidden→suspended and visible→running in both engines.
+- Visual check: 390×844 built-app screenshots confirm the Steeldeck reads as one bare slab, the Alideck is distinct, and the dock reads `1 / 17 required · Tidy 100%` after an Alideck placement.
+
+## v1.3.0 — released 20 December 2026
+
+**Date:** 19–20 December 2026
+**Build under test:** 1.3.0 (`VERSION` = package version)
+**Verdict:** v1.3.0 merged the controls pass and crew-realism pass: contextual DROP HERE action, safe tap-again cancel, clearer layer/view controls, and three-pose Flip handling for wheeled cases. Final CI was green, the image was rebuilt without cache after a NAS cache failure, and live v1.3.0 was verified healthy.
+
+### v1.3.0 release gate
+
+- Branches: `gfx/controls-pass` (`f577089`) and `gfx/crew-realism-pass` (`23a9f2b`), fast-forward merged into `main`; release commit `adb1870`.
 - `npm run check`: PASS — version 1.3.0 consistent, TypeScript clean, **51/51 unit tests**, 100 levels and 2,635 required placements; every stored solution replays.
-- New `tests/e2e/controls-pass.spec.ts`: 3 tests × 2 browsers pass.
-- New `tests/e2e/crew-realism.spec.ts`: 3 tests × 2 browsers pass.
-- Affected WebKit suites (controls, crew realism, Job 001 polish at 390/320/desktop, core gameplay): **13/13 passed**. Chromium controls + crew-realism slice: **6/6 passed**.
+- New `tests/e2e/controls-pass.spec.ts` and `tests/e2e/crew-realism.spec.ts`; affected WebKit suites 13/13 and Chromium controls + crew-realism 6/6 before the CI-only race was fixed.
 - Local level checks: all 100 career levels remain hint-solvable; 100 top-layer wheeled hint poses are wheels-up, 59 loose floor hints are side-on (42 with rear-facing castors), 251 bases stay wheels-down; 27 floor cases stay flat where a side footprint would not fit.
 - Known UI limits: manual placement can still put a wheeled case wheels-down on top; auto-assist, hints and stored solutions use wheels-up there. The locked-base support rule is enforced.
-- No new level types or level-ladder regeneration: a sanctioned `npm run levels` run would replace 7,646 career lines because flip scoring changes generation, so the validated existing ladder was kept and hint poses were normalised deterministically.
+- No level-ladder regeneration: a sanctioned `npm run levels` run would replace 7,646 career lines because flip scoring changes generation, so the validated existing ladder was kept and hint poses were normalised deterministically.
+
+### v1.3.0 CI and deployment
+
+- First CI run `50535822613` for `adb1870`: 56 passed, 1 skipped, 1 failed. The WebKit test `cancelling a picked-up kit puts it back instead of dropping the piece` tapped a placed deck and got no selection: the tap could arrive after `syncPieces()` set transforms but before the next render refreshed Three.js `matrixWorld`.
+- Fix `f52aed1`: `syncPieces()` now calls `piecesRoot.updateMatrixWorld(true)` immediately after committing transforms. A deterministic no-rAF regression test freezes animation frames, drops a deck, taps its projected centre, asserts pickup, then restores the loop. The test failed before the fix and passed after.
+- Final CI run `50569711345` for `f52aed1`: **success** at 03:01:40Z (quality and docker); image-publish run `50569711431`: **success** at 02:20:18Z.
+- NAS deploy: the automatic updater rolled through repeated Docker builds that reused a cached npm layer missing `@rolldown/binding-linux-x64-musl`; `vite build` failed and it restored healthy v1.2.1. A clean `docker build --no-cache` from `f52aed1` succeeded, was promoted to `load-out:v1.3.0` and `load-out:latest`, and the container was recreated. No level or application code was changed for this recovery.
+- Verified state: `.deploy/status.json` = `success`, version 1.3.0, commit `f52aed1`, timestamp 04:15:38Z; container healthy; `/version.json` = 1.3.0; asset `assets/index-cYFN-2cN.js` 200. Tag `v1.3.0` was moved to `f52aed1`.
+- Live tailnet Chromium smoke: version pill 1.3.0, 8 modes, small case selected up 0 / yaw 3, Flip label, crew notes visible, no page errors. Full CI success, health and smoke were verified.
+- Follow-up in v1.4.0: the updater now retries a failed cached build once with `--no-cache` so this class of stale-layer failure is self-healing.
 
 ## Previous release — v1.2.1
 

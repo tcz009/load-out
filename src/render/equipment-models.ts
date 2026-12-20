@@ -115,16 +115,19 @@ function vignette(hex: string): string {
   return `#${color.getHexString()}`;
 }
 
-function steelDeck(b: ModelBuilder, w: number, h: number, d: number, accent: string): void {
+function steelDeck(b: ModelBuilder, w: number, h: number, d: number, accent: string, aluminium = false): void {
   const top = h / 2;
-  const slabH = Math.min(0.3, h * 0.34);
+  const slabH = h * 0.66;
   const slabY = top - slabH / 2;
-  const steel = '#e4edf8';
-  const steelDark = '#aebfd3';
+  const steel = aluminium ? '#f1f7ff' : '#e4edf8';
+  const steelDark = aluminium ? '#b9c7d9' : '#aebfd3';
+  const deckFace = aluminium ? '#b7c2d2' : '#262a46';
+  const deckInset = aluminium ? '#c5cfda' : '#303653';
+  const groove = aluminium ? '#7f8ea3' : '#181b2e';
 
-  // Dark structural deck, with the bright aluminium perimeter sitting proud of it.
-  b.box([w - 0.16, slabH, d - 0.16], [0, slabY, 0], '#262a46', 0.057);
-  b.box([w - 0.36, 0.036, d - 0.36], [0, top - 0.04, 0], '#303653', 0.03);
+  // A bare stage deck is one thick slab: no legs, feet or leg blocks are bolted on.
+  b.box([w - 0.16, slabH, d - 0.16], [0, slabY, 0], deckFace, 0.057);
+  b.box([w - 0.36, 0.036, d - 0.36], [0, top - 0.04, 0], deckInset, 0.03);
 
   // Four visible silver frame rails around the top — the Steeldeck signature.
   for (const sz of [-1, 1]) {
@@ -146,7 +149,7 @@ function steelDeck(b: ModelBuilder, w: number, h: number, d: number, accent: str
   const strips = Math.max(3, Math.round(w * 1.35) + 1);
   for (let i = 1; i < strips; i += 1) {
     const x = -w / 2 + 0.23 + (i * (w - 0.46)) / strips;
-    b.box([0.038, 0.012, d - 0.48], [x, top - 0.004, 0], '#181b2e', 0.011);
+    b.box([0.038, 0.012, d - 0.48], [x, top - 0.004, 0], groove, 0.011);
   }
 
   // Chunky colour-coded corner castings. Silver lock boss inside each.
@@ -159,17 +162,10 @@ function steelDeck(b: ModelBuilder, w: number, h: number, d: number, accent: str
 
   // Size stencil on the top, so the four deck footprints are unmistakable at a glance.
   const sizeLabel = `${w * 2}×${d * 2}`;
-  b.badge(sizeLabel, '#f4edd9', '#25314c', Math.min(0.48, d * 0.42), Math.min(0.24, d * 0.2), [0, top - 0.001, 0], [-Math.PI / 2, 0, 0]);
+  b.badge(sizeLabel, aluminium ? '#f8fcff' : '#f4edd9', '#25314c', Math.min(0.48, d * 0.42), Math.min(0.24, d * 0.2), [0, top - 0.001, 0], [-Math.PI / 2, 0, 0]);
 
-  // Under-frame rails and legs give a proper profile at the edges.
-  b.box([w - 0.34, 0.1, 0.1], [0, top - slabH - 0.13, d * 0.27], steelDark, 0.03);
-  b.box([w - 0.34, 0.1, 0.1], [0, top - slabH - 0.13, -d * 0.27], steelDark, 0.03);
-  for (const sx of [-1, 1]) {
-    b.box([0.1, Math.max(0.1, h * 0.25), d - 0.4], [sx * (w / 2 - 0.2), -h / 2 + h * 0.12, 0], DEEP_METAL, 0.03);
-  }
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-    b.box([0.17, 0.07, 0.17], [sx * (w / 2 - 0.16), -h / 2 + 0.055, sz * (d / 2 - 0.16)], '#3c4561', 0.028);
-  }
+  // A shallow underside tray keeps the slab profile without suggesting attached legs.
+  b.box([w - 0.4, 0.09, d - 0.4], [0, -h / 2 + 0.045, 0], steelDark, 0.035);
 }
 
 function deckLegs(b: ModelBuilder, w: number, h: number, accent: string): void {
@@ -275,8 +271,8 @@ function buildFor(def: EquipmentDef): THREE.Group {
   const b = new ModelBuilder();
   const id = def.id;
 
-  if (id.startsWith('steeldeck_')) {
-    steelDeck(b, w, h, d, def.accent);
+  if (id.startsWith('steeldeck_') || id.startsWith('alideck_')) {
+    steelDeck(b, w, h, d, def.accent, id.startsWith('alideck_'));
   } else if (id.startsWith('deck_legs_')) {
     deckLegs(b, w, h, def.accent);
   } else if (id === 'flight_small' || id === 'flight_medium' || id === 'flight_large') {
@@ -452,7 +448,7 @@ function buildFor(def: EquipmentDef): THREE.Group {
   }
 
   // Subtle top rim for most solid items makes stacking look intentional.
-  if (!id.startsWith('steeldeck_') && !id.startsWith('deck_legs_') && !['pa_speaker', 'subwoofer', 'line_array_dolly', 'pipe_drape', 'furniture_stack', 'cable_ramp'].includes(id)) {
+  if (!id.startsWith('steeldeck_') && !id.startsWith('alideck_') && !id.startsWith('deck_legs_') && !['pa_speaker', 'subwoofer', 'line_array_dolly', 'pipe_drape', 'furniture_stack', 'cable_ramp'].includes(id)) {
     b.box([w * 0.52, 0.035, 0.045], [0, h / 2 + 0.006, 0], '#f4f3ea', 0.02);
   }
 

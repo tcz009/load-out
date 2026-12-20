@@ -1971,6 +1971,11 @@ p {
   color: #17516b;
 }
 
+.result-banner.tidy-banner {
+  background: #eaf2ff;
+  color: #284779;
+}
+
 .banner-icon {
   flex: 0 0 auto;
   display: grid;

@@ -5,6 +5,7 @@ test.describe('playfield control pass', () => {
   test('selecting a kit makes DROP HERE the primary action; tapping the chip again cancels', async ({ page }) => {
     await startFirstLevel(page);
     await expect(page.locator('#dock-coach')).toContainText('Tap a kit box');
+    await expect(page.locator('#dock-progress')).toContainText('Tidy 100%');
 
     const deckChip = page.locator('.manifest-chip[data-type-id="steeldeck_4x2"]');
     await deckChip.click();

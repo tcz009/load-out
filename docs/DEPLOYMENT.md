@@ -74,7 +74,7 @@ Installed unit paths:
 4. asks the GitHub API for the `ci.yml` runs for that exact commit SHA. It only proceeds when one has **conclusion=success**; queued/in-progress runs leave it in `waiting` state and it checks again on the next tick. This is what makes CI a deployment gate;
 5. snapshots the current checkout and container image id;
 6. hard-resets `/opt/load-out` to the fetched commit;
-7. builds and tags `load-out:v<version>` + `load-out:latest` with OCI version/revision labels;
+7. builds and tags `load-out:v<version>` + `load-out:latest` with OCI version/revision labels; if the cached build fails, retries **once with `--no-cache`** before treating the build as failed (this recovers the stale npm/optional native-binding layer seen in v1.3.0);
 8. runs `docker compose up -d --no-build` and polls for up to 25 s for: `/healthz` `ok:true`, `/version.json` matching the new `VERSION`, and the JS asset named by the served `index.html` returning 200;
 9. on any build/start/health failure, restores the previous checkout (and therefore its compose config), retags the previous image id as `load-out:latest`, brings the old container back, and writes a `failed` status — so the next tick can retry safely;
 10. on success writes `/opt/load-out/.deploy/status.json` with `status:"success"`, version, commit, message and UTC time, and appends to `/opt/load-out/.deploy/updater.log`.
@@ -89,7 +89,17 @@ ssh root@192.168.1.179 'systemctl is-enabled load-out-updater.timer; systemctl s
 
 The updater only writes inside `/opt/load-out`, `/var/lock/load-out-updater.lock`, and the `load-out` container. It does not touch other containers or services.
 
-## Verified automatic deployment
+## Verified deployment records
+
+### v1.3.0 — 20 Dec 2026, 04:15:38Z
+
+First CI run `50535822613` for `adb1870` failed only the WebKit pickup test (56 passed, 1 skipped, 1 failed): a tap could land before Three.js refreshed a newly dropped piece's `matrixWorld`. `f52aed1` made `syncPieces()` commit the piece-root matrix immediately and added a deterministic no-rAF regression test. Final CI run `50569711345` for `f52aed1` was **success** at 03:01:40Z (quality and docker); image-publish run `50569711431` succeeded at 02:20:18Z.
+
+The two-minute updater then hit a **poisoned cached npm layer** on the NAS: `npm ci` reused a layer missing `@rolldown/binding-linux-x64-musl`; `vite build` failed and each tick restored the healthy v1.2.1 container. A clean `docker build --no-cache` from `f52aed1` succeeded. That image was tagged `load-out:v1.3.0` and `load-out:latest`, the checkout was reset to `f52aed1`, and `docker compose up -d --no-build` recreated the container. `.deploy/status.json` was set to `success`, version 1.3.0, revision `f52aed1`, timestamp 04:15:38Z; container health `healthy`; the updater timer was restarted and is active.
+
+Live tailnet: `/healthz` ok; `/version.json` = 1.3.0; JS `assets/index-cYFN-2cN.js` 200; Chromium smoke saw v1.3.0, 8 modes, Flip (up 0 / yaw 3), crew notes and no page errors. Tag `v1.3.0` points at `f52aed1`.
+
+This deploy was **not** fully automatic. v1.4.0's updater adds a single `--no-cache` retry after a failed cached build so the next occurrence self-heals without manual image promotion.
 
 ### v1.2.1 — 19 Dec 2026, 17:42:33Z
 

@@ -3266,7 +3266,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "steeldeck_4x4",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "deck_legs_long",
@@ -3295,6 +3295,10 @@ export const CAREER_LEVELS: LevelDef[] = [
       {
         "typeId": "cable_ramp",
         "count": 4
+      },
+      {
+        "typeId": "alideck_4x4",
+        "count": 1
       }
     ],
     "parTime": 205,
@@ -3332,7 +3336,7 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 1
       },
       {
-        "typeId": "steeldeck_4x4",
+        "typeId": "alideck_4x4",
         "pos": [
           2,
           0,
@@ -5301,7 +5305,7 @@ export const CAREER_LEVELS: LevelDef[] = [
     "manifest": [
       {
         "typeId": "steeldeck_4x2",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "flight_small",
@@ -5349,6 +5353,10 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "equipment_crate",
+        "count": 1
+      },
+      {
+        "typeId": "alideck_4x2",
         "count": 1
       }
     ],
@@ -5507,7 +5515,7 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 3
       },
       {
-        "typeId": "steeldeck_4x2",
+        "typeId": "alideck_4x2",
         "pos": [
           0,
           2,
@@ -9005,7 +9013,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "steeldeck_8x4",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "pedestrian_barrier",
@@ -9045,6 +9053,10 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "scaffold_tubes",
+        "count": 1
+      },
+      {
+        "typeId": "alideck_8x4",
         "count": 1
       }
     ],
@@ -9113,7 +9125,7 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 0
       },
       {
-        "typeId": "steeldeck_8x4",
+        "typeId": "alideck_8x4",
         "pos": [
           3,
           0,
@@ -12283,7 +12295,7 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "steeldeck_8x2",
-        "count": 2
+        "count": 1
       },
       {
         "typeId": "flight_large",
@@ -12339,6 +12351,10 @@ export const CAREER_LEVELS: LevelDef[] = [
       },
       {
         "typeId": "flight_wheeled",
+        "count": 1
+      },
+      {
+        "typeId": "alideck_8x2",
         "count": 1
       }
     ],
@@ -12407,7 +12423,7 @@ export const CAREER_LEVELS: LevelDef[] = [
         "yaw": 3
       },
       {
-        "typeId": "steeldeck_8x2",
+        "typeId": "alideck_8x2",
         "pos": [
           1,
           0,

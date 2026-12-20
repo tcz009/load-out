@@ -66,6 +66,7 @@ export class AudioEngine {
   private step = 0;
   private settings: AudioSettings = { musicVolume: 0.34, sfxVolume: 0.75, voiceVolume: 0.85 };
   private unlocked = false;
+  private hiddenForVisibility = false;
   private currentlyPlaying = new Set<SfxName>();
 
   get isUnlocked(): boolean {
@@ -97,6 +98,30 @@ export class AudioEngine {
     }
     try {
       if (this.ctx.state === 'suspended') await this.ctx.resume();
+      this.unlocked = this.ctx.state === 'running';
+    } catch {
+      this.unlocked = false;
+    }
+  }
+
+  /** Stop the music, SFX and scheduler while the phone is locked or the app is hidden. */
+  async suspendForVisibility(): Promise<void> {
+    this.hiddenForVisibility = true;
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    try {
+      await this.ctx.suspend();
+    } catch {
+      // A browser may already have suspended it; no further action needed.
+    }
+  }
+
+  /** Resume audio when the page returns. A later pointer gesture retries if a browser blocks this. */
+  async resumeForVisibility(): Promise<void> {
+    if (!this.hiddenForVisibility) return;
+    this.hiddenForVisibility = false;
+    if (!this.ctx) return;
+    try {
+      await this.ctx.resume();
       this.unlocked = this.ctx.state === 'running';
     } catch {
       this.unlocked = false;
@@ -161,7 +186,7 @@ export class AudioEngine {
   }
 
   private scheduler(): void {
-    if (!this.ctx || !this.musicGain) return;
+    if (!this.ctx || !this.musicGain || this.hiddenForVisibility) return;
     while (this.nextStepTime < this.ctx.currentTime + 0.14) {
       this.scheduleMusicStep(this.step, this.nextStepTime);
       this.nextStepTime += STEP_SECONDS;
@@ -330,7 +355,7 @@ export class AudioEngine {
   }
 
   play(name: SfxName): void {
-    if (!this.ctx || !this.sfxGain) return;
+    if (!this.ctx || !this.sfxGain || this.hiddenForVisibility) return;
     try {
       if (this.ctx.state === 'suspended') void this.ctx.resume();
     } catch {

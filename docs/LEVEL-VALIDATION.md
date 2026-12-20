@@ -1,6 +1,6 @@
 # Level validation report
 
-Validated against LOAD OUT v1.3.0.
+Validated against LOAD OUT v1.4.0.
 
 **Result: PASS — all checks succeeded.**
 
@@ -11,7 +11,7 @@ Every stored solution was replayed through the same `CargoState.place()` rules u
 - Career levels: **100**
 - Replayed solution placements: **2635**
 - Perfect Load bonus levels: **98** (471 extra placements replayed)
-- Equipment types in required manifests: **29/29** (optional kit also uses 28 types)
+- Equipment types in required manifests: **33/33** (optional kit also uses 28 types)
 - Locations represented: **10/10**
 - Vehicles represented: **5/5** — transit: 8, luton: 12, rigid7_5: 20, rigid18: 20, artic44: 40
 - Required items per level: **5–57**

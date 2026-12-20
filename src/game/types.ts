@@ -10,6 +10,10 @@ export interface EquipmentDef {
   name: string;
   short: string;
   blurb: string;
+  /** Crew shorthand for the load role, shown in briefs and help. */
+  crewRole?: string;
+  /** Flip semantics: cases use castor poses; decks use flat/upside-down/edge poses. */
+  flipStyle?: 'castor' | 'deck';
   category: EquipmentCategory;
   /** Base footprint in grid cells: x = across the truck, y = up, z = along the load bed. */
   dims: Vec3;
@@ -132,6 +136,8 @@ export interface Metrics {
   volumePct: number;
   itemCount: number;
   loadedWeightPct: number;
+  /** Share (0–100) of stacked kit that is no heavier than the kit below it. */
+  stackSense: number;
   valid: boolean;
   overCapacity: boolean;
   failure: string | null;
@@ -154,6 +160,8 @@ export interface RunResult {
   restarts: number;
   volumePct: number;
   balance: number;
+  stackSense?: number;
+  tidyBonus?: number;
   score: number;
   secured: boolean;
   completedAt: number;

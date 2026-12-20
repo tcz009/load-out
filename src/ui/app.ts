@@ -166,7 +166,7 @@ interface RunResultLike {
 interface ResultContext {
   mode: GameMode;
   level: LevelDef;
-  result: RunResultLike & { balance?: number; volumePct?: number; items?: number; tetrisItems?: number; waves?: number };
+  result: RunResultLike & { balance?: number; volumePct?: number; stackSense?: number; tidyBonus?: number; items?: number; tetrisItems?: number; waves?: number };
   outcome: RecordOutcome | null;
   newAchievements: AchievementDef[];
   rankUp: ReturnType<typeof currentRank> | null;
@@ -1090,7 +1090,7 @@ export class LoadOutApp {
       <ol class="help-steps">
         <li><b>1</b><span><strong>Pick a kit box.</strong> Tap a card in the manifest. The ghost preview shows where the auto-assist thinks it fits.</span></li>
         <li><b>2</b><span><strong>Drop it in place.</strong> Drag on the truck to move the preview. Green is good. Tap DROP HERE (or the truck) to drop it. Tap the selected kit card again to cancel.</span></li>
-        <li><b>3</b><span><strong>Rotate, tip, flip.</strong> Use Rotate and Tip for awkward shapes — wheeled cases get Flip for their side, wheels-down and wheels-up poses. The Layer ↑ and ↓ buttons move the preview up or down one level. Tap a placed item to pick it back up.</span></li>
+        <li><b>3</b><span><strong>Rotate, tip, flip.</strong> Use Rotate and Tip for awkward shapes. Wheeled cases and decks get Flip: cases cycle side, wheels-down locked and wheels-up; decks cycle flat, upside down and on edge. The Layer ↑ and ↓ buttons move the preview up or down one level. Tap a placed item to pick it back up.</span></li>
         <li><b>4</b><span><strong>Strap &amp; Send.</strong> When the manifest is empty and the balance meter is happy, hit the big button. Doors shut, horn goes, stars appear.</span></li>
       </ol>
       <section class="crew-notes" aria-label="Crew know-how">
@@ -1098,8 +1098,10 @@ export class LoadOutApp {
         <ul>
           <li><b>Heavy low, light high.</b> Heavy flippers make the base; lighter stackers and handbags (the small cases) go on top.</li>
           <li><b>Pose wheeled cases.</b> On top: wheels up. As a base: flat, wheels down and locked. Loose on the floor: on its side, long edge up, castors facing the rear doors. Use Flip (T).</li>
-          <li><b>Decks travel bare.</b> Steeldeck legs are packed separately — stack the decks flat.</li>
+          <li><b>Crew tags.</b> Handbags are the small cases, stackers are lighter top cases, flippers are heavy wheeled bases, and padded speakers travel in their bags.</li>
+          <li><b>Decks travel bare.</b> Steeldeck and Alideck have no legs attached — the legs are packed separately. Flip decks flat, upside down or on edge. Steel is a lot heavier than aluminium: use steel low, Ali high.</li>
           <li><b>Truss goes by length.</b> Turn or stand each section to make the gap.</li>
+          <li><b>Tidy stack.</b> Heavy low, stackers high. The TIDY % above the manifest counts how often the kit on top is no heavier than what is below — and it adds to your score.</li>
         </ul>
       </section>
       <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the VIEW buttons on the right. Keyboard: R rotate, T tip or flip, U undo, H hint, Enter drop, [ and ] change layer.</p>
@@ -1453,7 +1455,11 @@ export class LoadOutApp {
       progressText = '';
       progressPct = 0;
     }
+    if (session) progressText += ` · Tidy ${metrics.stackSense}%`;
     this.byId('dock-progress').textContent = progressText;
+    this.byId('dock-progress').title = session
+      ? 'Stack sense: share of stacked kit that is no heavier than the kit below. Heavy low, stackers high.'
+      : '';
     this.byId('hud-progress-fill').style.width = `${clamp(progressPct, 0, 100)}%`;
     this.byId('balance-fill').style.width = `${clamp(metrics.balance, 0, 100)}%`;
     this.byId('space-fill').style.width = `${clamp(metrics.volumePct, 0, 100)}%`;
@@ -1477,9 +1483,10 @@ export class LoadOutApp {
     this.byId<HTMLButtonElement>('rotate-btn').disabled = !hasSelection || def?.rotation === 'none';
     const tipBtn = this.byId<HTMLButtonElement>('tip-btn');
     const isFlipCase = def?.rotation === 'flip';
+    const isFlipDeck = isFlipCase && def?.flipStyle === 'deck';
     tipBtn.disabled = !hasSelection || (def?.rotation !== 'tip' && !isFlipCase);
-    tipBtn.title = isFlipCase ? 'Flip: side, wheels-down locked, wheels-up (T)' : 'Tip / stand (T)';
-    tipBtn.setAttribute('aria-label', isFlipCase ? 'Flip selected case through side, wheels-down and wheels-up poses' : 'Tip or stand selected kit');
+    tipBtn.title = isFlipDeck ? 'Flip deck: flat, upside down or on its side (T)' : isFlipCase ? 'Flip: side, wheels-down locked, wheels-up (T)' : 'Tip / stand (T)';
+    tipBtn.setAttribute('aria-label', isFlipDeck ? 'Flip selected deck through flat, upside-down and on-edge poses' : isFlipCase ? 'Flip selected case through side, wheels-down and wheels-up poses' : 'Tip or stand selected kit');
     this.byId('tip-label').textContent = isFlipCase ? 'Flip' : 'Tip';
     this.byId<HTMLButtonElement>('undo-btn').disabled = !play.canUndo();
     this.byId<HTMLButtonElement>('hint-btn').disabled = play.status !== 'playing';
@@ -2229,6 +2236,11 @@ export class LoadOutApp {
 
   private resultExtrasHtml(ctx: ResultContext): string {
     const bits: string[] = [];
+    if (ctx.mode !== 'tetris' && ctx.result.stackSense !== undefined) {
+      const pct = ctx.result.stackSense;
+      const bonus = ctx.result.tidyBonus ?? 0;
+      bits.push(`<div class="result-banner tidy-banner"><span class="banner-icon" aria-hidden="true">↑</span><span><strong>Stack sense ${pct}%</strong><small>${pct === 100 ? 'Heavy low, stackers high — tidy.' : 'Heavy low, stackers high — the crew way.'} · +${bonus} score</small></span></div>`);
+    }
     if (ctx.rankUp) bits.push(`<div class="result-banner rank-up"><span class="banner-icon" aria-hidden="true">▲</span><span><strong>New rank: ${esc(ctx.rankUp.name)}</strong><small>${esc(ctx.rankUp.blurb ?? '')}</small></span></div>`);
     for (const achievement of ctx.newAchievements.slice(0, 3)) {
       bits.push(`<div class="result-banner achievement-up"><span class="banner-icon" aria-hidden="true">${esc(achievement.icon)}</span><span><strong>${esc(achievement.name)}</strong><small>${esc(achievement.description)}</small></span></div>`);
@@ -2539,11 +2551,23 @@ export class LoadOutApp {
     canvas.addEventListener('pointercancel', this.onCanvasPointerCancel);
     window.addEventListener('pointerup', this.onCanvasPointerUp);
     window.addEventListener('pointercancel', this.onCanvasPointerCancel);
-    document.addEventListener('pointerdown', () => void this.audio.unlock(), { once: true, capture: true });
+    // Keep this listening: after a lock-screen resume a browser may need a fresh gesture.
+    document.addEventListener('pointerdown', () => void this.audio.unlock(), { capture: true });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && this.screen === 'game' && this.play?.status === 'playing' && !this.modalKind) this.openPause();
+      if (document.hidden) {
+        void this.audio.suspendForVisibility();
+        this.voice.cancel();
+        if (this.screen === 'game' && this.play?.status === 'playing' && !this.modalKind) this.openPause();
+      } else {
+        void this.audio.resumeForVisibility();
+      }
     });
-    window.addEventListener('pagehide', () => this.persist());
+    window.addEventListener('pagehide', () => {
+      void this.audio.suspendForVisibility();
+      this.voice.cancel();
+      this.persist();
+    });
+    window.addEventListener('pageshow', () => void this.audio.resumeForVisibility());
     window.addEventListener('beforeinstallprompt', (event) => {
       event.preventDefault();
       this.installPrompt = event as unknown as { prompt: () => Promise<void>; userChoice?: Promise<{ outcome: string }> };
