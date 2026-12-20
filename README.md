@@ -5,13 +5,13 @@
 
 LOAD OUT is a bright, original, mobile-first 3D truck-loading puzzle game. You are part of a British event crew: pick up steel decks, flight cases, speaker stacks, truss, barriers, fences and other familiar kit, rotate and tip it into the right van, keep the weight balanced, then strap it down and send the driver on their way.
 
-- **Live (tailnet HTTPS, PWA):** <https://thinkomv.taile5163d.ts.net:9481/>
-- **Live (LAN):** <http://192.168.1.179:8115/>
-- **Source:** <https://github.com/tcz009/load-out>
-- **Release:** v1.3.0 — Clearer controls and crew-realistic handling — see [CHANGELOG.md](CHANGELOG.md)
-- **Test evidence:** [docs/QA-REPORT.md](docs/QA-REPORT.md)
+[**▶ Play the free demo**](https://tcz009.github.io/load-out/)
 
-The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is plain HTTP (playable, but home-screen install/offline works on the HTTPS URL).
+Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then take on **Let There Be Bass** in the Luton. Play in your browser without an account or a download. Demo progress stays on this device.
+
+- **Source:** <https://github.com/tcz009/load-out>
+- **Release:** v1.6.5 — see [CHANGELOG.md](CHANGELOG.md)
+- **Test evidence:** [docs/QA-REPORT.md](docs/QA-REPORT.md)
 
 ![LOAD OUT home screen](docs/screenshots/home.png)
 
@@ -42,7 +42,7 @@ The tailnet URL needs the phone on the owner's Tailscale network. The LAN URL is
 
 ## Play it
 
-Open the tailnet or LAN URL on your phone. On **iPhone**, use **Share → Add to Home Screen** for a full-screen install that works offline after the first load. On a desktop, open the same URL; mouse drag, wheel zoom and keyboard controls work alongside touch.
+Open the [demo](https://tcz009.github.io/load-out/) on your phone or computer. Touch, mouse and keyboard controls are supported. The demo is browser-only. For the full game and offline home-screen installation, run your own copy over HTTPS (see [Run and test locally](#run-and-test-locally)).
 
 ### Controls
 
