@@ -515,6 +515,9 @@ export class SceneController {
       this.pieceGroups.delete(uid);
       this.snapAnimations.delete(uid);
     }
+    // A tap can land before the next render frame (notably on a busy WebKit runner).
+    // Raycasting reads matrixWorld, so commit the transforms now instead of waiting for render.
+    this.piecesRoot.updateMatrixWorld(true);
   }
 
   pick(clientX: number, clientY: number): SceneHit | null {

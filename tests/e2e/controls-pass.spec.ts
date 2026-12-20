@@ -64,6 +64,30 @@ test.describe('playfield control pass', () => {
     await expect(page.locator('#send-label')).toHaveText('Strap & Send');
   });
 
+  test('pickup hit-testing works before the next animation frame', async ({ page }) => {
+    await startFirstLevel(page);
+    // Stop rAF so no render can refresh matrixWorld after the drop. On a slow WebKit
+    // runner, a tap can otherwise arrive before the frame that makes the new piece pickable.
+    await page.evaluate(() => {
+      (window as any).__realRAF = window.requestAnimationFrame.bind(window);
+      (window as any).requestAnimationFrame = () => 0;
+    });
+    await page.waitForTimeout(250);
+
+    const deckChip = page.locator('.manifest-chip[data-type-id="steeldeck_4x2"]');
+    await deckChip.click();
+    await page.locator('#send-btn').click();
+    const state = await debugState(page);
+    const uid = state.play.placed[0].uid;
+    const point = await page.evaluate((id) => (window as any).__loadout.debugPieceScreenPoint(id), uid);
+    await page.touchscreen.tap(point.x, point.y);
+    await expect.poll(async () => (await debugState(page)).play.selected?.typeId).toBe('steeldeck_4x2');
+    await page.evaluate(() => {
+      window.requestAnimationFrame = (window as any).__realRAF;
+      (window as any).__loadout.startLoop();
+    });
+  });
+
   test('controls stay labelled and hit-sized at 320px', async ({ page }) => {
     await startFirstLevel(page);
     await page.setViewportSize({ width: 320, height: 568 });
