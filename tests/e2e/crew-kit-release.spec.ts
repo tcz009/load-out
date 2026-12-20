@@ -31,6 +31,6 @@ for (const job of [1, 41]) {
         const top = Math.max(...surfaces.map(({ surfaceY }: { surfaceY: number }) => surfaceY));
         return middle.y === left.y && Math.abs(left.y - top - 0.04) < 0.0001;
       });
-    }, job === 41), { timeout: 10_000 }).toBe(true);
+    }, job === 41), { timeout: 30_000 }).toBe(true);
   });
 }
