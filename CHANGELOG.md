@@ -3,6 +3,7 @@
 ## Unreleased — faster E2E testing
 
 - Playwright E2E tests now run fully in parallel across isolated browser contexts instead of one worker. CI splits the suite across **3 shards**, each with 3 workers (override locally with `PW_WORKERS`), and the per-test cap rises from 150s to 240s for concurrent-load headroom. No tests were removed or skipped.
+- Full-flow tests no longer do per-piece H/Enter keyboard round-trips and sleeps to finish a load. `solveByHints` / `solveAllPending` call the same `useHint()` and `attemptPlaceSelected()` app methods in one in-page loop, preserving placement validation and result flow while removing thousands of Playwright round-trips.
 
 ## 1.6.5 — Audio playtest
 
