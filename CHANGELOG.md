@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1 — Truss stacking fix
+
+- Truss can now be cross-laid on another truss with a partial contact patch. The support rule still requires contact, and top-load limits still apply. Previously only a full-cell footprint was allowed, which blocked real-world truss cross-stacking.
+
 ## 1.7.0 — Forklift Frenzy: Flatbed Challenge
 
 - **Playable Forklift Frenzy mode** from the Home screen: drive around a loading yard, raise/tilt/side-shift the mast, pick up event equipment on the forks, and snap it onto flatbeds using the live LOAD OUT stacking/balance rules.

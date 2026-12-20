@@ -253,6 +253,22 @@ describe('CargoState placement rules', () => {
     expect(equipmentDef('truss_long').crewRole).toBe('Truss');
   });
 
+  it('allows cross-laid truss to share partial support with another truss', () => {
+    const cargo = state('artic44');
+    expect(cargo.place(piece('rail', 'truss_long', [0, 0, 0], 1, 0)).ok).toBe(true);
+    // The cross truss only shares one 1x1 contact patch with the rail below it.
+    expect(cargo.canPlace('truss_long', [0, 1, 0], 1, 1).ok).toBe(true);
+    expect(cargo.place(piece('cross', 'truss_long', [0, 1, 0], 1, 1)).ok).toBe(true);
+    expect(cargo.supportValid()).toBe(true);
+    expect(cargo.metrics().valid).toBe(true);
+  });
+
+  it('still rejects a truss that touches no support at all', () => {
+    const cargo = state('artic44');
+    expect(cargo.canPlace('truss_short', [0, 1, 0], 1, 0).ok).toBe(false);
+    expect(cargo.canPlace('truss_short', [0, 1, 0], 1, 0).reason).toMatch(/solid surface|support/i);
+  });
+
   it('undo-like removal frees the space and recalculates the load graph', () => {
     const cargo = state('artic44');
     cargo.place(piece('dolly', 'line_array_dolly', [0, 0, 0]));

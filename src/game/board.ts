@@ -132,8 +132,10 @@ export class CargoState {
         if (uid) counts.set(uid, (counts.get(uid) ?? 0) + 1);
       }
     }
-    const area = w * d;
-    return [...counts.entries()].map(([uid, count]) => ({ uid, share: count / area }));
+    // Truss can be cross-laid: every touching cell carries a share of its weight,
+    // even when the chord bars only meet a support in a small overlap area.
+    const total = [...counts.values()].reduce((sum, count) => sum + count, 0);
+    return total === 0 ? [] : [...counts.entries()].map(([uid, count]) => ({ uid, share: count / total }));
   }
 
   private recalc(): void {
@@ -161,11 +163,15 @@ export class CargoState {
       if (piece.pos[0] < 0 || piece.pos[1] < 0 || piece.pos[2] < 0) return false;
       if (piece.pos[0] + w > this.W || piece.pos[1] + h > this.H || piece.pos[2] + d > this.D) return false;
       if (piece.pos[1] === 0) continue;
+      let supportedCells = 0;
       for (let z = piece.pos[2]; z < piece.pos[2] + d; z += 1) {
         for (let x = piece.pos[0]; x < piece.pos[0] + w; x += 1) {
-          if (!this.getCell(x, piece.pos[1] - 1, z)) return false;
+          if (this.getCell(x, piece.pos[1] - 1, z)) supportedCells += 1;
         }
       }
+      const isTruss = piece.typeId.startsWith('truss_');
+      if (supportedCells === 0) return false;
+      if (!isTruss && supportedCells < w * d) return false;
     }
     return true;
   }
@@ -260,15 +266,19 @@ export class CargoState {
     if (pos[1] === 0) return [];
     if (pos[1] < 0) return null;
     const counts = new Map<string, number>();
+    let unsupported = 0;
     for (let z = pos[2]; z < pos[2] + d; z += 1) {
       for (let x = pos[0]; x < pos[0] + w; x += 1) {
         const uid = this.getCell(x, pos[1] - 1, z);
-        if (!uid) return null;
+        if (!uid) { unsupported += 1; continue; }
         counts.set(uid, (counts.get(uid) ?? 0) + 1);
       }
     }
-    const area = w * d;
-    return [...counts.entries()].map(([uid, count]) => ({ uid, share: count / area }));
+    const isTruss = typeId.startsWith('truss_');
+    if (counts.size === 0) return null;
+    if (unsupported > 0 && !isTruss) return null;
+    const supported = [...counts.values()].reduce((sum, count) => sum + count, 0);
+    return [...counts.entries()].map(([uid, count]) => ({ uid, share: count / supported }));
   }
 
   canPlace(typeId: string, pos: Vec3, up: UpAxis, yaw: Yaw): PlacementCheck {

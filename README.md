@@ -89,9 +89,9 @@ npm ci
 npm run dev          # Vite dev server on http://localhost:5180
 npm run build        # typecheck + production bundle in dist/
 npm run preview      # production preview on http://localhost:4173
-npm run check        # version check, typecheck, 59 unit tests, 100-level replay validation
+npm run check        # version check, typecheck, 80 unit tests, 100-level replay validation
 npm run validate:levels
-npm run test:e2e     # 66 Playwright tests, Chromium + WebKit, built preview server
+npm run test:e2e     # 92 Playwright tests, Chromium + WebKit, built preview server
 npm run version:check
 ```
 
