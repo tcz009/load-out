@@ -28,12 +28,24 @@ jobs:
           IMAGE="ghcr.io/$OWNER/load-out"
           VERSION="$(cat VERSION)"
           SHORT="${GITHUB_SHA::7}"
-          docker build \
-            --label "org.opencontainers.image.title=LOAD OUT – Event Crew Simulator" \
-            --label "org.opencontainers.image.version=$VERSION" \
-            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
-            -t "$IMAGE:v$VERSION" -t "$IMAGE:sha-$SHORT" -t "$IMAGE:latest" .
-          docker push "$IMAGE:v$VERSION"
-          docker push "$IMAGE:sha-$SHORT"
-          docker push "$IMAGE:latest"
+          # Docker Hub/GHCR can briefly time out. Retry the complete build+push
+          # operation up to three times with backoff; real errors still fail.
+          for attempt in 1 2 3; do
+            if docker build \
+                --label "org.opencontainers.image.title=LOAD OUT – Event Crew Simulator" \
+                --label "org.opencontainers.image.version=$VERSION" \
+                --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+                -t "$IMAGE:v$VERSION" -t "$IMAGE:sha-$SHORT" -t "$IMAGE:latest" . \
+              && docker push "$IMAGE:v$VERSION" \
+              && docker push "$IMAGE:sha-$SHORT" \
+              && docker push "$IMAGE:latest"; then
+              break
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Image build/push attempt $attempt failed; retrying in 20s"
+              sleep 20
+            else
+              exit 1
+            fi
+          done
           docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE:sha-$SHORT"

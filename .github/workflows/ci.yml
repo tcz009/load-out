@@ -181,7 +181,20 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Build production image
-        run: docker build --label "org.opencontainers.image.version=$(cat VERSION)" -t load-out:ci .
+        run: |
+          set -euo pipefail
+          # Docker Hub occasionally times out resolving digest-pinned bases. Retry the
+          # build a bounded number of times; genuine Dockerfile failures still fail.
+          for attempt in 1 2 3; do
+            if docker build --label "org.opencontainers.image.version=$(cat VERSION)" -t load-out:ci .; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "Docker build attempt $attempt failed; retrying in 20s"
+              sleep 20
+            fi
+          done
+          exit 1
       - name: Boot container and verify health/version
         run: |
           set -euo pipefail

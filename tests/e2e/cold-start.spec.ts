@@ -8,7 +8,8 @@ test('home and the first loading bay work before the detailed Gaffer downloads',
   let release!: () => void;
   const held = new Promise<void>((resolve) => { release = resolve; });
   let started = false;
-  await page.route('**/gaffer-rig-*.glb', async (route) => {
+  // The asset registry adds `?v=<manifestVersion>`; match the hashed GLB and any query.
+  await page.route(/\/gaffer-rig-[^/]+\.glb(?:\?.*)?$/, async (route) => {
     started = true;
     await held;
     await route.continue();
