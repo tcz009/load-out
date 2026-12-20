@@ -3284,3 +3284,17 @@ p {
     font-size: 8.5px;
   }
 }
+
+
+/* Forklift Frenzy launch card. */
+.forklift-frenzy-card {
+  background: linear-gradient(120deg, #18366f, #2260b7 58%, #17a99f) !important;
+  color: #fff;
+  border: 1px solid #ffe25a66;
+  box-shadow: 0 4px 0 #112650, 0 8px 22px #11265044;
+}
+.forklift-frenzy-card .eyebrow { color: #ffdd56; }
+.forklift-frenzy-card strong { color: #fff; }
+.forklift-frenzy-card small { color: #d9ecff; }
+.forklift-frenzy-card .next-job-go { color: #ffdd56; white-space: nowrap; }
+.forklift-art { font-size: 28px; line-height: 1; margin-right: 4px; filter: drop-shadow(0 3px 0 #102246); }

@@ -50,6 +50,7 @@ import type { GameMode, LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game
 import { VEHICLES, VEHICLE_BY_ID, vehicleDef } from '../game/vehicles';
 import { SceneController, QUALITY_PROFILES, type GhostSpec, type QualityLevel } from '../render/scene-controller';
 import { renderEquipmentThumbnails, type ThumbnailMap } from '../render/thumbnails';
+import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone } from '../forklift/forklift-frenzy';
 
 type MenuScreen = 'home' | 'career' | 'crew' | 'settings';
 type Screen = MenuScreen | 'game';
@@ -240,6 +241,7 @@ export class LoadOutApp {
   private readonly audio = new AudioEngine();
   private readonly voice = new GafferVoice((active) => this.audio.setVoiceActive(active));
   private thumbs: ThumbnailMap = {};
+  private forklift: ForkliftFrenzy | null = null;
 
   private screen: Screen = 'home';
   private parked: ParkedShift | null = null;
@@ -733,6 +735,12 @@ export class LoadOutApp {
           <span class="next-job-copy"><span class="eyebrow">BONUS JOB · NO COUNTDOWN</span>
           <strong>${esc(SCENIC_SHIFT.title)}</strong><small>Luton · Set flats, stage weights and touring subs</small></span>
           <span class="next-job-go">Open brief <span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" class="next-job forklift-frenzy-card" data-action="open-forklift-frenzy">
+          <span class="forklift-art" aria-hidden="true">🚜</span>
+          <span class="next-job-copy"><span class="eyebrow">NEW MODE · FORKLIFT FRENZY: FLATBED CHALLENGE</span>
+          <strong>Drive. Lift. Stack. Send it.</strong><small>${forkliftLevelsDone()} / 10 shifts done · ${forkliftStars()} ★ · 10 jobs, 6 flatbeds, 5 forklifts</small></span>
+          <span class="next-job-go">Start the engine <span aria-hidden="true">→</span></span>
         </button>
         <div class="section-heading"><div><span class="eyebrow">CHOOSE YOUR SHIFT</span><h2>8 ways to load</h2></div><span class="tiny-note">Tap a mode</span></div>
         <div class="mode-grid">${this.modeCardsHtml()}</div>
@@ -1443,6 +1451,24 @@ export class LoadOutApp {
     }
   }
 
+  private openForkliftFrenzy(): void {
+    if (this.forklift || this.screen === 'game') return;
+    this.closeModalInternal();
+    this.audio.setMusicCue('menu');
+    this.forklift = new ForkliftFrenzy(this.appEl, {
+      audio: this.audio,
+      voice: this.voice,
+      onExit: () => this.closeForkliftFrenzy(),
+    });
+  }
+
+  private closeForkliftFrenzy(): void {
+    if (!this.forklift) return;
+    this.forklift.destroy();
+    this.forklift = null;
+    this.showScreen('home');
+  }
+
   private goHome(): void {
     this.audio.setMusicCue('menu');
     this.parkShift();
@@ -1800,6 +1826,9 @@ export class LoadOutApp {
         return;
       case 'open-scenic-shift':
         this.openLevelBrief(SCENIC_SHIFT, 'tea');
+        return;
+      case 'open-forklift-frenzy':
+        this.openForkliftFrenzy();
         return;
       case 'open-mode': {
         const mode = dataset.mode as GameMode;
@@ -2793,6 +2822,11 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
+      if (this.forklift) {
+        this.forklift.update(dt);
+        this.rafHandle = window.requestAnimationFrame(frame);
+        return;
+      }
       this.timeSec += dt;
       const play = this.play;
       if (play && this.screen === 'game') {

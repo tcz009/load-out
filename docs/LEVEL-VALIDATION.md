@@ -1,6 +1,6 @@
 # Level validation report
 
-Validated against LOAD OUT v1.6.5.
+Validated against LOAD OUT v1.7.0.
 
 **Result: PASS — all checks succeeded.**
 

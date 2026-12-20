@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.0 — Forklift Frenzy: Flatbed Challenge
+
+- **Playable Forklift Frenzy mode** from the Home screen: drive around a loading yard, raise/tilt/side-shift the mast, pick up event equipment on the forks, and snap it onto flatbeds using the live LOAD OUT stacking/balance rules.
+- **Five forklift classes:** Standard Counterbalance, Compact Electric Warehouse, Heavy-Duty Counterbalance, Rough-Terrain and Telehandler (future unlock), with animated rear-wheel steering, wheels, mast, forks, chains, hydraulic rams, beacon, horn and reversing beeps.
+- **Six flatbeds:** 3.5T Dropside, 7.5T Flatbed, 18T Rigid, 26T Rigid, 44T Articulated and Step-Frame Trailer.
+- **Ten solvable shifts** across seven environments, introducing bigger loads, deck stacks, truss, fencing, barriers, ballast, generators, trackway, scaffolding, flight cases and stillages. Includes a two-truck shift, timed night shift and step-frame finale.
+- Forklift loads reuse the existing 33-piece equipment artwork and are placed through CargoState (snapping, top-load and support validation, balance).
+- Virtual joystick, hold-to-lift/tilt/side-shift controls, HORN, VIEW (follow / iso / cab / overhead), assist toggle, live green placement preview, automatic placement close-up, Gaffer guidance, stars, best score and local progress save.
+- Confetti/star result card, celebration, engine hover sound, hydraulic cues, reversing beep, beacon pulse, dust-free clean shadows and animated bunting/environment touches.
+
 ## 1.6.5 — Audio playtest
 
 - Keep the original title theme and use the new Doors, Horn, Lovely mix whilst loading.

@@ -1,0 +1,344 @@
+import * as THREE from 'three';
+import { buildEquipmentModel } from '../render/equipment-models';
+import { equipmentDef } from '../game/equipment';
+import type { FlatbedSpec, ForkliftSpec, ForkliftLoadDef } from './forklift-data';
+
+export const CELL = 0.5;
+export const BED_TOP = 1.07;
+
+const materials = new Map<string, THREE.MeshStandardMaterial>();
+const TAU = Math.PI * 2;
+
+export function mat(color: string, rough = 0.68, metal = 0.05): THREE.MeshStandardMaterial {
+  const key = `${color}:${rough}:${metal}`;
+  let found = materials.get(key);
+  if (!found) {
+    found = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+    materials.set(key, found);
+  }
+  return found;
+}
+
+export function addBox(
+  parent: THREE.Object3D,
+  size: [number, number, number],
+  pos: [number, number, number],
+  color: string,
+  opts: { metal?: number; rough?: number; shadow?: boolean; rot?: [number, number, number]; name?: string } = {},
+): THREE.Mesh {
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(size[0], size[1], size[2]), mat(color, opts.rough ?? 0.68, opts.metal ?? 0.05));
+  mesh.position.set(pos[0], pos[1], pos[2]);
+  if (opts.rot) mesh.rotation.set(opts.rot[0], opts.rot[1], opts.rot[2]);
+  mesh.castShadow = opts.shadow ?? true;
+  mesh.receiveShadow = true;
+  if (opts.name) mesh.name = opts.name;
+  parent.add(mesh);
+  return mesh;
+}
+
+export function addCylinder(
+  parent: THREE.Object3D,
+  radius: number,
+  height: number,
+  pos: [number, number, number],
+  color: string,
+  opts: { metal?: number; rough?: number; rot?: [number, number, number]; seg?: number } = {},
+): THREE.Mesh {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, height, opts.seg ?? 12),
+    mat(color, opts.rough ?? 0.56, opts.metal ?? 0.15),
+  );
+  mesh.position.set(pos[0], pos[1], pos[2]);
+  if (opts.rot) mesh.rotation.set(opts.rot[0], opts.rot[1], opts.rot[2]);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+
+export interface ForkliftRig {
+  root: THREE.Group;
+  wheels: { pivot: THREE.Group; spin: THREE.Group; rear: boolean }[];
+  mastPivot: THREE.Group;
+  carriage: THREE.Group;
+  chains: THREE.Mesh[];
+  beaconMaterial: THREE.MeshStandardMaterial;
+  liftTravel: number;
+  wheelRadius: number;
+  trackFront: number;
+  trackRear: number;
+  bodyTop: number;
+}
+
+export function buildForklift(spec: ForkliftSpec): ForkliftRig {
+  const root = new THREE.Group();
+  root.name = `forklift-${spec.id}`;
+  const heavy = spec.kind === 'heavy';
+  const rough = spec.kind === 'rough';
+  const electric = spec.kind === 'electric';
+  const tele = spec.kind === 'telehandler';
+  const width = heavy ? 1.46 : electric ? 1.04 : 1.2;
+  const wheelRadius = rough ? 0.4 : heavy ? 0.33 : 0.28;
+  const bodyY = wheelRadius + (rough ? 0.28 : 0.2);
+  const frontZ = spec.wheelbase / 2;
+  const rearZ = -spec.wheelbase / 2;
+  const track = width / 2 - 0.12;
+  const wheels: ForkliftRig['wheels'] = [];
+
+  const wheel = (x: number, z: number, radius: number, rear: boolean, widthWheel = 0.26): void => {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, radius, z);
+    const spin = new THREE.Group();
+    const tyre = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, widthWheel, 16), mat('#1e2431', 0.82, 0.1));
+    tyre.rotation.z = Math.PI / 2;
+    tyre.castShadow = true;
+    spin.add(tyre);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.5, radius * 0.5, widthWheel + 0.025, 12), mat(rough ? '#ffd44d' : '#e9eff8', 0.35, 0.55));
+    hub.rotation.z = Math.PI / 2;
+    spin.add(hub);
+    for (let i = 0; i < 6; i += 1) {
+      const bolt = addBox(spin, [0.035, radius * 0.13, 0.07], [Math.cos((i / 6) * TAU) * radius * 0.29, Math.sin((i / 6) * TAU) * radius * 0.29, widthWheel / 2 + 0.01], '#34425a');
+      bolt.rotation.x = 0;
+    }
+    pivot.add(spin);
+    root.add(pivot);
+    wheels.push({ pivot, spin, rear });
+  };
+
+  wheel(-track, frontZ, wheelRadius, false);
+  wheel(track, frontZ, wheelRadius, false);
+  wheel(-track, rearZ, wheelRadius, true, 0.29);
+  wheel(track, rearZ, wheelRadius, true, 0.29);
+
+  // Chassis and body.
+  addBox(root, [width, 0.28, spec.wheelbase + 0.25], [0, bodyY - 0.18, 0], '#27314a', { metal: 0.15 });
+  addBox(root, [width, 0.58, spec.wheelbase - 0.12], [0, bodyY + 0.25, 0], spec.color, { metal: 0.04 });
+  addBox(root, [width * 1.02, 0.23, 0.36], [0, bodyY + 0.1, -spec.wheelbase / 2 - 0.3], heavy ? '#38415f' : '#39435c', { metal: 0.22 });
+  addBox(root, [width * 0.88, 0.39, 0.3], [0, bodyY + 0.55, -spec.wheelbase / 2 - 0.26], '#45506b', { metal: 0.1 });
+  addBox(root, [width * 0.86, 0.09, spec.wheelbase * 0.64], [0, bodyY + 0.55, -0.08], spec.accent, { metal: 0.08 });
+  addBox(root, [width * 0.64, 0.25, 0.55], [0, bodyY + 0.49, -0.46], '#2b3551');
+  addBox(root, [width * 0.62, 0.12, 0.5], [0, bodyY + 0.56, -0.34], '#1d2538', { rough: 0.83 });
+  addBox(root, [width * 0.58, 0.55, 0.14], [0, bodyY + 0.83, -0.66], '#1d2538', { rough: 0.83, rot: [-0.08, 0, 0] });
+
+  // Safety orange side stripe, electric battery pack and occasional branded badge.
+  addBox(root, [0.035, 0.18, spec.wheelbase * 0.72], [-width / 2 - 0.02, bodyY + 0.38, 0], '#f5f7ff');
+  addBox(root, [0.035, 0.18, spec.wheelbase * 0.72], [width / 2 + 0.02, bodyY + 0.38, 0], '#f5f7ff');
+  if (electric) addBox(root, [width * 0.88, 0.43, 0.38], [0, bodyY + 0.51, -spec.wheelbase / 2 + 0.15], '#1e4250', { metal: 0.2 });
+  if (heavy) {
+    for (let i = -1; i <= 1; i += 1) addBox(root, [0.09, 0.12, 0.34], [i * 0.26, bodyY + 0.7, -spec.wheelbase / 2 - 0.05], '#f0f4fb', { metal: 0.3 });
+  }
+
+  // Four-post overhead guard and roof.
+  const guardH = 1.95;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    addBox(root, [0.075, 1.1, 0.075], [sx * (width / 2 - 0.07), bodyY + guardH / 2 + 0.22, sz * 0.56], '#27324a', { metal: 0.25 });
+  }
+  for (const sz of [-1, 1]) addBox(root, [width, 0.09, 0.085], [0, bodyY + guardH * 0.72, sz * 0.56], '#27324a', { metal: 0.25 });
+  for (const sx of [-1, 1]) addBox(root, [0.085, 0.09, 1.15], [sx * (width / 2 - 0.07), bodyY + guardH * 0.72, 0], '#27324a', { metal: 0.25 });
+  for (let i = -2; i <= 2; i += 1) addBox(root, [0.055, 0.045, 1.12], [i * 0.19, bodyY + guardH * 0.71, 0], spec.accent, { metal: 0.15 });
+
+  // Steering wheel, dash and a tiny cup holder for the crew.
+  addBox(root, [width * 0.8, 0.08, 0.26], [0, bodyY + 0.78, 0.27], '#1d263b');
+  addCylinder(root, 0.07, 0.06, [0, bodyY + 0.88, 0.2], '#151c2c', { rot: [Math.PI / 2, 0, 0] });
+  addCylinder(root, 0.025, 0.4, [0, bodyY + 0.93, 0.1], '#e9eff8', { rot: [0.38, 0, 0], metal: 0.4 });
+
+  // Mast, carriage, chains, hydraulic rams and forks.
+  const mastPivot = new THREE.Group();
+  mastPivot.position.set(0, 0.12, frontZ + 0.47);
+  root.add(mastPivot);
+  const mastH = spec.mastHeight;
+  const railX = width * 0.32;
+  for (const sx of [-1, 1]) {
+    addBox(mastPivot, [0.105, mastH, 0.14], [sx * railX, mastH / 2, 0], '#2f3b53', { metal: 0.25 });
+    addBox(mastPivot, [0.035, mastH * 0.86, 0.08], [sx * railX + sx * 0.005, mastH / 2, 0.07], '#8797ac', { metal: 0.5 });
+    addCylinder(mastPivot, 0.048, mastH * 0.72, [sx * railX * 0.56, mastH / 2 + 0.1, 0.22], '#dfe8f1', { metal: 0.75, rough: 0.28 });
+  }
+  addBox(mastPivot, [railX * 2 + 0.12, 0.11, 0.13], [0, mastH - 0.05, 0], '#2b3650', { metal: 0.22 });
+  addBox(mastPivot, [railX * 2 + 0.1, 0.08, 0.11], [0, mastH * 0.5, 0], '#2b3650', { metal: 0.22 });
+  if (tele) {
+    addBox(mastPivot, [0.5, 0.28, 2.6], [0, mastH * 0.72, 0.9], spec.color, { rot: [0.16, 0, 0] });
+    addBox(mastPivot, [0.32, 0.2, 2.8], [0, mastH * 0.72 + 0.15, 1.0], '#34445f', { rot: [0.16, 0, 0] });
+  }
+  const carriage = new THREE.Group();
+  carriage.position.set(0, 0.34, 0.2);
+  mastPivot.add(carriage);
+  addBox(carriage, [railX * 2 + 0.2, 0.4, 0.09], [0, 0.16, 0], '#33415e', { metal: 0.25 });
+  for (let i = -2; i <= 2; i += 1) addBox(carriage, [0.085, 0.47, 0.035], [i * 0.16, 0.16, 0.075], '#dce7f4', { metal: 0.25 });
+  for (const sx of [-1, 1]) {
+    addBox(carriage, [0.105, 0.075, spec.forkLength], [sx * 0.3, -0.18, spec.forkLength / 2], '#cdd9e5', { metal: 0.65, rough: 0.3 });
+    addBox(carriage, [0.105, 0.2, 0.13], [sx * 0.3, -0.06, 0.02], '#c8d6e5', { metal: 0.6, rough: 0.35 });
+    addBox(carriage, [0.05, 0.075, spec.forkLength * 0.8], [sx * 0.3, -0.13, spec.forkLength / 2], '#9bafc5', { metal: 0.5 });
+  }
+  const chains: THREE.Mesh[] = [];
+  for (const sx of [-1, 0, 1]) {
+    const cy = addBox(mastPivot, [0.026, 0.02, 0.055], [sx * railX * 0.78, 1, 0.11], '#242c3d', { metal: 0.4, shadow: false });
+    for (let i = -2; i <= 2; i += 1) addBox(cy, [0.05, 0.02, 0.06], [0, 0, i * 0.001], '#242c3d', { shadow: false });
+    chains.push(cy);
+  }
+  const beaconMaterial = new THREE.MeshStandardMaterial({ color: '#ffbc21', emissive: '#ff9d00', emissiveIntensity: 0.5 });
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.13, 0.16, 12), beaconMaterial);
+  beacon.position.set(-width * 0.25, bodyY + guardH + 0.31, -0.34);
+  root.add(beacon);
+  addCylinder(root, 0.14, 0.035, [beacon.position.x, beacon.position.y - 0.11, beacon.position.z], '#2e3751', { seg: 14 });
+  const beaconLight = new THREE.PointLight('#ffb020', 0.7, 5, 2);
+  beaconLight.position.copy(beacon.position);
+  root.add(beaconLight);
+
+  // Little headlight eyes make the forklift read as friendly from a distance.
+  for (const sx of [-1, 1]) {
+    addCylinder(root, 0.075, 0.03, [sx * width * 0.28, bodyY + 0.53, spec.wheelbase / 2 + 0.17], '#fff5bc', { rot: [Math.PI / 2, 0, 0], metal: 0.05 });
+  }
+
+  const rig: ForkliftRig = {
+    root,
+    wheels,
+    mastPivot,
+    carriage,
+    chains,
+    beaconMaterial,
+    liftTravel: Math.max(1.6, mastH - 1.15),
+    wheelRadius,
+    trackFront: frontZ,
+    trackRear: rearZ,
+    bodyTop: bodyY + guardH * 0.72,
+  };
+  root.traverse((child) => {
+    if (child instanceof THREE.Mesh) child.castShadow = child.castShadow ?? true;
+  });
+  return rig;
+}
+
+export interface FlatbedRig {
+  root: THREE.Group;
+  width: number;
+  length: number;
+  height: number;
+  wheels: THREE.Object3D[];
+  beaconMaterial: THREE.MeshStandardMaterial;
+}
+
+export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
+  const root = new THREE.Group();
+  root.name = `flatbed-${spec.id}`;
+  const width = spec.grid[0] * CELL;
+  const length = spec.grid[2] * CELL;
+  const body = spec.bodyColor ?? spec.stripeColor;
+  const cabColor = spec.cabColor;
+  const stripe = spec.stripeColor;
+  const chassisY = 0.74;
+  const wheels: THREE.Object3D[] = [];
+
+  // Twin chassis rails, cross-members, fuel tank and mudguards.
+  for (const sx of [-1, 1]) addBox(root, [0.18, 0.22, length + 1.4], [sx * width * 0.28, chassisY, length * 0.06], '#263149', { metal: 0.2 });
+  for (let i = -2; i <= 2; i += 1) addBox(root, [width * 0.62, 0.14, 0.16], [0, chassisY, (i * length) / 5.5], '#2b3650');
+  addCylinder(root, 0.22, 0.58, [width / 2 + 0.08, 0.55, -length * 0.12], '#c9d3df', { rot: [0, 0, Math.PI / 2], metal: 0.35 });
+
+  // The flatbed floor and bright dropside / flat-deck perimeter.
+  addBox(root, [width, 0.15, length], [0, BED_TOP - 0.075, 0], body, { metal: 0.1 });
+  addBox(root, [width - 0.16, 0.1, length - 0.18], [0, BED_TOP + 0.02, 0], '#cfd7e3', { rough: 0.75 });
+  for (const sx of [-1, 1]) {
+    const sideH = spec.style === 'dropside' ? 0.46 : 0.23;
+    addBox(root, [0.095, sideH, length], [sx * (width / 2 + 0.015), BED_TOP + sideH / 2, 0], body, { metal: 0.12 });
+    addBox(root, [0.12, 0.055, length + 0.04], [sx * (width / 2 + 0.025), BED_TOP + sideH + 0.025, 0], stripe);
+    for (let i = 0; i < 3; i += 1) addBox(root, [0.045, sideH * 0.82, 0.07], [sx * (width / 2 + 0.075), BED_TOP + sideH / 2, -length / 2 + 0.45 + (i * (length - 0.9)) / 2], '#f4f7ff', { metal: 0.2 });
+    for (const z of [-length / 2 + 0.3, length / 2 - 0.3]) addBox(root, [0.055, 0.06, 0.085], [sx * (width / 2 + 0.07), BED_TOP - 0.02, z], '#f3d451', { metal: 0.3 });
+  }
+  addBox(root, [width, 0.65, 0.12], [0, BED_TOP + 0.32, -length / 2 + 0.05], body);
+  addBox(root, [width, 0.06, 0.16], [0, BED_TOP + 0.66, -length / 2 + 0.05], stripe);
+  for (const sx of [-1, 1]) {
+    addBox(root, [0.15, 0.18, 0.07], [sx * width * 0.35, BED_TOP - 0.08, -length / 2 - 0.02], '#ff563f', { rough: 0.3 });
+    addBox(root, [0.11, 0.08, 0.035], [sx * width * 0.25, BED_TOP - 0.1, -length / 2 - 0.04], '#fff5c2');
+  }
+  addBox(root, [width * 0.72, 0.15, 0.12], [0, 0.55, -length / 2 - 0.02], stripe, { metal: 0.1 });
+
+  if (spec.stepFrame) {
+    // A stepped chassis skirt is enough to make this trailer instantly different from the artic.
+    for (const sx of [-1, 1]) {
+      addBox(root, [0.22, 0.2, length * 0.44], [sx * width * 0.42, 0.63, -length * 0.25], '#2a3856');
+      addBox(root, [0.22, 0.33, length * 0.48], [sx * width * 0.42, 0.74, length * 0.19], '#2a3856');
+      addBox(root, [0.26, 0.07, length * 0.48], [sx * width * 0.42, 0.57, length * 0.19], stripe);
+    }
+  }
+
+  // Cab: bumper, grille, headlights, windscreen, mirrors and roof. Deliberately British and friendly.
+  const cabW = width * 0.92;
+  const cabZ = length / 2 + 1.3;
+  const cabFloor = 0.72;
+  addBox(root, [cabW, 0.38, 1.85], [0, cabFloor + 0.35, cabZ], cabColor, { metal: 0.05 });
+  addBox(root, [cabW * 0.92, 0.9, 1.5], [0, cabFloor + 0.92, cabZ + 0.03], cabColor, { metal: 0.05 });
+  addBox(root, [cabW * 0.84, 0.7, 1.45], [0, cabFloor + 1.58, cabZ + 0.03], cabColor, { metal: 0.05 });
+  addBox(root, [cabW * 0.96, 0.14, 1.72], [0, cabFloor + 1.98, cabZ], stripe, { metal: 0.06 });
+  addBox(root, [cabW * 0.86, 0.5, 0.035], [0, cabFloor + 1.58, cabZ + 0.76], '#1b3557', { rough: 0.2, metal: 0.15, rot: [-0.1, 0, 0] });
+  addBox(root, [0.035, 0.53, 0.95], [-cabW / 2 + 0.025, cabFloor + 1.55, cabZ + 0.2], '#1b3557', { rough: 0.2, metal: 0.15 });
+  addBox(root, [0.035, 0.53, 0.95], [cabW / 2 - 0.025, cabFloor + 1.55, cabZ + 0.2], '#1b3557', { rough: 0.2, metal: 0.15 });
+  addBox(root, [cabW * 0.63, 0.4, 0.04], [0, cabFloor + 0.93, cabZ + 0.8], '#222f43', { rough: 0.26 });
+  for (let i = -2; i <= 2; i += 1) addBox(root, [0.085, 0.38, 0.035], [i * 0.11, cabFloor + 0.93, cabZ + 0.83], '#c8d2e0', { metal: 0.3 });
+  addBox(root, [cabW * 0.92, 0.25, 0.18], [0, cabFloor + 0.21, cabZ + 0.93], '#edf3fb', { metal: 0.2 });
+  addBox(root, [cabW * 0.7, 0.12, 0.09], [0, cabFloor + 0.24, cabZ + 1.02], '#1d263b');
+  for (const sx of [-1, 1]) {
+    addBox(root, [0.22, 0.16, 0.05], [sx * cabW * 0.3, cabFloor + 0.56, cabZ + 0.93], '#fff5bc', { rough: 0.25 });
+    addBox(root, [0.085, 0.3, 0.34], [sx * (cabW / 2 + 0.13), cabFloor + 1.53, cabZ + 0.56], '#263149', { metal: 0.25 });
+    addBox(root, [0.21, 0.035, 0.035], [sx * (cabW / 2 + 0.02), cabFloor + 1.53, cabZ + 0.56], '#303c53');
+    addBox(root, [0.06, 0.16, 0.06], [sx * (cabW / 2 + 0.2), cabFloor + 1.42, cabZ + 0.56], '#ffd64d');
+    addCylinder(root, 0.19, 0.16, [sx * (cabW * 0.4), cabFloor + 0.28, cabZ - 0.2], '#c7d2df', { rot: [0, 0, Math.PI / 2], metal: 0.35 });
+  }
+  addBox(root, [cabW * 0.7, 0.06, 0.18], [0, cabFloor + 2.08, cabZ + 0.45], '#f4f7ff', { metal: 0.2 });
+  addBox(root, [0.18, 0.14, 0.1], [0, cabFloor + 2.1, cabZ + 0.4], '#ffb81c', { rough: 0.3 });
+
+  const beaconMaterial = new THREE.MeshStandardMaterial({ color: '#ffb725', emissive: '#ff9b00', emissiveIntensity: 0.35 });
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.12, 10), beaconMaterial);
+  beacon.position.set(-cabW * 0.3, cabFloor + 2.2, cabZ + 0.1);
+  root.add(beacon);
+
+  const addAxle = (z: number): void => {
+    const r = spec.style === 'dropside' ? 0.34 : spec.style === 'artic' ? 0.49 : 0.41;
+    for (const sx of [-1, 1]) {
+      const group = new THREE.Group();
+      group.position.set(sx * (width / 2 - 0.09), r, z);
+      const tyre = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.29, 16), mat('#1e2431', 0.8, 0.1));
+      tyre.rotation.z = Math.PI / 2;
+      tyre.castShadow = true;
+      group.add(tyre);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.55, r * 0.55, 0.32, 12), mat('#d8e3ee', 0.35, 0.5));
+      rim.rotation.z = Math.PI / 2;
+      group.add(rim);
+      root.add(group);
+      wheels.push(group);
+      addBox(root, [r * 2.2, 0.1, r * 1.85], [sx * (width / 2 - 0.14), r * 1.65, z], '#24304a').rotation.z = sx * -0.07;
+    }
+    addCylinder(root, 0.055, width * 0.95, [0, r, z], '#8996a8', { rot: [0, 0, Math.PI / 2], metal: 0.4 });
+  };
+  addAxle(cabZ - 0.1);
+  addAxle(-length / 2 + 1.05);
+  if (spec.axles >= 3) addAxle(-length / 2 + 2.05);
+  if (spec.style === 'artic') addAxle(cabZ - 1.45);
+
+  const rig: FlatbedRig = { root, width, length, height: BED_TOP, wheels, beaconMaterial };
+  return rig;
+}
+
+export interface CargoVisual {
+  group: THREE.Group;
+  model: THREE.Object3D;
+  dims: [number, number, number];
+}
+
+/** Existing kit model wrapped in a bright pallet, scaled from LOAD OUT cells to forklift world metres. */
+export function buildCargoVisual(load: ForkliftLoadDef): CargoVisual {
+  const def = equipmentDef(load.equipmentType);
+  const outer = new THREE.Group();
+  outer.name = `ff-load-${load.id}`;
+  outer.scale.setScalar(CELL);
+  const [w, h, d] = def.dims;
+  const pallet = addBox(outer, [w * 0.94, 0.13, d * 0.94], [0, -h / 2 + 0.02, 0], '#bd8a4d', { rough: 0.86 });
+  pallet.receiveShadow = true;
+  const model = buildEquipmentModel(load.equipmentType).clone(true);
+  if (load.id.startsWith('steeldeck_')) {
+    // A forklift "stack" should look like several decks, not a single lonely slab.
+    const second = model.clone(true);
+    second.position.y = -0.3;
+    outer.add(second);
+  }
+  outer.add(model);
+  return { group: outer, model, dims: [w, h, d] };
+}

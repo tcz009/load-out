@@ -1,0 +1,1285 @@
+import * as THREE from 'three';
+import { CargoState } from '../game/board';
+import { equipmentDef } from '../game/equipment';
+import { orientationQuaternion } from '../game/orientation';
+import { AudioEngine, GafferVoice } from '../game/audio';
+import {
+  CELL,
+  BED_TOP,
+  addBox,
+  addCylinder,
+  buildCargoVisual,
+  buildFlatbed,
+  buildForklift,
+  mat,
+  type FlatbedRig,
+  type ForkliftRig,
+} from './forklift-rigs';
+import {
+  FLATBEDS,
+  FORKLIFT_ENVIRONMENT_NAMES,
+  FORKLIFT_LEVELS,
+  FORKLIFT_LOADS,
+  FORKLIFTS,
+  forkliftSpec,
+  forkliftUnlocked,
+  type FlatbedSpec,
+  type ForkliftEnvironment,
+  type ForkliftLevel,
+  type ForkliftSpec,
+} from './forklift-data';
+import './forklift.css';
+
+const SAVE_KEY = 'loadout.forklift.v1';
+const UP = 1 as const;
+const ZERO = 0 as const;
+const YAW_ZERO = 0 as const;
+
+export interface ForkliftProgress {
+  stars: Record<string, number>;
+  bestScore: Record<string, number>;
+  plays: Record<string, number>;
+}
+
+export function readForkliftProgress(): ForkliftProgress {
+  const blank: ForkliftProgress = { stars: {}, bestScore: {}, plays: {} };
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY) ?? '{}') as Partial<ForkliftProgress>;
+    for (const key of Object.keys(blank) as (keyof ForkliftProgress)[]) {
+      if (raw[key] && typeof raw[key] === 'object') blank[key] = { ...(raw[key] as Record<string, number>) };
+    }
+  } catch {
+    // A corrupt optional forklift save should never stop LOAD OUT from starting.
+  }
+  return blank;
+}
+
+export function forkliftStars(): number {
+  return Object.values(readForkliftProgress().stars).reduce((sum, value) => sum + value, 0);
+}
+
+export function forkliftLevelsDone(): number {
+  const progress = readForkliftProgress();
+  return FORKLIFT_LEVELS.filter((level) => (progress.stars[level.id] ?? 0) > 0).length;
+}
+
+function writeForkliftProgress(progress: ForkliftProgress): void {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
+  } catch {
+    // Private mode / quota: the current run still works, only persistence is skipped.
+  }
+}
+
+function levelUnlocked(progress: ForkliftProgress, index: number): boolean {
+  if (index === 0) return true;
+  return (progress.stars[FORKLIFT_LEVELS[index - 1].id] ?? 0) > 0;
+}
+
+export function tierUnlocked(progress: ForkliftProgress, spec: ForkliftSpec): boolean {
+  if (spec.future) return false;
+  const done = FORKLIFT_LEVELS.slice(0, spec.unlockLevel).every((level) => (progress.stars[level.id] ?? 0) > 0);
+  return done;
+}
+
+export interface ForkliftOptions {
+  audio: AudioEngine;
+  voice: GafferVoice;
+  onExit: () => void;
+}
+
+interface CargoEntity {
+  uid: string;
+  loadId: string;
+  typeId: string;
+  label: string;
+  truck: number;
+  visual: ReturnType<typeof buildCargoVisual>;
+  group: THREE.Group;
+  state: 'yard' | 'carried' | 'loaded';
+  origin: [number, number];
+}
+
+interface RuntimeTruck {
+  spec: FlatbedSpec;
+  rig: FlatbedRig;
+  state: CargoState;
+  x: number;
+  z: number;
+}
+
+const ENV: Record<ForkliftEnvironment, { sky: string; ground: string; pad: string; accent: string; secondary: string }> = {
+  sunny_warehouse: { sky: '#dff5ff', ground: '#f1e6c9', pad: '#c5d0d9', accent: '#ffc536', secondary: '#ff7b56' },
+  equipment_yard: { sky: '#a7dcff', ground: '#bddf95', pad: '#b8bec7', accent: '#ff9a2e', secondary: '#2a88d8' },
+  festival_field: { sky: '#bce8ff', ground: '#9cd499', pad: '#c6bbaa', accent: '#f65a69', secondary: '#ffcb2d' },
+  stadium: { sky: '#d6efff', ground: '#91ce67', pad: '#c4c7ce', accent: '#255bb1', secondary: '#ffc72e' },
+  exhibition: { sky: '#e4edff', ground: '#e2d9c6', pad: '#c4c5ce', accent: '#d8449c', secondary: '#25b7c7' },
+  london_backstage: { sky: '#b4cee7', ground: '#9d9a94', pad: '#b8b4ad', accent: '#dd4746', secondary: '#ffe066' },
+  night_floodlights: { sky: '#121b3e', ground: '#313450', pad: '#4b4b63', accent: '#52dcff', secondary: '#ff62ba' },
+};
+
+function angleDelta(a: number, b: number): number {
+  return Math.atan2(Math.sin(b - a), Math.cos(b - a));
+}
+
+function shortWait(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
+export class ForkliftFrenzy {
+  readonly root: HTMLDivElement;
+  private readonly ui: HTMLDivElement;
+  private readonly canvas: HTMLCanvasElement;
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly audio: AudioEngine;
+  private readonly voice: GafferVoice;
+  private readonly progress: ForkliftProgress;
+  private readonly onExit: () => void;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(46, 1, 0.1, 100);
+  private world = new THREE.Group();
+  private envAnimated: { obj: THREE.Object3D; axis: 'y' | 'z'; phase: number; amp: number; base: number }[] = [];
+  private mode: 'hub' | 'play' | 'result' = 'hub';
+  private level: ForkliftLevel = FORKLIFT_LEVELS[0];
+  private levelIndex = 0;
+  private spec: ForkliftSpec = FORKLIFTS[0];
+  private rig: ForkliftRig | null = null;
+  private trucks: RuntimeTruck[] = [];
+  private cargos: CargoEntity[] = [];
+  private carry: CargoEntity | null = null;
+  private carriedTargetTruck = -1;
+  private ghost: THREE.Group | null = null;
+  private gaffer: THREE.Group | null = null;
+  private gafferArm: THREE.Group | null = null;
+  private gafferText = '';
+  private gafferTimer = 0;
+  private elapsed = 0;
+  private damage = 0;
+  private hitCooldown = 0;
+  private paused = false;
+  private contextLost = false;
+  private rafDriven = false;
+  private keys = new Set<string>();
+  private held = new Set<string>();
+  private joystick = { x: 0, y: 0, pointer: null as number | null };
+  private input = { x: 0, y: 0, throttle: 0, steer: 0, lift: 0, tilt: 0, shift: 0 };
+  private fork = { x: -8.6, z: -6.4, heading: Math.PI / 2, speed: 0, steer: 0, lift: 0, tilt: 0, shift: 0, roll: 0 };
+  private cameraMode: 'iso' | 'follow' | 'cab' | 'overhead' = 'iso';
+  private camPos = new THREE.Vector3(17, 20, 21);
+  private camLook = new THREE.Vector3(0, 0, 0);
+  private cameraFov = 46;
+  private lastTime = 0;
+  private toastTimer = 0;
+  private toastText = '';
+  private beaconClock = 0;
+  private engineOsc: OscillatorNode | null = null;
+  private engineGain: GainNode | null = null;
+  private beepAt = 0;
+  private hydraulicAt = 0;
+  private confetti: { mesh: THREE.Mesh; vx: number; vy: number; vz: number; spin: number }[] = [];
+  private celebrationTime = 0;
+  private autoAssist = true;
+  private modal: HTMLElement | null = null;
+  private suppressClick = false;
+  private destroyed = false;
+  private tickBound = (dt: number): void => this.update(dt);
+
+  constructor(host: HTMLElement, options: ForkliftOptions) {
+    this.audio = options.audio;
+    this.voice = options.voice;
+    this.onExit = options.onExit;
+    this.root = document.createElement('div');
+    this.root.className = 'ff-root';
+    this.root.dataset.mode = 'hub';
+    this.root.innerHTML = `<canvas class="ff-canvas" aria-label="Forklift Frenzy driving view"></canvas><div class="ff-ui"></div>`;
+    host.appendChild(this.root);
+    this.canvas = this.root.querySelector<HTMLCanvasElement>('.ff-canvas')!;
+    this.ui = this.root.querySelector<HTMLDivElement>('.ff-ui')!;
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.progress = readForkliftProgress();
+    this.scene.background = new THREE.Color(ENV.sunny_warehouse.sky);
+    this.bindEvents();
+    this.showHub();
+    this.resize();
+  }
+
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('visibilitychange', this.onVisibility);
+    window.removeEventListener('blur', this.clearInputs);
+    this.stopEngineAudio();
+    this.root.remove();
+    this.renderer.dispose();
+  }
+
+  update(dt: number): void {
+    if (this.destroyed || this.mode === 'hub' || this.paused || this.contextLost) return;
+    const step = Math.min(0.045, Math.max(0, dt));
+    if (this.mode === 'result') {
+      this.celebrationTime += step;
+      for (const item of this.envAnimated) item.obj.rotation[item.axis] = item.base + Math.sin(this.beaconClock * 1.6 + item.phase) * item.amp;
+      this.tickConfetti(step);
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+    this.elapsed += step;
+    this.celebrationTime += step;
+    this.beaconClock += step;
+    this.hitCooldown = Math.max(0, this.hitCooldown - step);
+    this.toastTimer = Math.max(0, this.toastTimer - step);
+    this.gafferTimer = Math.max(0, this.gafferTimer - step);
+    if (this.gafferArm) this.gafferArm.rotation.z = 1.9 + Math.sin(this.beaconClock * 2.8) * (this.gafferTimer > 0 ? 0.5 : 0.08);
+    if (this.gaffer) this.gaffer.position.y = 5.15 + Math.sin(this.beaconClock * 1.7) * 0.035;
+    for (const item of this.envAnimated) {
+      const v = Math.sin(this.beaconClock * 1.6 + item.phase) * item.amp;
+      if (item.axis === 'y') item.obj.rotation.y = item.base + v;
+      else item.obj.rotation.z = item.base + v;
+    }
+    this.readInputs();
+    this.stepForklift(step);
+    this.updateForkRig(step);
+    this.updateCarried();
+    this.updateGhost();
+    this.updateCamera(step);
+    this.updateAudio(step);
+    this.updateHud();
+    this.tickConfetti(step);
+    if (this.level.timeLimit && this.elapsed >= this.level.timeLimit) this.failRun();
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  private bindEvents(): void {
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('resize', this.onResize);
+    document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('blur', this.clearInputs);
+    this.canvas.addEventListener('webglcontextlost', (event) => {
+      event.preventDefault();
+      this.contextLost = true;
+      this.toast('Graphics restarted — hang on.');
+    });
+    this.canvas.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      this.toast('Back on the forks.');
+    });
+    this.ui.addEventListener('click', this.onUiClick);
+    this.ui.addEventListener('pointerdown', this.onUiPointerDown);
+    window.addEventListener('pointermove', this.onPointerMove, { passive: false });
+    window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('pointercancel', this.onPointerUp);
+  }
+
+  private onResize = (): void => this.resize();
+
+  private resize(): void {
+    const width = this.root.clientWidth || window.innerWidth;
+    const height = this.root.clientHeight || window.innerHeight;
+    this.renderer.setSize(width, height, false);
+    this.camera.aspect = width / Math.max(1, height);
+    this.camera.updateProjectionMatrix();
+  }
+
+  private onVisibility = (): void => {
+    if (document.hidden) {
+      this.paused = true;
+      this.clearInputs();
+    } else {
+      this.paused = false;
+      this.lastTime = performance.now();
+    }
+  };
+
+  private clearInputs = (): void => {
+    this.keys.clear();
+    this.held.clear();
+    this.joystick.x = 0;
+    this.joystick.y = 0;
+    this.joystick.pointer = null;
+    const knob = this.ui.querySelector<HTMLElement>('.ff-knob');
+    if (knob) knob.style.transform = 'translate(-50%, -50%)';
+  };
+
+  private onKeyDown = (event: KeyboardEvent): void => {
+    if (this.mode !== 'play' || this.destroyed) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.matches('input, textarea, select')) return;
+    const key = event.key.toLowerCase();
+    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) event.preventDefault();
+    this.keys.add(key);
+    if (event.repeat) return;
+    if (key === 'c' || key === 'v') this.cycleCamera();
+    if (key === 'h') this.horn();
+    if (key === ' ' || key === 'enter') this.primaryAction();
+    if (key === 'b') this.toggleAssist();
+  };
+
+  private onKeyUp = (event: KeyboardEvent): void => {
+    this.keys.delete(event.key.toLowerCase());
+  };
+
+  private onUiClick = (event: MouseEvent): void => {
+    const el = (event.target as Element | null)?.closest<HTMLElement>('[data-ff]');
+    if (!el) return;
+    const action = el.dataset.ff;
+    if (action === 'exit') {
+      this.exitToLoadout();
+    } else if (action === 'level') {
+      this.startLevel(Number(el.dataset.index ?? 0));
+    } else if (action === 'hub') {
+      this.showHub();
+    } else if (action === 'camera') {
+      this.cycleCamera();
+    } else if (action === 'horn') {
+      this.horn();
+    } else if (action === 'assist') {
+      this.toggleAssist();
+    } else if (action === 'primary') {
+      this.primaryAction();
+    } else if (action === 'send') {
+      this.tryFinish();
+    } else if (action === 'retry') {
+      this.startLevel(this.levelIndex);
+    } else if (action === 'next') {
+      this.startLevel(Math.min(FORKLIFT_LEVELS.length - 1, this.levelIndex + 1));
+    }
+  };
+
+  private onUiPointerDown = (event: PointerEvent): void => {
+    if (this.mode !== 'play') return;
+    const target = (event.target as Element | null)?.closest<HTMLElement>('[data-ff-hold]');
+    if (target) {
+      event.preventDefault();
+      this.held.add(target.dataset.ffHold ?? '');
+      target.classList.add('is-held');
+      try {
+        target.setPointerCapture(event.pointerId);
+      } catch {
+        // Pointer capture is a convenience, not required.
+      }
+      this.onPointerUpOnce(event.pointerId, target);
+      return;
+    }
+    const stick = (event.target as Element | null)?.closest<HTMLElement>('.ff-stick');
+    if (stick && this.joystick.pointer === null) {
+      event.preventDefault();
+      this.joystick.pointer = event.pointerId;
+      stick.setPointerCapture(event.pointerId);
+      this.updateJoystick(event);
+    }
+  };
+
+  private onPointerUpOnce(pointerId: number, target: HTMLElement): void {
+    const done = (e: PointerEvent): void => {
+      if (e.pointerId !== pointerId) return;
+      this.held.delete(target.dataset.ffHold ?? '');
+      target.classList.remove('is-held');
+    };
+    target.addEventListener('pointerup', done, { once: true });
+    target.addEventListener('pointercancel', done, { once: true });
+  }
+
+  private onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerId !== this.joystick.pointer) return;
+    this.updateJoystick(event);
+  };
+
+  private updateJoystick(event: PointerEvent): void {
+    const stick = this.ui.querySelector<HTMLElement>('.ff-stick');
+    if (!stick) return;
+    const rect = stick.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let dx = (event.clientX - cx) / (rect.width * 0.38);
+    let dy = (event.clientY - cy) / (rect.height * 0.38);
+    const length = Math.hypot(dx, dy);
+    if (length > 1) {
+      dx /= length;
+      dy /= length;
+    }
+    this.joystick.x = dx;
+    this.joystick.y = -dy;
+    const knob = this.ui.querySelector<HTMLElement>('.ff-knob');
+    if (knob) knob.style.transform = `translate(calc(-50% + ${dx * 32}px), calc(-50% + ${dy * 32}px))`;
+  }
+
+  private onPointerUp = (event: PointerEvent): void => {
+    if (event.pointerId === this.joystick.pointer) {
+      this.joystick.pointer = null;
+      this.joystick.x = 0;
+      this.joystick.y = 0;
+      const knob = this.ui.querySelector<HTMLElement>('.ff-knob');
+      if (knob) knob.style.transform = 'translate(-50%, -50%)';
+    }
+  };
+
+  // ----- Hub and game UI --------------------------------------------------------
+
+  private showHub(): void {
+    this.mode = 'hub';
+    this.clearInputs();
+    this.root.dataset.mode = 'hub';
+    this.stopEngineAudio();
+    this.ui.innerHTML = `
+      <div class="ff-hub">
+        <header class="ff-hub-top"><button class="ff-back" data-ff="exit">← LOAD OUT</button><span class="ff-brand">A COCKNEY ENTERTAINMENT GAME</span></header>
+        <section class="ff-hub-hero">
+          <span class="ff-kicker">BRAND NEW MODE</span>
+          <h1>FORKLIFT <i>FRENZY</i></h1>
+          <p class="ff-sub">FLATBED CHALLENGE</p>
+          <p class="ff-lede">Ten shifts. One yard. Drive, lift, line it up and stack it lovely. The Gaffer's got the tea on.</p>
+          <div class="ff-star-total">★ <strong>${forkliftStars()}</strong> <span>/ 30 forklift stars</span></div>
+        </section>
+        <section class="ff-fleet">
+          <h2>THE FLEET</h2>
+          <div class="ff-fleet-grid">${FORKLIFTS.map((spec) => this.fleetCard(spec)).join('')}</div>
+        </section>
+        <section>
+          <h2>CHOOSE A SHIFT</h2>
+          <div class="ff-level-grid">${FORKLIFT_LEVELS.map((level, index) => this.levelCard(level, index)).join('')}</div>
+        </section>
+        <details class="ff-how">
+          <summary>HOW TO DRIVE LIKE A PRO</summary>
+          <p><b>Drive:</b> left thumb joystick (or WASD / arrows). The rear wheels steer — swing wide and take it easy.</p>
+          <p><b>Forks:</b> hold LIFT ▲ / ▼. Tilt the mast back or forward. Nudge the carriage SIDE ← / →. HONK is always a good idea.</p>
+          <p><b>Load:</b> drive near a pallet and tap <b>PICK UP</b>. Drive to the flatbed, watch the green preview, tap <b>RELEASE</b>. Heavy low, light high. When all the kit is on, tap <b>STRAP &amp; SEND</b>.</p>
+          <p>Keyboard: W/S drive · A/D steer · R/F lift · T/G tilt · Z/C side-shift · Space pick/release · H horn · V view · B assist.</p>
+        </details>
+        <footer class="ff-hub-foot">Pedestrians stay outside the operating zone. Bright. Colourful. Funny. Satisfying. <b>Addictive.</b></footer>
+      </div>`;
+  }
+
+  private fleetCard(spec: ForkliftSpec): string {
+    const unlocked = tierUnlocked(this.progress, spec);
+    return `<article class="ff-fleet-card${unlocked ? '' : ' is-locked'}">
+      <span class="ff-fleet-badge" style="background:${spec.color}">${spec.badge}</span>
+      <span><strong>${spec.name}</strong><small>${spec.future ? 'FUTURE UNLOCK' : unlocked ? 'READY ON THE BAY' : `UNLOCKS AFTER SHIFT ${String(spec.unlockLevel).padStart(2, '0')}`}</small></span>
+      <em>${spec.blurb}</em>
+    </article>`;
+  }
+
+  private levelCard(level: ForkliftLevel, index: number): string {
+    const unlocked = levelUnlocked(this.progress, index);
+    const stars = this.progress.stars[level.id] ?? 0;
+    const bed = FLATBEDS[level.trucks[0].flatbedId].short;
+    return `<button class="ff-level${unlocked ? '' : ' is-locked'}" data-ff="level" data-index="${index}" ${unlocked ? '' : 'disabled'}>
+      <span class="ff-level-num">${String(level.number).padStart(2, '0')}</span>
+      <span class="ff-level-copy"><strong>${unlocked ? level.title : 'Locked shift'}</strong><small>${unlocked ? level.newThing : 'Finish the shift above'}</small>
+      <em>${unlocked ? `${bed} · ${FORKLIFT_ENVIRONMENT_NAMES[level.environment]}` : '★ '.repeat(0)}</em></span>
+      <span class="ff-level-stars" aria-label="${stars} out of 3 stars">${unlocked ? `${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}` : '🔒'}</span>
+    </button>`;
+  }
+
+  private startLevel(index: number): void {
+    this.clearLevel();
+    this.levelIndex = Math.max(0, Math.min(FORKLIFT_LEVELS.length - 1, index));
+    this.level = FORKLIFT_LEVELS[this.levelIndex];
+    this.spec = forkliftSpec(this.level.forkliftId);
+    this.mode = 'play';
+    this.elapsed = 0;
+    this.damage = 0;
+    this.hitCooldown = 0;
+    this.autoAssist = true;
+    this.cameraMode = 'follow';
+    this.cameraFov = 49;
+    this.carry = null;
+    this.carriedTargetTruck = -1;
+    this.confetti = [];
+    this.gafferText = '';
+    this.gafferTimer = 0;
+    this.toastText = '';
+    this.toastTimer = 0;
+    this.fork = { x: -8.6, z: -6.4, heading: Math.PI / 2, speed: 0, steer: 0, lift: 0, tilt: 0, shift: 0, roll: 0 };
+    this.clearInputs();
+    this.lastTime = performance.now();
+    this.buildLevelWorld();
+    this.root.dataset.mode = 'play';
+    this.ui.innerHTML = this.gameUiHtml();
+    this.camPos.set(
+      this.fork.x - Math.sin(this.fork.heading) * 7,
+      5.2,
+      this.fork.z - Math.cos(this.fork.heading) * 7,
+    );
+    this.camLook.set(this.fork.x + Math.sin(this.fork.heading) * 2.3, 1.2, this.fork.z + Math.cos(this.fork.heading) * 2.3);
+    this.resize();
+    this.startEngineAudio();
+    this.say('Right, crew. Load it, stack it, strap it, send it.', 'welcome');
+    this.updateHud();
+  }
+
+  private clearLevel(): void {
+    this.stopEngineAudio();
+    for (const cargo of this.cargos) cargo.group.removeFromParent();
+    this.cargos = [];
+    this.trucks = [];
+    this.world.removeFromParent();
+    this.scene = new THREE.Scene();
+    this.world = new THREE.Group();
+    this.envAnimated = [];
+  }
+
+  private buildLevelWorld(): void {
+    const env = ENV[this.level.environment];
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color(env.sky);
+    this.scene.fog = new THREE.Fog(env.sky, 35, 76);
+    this.world = new THREE.Group();
+    this.scene.add(this.world);
+    this.scene.add(new THREE.HemisphereLight(env.sky, '#6f5e4a', 1.45));
+    const sun = new THREE.DirectionalLight(env === ENV.night_floodlights ? '#c9d8ff' : '#fff2c9', env === ENV.night_floodlights ? 1.4 : 2.1);
+    sun.position.set(-12, 18, 5);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -18;
+    sun.shadow.camera.right = 18;
+    sun.shadow.camera.top = 20;
+    sun.shadow.camera.bottom = -16;
+    this.scene.add(sun);
+    this.buildEnvironment(env);
+
+    const positions = this.level.trucks.length === 1 ? [6.4] : [2.35, 8.3];
+    this.level.trucks.forEach((truck, index) => {
+      const spec = FLATBEDS[truck.flatbedId];
+      const rig = buildFlatbed(spec);
+      const x = positions[index] ?? 6.4;
+      rig.root.position.set(x, 0, 0);
+      this.scene.add(rig.root);
+      this.trucks.push({ spec, rig, state: new CargoState(spec), x, z: 0 });
+    });
+    this.spawnCargo();
+    this.rig = buildForklift(this.spec);
+    this.scene.add(this.rig.root);
+    this.buildGaffer();
+  }
+
+  private buildEnvironment(env: { sky: string; ground: string; pad: string; accent: string; secondary: string }): void {
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), mat(env.ground, 0.95, 0));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    this.world.add(floor);
+    addBox(this.world, [29, 0.06, 19], [0.2, 0.015, 0.4], env.pad, { rough: 0.9, shadow: false });
+
+    // Bright safety lane down the middle and yellow bay markings beside the trucks.
+    for (let z = -8; z <= 8; z += 1.6) addBox(this.world, [0.08, 0.02, 0.7], [-1.35, 0.055, z], '#fff5cf', { shadow: false });
+    for (let x = -12.8; x <= 13; x += 1.5) addBox(this.world, [0.08, 0.02, 0.08], [x, 0.06, 8.9], '#ffdc5d', { shadow: false });
+
+    const border = '#ffd94e';
+    for (const x of [-13.8, 14.1]) addBox(this.world, [0.16, 0.42, 19.8], [x, 0.21, 0.4], env.secondary);
+    for (const z of [-9.3, 10.1]) addBox(this.world, [28.1, 0.42, 0.16], [0.15, 0.21, z], border);
+
+    // Common animated bunting. Tiny planes keep the draw count modest.
+    for (let i = 0; i < 18; i += 1) {
+      const f = addBox(this.world, [0.23, 0.29, 0.025], [-12 + i * 1.35, 2.65 + Math.sin(i) * 0.16, 9.6], i % 2 ? env.accent : env.secondary, { shadow: false });
+      this.envAnimated.push({ obj: f, axis: 'z', phase: i * 0.6, amp: 0.28, base: 0 });
+    }
+    for (const x of [-12.8, -3.5, 14]) for (const z of [9.3, 10.3]) {
+      addCylinder(this.world, 0.035, 3.4, [x, 1.7, z], '#8e9cae', { metal: 0.2, seg: 6 });
+    }
+
+    // Traffic cones at the edge of the operating zone. These are visual only; the operating lane stays clear.
+    const cones: [number, number][] = [[-3.1, -7.5], [-3.1, 7.5], [-12.9, -8.2], [13.1, 8.8], [13.1, -8.2]];
+    for (const [x, z] of cones) {
+      addBox(this.world, [0.4, 0.05, 0.4], [x, 0.08, z], '#ed6a2a', { rough: 0.7 });
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.52, 8), mat('#ff7a23', 0.6));
+      cone.position.set(x, 0.34, z);
+      this.world.add(cone);
+      addCylinder(this.world, 0.115, 0.12, [x, 0.35, z], '#fff4d0', { seg: 8 });
+    }
+
+    if (this.level.environment === 'sunny_warehouse') {
+      addBox(this.world, [30, 5.2, 0.35], [0, 2.6, 12.1], '#f4b643');
+      addBox(this.world, [30, 0.6, 0.12], [0, 0.8, 11.9], '#3777af');
+      for (let i = 0; i < 5; i += 1) addBox(this.world, [2.8, 1.55, 0.1], [-10 + i * 5, 3.15, 11.85], '#a8dff2', { rough: 0.2 });
+      addBox(this.world, [7, 2.1, 0.22], [-8, 2.0, 11.6], '#8c99a7', { metal: 0.15 });
+      for (let i = 0; i < 4; i += 1) addBox(this.world, [0.55, 5, 0.55], [10.6, 2.5, 7 + i * 0.8], '#e95b3c', { metal: 0.1 });
+    } else if (this.level.environment === 'equipment_yard') {
+      for (let i = 0; i < 4; i += 1) {
+        addBox(this.world, [2.4, 1.2 + i * 0.2, 1.1], [-11.5 + i * 2.6, 0.6, 12], ['#367dce', '#f2b83e', '#3a9e76', '#e6654e'][i]);
+        addBox(this.world, [2.1, 0.12, 1], [-11.5 + i * 2.6, 1.25 + i * 0.2, 12], '#e7e0cb');
+      }
+      for (let i = 0; i < 8; i += 1) addBox(this.world, [0.1, 1.8, 0.1], [-13 + i * 4, 0.9, 11.1], '#637a8f');
+    } else if (this.level.environment === 'festival_field') {
+      for (const [x, z, color] of [[-9, 12, '#ff5d6c'], [5, 13, '#31b4d6'], [12, 11, '#ffcc34']] as [number, number, string][]) {
+        addCylinder(this.world, 0.055, 3.2, [x, 1.6, z], '#e9e6de', { seg: 8 });
+        const tent = new THREE.Mesh(new THREE.ConeGeometry(2.3, 1.5, 4), mat(color, 0.84));
+        tent.position.set(x, 3.9, z);
+        tent.rotation.y = Math.PI / 4;
+        this.world.add(tent);
+        addBox(this.world, [2.2, 1.6, 2.2], [x, 1.9, z], '#fff7dc');
+      }
+    } else if (this.level.environment === 'stadium') {
+      for (let i = 0; i < 12; i += 1) addBox(this.world, [2.1, 0.9, 0.35], [-13 + i * 2.35, 0.65, 16], i % 2 ? '#e23d4b' : '#3e7bcd');
+      addBox(this.world, [29, 0.15, 0.2], [0, 3.4, 16], '#fff4d3');
+      for (const x of [-12, 12]) addCylinder(this.world, 0.16, 6.4, [x, 3.2, 15], '#d5dce8', { metal: 0.3 });
+    } else if (this.level.environment === 'exhibition') {
+      addBox(this.world, [28, 3.1, 0.25], [0, 2.8, 12], '#dfdfe9');
+      for (let i = 0; i < 5; i += 1) addBox(this.world, [3.6, 1.3, 0.2], [-10 + i * 5, 3.55, 11.8], i % 2 ? '#f2489a' : '#33b7c7');
+    } else if (this.level.environment === 'london_backstage') {
+      addBox(this.world, [30, 4.2, 0.3], [0, 2.1, 12], '#6d6f76');
+      for (let i = 0; i < 4; i += 1) {
+        addBox(this.world, [1.5, 3.1, 0.12], [-10.5 + i * 4.5, 1.6, 11.8], '#313f55');
+        addBox(this.world, [0.12, 0.12, 0.25], [-10.2 + i * 4.5, 1.6, 11.58], '#ffcf4d', { metal: 0.2 });
+      }
+      addBox(this.world, [30, 0.2, 0.2], [0, 0.08, 11.85], '#ed4b56');
+    } else {
+      // Night shift under colourful floodlights.
+      for (const [x, color] of [[-10, '#52dcff'], [0, '#ff62ba'], [10, '#ffd84e']] as [number, string][]) {
+        addCylinder(this.world, 0.09, 6.6, [x, 3.3, 14], '#243351', { metal: 0.25, seg: 8 });
+        addBox(this.world, [1.5, 0.23, 0.4], [x, 6.45, 13.8], color);
+        addBox(this.world, [1.1, 0.13, 0.2], [x, 6.27, 13.6], '#fffbe5');
+        const glow = new THREE.PointLight(color, 30, 24, 2);
+        glow.position.set(x, 6.2, 13.2);
+        this.world.add(glow);
+      }
+    }
+  }
+
+  private spawnCargo(): void {
+    let index = 0;
+    this.level.trucks.forEach((truck, truckIndex) => {
+      for (const entry of truck.cargo) {
+        const load = FORKLIFT_LOADS[entry.loadId];
+        if (!load) continue;
+        for (let k = 0; k < entry.count; k += 1) {
+          const col = index % 4;
+          const row = Math.floor(index / 4);
+          const x = -10.5 + col * 2.1;
+          const z = -5.5 + row * 2.2;
+          const visual = buildCargoVisual(load);
+          visual.group.position.set(x, (visual.dims[1] * CELL) / 2, z);
+          visual.group.traverse((child) => {
+            if (child instanceof THREE.Mesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
+          this.scene.add(visual.group);
+          this.cargos.push({ uid: `ff-cargo-${index}`, loadId: load.id, typeId: load.equipmentType, label: load.label, truck: truckIndex, visual, group: visual.group, state: 'yard', origin: [x, z] });
+          index += 1;
+        }
+      }
+    });
+  }
+
+  private buildGaffer(): void {
+    const g = new THREE.Group();
+    g.name = 'Forklift Gaffer guide';
+    g.position.set(-12.9, 5.15, 5.4);
+    addCylinder(g, 0.24, 0.6, [0, 0.7, 0], '#f2d14c', { seg: 10 });
+    addBox(g, [0.5, 0.6, 0.28], [0, 1.35, 0], '#c9f028', { metal: 0.02 });
+    addBox(g, [0.5, 0.15, 0.3], [0, 1.1, 0], '#d8e6ef');
+    addCylinder(g, 0.2, 0.33, [0, 2.0, 0], '#e7ae77', { seg: 12 });
+    addCylinder(g, 0.31, 0.09, [0, 2.3, 0], '#ffcf28', { seg: 12 });
+    addCylinder(g, 0.18, 0.22, [0, 2.43, 0], '#ffcf28', { seg: 12 });
+    // Moustache and eyes.
+    addBox(g, [0.24, 0.055, 0.04], [0, 1.96, 0.2], '#5a3825');
+    for (const sx of [-1, 1]) addBox(g, [0.045, 0.05, 0.04], [sx * 0.09, 2.04, 0.2], '#22314b');
+    const arm = new THREE.Group();
+    arm.position.set(0.3, 1.62, 0);
+    arm.rotation.z = 1.9;
+    addCylinder(arm, 0.065, 0.58, [0, 0.29, 0], '#c9f028', { seg: 8 });
+    addCylinder(arm, 0.08, 0.19, [0, 0.63, 0], '#e7ae77', { seg: 8 });
+    g.add(arm);
+    addCylinder(g, 0.065, 0.58, [-0.3, 1.32, 0], '#c9f028', { seg: 8 });
+    this.gaffer = g;
+    this.gafferArm = arm;
+    this.scene.add(g);
+  }
+
+  private gameUiHtml(): string {
+    const objective = this.level.trucks.map((truck, ti) => {
+      const lines = truck.cargo.map((c) => `<li data-ff-load="${c.loadId}" data-ff-truck="${ti}"><span></span><b>${FORKLIFT_LOADS[c.loadId]?.label ?? c.loadId}</b><i>0 / ${c.count}</i></li>`).join('');
+      return `<div class="ff-manifest" data-ff-truck-list="${ti}"><p><span>LORRY ${this.level.trucks.length > 1 ? String.fromCharCode(65 + ti) : ''}</span> <strong>${FLATBEDS[truck.flatbedId].name}</strong></p><ul>${lines}</ul></div>`;
+    }).join('');
+    return `
+      <header class="ff-gamebar">
+        <button class="ff-back" data-ff="hub" aria-label="Back to the forklift hub">← GARAGE</button>
+        <div class="ff-game-title"><small>SHIFT ${String(this.level.number).padStart(2, '0')} / 10</small><strong>${this.level.title}</strong></div>
+        <button class="ff-icon-btn" data-ff="camera" id="ff-camera" aria-label="Switch camera">VIEW <small>ISO</small></button>
+      </header>
+      <div class="ff-timer"><span id="ff-time">0:00</span><small id="ff-par">par ${Math.floor(this.level.parTime / 60)}:${String(this.level.parTime % 60).padStart(2, '0')}</small></div>
+      <aside class="ff-objective" id="ff-objective">
+        <div class="ff-objective-head"><strong>LOAD THE FLATBED</strong><span id="ff-count">0 / ${this.requiredCount()}</span></div>
+        ${objective}
+        <p class="ff-metrics"><span>BALANCE <b id="ff-balance">100</b></span><span>DAMAGE <b id="ff-damage">0</b></span></p>
+      </aside>
+      <div class="ff-caption" id="ff-caption"><span class="ff-gaffer-mark">G</span><p id="ff-gaffer-text"></p></div>
+      <div class="ff-toast" id="ff-toast" role="status"></div>
+      <div class="ff-prompt" id="ff-prompt"></div>
+      <section class="ff-controls" aria-label="Forklift controls">
+        <div class="ff-stick" role="slider" aria-label="Drive and steer joystick"><div class="ff-knob"><span>↕</span><small>DRIVE</small></div></div>
+        <div class="ff-hydraulics">
+          <div class="ff-hold-row"><span>LIFT</span><button data-ff-hold="lift-down" aria-label="Lower forks">▼</button><button data-ff-hold="lift-up" aria-label="Raise forks">▲</button></div>
+          <div class="ff-hold-row"><span>TILT</span><button data-ff-hold="tilt-back" aria-label="Tilt mast back">◀</button><button data-ff-hold="tilt-forward" aria-label="Tilt mast forward">▶</button></div>
+          <div class="ff-hold-row"><span>SIDE</span><button data-ff-hold="shift-left" aria-label="Side shift left">←</button><button data-ff-hold="shift-right" aria-label="Side shift right">→</button></div>
+        </div>
+      </section>
+      <div class="ff-secondary">
+        <button data-ff="horn" id="ff-horn">HONK</button>
+        <button data-ff="assist" id="ff-assist" aria-pressed="true">ASSIST ON</button>
+      </div>
+      <div class="ff-action-dock">
+        <p id="ff-status">Line up with a pallet and pick it up.</p>
+        <button class="ff-primary" data-ff="primary" id="ff-primary">PICK UP</button>
+        <button class="ff-send" data-ff="send" id="ff-send">STRAP &amp; SEND</button>
+      </div>`;
+  }
+
+  private requiredCount(): number {
+    return this.level.trucks.reduce((sum, truck) => sum + truck.cargo.reduce((count, entry) => count + entry.count, 0), 0);
+  }
+
+  private loadedCount(): number {
+    return this.cargos.filter((cargo) => cargo.state === 'loaded').length;
+  }
+
+  private updateHud(): void {
+    if (this.mode !== 'play') return;
+    const seconds = Math.floor(this.elapsed);
+    const time = document.getElementById('ff-time');
+    if (time) time.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    const count = document.getElementById('ff-count');
+    if (count) count.textContent = `${this.loadedCount()} / ${this.requiredCount()}`;
+    const balance = document.getElementById('ff-balance');
+    if (balance) {
+      const metrics = this.truckMetrics();
+      balance.textContent = String(metrics.minBalance);
+      balance.classList.toggle('is-warn', metrics.minBalance < this.balanceFloor());
+    }
+    const damage = document.getElementById('ff-damage');
+    if (damage) damage.textContent = String(this.damage);
+    const camera = document.getElementById('ff-camera');
+    if (camera) camera.innerHTML = `VIEW <small>${this.cameraMode.toUpperCase()}</small>`;
+    const assist = document.getElementById('ff-assist');
+    if (assist) {
+      assist.textContent = `ASSIST ${this.autoAssist ? 'ON' : 'OFF'}`;
+      assist.setAttribute('aria-pressed', String(this.autoAssist));
+    }
+    for (const li of this.ui.querySelectorAll<HTMLElement>('[data-ff-load]')) {
+      const loadId = li.dataset.ffLoad ?? '';
+      const truckIndex = Number(li.dataset.ffTruck);
+      const required = this.level.trucks[truckIndex]?.cargo.find((entry) => entry.loadId === loadId)?.count ?? 0;
+      const loaded = this.cargos.filter((cargo) => cargo.truck === truckIndex && cargo.loadId === loadId && cargo.state === 'loaded').length;
+      const i = li.querySelector('i');
+      if (i) i.textContent = `${loaded} / ${required}`;
+    }
+    const toast = document.getElementById('ff-toast');
+    if (toast) toast.textContent = this.toastTimer > 0 ? this.toastText : '';
+    const gaffer = document.getElementById('ff-gaffer-text');
+    if (gaffer) gaffer.textContent = this.gafferTimer > 0 ? this.gafferText : '';
+    const prompt = document.getElementById('ff-prompt');
+    if (prompt) prompt.textContent = this.promptText();
+    const primary = document.getElementById('ff-primary');
+    if (primary) primary.textContent = this.carry ? (this.carriedTargetTruck >= 0 ? 'RELEASE' : 'RELEASE AT FLATBED') : 'PICK UP';
+    const send = document.getElementById('ff-send') as HTMLButtonElement | null;
+    if (send) {
+      const ready = this.isReadyToSend();
+      send.disabled = !ready;
+      send.classList.toggle('is-ready', ready);
+    }
+  }
+
+  private promptText(): string {
+    if (this.mode !== 'play') return '';
+    if (this.carry) {
+      if (this.carriedTargetTruck >= 0) return `Release ${this.carry.label} onto ${FLATBEDS[this.level.trucks[this.carriedTargetTruck].flatbedId].short} — heavy low, stackers high`;
+      return 'Drive to the flatbed and watch for the green placement preview';
+    }
+    const target = this.nearestYardCargo();
+    if (target && Math.hypot(target.origin[0] - this.fork.x, target.origin[1] - this.fork.z) < 3.5) return `Line up with ${target.label} and tap PICK UP`;
+    return 'Use the joystick to drive. Find a pallet on the left.';
+  }
+
+  // ----- Input, physics and rig animation --------------------------------------
+
+  private readInputs(): void {
+    const keys = this.keys;
+    const forward = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
+    const left = (keys.has('a') || keys.has('arrowleft') ? 1 : 0) - (keys.has('d') || keys.has('arrowright') ? 1 : 0);
+    this.input.throttle = Math.max(-1, Math.min(1, forward + this.joystick.y));
+    this.input.steer = Math.max(-1, Math.min(1, -left + this.joystick.x));
+    const hold = (name: string): boolean => keys.has(name) || this.held.has(name);
+    this.input.lift = (hold('lift-up') || keys.has('r') ? 1 : 0) - (hold('lift-down') || keys.has('f') ? 1 : 0);
+    this.input.tilt = (hold('tilt-forward') || keys.has('g') ? 1 : 0) - (hold('tilt-back') || keys.has('t') || keys.has('t') ? 1 : 0);
+    this.input.shift = (hold('shift-right') || keys.has('c') ? 1 : 0) - (hold('shift-left') || keys.has('z') ? 1 : 0);
+  }
+
+  private stepForklift(dt: number): void {
+    const fk = this.fork;
+    fk.steer += (this.input.steer - fk.steer) * Math.min(1, dt * 7.5);
+    const throttle = this.input.throttle;
+    if (Math.abs(throttle) > 0.05) {
+      if (throttle * fk.speed < 0) fk.speed += Math.sign(throttle) * this.spec.brake * dt;
+      else fk.speed += throttle * this.spec.acceleration * dt;
+    } else {
+      fk.speed *= Math.max(0, 1 - dt * 2.2);
+      if (Math.abs(fk.speed) < 0.02) fk.speed = 0;
+    }
+    const limit = fk.speed >= 0 ? this.spec.maxSpeed : -this.spec.reverseSpeed;
+    fk.speed = Math.max(-this.spec.reverseSpeed, Math.min(this.spec.maxSpeed, fk.speed));
+    if (fk.speed > limit) fk.speed = limit;
+    if (Math.abs(fk.speed) > 0.02) {
+      fk.heading += (fk.speed / this.spec.wheelbase) * Math.tan(fk.steer * 0.58) * dt;
+    }
+    const nx = fk.x + Math.sin(fk.heading) * fk.speed * dt;
+    const nz = fk.z + Math.cos(fk.heading) * fk.speed * dt;
+    let blocked = nx < -13.15 || nx > 13.5 || nz < -8.7 || nz > 9.5;
+    if (!blocked) {
+      for (const truck of this.trucks) {
+        const hw = (truck.spec.grid[0] * CELL) / 2 + 0.58;
+        const halfLen = (truck.spec.grid[2] * CELL) / 2;
+        if (nx > truck.x - hw && nx < truck.x + hw && nz > -halfLen - 0.55 && nz < halfLen + 3.15) {
+          blocked = true;
+          break;
+        }
+      }
+    }
+    if (blocked) {
+      if (Math.abs(fk.speed) > 1.6 && this.hitCooldown <= 0) {
+        this.damage = Math.min(100, this.damage + (this.carry ? 8 : 3));
+        this.hitCooldown = 0.9;
+        this.audio.play('invalid');
+        this.toast(this.carry ? 'Whoa! Mind the load — that’s a bump.' : 'Easy, sunshine! Watch the truck.');
+        this.say('Easy, sunshine!');
+      }
+      fk.speed = 0;
+    } else {
+      fk.x = nx;
+      fk.z = nz;
+      fk.roll += (fk.speed / this.rig!.wheelRadius) * dt;
+    }
+    fk.lift = Math.max(0, Math.min(1, fk.lift + this.input.lift * this.spec.liftSpeed * dt));
+    fk.tilt = Math.max(-1, Math.min(1, fk.tilt + this.input.tilt * dt * 0.95));
+    fk.shift = Math.max(-1, Math.min(1, fk.shift + this.input.shift * dt * 1.2));
+    if (this.hitCooldown > 0) this.hitCooldown -= dt;
+  }
+
+  private updateForkRig(dt: number): void {
+    const rig = this.rig;
+    if (!rig) return;
+    const fk = this.fork;
+    rig.root.position.set(fk.x, 0, fk.z);
+    rig.root.rotation.y = fk.heading;
+    for (const wheel of rig.wheels) {
+      wheel.pivot.rotation.y = wheel.rear ? fk.steer * 0.52 : 0;
+      wheel.spin.rotation.x = fk.roll * (wheel.rear ? 1 : 1.05);
+    }
+    rig.mastPivot.rotation.x = -fk.tilt * 0.24;
+    rig.carriage.position.y = 0.34 + fk.lift * rig.liftTravel;
+    rig.carriage.position.x = fk.shift * 0.3;
+    rig.carriage.rotation.x = -fk.tilt * 0.14;
+    for (const chain of rig.chains) {
+      const top = this.spec.mastHeight - 0.1;
+      const length = Math.max(0.1, top - rig.carriage.position.y);
+      chain.scale.y = length;
+      chain.position.y = rig.carriage.position.y + length / 2;
+    }
+    this.beaconClock += dt;
+    const glow = this.paused ? 0.15 : 0.5 + Math.max(0, Math.sin(this.beaconClock * 9)) * 1.2;
+    rig.beaconMaterial.emissiveIntensity = glow;
+    for (const truck of this.trucks) truck.rig.beaconMaterial.emissiveIntensity = 0.35 + Math.max(0, Math.sin(this.beaconClock * 3)) * 0.75;
+  }
+
+  private updateCarried(): void {
+    const cargo = this.carry;
+    if (!cargo || !this.rig) return;
+    // The pallet sits on the fork tips; keeping it a child of the root makes it follow the steer and tilt.
+    const fk = this.fork;
+    cargo.group.position.set(fk.shift * 0.3, 0.35 + fk.lift * this.rig.liftTravel + 0.18, this.spec.wheelbase / 2 + 0.63 + this.spec.forkLength * 0.45);
+    cargo.group.rotation.set(-fk.tilt * 0.24, 0, 0);
+  }
+
+  private nearestYardCargo(): CargoEntity | null {
+    let best: CargoEntity | null = null;
+    let bestDistance = Infinity;
+    for (const cargo of this.cargos) {
+      if (cargo.state !== 'yard') continue;
+      const distance = Math.hypot(cargo.origin[0] - this.fork.x, cargo.origin[1] - this.fork.z);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = cargo;
+      }
+    }
+    return bestDistance < 4 ? best : null;
+  }
+
+  private nearestTruck(): { index: number; distance: number } | null {
+    let best: { index: number; distance: number } | null = null;
+    for (const [index, truck] of this.trucks.entries()) {
+      const halfW = (truck.spec.grid[0] * CELL) / 2;
+      const halfD = (truck.spec.grid[2] * CELL) / 2;
+      const dx = Math.max(0, Math.abs(this.fork.x - truck.x) - halfW);
+      const dz = Math.max(0, Math.abs(this.fork.z - truck.z) - halfD);
+      const distance = Math.hypot(dx, dz);
+      if (!best || distance < best.distance) best = { index, distance };
+    }
+    return best;
+  }
+
+  private pickupCargo(): void {
+    if (this.carry) return;
+    const cargo = this.nearestYardCargo();
+    if (!cargo) {
+      this.toast('No pallet close by. Drive nearer.');
+      return;
+    }
+    const dist = Math.hypot(cargo.origin[0] - this.fork.x, cargo.origin[1] - this.fork.z);
+    if (this.fork.lift > 0.42) {
+      this.toast('Lower the forks before picking up.');
+      return;
+    }
+    if (dist > (this.autoAssist ? 3.4 : 1.35)) {
+      this.toast('Too far away. Line up with the pallet.');
+      return;
+    }
+    if (this.autoAssist) {
+      const heading = Math.atan2(cargo.origin[0] - this.fork.x, cargo.origin[1] - this.fork.z);
+      this.fork.heading = heading;
+      this.fork.x = cargo.origin[0] - Math.sin(heading) * 1.45;
+      this.fork.z = cargo.origin[1] - Math.cos(heading) * 1.45;
+      this.fork.steer = 0;
+      this.fork.speed = 0;
+    }
+    cargo.state = 'carried';
+    cargo.group.removeFromParent();
+    this.rig!.root.add(cargo.group);
+    cargo.group.rotation.set(0, 0, 0);
+    this.carry = cargo;
+    this.carriedTargetTruck = -1;
+    this.audio.play('pickup');
+    this.haptic(12);
+    this.toast(`Forked ${cargo.label}.`);
+    this.say('Get in there. Lovely stuff.');
+    this.updateHud();
+  }
+
+  private tryRelease(): void {
+    const cargo = this.carry;
+    if (!cargo) return;
+    const nearest = this.nearestTruck();
+    if (!nearest || nearest.distance > 2.1) {
+      this.toast('Drive closer to the flatbed to release.');
+      return;
+    }
+    if (this.fork.lift > 0.9) {
+      this.toast('A bit high — lower the forks before releasing.');
+      return;
+    }
+    const truck = this.trucks[nearest.index]!;
+    const suggestion = truck.state.findBestPlacement(cargo.typeId);
+    if (!suggestion) {
+      this.toast('No room on that flatbed. Try the other lorry or rearrange.');
+      return;
+    }
+    const result = truck.state.place({ uid: cargo.uid, typeId: cargo.typeId, pos: suggestion.pos, up: suggestion.up, yaw: suggestion.yaw });
+    if (!result.ok) {
+      this.toast(result.reason);
+      return;
+    }
+    const dims = truck.state.dimsOf(cargo.typeId, suggestion.up, suggestion.yaw);
+    const wx = truck.x + (suggestion.pos[0] + dims[0] / 2 - truck.state.W / 2) * CELL;
+    const wz = truck.z + (suggestion.pos[2] + dims[2] / 2 - truck.state.D / 2) * CELL;
+    const wy = BED_TOP + (suggestion.pos[1] + dims[1] / 2) * CELL;
+    cargo.group.removeFromParent();
+    cargo.group.position.set(wx, wy, wz);
+    const q = orientationQuaternion(suggestion.up, suggestion.yaw);
+    cargo.group.quaternion.set(q[0], q[1], q[2], q[3]);
+    this.scene.add(cargo.group);
+    cargo.state = 'loaded';
+    this.carry = null;
+    this.carriedTargetTruck = -1;
+    this.audio.play('place');
+    this.haptic(18);
+    this.toast(`${cargo.label} loaded.`);
+    const m = truck.state.metrics();
+    if (m.balance < this.balanceFloor()) this.say('That’s a bit dicey, mate. Heavy low if you can.');
+    else this.say('That’s the stuff. Lovely and tidy.');
+    this.updateHud();
+    if (this.isReadyToSend()) {
+      this.toast('All loaded! Tap STRAP & SEND.');
+      this.say('All loaded! Quick check, then strap it and send it.');
+    }
+  }
+
+  private primaryAction(): void {
+    if (this.mode !== 'play') return;
+    if (this.carry) this.tryRelease();
+    else this.pickupCargo();
+  }
+
+  private toggleAssist(): void {
+    this.autoAssist = !this.autoAssist;
+    this.toast(`Fork alignment assist ${this.autoAssist ? 'ON' : 'OFF'}.`);
+    this.updateHud();
+  }
+
+  private cycleCamera(): void {
+    const order: ForkliftFrenzy['cameraMode'][] = ['iso', 'follow', 'cab', 'overhead'];
+    this.cameraMode = order[(order.indexOf(this.cameraMode) + 1) % order.length]!;
+    this.toast(`${this.cameraMode === 'cab' ? 'Driver’s view' : this.cameraMode === 'iso' ? 'Isometric overview' : this.cameraMode === 'follow' ? 'Follow camera' : 'Overhead load view'}.`);
+    this.updateHud();
+  }
+
+  private horn(): void {
+    if (this.mode !== 'play') return;
+    this.audio.play('horn');
+    this.haptic(8);
+  }
+
+  private haptic(pattern: number | number[]): void {
+    if ('vibrate' in navigator) {
+      try {
+        navigator.vibrate(pattern);
+      } catch {
+        // Optional hardware nicety.
+      }
+    }
+  }
+
+  // ----- Load verification, camera, feedback ------------------------------------
+
+  private balanceFloor(): number {
+    return this.level.balanceMin ?? 20;
+  }
+
+  private truckMetrics(): { minBalance: number } {
+    const loaded = this.trucks.filter((truck) => truck.state.pieces.length > 0);
+    return { minBalance: loaded.length ? Math.min(...loaded.map((truck) => truck.state.metrics().balance)) : 100 };
+  }
+
+  private isReadyToSend(): boolean {
+    if (this.loadedCount() < this.requiredCount()) return false;
+    if (this.trucks.some((truck) => !truck.state.metrics().valid)) return false;
+    return this.truckMetrics().minBalance >= this.balanceFloor();
+  }
+
+  private tryFinish(): void {
+    if (this.mode !== 'play') return;
+    if (this.carry) {
+      this.toast('Release the last load before strapping up.');
+      return;
+    }
+    if (this.loadedCount() < this.requiredCount()) {
+      this.toast(`Still ${this.requiredCount() - this.loadedCount()} loads to bring in.`);
+      return;
+    }
+    if (!this.isReadyToSend()) {
+      this.toast('Check the load — it isn’t safe or balanced yet.');
+      return;
+    }
+    this.completeLevel();
+  }
+
+  private failRun(): void {
+    if (this.mode !== 'play') return;
+    this.mode = 'result';
+    this.clearInputs();
+    this.stopEngineAudio();
+    this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal" role="dialog" aria-modal="true"><p class="ff-kicker">TIME’S UP</p><h2>The clock got you.</h2><p>The truck’s still waiting. Have another crack.</p><div class="ff-modal-actions"><button class="ff-modal-secondary" data-ff="hub">Back to garage</button><button class="ff-primary" data-ff="retry">Try again</button></div></section></div>`);
+  }
+
+  private completeLevel(): void {
+    this.mode = 'result';
+    this.clearInputs();
+    this.stopEngineAudio();
+    const prev = this.progress.stars[this.level.id] ?? 0;
+    const stars = this.damage === 0 && this.elapsed <= this.level.parTime ? 3 : this.damage <= 12 ? 2 : 1;
+    const score = Math.max(100, Math.round(1200 + this.loadedCount() * 90 - this.elapsed * 1.6 - this.damage * 25 + stars * 180));
+    this.progress.stars[this.level.id] = Math.max(prev, stars);
+    this.progress.bestScore[this.level.id] = Math.max(this.progress.bestScore[this.level.id] ?? 0, score);
+    this.progress.plays[this.level.id] = (this.progress.plays[this.level.id] ?? 0) + 1;
+    writeForkliftProgress(this.progress);
+    this.audio.play('complete');
+    this.audio.play('star');
+    this.launchConfetti();
+    this.say(stars === 3 ? 'Client’s happy. No complaints!' : stars === 2 ? 'Beautiful load, son!' : 'That’s the lot. Tap Strap & Send and let’s get those doors shut.');
+    this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal ff-win" role="dialog" aria-modal="true">
+      <p class="ff-kicker">SHIFT ${String(this.level.number).padStart(2, '0')} · COMPLETE</p>
+      <h2>${stars === 3 ? 'Lovely jubbly!' : stars === 2 ? 'Good shift!' : 'It’s in!'}</h2>
+      <div class="ff-stars" aria-label="${stars} out of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
+      <div class="ff-result-grid"><div><strong>${score.toLocaleString('en-GB')}</strong><small>score</small></div><div><strong>${this.elapsed.toFixed(1)}s</strong><small>time</small></div><div><strong>${this.damage}</strong><small>damage</small></div><div><strong>${this.truckMetrics().minBalance}</strong><small>balance</small></div></div>
+      <p class="ff-modal-quote">“${stars === 3 ? 'That’s a beautiful load! Get them straps on.' : 'Nice job. Solid and balanced. One more push for a classic.'}”</p>
+      <div class="ff-modal-actions"><button class="ff-modal-secondary" data-ff="hub">Garage</button><button class="ff-modal-secondary" data-ff="retry">Replay</button>${this.levelIndex < FORKLIFT_LEVELS.length - 1 ? `<button class="ff-primary" data-ff="next">Next shift →</button>` : '<button class="ff-primary" data-ff="hub">Back to fleet</button>'}</div>
+    </section></div>`);
+  }
+
+  private launchConfetti(): void {
+    for (let i = 0; i < 46; i += 1) {
+      const mesh = addBox(this.scene, [0.13, 0.2, 0.025], [this.fork.x + (Math.random() - 0.5) * 4, 2.5 + Math.random() * 3, this.fork.z + (Math.random() - 0.5) * 4], ['#ffd83d', '#ff5e9f', '#3bdcff', '#58e07f', '#ff9142'][i % 5], { shadow: false });
+      this.confetti.push({ mesh, vx: (Math.random() - 0.5) * 2.8, vy: 1 + Math.random() * 2.4, vz: (Math.random() - 0.5) * 2.8, spin: Math.random() * 4 });
+    }
+  }
+
+  private tickConfetti(dt: number): void {
+    if (!this.confetti.length) return;
+    for (const c of this.confetti) {
+      c.vy -= dt * 4.2;
+      c.mesh.position.x += c.vx * dt;
+      c.mesh.position.y += c.vy * dt;
+      c.mesh.position.z += c.vz * dt;
+      c.mesh.rotation.x += c.spin * dt;
+      c.mesh.rotation.z += c.spin * dt * 0.65;
+    }
+    if (this.celebrationTime > 6) this.confetti = [];
+  }
+
+  private updateGhost(): void {
+    const truckNow = this.carry ? this.nearestTruck() : null;
+    const cargo = this.carry;
+    const canPlace = cargo && truckNow && truckNow.distance <= 2.1 && this.fork.lift <= 0.9
+      ? this.trucks[truckNow.index]!.state.findBestPlacement(cargo.typeId)
+      : null;
+    this.carriedTargetTruck = canPlace ? truckNow!.index : -1;
+    if (canPlace && cargo && truckNow) {
+      const truck = this.trucks[truckNow.index]!;
+      const dims = truck.state.dimsOf(cargo.typeId, canPlace.up, canPlace.yaw);
+      if (!this.ghost) {
+        const group = new THREE.Group();
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(1, 1, 1),
+          new THREE.MeshBasicMaterial({ color: '#3df08a', transparent: true, opacity: 0.32, depthWrite: false }),
+        );
+        group.add(box);
+        group.add(new THREE.BoxHelper(box, '#ffffff'));
+        this.scene.add(group);
+        this.ghost = group;
+      }
+      this.ghost.visible = true;
+      const x = truck.x + (canPlace.pos[0] + dims[0] / 2 - truck.state.W / 2) * CELL;
+      const z = truck.z + (canPlace.pos[2] + dims[2] / 2 - truck.state.D / 2) * CELL;
+      this.ghost.position.set(x, BED_TOP + (canPlace.pos[1] + dims[1] / 2) * CELL, z);
+      this.ghost.scale.set(dims[0] * CELL, dims[1] * CELL, dims[2] * CELL);
+      this.ghost.rotation.y = (canPlace.yaw * Math.PI) / 2;
+    } else if (this.ghost) {
+      this.ghost.visible = false;
+    }
+  }
+
+  private updateCamera(dt: number): void {
+    const fk = this.fork;
+    const forward = new THREE.Vector3(Math.sin(fk.heading), 0, Math.cos(fk.heading));
+    const pos = new THREE.Vector3(fk.x, 0, fk.z);
+    let goalPos: THREE.Vector3;
+    let goalLook: THREE.Vector3;
+    let goalFov = 46;
+    const closeUp = this.carry && this.carriedTargetTruck >= 0;
+    if (this.cameraMode === 'iso') {
+      goalPos = new THREE.Vector3(16, 23, 23);
+      goalLook = new THREE.Vector3(-1, 0, 2);
+      if (closeUp) {
+        const truck = this.trucks[this.carriedTargetTruck]!;
+        goalPos.lerp(new THREE.Vector3(truck.x + 7, 13, 13), 0.55);
+        goalLook.lerp(new THREE.Vector3(truck.x, 1, 0), 0.5);
+      }
+    } else if (this.cameraMode === 'follow') {
+      goalPos = pos.clone().addScaledVector(forward, closeUp ? -5.2 : -7);
+      goalPos.y = closeUp ? 4.2 : 5.2;
+      goalLook = pos.clone().addScaledVector(forward, closeUp ? 1.7 : 2.3).setY(1.2);
+      goalFov = closeUp ? 42 : 49;
+    } else if (this.cameraMode === 'cab') {
+      goalPos = pos.clone().addScaledVector(forward, 0.14).setY(1.72);
+      goalLook = pos.clone().addScaledVector(forward, 8).setY(0.85);
+      goalFov = 55;
+    } else {
+      goalPos = pos.clone().setY(closeUp ? 16 : 23);
+      goalPos.z += closeUp ? 0.01 : 0.01;
+      goalLook = pos.clone().setY(0.3);
+      goalFov = closeUp ? 34 : 43;
+    }
+    const easing = 1 - Math.exp(-Math.min(1, Math.max(0.001, dt)) * 6.5);
+    this.camPos.lerp(goalPos, easing);
+    this.camLook.lerp(goalLook, easing);
+    this.cameraFov += (goalFov - this.cameraFov) * easing;
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.camLook);
+    if (Math.abs(this.camera.fov - this.cameraFov) > 0.01) {
+      this.camera.fov = this.cameraFov;
+      this.camera.updateProjectionMatrix();
+    }
+  }
+
+  // ----- Audio, Gaffer, toast ---------------------------------------------------
+
+  private startEngineAudio(): void {
+    const ctx = this.audio.context;
+    if (!ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = 54;
+      gain.gain.value = 0;
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      this.engineOsc = osc;
+      this.engineGain = gain;
+    } catch {
+      // Audio is optional for play.
+    }
+  }
+
+  private stopEngineAudio(): void {
+    try {
+      this.engineOsc?.stop();
+      this.engineOsc?.disconnect();
+      this.engineGain?.disconnect();
+    } catch {
+      // Already stopped.
+    }
+    this.engineOsc = null;
+    this.engineGain = null;
+  }
+
+  private updateAudio(dt: number): void {
+    if (this.engineOsc && this.engineGain) {
+      const factor = Math.abs(this.fork.speed) / this.spec.maxSpeed;
+      this.engineOsc.frequency.value = 48 + factor * 46 + (this.input.throttle > 0 ? 5 : 0);
+      this.engineGain.gain.value = Math.min(0.035, 0.012 + factor * 0.028) * (this.input.throttle === 0 ? 0.35 : 1);
+    }
+    if (this.fork.speed < -0.25) {
+      this.beepAt += dt;
+      if (this.beepAt > 0.68) {
+        this.beepAt = 0;
+        this.audio.play('tick');
+      }
+    }
+    if (Math.abs(this.input.lift) + Math.abs(this.input.tilt) + Math.abs(this.input.shift) > 0) {
+      this.hydraulicAt += dt;
+      if (this.hydraulicAt > 0.34) {
+        this.hydraulicAt = 0;
+        this.audio.play('tip');
+      }
+    }
+  }
+
+  private say(text: string, _kind?: string): void {
+    this.gafferText = text;
+    this.gafferTimer = 4.2;
+    try {
+      this.voice.speak(text, { force: true, rate: 1.05 });
+    } catch {
+      // Silence is fine; the subtitle always shows.
+    }
+    this.updateHud();
+  }
+
+  private toast(text: string): void {
+    this.toastText = text;
+    this.toastTimer = 2.4;
+    const el = document.getElementById('ff-toast');
+    if (el) el.textContent = text;
+  }
+
+  private exitToLoadout(): void {
+    this.clearInputs();
+    this.stopEngineAudio();
+    this.onExit();
+  }
+}
