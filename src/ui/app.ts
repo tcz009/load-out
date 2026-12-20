@@ -80,6 +80,15 @@ interface ModeMeta {
   description: string;
 }
 
+// The public edition uses the same physics and art, but only offers these two tested jobs.
+const DEMO_LEVELS = [CAREER_LEVELS[0], CAREER_LEVELS[8]] as const;
+const demoIncludes = (levelId: string | undefined): boolean => DEMO_LEVELS.some((level) => level.id === levelId);
+const demoSave = (storage: StorageLike | null): StorageLike | null => storage && ({
+  getItem: (key) => storage.getItem(`demo.${key}`),
+  setItem: (key, value) => storage.setItem(`demo.${key}`, value),
+  removeItem: (key) => storage.removeItem(`demo.${key}`),
+});
+
 const MODE_ORDER: GameMode[] = ['career', 'tea', 'getout', 'tetris', 'perfect', 'festival', 'daily', 'nightmare'];
 
 const MODE_META: Record<GameMode, ModeMeta> = {
@@ -293,7 +302,8 @@ export class LoadOutApp {
   constructor(appEl: HTMLElement) {
     this.appEl = appEl;
     this.appEl.classList.add('app');
-    this.storage = browserStorage();
+    const storage = browserStorage();
+    this.storage = __PUBLIC_DEMO__ ? demoSave(storage) : storage;
     this.save = readSave(this.storage);
     try {
       this.parked = this.restoreParkedShift();
@@ -341,17 +351,17 @@ export class LoadOutApp {
         <div class="menu-scroll" id="menu-scroll">
           <header class="menu-top">
             <div class="menu-brand"><span class="brand-dot">CE</span><span>COCKNEY ENTERTAINMENT</span></div>
-            <span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)}</span>
+            <span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)}${__PUBLIC_DEMO__ ? ' · DEMO' : ''}</span>
           </header>
           <section class="screen screen-home" id="screen-home" aria-label="Home"></section>
           <section class="screen" id="screen-career" aria-label="Career" hidden></section>
           <section class="screen" id="screen-crew" aria-label="Crew locker" hidden></section>
           <section class="screen" id="screen-settings" aria-label="Settings" hidden></section>
         </div>
-        <nav class="bottom-nav" aria-label="Main navigation">
+        <nav class="bottom-nav" aria-label="Main navigation"${__PUBLIC_DEMO__ ? ' style="grid-template-columns:repeat(2,minmax(0,1fr))"' : ''}>
           <button type="button" class="nav-item" data-action="nav-home" data-nav="home"><span class="nav-icon" aria-hidden="true">⌂</span><span>Home</span></button>
-          <button type="button" class="nav-item" data-action="nav-career" data-nav="career"><span class="nav-icon" aria-hidden="true">▤</span><span>Career</span></button>
-          <button type="button" class="nav-item" data-action="nav-crew" data-nav="crew"><span class="nav-icon" aria-hidden="true">♜</span><span>Crew</span></button>
+          ${__PUBLIC_DEMO__ ? '' : `<button type="button" class="nav-item" data-action="nav-career" data-nav="career"><span class="nav-icon" aria-hidden="true">▤</span><span>Career</span></button>
+          <button type="button" class="nav-item" data-action="nav-crew" data-nav="crew"><span class="nav-icon" aria-hidden="true">♜</span><span>Crew</span></button>`}
           <button type="button" class="nav-item" data-action="nav-settings" data-nav="settings"><span class="nav-icon" aria-hidden="true">⚙</span><span>Settings</span></button>
         </nav>
       </div>
@@ -439,6 +449,7 @@ export class LoadOutApp {
     const entry = value as { mode?: GameMode; levelId?: string; dateKey?: string; festival?: { scenarioId?: string; index?: number; results?: FestivalState['results'] }; payload?: unknown };
     const mode = entry.mode;
     if (!mode || !MODE_ORDER.includes(mode)) return null;
+    if (__PUBLIC_DEMO__ && (mode !== 'career' || !demoIncludes(entry.levelId))) return null;
     if (mode === 'tetris') {
       const session = TetrisSession.fromCheckpoint(entry.payload);
       return session ? { session, festival: null } : null;
@@ -612,6 +623,7 @@ export class LoadOutApp {
   }
 
   private showScreen(screen: MenuScreen): void {
+    if (__PUBLIC_DEMO__ && screen !== 'home' && screen !== 'settings') return;
     if (this.screen === 'game') this.endRunForMenu();
     this.screen = screen;
     this.audio.setMusicCue('menu');
@@ -644,6 +656,7 @@ export class LoadOutApp {
   }
 
   private previewLevel(): LevelDef {
+    if (__PUBLIC_DEMO__) return DEMO_LEVELS[this.save.stars[DEMO_LEVELS[0].id] ? 1 : 0];
     const number = unlockedLevelNumber(this.save);
     return CAREER_LEVELS[clamp(number, 1, 100) - 1];
   }
@@ -687,7 +700,42 @@ export class LoadOutApp {
     }).join('');
   }
 
+  private renderDemoHome(): void {
+    const firstDone = Boolean(this.save.stars[DEMO_LEVELS[0].id]);
+    const done = firstDone && Boolean(this.save.stars[DEMO_LEVELS[1].id]);
+    this.byId('screen-home').innerHTML = `
+      <div class="home-hero">
+        <p class="hero-kicker">COCKNEY ENTERTAINMENT · FREE PLAYABLE DEMO</p>
+        <h1 class="hero-logo" aria-label="Load Out"><span>LOAD</span><span class="logo-out">OUT</span></h1>
+        <p class="hero-sub">TWO JOBS. TWO TRUCKS.</p>
+        <p class="hero-tagline">LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
+      </div>
+      <div class="home-scene-gap" aria-hidden="true"></div>
+      <div class="home-sheet">
+        <div class="sheet-grip" aria-hidden="true"></div>
+        ${this.parked ? `<button type="button" class="next-job home-resume" data-action="resume-shift">
+          <span class="next-job-copy"><span class="eyebrow">SHIFT IN PROGRESS</span><strong>Resume shift</strong><small>${esc(this.parked.session.level.title)}</small></span>
+          <span class="next-job-go" aria-hidden="true">→</span>
+        </button>` : ''}
+        <div class="section-heading"><div><span class="eyebrow">${done ? 'DEMO COMPLETE' : 'START HERE'}</span><h2>${done ? 'Both trucks sent!' : 'Pick a job'}</h2></div></div>
+        ${DEMO_LEVELS.map((level, i) => {
+          const locked = i === 1 && !firstDone;
+          const stars = this.save.stars[level.id] ?? 0;
+          return `<button type="button" class="next-job" data-action="open-demo-job" data-level="${level.id}" ${locked ? 'disabled' : ''}>
+            <span class="next-job-copy"><span class="eyebrow">DEMO JOB ${i + 1} OF 2</span><strong>${esc(level.title)}</strong>
+            <small>${esc(vehicleDef(level.vehicleId).short)} · ${manifestText(level)}</small></span>
+            <span class="next-job-go">${locked ? 'Finish job 1' : stars ? `${stars}/3 ★ · Replay` : 'Open brief →'}</span>
+          </button>`;
+        }).join('')}
+        <p class="home-footnote">No account. Progress stays in this browser. <a href="https://github.com/tcz009/load-out">About LOAD OUT</a></p>
+      </div>`;
+  }
+
   private renderHomeScreen(): void {
+    if (__PUBLIC_DEMO__) {
+      this.renderDemoHome();
+      return;
+    }
     const screen = this.byId('screen-home');
     const nextNumber = unlockedLevelNumber(this.save);
     const nextLevel = CAREER_LEVELS[clamp(nextNumber, 1, 100) - 1];
@@ -1319,6 +1367,7 @@ export class LoadOutApp {
   }
 
   private startLevel(level: LevelDef, mode: GameMode, options: { festival?: FestivalState | null; dateKey?: string; restored?: LevelSession } = {}): void {
+    if (__PUBLIC_DEMO__ && (mode !== 'career' || !demoIncludes(level.id))) return;
     this.byId('toast-root').replaceChildren();
     this.cancelTimers();
     this.clearPlay();
@@ -1792,6 +1841,11 @@ export class LoadOutApp {
       case 'nav-settings':
         this.showScreen('settings');
         return;
+      case 'open-demo-job': {
+        const level = DEMO_LEVELS.find((job) => job.id === dataset.level);
+        if (__PUBLIC_DEMO__ && level && (level === DEMO_LEVELS[0] || this.save.stars[DEMO_LEVELS[0].id])) this.openLevelBrief(level, 'career');
+        return;
+      }
       case 'open-next':
         this.openLevelBrief(this.previewLevel(), 'career');
         return;
@@ -2337,7 +2391,8 @@ export class LoadOutApp {
       return;
     }
     const meta = MODE_META[ctx.mode];
-    const title = ctx.mode === 'tetris'
+    const demoLast = __PUBLIC_DEMO__ && ctx.level.id === DEMO_LEVELS[1].id;
+    const title = demoLast ? 'Demo complete!' : ctx.mode === 'tetris'
       ? 'Truck Tetris — shift over!'
       : ctx.festivalFinal
         ? 'Festival cleared!'
@@ -2364,7 +2419,9 @@ export class LoadOutApp {
           <div><strong>${ctx.result.volumePct ?? 0}%</strong><small>space used</small></div>
           <div><strong>${ctx.result.score.toLocaleString('en-GB')}</strong><small>score</small></div>
         </div>`;
-    const actions = ctx.mode === 'tetris'
+    const actions = __PUBLIC_DEMO__
+      ? `<button type="button" class="secondary-button" data-action="result-replay">Replay</button><button type="button" class="primary-button" data-action="${demoLast ? 'result-home' : 'result-next'}" data-autofocus>${demoLast ? 'Back to demo' : 'Next truck: Luton →'}</button>`
+      : ctx.mode === 'tetris'
       ? `<button type="button" class="secondary-button" data-action="result-home">Back to home</button><button type="button" class="primary-button" data-action="tetris-again" data-autofocus>Play again <span aria-hidden="true">→</span></button>`
       : ctx.festivalFinal
         ? `<button type="button" class="primary-button" data-action="result-home" data-autofocus>Back to home</button>`
@@ -2431,7 +2488,7 @@ export class LoadOutApp {
     this.closeModalInternal();
     if (!ctx) return;
     if (ctx.mode === 'career') {
-      const next = CAREER_LEVELS[ctx.level.number];
+      const next = __PUBLIC_DEMO__ ? (ctx.level.id === DEMO_LEVELS[0].id ? DEMO_LEVELS[1] : undefined) : CAREER_LEVELS[ctx.level.number];
       if (next) {
         this.startLevel(next, 'career');
         return;
