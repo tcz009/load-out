@@ -4,10 +4,13 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  const demo = mode === "demo";
+  return {
   base: './',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __PUBLIC_DEMO__: JSON.stringify(demo),
   },
   plugins: [
     {
@@ -16,11 +19,11 @@ export default defineConfig({
         this.emitFile({
           type: 'asset',
           fileName: 'version.json',
-          source: `${JSON.stringify({ name: 'LOAD OUT – Event Crew Simulator', version: pkg.version })}\n`,
+          source: `${JSON.stringify({ name: 'LOAD OUT – Event Crew Simulator', version: pkg.version, ...(demo ? { edition: "demo" } : {}) })}\n`,
         });
       },
     },
-    VitePWA({
+    !demo && VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       includeAssets: ['icons/*.png', 'icons/*.svg'],
@@ -61,4 +64,5 @@ export default defineConfig({
   preview: {
     port: 4173,
   },
+  };
 });

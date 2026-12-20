@@ -14,6 +14,7 @@ try {
   if (!appRoot) throw new Error('Missing #app root');
   const app = new LoadOutApp(appRoot);
   window.__loadout = app;
+  if (__PUBLIC_DEMO__) document.title = "LOAD OUT – Play the free demo";
   window.__loadoutReady = true;
   document.documentElement.classList.add('loadout-ready');
 } catch (error) {
