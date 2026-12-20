@@ -1,0 +1,42 @@
+import { expect, test } from '@playwright/test';
+import { EQUIPMENT } from '../../src/game/equipment';
+import { boot, debugState } from './helpers';
+
+test.use({ serviceWorkers: 'block' });
+
+test('home and the first loading bay work before the detailed Gaffer downloads', async ({ page }) => {
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  let started = false;
+  await page.route('**/gaffer-rig-*.glb', async (route) => {
+    started = true;
+    await held;
+    await route.continue();
+  });
+
+  try {
+    await boot(page);
+    const detailedGaffer = () => page.evaluate(() =>
+      Boolean((window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_blender')),
+    );
+    expect(await detailedGaffer()).toBe(false);
+    expect((await debugState(page)).thumbs).toBe(EQUIPMENT.length);
+    await page.locator('[data-action="open-next"]').click();
+    await page.locator('[data-action="confirm-start"]').click();
+    const thumbs = page.locator('.manifest-chip img');
+    await expect(thumbs).toHaveCount(3);
+    await expect.poll(() => thumbs.evaluateAll((images) => images.every(
+      (image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0,
+    ))).toBe(true);
+    await page.keyboard.press('h');
+    await page.keyboard.press('Enter');
+    expect((await debugState(page)).play.placed).toHaveLength(1);
+
+    await expect.poll(() => started).toBe(true);
+    release();
+    await expect.poll(detailedGaffer).toBe(true);
+    expect((await debugState(page)).play.placed).toHaveLength(1);
+  } finally {
+    release();
+  }
+});

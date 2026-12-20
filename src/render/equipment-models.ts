@@ -279,7 +279,7 @@ function truss(b: ModelBuilder, w: number, h: number, d: number, accent: string)
     tube(x,y,-rz,x,y,rz,0.068,SKY_METAL);
     for (const z of [-rz,rz]) b.cylinder(0.093,0.095,[x,y,z],DEEP_METAL,[Math.PI/2,0,0],10);
   }
-  const spans = Math.max(2, Math.round(d / 0.48));
+  const spans = Math.max(1, Math.round(d / 0.48));
   for (let i = 0; i < nodes.length; i++) {
     const [ax,ay] = nodes[i];
     const [bx,by] = nodes[(i+1) % nodes.length];
@@ -292,6 +292,178 @@ function truss(b: ModelBuilder, w: number, h: number, d: number, accent: string)
     }
   }
   b.box([0.145,0.044,0.14],[rx,ry+0.065,rz-0.2],accent,0);
+}
+
+function foldedLadder(b: ModelBuilder, w: number, h: number, d: number, extension: boolean): void {
+  const length = d - .17;
+  const rail = w * .28;
+  const base = -h / 2 + .10;
+  const silver = '#b9c8d5';
+  for (const side of [-1, 1]) {
+    b.box([.09, .13, length], [side * rail, base, 0], silver, .018);
+    b.box([.07, .10, length * (extension ? .78 : .88)],
+      [side * rail * .75, base + .11, -length * .055], '#e9eff4', .016);
+    for (const end of [-1, 1]) {
+      b.box([.13, .15, .17], [side * rail, base, end * (length / 2 - .07)], '#273341', .028);
+    }
+  }
+  const count = extension ? 13 : 5;
+  for (let i = 0; i < count; i++) {
+    const z = length * (.39 - i * .78 / (count - 1));
+    b.box([rail * 2, .07, extension ? .075 : .18], [0, base + .12, z], '#d5e0eb', .012);
+  }
+  if (!extension) {
+    b.box([w * .69, .13, .35], [0, base + .16, -length * .42], '#ffad38', .035);
+    b.box([w * .31, .025, .05], [0, base + .23, -length * .42], '#735735', .008);
+  } else {
+    for (const x of [-rail, rail]) b.box([.15, .23, .12], [x, base + .10, .30], '#ff9d36', .02);
+  }
+}
+
+function trussCorner(b: ModelBuilder, w: number, h: number, d: number): void {
+  const base = -h / 2 + .07;
+  // The low transport tray makes the reserved corner cell visible and honest.
+  b.box([w - .09, .12, d - .09], [0, base, 0], '#2a394a', .045);
+  b.box([w - .20, .055, .085], [0, base + .075, d / 2 - .08], '#e8a24d', .01);
+  const y = base + .29;
+  const a = -.50, far = .82, half = .27;
+  for (const edge of [-1, 1]) {
+    for (const vertical of [-1, 1]) {
+      const offset = edge * half;
+      const height = y + vertical * .19;
+      b.cylinder(.061, far - a - offset, [(far + a + offset) / 2, height, a + offset], SKY_METAL, [0, 0, Math.PI / 2], 8);
+      b.cylinder(.061, far - a - offset, [a + offset, height, (far + a + offset) / 2], SKY_METAL, [Math.PI / 2, 0, 0], 8);
+      b.cylinder(.091, .10, [far,height,a + offset], DEEP_METAL, [0,0,Math.PI / 2], 8);
+      b.cylinder(.091, .10, [a + offset,height,far], DEEP_METAL, [Math.PI / 2,0,0], 8);
+    }
+    const run = far - a - edge * half;
+    const span = run / 3;
+    const rise = .38;
+    const diagonal = Math.hypot(rise, span);
+    const angle = Math.atan2(span, rise);
+    for (let i = 0; i < 3; i++) {
+      const centre = a + edge * half + (i + .5) * span;
+      const slant = i % 2 ? -angle : angle;
+      b.cylinder(.038, diagonal, [centre,y,a + edge * half], '#a9b7c8', [0,0,slant], 8);
+      b.cylinder(.038, diagonal, [a + edge * half,y,centre], '#a9b7c8', [-slant,0,0], 8);
+    }
+  }
+}
+
+function smallCarryKit(b: ModelBuilder, def: EquipmentDef): void {
+  const [w, h, d] = def.dims;
+  const bottom = -h / 2 + .045;
+  const y = bottom + (def.id === 'cdj_case' ? .20 : .11);
+  if (def.id === 'speaker_stand_bag') {
+    b.box([w * .53, .33, d - .17], [0, y + .05, 0], '#283444', .15);
+    b.box([.043, .028, d - .37], [0, y + .219, 0], '#b5c5d0', .010);
+    b.box([.085, .052, .12], [0, y + .236, d * .34], '#e3aa58', .016);
+    for (const z of [-d * .22, d * .22]) {
+      b.box([w * .54, .037, .12], [0, y + .219, z], '#657385', .01);
+      b.box([.12, .08, .12], [.05, y + .25, z], '#141d28', .024);
+    }
+    return;
+  }
+  const caseW = w - .19, caseD = d - .18;
+  const cdj = def.id === 'cdj_case';
+  const thickness = cdj ? .39 : .21;
+  const front = caseD / 2;
+  b.box([caseW, thickness, caseD], [0, y, 0], def.color, .06);
+  b.box([caseW + .012, .034, caseD + .012], [0, y + thickness * .20, 0], '#aebcc8', .014);
+  for (const x of [-caseW * .36, caseW * .36]) {
+    b.box([cdj ? .135 : .084, .095, .05], [x,y,front], '#c1ced8', .018);
+    if (cdj) for (const z of [-caseD * .44,caseD * .44]) {
+      b.box([.16,.15,.11], [Math.sign(x) * caseW * .464, y + thickness * .32, z], '#c8d4dc', .036);
+    }
+  }
+  for (const x of [-.125,.125]) b.box([.045,.07,.09], [x,y-.018,front+.025], '#8794a2', .015);
+  b.box([.28,.055,.06], [0,y-.018,front+.06], '#141b26', .024);
+  b.badge(cdj ? 'CDJ' : 'LAPTOP', def.accent, '#182638', cdj ? .42 : .37, .16,
+    [0, y + thickness / 2 + .006, -.04], [-Math.PI / 2, 0, 0]);
+}
+
+function scenicFlat(b: ModelBuilder, w: number, h: number, accent: string): void {
+  const width = w - .085;
+  const height = h - .06;
+  const rail = .105;
+  const front = .105;
+  b.box([width,height,.055], [0,0,front], '#377e82', .017);
+  b.box([width - .025,height - .025,.018], [0,0,front - .034], '#b88b5e', .010);
+  b.box([width - .13,height - .13,.022], [0,0,front + .031], '#428b8e', .012);
+  for (const x of [-width / 2 + rail / 2, width / 2 - rail / 2]) {
+    b.box([rail,height,.135], [x,0,.018], accent, .009);
+  }
+  for (const y of [-height / 2 + .055, 0, height / 2 - .055]) {
+    b.box([width - 2 * rail,.11,.135], [0,y,.018], '#ca985e', .009);
+  }
+  for (const sign of [-1, 1]) {
+    const x0 = sign * (width / 2 - rail * .85);
+    const x1 = sign * width * .17;
+    const y0 = sign * (height / 2 - .105);
+    const y1 = sign * height * .18;
+    b.box([Math.hypot(x1 - x0,y1 - y0),.084,.11],
+      [(x0 + x1)/2,(y0 + y1)/2,-.009],
+      '#c79562', .009, [0,0,Math.atan2(y1 - y0,x1 - x0)]);
+  }
+  for (const x of [-width * .42,width * .42]) {
+    b.box([.09,.11,.065], [x,-height * .36,front + .03], '#294e4f', .008);
+  }
+  b.badge(h > 2 ? 'SET 8×4' : 'SET 4×4', '#f3dbb4', '#263638', .38, .15,
+    [-width * .29,-height * .35,front + .044]);
+}
+
+function loadedWeightSkate(b: ModelBuilder, h: number): void {
+  const bottom = -h / 2;
+  b.box([.90,.075,.90],[0,bottom + .18,0],'#272d34',.022);
+  for (const x of [-.36,.36]) for (const z of [-.36,.36]) {
+    b.box([.10,.12,.11],[x,bottom + .13,z],'#575f65',.017);
+    b.cylinder(.078,.065,[x,bottom + .078,z],'#151a20',[0,0,Math.PI / 2],10);
+    b.cylinder(.029,.074,[x,bottom + .078,z],'#848b90',[0,0,Math.PI / 2],10);
+    b.box([.10,.035,.12],[x,bottom + .14,z + .029],'#ceaa63',.009);
+  }
+  // Four visible stacks of five. One skate is one cargo piece.
+  for (const x of [-.206,.206]) for (const z of [-.206,.206]) {
+    for (let i = 0; i < 5; i++) {
+      const y = bottom + .263 + i * .096;
+      const edge = i % 2 ? '#3c454d' : '#525961';
+      // Open cast plates with a centre aperture; each tier has its own edge.
+      for (const dx of [-.134,.134]) b.box([.088,.075,.355],[x+dx,y,z],edge,.015);
+      for (const dz of [-.128,.128]) b.box([.203,.075,.098],[x,y,z+dz],edge,.015);
+      b.box([.068,.025,.217],[x,y + .037,z],'#32383d',.011);
+    }
+  }
+  for (const x of [-.419,.419]) {
+    for (const z of [-.39,.39]) b.box([.06,.66,.06],[x,bottom + .54,z],'#323940',.011);
+    b.box([.072,.075,.85],[x,bottom + .85,0],'#434a52',.018);
+  }
+  for (const z of [-.42,.42]) b.box([.88,.055,.056],[0,bottom + .48,z],'#292f35',.01);
+  b.badge('20', '#edbd67', '#20282e', .195, .114, [0,bottom+.285,.455]);
+}
+
+function touringSub(b: ModelBuilder, w: number, h: number, d: number): void {
+  const width = w * .66;
+  const depth = d - .10;
+  const height = h - .14;
+  const front = depth / 2;
+  b.box([width,height,depth],[0,.025,0],'#262c34',.059);
+  b.box([width - .09,height - .09,.043],[0,.025,front],'#151a21',.014);
+  // One uninterrupted foam-covered grille, not two exposed coloured cones.
+  b.box([width - .16,height - .17,.023],[0,.025,front + .025],'#323941',.021);
+  for (let i = 0; i < 27; i++) {
+    const y = -(height - .21)/2 + .05 + i * (height - .28)/26;
+    b.box([width - .205,.018,.010],[0,y,front + .038],i%3 === 0 ? '#222932' : '#292f36',0);
+  }
+  for (const sx of [-1,1]) {
+    const x = sx * (width/2 - .013);
+    for (const y of [-height*.26,height*.26]) {
+      b.box([.044,.27,.31],[x,y,0],'#11171c',.035);
+      b.box([.055,.055,.22],[x,y,0],'#505861',.015);
+    }
+    b.cylinder(.104,.10,[sx*(width/2-.15),-h/2+.108,-front+.036],
+      '#10151b',[0,0,Math.PI/2],14);
+  }
+  b.cylinder(.070,.019,[0,h/2-.038,-.045],'#12181e',[0,0,0],14);
+  b.badge('SUB','#262d33','#c9d0d6',.25,.10,[0,-height*.37,front+.048]);
 }
 
 function barrier(b: ModelBuilder, w: number, h: number, d: number, accent: string): void {
@@ -349,6 +521,146 @@ function pallet(b: ModelBuilder, w: number, h: number, d: number): void {
   b.box([w - 0.2, 0.14, 0.25], [0, -h / 2 + 0.17, -d / 2 + 0.18], '#b57a38', 0.025);
 }
 
+/** A black touring top: grille, soft edge protection and a recessed rear input plate. */
+function touringTop(b: ModelBuilder, w: number, h: number, d: number): void {
+  const front = d / 2 - 0.04;
+  const floor = -h / 2;
+  const lid = h / 2;
+  b.box([w - 0.08, h - 0.09, d - 0.105], [0, 0.01, -0.013], '#252a30', 0.095);
+  b.box([w - 0.15, h - 0.23, 0.059], [0, 0.015, front - 0.014], '#15191f', 0.038);
+  b.box([w - 0.26, h - 0.37, 0.018], [0, 0.015, front + 0.015], '#22282d', 0.014);
+  for (let i = 0; i < 23; i += 1) {
+    const y = -h / 2 + 0.225 + i * (h - 0.43) / 22;
+    b.box([w - 0.29, 0.015, 0.012], [0, y, front + 0.0265], i % 2 ? '#3b4249' : '#30373e', 0);
+  }
+  for (const sx of [-1, 1]) {
+    const x = sx * (w / 2 - 0.038);
+    b.box([0.031, 0.26, 0.265], [x, h * 0.19, -0.045], '#14181d', 0.014);
+    b.box([0.034, 0.046, 0.167], [x, h * 0.19 + 0.035, -0.045], '#505960', 0.01);
+    for (const sz of [-1, 1]) {
+      const z = sz * (d / 2 - 0.147);
+      b.box([0.135, 0.036, 0.13], [sx * (w / 2 - 0.15), floor + 0.018, z], '#1b2027', 0.017);
+    }
+  }
+  b.box([0.39, 0.49, 0.023], [0, -h * 0.18, -d / 2 + 0.031], '#161a21', 0.027);
+  for (const x of [-0.103, 0.103]) {
+    b.cylinder(0.044, 0.02, [x, -h * 0.23, -d / 2 + 0.019], '#647078', [Math.PI / 2, 0, 0], 10);
+    b.cylinder(0.024, 0.024, [x, -h * 0.23, -d / 2 + 0.015], '#15191d', [Math.PI / 2, 0, 0], 10);
+  }
+  b.box([0.18, 0.043, 0.24], [0, lid - 0.045, 0], '#151a20', 0.018);
+  b.box([0.071, 0.037, 0.17], [0, lid - 0.028, 0], '#414b55', 0.012);
+  b.badge('PA', '#dfae54', '#252321', 0.19, 0.095, [0, floor + 0.153, front + 0.018]);
+}
+
+/** Three latching cabs and a snug transit cap; webbing wraps all the way round. */
+function touringArrayOnDolly(b: ModelBuilder, w: number, h: number, d: number, accent: string): void {
+  const floor = -h / 2;
+  const boardTop = floor + 0.46;
+  const capTop = h / 2 - 0.037;
+  const capBottom = capTop - 0.111;
+  const moduleH = (capBottom - boardTop) / 3;
+  const front = d / 2 - 0.122;
+  const rear = -d / 2 + 0.137;
+  b.box([w - 0.09, 0.143, d - 0.09], [0, boardTop - 0.0715, 0], '#242b31', 0.04);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const x = sx * (w / 2 - 0.255);
+    const z = sz * (d / 2 - 0.252);
+    const wheelY = floor + 0.177;
+    b.box([0.265, 0.048, 0.225], [x, boardTop - 0.161, z], '#71808a', 0.015);
+    b.box([0.203, 0.075, 0.214], [x, floor + 0.259, z], '#4b555f', 0.017);
+    b.cylinder(0.177, 0.132, [x, wheelY, z], RUBBER, [0, 0, Math.PI / 2], 14);
+    b.cylinder(0.078, 0.147, [x, wheelY, z], '#84939d', [0, 0, Math.PI / 2], 12);
+  }
+  for (let i = 0; i < 3; i += 1) {
+    const cy = boardTop + (i + 0.5) * moduleH;
+    b.box([w - 0.237, moduleH + 0.016, d - 0.227], [0, cy, -0.004], '#30353b', 0.058);
+    b.box([w - 0.32, moduleH - 0.145, 0.041], [0, cy + 0.008, front - 0.031], '#12171d', 0.029);
+    b.box([w - 0.4, moduleH - 0.196, 0.017], [0, cy + 0.008, front - 0.006], '#282e35', 0.013);
+    for (let j = -3; j <= 3; j += 1) {
+      b.box([w - 0.43, 0.015, 0.016], [0, cy + j * 0.069, front + 0.005], '#3c444d', 0);
+    }
+    b.box([0.32, 0.23, 0.031], [0, cy, rear - 0.018], '#151a20', 0.021);
+    for (const sx of [-1, 1]) {
+      const x = sx * (w / 2 - 0.113);
+      b.box([0.028, 0.217, 0.48], [x, cy + 0.039, -0.086], '#161b21', 0.023);
+      b.box([0.039, 0.052, 0.325], [x, cy + 0.055, -0.086], '#6d7983', 0.013);
+      for (const dy of [-0.23, 0.215]) b.box([0.046, 0.079, 0.132], [x, cy + dy, front - 0.183], '#909ba4', 0.011);
+    }
+  }
+  // Lid rests directly on the top box and the strap passes over it, not through empty air.
+  b.box([w - 0.115, 0.111, d - 0.12], [0, (capBottom + capTop) / 2, 0], '#3a424a', 0.024);
+  b.box([w - 0.148, 0.037, 0.081], [0, capTop - 0.008, front + 0.021], '#66727e', 0.01);
+  for (const x of [-w * 0.34, w * 0.34]) {
+    const strapLo = boardTop - 0.066;
+    const strapHi = capTop - 0.004;
+    for (const z of [-d / 2 + 0.086, d / 2 - 0.087]) {
+      b.box([0.065, strapHi - strapLo, 0.027], [x, (strapLo + strapHi) / 2, z], accent, 0.006);
+    }
+    b.box([0.065, 0.027, d - 0.169], [x, strapHi + 0.013, 0], accent, 0.006);
+    b.box([0.114, 0.175, 0.039], [x, boardTop + 0.24, d / 2 - 0.071], '#7e8b97', 0.014);
+    b.box([0.065, 0.067, 0.017], [x, boardTop + 0.24, d / 2 - 0.044], '#393f46', 0.006);
+  }
+  b.badge('ARRAY', '#d5ad61', '#21262a', 0.225, 0.071, [0, boardTop - 0.077, d / 2 - 0.036]);
+}
+
+/** Cable protector: sloped rubber sides, yellow removable/hinged cover and end channels. */
+function cableProtector(b: ModelBuilder, w: number, h: number, d: number, yellow: string): void {
+  const floor = -h / 2;
+  const width = w * 0.956;
+  const length = d - 0.09;
+  const plateau = w * 0.245;
+  const shoulder = 0.192;
+  const cap = floor + shoulder + 0.041;
+  const section = new THREE.Shape();
+  section.moveTo(-width / 2, 0);
+  section.lineTo(width / 2, 0);
+  section.lineTo(width / 2, 0.037);
+  section.lineTo(plateau, shoulder);
+  section.lineTo(-plateau, shoulder);
+  section.lineTo(-width / 2, 0.037);
+  section.closePath();
+  b.addGeometry(new THREE.ExtrudeGeometry(section, { depth: length, bevelEnabled: false, curveSegments: 1 }), '#262b31', [0, floor, -length / 2]);
+  b.box([2 * plateau - 0.019, 0.058, length - 0.182], [0, cap - 0.019, 0], yellow, 0.016);
+  for (let i = -8; i <= 8; i += 1) {
+    const z = i * (length - 0.37) / 17;
+    for (const sx of [-1, 1]) {
+      b.box([0.196, 0.015, 0.031], [sx * 0.099, cap + 0.009, z], '#dfa82a', 0, [0, sx * 0.28, 0]);
+      b.box([0.157, 0.016, 0.036], [sx * 0.354, floor + 0.122, z], '#414950', 0, [0, 0, -sx * 0.58]);
+    }
+  }
+  for (const z of [-length * 0.32, 0, length * 0.32]) {
+    b.cylinder(0.029, 0.117, [-plateau + 0.01, cap - 0.033, z], '#302d23', [Math.PI / 2, 0, 0], 8);
+    b.box([0.059, 0.034, 0.105], [plateau - 0.016, cap - 0.004, z], '#493912', 0.006);
+  }
+  for (const sx of [-1, 1]) for (const x of [-0.125, 0, 0.125]) {
+    b.box([0.082, 0.095, 0.018], [x, floor + 0.067, sx * (length / 2 + 0.005)], '#101417', 0.014);
+  }
+  for (const sx of [-1, 1]) {
+    b.box([0.153, 0.062, 0.072], [0, floor + 0.026, sx * (d / 2 - 0.041)], '#343d45', 0.008);
+  }
+}
+
+function rubberFenceFoot(b: ModelBuilder, w: number, h: number, d: number, accent: string): void {
+  const floor = -h / 2;
+  const baseH = 0.348;
+  const l = w - 0.09;
+  const width = d - 0.104;
+  b.box([l, 0.076, width], [0, floor + 0.038, 0], '#24292f', 0.033);
+  b.box([l - 0.047, baseH, width - 0.049], [0, floor + baseH / 2 + 0.043, 0], '#414951', 0.082);
+  b.box([l - 0.22, 0.042, width - 0.20], [0, floor + baseH + 0.031, 0], '#515b64', 0.02);
+  for (const x of [-0.365, 0, 0.365]) {
+    const top = floor + baseH + 0.062;
+    b.cylinder(0.103, 0.024, [x, top - 0.004, 0], '#222a31', [0, 0, 0], 14);
+    b.cylinder(0.072, 0.021, [x, top + 0.001, 0], '#10171d', [0, 0, 0], 14);
+  }
+  for (const sx of [-1, 1]) {
+    b.box([0.237, 0.033, width - 0.194], [sx * (l / 2 - 0.237), floor + baseH + 0.055, 0], accent, 0.009);
+    for (let j = -3; j <= 3; j += 1) {
+      b.box([0.141, 0.014, 0.022], [sx * (l / 2 - 0.237), floor + baseH + 0.076, j * 0.081], '#dc9d31', 0);
+    }
+  }
+}
+
 function buildFor(def: EquipmentDef, crewDetail = false): THREE.Group {
   const [w, h, d] = def.dims;
   const b = new ModelBuilder();
@@ -372,6 +684,13 @@ function buildFor(def: EquipmentDef, crewDetail = false): THREE.Group {
     flightCase(b, w, h, d, def.color, def.accent, { wheels: true, castors: crewDetail, badge: 'FLIGHT' });
   } else if (id === 'cable_trunk') {
     flightCase(b, w, h, d, def.color, def.accent, { wheels: true, castors: crewDetail, badge: 'CABLE', band: '#59d2ff' });
+  } else if (id === 'tv_case') {
+    flightCase(b, w, h, d, def.color, def.accent, { road: true, castors: true, badge: 'TV · UPRIGHT' });
+    for (const x of [-1, 1]) {
+      const z = d / 2 - 0.012;
+      b.box([0.32, 0.19, 0.032], [x, 0.09, z], '#151820', 0.022);
+      b.box([0.22, 0.04, 0.051], [x, 0.10, z + 0.022], SKY_METAL, 0.012);
+    }
   } else if (id === 'lighting_case') {
     if (crewDetail) {
       flightCase(b, w, h, d, '#282e38', '#ffd3a9', { road: true, castors: true, badge: 'LIGHT' });
@@ -387,64 +706,41 @@ function buildFor(def: EquipmentDef, crewDetail = false): THREE.Group {
       b.box([w * 0.55, 0.085, 0.035], [0, -h * 0.14, d / 2 + 0.03], '#ffd644', 0.02, [0, 0, -0.55]);
     }
   } else if (id === 'pa_speaker') {
-    b.box([w - 0.12, h - 0.1, d - 0.12], [0, 0, 0], def.color, 0.1);
-    b.box([w * 0.7, 0.05, d * 0.7], [0, h / 2 - 0.015, 0], '#f0a71a', 0.03);
-    for (const y of [0.32, -0.32]) {
-      b.box([w * 0.7, 0.15, 0.045], [0, y, d / 2 - 0.045], '#27283e', 0.055);
-      b.cylinder(0.13, 0.06, [0, y, d / 2 + 0.005], '#161826', [Math.PI / 2, 0, 0], 14);
-    }
-    b.box([0.4, 0.18, 0.08], [0, h * 0.17, d / 2 + 0.005], '#292b3b', 0.045);
-    b.cylinder(0.075, 0.14, [0, h / 2 - 0.02, 0], '#ffdf42', [0, 0, 0], 12);
-    for (const sx of [-1, 1]) b.box([0.07, 0.22, 0.32], [sx * (w / 2 - 0.04), 0.2, 0], '#2e2f42', 0.04);
+    touringTop(b, w, h, d);
   } else if (id === 'subwoofer') {
-    b.box([w - 0.1, h - 0.08, d - 0.1], [0, 0, 0], def.color, 0.09);
-    for (const x of [-0.48, 0.48]) {
-      b.cylinder(0.43, 0.07, [x, -0.04, d / 2 - 0.03], '#a88bff', [Math.PI / 2, 0, 0], 20);
-      b.cylinder(0.34, 0.08, [x, -0.04, d / 2 + 0.01], '#101220', [Math.PI / 2, 0, 0], 20);
-      b.cylinder(0.13, 0.09, [x, -0.04, d / 2 + 0.045], '#8157ff', [Math.PI / 2, 0, 0], 16);
-    }
-    for (const sx of [-1, 1]) {
-      for (const sy of [-1, 1]) b.box([0.15, 0.15, 0.15], [sx * (w / 2 - 0.08), sy * (h / 2 - 0.08), d / 2 - 0.08], '#ffd63f', 0.035);
-    }
+    touringSub(b, w, h, d);
+  } else if (id.startsWith('scenic_flat_')) {
+    scenicFlat(b, w, h, def.accent);
+  } else if (id === 'weight_skate') {
+    loadedWeightSkate(b, h);
   } else if (id === 'line_array_dolly') {
-    b.box([w - 0.15, 0.22, d - 0.15], [0, -h / 2 + 0.27, 0], '#303248', 0.06);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      b.cylinder(0.2, 0.13, [sx * (w / 2 - 0.26), -h / 2 + 0.2, sz * (d / 2 - 0.27)], '#171926', [0, 0, Math.PI / 2], 14);
-      b.cylinder(0.09, 0.14, [sx * (w / 2 - 0.26), -h / 2 + 0.2, sz * (d / 2 - 0.27)], '#ffcc3c', [0, 0, Math.PI / 2], 12);
-    }
-    for (let i = 0; i < 3; i += 1) {
-      const cy = -0.72 + i * 0.72;
-      const zOff = 0.08 - i * 0.06;
-      b.box([w - 0.28, 0.65, d - 0.42], [0, cy, zOff], '#282a40', 0.07);
-      b.box([w - 0.42, 0.37, 0.045], [0, cy - 0.05, zOff + (d - 0.42) / 2 + 0.01], '#12131f', 0.06);
-      for (const x of [-0.32, 0.32]) b.cylinder(0.12, 0.055, [x, cy - 0.05, zOff + (d - 0.42) / 2 + 0.035], '#3d4160', [Math.PI / 2, 0, 0], 14);
-    }
-    for (const x of [-w * 0.34, w * 0.34]) {
-      b.box([0.08, h - 0.45, 0.045], [x, 0.03, d / 2 - 0.12], '#ffd13b', 0.025);
-    }
-    b.box([w - 0.16, 0.08, d - 0.16], [0, h / 2 - 0.04, 0], '#ffd13b', 0.03);
-  } else if (id === 'truss_short' || id === 'truss_long') {
+    touringArrayOnDolly(b, w, h, d, def.accent);
+  } else if (id.startsWith('ladder_')) {
+    foldedLadder(b, w, h, d, id === 'ladder_extension');
+  } else if (id === 'truss_corner') {
+    trussCorner(b, w, h, d);
+  } else if (id.startsWith('truss_')) {
     truss(b, w, h, d, def.accent);
+  } else if (['cdj_case', 'laptop_case', 'speaker_stand_bag'].includes(id)) {
+    smallCarryKit(b, def);
   } else if (id === 'pedestrian_barrier') {
     barrier(b, w, h, d, def.accent);
   } else if (id === 'heras_fence') {
     herasFence(b, w, h, def.accent);
   } else if (id === 'fence_foot') {
-    b.box([w - 0.22, h * 0.56, d - 0.18], [0, -0.15, 0], '#4b5262', 0.1);
-    b.box([w - 0.34, 0.07, d - 0.3], [0, h / 2 - 0.035, 0], def.accent, 0.035);
-    for (const x of [-0.4, 0.4]) b.box([0.2, 0.09, d * 0.58], [x, 0.06, 0], '#242834', 0.045);
-    for (const x of [-0.4, 0.4]) b.box([0.3, 0.06, d * 0.6], [x, h / 2 - 0.06, 0], '#f6c837', 0.03, [0, 0, 0.35]);
+    rubberFenceFoot(b, w, h, d, def.accent);
   } else if (id === 'cable_ramp') {
-    b.box([w * 0.9, h * 0.86, d * 0.96], [0, 0, 0], def.color, 0.24);
-    b.box([w * 0.63, 0.09, d * 0.84], [0, h * 0.31, 0], '#242534', 0.09);
-    for (const z of [-d * 0.32, 0, d * 0.32]) {
-      b.box([w * 0.98, 0.045, 0.17], [0, h * 0.431, z], '#1f2131', 0.03);
-    }
-    for (const sx of [-1, 1]) b.box([0.06, 0.22, d * 0.78], [sx * (w * 0.43), -0.02, 0], '#ffe547', 0.025);
+    cableProtector(b, w, h, d, def.color);
   } else if (id === 'stillage') {
     pallet(b, w, 0.5, d);
     for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) b.box([0.1, h * 0.72, 0.1], [sx * (w / 2 - 0.09), 0.03, sz * (d / 2 - 0.09)], def.color, 0.035);
+      for (const sz of [-1, 1]) {
+        const x = sx * (w / 2 - 0.09);
+        const z = sz * (d / 2 - 0.09);
+        const postTop = h / 2 - 0.148;
+        b.box([0.1, postTop + h / 2, 0.1], [x, (postTop - h / 2) / 2, z], def.color, 0.03);
+        b.box([0.178, 0.055, 0.174], [x, -h / 2 + 0.0275, z], '#304965', 0.012);
+      }
     }
     for (const y of [0.14, 0.82]) {
       b.box([w - 0.14, 0.07, 0.07], [0, y, d / 2 - 0.07], def.color, 0.03);
@@ -540,11 +836,6 @@ function buildFor(def: EquipmentDef, crewDetail = false): THREE.Group {
   } else {
     // Unknown equipment should still look like a bright labelled case rather than a grey cube.
     flightCase(b, w, h, d, def.color, def.accent, { badge: def.short.slice(0, 8).toUpperCase() });
-  }
-
-  // Subtle top rim for most solid items makes stacking look intentional.
-  if (!id.startsWith('steeldeck_') && !id.startsWith('alideck_') && !id.startsWith('deck_legs_') && !['pa_speaker', 'subwoofer', 'line_array_dolly', 'pipe_drape', 'furniture_stack', 'cable_ramp', 'truss_short', 'truss_long'].includes(id) && !(crewDetail && ['moving_head_case', 'flight_medium', 'lighting_case'].includes(id))) {
-    b.box([w * 0.52, 0.035, 0.045], [0, h / 2 + 0.006, 0], '#f4f3ea', 0.02);
   }
 
   return b.build(`equipment-${def.id}`);

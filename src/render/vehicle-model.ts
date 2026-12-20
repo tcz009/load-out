@@ -36,6 +36,61 @@ function addWheel(root: THREE.Group, wheels: THREE.Group[], x: number, z: number
   wheels.push(group);
 }
 
+/**
+ * Continuous panel-van nose: the bonnet stands forward of a swept screen and
+ * the high cab shoulder meets the cargo bulkhead instead of sitting beside it.
+ */
+function addTransitCab(b: ModelBuilder, livery: LiveryColors, x: number, z: number, length: number, h: number, w: number): void {
+  const front = z - length / 2 - 0.36;
+  const rear = z + length / 2 + 0.04;
+  const bonnet = front + length * 0.29;
+  const screenTop = front + length * 0.56;
+  const face = new THREE.Shape();
+  face.moveTo(front + 0.045, 0);
+  face.lineTo(rear, 0);
+  face.lineTo(rear, h);
+  face.lineTo(screenTop + 0.13, h);
+  face.lineTo(screenTop, h * 0.97);
+  face.lineTo(bonnet, h * 0.54);
+  face.lineTo(front + 0.15, h * 0.50);
+  face.lineTo(front, h * 0.39);
+  face.closePath();
+  b.addGeometry(new THREE.ExtrudeGeometry(face, {
+    depth: w - 0.095, bevelEnabled: true, bevelSize: 0.046, bevelThickness: 0.047,
+    bevelSegments: 2, steps: 1,
+  }), livery.primary, [x + w / 2 - 0.047, 0, 0], [0, -Math.PI / 2, 0]);
+
+  const dy = h * 0.43;
+  const dz = screenTop - bonnet;
+  const tilt = Math.atan2(dz, dy);
+  const glassY = h * 0.752;
+  const glassZ = (screenTop + bonnet) / 2 - 0.045;
+  b.box([w * 0.85, Math.hypot(dy, dz) * 0.83, 0.055], [x, glassY, glassZ], GLASS, 0.024, [tilt, 0, 0]);
+  b.box([w * 0.56, 0.036, 0.032], [x - w * 0.09, glassY + 0.31, glassZ + Math.tan(tilt) * 0.31 - 0.02], GLASS_HIGHLIGHT, 0.012, [tilt, 0, 0]);
+  b.box([w * 0.91, 0.22, 0.22], [x, 0.09, front - 0.015], DARK, 0.07);
+  b.box([w * 0.48, h * 0.118, 0.074], [x, h * 0.264, front - 0.022], DARK, 0.035);
+  b.box([w * 0.37, 0.025, 0.028], [x, h * 0.272, front - 0.068], METAL, 0.009);
+  b.box([w * 0.24, 0.045, 0.03], [x, 0.085, front - 0.129], livery.stripe, 0.012);
+  for (const side of [-1, 1]) {
+    const edge = x + side * (w / 2 + 0.018);
+    const sideGlass = new THREE.Shape();
+    const local = -side;
+    sideGlass.moveTo(local * (bonnet + 0.12), h * 0.57);
+    sideGlass.lineTo(local * (screenTop + 0.065), h * 0.905);
+    sideGlass.lineTo(local * (rear - 0.15), h * 0.905);
+    sideGlass.lineTo(local * (rear - 0.15), h * 0.58);
+    sideGlass.closePath();
+    // Reverse the plane on the far side so its outward face is visible from both cameras.
+    b.addGeometry(new THREE.ShapeGeometry(sideGlass), GLASS, [edge, 0, 0], [0, side * Math.PI / 2, 0]);
+    b.box([0.048, 0.055, length * 0.68], [edge, h * 0.50, rear - length * 0.41], livery.stripe, 0.016);
+    b.box([0.054, 0.07, 0.22], [edge, h * 0.47, rear - 0.24], DARK, 0.023);
+    b.box([0.046, h * 0.34, 0.025], [edge, h * 0.272, rear - 0.12], '#919baa', 0.009);
+    b.box([w * 0.16, 0.19, 0.09], [x + side * w * 0.337, h * 0.33, front - 0.026], LAMP, 0.038, [0, side * 0.15, side * -0.065]);
+    b.box([0.20, 0.22, 0.12], [edge + side * 0.10, h * 0.62, bonnet + 0.13], DARK, 0.046);
+    b.box([0.17, 0.05, 0.065], [edge + side * 0.04, h * 0.62, bonnet + 0.13], DARK, 0.024);
+  }
+}
+
 function addCab(
   b: ModelBuilder,
   vehicle: VehicleDef,
@@ -46,8 +101,11 @@ function addCab(
   height: number,
 ): void {
   const width = vehicle.grid[0] + 0.12;
+  if (vehicle.id === 'transit') {
+    addTransitCab(b, livery, centerX, centerZ, length, height, width);
+    return;
+  }
   const front = centerZ - length / 2;
-  const sideX = width / 2 + 0.017;
   b.box([width, height, length], [centerX, height / 2, centerZ], livery.primary, 0.2, [0, 0, 0], 3);
   // Front face details.
   b.box([width * 0.84, height * 0.33, 0.07], [centerX, height * 0.68, front - 0.015], GLASS, 0.07);
@@ -82,16 +140,7 @@ function addFleetPreviewTrim(
 ): void {
   const w = vehicle.grid[0] + 0.12;
   const front = z - length / 2;
-  if (vehicle.id === 'transit') {
-    // A short rounded bonnet and swept shoulders distinguish the panel van from a cab-over.
-    b.box([w * 0.92, h * 0.41, 0.48], [x, h * 0.27, front - 0.18], livery.primary, 0.12, [0, 0, 0], 2);
-    b.box([w * 0.57, 0.17, 0.08], [x, h * 0.23, front - 0.44], DARK, 0.035);
-    b.box([w * 0.93, 0.14, 0.13], [x, 0.075, front - 0.43], DARK, 0.045);
-    for (const side of [-1, 1]) {
-      b.box([w * 0.14, 0.15, 0.08], [x + side * w * 0.335, h * 0.32, front - 0.43], LAMP, 0.045);
-      b.box([0.05, 0.12, 0.27], [x + side * (w / 2 + 0.02), h * 0.5, z + length * 0.24], DARK, 0.025);
-    }
-  } else if (vehicle.id === 'luton') {
+  if (vehicle.id === 'luton') {
     // Short bonnet under the Luton overcab box.
     b.box([w * 0.91, h * 0.39, 0.38], [x, h * 0.24, front - 0.14], livery.primary, 0.11, [0, 0, 0], 2);
     b.box([w * 0.44, 0.14, 0.075], [x, h * 0.21, front - 0.35], DARK, 0.03);
@@ -136,17 +185,17 @@ export class VehicleRig {
 
   private readonly wallLeft: THREE.Group;
   private readonly wallRight: THREE.Group;
+  private readonly departureRoof: THREE.Group;
   private readonly leftDoor = new THREE.Group();
   private readonly rightDoor = new THREE.Group();
   private readonly tailLift: THREE.Group | null = null;
-  private readonly beacon: THREE.Mesh | null = null;
 
   private doorOpen = 0;
   private doorTarget = 0;
   private liftY = 0;
   private liftTarget = 0;
   private wheelSpin = 0;
-  private cameraSide: number | null = null;
+  private cameraSide = 1;
 
   constructor(vehicle: VehicleDef, livery: LiveryColors) {
     this.vehicle = vehicle;
@@ -192,12 +241,44 @@ export class VehicleRig {
       body.box([0.11, 0.055, 0.05], [edge, -0.154, D + 0.192], '#ffbd45', 0.016);
     }
 
-    // Tail lift platform stays attached just behind the rear sill.
+    // Rear under-run bar and plate sit below the cargo grid and above the road.
+    const rearBar = vehicle.cabStyle === 'van' ? W * 0.98 : W * 0.91;
+    body.box([rearBar, 0.19, 0.20], [cx, -0.27, D + 0.13], DARK, 0.045);
+    body.box([0.46, 0.13, 0.045], [cx, -0.26, D + 0.252], '#f6d550', 0.015);
+    for (const side of [-1, 1]) {
+      const x = cx + side * (rearBar * 0.44);
+      body.box([0.23, 0.085, 0.045], [x, -0.26, D + 0.255], '#ec4451', 0.017);
+      body.box([0.085, 0.065, 0.043], [x - side * 0.17, -0.26, D + 0.252], '#fff0b4', 0.014);
+    }
+
     const rigBody = body.build('vehicle-body', VEHICLE_MATERIAL);
     this.root.add(rigBody);
     this.wallLeft = this.buildWall(-1, livery);
     this.wallRight = this.buildWall(1, livery);
     this.root.add(this.wallLeft, this.wallRight);
+    const roof = new ModelBuilder();
+    const panelVan = vehicle.cabStyle === 'van';
+    const crown = panelVan ? 0.23 : 0.14;
+    roof.box([W + 0.16, crown, D + 0.15], [cx, H + crown / 2, D / 2],
+      panelVan ? livery.primary : '#edf3f8', 0.09);
+    for (const x of [0.07, W - 0.07]) {
+      roof.box([0.069, 0.063, D - 0.12], [x, H + crown, D / 2], '#d1dce8', 0.022);
+    }
+    if (panelVan) {
+      // The painted side pressing joins the cab only in the finished van pose.
+      // During play the original light interior panel and cutaway remain unchanged.
+      for (const side of [-1, 1]) {
+        const x = cx + side * (W / 2 + 0.144);
+        roof.box([0.034, H - 0.105, D - 0.13], [x, H * 0.50, D * 0.50], livery.primary, 0.016);
+        roof.box([0.034, 0.105, D - 0.21], [x + side * 0.029, H * 0.14, D * 0.50], DARK, 0.016);
+        roof.box([0.022, 0.06, D - 0.24], [x + side * 0.024, H * 0.47, D * 0.50], livery.stripe, 0.01);
+        roof.box([0.024, H * 0.70, 0.023], [x + side * 0.017, H * 0.50, D * 0.61], '#657180', 0.008);
+        roof.box([0.072, 0.065, 0.23], [x + side * 0.036, H * 0.41, D * 0.56], DARK, 0.024);
+      }
+    }
+    this.departureRoof = roof.build('vehicle-departure-roof', VEHICLE_MATERIAL);
+    this.departureRoof.visible = false;
+    this.root.add(this.departureRoof);
 
     const cabLen = vehicle.cabStyle === 'van' ? 1.9 : 1.65;
     const cabH =
@@ -240,26 +321,29 @@ export class VehicleRig {
     }
 
     // Rear door leaves, hinged on their outside edges.
-    const leafWidth = W / 2 - 0.02;
+    const leafWidth = W / 2 - 0.085;
+    this.leftDoor.name = 'vehicle-door-left';
     this.leftDoor.position.set(0.06, 0, D + 0.08);
     this.leftDoor.add(this.buildDoor(leafWidth, -1, livery));
+    this.rightDoor.name = 'vehicle-door-right';
     this.rightDoor.position.set(W - 0.06, 0, D + 0.08);
     this.rightDoor.add(this.buildDoor(leafWidth, 1, livery));
     this.root.add(this.leftDoor, this.rightDoor);
 
     if (vehicle.hasTailLift) {
       const lift = new THREE.Group();
+      lift.name = 'vehicle-tail-lift';
       const lb = new ModelBuilder();
-      lb.box([W * 0.86, 0.12, 0.68], [cx, 0, 0.15], '#eef4fc', 0.055);
-      lb.box([W * 0.86, 0.08, 0.16], [cx, -0.025, 0.44], '#ffc935', 0.035);
-      for (let i = 0; i < 5; i += 1) {
-        lb.box([0.22, 0.035, 0.5], [cx - W * 0.26 + i * W * 0.13, 0.065, 0.13], '#272a3e', 0.025);
+      lb.box([W * 0.86, 0.12, 0.68], [cx, 0, 0.15], '#bcc8d6', 0.055);
+      lb.box([W * 0.86, 0.076, 0.075], [cx, -0.022, 0.476], '#e6ab32', 0.024);
+      for (let i = -3; i <= 3; i += 1) {
+        lb.box([0.046, 0.02, 0.49], [cx + i * W * 0.106, 0.063, 0.14], '#485566', 0.008);
       }
-      for (const sx of [-1, 1]) {
-        lb.box([0.16, 0.9, 0.2], [cx + sx * W * 0.26, -0.48, -0.06], METAL, 0.055, [0.42, 0, sx * 0.25]);
-        lb.box([0.16, 0.9, 0.2], [cx + sx * W * 0.26, -0.48, -0.06], '#f4f7ff', 0.055, [-0.42, 0, sx * -0.25]);
+      for (const side of [-1, 1]) {
+        lb.box([0.08, 0.07, 0.58], [cx + side * W * 0.415, -0.036, 0.14], '#7e8c9e', 0.023);
+        lb.box([0.13, 0.038, 0.068], [cx + side * W * 0.385, -0.062, 0.39], '#e85258', 0.01);
       }
-      lift.add(lb.build('tail-lift', VEHICLE_MATERIAL));
+      lift.add(lb.build('tail-lift-deck', VEHICLE_MATERIAL));
       lift.position.set(0, -0.86, D + 0.24);
       this.tailLift = lift;
       this.liftY = -0.86;
@@ -271,7 +355,6 @@ export class VehicleRig {
 
     this.setDoorOpenness(1, true);
     this.setCameraSide(1);
-    void this.beacon;
   }
 
   private buildWall(side: -1 | 1, livery: LiveryColors): THREE.Group {
@@ -287,19 +370,33 @@ export class VehicleRig {
   private buildDoor(leafWidth: number, side: -1 | 1, livery: LiveryColors): THREE.Group {
     const { H } = this;
     const b = new ModelBuilder();
-    const centerX = side === -1 ? leafWidth / 2 + 0.02 : -leafWidth / 2 - 0.02;
-    b.box([leafWidth, H - 0.14, 0.1], [centerX, H / 2, 0], '#eaf2fb', 0.045);
-    b.box([leafWidth - 0.12, H * 0.1, 0.035], [centerX, H * 0.55, 0.07], livery.stripe, 0.03);
-    b.box([leafWidth - 0.12, H * 0.035, 0.03], [centerX, H * 0.16, 0.075], livery.primary, 0.03);
-    b.box([leafWidth - 0.1, 0.06, 0.04], [centerX, H - 0.12, 0.07], METAL, 0.025);
-    for (const y of [H * 0.38, H * 0.72]) {
-      b.box([0.12, 0.35, 0.075], [centerX + side * -0.22 * leafWidth, y, 0.065], '#2d3047', 0.035);
+    const centerX = -side * (leafWidth / 2 + 0.018);
+    const hingeX = centerX + side * leafWidth * 0.39;
+    const lockX = centerX - side * leafWidth * 0.335;
+    const van = this.vehicle.cabStyle === 'van';
+    b.box([leafWidth, H - 0.14, 0.10], [centerX, H / 2, 0], van ? livery.primary : '#eaf2fb', 0.045);
+    b.box([leafWidth - 0.12, H * 0.095, 0.032], [centerX, H * 0.55, 0.062], livery.stripe, 0.014);
+    if (van) {
+      // Pressed steel blanks give a high-roof panel van its real split rear silhouette.
+      b.box([leafWidth * 0.81, H * 0.26, 0.043], [centerX, H * 0.725, 0.063], '#c5d2e0', 0.02);
+      b.box([leafWidth * 0.75, H * 0.225, 0.029], [centerX, H * 0.73, 0.085], livery.primary, 0.014);
+      b.box([leafWidth * 0.86, H * 0.108, 0.039], [centerX, H * 0.145, 0.07], '#b2bfcc', 0.018);
+      b.box([0.14, 0.25, 0.09], [lockX, H * 0.48, 0.087], DARK, 0.038);
+    } else {
+      const artic = this.vehicle.cabStyle === 'artic';
+      b.box([leafWidth - 0.12, 0.07, 0.05], [centerX, H - 0.12, 0.068], METAL, 0.02);
+      b.cylinder(artic ? 0.052 : 0.039, H * 0.76, [lockX, H * 0.51, 0.117], '#8c9bad', [0, 0, 0], 8);
+      for (const fraction of [0.2, 0.5, 0.82]) {
+        b.box([0.16, 0.10, 0.11], [lockX, H * fraction, 0.094], DARK, 0.024);
+      }
+      b.box([0.25, 0.065, 0.102], [lockX - side * 0.09, H * 0.465, 0.155], METAL, 0.018);
+      for (let i = 0; i < 4; i += 1) {
+        b.box([leafWidth * 0.15, 0.082, 0.035], [centerX + (i - 1.5) * leafWidth * 0.19, H * 0.125, 0.072],
+          i % 2 === 0 ? '#e8b738' : '#ad4247', 0.014, [0, 0, side * -0.48]);
+      }
     }
-    b.box([0.19, 0.29, 0.11], [centerX - side * Math.max(0.12, leafWidth * 0.32), H * 0.48, 0.08], '#25283f', 0.045);
-    // Reflective chevrons on the lower door.
-    for (let i = 0; i < 3; i += 1) {
-      const z = 0.078;
-      b.box([leafWidth * 0.18, 0.06, 0.035], [centerX - leafWidth * 0.23 + i * leafWidth * 0.23, H * 0.19, z], i % 2 === 0 ? '#ffce35' : '#292c40', 0.025);
+    for (const fraction of [0.28, 0.73]) {
+      b.box([leafWidth * 0.22, 0.095, 0.065], [hingeX - side * 0.075, H * fraction, 0.073], '#798597', 0.025);
     }
     const group = new THREE.Group();
     group.add(b.build('vehicle-door', VEHICLE_MATERIAL));
@@ -320,31 +417,47 @@ export class VehicleRig {
     const showLeaves = this.doorOpen < 0.985;
     this.leftDoor.visible = showLeaves;
     this.rightDoor.visible = showLeaves;
+    this.applyExteriorPose();
   }
 
   setCameraSide(relativeX: number): void {
-    const side = relativeX >= 0 ? 1 : -1;
-    if (this.cameraSide === side) return;
-    this.cameraSide = side;
-    // Camera on the right: hide the right wall, show the far left wall (and vice versa).
-    this.wallRight.visible = relativeX < 0;
-    this.wallLeft.visible = relativeX >= 0;
+    this.cameraSide = relativeX >= 0 ? 1 : -1;
+    this.applyExteriorPose();
+  }
+
+  private applyExteriorPose(): void {
+    // The roof is decoration for the animated departure, not the home/loading view.
+    // Wait for closed rear doors so strapping and the cutaway remain readable.
+    const enclosed = this.wheelSpin !== 0 && this.doorTarget === 0 && this.doorOpen <= 0.015;
+    this.departureRoof.visible = enclosed;
+    this.wallRight.visible = enclosed || this.cameraSide < 0;
+    this.wallLeft.visible = enclosed || this.cameraSide >= 0;
+    if (this.tailLift) {
+      const stowed = this.doorTarget === 0 ? Math.max(0, 1 - this.doorOpen * 3) : 0;
+      // Keep the existing lift elevation in a loading pose. With the doors shut,
+      // rotate the platform against the rear sill instead of dragging it on the road.
+      this.tailLift.rotation.x = -stowed * Math.PI * 0.49;
+      this.tailLift.position.y = this.liftY * (1 - stowed) - 0.12 * stowed;
+      this.tailLift.position.z = this.D + 0.24 + stowed * 0.14;
+    }
   }
 
   setTailLiftTarget(y: number, immediate = false): void {
     this.liftTarget = y;
     if (immediate && this.tailLift) {
       this.liftY = y;
-      this.tailLift.position.y = y;
+      this.applyExteriorPose();
     }
   }
 
   startWheelSpin(speed: number): void {
-    this.wheelSpin = speed;
+    this.setWheelSpin(speed);
   }
 
   setWheelSpin(speed: number): void {
+    if (this.wheelSpin === speed) return;
     this.wheelSpin = speed;
+    this.applyExteriorPose();
   }
 
   update(dt: number): void {
@@ -357,7 +470,7 @@ export class VehicleRig {
     if (this.tailLift) {
       if (Math.abs(this.liftY - this.liftTarget) > 0.001) {
         this.liftY += Math.sign(this.liftTarget - this.liftY) * Math.min(Math.abs(this.liftTarget - this.liftY), 0.62 * clampedDt);
-        this.tailLift.position.y = this.liftY;
+        this.applyExteriorPose();
       }
     }
     if (this.wheelSpin !== 0) {

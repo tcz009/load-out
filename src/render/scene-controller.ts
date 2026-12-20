@@ -5,7 +5,7 @@ import { equipmentDef } from '../game/equipment';
 import { orientationQuaternion, pieceDims } from '../game/orientation';
 import { locationDef } from '../game/locations';
 import { GafferRig } from './gaffer-model';
-import { instantiateEquipment, previewDeckHeight } from './equipment-models';
+import { buildEquipmentModel, instantiateEquipment, previewDeckHeight } from './equipment-models';
 import { EnvironmentRig } from './environment-models';
 import { GHOST_BAD_MATERIAL, GHOST_BAD_OUTLINE, GHOST_OK_MATERIAL, GHOST_OK_OUTLINE } from './materials';
 import { CargoStraps } from './cargo-straps';
@@ -30,6 +30,26 @@ function visualStackBase(pos: Vec3, dims: Vec3, boxes: readonly VisualLoadBox[])
     }
   }
   return base ?? pos[1];
+}
+
+const compactCaseBounds = new Map<string, THREE.Box3>();
+
+function compactCaseLayout(typeId: string, up: UpAxis, yaw: Yaw): { offset: Vec3; height: number } | null {
+  if (typeId !== 'cdj_case' && typeId !== 'laptop_case') return null;
+  const key = `${typeId}:${up}:${yaw}`;
+  let bounds = compactCaseBounds.get(key);
+  if (!bounds) {
+    // The model is shallower than its nominal cell. When tipped, keep its actual
+    // silhouette centred and resting on the deck, not on its invisible cell bounds.
+    const q = new THREE.Quaternion(...orientationQuaternion(up, yaw));
+    bounds = new THREE.Box3().setFromObject(buildEquipmentModel(typeId, true))
+      .applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q));
+    compactCaseBounds.set(key, bounds);
+  }
+  return {
+    offset: [-(bounds.min.x + bounds.max.x) / 2, -bounds.min.y, -(bounds.min.z + bounds.max.z) / 2],
+    height: bounds.max.y - bounds.min.y,
+  };
 }
 
 export type QualityLevel = 'high' | 'medium' | 'low';
@@ -544,8 +564,10 @@ export class SceneController {
       const visualH = this.crewDetail && (piece.up === 1 || piece.up === 3)
         ? previewDeckHeight(piece.typeId) ?? dims[1] : dims[1];
       const visualBase = this.crewDetail ? visualStackBase(piece.pos, dims, this.visualBoxes) : piece.pos[1];
-      group.position.set(piece.pos[0] + dims[0] / 2, visualBase + visualH / 2, piece.pos[2] + dims[2] / 2);
-      if (this.crewDetail) this.visualBoxes.push({ uid: piece.uid, pos: piece.pos, dims, surfaceY: visualBase + visualH });
+      const compact = compactCaseLayout(piece.typeId, piece.up, piece.yaw);
+      const [ox, oy, oz] = compact?.offset ?? [0, visualH / 2, 0];
+      group.position.set(piece.pos[0] + dims[0] / 2 + ox, visualBase + oy, piece.pos[2] + dims[2] / 2 + oz);
+      if (this.crewDetail) this.visualBoxes.push({ uid: piece.uid, pos: piece.pos, dims, surfaceY: visualBase + (compact?.height ?? visualH) });
 
       group.quaternion.set(q[0], q[1], q[2], q[3]);
     }
@@ -634,8 +656,10 @@ export class SceneController {
     if (this.crewDetail) {
       // Keep the dashed cell cage in game space; offset only the displayed equipment.
       const visualH = spec.up === 1 || spec.up === 3 ? previewDeckHeight(spec.typeId) ?? dims[1] : dims[1];
-      const offset = visualStackBase(spec.pos, dims, this.visualBoxes) - spec.pos[1] + (visualH - dims[1]) / 2;
-      const inLocal = new THREE.Vector3(0, offset, 0).applyQuaternion(this.ghostGroup.quaternion.clone().invert());
+      const compact = compactCaseLayout(spec.typeId, spec.up, spec.yaw);
+      const [ox, oy, oz] = compact?.offset ?? [0, visualH / 2, 0];
+      const offsetY = visualStackBase(spec.pos, dims, this.visualBoxes) - spec.pos[1] + oy - dims[1] / 2;
+      const inLocal = new THREE.Vector3(ox, offsetY, oz).applyQuaternion(this.ghostGroup.quaternion.clone().invert());
       for (const child of this.ghostGroup.children) {
         if (child.name === 'ghost-cage') continue;
         // Badges have their own baked local transforms; retain each original position.

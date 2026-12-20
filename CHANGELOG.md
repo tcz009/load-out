@@ -1,5 +1,36 @@
 # Changelog
 
+## 1.6.5 — Audio playtest
+
+- Keep the original title theme and use the new Doors, Horn, Lovely mix whilst loading.
+- Crossfade the two cues and dip the music while the Gaffer speaks.
+
+## 1.6.4 — Playtest candidate
+
+- Resume a saved shift from Home, with the load, clock, selection and undo history held on this device.
+- Put the next job first. The home screen and the first job no longer wait on the detailed Gaffer model.
+- Polished touring kit, cab and rear lift details, and the loading-to-departure animation.
+
+## 1.6.3
+
+- Lighting and moving-head cases can support a stack when wheels down. Tipped and upside-down cases must stay clear on top.
+- Added a slim upright-only TV screen flight case to Scenic Shift. It can turn but cannot tip, flip or carry a stack.
+
+## 1.6.2
+
+- Compact CDJ and laptop cases can now tip onto their edges. The cargo preview and placed models sit on the deck in either pose.
+- Wheeled lighting and moving-head cases now flip without losing their fragile handling rules.
+
+## 1.6.1
+
+- Added Scenic Shift: The Get-In with tall and half-height painted scenic flats and a loaded stage-weight skate.
+- Rebuilt the touring subwoofer visual without changing its career footprint or balance.
+
+## 1.6.0
+
+- Added the optional After Hours: Lighting Rig shift with 11 pieces of kit, including two ladders, three new truss shapes and three compact DJ/stand carry pieces.
+- Manifest renders now match the detailed in-truck models. Existing career and seeded equipment pools are unchanged.
+
 All notable changes to LOAD OUT – Event Crew Simulator are recorded here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows SemVer.
 

@@ -5,6 +5,8 @@ import { gafferLine, type GafferKey } from '../game/dialogue';
 import { EQUIPMENT, EQUIPMENT_BY_ID, equipmentDef } from '../game/equipment';
 import { CAREER_LEVELS, CAREER_CHAPTERS } from '../game/levels/career';
 import { getDailyLevel, utcDateKey, dailyLabel } from '../game/levels/daily';
+import { SCENIC_SHIFT } from '../game/levels/scenic-shift';
+import { LIGHTING_RIG } from '../game/levels/lighting-rig';
 import { FESTIVAL_SCENARIOS, scenarioJobs, type FestivalScenario } from '../game/levels/festival';
 import { NIGHTMARE_LEVELS } from '../game/levels/nightmare';
 import { locationDef, LOCATIONS } from '../game/locations';
@@ -42,6 +44,7 @@ import {
   type StorageLike,
 } from '../game/save';
 import { LevelSession, totalManifestItems, type GhostInfo, type ManifestRow } from '../game/session';
+import { readShift, writeShift } from '../game/shift-storage';
 import { TetrisSession } from '../game/tetris';
 import type { GameMode, LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game/types';
 import { VEHICLES, VEHICLE_BY_ID, vehicleDef } from '../game/vehicles';
@@ -62,6 +65,10 @@ type ModalKind =
   | 'tetris-brief'
   | 'stage-complete';
 type PlaySession = LevelSession | TetrisSession;
+interface ParkedShift {
+  session: PlaySession;
+  festival: FestivalState | null;
+}
 type DismissBehavior = 'close' | 'resume' | 'home' | 'pause';
 
 interface ModeMeta {
@@ -231,10 +238,12 @@ export class LoadOutApp {
   private save: SaveData;
   private scene!: SceneController;
   private readonly audio = new AudioEngine();
-  private readonly voice = new GafferVoice();
+  private readonly voice = new GafferVoice((active) => this.audio.setVoiceActive(active));
   private thumbs: ThumbnailMap = {};
 
   private screen: Screen = 'home';
+  private parked: ParkedShift | null = null;
+  private lastShiftSaveAt = 0;
   private play: PlaySession | null = null;
   private playMode: GameMode | null = null;
   private playLevel: LevelDef | null = null;
@@ -286,6 +295,12 @@ export class LoadOutApp {
     this.appEl.classList.add('app');
     this.storage = browserStorage();
     this.save = readSave(this.storage);
+    try {
+      this.parked = this.restoreParkedShift();
+    } catch {
+      // A malformed or obsolete checkpoint must not block the title screen.
+      this.parked = null;
+    }
     this.thumbs = renderEquipmentThumbnails();
     this.buildShell();
     this.scene = new SceneController(this.byId<HTMLCanvasElement>('game-canvas'));
@@ -297,9 +312,7 @@ export class LoadOutApp {
     this.showScreen('home');
     this.startLoop();
 
-    if (this.save.stats.jobsCompleted === 0) {
-      this.queueBubble('Welcome to the crew. Ten venues, one hundred shifts and a kettle that is always just about to boil.');
-    }
+
   }
 
   // ----- DOM shell -------------------------------------------------------------
@@ -420,6 +433,73 @@ export class LoadOutApp {
     }
   }
 
+  private restoreParkedShift(): ParkedShift | null {
+    const value = readShift(this.storage);
+    if (!value || typeof value !== 'object') return null;
+    const entry = value as { mode?: GameMode; levelId?: string; dateKey?: string; festival?: { scenarioId?: string; index?: number; results?: FestivalState['results'] }; payload?: unknown };
+    const mode = entry.mode;
+    if (!mode || !MODE_ORDER.includes(mode)) return null;
+    if (mode === 'tetris') {
+      const session = TetrisSession.fromCheckpoint(entry.payload);
+      return session ? { session, festival: null } : null;
+    }
+    let festival: FestivalState | null = null;
+    let level: LevelDef | undefined;
+    if (mode === 'festival') {
+      const f = entry.festival;
+      const scenario = FESTIVAL_SCENARIOS.find((candidate) => candidate.id === f?.scenarioId);
+      if (!scenario || !f || typeof f.index !== 'number' || !Number.isInteger(f.index)) return null;
+      const jobs = scenarioJobs(scenario);
+      level = jobs[f.index];
+      if (!Array.isArray(f.results) || f.results.length !== f.index || f.results.some((r) => !r || ![r.stars, r.score, r.timeSec].every((x) => Number.isFinite(x) && x >= 0))) return null;
+      festival = { scenarioId: scenario.id, name: scenario.name, jobs, index: f.index, results: f.results };
+    } else if (mode === 'daily') {
+      if (typeof entry.dateKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(entry.dateKey)) return null;
+      const date = new Date(`${entry.dateKey}T00:00:00Z`);
+      if (!Number.isFinite(date.getTime()) || utcDateKey(date) !== entry.dateKey) return null;
+      level = getDailyLevel(entry.dateKey);
+    } else {
+      level = [SCENIC_SHIFT, LIGHTING_RIG, ...(mode === 'nightmare' ? NIGHTMARE_LEVELS : CAREER_LEVELS)].find((candidate) => candidate.id === entry.levelId);
+    }
+    if (!level || level.id !== entry.levelId) return null;
+    const session = LevelSession.fromCheckpoint({
+      level, mode, includeOptional: mode === 'perfect', timeLimitSec: mode === 'getout' ? level.timeLimit : null,
+      dateKey: mode === 'daily' ? entry.dateKey : undefined,
+      stageIndex: festival?.index, stageTotal: festival?.jobs.length,
+    }, entry.payload);
+    return session ? { session, festival } : null;
+  }
+
+  private saveParkedShift(session: PlaySession, festival: FestivalState | null): boolean {
+    const payload = session.checkpoint();
+    if (!payload) return false;
+    this.parked = { session, festival };
+    this.lastShiftSaveAt = Date.now();
+    return writeShift(this.storage, {
+      mode: session.mode, levelId: session.level.id,
+      dateKey: session instanceof LevelSession ? session.dateKey : undefined,
+      festival: festival ? { scenarioId: festival.scenarioId, index: festival.index, results: festival.results } : undefined,
+      payload,
+    });
+  }
+
+  private parkShift(): boolean {
+    return this.play?.status === 'playing' ? this.saveParkedShift(this.play, this.festival) : false;
+  }
+
+  private forgetShift(): void {
+    this.parked = null;
+    writeShift(this.storage, null);
+  }
+
+  private resumeParkedShift(): void {
+    const parked = this.parked;
+    if (!parked) return;
+    const { session, festival } = parked;
+    if (session instanceof TetrisSession) this.startTetris(session);
+    else this.startLevel(session.level, session.mode, { festival, dateKey: session.dateKey, restored: session });
+  }
+
   private applyAudioAndMotion(): void {
     this.audio.setSettings({
       musicVolume: this.save.settings.musicVolume,
@@ -534,6 +614,7 @@ export class LoadOutApp {
   private showScreen(screen: MenuScreen): void {
     if (this.screen === 'game') this.endRunForMenu();
     this.screen = screen;
+    this.audio.setMusicCue('menu');
     this.appEl.classList.remove('is-game', 'layout-landscape');
     this.appEl.dataset.screen = screen;
     this.byId('menu-layer').hidden = false;
@@ -625,11 +706,11 @@ export class LoadOutApp {
       <div class="home-scene-gap" aria-hidden="true"></div>
       <div class="home-sheet">
         <div class="sheet-grip" aria-hidden="true"></div>
-        ${this.rankStripHtml()}
-        <div class="home-day-strip">
-          <span class="day-pill"><span aria-hidden="true">☀</span> ${esc(dailyLabel(today))}</span>
-          <span class="day-status">${dailyDone ? `Daily done ${starRow(dailyDone.stars)}` : 'Daily Shift is ready'}</span>
-        </div>
+        ${this.parked ? `<button type="button" class="next-job home-resume" data-action="resume-shift">
+          <span class="next-job-copy"><span class="eyebrow">SHIFT IN PROGRESS</span><strong>Resume shift</strong>
+          <small>${esc(this.parked.session.level.title)} · ${esc(MODE_META[this.parked.session.mode].label)}</small></span>
+          <span class="next-job-go">Back to the load <span aria-hidden="true">→</span></span>
+        </button>` : ''}
         <button type="button" class="next-job" data-action="open-next">
           <span class="next-job-copy">
             <span class="eyebrow">${allDone ? 'CAREER COMPLETE' : `NEXT JOB · ${String(nextNumber).padStart(3, '0')}`}</span>
@@ -637,6 +718,21 @@ export class LoadOutApp {
             <small>${esc(vehicle.short)} · ${esc(location.name)} · ${manifestText(nextLevel)}</small>
           </span>
           <span class="next-job-go">${allDone ? 'Replay' : 'Open brief'} <span aria-hidden="true">→</span></span>
+        </button>
+        ${this.rankStripHtml()}
+        <div class="home-day-strip">
+          <span class="day-pill"><span aria-hidden="true">☀</span> ${esc(dailyLabel(today))}</span>
+          <span class="day-status">${dailyDone ? `Daily done ${starRow(dailyDone.stars)}` : 'Daily Shift is ready'}</span>
+        </div>
+        <button type="button" class="next-job lighting-rig-card" data-action="open-lighting-rig">
+          <span class="next-job-copy"><span class="eyebrow">BONUS JOB · NO COUNTDOWN</span>
+          <strong>${esc(LIGHTING_RIG.title)}</strong><small>Luton · Truss, ladders and DJ kit</small></span>
+          <span class="next-job-go">Open brief <span aria-hidden="true">→</span></span>
+        </button>
+        <button type="button" class="next-job lighting-rig-card" data-action="open-scenic-shift">
+          <span class="next-job-copy"><span class="eyebrow">BONUS JOB · NO COUNTDOWN</span>
+          <strong>${esc(SCENIC_SHIFT.title)}</strong><small>Luton · Set flats, stage weights and touring subs</small></span>
+          <span class="next-job-go">Open brief <span aria-hidden="true">→</span></span>
         </button>
         <div class="section-heading"><div><span class="eyebrow">CHOOSE YOUR SHIFT</span><h2>8 ways to load</h2></div><span class="tiny-note">Tap a mode</span></div>
         <div class="mode-grid">${this.modeCardsHtml()}</div>
@@ -816,7 +912,7 @@ export class LoadOutApp {
       </div>
       <section class="settings-card">
         <h2>Sound</h2>
-        ${this.rangeRow('musicVolume', 'Music', '“Doors, Horn, Lovely” — the LOAD OUT theme.', this.save.settings.musicVolume)}
+        ${this.rangeRow('musicVolume', 'Music', '“Doors, Horn, Lovely” — title theme and loading-bay mix.', this.save.settings.musicVolume)}
         ${this.rangeRow('sfxVolume', 'Sound effects', 'Clunks, ratchets, doors and horns.', this.save.settings.sfxVolume)}
         ${this.rangeRow('voiceVolume', 'Gaffer voice', 'Optional spoken lines. Subtitles always appear.', this.save.settings.voiceVolume)}
         ${this.switchRow('voiceEnabled', 'Voiceovers', 'Play the Gaffer’s bundled voice lines. Subtitles always stay on.')}
@@ -860,6 +956,8 @@ export class LoadOutApp {
     this.modalDismissBehavior = options.dismissBehavior ?? 'close';
     const root = this.byId('modal-root');
     root.innerHTML = `<div class="modal-backdrop" ${this.modalDismissible ? 'data-action="close-modal"' : ''}><div class="modal-card ${options.className ?? ''}" role="dialog" aria-modal="true">${html}</div></div>`;
+    const title = root.querySelector<HTMLElement>('.modal-title');
+    if (title) { title.id = 'active-dialog-title'; root.querySelector('[role="dialog"]')?.setAttribute('aria-labelledby', title.id); }
     root.hidden = false;
     const target = root.querySelector<HTMLElement>('[data-autofocus]') ?? root.querySelector<HTMLElement>('button, [href], input, select, textarea');
     window.setTimeout(() => target?.focus({ preventScroll: true }), 0);
@@ -905,7 +1003,7 @@ export class LoadOutApp {
       const def = equipmentDef(entry.typeId);
       return `<div class="brief-kit">
         <span class="brief-thumb">${this.thumbHtml(entry.typeId)}</span>
-        <span class="brief-kit-copy"><strong>${esc(def.name)}</strong><small>${entry.count} × ${def.weightKg} kg${def.fragile ? ' · fragile' : ''}${def.rotation === 'tip' ? ' · can tip' : ''}${def.rotation === 'flip' ? ' · flip' : ''}</small></span>
+        <span class="brief-kit-copy"><strong>${esc(def.name)}</strong><small>${entry.count} × ${def.weightKg} kg${def.fragile ? (def.topLoadKg > 0 ? ' · stacks wheels down' : ' · fragile, top only') : ''}${def.rotation === 'tip' ? ' · can tip' : ''}${def.rotation === 'flip' ? ' · flip' : ''}</small></span>
         <b class="brief-kit-count">×${entry.count}</b>
       </div>`;
     }).join('');
@@ -929,7 +1027,7 @@ export class LoadOutApp {
       case 'tight_balance':
         return 'Tight balance: this shift asks for a more precise centre of gravity than usual.';
       case 'fragile_run':
-        return 'Fragile run: lots of lighting kit. Nothing can be stacked on top of it.';
+        return 'Fragile run: lighting cases can stack on their wheels if there’s room. Never stack on a case that’s tipped or upside down.';
       default:
         return '';
     }
@@ -940,7 +1038,9 @@ export class LoadOutApp {
     const meta = MODE_META[mode];
     const vehicle = vehicleDef(level.vehicleId);
     const loc = locationDef(level.location);
-    const newKit = level.number > 0 && level.id.startsWith('L') ? EQUIPMENT.filter((def) => def.unlockAt === level.number) : [];
+    const newKit = level.id.startsWith('bonus-')
+      ? level.manifest.map(({typeId}) => equipmentDef(typeId)).filter((def) => def.unlockAt === 101)
+      : level.number > 0 && level.id.startsWith('L') ? EQUIPMENT.filter((def) => def.unlockAt === level.number) : [];
     const optional = mode === 'perfect' ? level.optionalManifest ?? [] : [];
     const isGetOut = mode === 'getout';
     const goalThree =
@@ -1112,6 +1212,7 @@ export class LoadOutApp {
   private openPause(): void {
     if (this.screen !== 'game' || !this.play || this.play.status !== 'playing' || this.modalKind) return;
     this.play.pause();
+    this.parkShift();
     this.audio.play('click');
     this.showModal(`
       ${this.closeButtonHtml()}
@@ -1122,7 +1223,7 @@ export class LoadOutApp {
         <button type="button" class="primary-button" data-action="close-modal" data-autofocus>Back to the load</button>
         <button type="button" class="secondary-button" data-action="pause-help">How to play</button>
         <button type="button" class="secondary-button" data-action="pause-restart">Restart shift</button>
-        <button type="button" class="secondary-button danger-button" data-action="pause-home">Quit to home</button>
+        <button type="button" class="secondary-button" data-action="pause-home">Save &amp; go home</button>
       </div>`, 'pause', { dismissible: true, dismissBehavior: 'resume' });
   }
 
@@ -1131,6 +1232,7 @@ export class LoadOutApp {
   }
 
   private openTimeoutModal(): void {
+    this.forgetShift();
     if (!this.play || !this.playLevel) return;
     const html = `
       <p class="modal-kicker">TIME’S UP</p>
@@ -1148,7 +1250,7 @@ export class LoadOutApp {
       ${this.closeButtonHtml()}
       <p class="modal-kicker">RESET SAVE</p>
       <h2 class="modal-title">Start from Newbie again?</h2>
-      <p class="modal-brief">This clears your stars, records, achievements, daily results and unlocked cosmetics on this device. It cannot be undone.</p>
+      <p class="modal-brief">This clears your active shift, stars, records, achievements, daily results and unlocked cosmetics on this device. It cannot be undone.</p>
       <div class="modal-actions">
         <button type="button" class="secondary-button" data-action="close-modal" data-autofocus>Keep my progress</button>
         <button type="button" class="primary-button danger-button" data-action="confirm-reset">Reset everything</button>
@@ -1158,6 +1260,7 @@ export class LoadOutApp {
   // ----- Game flow -------------------------------------------------------------
 
   private endRunForMenu(): void {
+    this.parkShift();
     this.clearPlay();
   }
 
@@ -1199,6 +1302,7 @@ export class LoadOutApp {
   }
 
   private enterGameShell(level: LevelDef): void {
+    this.audio.setMusicCue('bay');
     this.screen = 'game';
     this.appEl.classList.add('is-game');
     this.appEl.dataset.screen = 'game';
@@ -1214,14 +1318,14 @@ export class LoadOutApp {
     this.requestLayout();
   }
 
-  private startLevel(level: LevelDef, mode: GameMode, options: { festival?: FestivalState | null; dateKey?: string } = {}): void {
+  private startLevel(level: LevelDef, mode: GameMode, options: { festival?: FestivalState | null; dateKey?: string; restored?: LevelSession } = {}): void {
     this.byId('toast-root').replaceChildren();
     this.cancelTimers();
     this.clearPlay();
     this.festival = options.festival ?? null;
     const stageIndex = this.festival && mode === 'festival' ? this.festival.index : undefined;
     const stageTotal = this.festival && mode === 'festival' ? this.festival.jobs.length : undefined;
-    const session = new LevelSession({
+    const session = options.restored ?? new LevelSession({
       mode,
       level,
       includeOptional: mode === 'perfect',
@@ -1230,6 +1334,7 @@ export class LoadOutApp {
       stageIndex,
       stageTotal,
     });
+    if (options.restored) session.resume();
     this.play = session;
     this.playMode = mode;
     this.playLevel = level;
@@ -1254,7 +1359,10 @@ export class LoadOutApp {
     this.scene.showLevel(level, activeLivery(this.save), activeCrewKit(this.save));
     this.enterGameShell(level);
     this.updateHudStatic();
-    this.applyInitialGafferLine(mode, level);
+    if (options.restored) {
+      this.tutorial.active = this.tutorial.active && session.state.pieces.length === 0;
+      this.showBubble('Back on the job. Your load’s right where you left it.', 3000);
+    } else this.applyInitialGafferLine(mode, level);
     if (vehicleDef(level.vehicleId).hasTailLift) {
       this.later(() => {
         if (this.play === session) this.playSound('tailLift');
@@ -1284,7 +1392,7 @@ export class LoadOutApp {
     this.startLevel(getDailyLevel(dateKey), 'daily', { dateKey });
   }
 
-  private startTetris(): void {
+  private startTetris(restored?: TetrisSession): void {
     this.byId('toast-root').replaceChildren();
     this.cancelTimers();
     this.clearPlay();
@@ -1293,7 +1401,8 @@ export class LoadOutApp {
     const seed = `tetris-${Date.now()}`;
     const poolLevel = Math.max(10, unlocked);
     const location = LOCATIONS[Math.abs(parseInt(seed.slice(-5), 10) || 0) % LOCATIONS.length];
-    const session = new TetrisSession({ vehicleId: vehicle.id, locationId: location.id, unlockLevel: poolLevel, seed }, Date.now());
+    const session = restored ?? new TetrisSession({ vehicleId: vehicle.id, locationId: location.id, unlockLevel: poolLevel, seed }, Date.now());
+    if (restored) session.resume();
     this.play = session;
     this.playMode = 'tetris';
     this.playLevel = session.level;
@@ -1313,7 +1422,7 @@ export class LoadOutApp {
     this.scene.showLevel(session.level, activeLivery(this.save), activeCrewKit(this.save));
     this.enterGameShell(session.level);
     this.updateHudStatic();
-    this.say('startTetris');
+    if (!restored) this.say('startTetris');
     this.afterStateChange({ resetChips: true });
   }
 
@@ -1329,12 +1438,14 @@ export class LoadOutApp {
     if (mode === 'festival' && festival) {
       this.startLevel(level, mode, { festival });
     } else {
-      const dateKey = mode === 'daily' ? utcDateKey() : undefined;
+      const dateKey = mode === 'daily' && this.play instanceof LevelSession ? this.play.dateKey : undefined;
       this.startLevel(level, mode, { dateKey });
     }
   }
 
   private goHome(): void {
+    this.audio.setMusicCue('menu');
+    this.parkShift();
     this.closeModalInternal();
     this.clearPlay();
     this.festival = null;
@@ -1408,7 +1519,7 @@ export class LoadOutApp {
     const optional = row.optional > 0 && row.required === 0;
     return `<button type="button" class="manifest-chip${selected ? ' is-selected' : ''}${disabled ? ' is-empty' : ''}" data-action="select-kit" data-type-id="${row.typeId}" aria-pressed="${selected}" aria-label="${esc(def.name)}${row.optional ? `, bonus kit, ${row.optional} available` : ''}${row.pending <= 1 ? '' : `, ${row.pending} remaining`}${selected ? ', selected. Tap again to cancel' : ''}" ${disabled ? 'disabled' : ''} style="--chip-color:${def.color};--chip-accent:${def.accent}">
       <span class="chip-thumb">${this.thumbHtml(row.typeId)}</span>
-      <span class="chip-copy"><strong>${esc(def.short)}</strong><small>${optional ? 'BONUS ' : ''}${row.pending > 1 ? `× ${row.pending}` : ''}${equipmentDef(row.typeId).fragile ? ' · fragile' : ''}</small></span>
+      <span class="chip-copy"><strong>${esc(def.short)}</strong><small>${optional ? 'BONUS ' : ''}${row.pending > 1 ? `× ${row.pending}` : ''}${def.fragile ? (def.topLoadKg > 0 ? ' · stacks wheels down' : ' · fragile') : ''}</small></span>
       <span class="chip-count">${row.pending}</span>
     </button>`;
   }
@@ -1594,6 +1705,7 @@ export class LoadOutApp {
   }
 
   private afterStateChange(options: { resetChips?: boolean } = {}): void {
+    this.parkShift();
     const play = this.play;
     if (!play) return;
     const isTetris = play instanceof TetrisSession;
@@ -1683,6 +1795,12 @@ export class LoadOutApp {
       case 'open-next':
         this.openLevelBrief(this.previewLevel(), 'career');
         return;
+      case 'open-lighting-rig':
+        this.openLevelBrief(LIGHTING_RIG, 'tea');
+        return;
+      case 'open-scenic-shift':
+        this.openLevelBrief(SCENIC_SHIFT, 'tea');
+        return;
       case 'open-mode': {
         const mode = dataset.mode as GameMode;
         if (mode === 'career') this.showScreen('career');
@@ -1724,13 +1842,23 @@ export class LoadOutApp {
         this.openLevelBrief(jobs[0], 'festival', festival);
         return;
       }
+      case 'resume-shift':
+        this.resumeParkedShift();
+        return;
       case 'confirm-start':
         this.confirmPendingBrief();
         return;
       case 'confirm-tetris':
         this.closeModalInternal();
-        this.startTetris();
+        this.replaceParked(() => this.startTetris());
         return;
+      case 'replace-shift': {
+        const start = this.replacementStart;
+        this.replacementStart = null;
+        this.closeModalInternal();
+        start?.();
+        return;
+      }
       case 'close-modal':
         this.dismissModal();
         return;
@@ -1747,10 +1875,12 @@ export class LoadOutApp {
         this.closeModalInternal();
         this.restartCurrent();
         return;
-      case 'pause-home':
-        this.closeModalInternal();
+      case 'pause-home': {
+        const saved = this.parkShift();
         this.goHome();
+        if (!saved) this.toast('Could not save to this device. You can resume until you close this tab.', 4500);
         return;
+      }
       case 'failed-retry':
         this.closeModalInternal();
         this.restartCurrent();
@@ -1855,22 +1985,38 @@ export class LoadOutApp {
     }
   }
 
+  private replacementStart: (() => void) | null = null;
+
+  private replaceParked(start: () => void): void {
+    if (!this.parked) { start(); return; }
+    this.replacementStart = start;
+    this.showModal(`
+      ${this.closeButtonHtml()}
+      <p class="modal-kicker">SHIFT IN PROGRESS</p>
+      <h2 class="modal-title">Replace your saved shift?</h2>
+      <p class="modal-brief">Starting another shift replaces your unfinished load. Your completed jobs and stars stay put.</p>
+      <div class="modal-actions modal-actions-stack">
+        <button type="button" class="secondary-button" data-action="close-modal" data-autofocus>Keep my saved shift</button>
+        <button type="button" class="primary-button" data-action="replace-shift">Start new shift</button>
+      </div>`, 'brief', { dismissible: true, dismissBehavior: 'close' });
+  }
+
   private confirmPendingBrief(): void {
     const pending = this.pendingBrief;
     if (!pending) return;
     this.pendingBrief = null;
     this.closeModalInternal();
-    if (pending.mode === 'festival' && pending.festival) {
-      const f = pending.festival;
-      this.festival = f;
-      this.startLevel(f.jobs[f.index], 'festival', { festival: f });
-    } else {
-      this.festival = null;
-      this.startLevel(pending.level, pending.mode, { dateKey: pending.dateKey });
-    }
+    this.replaceParked(() => {
+      if (pending.mode === 'festival' && pending.festival) {
+        const f = pending.festival;
+        this.startLevel(f.jobs[f.index], 'festival', { festival: f });
+      } else this.startLevel(pending.level, pending.mode, { dateKey: pending.dateKey });
+    });
   }
 
   private resetEverything(): void {
+    this.clearPlay();
+    this.forgetShift();
     this.save = resetSave(this.storage);
     this.audio.setSettings({
       musicVolume: this.save.settings.musicVolume,
@@ -2047,7 +2193,7 @@ export class LoadOutApp {
     this.playSound('invalid');
     this.haptic([12, 28, 12]);
     this.toast(reason, 2200);
-    if (/fragile|cannot take/i.test(reason)) this.say('fragile', { voice: false, duration: 3800 });
+    if (/is fragile/i.test(reason)) this.say('fragile', { voice: false, duration: 3800 });
     else this.say('invalid', { voice: false, duration: 3400 });
   }
 
@@ -2118,6 +2264,11 @@ export class LoadOutApp {
       }
     }
     this.persist();
+    if (festivalStage && this.festival) {
+      const next = { ...this.festival, index: this.festival.index + 1 };
+      const upcoming = new LevelSession({ level: next.jobs[next.index], mode: 'festival', stageIndex: next.index, stageTotal: next.jobs.length });
+      this.saveParkedShift(upcoming, next);
+    } else this.forgetShift();
     this.resultContext = {
       mode,
       level,
@@ -2146,6 +2297,7 @@ export class LoadOutApp {
     if (!result) return;
     const outcome = recordTetrisRun(this.save, result.score, session.itemsPlaced, Date.now());
     this.persist();
+    this.forgetShift();
     this.resultContext = {
       mode: 'tetris',
       level: session.level,
@@ -2558,6 +2710,7 @@ export class LoadOutApp {
         void this.audio.suspendForVisibility();
         this.voice.cancel();
         if (this.screen === 'game' && this.play?.status === 'playing' && !this.modalKind) this.openPause();
+        this.parkShift();
       } else {
         void this.audio.resumeForVisibility();
       }
@@ -2565,6 +2718,7 @@ export class LoadOutApp {
     window.addEventListener('pagehide', () => {
       void this.audio.suspendForVisibility();
       this.voice.cancel();
+      this.parkShift();
       this.persist();
     });
     window.addEventListener('pageshow', () => void this.audio.resumeForVisibility());
@@ -2666,6 +2820,7 @@ export class LoadOutApp {
       this.hudClockAccum = 0;
       this.updateHudClock();
       const play = this.play;
+      if (play?.status === 'playing' && !play.paused && Date.now() - this.lastShiftSaveAt >= 5000) this.parkShift();
       if (play instanceof LevelSession && this.playMode === 'getout' && play.status === 'playing') {
         const left = Math.ceil(play.timeLimitSec !== null ? play.timeLimitSec - play.getElapsedSec() : 0);
         if (left <= 20 && !this.timeWarned) {

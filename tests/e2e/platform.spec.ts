@@ -1,3 +1,4 @@
+import { EQUIPMENT } from '../../src/game/equipment';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { boot, debugState, startFirstLevel } from './helpers';
@@ -96,7 +97,7 @@ test.describe('platform, accessibility and offline', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 30_000 });
     await expect(page.locator('.mode-card')).toHaveCount(8);
-    expect((await debugState(page)).thumbs).toBe(33);
+    expect(await page.evaluate(() => Object.keys((window as any).__loadout.debugGetThumbnails()).sort())).toEqual(EQUIPMENT.map(({ id }) => id).sort());
     await context.setOffline(false);
   });
 
@@ -137,8 +138,9 @@ test.describe('platform, accessibility and offline', () => {
   });
 
 
-  test('the bundled Suno theme loads as a real looping music bed', async ({ page }) => {
-    await startFirstLevel(page);
+  test('the bundled Suno theme loads as a real looping menu bed', async ({ page }) => {
+    await boot(page);
+    await page.locator('[data-action="nav-settings"]').click();
     await page.waitForFunction(
       () => (window as any).__loadout.audio.musicSource?.buffer?.duration > 40,
       undefined,
@@ -197,7 +199,7 @@ test.describe('platform, accessibility and offline', () => {
     // Block at window.fetch level: a service worker can satisfy page.route() from its cache.
     await page.addInitScript(() => {
       const originalFetch = window.fetch.bind(window);
-      window.fetch = (input, init) => String(input).includes('doors-horn-lovely.mp3')
+      window.fetch = (input, init) => /doors-horn-lovely(?:-loading-mix)?\.(mp3|m4a)/.test(String(input))
         ? Promise.reject(new Error('theme blocked for fallback test'))
         : originalFetch(input, init);
     });
@@ -214,6 +216,7 @@ test.describe('platform, accessibility and offline', () => {
 
   test('the Blender-made Gaffer loads with live animation parts and crew-kit recolouring', async ({ page }) => {
     await startFirstLevel(page);
+    await expect.poll(() => page.evaluate(() => Boolean((window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_blender'))), { timeout: 15_000 }).toBe(true);
     const rig = await page.evaluate(() => {
       const root = (window as any).__loadout.scene.gafferRig.root;
       const template = root.getObjectByName('gaffer_blender');

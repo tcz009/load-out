@@ -152,12 +152,51 @@ describe('CargoState placement rules', () => {
     expect(cargo.canPlace('flight_small', [0, 2, 0], 1, 0).ok).toBe(false);
   });
 
-  it('rejects anything on top of fragile kit', () => {
-    const cargo = state('rigid18');
-    cargo.place(piece('lamp', 'lighting_case', [0, 0, 0]));
-    const check = cargo.canPlace('ratchet_strap', [0, 1, 0], 1, 0);
-    expect(check.ok).toBe(false);
-    expect(check.reason).toMatch(/on top/i);
+  it.each(['lighting_case', 'moving_head_case'])('allows three %s cases high with wheels down in the artic', (typeId) => {
+    const cargo = state('artic44');
+    const height = cargo.dimsOf(typeId, 1, 0)[1];
+    for (const y of [0, height, height * 2]) expect(cargo.place(piece(String(y), typeId, [0, y, 0])).ok).toBe(true);
+    expect(cargo.loadOn('0')).toBe(equipmentDef(typeId).weightKg * 2);
+    expect(cargo.stackValid()).toBe(true);
+    expect(cargo.canPlace(typeId, [0, height * 3, 0], 1, 0).ok).toBe(false);
+
+    const van = state('transit');
+    expect(van.place(piece('base', typeId, [0, 0, 0])).ok).toBe(true);
+    expect(van.place(piece('top', typeId, [0, height, 0])).ok).toBe(true);
+    if (height === 2) expect(van.canPlace(typeId, [0, height * 2, 0], 1, 0).reason).toMatch(/fit inside/i);
+  });
+
+  it.each(['lighting_case', 'moving_head_case'])('blocks stacking on a tipped or wheels-up %s', (typeId) => {
+    for (const up of [0, 3] as const) {
+      const cargo = state('artic44');
+      const base = piece('lamp', typeId, [0, 0, 0], up);
+      expect(cargo.place(base).ok).toBe(true);
+      const height = cargo.dimsOf(typeId, up, 0)[1];
+      const top = piece('top', 'flight_small', [0, height, 0]);
+      expect(cargo.canPlace(top.typeId, top.pos, top.up, top.yaw).reason).toMatch(/wheels down|wheels-up/i);
+      cargo.loadPieces([base, top]);
+      expect(cargo.stackValid()).toBe(false);
+    }
+  });
+
+  it('still enforces load limits and keeps genuinely top-only gear clear', () => {
+    const truck = state();
+    expect(truck.place(piece('lamp', 'lighting_case', [0, 0, 0])).ok).toBe(true);
+    expect(truck.canPlace('moving_head_case', [0, 1, 0], 1, 0)).toMatchObject({ok: false, overload: 'lamp'});
+
+    const van = state();
+    expect(van.place(piece('bag', 'speaker_stand_bag', [0, 0, 0])).ok).toBe(true);
+    expect(van.canPlace('flight_small', [0, 1, 0], 1, 0).reason).toMatch(/fragile.*on top/i);
+  });
+
+  it('keeps the TV screen case upright, turnable and clear on top', () => {
+    const cargo = state('transit');
+    const tv = equipmentDef('tv_case');
+    expect(allowedUps(tv)).toEqual([1]);
+    expect(cargo.canPlace(tv.id, [0, 0, 0], 0, 0).ok).toBe(false);
+    expect(cargo.canPlace(tv.id, [0, 0, 0], 3, 0).ok).toBe(false);
+    expect(cargo.place(piece('tv', tv.id, [0, 0, 0], 1, 1)).ok).toBe(true);
+    expect(cargo.canPlace('flight_small', [0, 2, 1], 1, 0).reason).toMatch(/fragile.*on top/i);
   });
 
   it('enforces the stacking load capacity through overlapping supports', () => {

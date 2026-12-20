@@ -64,6 +64,23 @@ interface UndoSnapshot {
   moves: number;
 }
 
+export interface LevelCheckpoint {
+  kind: 'level';
+  version: 1;
+  elapsedMs: number;
+  pieces: PlacedPiece[];
+  history: UndoSnapshot[];
+  moves: number;
+  hints: number;
+  uidCounter: number;
+  selected: SelectedKit | null;
+  pickedUpUid: string | null;
+  surpriseRevealed: boolean;
+}
+
+const UNDO_LIMIT = 140;
+const validCount = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 1_000_000;
+
 function countsFromManifest(manifest: readonly ManifestEntry[]): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const entry of manifest) counts[entry.typeId] = (counts[entry.typeId] ?? 0) + entry.count;
@@ -132,6 +149,84 @@ export class LevelSession {
     }
     this.requiredTotal = Object.values(this.requiredCounts).reduce((sum, count) => sum + count, 0);
     this.runningSince = now;
+  }
+
+  checkpoint(now = Date.now()): LevelCheckpoint | null {
+    if (this.status !== 'playing') return null;
+    return {
+      kind: 'level',
+      version: 1,
+      elapsedMs: Math.floor(this.getElapsedSec(now) * 1000),
+      pieces: copyPieces(this.state.pieces),
+      history: this.history.map((step) => ({ pieces: copyPieces(step.pieces), moves: step.moves })),
+      moves: this.moves,
+      hints: this.hints,
+      uidCounter: this.uidCounter,
+      selected: this.selected ? { ...this.selected, pos: this.selected.pos && [...this.selected.pos] } : null,
+      pickedUpUid: this.pickedUpUid,
+      surpriseRevealed: this.surpriseRevealed,
+    };
+  }
+
+  /** Resolve the original job first; do not replay an unchecked manifest from storage. */
+  static fromCheckpoint(options: SessionOptions, raw: unknown, now = Date.now()): LevelSession | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const saved = raw as Partial<LevelCheckpoint>;
+    if (saved.kind !== 'level' || saved.version !== 1
+      || !validCount(saved.moves) || !validCount(saved.hints) || !validCount(saved.uidCounter)
+      || typeof saved.surpriseRevealed !== 'boolean'
+      || typeof saved.elapsedMs !== 'number' || !Number.isFinite(saved.elapsedMs)
+      || saved.elapsedMs < 0 || saved.elapsedMs > 86_400_000
+      || (options.timeLimitSec != null && saved.elapsedMs >= options.timeLimitSec * 1000)
+      || !Array.isArray(saved.history) || saved.history.length > UNDO_LIMIT) return null;
+    const session = new LevelSession(options, now);
+    const readPos = (pos: unknown): pos is Vec3 => Array.isArray(pos) && pos.length === 3
+      && pos.every((x, i) => validCount(x) && x < session.vehicle.grid[i]);
+    const isAxis = (n: unknown): n is UpAxis => validCount(n) && n <= 3;
+    const eligible = (typeId: unknown): typeId is string => typeof typeId === 'string' && Object.hasOwn(session.allowedCounts, typeId);
+    const isUid = (uid: unknown): uid is string => typeof uid === 'string' && /^piece-\d{1,7}$/.test(uid)
+      && Number(uid.slice(6)) < saved.uidCounter!;
+    const readBoard = (pieces: unknown): pieces is PlacedPiece[] => {
+      if (!Array.isArray(pieces) || pieces.length > session.state.totalCells) return false;
+      const board = new CargoState(session.vehicle);
+      const counts = new Map<string, number>();
+      for (const p of pieces) {
+        if (!p || !eligible(p.typeId) || !isUid(p.uid) || !readPos(p.pos)
+          || !isAxis(p.up) || !isAxis(p.yaw)
+          || !board.place(p).ok) return false;
+        const count = (counts.get(p.typeId) ?? 0) + 1;
+        if (count > session.allowedCounts[p.typeId]) return false;
+        counts.set(p.typeId, count);
+      }
+      if (!saved.surpriseRevealed && options.level.surprise) {
+        const typeId = options.level.surprise.typeId;
+        if ((counts.get(typeId) ?? 0) >= session.allowedCounts[typeId]) return false;
+      }
+      return true;
+    };
+    if (!readBoard(saved.pieces)) return null;
+    if (!saved.history.every((undo) => undo && validCount(undo.moves) && readBoard(undo.pieces))) return null;
+    const selection = saved.selected;
+    if (selection === undefined || (selection !== null && (!eligible(selection.typeId)
+      || !isAxis(selection.up) || !isAxis(selection.yaw)
+      || !orientationAllowed(equipmentDef(selection.typeId), selection.up, selection.yaw)
+      || (selection.pos !== null && !readPos(selection.pos))))) return null;
+    const history = saved.history;
+    const picked = saved.pickedUpUid;
+    if (picked !== null && (!isUid(picked) || !selection
+      || saved.pieces.some((p) => p.uid === picked)
+      || !history.at(-1)?.pieces.some((p) => p.uid === picked && p.typeId === selection.typeId))) return null;
+    session.state.loadPieces(saved.pieces);
+    session.history = history.map((step) => ({ pieces: copyPieces(step.pieces), moves: step.moves }));
+    session.selected = selection ? { ...selection, pos: selection.pos && [...selection.pos] } : null;
+    session.pickedUpUid = picked;
+    session.moves = saved.moves;
+    session.hints = saved.hints;
+    session.uidCounter = saved.uidCounter;
+    session.surpriseRevealed = saved.surpriseRevealed;
+    session.accumulatedMs = saved.elapsedMs;
+    session.runningSince = null;
+    return session;
   }
 
   // ----- Clock -----------------------------------------------------------------
@@ -273,6 +368,8 @@ export class LevelSession {
   selectType(typeId: string): boolean {
     if (this.status !== 'playing') return false;
     if (this.selectableCount(typeId) <= 0) return false;
+    if (this.pickedUpUid !== null && !this.cancelSelection()) return false;
+    if (this.selectableCount(typeId) <= 0) return false;
     const def = equipmentDef(typeId);
     const suggestion = this.state.findBestPlacement(typeId);
     this.pickedUpUid = null;
@@ -290,7 +387,7 @@ export class LevelSession {
   }
 
   clearSelection(): void {
-    this.selected = null;
+    this.cancelSelection();
   }
 
   /** Tap-again cancellation: a picked-up piece is put back via its undo snapshot. */
@@ -351,6 +448,7 @@ export class LevelSession {
 
   private pushUndo(): void {
     this.history.push({ pieces: copyPieces(this.state.pieces), moves: this.moves });
+    if (this.history.length > UNDO_LIMIT) this.history.shift();
   }
 
   private afterPieceChange(): void {
@@ -437,6 +535,7 @@ export class LevelSession {
   /** Fit the selected item to a stored solution position when possible. */
   useHint(): boolean {
     if (this.status !== 'playing') return false;
+    if (this.pickedUpUid !== null && !this.cancelSelection()) return false;
     let candidates = this.level.solution;
     // Prefer the selected item type, and always respect what is currently unplaced.
     const tryTypes = this.selected ? [this.selected.typeId] : [];

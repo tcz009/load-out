@@ -154,8 +154,9 @@ const coveredLocations = new Set(CAREER_LEVELS.map((level) => level.location));
 const coveredVehicles = new Set(CAREER_LEVELS.map((level) => level.vehicleId));
 const perfectLevels = CAREER_LEVELS.filter((level) => level.optionalManifest?.length);
 
-if (usedTypes.size !== EQUIPMENT.length) {
-  errors.push(`Equipment coverage: ${usedTypes.size}/${EQUIPMENT.length} required. Missing: ${EQUIPMENT.filter((def) => !usedTypes.has(def.id)).map((def) => def.id).join(', ')}`);
+const careerEquipment = EQUIPMENT.filter((def) => def.unlockAt <= CAREER_LEVELS.length);
+if (usedTypes.size !== careerEquipment.length) {
+  errors.push(`Equipment coverage: ${usedTypes.size}/${careerEquipment.length} required. Missing: ${careerEquipment.filter((def) => !usedTypes.has(def.id)).map((def) => def.id).join(', ')}`);
 }
 if (coveredLocations.size !== LOCATIONS.length) errors.push(`Locations: ${coveredLocations.size}/${LOCATIONS.length}`);
 if (coveredVehicles.size !== VEHICLES.length) errors.push(`Vehicles: ${coveredVehicles.size}/${VEHICLES.length}`);
@@ -188,7 +189,7 @@ const report = [
   `- Career levels: **${CAREER_LEVELS.length}**`,
   `- Replayed solution placements: **${totalPlacements}**`,
   `- Perfect Load bonus levels: **${perfectLevels.length}** (${optionalPlacements} extra placements replayed)`,
-  `- Equipment types in required manifests: **${usedTypes.size}/${EQUIPMENT.length}** (optional kit also uses ${optionalTypes.size} types)`,
+  `- Equipment types in required manifests: **${usedTypes.size}/${careerEquipment.length}** (optional kit also uses ${optionalTypes.size} types)`,
   `- Locations represented: **${coveredLocations.size}/${LOCATIONS.length}**`,
   `- Vehicles represented: **${coveredVehicles.size}/${VEHICLES.length}** — ${Object.entries(counts).map(([id, count]) => `${id}: ${count}`).join(', ')}`,
   `- Required items per level: **${minItems}–${maxItems}**`,
@@ -220,7 +221,7 @@ const report = [
 mkdirSync(resolve(ROOT, 'docs'), { recursive: true });
 writeFileSync(resolve(ROOT, 'docs/LEVEL-VALIDATION.md'), report);
 console.log(`Validated ${CAREER_LEVELS.length} levels, ${totalPlacements} required placements, ${perfectLevels.length} bonus kits.`);
-console.log(`Coverage: ${usedTypes.size}/${EQUIPMENT.length} equipment, ${coveredVehicles.size}/${VEHICLES.length} vehicles, ${coveredLocations.size}/${LOCATIONS.length} locations.`);
+console.log(`Coverage: ${usedTypes.size}/${careerEquipment.length} equipment, ${coveredVehicles.size}/${VEHICLES.length} vehicles, ${coveredLocations.size}/${LOCATIONS.length} locations.`);
 console.log(`Items per level: ${minItems}–${maxItems}.`);
 if (errors.length) {
   console.error(`\nFAIL (${errors.length}):\n${errors.slice(0, 40).join('\n')}`);

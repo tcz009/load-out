@@ -23,6 +23,11 @@ export interface SuggestedPlacement extends PlacementRequest {
   balanceAfter: number;
 }
 
+// Castor cases can bear weight only in the wheels-down pose.
+function stackLimit(def: EquipmentDef, up: UpAxis): number {
+  return def.flipStyle === 'castor' && up !== 1 ? 0 : def.topLoadKg;
+}
+
 interface SupportShare {
   uid: string;
   share: number;
@@ -169,7 +174,7 @@ export class CargoState {
   stackValid(): boolean {
     for (const piece of this.pieces) {
       const def = equipmentDef(piece.typeId);
-      if (this.loadOn(piece.uid) > def.topLoadKg + 0.001) return false;
+      if (this.loadOn(piece.uid) > stackLimit(def, piece.up) + 0.001) return false;
     }
     return true;
   }
@@ -289,6 +294,9 @@ export class CargoState {
       const below = this.pieces.find((candidate) => candidate.uid === support.uid);
       if (!below) continue;
       const belowDef = equipmentDef(below.typeId);
+      if (belowDef.fragile && belowDef.topLoadKg === 0) {
+        return { ok: false, reason: `${belowDef.short} is fragile. Nothing goes on top.`, overload: below.uid };
+      }
       if (belowDef.flipStyle !== 'castor') continue;
       if (below.up === 3) {
         return { ok: false, reason: 'Wheels-up cases go on top. Nothing stacks on them — flip it flat first.' };
@@ -315,7 +323,7 @@ export class CargoState {
     for (const piece of this.pieces) {
       const pieceDef = equipmentDef(piece.typeId);
       const load = this.loadOn(piece.uid) + (extra.get(piece.uid) ?? 0);
-      if (load > pieceDef.topLoadKg + 0.001) {
+      if (load > stackLimit(pieceDef, piece.up) + 0.001) {
         return {
           ok: false,
           reason: `${pieceDef.short} cannot take that much on top.`,

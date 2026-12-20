@@ -60,8 +60,8 @@ const GAFFER_TEMPLATE_PARTS = [
 let gafferTemplate: THREE.Group | null = null;
 let gafferTemplateRequest: Promise<void> | null = null;
 
-/** Load the Blender-made Gaffer once before the first scene is built. Fail open to the procedural rig. */
-export function preloadGafferTemplate(): Promise<void> {
+/** Load the detailed Gaffer once, after first paint. Fail open to the procedural rig. */
+function preloadGafferTemplate(): Promise<void> {
   if (gafferTemplateRequest) return gafferTemplateRequest;
   gafferTemplateRequest = (async () => {
     try {
@@ -121,16 +121,16 @@ function recolourGafferTemplate(root: THREE.Object3D, kit: CrewKitDef): void {
 
 export class GafferRig {
   readonly root = new THREE.Group();
-  readonly body = new THREE.Group();
-  readonly head = new THREE.Group();
-  private readonly armLeft = new THREE.Group();
-  private readonly armRight = new THREE.Group();
-  private readonly mouth: THREE.Mesh;
-  private readonly teeth: THREE.Mesh;
-  private readonly eyeLeft = new THREE.Group();
-  private readonly eyeRight = new THREE.Group();
-  private readonly browLeft: THREE.Mesh;
-  private readonly browRight: THREE.Mesh;
+  body = new THREE.Group();
+  head = new THREE.Group();
+  private armLeft = new THREE.Group();
+  private armRight = new THREE.Group();
+  private mouth!: THREE.Mesh;
+  private teeth!: THREE.Mesh;
+  private eyeLeft = new THREE.Group();
+  private eyeRight = new THREE.Group();
+  private browLeft!: THREE.Mesh;
+  private browRight!: THREE.Mesh;
 
   private reaction: GafferReaction = 'idle';
   private reactionTime = 0;
@@ -142,27 +142,7 @@ export class GafferRig {
   constructor(kit: CrewKitDef) {
     this.root.name = 'gaffer';
     if (gafferTemplate) {
-      const template = gafferTemplate.clone(true);
-      template.name = 'gaffer_blender';
-      template.traverse((object) => {
-        if (!(object instanceof THREE.Mesh)) return;
-        // Each Gaffer needs its own geometry because crew-kit changes dispose the outgoing rig.
-        object.geometry = object.geometry.clone();
-        object.castShadow = true;
-        object.receiveShadow = true;
-      });
-      recolourGafferTemplate(template, kit);
-      this.root.add(template);
-      this.body = template.getObjectByName('gaffer_body') as THREE.Group;
-      this.head = template.getObjectByName('gaffer_head') as THREE.Group;
-      this.armLeft = template.getObjectByName('gaffer_arm_left') as THREE.Group;
-      this.armRight = template.getObjectByName('gaffer_arm_right') as THREE.Group;
-      this.eyeLeft = template.getObjectByName('gaffer_eye_left') as THREE.Group;
-      this.eyeRight = template.getObjectByName('gaffer_eye_right') as THREE.Group;
-      this.mouth = template.getObjectByName('mouth') as THREE.Mesh;
-      this.teeth = template.getObjectByName('teeth') as THREE.Mesh;
-      this.browLeft = template.getObjectByName('brow_left') as THREE.Mesh;
-      this.browRight = template.getObjectByName('brow_right') as THREE.Mesh;
+      this.installTemplate(gafferTemplate, kit);
       return;
     }
     const b = new ModelBuilder();
@@ -272,12 +252,51 @@ export class GafferRig {
       }
     });
 
-    this.root.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
-        object.castShadow = true;
-        object.receiveShadow = true;
-      }
+    // Leave first paint to the procedural rig. If this rig was replaced before
+    // download completes (for example, switching crew kit), only upgrade the
+    // attached rig. The visible root and animation clock stay the same.
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!this.root.parent) return;
+      void preloadGafferTemplate().then(() => {
+        if (!gafferTemplate || !this.root.parent) return;
+        const armLeft = this.armLeft.rotation.z;
+        const armRight = this.armRight.rotation.z;
+        this.installTemplate(gafferTemplate, kit);
+        this.armLeft.rotation.z = armLeft;
+        this.armRight.rotation.z = armRight;
+      });
+    }));
+  }
+
+  private installTemplate(source: THREE.Group, kit: CrewKitDef): void {
+    const template = source.clone(true);
+    template.name = 'gaffer_blender';
+    template.traverse((object) => {
+      if (!(object instanceof THREE.Mesh)) return;
+      // Each Gaffer needs its own geometry because crew-kit changes dispose the outgoing rig.
+      object.geometry = object.geometry.clone();
+      object.castShadow = true;
+      object.receiveShadow = true;
     });
+    recolourGafferTemplate(template, kit);
+
+    const oldGeometries = new Set<THREE.BufferGeometry>();
+    this.root.traverse((object) => {
+      if (object instanceof THREE.Mesh) oldGeometries.add(object.geometry);
+    });
+    this.root.clear();
+    for (const geometry of oldGeometries) geometry.dispose();
+    this.root.add(template);
+    this.body = template.getObjectByName('gaffer_body') as THREE.Group;
+    this.head = template.getObjectByName('gaffer_head') as THREE.Group;
+    this.armLeft = template.getObjectByName('gaffer_arm_left') as THREE.Group;
+    this.armRight = template.getObjectByName('gaffer_arm_right') as THREE.Group;
+    this.eyeLeft = template.getObjectByName('gaffer_eye_left') as THREE.Group;
+    this.eyeRight = template.getObjectByName('gaffer_eye_right') as THREE.Group;
+    this.mouth = template.getObjectByName('mouth') as THREE.Mesh;
+    this.teeth = template.getObjectByName('teeth') as THREE.Mesh;
+    this.browLeft = template.getObjectByName('brow_left') as THREE.Mesh;
+    this.browRight = template.getObjectByName('brow_right') as THREE.Mesh;
   }
 
   private buildArm(arm: THREE.Group, side: -1 | 1, kit: CrewKitDef): void {

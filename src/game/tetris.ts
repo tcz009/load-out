@@ -1,6 +1,6 @@
 import { CargoState } from './board';
-import { EQUIPMENT, cellVolume, equipmentDef } from './equipment';
-import { allowedUps, allowedYaws, orientationOptions } from './orientation';
+import { EQUIPMENT, EQUIPMENT_BY_ID, cellVolume, equipmentDef } from './equipment';
+import { allowedUps, allowedYaws, orientationAllowed, orientationOptions } from './orientation';
 import { makeRng, type Rng } from './rng';
 import type { GhostInfo, ManifestRow, SelectedKit, SessionStatus } from './session';
 import type { EquipmentDef, LevelDef, PlacedPiece, RunResult, UpAxis, Vec3, VehicleDef, Yaw, LocationId } from './types';
@@ -21,6 +21,80 @@ interface TetrisSnapshot {
   itemsPlaced: number;
   score: number;
   wave: number;
+}
+
+export interface TetrisCheckpoint {
+  kind: 'tetris';
+  version: 1;
+  options: Required<TetrisOptions>;
+  snapshot: TetrisSnapshot;
+  history: TetrisSnapshot[];
+  selected: SelectedKit | null;
+  elapsedMs: number;
+  uidCounter: number;
+  drawn: number;
+  hints: number;
+}
+
+// Keep snapshots small enough for synchronous browser persistence. Normal
+// active loads can still undo older actions before closing the game.
+const CHECKPOINT_UNDO_LIMIT = 64;
+const MAX_CHECKPOINT_COUNT = 1_000_000;
+
+function record(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function intBetween(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= min && value <= max;
+}
+
+function knownKit(value: unknown, vehicle: VehicleDef): value is string {
+  return typeof value === 'string' && Object.hasOwn(EQUIPMENT_BY_ID, value)
+    && equipmentDef(value).unlockAt <= 100 && fitsVehicle(equipmentDef(value), vehicle);
+}
+
+function readTetrisSnapshot(raw: unknown, vehicle: VehicleDef, uidCounter: number): TetrisSnapshot | null {
+  const board = new CargoState(vehicle);
+  if (!record(raw) || !Array.isArray(raw.pieces) || !Array.isArray(raw.queue)
+      || raw.pieces.length > board.totalCells || raw.queue.length === 0
+      || raw.queue.length + raw.pieces.length > board.totalCells + 3
+      || !intBetween(raw.moves, raw.pieces.length, uidCounter)
+      || raw.itemsPlaced !== raw.pieces.length
+      || raw.wave !== Math.floor(raw.pieces.length / 3) + 1) return null;
+
+  let score = 0;
+  for (const item of raw.pieces) {
+    if (!record(item) || typeof item.uid !== 'string' || !/^tetris-(0|[1-9][0-9]*)$/.test(item.uid)
+        || !intBetween(Number(item.uid.slice(7)), 0, uidCounter - 1)
+        || !knownKit(item.typeId, vehicle)
+        || !Array.isArray(item.pos) || item.pos.length !== 3
+        || !item.pos.every((value, axis) => intBetween(value, 0, vehicle.grid[axis] - 1))
+        || !intBetween(item.up, 0, 3) || !intBetween(item.yaw, 0, 3)) return null;
+    const piece: PlacedPiece = {
+      uid: item.uid,
+      typeId: item.typeId,
+      pos: [...item.pos] as Vec3,
+      up: item.up as UpAxis,
+      yaw: item.yaw as Yaw,
+    };
+    if (!board.place(piece).ok) return null;
+    score += Math.round(60 + cellVolume(equipmentDef(piece.typeId)) * 18);
+  }
+  if (raw.score !== score || !raw.queue.every((typeId) => knownKit(typeId, vehicle))) return null;
+  return {
+    pieces: deepCopyPieces(board.pieces), queue: [...raw.queue], moves: raw.moves,
+    itemsPlaced: board.pieces.length, score, wave: Math.floor(board.pieces.length / 3) + 1,
+  };
+}
+
+function readTetrisSelection(raw: unknown, queue: string[], vehicle: VehicleDef): SelectedKit | undefined {
+  if (!record(raw) || typeof raw.typeId !== 'string' || !queue.includes(raw.typeId)
+      || !intBetween(raw.up, 0, 3) || !intBetween(raw.yaw, 0, 3)
+      || !orientationAllowed(equipmentDef(raw.typeId), raw.up as UpAxis, raw.yaw as Yaw)) return undefined;
+  if (raw.pos !== null && (!Array.isArray(raw.pos) || raw.pos.length !== 3
+      || !raw.pos.every((value, axis) => intBetween(value, 0, vehicle.grid[axis] - 1)))) return undefined;
+  return { typeId: raw.typeId, up: raw.up as UpAxis, yaw: raw.yaw as Yaw, pos: raw.pos === null ? null : [...raw.pos] as Vec3 };
 }
 
 function deepCopyPieces(pieces: readonly PlacedPiece[]): PlacedPiece[] {
@@ -90,6 +164,75 @@ export class TetrisSession {
     this.state = new CargoState(this.vehicle);
     this.runningSince = now;
     this.fillQueue();
+  }
+
+  /** JSON-safe live run for the home-screen Resume Shift action. */
+  checkpoint(now = Date.now()): TetrisCheckpoint | null {
+    if (this.status !== 'playing') return null;
+    const selected = this.selected;
+    return {
+      kind: 'tetris', version: 1,
+      options: {
+        vehicleId: this.vehicle.id,
+        locationId: this.level.location,
+        unlockLevel: this.initialUnlockLevel,
+        seed: this.seed,
+      },
+      snapshot: this.snapshot(),
+      history: this.history.slice(-CHECKPOINT_UNDO_LIMIT).map((entry) => ({
+        ...entry, pieces: deepCopyPieces(entry.pieces), queue: [...entry.queue],
+      })),
+      selected: selected ? { ...selected, pos: selected.pos ? [...selected.pos] as Vec3 : null } : null,
+      elapsedMs: Math.round(this.getElapsedSec(now) * 1000),
+      uidCounter: this.uidCounter,
+      drawn: this.drawn,
+      hints: this.hints,
+    };
+  }
+
+  /** Restore exact placements and future draws. Time away never counts toward the shift. */
+  static fromCheckpoint(raw: unknown, now = Date.now()): TetrisSession | null {
+    if (!record(raw) || raw.kind !== 'tetris' || raw.version !== 1 || !record(raw.options)) return null;
+    const { vehicleId, locationId, unlockLevel, seed } = raw.options;
+    const location = LOCATIONS.find((candidate) => candidate.id === locationId);
+    if (typeof vehicleId !== 'string' || !Object.hasOwn(VEHICLE_BY_ID, vehicleId) || !location
+        || !intBetween(unlockLevel, 1, 100)
+        || !(typeof seed === 'string' && seed.length <= 256 || typeof seed === 'number' && Number.isSafeInteger(seed))
+        || !intBetween(raw.drawn, 3, MAX_CHECKPOINT_COUNT) || !intBetween(raw.uidCounter, 0, MAX_CHECKPOINT_COUNT)
+        || !intBetween(raw.hints, 0, MAX_CHECKPOINT_COUNT) || !intBetween(raw.elapsedMs, 0, Number.MAX_SAFE_INTEGER)
+        || !Array.isArray(raw.history) || raw.history.length > CHECKPOINT_UNDO_LIMIT) return null;
+
+    const vehicle = VEHICLE_BY_ID[vehicleId];
+    const snapshot = readTetrisSnapshot(raw.snapshot, vehicle, raw.uidCounter);
+    if (!snapshot) return null;
+    const history: TetrisSnapshot[] = [];
+    for (const entry of raw.history) {
+      const before = readTetrisSnapshot(entry, vehicle, raw.uidCounter);
+      if (!before) return null;
+      history.push(before);
+    }
+    const selected = raw.selected === null ? null : readTetrisSelection(raw.selected, snapshot.queue, vehicle);
+    if (selected === undefined) return null;
+
+    const session = new TetrisSession({ vehicleId, locationId: location.id, unlockLevel, seed }, now);
+    session.state.loadPieces(snapshot.pieces);
+    session.queue = snapshot.queue;
+    session.moves = snapshot.moves;
+    session.itemsPlaced = snapshot.itemsPlaced;
+    session.score = snapshot.score;
+    session.wave = snapshot.wave;
+    session.selected = selected;
+    session.history = history;
+    session.uidCounter = raw.uidCounter;
+    session.drawn = raw.drawn;
+    session.hints = raw.hints;
+    session.accumulatedMs = raw.elapsedMs;
+    session.runningSince = null;
+    // Each successful draw consumes exactly one sample, even when a duplicate
+    // is replaced. Undo did not roll back the RNG in the original game.
+    session.rng = makeRng(seed);
+    for (let i = 0; i < raw.drawn; i += 1) session.rng.next();
+    return session;
   }
 
   get availableUnlockLevel(): number {

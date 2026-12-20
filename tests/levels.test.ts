@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { CargoState } from '../src/game/board';
 import { EQUIPMENT, cellVolume, equipmentDef } from '../src/game/equipment';
 import { CAREER_LEVELS } from '../src/game/levels/career';
+import { SCENIC_SHIFT } from '../src/game/levels/scenic-shift';
+import { LIGHTING_RIG } from '../src/game/levels/lighting-rig';
 import { getDailyLevel } from '../src/game/levels/daily';
 import { manifestFromPieces } from '../src/game/levels/generator';
 import { LevelSession } from '../src/game/session';
@@ -36,7 +38,7 @@ describe('career level bank', () => {
     expect(new Set(CAREER_LEVELS.map((level) => level.vehicleId)).size).toBe(VEHICLES.length);
     expect(new Set(CAREER_LEVELS.map((level) => level.location)).size).toBe(LOCATIONS.length);
     const used = new Set(CAREER_LEVELS.flatMap((level) => level.manifest.map((entry) => entry.typeId)));
-    expect(used.size).toBe(EQUIPMENT.length);
+    expect([...used].sort()).toEqual(EQUIPMENT.filter((def) => def.unlockAt <= 100).map((def) => def.id).sort());
   });
 
   it('has a valid replay for every required and optional kit', () => {
@@ -159,5 +161,44 @@ describe('Daily Shift generator', () => {
     const state = replay(level, level.solution);
     expect(state.metrics().valid).toBe(true);
     expect(state.metrics().balance).toBeGreaterThanOrEqual(level.balanceMin);
+  });
+});
+
+describe('After Hours lighting-rig job', () => {
+  it('includes every bonus kit item and fits legally with good balance', () => {
+    expect(canonicalManifest(manifestFromPieces(LIGHTING_RIG.solution))).toBe(canonicalManifest(LIGHTING_RIG.manifest));
+    const newKit = EQUIPMENT.filter((def) => def.unlockAt > 100).map((def) => def.id);
+    expect(newKit).toHaveLength(12);
+    expect([LIGHTING_RIG, SCENIC_SHIFT].flatMap((level) => level.manifest.map(({typeId}) => typeId))).toEqual(expect.arrayContaining(newKit));
+    const metrics = replay(LIGHTING_RIG, LIGHTING_RIG.solution).metrics();
+    expect(metrics.valid).toBe(true);
+    expect(metrics.balance).toBeGreaterThanOrEqual(80);
+  });
+
+  it('plays from an empty truck to Strap & Send using the normal hint tool', () => {
+    const session = new LevelSession({ mode: 'tea', level: LIGHTING_RIG }, 1000);
+    expect(session.sendCheck().ok).toBe(false);
+    for (const piece of LIGHTING_RIG.solution) {
+      expect(session.useHint()).toBe(true);
+      expect(session.selected?.typeId).toBe(piece.typeId);
+      expect(session.placeSelected(2000).ok).toBe(true);
+    }
+    expect(session.sendCheck().ok).toBe(true);
+  });
+});
+
+describe('Scenic Shift', () => {
+  it('carries the full set, screen and sound load with good balance and sends using normal hints', () => {
+    expect(canonicalManifest(manifestFromPieces(SCENIC_SHIFT.solution))).toBe(canonicalManifest(SCENIC_SHIFT.manifest));
+    const state = replay(SCENIC_SHIFT, SCENIC_SHIFT.solution);
+    expect(state.metrics().valid).toBe(true);
+    expect(state.metrics().balance).toBeGreaterThanOrEqual(80);
+    const session = new LevelSession({ mode: 'tea', level: SCENIC_SHIFT }, 1000);
+    for (const piece of SCENIC_SHIFT.solution) {
+      expect(session.useHint()).toBe(true);
+      expect(session.selected?.typeId).toBe(piece.typeId);
+      expect(session.placeSelected(2000).ok).toBe(true);
+    }
+    expect(session.sendCheck().ok).toBe(true);
   });
 });

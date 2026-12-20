@@ -194,97 +194,291 @@ p {
   padding: 2px 16px 22px;
 }
 
+/* Keep the live loading bay as the masthead, without burying the first job. */
+.app[data-screen="home"] #game-canvas {
+  transform: translateY(-12%);
+}
+
+.app[data-screen="home"] .menu-layer {
+  background: linear-gradient(180deg, rgba(6, 19, 56, 0.2) 0%, rgba(6, 19, 56, 0.03) 21%, rgba(5, 17, 50, 0.54) 44%, #061332 68%);
+}
+
 .screen-home {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-height: calc(100% - 50px);
   padding: 0 0 12px;
 }
 
 .home-hero {
-  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
   align-items: flex-start;
-  min-height: 31vh;
-  padding: 22px 20px 14px;
+  padding: clamp(10px, 2.1svh, 19px) clamp(16px, 4vw, 46px) 0;
   color: #fff;
-  text-shadow: 0 2px 14px rgba(2, 12, 37, 0.35);
+  text-shadow: 0 2px 14px rgba(2, 12, 37, 0.5);
 }
 
 .hero-kicker {
-  margin: 0 0 8px;
+  margin: 0 0 5px;
   color: #fff6c5;
-  font-size: 11px;
+  font-size: clamp(9px, 2.5vw, 11px);
   font-weight: 900;
-  letter-spacing: 0.17em;
+  letter-spacing: 0.13em;
 }
 
 .hero-logo {
+  display: flex;
+  align-items: baseline;
+  gap: 0.09em;
   margin: 0;
-  font-size: clamp(4.2rem, 19vw, 9rem);
+  font-size: clamp(2.65rem, 13.4vw, 7.2rem);
   font-weight: 1000;
-  line-height: 0.79;
-  letter-spacing: -0.065em;
+  line-height: 0.91;
+  letter-spacing: -0.067em;
   color: #ffffff;
   text-transform: uppercase;
-  text-shadow: 0 4px 0 #0d49af, 0 8px 0 #0a2d79, 0 16px 30px rgba(3, 12, 39, 0.35);
-}
-
-.hero-logo > span {
-  display: block;
+  text-shadow: 0 3px 0 #0d49af, 0 6px 0 #0a2d79, 0 11px 25px rgba(3, 12, 39, 0.42);
 }
 
 .hero-logo .logo-out {
   color: var(--yellow);
-  margin-left: 0.32em;
-  -webkit-text-stroke: 1.5px #132350;
-  text-shadow: 0 4px 0 #b06d0f, 0 8px 0 #723e06, 0 16px 30px rgba(3, 12, 39, 0.35);
+  -webkit-text-stroke: 1px #132350;
+  text-shadow: 0 3px 0 #b06d0f, 0 6px 0 #723e06, 0 11px 25px rgba(3, 12, 39, 0.42);
 }
 
 .hero-sub {
-  margin: 12px 0 0;
-  font-size: clamp(0.78rem, 2.7vw, 1.12rem);
+  margin: 9px 0 0;
+  font-size: clamp(0.69rem, 2.35vw, 0.95rem);
   font-weight: 1000;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.21em;
   color: #ffffff;
 }
 
 .hero-tagline {
-  margin: 8px 0 0;
-  font-size: 0.73rem;
+  margin: 4px 0 0;
+  font-size: 0.69rem;
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: #b6e8ff;
+  color: #e1f5ff;
 }
 
 .home-scene-gap {
-  flex: 0 0 auto;
-  height: clamp(80px, 19vh, 170px);
-  min-height: 80px;
+  height: clamp(85px, 16.5svh, 160px);
 }
 
 .home-sheet {
   width: min(1120px, 100%);
   margin: 0 auto;
-  padding: 13px 16px 22px;
-  border-radius: 28px 28px 0 0;
-  background: linear-gradient(180deg, rgba(10, 25, 66, 0.92), rgba(7, 20, 54, 0.97));
-  border-top: 2px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 -12px 46px rgba(2, 10, 36, 0.26);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  padding: 12px max(14px, env(safe-area-inset-right)) 22px max(14px, env(safe-area-inset-left));
+  border-radius: 24px 24px 0 0;
+  background: linear-gradient(174deg, rgba(12, 29, 68, 0.96), #071436 72%);
+  border-top: 1px solid rgba(255, 215, 73, 0.6);
+  box-shadow: 0 -10px 34px rgba(2, 10, 36, 0.31);
   color: #eaf4ff;
 }
 
-.sheet-grip {
-  width: 46px;
-  height: 5px;
-  margin: 0 auto 10px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.28);
+.home-sheet .sheet-grip {
+  display: none;
+}
+
+/* Resume wins the visual hierarchy only while a saved load exists. */
+.home-resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 54px;
+  margin: 0 0 9px;
+  padding: 9px 13px;
+  border: 1px solid #e7f575;
+  border-radius: 16px;
+  background: linear-gradient(125deg, #eefb7f, #bfe944);
+  color: #182447;
+  box-shadow: 0 3px 0 #678927;
+  font-weight: 900;
+  text-align: left;
+  cursor: pointer;
+}
+
+.home-resume:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #678927;
+}
+
+.home-sheet:has(.home-resume) [data-action="open-next"] {
+  border: 1px solid #6382b2;
+  background: #152d55;
+  color: #f4f8ff;
+  box-shadow: 0 3px 0 #07132d;
+}
+
+.home-sheet:has(.home-resume) [data-action="open-next"] :is(.eyebrow, small) {
+  color: #c7d9f1;
+}
+
+.home-sheet .next-job {
+  margin-bottom: 10px;
+  padding: 11px 12px;
+  border-radius: 16px;
+}
+
+.home-sheet .lighting-rig-card {
+  min-height: 57px;
+  margin: 0 0 7px;
+  padding: 8px 11px;
+  border: 1px solid #6484a5;
+  background: #1d3458;
+  color: #f9f8ec;
+  box-shadow: 0 3px 0 #070f28;
+}
+
+.home-sheet .lighting-rig-card:active {
+  box-shadow: 0 1px 0 #070f28;
+}
+
+.home-sheet .lighting-rig-card :is(.eyebrow, small) {
+  color: #c9daf2;
+}
+
+.home-sheet .lighting-rig-card .eyebrow {
+  font-size: 9px;
+  letter-spacing: 0.09em;
+}
+
+.home-sheet .lighting-rig-card strong {
+  font-size: clamp(0.94rem, 4vw, 1.14rem);
+}
+
+.home-sheet .lighting-rig-card small {
+  font-size: 11px;
+}
+
+.home-sheet .lighting-rig-card .next-job-go {
+  padding: 6px 7px;
+  background: #112240;
+  color: #f9f8ec;
+  font-size: 10px;
+}
+
+@media (min-width: 360px) {
+  .home-sheet {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
+  }
+
+  .home-sheet > :not(.lighting-rig-card) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 599px) {
+  .home-sheet .lighting-rig-card {
+    position: relative;
+    align-items: flex-start;
+    padding-right: 22px;
+  }
+
+  .home-sheet .lighting-rig-card .eyebrow {
+    display: block;
+    font-size: 8px;
+    letter-spacing: 0.035em;
+  }
+
+  .home-sheet .lighting-rig-card .next-job-go {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    padding: 2px 0;
+    background: transparent;
+    color: #ffe073;
+    font-size: 0;
+  }
+
+  .home-sheet .lighting-rig-card .next-job-go > span {
+    font-size: 14px;
+  }
+}
+
+.home-sheet .rank-strip {
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  gap: 8px;
+  border-radius: 13px;
+}
+
+.home-sheet .rank-symbol {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  font-size: 16px;
+}
+
+.home-sheet .rank-copy > strong {
+  font-size: 0.95rem;
+}
+
+.home-sheet .rank-copy small,
+.home-sheet .rank-track {
+  margin-top: 3px;
+}
+
+.home-sheet .home-day-strip {
+  margin-bottom: 6px;
+}
+
+.home-sheet .section-heading {
+  margin: 8px 0 7px;
+}
+
+.home-sheet .mode-card {
+  grid-template-columns: 36px minmax(0, 1fr);
+  column-gap: 7px;
+  min-height: 78px;
+  padding: 8px 8px 7px 11px;
+  border-radius: 14px;
+}
+
+.home-sheet .mode-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 19px;
+}
+
+.home-sheet .mode-copy strong {
+  font-size: 0.9rem;
+}
+
+.home-sheet .mode-side {
+  margin-top: 2px;
+}
+
+@media (max-width: 389px) {
+  .home-sheet .mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-sheet .mode-card {
+    grid-template-columns: 27px minmax(0, 1fr);
+    column-gap: 5px;
+    padding-left: 9px;
+  }
+
+  .home-sheet .mode-icon {
+    width: 27px;
+    height: 31px;
+    font-size: 15px;
+  }
+}
+
+@media (max-height: 650px) {
+  .home-scene-gap {
+    height: clamp(54px, 14svh, 90px);
+  }
+
+  .app[data-screen="home"] #game-canvas {
+    transform: translateY(-14%);
+  }
 }
 
 .rank-strip {
@@ -2869,9 +3063,12 @@ p {
   }
 
   .home-hero {
-    min-height: 37vh;
-    padding-right: 9%;
-    padding-left: 9%;
+    padding-right: 5%;
+    padding-left: 5%;
+  }
+
+  .home-scene-gap {
+    height: clamp(85px, 13svh, 132px);
   }
 
   .home-sheet {
@@ -2918,14 +3115,6 @@ p {
 }
 
 @media (min-width: 1100px) {
-  .home-hero {
-    min-height: 40vh;
-  }
-
-  .hero-logo {
-    font-size: clamp(5rem, 13vw, 11rem);
-  }
-
   .hud-title h1 {
     font-size: 18px;
   }
@@ -2943,13 +3132,16 @@ p {
   }
 
   .home-hero {
-    min-height: 22vh;
-    padding-top: 8px;
-    padding-bottom: 12px;
+    padding-top: 7px;
+    padding-bottom: 0;
   }
 
   .hero-logo {
-    font-size: clamp(3.4rem, 13vw, 6rem);
+    font-size: clamp(2.2rem, 7vw, 3.8rem);
+  }
+
+  .home-scene-gap {
+    height: clamp(25px, 10svh, 60px);
   }
 
   .hero-sub {

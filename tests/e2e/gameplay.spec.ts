@@ -1,3 +1,4 @@
+import { EQUIPMENT } from '../../src/game/equipment';
 import { expect, test } from '@playwright/test';
 import { boot, debugState, solveByHints, startFirstLevel } from './helpers';
 
@@ -10,7 +11,7 @@ test.describe('real mobile gameplay', () => {
     await expect(page.locator('.mode-card')).toHaveCount(8);
     await expect(page.locator('#version-pill')).toContainText(/^v\d/);
     const state = await debugState(page);
-    expect(state.thumbs).toBe(33);
+    expect(await page.evaluate(() => Object.keys((window as any).__loadout.debugGetThumbnails()).sort())).toEqual(EQUIPMENT.map(({ id }) => id).sort());
     expect(state.screen).toBe('home');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
     const manifest = await page.locator('link[rel="manifest"]').getAttribute('href');

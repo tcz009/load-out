@@ -18,7 +18,7 @@ export interface EquipmentDef {
   /** Base footprint in grid cells: x = across the truck, y = up, z = along the load bed. */
   dims: Vec3;
   weightKg: number;
-  /** Maximum mass this item can carry directly on top. Zero means fragile / top-only. */
+  /** Maximum supported mass for the stack above in its load-bearing pose. Zero means top-only. */
   topLoadKg: number;
   fragile: boolean;
   rotation: RotationMode;
