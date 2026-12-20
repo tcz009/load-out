@@ -3,6 +3,12 @@
 All notable changes to LOAD OUT – Event Crew Simulator are recorded here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning follows SemVer.
 
+## [1.5.0] — 2026-12-20 — Fleet and crew kit graphics
+
+- Refined all five vehicle models, with shallower bare Steeldeck and aluminium deck frames, open box truss, and matching dark road cases with visible castors.
+- Improved the loading animation: the straps tighten to follow the visible load; the cargo moves with the truck. Reduced motion skips the departure and shows the straps already tight.
+- Corrected the placement outline for turned kit. Loading footprints, weights, scoring, saved progress and all 100 job solutions are unchanged.
+
 ## [1.4.0] — 2026-12-20 — Crew handling, bare decks and lock-screen audio
 
 ### Added

@@ -2070,13 +2070,13 @@ export class LoadOutApp {
       this.invalidMove(check.reason);
       return;
     }
-    this.beginCompletionAnimation();
+    this.beginCompletionAnimation(session.state.pieces);
     this.handleCompletedRun(result, session, this.playLevel!, this.playMode!);
   }
 
-  private beginCompletionAnimation(): void {
+  private beginCompletionAnimation(pieces: readonly import('../game/types').PlacedPiece[]): void {
     this.playSound('strap');
-    this.scene.playSuccess();
+    this.scene.playSuccess(pieces);
     this.haptic([18, 28, 18, 40, 70]);
     const tokenPlay = this.play;
     this.later(() => {

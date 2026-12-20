@@ -5,11 +5,32 @@ import { equipmentDef } from '../game/equipment';
 import { orientationQuaternion, pieceDims } from '../game/orientation';
 import { locationDef } from '../game/locations';
 import { GafferRig } from './gaffer-model';
-import { instantiateEquipment } from './equipment-models';
+import { instantiateEquipment, previewDeckHeight } from './equipment-models';
 import { EnvironmentRig } from './environment-models';
 import { GHOST_BAD_MATERIAL, GHOST_BAD_OUTLINE, GHOST_OK_MATERIAL, GHOST_OK_OUTLINE } from './materials';
+import { CargoStraps } from './cargo-straps';
 import { VehicleRig, GROUND_Y } from './vehicle-model';
 import { VEHICLE_BY_ID } from '../game/vehicles';
+
+interface VisualLoadBox {
+  uid: string;
+  pos: Vec3;
+  dims: Vec3;
+  surfaceY: number;
+}
+
+function visualStackBase(pos: Vec3, dims: Vec3, boxes: readonly VisualLoadBox[]): number {
+  if (pos[1] === 0) return 0;
+  let base: number | undefined;
+  for (const box of boxes) {
+    if (box.pos[1] + box.dims[1] !== pos[1]) continue;
+    if (box.pos[0] < pos[0] + dims[0] && pos[0] < box.pos[0] + box.dims[0] &&
+        box.pos[2] < pos[2] + dims[2] && pos[2] < box.pos[2] + box.dims[2]) {
+      base = Math.max(base ?? -Infinity, box.surfaceY);
+    }
+  }
+  return base ?? pos[1];
+}
 
 export type QualityLevel = 'high' | 'medium' | 'low';
 
@@ -125,6 +146,9 @@ export class SceneController {
   private ghostGroup: THREE.Group | null = null;
   private ghostTypeId = '';
   private ghostVisible = false;
+  private crewDetail = false;
+  private readonly visualBoxes: VisualLoadBox[] = [];
+  private straps: CargoStraps | null = null;
   private snapAnimations = new Map<string, number>();
 
   private readonly hemiLight: THREE.HemisphereLight;
@@ -415,8 +439,10 @@ export class SceneController {
 
   private fitCamera: THREE.PerspectiveCamera | null = null;
 
-  showLevel(level: LevelDef, livery: LiveryDef, kit: CrewKitDef): void {
+  showLevel(level: LevelDef, livery: LiveryDef, kit: CrewKitDef, crewDetail = true): void {
     this.resetCelebration();
+    this.clearGhost();
+    this.crewDetail = crewDetail;
     this.configureForLevel(level, livery, kit);
     this.focusMode = level.id === 'L001' ? 'hero' : 'full';
     this.baseAzimuth = this.focusMode === 'hero' ? 0.38 : this.defaultAzimuth;
@@ -449,6 +475,8 @@ export class SceneController {
 
   showHome(level: LevelDef, livery: LiveryDef, kit: CrewKitDef): void {
     this.resetCelebration();
+    this.clearGhost();
+    this.crewDetail = false;
     this.configureForLevel(level, livery, kit);
     this.focusMode = 'full';
     this.baseAzimuth = this.defaultAzimuth;
@@ -488,13 +516,20 @@ export class SceneController {
 
   syncPieces(pieces: readonly PlacedPiece[]): void {
     const keep = new Set<string>();
-    for (const piece of pieces) {
+    this.visualBoxes.length = 0;
+    const ordered = this.crewDetail ? [...pieces].sort((a,b) => a.pos[1] - b.pos[1]) : pieces;
+    for (const piece of ordered) {
       keep.add(piece.uid);
       let group = this.pieceGroups.get(piece.uid);
       const dims = pieceDims(equipmentDef(piece.typeId), piece.up, piece.yaw);
       const q = orientationQuaternion(piece.up, piece.yaw);
+      if (group && group.userData.typeId !== piece.typeId) {
+        group.removeFromParent();
+        this.snapAnimations.delete(piece.uid);
+        group = undefined;
+      }
       if (!group) {
-        group = instantiateEquipment(piece.typeId);
+        group = instantiateEquipment(piece.typeId, this.crewDetail);
         group.userData.uid = piece.uid;
         group.traverse((child) => {
           child.userData.uid = piece.uid;
@@ -506,7 +541,12 @@ export class SceneController {
         this.piecesRoot.add(group);
         this.pieceGroups.set(piece.uid, group);
       }
-      group.position.set(piece.pos[0] + dims[0] / 2, piece.pos[1] + dims[1] / 2, piece.pos[2] + dims[2] / 2);
+      const visualH = this.crewDetail && (piece.up === 1 || piece.up === 3)
+        ? previewDeckHeight(piece.typeId) ?? dims[1] : dims[1];
+      const visualBase = this.crewDetail ? visualStackBase(piece.pos, dims, this.visualBoxes) : piece.pos[1];
+      group.position.set(piece.pos[0] + dims[0] / 2, visualBase + visualH / 2, piece.pos[2] + dims[2] / 2);
+      if (this.crewDetail) this.visualBoxes.push({ uid: piece.uid, pos: piece.pos, dims, surfaceY: visualBase + visualH });
+
       group.quaternion.set(q[0], q[1], q[2], q[3]);
     }
     for (const [uid, group] of [...this.pieceGroups]) {
@@ -550,9 +590,16 @@ export class SceneController {
       this.clearGhost();
       return;
     }
-    if (!this.ghostGroup || this.ghostTypeId !== spec.typeId) {
-      if (this.ghostGroup) this.ghostRoot.remove(this.ghostGroup);
-      this.ghostGroup = instantiateEquipment(spec.typeId);
+    const ghostKey = this.crewDetail ? spec.typeId + ':crew-detail' : spec.typeId;
+    if (!this.ghostGroup || this.ghostTypeId !== ghostKey) {
+      if (this.ghostGroup) {
+        this.ghostGroup.traverse((child) => {
+          // Only the outline and cage geometries belong to this transient ghost.
+          if (child instanceof THREE.LineSegments) child.geometry.dispose();
+        });
+        this.ghostRoot.remove(this.ghostGroup);
+      }
+      this.ghostGroup = instantiateEquipment(spec.typeId, this.crewDetail);
       const meshes: THREE.Mesh[] = [];
       this.ghostGroup.traverse((child) => {
         if (child instanceof THREE.Mesh) meshes.push(child);
@@ -574,15 +621,28 @@ export class SceneController {
       cage.renderOrder = 6;
       cage.computeLineDistances();
       this.ghostGroup.add(cage);
-      this.ghostTypeId = spec.typeId;
+      this.ghostTypeId = ghostKey;
       this.ghostRoot.add(this.ghostGroup);
     }
-    const dims = pieceDims(equipmentDef(spec.typeId), spec.up, spec.yaw);
+    const def = equipmentDef(spec.typeId);
+    const dims = pieceDims(def, spec.up, spec.yaw);
     const cage = this.ghostGroup.getObjectByName('ghost-cage');
-    if (cage) cage.scale.set(dims[0] + 0.04, dims[1] + 0.05, dims[2] + 0.04);
+    if (cage) cage.scale.set(def.dims[0] + 0.04, def.dims[1] + 0.05, def.dims[2] + 0.04);
     this.ghostGroup.position.set(spec.pos[0] + dims[0] / 2, spec.pos[1] + dims[1] / 2, spec.pos[2] + dims[2] / 2);
     const q = orientationQuaternion(spec.up, spec.yaw);
     this.ghostGroup.quaternion.set(q[0], q[1], q[2], q[3]);
+    if (this.crewDetail) {
+      // Keep the dashed cell cage in game space; offset only the displayed equipment.
+      const visualH = spec.up === 1 || spec.up === 3 ? previewDeckHeight(spec.typeId) ?? dims[1] : dims[1];
+      const offset = visualStackBase(spec.pos, dims, this.visualBoxes) - spec.pos[1] + (visualH - dims[1]) / 2;
+      const inLocal = new THREE.Vector3(0, offset, 0).applyQuaternion(this.ghostGroup.quaternion.clone().invert());
+      for (const child of this.ghostGroup.children) {
+        if (child.name === 'ghost-cage') continue;
+        // Badges have their own baked local transforms; retain each original position.
+        if (!child.userData.previewRestPosition) child.userData.previewRestPosition = child.position.clone();
+        child.position.copy(child.userData.previewRestPosition).add(inLocal);
+      }
+    }
     const material = spec.ok ? GHOST_OK_MATERIAL : GHOST_BAD_MATERIAL;
     const outline = spec.ok ? GHOST_OK_OUTLINE : GHOST_BAD_OUTLINE;
     this.ghostGroup.traverse((child) => {
@@ -674,6 +734,7 @@ export class SceneController {
     if (value) {
       this.autoOrbit = false;
       if (this.confetti) this.confetti.visible = false;
+      this.straps?.update(1);
     }
   }
 
@@ -682,9 +743,12 @@ export class SceneController {
   }
 
   private resetCelebration(): void {
+    this.straps?.dispose();
+    this.straps = null;
     this.celebrating = false;
     this.celebrationElapsed = 0;
     this.confettiSpawned = false;
+    this.piecesRoot.position.z = 0;
     if (this.vehicleRig) {
       this.vehicleRig.setWheelSpin(0);
       this.vehicleRig.root.position.z = 0;
@@ -692,8 +756,12 @@ export class SceneController {
     if (this.confetti) this.confetti.visible = false;
   }
 
-  playSuccess(): void {
-    if (this.celebrating) return;
+  playSuccess(pieces: readonly PlacedPiece[] = []): void {
+    if (this.celebrating || this.straps) return;
+    if (this.crewDetail && this.vehicleRig && pieces.length) {
+      this.straps = new CargoStraps(this.vehicleRig, pieces, new Map(this.visualBoxes.map(({ uid, surfaceY }) => [uid, surfaceY])));
+      this.straps.update(this.reducedMotion ? 1 : 0);
+    }
     if (this.reducedMotion) {
       if (this.vehicleRig) {
         this.vehicleRig.setDoorOpenness(0, true);
@@ -776,6 +844,7 @@ export class SceneController {
   private tickCelebration(dt: number): void {
     if (!this.celebrating) return;
     this.celebrationElapsed += dt;
+    if (this.celebrationElapsed <= 0.55 + dt) this.straps?.update(Math.min(1, this.celebrationElapsed / 0.55));
     if (this.celebrationElapsed > 0.82 && !this.confettiSpawned) {
       this.spawnConfetti();
       this.gaffer?.react('cheer', 2.6);
@@ -784,7 +853,9 @@ export class SceneController {
       if (this.celebrationElapsed > 0.55) this.vehicleRig.setWheelSpin(7.5);
       const since = Math.max(0, this.celebrationElapsed - 0.95);
       const eased = Math.min(1, since / 1.45);
-      this.vehicleRig.root.position.z = -(eased * eased * (3 - 2 * eased)) * 1.4;
+      const departureZ = -(eased * eased * (3 - 2 * eased)) * 1.4;
+      this.vehicleRig.root.position.z = departureZ;
+      this.piecesRoot.position.z = departureZ;
     }
   }
 

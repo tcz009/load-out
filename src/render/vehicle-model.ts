@@ -76,6 +76,56 @@ function addCab(
   b.box([width * 0.21, 0.055, 0.07], [centerX, height * 0.23, front - 0.02], livery.stripe, 0.025);
 }
 
+/** Fleet preview shells: decorative only. Keep floor and collision grids unchanged. */
+function addFleetPreviewTrim(
+  b: ModelBuilder, vehicle: VehicleDef, livery: LiveryColors, x: number, z: number, length: number, h: number,
+): void {
+  const w = vehicle.grid[0] + 0.12;
+  const front = z - length / 2;
+  if (vehicle.id === 'transit') {
+    // A short rounded bonnet and swept shoulders distinguish the panel van from a cab-over.
+    b.box([w * 0.92, h * 0.41, 0.48], [x, h * 0.27, front - 0.18], livery.primary, 0.12, [0, 0, 0], 2);
+    b.box([w * 0.57, 0.17, 0.08], [x, h * 0.23, front - 0.44], DARK, 0.035);
+    b.box([w * 0.93, 0.14, 0.13], [x, 0.075, front - 0.43], DARK, 0.045);
+    for (const side of [-1, 1]) {
+      b.box([w * 0.14, 0.15, 0.08], [x + side * w * 0.335, h * 0.32, front - 0.43], LAMP, 0.045);
+      b.box([0.05, 0.12, 0.27], [x + side * (w / 2 + 0.02), h * 0.5, z + length * 0.24], DARK, 0.025);
+    }
+  } else if (vehicle.id === 'luton') {
+    // Short bonnet under the Luton overcab box.
+    b.box([w * 0.91, h * 0.39, 0.38], [x, h * 0.24, front - 0.14], livery.primary, 0.11, [0, 0, 0], 2);
+    b.box([w * 0.44, 0.14, 0.075], [x, h * 0.21, front - 0.35], DARK, 0.03);
+    for (const side of [-1, 1]) {
+      b.box([w * 0.15, 0.14, 0.08], [x + side * w * 0.33, h * 0.31, front - 0.34], LAMP, 0.035);
+    }
+  } else if (vehicle.id === 'rigid7_5' || vehicle.id === 'rigid18') {
+    const heavy = vehicle.id === 'rigid18';
+    // The 18t gets a taller roof and wider grille than the 7.5t.
+    if (heavy) b.box([w * 0.92, 0.44, length * 0.79], [x, h + 0.18, z + length * 0.02], livery.primary, 0.13, [0, 0, 0], 2);
+    b.box([w * (heavy ? 0.74 : 0.60), h * (heavy ? 0.30 : 0.22), 0.095],
+      [x, h * 0.29, front - 0.09], DARK, 0.04);
+    for (let i = 0; i < (heavy ? 3 : 2); i++) {
+      b.box([w * (heavy ? 0.60 : 0.49), 0.045, 0.045], [x, h * (0.24 + i * 0.065), front - 0.143], METAL, 0.012);
+    }
+    for (const side of [-1, 1]) {
+      b.box([w * 0.11, 0.17, 0.10], [x + side * w * 0.423, h * 0.30, front - 0.112], LAMP, 0.035);
+      b.box([0.26, 0.10, 0.49], [x + side * w * 0.46, -0.24, z + length * 0.26], METAL, 0.025);
+    }
+  } else if (vehicle.id === 'artic44') {
+    // Tall cab-over roof, wide grille and exposed tractor steps and coupling.
+    b.box([w * 0.91, h * 0.44, length * 0.79], [x, h * 1.14, z + length * 0.06], livery.primary, 0.17, [0, 0, 0], 2);
+    b.box([w * 0.9, 0.15, 0.13], [x, h * 0.88, front - 0.065], livery.stripe, 0.045);
+    b.box([w * 0.71, h * 0.34, 0.09], [x, h * 0.26, front - 0.105], DARK, 0.045);
+    for (let i = 0; i < 3; i++) {
+      b.box([w * 0.56, 0.047, 0.055], [x, h * (0.18 + i * 0.075), front - 0.158], METAL, 0.012);
+    }
+    for (const side of [-1, 1]) {
+      b.box([0.32, 0.13, 0.73], [x + side * w * 0.43, -0.24, z], METAL, 0.035);
+      b.box([0.30, 0.26, 0.35], [x + side * (w / 2 + 0.035), h * 0.70, z - length * 0.24], DARK, 0.055);
+    }
+  }
+}
+
 export class VehicleRig {
   readonly root = new THREE.Group();
   readonly vehicle: VehicleDef;
@@ -135,6 +185,13 @@ export class VehicleRig {
     // Rear threshold.
     body.box([W + 0.2, 0.12, 0.16], [cx, 0.02, D + 0.02], '#f6f8ff', 0.035);
 
+    for (const side of [-1, 1]) {
+      const edge = side < 0 ? -0.075 : W + 0.075;
+      body.box([0.13, 0.21, 0.14], [edge, -0.10, D + 0.1], '#394052', 0.028);
+      body.box([0.11, 0.10, 0.05], [edge, -0.075, D + 0.192], '#ec4451', 0.02);
+      body.box([0.11, 0.055, 0.05], [edge, -0.154, D + 0.192], '#ffbd45', 0.016);
+    }
+
     // Tail lift platform stays attached just behind the rear sill.
     const rigBody = body.build('vehicle-body', VEHICLE_MATERIAL);
     this.root.add(rigBody);
@@ -151,6 +208,7 @@ export class VehicleRig {
     const cabZ = -gap - cabLen / 2;
     const cab = new ModelBuilder();
     addCab(cab, vehicle, livery, cx, cabZ, cabLen, cabH);
+    addFleetPreviewTrim(cab, vehicle, livery, cx, cabZ, cabLen, cabH);
     // Chassis link between cab and cargo.
     cab.box([W * 0.83, 0.27, cabLen + gap + 0.22], [cx, -0.3, -gap / 2 - cabLen / 2 + 0.09], DARK, 0.06);
     if (vehicle.cabStyle === 'luton') {
@@ -163,7 +221,8 @@ export class VehicleRig {
     }
     if (vehicle.cabStyle === 'artic') {
       cab.box([W * 0.86, 0.35, 0.52], [cx, -0.13, -gap * 0.55], '#f4e9c8', 0.07);
-      cab.box([W * 0.4, 0.15, 0.46], [cx, 0.08, -gap * 0.55], '#f3c532', 0.04);
+      cab.cylinder(0.48, 0.13, [cx, 0.09, -gap * 0.55], '#3c4354', [0, 0, 0], 12);
+      cab.box([W * 0.78, 0.15, 0.23], [cx, H * 0.22, -0.18], '#344050', 0.035);
     }
     this.root.add(cab.build('vehicle-cab', VEHICLE_MATERIAL));
 

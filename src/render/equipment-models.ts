@@ -18,9 +18,10 @@ function flightCase(
   d: number,
   color: string,
   accent: string,
-  options: { wheels?: boolean; lid?: boolean; badge?: string; band?: string } = {},
+  options: { wheels?: boolean; lid?: boolean; badge?: string; band?: string; road?: boolean; castors?: boolean } = {},
 ): void {
-  const wheelSpace = options.wheels ? 0.18 : 0;
+  const road = options.road === true;
+  const wheelSpace = options.castors ? 0.28 : options.wheels ? 0.18 : 0;
   const bodyBottom = -h / 2 + wheelSpace + 0.025;
   const bodyTop = h / 2 - 0.045;
   const bodyH = bodyTop - bodyBottom;
@@ -38,18 +39,23 @@ function flightCase(
 
   const seamY = bodyTop - Math.min(0.28, bodyH * 0.25);
   // Lid seam and protective bands.
-  b.box([bw + 0.018, 0.065, bd + 0.018], [0, seamY, 0], accent, 0.025);
+  b.box([bw + 0.018, 0.065, bd + 0.018], [0, seamY, 0], road ? silverEdge : accent, 0.025);
   b.box([bw + 0.012, 0.07, 0.06], [0, bodyBottom + 0.09, front + 0.006], '#788ca6', 0.025);
   b.box([bw + 0.012, 0.07, 0.06], [0, bodyBottom + 0.09, -front - 0.006], '#788ca6', 0.025);
 
   // Silver corner castings on every corner, plus slim aluminium edge posts.
+  const roadCorner = h < 1.5 ? 0.086 : 0.124;
   const cornerX = bw / 2 - 0.08;
   const cornerZ = bd / 2 - 0.08;
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       for (const y of [bodyBottom + 0.085, bodyTop - 0.075]) {
-        b.box([0.19, 0.19, 0.19], [sx * cornerX, y, sz * cornerZ], silver, 0.05);
-        b.box([0.06, 0.19, 0.2], [sx * (cornerX - 0.065), y, sz * cornerZ], silverEdge, 0.025);
+        if (road) {
+          b.addGeometry(new THREE.SphereGeometry(roadCorner, 8, 6), silver, [sx * (bw / 2 - 0.035), y, sz * (bd / 2 - 0.035)]);
+        } else {
+          b.box([0.19, 0.19, 0.19], [sx * cornerX, y, sz * cornerZ], silver, 0.05);
+          b.box([0.06, 0.19, 0.2], [sx * (cornerX - 0.065), y, sz * cornerZ], silverEdge, 0.025);
+        }
       }
       b.box([0.075, Math.max(0.16, bodyH - 0.3), 0.075], [sx * (bw / 2 - 0.035), bodyY, sz * (bd / 2 - 0.035)], '#c4d3e5', 0.02);
     }
@@ -77,17 +83,34 @@ function flightCase(
   for (const sx of [-1, 1]) {
     const x = sx * latchX;
     b.box([0.205, 0.27, 0.085], [x, seamY + 0.005, front + 0.035], silver, 0.04);
-    b.box([0.135, 0.17, 0.055], [x, seamY + 0.018, front + 0.07], '#c5a84c', 0.03);
-    b.box([0.08, 0.095, 0.06], [x, seamY + 0.01, front + 0.095], accent, 0.022);
+    b.box([0.135, 0.17, 0.055], [x, seamY + 0.018, front + 0.07], road ? recess : '#c5a84c', 0.03);
+    b.box([0.08, 0.095, 0.06], [x, seamY + 0.01, front + 0.095], road ? silverEdge : accent, 0.022);
     b.box([0.035, 0.095, 0.045], [x, seamY - 0.01, front + 0.125], '#44546a', 0.015);
   }
 
   // Aluminium front edge trim.
   for (const y of [bodyBottom + 0.055, bodyTop - 0.09]) {
     b.box([bw - 0.22, 0.04, 0.035], [0, y, front + 0.022], silverEdge, 0.018);
+    if (road) {
+      b.box([bw - 0.22, 0.05, 0.035], [0, y, -front - 0.022], silverEdge, 0.007);
+      for (const sx of [-1, 1]) b.box([0.035, 0.05, bd - 0.22], [sx * (bw / 2 + 0.022), y, 0], silverEdge, 0.007);
+    }
   }
 
-  if (options.wheels) {
+  if (options.castors) {
+    // Four rubber castors under the shell: base plate, fork, tyre and hub.
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = sx * (w / 2 - 0.205);
+      const z = sz * (d / 2 - 0.17);
+      const y = -h / 2 + 0.109;
+      const wheelAxis: [number, number, number] = [0, 0, Math.PI / 2];
+      b.box([0.23, 0.041, 0.25], [x, bodyBottom - 0.019, z], silverEdge, 0);
+      for (const dx of [-0.073, 0.073]) b.box([0.026, 0.14, 0.14], [x + dx, y + 0.065, z], silverEdge, 0);
+      b.cylinder(0.109, 0.12, [x, y, z], '#262934', wheelAxis, 12);
+      b.cylinder(0.041, 0.175, [x, y, z], '#96a5ba', wheelAxis, 10);
+      b.box([0.048, 0.037, 0.086], [x + sx * 0.077, y + 0.076, z + sz * 0.078], '#ad3049', 0);
+    }
+  } else if (options.wheels) {
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
         b.cylinder(0.14, 0.11, [sx * (w / 2 - 0.23), -h / 2 + 0.14, sz * (d / 2 - 0.25)], RUBBER, [0, 0, Math.PI / 2], 14);
@@ -102,7 +125,7 @@ function flightCase(
   }
 
   if (options.badge) {
-    b.badge(options.badge, '#f7f4e9', '#1c2140', Math.min(bw * 0.56, 1.25), Math.min(0.3, bodyH * 0.32), [0, bodyY - 0.095, front + 0.045]);
+    b.badge(options.badge, road ? accent : '#f7f4e9', '#1c2140', Math.min(bw * 0.56, 1.25), Math.min(0.3, bodyH * 0.32), [0, bodyY - 0.095, front + 0.045]);
   }
 }
 
@@ -113,6 +136,56 @@ function vignette(hex: string): string {
   color.getHSL(hsl);
   color.setHSL(hsl.h, Math.max(0, hsl.s - 0.04), Math.max(0.12, hsl.l - 0.1));
   return `#${color.getHexString()}`;
+}
+
+export function previewDeckHeight(typeId: string): number | undefined {
+  if (typeId === 'steeldeck_4x4') return 0.24;
+  if (typeId === 'alideck_4x4') return 0.18;
+  if (typeId.startsWith('steeldeck_')) return 0.42;
+  if (typeId.startsWith('alideck_')) return 0.29;
+  return undefined;
+}
+
+/** Bare ply and open frame; the thinner physical appearance doesn't change game cells. */
+function openSteeldeck(b: ModelBuilder, w: number, h: number, d: number, aluminium: boolean): void {
+  const rx = w / 2 - 0.095;
+  const rz = d / 2 - 0.095;
+  const thin = h < 0.29;
+  const ply = thin ? 0.038 : 0.053;
+  const rail = thin ? 0.029 : 0.053;
+  const diagonal = thin ? 0.028 : 0.047;
+  const y1 = h / 2 - ply - rail / 2;
+  const y0 = -h / 2 + rail / 2;
+  const midY = (y0 + y1) / 2;
+  const steel = aluminium ? '#b4c2ce' : '#46525f';
+  const brace = aluminium ? '#94a8ba' : '#3b4652';
+  b.box([w - 0.07, ply, d - 0.07], [0, h / 2 - ply / 2, 0], '#20242a', 0.007);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    // A dark open-ended leg socket at each corner, with no legs fitted.
+    for (const side of [-1, 1]) {
+      b.box([0.032, y1 - y0 + rail, 0.13], [sx * rx + side * 0.055, midY, sz * rz], steel, 0);
+      b.box([0.11, y1 - y0 + rail, 0.026], [sx * rx, midY, sz * rz + side * 0.052], steel, 0);
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (const y of [y0, y1]) {
+      b.box([rx * 2, rail, 0.062], [0, y, side * rz], steel, 0);
+      b.box([0.062, rail, rz * 2], [side * rx, y, 0], steel, 0);
+    }
+    for (const axis of ['x', 'z']) {
+      const end = axis === 'x' ? rx : rz;
+      const count = Math.max(2, Math.round(end * 4));
+      const step = end * 2 / count;
+      const angle = Math.atan2(y1 - y0, step);
+      const length = Math.hypot(step, y1 - y0);
+      for (let j = 0; j < count; j++) {
+        const u = -end + (j + 0.5) * step;
+        const a = (j % 2 === 0 ? 1 : -1) * angle;
+        if (axis === 'x') b.box([length, diagonal, 0.05], [u, midY, side * rz], brace, 0, [0, 0, a]);
+        else b.box([0.05, diagonal, length], [side * rx, midY, u], brace, 0, [-a, 0, 0]);
+      }
+    }
+  }
 }
 
 function steelDeck(b: ModelBuilder, w: number, h: number, d: number, accent: string, aluminium = false): void {
@@ -186,29 +259,39 @@ function deckLegs(b: ModelBuilder, w: number, h: number, accent: string): void {
 }
 
 function truss(b: ModelBuilder, w: number, h: number, d: number, accent: string): void {
-  const rx = w * 0.32;
-  const ry = h * 0.32;
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) {
-      b.box([0.095, 0.095, d - 0.04], [sx * rx, sy * ry, 0], SKY_METAL, 0.025);
+  const rx = w / 2 - 0.1;
+  const ry = h / 2 - 0.1;
+  const rz = d / 2 - 0.08;
+  const nodes = [[-rx,-ry],[rx,-ry],[rx,ry],[-rx,ry]] as const;
+  const first = new THREE.Vector3();
+  const last = new THREE.Vector3();
+  const along = new THREE.Vector3();
+  const yAxis = new THREE.Vector3(0, 1, 0);
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  function tube(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, r: number, color: string): void {
+    first.set(x0,y0,z0); last.set(x1,y1,z1);
+    const length = along.subVectors(last, first).length();
+    e.setFromQuaternion(q.setFromUnitVectors(yAxis, along.normalize()));
+    b.cylinder(r, length, [(x0+x1)/2,(y0+y1)/2,(z0+z1)/2], color, [e.x,e.y,e.z], 8);
+  }
+  for (const [x,y] of nodes) {
+    tube(x,y,-rz,x,y,rz,0.068,SKY_METAL);
+    for (const z of [-rz,rz]) b.cylinder(0.093,0.095,[x,y,z],DEEP_METAL,[Math.PI/2,0,0],10);
+  }
+  const spans = Math.max(2, Math.round(d / 0.48));
+  for (let i = 0; i < nodes.length; i++) {
+    const [ax,ay] = nodes[i];
+    const [bx,by] = nodes[(i+1) % nodes.length];
+    for (const z of [-rz,rz]) tube(ax,ay,z,bx,by,z,0.04,SKY_METAL);
+    for (let j = 0; j < spans; j++) {
+      const z0 = -rz + (2*rz*j)/spans;
+      const z1 = -rz + (2*rz*(j+1))/spans;
+      const flip = (j+i)%2;
+      tube(ax,ay,flip ? z1 : z0,bx,by,flip ? z0 : z1,0.041,'#a9b7c8');
     }
   }
-  const step = 0.58;
-  let flip = 1;
-  for (let z = -d / 2 + 0.22; z < d / 2 - 0.12; z += step) {
-    const nextZ = Math.min(d / 2 - 0.08, z + step);
-    const dz = nextZ - z;
-    const length = Math.hypot(ry * 2, dz);
-    const angle = Math.atan2(dz, ry * 2);
-    b.box([0.055, length, 0.055], [-rx, 0, (z + nextZ) / 2], '#c8d3e4', 0.025, [angle, 0, 0]);
-    b.box([0.055, length, 0.055], [rx, 0, (z + nextZ) / 2], '#c8d3e4', 0.025, [-angle, 0, 0]);
-    b.box([rx * 2, 0.055, 0.055], [0, ry * flip, (z + nextZ) / 2], '#b9c5d9', 0.025);
-    b.box([rx * 2, 0.055, 0.055], [0, -ry * flip, (z + nextZ) / 2], '#b9c5d9', 0.025);
-    flip *= -1;
-  }
-  for (const z of [-d / 2 + 0.04, d / 2 - 0.04]) {
-    b.box([w - 0.02, h - 0.02, 0.095], [0, 0, z], accent, 0.03);
-  }
+  b.box([0.145,0.044,0.14],[rx,ry+0.065,rz-0.2],accent,0);
 }
 
 function barrier(b: ModelBuilder, w: number, h: number, d: number, accent: string): void {
@@ -266,31 +349,43 @@ function pallet(b: ModelBuilder, w: number, h: number, d: number): void {
   b.box([w - 0.2, 0.14, 0.25], [0, -h / 2 + 0.17, -d / 2 + 0.18], '#b57a38', 0.025);
 }
 
-function buildFor(def: EquipmentDef): THREE.Group {
+function buildFor(def: EquipmentDef, crewDetail = false): THREE.Group {
   const [w, h, d] = def.dims;
   const b = new ModelBuilder();
   const id = def.id;
 
-  if (id.startsWith('steeldeck_') || id.startsWith('alideck_')) {
+  const slimDeck = crewDetail ? previewDeckHeight(id) : undefined;
+  if (slimDeck !== undefined) {
+    openSteeldeck(b, w, slimDeck, d, id.startsWith('alideck_'));
+  } else if (id.startsWith('steeldeck_') || id.startsWith('alideck_')) {
     steelDeck(b, w, h, d, def.accent, id.startsWith('alideck_'));
   } else if (id.startsWith('deck_legs_')) {
     deckLegs(b, w, h, def.accent);
   } else if (id === 'flight_small' || id === 'flight_medium' || id === 'flight_large') {
     const badge = id === 'flight_large' ? 'FLIGHT' : id === 'flight_medium' ? 'KIT' : 'FX';
-    flightCase(b, w, h, d, def.color, def.accent, { wheels: true, badge });
+    if (crewDetail && id === 'flight_medium') {
+      flightCase(b, w, h, d, '#282e38', '#a9d6ff', { road: true, castors: true, badge });
+    } else {
+      flightCase(b, w, h, d, def.color, def.accent, { wheels: true, castors: crewDetail, badge });
+    }
   } else if (id === 'flight_wheeled') {
-    flightCase(b, w, h, d, def.color, def.accent, { wheels: true, badge: 'FLIGHT' });
+    flightCase(b, w, h, d, def.color, def.accent, { wheels: true, castors: crewDetail, badge: 'FLIGHT' });
   } else if (id === 'cable_trunk') {
-    flightCase(b, w, h, d, def.color, def.accent, { wheels: true, badge: 'CABLE', band: '#59d2ff' });
+    flightCase(b, w, h, d, def.color, def.accent, { wheels: true, castors: crewDetail, badge: 'CABLE', band: '#59d2ff' });
   } else if (id === 'lighting_case') {
-    flightCase(b, w, h, d, def.color, def.accent, { badge: 'LIGHT', band: '#ffd645' });
-    // A little bulb symbol on the lid: immediately says "this box is full of lighting".
-    b.cylinder(0.15, 0.08, [0, h / 2 + 0.025, 0], '#fff5ad', [Math.PI / 2, 0, 0], 12);
-    b.box([0.12, 0.08, 0.08], [0, h / 2 + 0.06, 0], '#383848', 0.025);
+    if (crewDetail) {
+      flightCase(b, w, h, d, '#282e38', '#ffd3a9', { road: true, castors: true, badge: 'LIGHT' });
+    } else {
+      flightCase(b, w, h, d, def.color, def.accent, { badge: 'LIGHT', band: '#ffd645' });
+      b.cylinder(0.15, 0.08, [0, h / 2 + 0.025, 0], '#fff5ad', [Math.PI / 2, 0, 0], 12);
+      b.box([0.12, 0.08, 0.08], [0, h / 2 + 0.06, 0], '#383848', 0.025);
+    }
   } else if (id === 'moving_head_case') {
-    flightCase(b, w, h, d, def.color, def.accent, { badge: 'MH', band: '#b8a1ff' });
-    // Diagonal hazard bar.
-    b.box([w * 0.55, 0.085, 0.035], [0, -h * 0.14, d / 2 + 0.03], '#ffd644', 0.02, [0, 0, -0.55]);
+    if (crewDetail) flightCase(b, w, h, d, '#282e38', '#bdadfa', { road: true, castors: true, badge: 'MH' });
+    else {
+      flightCase(b, w, h, d, def.color, def.accent, { badge: 'MH', band: '#b8a1ff' });
+      b.box([w * 0.55, 0.085, 0.035], [0, -h * 0.14, d / 2 + 0.03], '#ffd644', 0.02, [0, 0, -0.55]);
+    }
   } else if (id === 'pa_speaker') {
     b.box([w - 0.12, h - 0.1, d - 0.12], [0, 0, 0], def.color, 0.1);
     b.box([w * 0.7, 0.05, d * 0.7], [0, h / 2 - 0.015, 0], '#f0a71a', 0.03);
@@ -448,26 +543,28 @@ function buildFor(def: EquipmentDef): THREE.Group {
   }
 
   // Subtle top rim for most solid items makes stacking look intentional.
-  if (!id.startsWith('steeldeck_') && !id.startsWith('alideck_') && !id.startsWith('deck_legs_') && !['pa_speaker', 'subwoofer', 'line_array_dolly', 'pipe_drape', 'furniture_stack', 'cable_ramp'].includes(id)) {
+  if (!id.startsWith('steeldeck_') && !id.startsWith('alideck_') && !id.startsWith('deck_legs_') && !['pa_speaker', 'subwoofer', 'line_array_dolly', 'pipe_drape', 'furniture_stack', 'cable_ramp', 'truss_short', 'truss_long'].includes(id) && !(crewDetail && ['moving_head_case', 'flight_medium', 'lighting_case'].includes(id))) {
     b.box([w * 0.52, 0.035, 0.045], [0, h / 2 + 0.006, 0], '#f4f3ea', 0.02);
   }
 
   return b.build(`equipment-${def.id}`);
 }
 
-export function buildEquipmentModel(typeId: string): THREE.Group {
-  const cached = prototypes.get(typeId);
+export function buildEquipmentModel(typeId: string, detail = false): THREE.Group {
+  const crewDetail = detail && (previewDeckHeight(typeId) !== undefined || ['moving_head_case', 'lighting_case', 'cable_trunk', 'flight_small', 'flight_medium', 'flight_large', 'flight_wheeled'].includes(typeId));
+  const key = crewDetail ? `${typeId}:crew-detail` : typeId;
+  const cached = prototypes.get(key);
   if (cached) return cached;
   const def = equipmentDef(typeId);
-  const group = buildFor(def);
+  const group = buildFor(def, crewDetail);
   group.userData.typeId = typeId;
   group.userData.isEquipmentPrototype = true;
-  prototypes.set(typeId, group);
+  prototypes.set(key, group);
   return group;
 }
 
-export function instantiateEquipment(typeId: string): THREE.Group {
-  const clone = buildEquipmentModel(typeId).clone(true);
+export function instantiateEquipment(typeId: string, detail = false): THREE.Group {
+  const clone = buildEquipmentModel(typeId, detail).clone(true);
   clone.traverse((child) => {
     if (child instanceof THREE.Mesh) {
       child.castShadow = true;
