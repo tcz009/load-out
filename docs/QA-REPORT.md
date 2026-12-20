@@ -233,8 +233,8 @@ Bundle: 976 kB minified JS (235 kB gzip), including levels, data and Three.js. A
 
 ### v1.0.0 review-hardening deployment (history)
 
-- NAS `load-out` container: `healthy`; image label version `1.0.0`; health 200 at LAN `http://192.168.1.179:8115/` and tailnet `https://thinkomv.taile5163d.ts.net:9481/`.
-- Tailscale Serve status: `https://thinkomv.taile5163d.ts.net:9481 (tailnet only) → http://127.0.0.1:8115`.
+- NAS `load-out` container: `healthy`; image label version `1.0.0`; health 200 on the LAN and tailnet endpoints (example addresses: `http://192.168.1.10:8115/` and tailnet `https://nas.example.ts.net:9481/`).
+- Tailscale Serve status: `https://nas.example.ts.net:9481 (tailnet only) → http://127.0.0.1:8115`.
 - Updater timer enabled/active; manual trigger with no remote change completed with exit 0.
 - Live HTTPS Chromium smoke: status 200, 29 thumbnails, 8 modes, version `v1.0.0`, service-worker controller true, no console errors.
 - Live headers confirmed CSP, `Permissions-Policy`, `Referrer-Policy`, `X-Content-Type-Options` and `X-Frame-Options`.
@@ -261,7 +261,7 @@ npm run version:check
 npm run build
 npm run test:e2e
 # NAS
-ssh root@192.168.1.179 'docker inspect load-out --format "{{.State.Health.Status}}"; cat /opt/load-out/.deploy/status.json'
+ssh root@192.168.1.10 'docker inspect load-out --format "{{.State.Health.Status}}"; cat /opt/load-out/.deploy/status.json'
 ```
 
 Raw run logs and the Playwright HTML report are generated locally (`playwright-report/`, ignored). Live QA state is exposed by `/healthz`, `/version.json`, the container's OCI label and `.deploy/status.json`.
