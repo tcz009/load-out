@@ -71,6 +71,6 @@ fi
 
 say "done"
 echo "LAN:       http://$HOST:$APP_PORT/"
-echo "Tailnet:   https://thinkomv.taile5163d.ts.net:$TAILSCALE_PORT/  (when ENABLE_TAILSCALE=1)"
+echo "Tailnet:   See the HTTPS URL printed by tailscale serve when ENABLE_TAILSCALE=1."
 echo "Version:   $(cat VERSION)"
 echo "Rollback:  docker tag load-out:v<PREVIOUS> load-out:latest && docker compose up -d --no-build"

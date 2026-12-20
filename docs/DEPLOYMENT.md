@@ -4,8 +4,8 @@
 
 | Route | Address | Notes |
 |---|---|---|
-| Tailnet HTTPS / PWA | <https://thinkomv.taile5163d.ts.net:9481/> | Tailscale Serve, tailnet only (no Funnel). Best iPhone URL; HTTPS enables service worker + Home Screen install. |
-| LAN HTTP | <http://192.168.1.179:8115/> | Plain HTTP on the home LAN. Playable, but browsers only enable PWA install/service worker on HTTPS or localhost. |
+| Tailnet HTTPS / PWA | `https://nas.example.ts.net:9481/` (example) | Tailscale Serve, tailnet only (no Funnel). Best iPhone URL; HTTPS enables service worker + Home Screen install. |
+| LAN HTTP | `http://192.168.1.10:8115/` (example) | Plain HTTP on the home LAN. Playable, but browsers only enable PWA install/service worker on HTTPS or localhost. |
 | Health | `/healthz` | Returns `{"ok":true,"service":"load-out"}` |
 | Version | `/version.json` | `{"name":"LOAD OUT – Event Crew Simulator","version":"<VERSION>"}` |
 
@@ -40,7 +40,7 @@ Nothing else on the NAS is changed. `load-out` has its own container name, port,
 On the Mac from the repository root:
 
 ```sh
-HOST=192.168.1.179 SSH_KEY=../shield-tools/ssh/omv_key \
+HOST=192.168.1.10 SSH_KEY="$HOME/.ssh/your_nas_key" \
   INSTALL_UPDATER=1 ENABLE_TAILSCALE=1 ./scripts/deploy.sh
 ```
 
@@ -84,7 +84,7 @@ Installed unit paths:
 Check it:
 
 ```sh
-ssh root@192.168.1.179 'systemctl is-enabled load-out-updater.timer; systemctl status load-out-updater.timer --no-pager; tail -20 /opt/load-out/.deploy/updater.log'
+ssh root@192.168.1.10 'systemctl is-enabled load-out-updater.timer; systemctl status load-out-updater.timer --no-pager; tail -20 /opt/load-out/.deploy/updater.log'
 ```
 
 The updater only writes inside `/opt/load-out`, `/var/lock/load-out-updater.lock`, and the `load-out` container. It does not touch other containers or services.
@@ -124,13 +124,13 @@ CI run `50479584606` (`9370fdb`, Fuller Loads + bundled Gaffer voice) completed 
 ## Manual deploy / rebuild
 
 ```sh
-HOST=192.168.1.179 SSH_KEY=../shield-tools/ssh/omv_key ./scripts/deploy.sh
+HOST=192.168.1.10 SSH_KEY="$HOME/.ssh/your_nas_key" ./scripts/deploy.sh
 ```
 
 `scripts/deploy.sh` checks, pushes, updates the NAS checkout and builds by version tag. For a local-only rebuild without GitHub:
 
 ```sh
-ssh root@192.168.1.179 'cd /opt/load-out && docker compose up -d --build'
+ssh root@192.168.1.10 'cd /opt/load-out && docker compose up -d --build'
 ```
 
 ## Rollback
@@ -138,13 +138,13 @@ ssh root@192.168.1.179 'cd /opt/load-out && docker compose up -d --build'
 Images keep their version tag. List them:
 
 ```sh
-ssh root@192.168.1.179 'docker images load-out --format "{{.Tag}}\t{{.ID}}\t{{.CreatedSince}}"'
+ssh root@192.168.1.10 'docker images load-out --format "{{.Tag}}\t{{.ID}}\t{{.CreatedSince}}"'
 ```
 
 Roll back to any previous version tag already on the NAS:
 
 ```sh
-ssh root@192.168.1.179 '/opt/load-out/deploy/rollback.sh load-out:v1.0.0'
+ssh root@192.168.1.10 '/opt/load-out/deploy/rollback.sh load-out:v1.0.0'
 ```
 
 That retags the chosen image as `load-out:latest`, recreates the container and polls health. The updater could re-deploy `main` on its next pass; for a permanent rollback, make a revert commit on `main` so the automatic path also stays rolled back. If the auto-updater itself put a bad build live, its own failure path already restored the previous image id.
@@ -152,9 +152,9 @@ That retags the chosen image as `load-out:latest`, recreates the container and p
 ## Inspecting the live container
 
 ```sh
-ssh root@192.168.1.179 'docker inspect load-out --format "{{.Config.Image}} {{.State.Health.Status}} {{index .Config.Labels \"org.opencontainers.image.version\"}}"'
-ssh root@192.168.1.179 'curl -fsS http://127.0.0.1:8115/healthz; echo; curl -fsS http://127.0.0.1:8115/version.json'
-curl -fsS https://thinkomv.taile5163d.ts.net:9481/healthz
+ssh root@192.168.1.10 'docker inspect load-out --format "{{.Config.Image}} {{.State.Health.Status}} {{index .Config.Labels \"org.opencontainers.image.version\"}}"'
+ssh root@192.168.1.10 'curl -fsS http://127.0.0.1:8115/healthz; echo; curl -fsS http://127.0.0.1:8115/version.json'
+curl -fsS https://nas.example.ts.net:9481/healthz
 ```
 
 ## Versioning
