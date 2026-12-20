@@ -2380,3 +2380,4 @@ overrideAsset('brand.logo.wordmark', 'https://cdn.example/wordmark.webp'); // se
 ```
 
 See [ARTWORK-REPLACEMENT-GUIDE.md](./ARTWORK-REPLACEMENT-GUIDE.md) for the full workflow and [src/assets/registry.ts](../src/assets/registry.ts) for JSDoc on every method.
+

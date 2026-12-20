@@ -1073,3 +1073,4 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 | GLB | Gaffer, trucks, forklifts, flatbeds | glTF 2.0 binary, +Y up, +Z forward, 1 unit = 1 game unit, node contract respected |
 
 Hard limits and exact numbers for every asset are in [ASSET-REGISTER.md](./ASSET-REGISTER.md). The manifest (`public/assets/asset-manifest.json`) is the single source of truth; `tests/assets.test.ts` fails if a shipped file is missing, oversized or mismatched with its declared dimensions.
+
