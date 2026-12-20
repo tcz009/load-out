@@ -87,15 +87,13 @@ npm ci
 npm run dev          # Vite dev server on http://localhost:5180
 npm run build        # typecheck + production bundle in dist/
 npm run preview      # production preview on http://localhost:4173
-npm run check        # version check, typecheck, 75 unit tests, 100-level replay validation
+npm run check        # version check, typecheck, 59 unit tests, 100-level replay validation
 npm run validate:levels
-npm run test:e2e     # 90 Playwright tests, Chromium + WebKit, built preview server
+npm run test:e2e     # 66 Playwright tests, Chromium + WebKit, built preview server
 npm run version:check
 ```
 
 The local Playwright setup looks for browsers at `../.pw-browsers` if `PLAYWRIGHT_BROWSERS_PATH` is unset. Otherwise install browsers with `npx playwright install chromium webkit`.
-
-Playwright runs tests fully in parallel in isolated browser contexts. CI splits the suite across 3 shards, each with 3 workers. Override locally with `PW_WORKERS=2 npm run test:e2e` if you need to conserve CPU.
 
 Useful developer commands:
 

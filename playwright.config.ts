@@ -1,19 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
 const PORT = 4173;
-// Each test gets its own browser context, so files and individual tests can run
-// together. CI is a 4-vCPU ubuntu-latest runner; cap at 3 and allow overrides.
-const workers = process.env.PW_WORKERS
-  ? Number(process.env.PW_WORKERS)
-  : process.env.CI
-    ? 3
-    : undefined;
 
 export default defineConfig({
   testDir: './tests/e2e',
-  fullyParallel: true,
-  workers,
-  timeout: 240_000,
+  fullyParallel: false,
+  workers: 1,
+  timeout: 150_000,
   expect: { timeout: 8_000 },
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
   use: {
