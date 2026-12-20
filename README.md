@@ -89,11 +89,16 @@ npm ci
 npm run dev          # Vite dev server on http://localhost:5180
 npm run build        # typecheck + production bundle in dist/
 npm run preview      # production preview on http://localhost:4173
-npm run check        # version check, typecheck, 80 unit tests, 100-level replay validation
-npm run validate:levels
-npm run test:e2e     # 92 Playwright tests, Chromium + WebKit, built preview server
+npm run check:fast   # Tier 1: version check, typecheck and 80 unit tests (a few seconds)
+npm run check        # Tier 1 + 100-level replay validation
+npm run test:gameplay # Tier 2: targeted core gameplay, Forklift Frenzy and cold-start E2E
+npm run test:e2e     # Tier 3: full 92-test regression, Chromium + WebKit
+npm run test:release # Tier 4: check + production build + full regression
 npm run version:check
+npm run validate:levels
 ```
+
+**CI tiers:** every push runs the fast gate (typecheck, unit tests, 100-level validation, production build); pull requests also run the targeted gameplay tier; pushes to `main` run the full 10-shard regression, the Docker health check and the release validation gate. `workflow_dispatch` can run `fast`, `targeted` or `full` on a branch. No tests are skipped on a release: every one of the 92 Chromium + WebKit tests runs against the production build before the updater deploys. See [docs/CI-PERFORMANCE-AUDIT.md](docs/CI-PERFORMANCE-AUDIT.md).
 
 The local Playwright setup looks for browsers at `../.pw-browsers` if `PLAYWRIGHT_BROWSERS_PATH` is unset. Otherwise install browsers with `npx playwright install chromium webkit`.
 

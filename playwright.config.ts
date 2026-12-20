@@ -1,6 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
 const PORT = 4173;
+const PREBUILT = process.env.PLAYWRIGHT_PREBUILT === '1';
+const PREVIEW = `./node_modules/.bin/vite preview --host 127.0.0.1 --port ${PORT} --strictPort`;
+const WEB_SERVER_COMMAND = PREBUILT ? PREVIEW : `./node_modules/.bin/vite build && ${PREVIEW}`;
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -15,7 +18,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: `./node_modules/.bin/vite build && ./node_modules/.bin/vite preview --host 127.0.0.1 --port ${PORT} --strictPort`,
+    command: WEB_SERVER_COMMAND,
     url: `http://127.0.0.1:${PORT}/healthz`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
