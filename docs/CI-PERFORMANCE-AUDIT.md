@@ -21,8 +21,16 @@ The failing spec is unrelated to the soundtrack: the Forklift Frenzy cue is not 
 ### Fix
 
 - `tests/e2e/crew-kit-release.spec.ts`: raise that one animation-completion poll from **10s to 30s**. It still must reach the exact final geometry; nothing is bypassed.
-- Rerun **run `50664905553`** on `8d5ee49`: `quality (1)` passed, and the run completed successfully (15.1 min wall time, all 10 shards green; `quality (1)` passed on the rerun).
+- Rerun **run `50664905553`** on `8d5ee49`: `quality (1)` passed, and the run completed successfully (15.1 min wall time, all 10 shards green).
 - Product code was not changed to hide the timing issue. The animation itself is fine at normal frame rates; the test was made tolerant of slow CI frames.
+
+### Two more flakes exposed after the workflow sped up
+
+Shorter wall time meant two existing fixed sleeps and one DOM-churn issue finally surfaced on busy runners:
+
+1. **Run `50666597805` (`9faf291`), shard 9, WebKit:** `platform.spec.ts:7` landscape side-dock test saw `wrap.x = 0` with `dock.w = 327`. The `layout-landscape` class and dock width were applied, but the queued `requestAnimationFrame` (`layoutStage`) had not completed after a fixed 500ms sleep. **Fix:** poll until the class is set, `dock.width > 0`, `wrap.x >= dock.width - 2` and `wrap.y >= hud.height - 2` (15s); also poll the portrait class on the way back. Geometry assertions are unchanged.
+2. **Run `50667451331` (`e9bc832`), shard 7, WebKit:** after a real PICK UP click, `carry` stayed false; the after-click trace still showed the old toast, so the click did not reach the handler. **Cause:** `updateHud()` rewrote every HUD text node on every animation frame, including the PICK UP button. Replacing a button's text between pointerdown and pointerup can swallow the synthetic click on WebKit. **Fix:** the Forklift HUD now writes only values that changed (time, counts, balance, damage, camera, assist, manifest, toast, subtitle, prompt, primary label, send state), removing 60fps DOM churn. Stress-verified 5/5 WebKit runs after the change.
+- Nothing was skipped and no assertion was relaxed; both were timing/stability fixes.
 
 ## 2. Where the 30–45 minutes went
 
@@ -39,7 +47,8 @@ The failing spec is unrelated to the soundtrack: the Forklift Frenzy cue is not 
 | `50657299446` | `9fdc536` | 10 count-based shards | 16.7 min | success |
 | `50661314484` | `4d5303f` | 10 count-based shards | 13.1 min | success |
 | `50663625222` | `a1463e3` | 10 count-based shards | 10.9 min | **failure** (flake above) |
-| `50664905553` | `8d5ee49` | 10 shards after timeout fix | @@CURRENT_RUN@@ | success |
+| `50664905553` | `8d5ee49` | 10 shards after timeout fix | 15.1 min | success |
+| `50668360938` | `6e969b4` | tiered workflow + browser cache + shared dist | **12.25 min** | success |
 
 Single-worker CI averaged about **39.5 minutes** on successful runs. Sharding cut it to 13–17 minutes but left large, measurable overhead.
 
@@ -89,7 +98,24 @@ No tier drops a test from the release path: **all 92 E2E tests still run on ever
 
 ## 5. Measured result
 
-The optimised run has not been measured yet at the time this document was committed. Its result and the before/after table will be filled in from the actual workflow run.
+**Measured after: run `50668360938` on `6e969b4` (v1.7.3) — success, 12.25 min wall time (19:16:02 → 19:28:17 UTC).**
+
+| Stage | Result | Time |
+|---|---|---:|
+| Fast checks + production build | success | 0.4 min |
+| Prepare Playwright browser cache | success | 0.4 min |
+| 10 full-regression shards | all success | longest **10.6 min**; then 9.2, 6.6, 4.5, 4.5, 3.9, 3.4, 2.9, 2.2, 2.2 min |
+| Container health | success | 0.5 min |
+| Release validation gate | success | 0.1 min |
+| Targeted gameplay | skipped (expected on main push) | — |
+
+- Every shard logged **`Restore Playwright browser cache` success**, **`Install Playwright browsers on cache miss` skipped**, and **`Install Playwright OS dependencies on cache hit` success**. Browser download was eliminated; OS dependencies still take 22–29s on the slow examples.
+- Fast checks and browser-cache ran in parallel before the matrix; shards started at 19:17:06. The previous real run on the same 10-shard shape (run `50664905553`, before caching/shared build) took **15.1 min**.
+- The critical path is now the test allocation itself: shard 3 spent **571s in tests** plus 29s deps (10.6 min job). Setup is no longer the bottleneck.
+- **Before/after:** single-worker average 39.5 min (range 33.5–44.2); first 10-shard run 16.7 min; 10-shard after timeout fix 15.1 min; **tiered + cached workflow 12.25 min**. That is **3.2× faster than the single-worker average**, and every one of the 92 tests still runs on `main` (10/10 shards green, release gate green).
+- **Targeted tier exercised locally on `6e969b4`:** `npm run test:gameplay` — 12/12 passed in 3.8 min across Chromium + WebKit (cold start, core loading loop, Forklift Frenzy). The tier is configured for pull requests via workflow trigger; a pull-request event was not created during this audit.
+
+
 
 
 ## 6. Remaining improvement candidates
