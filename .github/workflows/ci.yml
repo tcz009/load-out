@@ -44,7 +44,7 @@ jobs:
       - name: Production build
         run: npm run build
       - name: Upload built app for the browser tiers
-        uses: actions/upload-artifact@ea165f8d65e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: app-dist
           path: dist
@@ -114,7 +114,7 @@ jobs:
         run: npm run test:gameplay
       - name: Upload targeted Playwright report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report-targeted
           path: playwright-report
@@ -164,7 +164,7 @@ jobs:
         run: npm run test:e2e -- --shard=${{ matrix.shard }}/10
       - name: Upload Playwright report
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-report-shard-${{ matrix.shard }}
           path: playwright-report
