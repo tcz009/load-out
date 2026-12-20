@@ -50,7 +50,11 @@ import type { GameMode, LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game
 import { VEHICLES, VEHICLE_BY_ID, vehicleDef } from '../game/vehicles';
 import { SceneController, QUALITY_PROFILES, type GhostSpec, type QualityLevel } from '../render/scene-controller';
 import { renderEquipmentThumbnails, type ThumbnailMap } from '../render/thumbnails';
+import { assetUrl } from '../assets';
 import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone } from '../forklift/forklift-frenzy';
+import type { TrussMaster as TrussMasterInstance } from '../truss';
+import type { VehicleShowroom as VehicleShowroomInstance } from '../showroom/vehicle-showroom';
+import { V2_META } from '../v2-meta';
 
 type MenuScreen = 'home' | 'career' | 'crew' | 'settings';
 type Screen = MenuScreen | 'game';
@@ -242,6 +246,11 @@ export class LoadOutApp {
   private readonly voice = new GafferVoice((active) => this.audio.setVoiceActive(active));
   private thumbs: ThumbnailMap = {};
   private forklift: ForkliftFrenzy | null = null;
+  private truss: TrussMasterInstance | null = null;
+  private showroom: VehicleShowroomInstance | null = null;
+  private overlayOpening: 'truss' | 'showroom' | null = null;
+  private inertShell: HTMLElement[] = [];
+  private overlayReturnAction: string | null = null;
 
   private screen: Screen = 'home';
   private parked: ParkedShift | null = null;
@@ -689,8 +698,23 @@ export class LoadOutApp {
     }).join('');
   }
 
+  /** Read only the two numbers the Home card needs, without importing the whole truss module. */
+  private readTrussHomeSummary(): { done: number; stars: number } {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem('loadout.truss.v1') ?? 'null') as { stars?: Record<string, unknown> } | null;
+      const values = Object.values(raw?.stars ?? {}).filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+      return {
+        done: values.filter((value) => value > 0).length,
+        stars: values.reduce((sum, value) => sum + value, 0),
+      };
+    } catch {
+      return { done: 0, stars: 0 };
+    }
+  }
+
   private renderHomeScreen(): void {
     const screen = this.byId('screen-home');
+    const trussHome = this.readTrussHomeSummary();
     const nextNumber = unlockedLevelNumber(this.save);
     const nextLevel = CAREER_LEVELS[clamp(nextNumber, 1, 100) - 1];
     const allDone = CAREER_LEVELS.every((level) => (this.save.stars[level.id] ?? 0) > 0);
@@ -700,9 +724,7 @@ export class LoadOutApp {
     const location = locationDef(nextLevel.location);
     screen.innerHTML = `
       <div class="home-hero">
-        <p class="hero-kicker">A COCKNEY ENTERTAINMENT GAME</p>
-        <h1 class="hero-logo" aria-label="Load Out"><span>LOAD</span><span class="logo-out">OUT</span></h1>
-        <p class="hero-sub">EVENT CREW SIMULATOR</p>
+        <h1 class="hero-logo-art"><img src="${assetUrl('brand.logo.wordmark')}" alt="Load Out – Event Crew Simulator" width="960" height="300" decoding="async" /></h1>
         <p class="hero-tagline">LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
       </div>
       <div class="home-scene-gap" aria-hidden="true"></div>
@@ -742,6 +764,21 @@ export class LoadOutApp {
           <strong>Drive. Lift. Stack. Send it.</strong><small>${forkliftLevelsDone()} / 10 shifts done · ${forkliftStars()} ★ · 10 jobs, 6 flatbeds, 5 forklifts</small></span>
           <span class="next-job-go">Start the engine <span aria-hidden="true">→</span></span>
         </button>
+        <div class="v2-launch-head"><span class="eyebrow">NEW IN v2.0</span><span>BUILD IT ONCE. USE IT THROUGHOUT.</span></div>
+        <div class="v2-launch-grid">
+          <button type="button" class="next-job truss-master-card" data-action="open-truss-master">
+            <span class="v2-art" aria-hidden="true">△</span>
+            <span class="next-job-copy"><span class="eyebrow">TRUSS MASTER · BLUEPRINT STUDIO</span>
+            <strong>Read the drawing. Build the rig.</strong><small>${trussHome.done} / ${V2_META.trussLevels} builds done · ${trussHome.stars} ★ · 9 modes · ${V2_META.trussLevels} plans</small></span>
+            <span class="next-job-go">Open blueprint <span aria-hidden="true">→</span></span>
+          </button>
+          <button type="button" class="next-job vehicle-studio-card" data-action="open-vehicle-showroom">
+            <span class="v2-art" aria-hidden="true">360°</span>
+            <span class="next-job-copy"><span class="eyebrow">VEHICLE ASSET STUDIO · 3D SHOWROOM</span>
+            <strong>Every machine under the spotlight.</strong><small>${V2_META.showroomVehicles} vehicles · forklifts, telehandlers & tugs · livery, mast & boom tests</small></span>
+            <span class="next-job-go">Inspect the fleet <span aria-hidden="true">→</span></span>
+          </button>
+        </div>
         <div class="section-heading"><div><span class="eyebrow">CHOOSE YOUR SHIFT</span><h2>8 ways to load</h2></div><span class="tiny-note">Tap a mode</span></div>
         <div class="mode-grid">${this.modeCardsHtml()}</div>
         <p class="home-footnote">No compulsory ads. No pay-to-win. Just trucks, tea and very serious stacking.</p>
@@ -1451,8 +1488,34 @@ export class LoadOutApp {
     }
   }
 
+  /** Modal overlays own the screen: make the shell inert and move focus inside. */
+  private activateOverlay(root: HTMLElement | null, label: string, returnAction: string): void {
+    this.inertShell = Array.from(this.appEl.children).filter(
+      (el): el is HTMLElement => el instanceof HTMLElement && !el.matches('.ff-root, .vs-root, .tm-root'),
+    );
+    for (const el of this.inertShell) el.inert = true;
+    this.overlayReturnAction = returnAction;
+    if (!root) return;
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    root.setAttribute('aria-label', label);
+    if (!root.hasAttribute('tabindex')) root.tabIndex = -1;
+    root.focus({ preventScroll: true });
+  }
+
+  private deactivateOverlay(): void {
+    for (const el of this.inertShell) el.inert = false;
+    this.inertShell = [];
+    const action = this.overlayReturnAction;
+    this.overlayReturnAction = null;
+    if (!action) return;
+    window.requestAnimationFrame(() => {
+      this.appEl.querySelector<HTMLElement>(`[data-action="${action}"]`)?.focus({ preventScroll: true });
+    });
+  }
+
   private openForkliftFrenzy(): void {
-    if (this.forklift || this.screen === 'game') return;
+    if (this.forklift || this.truss || this.showroom || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.audio.setMusicCue('forklift');
     this.forklift = new ForkliftFrenzy(this.appEl, {
@@ -1460,12 +1523,71 @@ export class LoadOutApp {
       voice: this.voice,
       onExit: () => this.closeForkliftFrenzy(),
     });
+    this.activateOverlay(this.appEl.querySelector<HTMLElement>('.ff-root'), 'Forklift Frenzy: Flatbed Challenge', 'open-forklift-frenzy');
   }
 
   private closeForkliftFrenzy(): void {
     if (!this.forklift) return;
     this.forklift.destroy();
     this.forklift = null;
+    this.deactivateOverlay();
+    this.showScreen('home');
+  }
+
+  private async openTrussMaster(): Promise<void> {
+    if (this.truss || this.showroom || this.forklift || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();
+    this.audio.setMusicCue('menu');
+    this.overlayOpening = 'truss';
+    try {
+      const { TrussMaster } = await import('../truss');
+      this.truss = new TrussMaster(this.appEl, {
+        audio: this.audio,
+        voice: this.voice,
+        onExit: () => this.closeTrussMaster(),
+      });
+      this.activateOverlay(this.appEl.querySelector<HTMLElement>('.tm-root'), 'Truss Master and Blueprint Studio', 'open-truss-master');
+    } catch (error) {
+      console.error('Truss Master could not open', error);
+      this.toast('Truss Master could not open. Try again.');
+    } finally {
+      this.overlayOpening = null;
+    }
+  }
+
+  private closeTrussMaster(): void {
+    if (!this.truss) return;
+    this.truss.destroy();
+    this.truss = null;
+    this.deactivateOverlay();
+    this.showScreen('home');
+  }
+
+  private async openVehicleShowroom(): Promise<void> {
+    if (this.showroom || this.truss || this.forklift || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();
+    this.audio.setMusicCue('menu');
+    this.overlayOpening = 'showroom';
+    try {
+      const { VehicleShowroom } = await import('../showroom/vehicle-showroom');
+      this.showroom = new VehicleShowroom(this.appEl, {
+        audio: this.audio,
+        onExit: () => this.closeVehicleShowroom(),
+      });
+      this.activateOverlay(this.appEl.querySelector<HTMLElement>('.vs-root'), 'Vehicle Asset Studio', 'open-vehicle-showroom');
+    } catch (error) {
+      console.error('Vehicle Asset Studio could not open', error);
+      this.toast('Vehicle Asset Studio could not open. Try again.');
+    } finally {
+      this.overlayOpening = null;
+    }
+  }
+
+  private closeVehicleShowroom(): void {
+    if (!this.showroom) return;
+    this.showroom.destroy();
+    this.showroom = null;
+    this.deactivateOverlay();
     this.showScreen('home');
   }
 
@@ -1829,6 +1951,12 @@ export class LoadOutApp {
         return;
       case 'open-forklift-frenzy':
         this.openForkliftFrenzy();
+        return;
+      case 'open-truss-master':
+        void this.openTrussMaster();
+        return;
+      case 'open-vehicle-showroom':
+        void this.openVehicleShowroom();
         return;
       case 'open-mode': {
         const mode = dataset.mode as GameMode;
@@ -2822,8 +2950,10 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.forklift) {
-        this.forklift.update(dt);
+      if (this.forklift || this.truss || this.showroom) {
+        this.forklift?.update(dt);
+        this.truss?.update(dt);
+        this.showroom?.update(dt);
         this.rafHandle = window.requestAnimationFrame(frame);
         return;
       }

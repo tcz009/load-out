@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.0.0 — Truss Master, Vehicle Asset Studio and modular artwork
+
+A coordinated integrated update in the existing LOAD OUT app (no second app or container). v1.7.3 remains the recovery checkpoint.
+
+### Truss Master + Blueprint Studio
+- New 3D construction puzzle mode: 52-part catalogue with real connection ports, compatibility, occupancy, magnetic snapping, ghost preview, rotation, undo/redo, hints, stock, grounded connectivity and stability checks.
+- 20 rule-validated blueprints from Goalpost to Stadium (12–75 parts), all proven solvable from scratch. 9 modes: Build It, Missing Piece, Fix It, Against the Clock, Limited Stock, Memory Build, Get Out, Free Build and Daily Blueprint; 14 achievements, stars, best scores and daily streak.
+- Interactive blueprint viewer (full-colour/ghost, ISO/front/side/plan, dimensions, labels, exploded view, SVG drawings/sheets, zoom/pan/full-screen); Blueprint Studio (build, validate, save, preview, equipment list, import/export, playable challenge).
+- `loadout.truss.v1` and `loadout.truss.studio.v1` storage; existing saves untouched.
+
+### Vehicle Asset Studio
+- New Home-launched 3D showroom with 18 vehicles: 6 forklifts (including new 3.5T Diesel and 5T Heavy), 3 new telehandlers (6 m, 9 m, 14 m with telescopic boom/elevation, attachments, 4-wheel/crab steering, stabilisers) and 9 commercial variants (6 existing flatbeds plus box, curtain and loader-crane trims).
+- 360° orbit, zoom/pan, preset views, factory/8 colours, 5 liveries, lights/beacon, mast lift/tilt/side-shift, boom and attachment tests, live stats/FPS, compare, collision proxies, attachment markers, clean mode and PNG export.
+- Explicitly labelled procedural models; no GLB/Blender source claimed. Showroom-only machines do not alter current Forklift Frenzy physics, collision or saves.
+
+### Modular replacement artwork
+- 113-entry machine-readable asset manifest, 45 equipment thumbnails + Gaffer GLB resolved through stable asset IDs, versioned cache-busting URLs, overrides, fallbacks/placeholders and validation.
+- Home wordmark is a replaceable SVG asset; Workbox now matches versioned art URLs offline and `webp` is precached. Asset register, style guide, replacement guide and prioritised artwork requirements added.
+
+### Integration, performance and QA
+- Home launch cards; lazy-loaded overlay chunks; one active WebGL overlay at a time; 225 unit tests, 96 Chromium + WebKit E2E tests; existing 100 career levels and Forklift Frenzy preserved.
+- Tiered CI, shared build, browser cache and release gate preserved. Detailed evidence in docs/QA-REPORT.md, docs/PERFORMANCE-REPORT.md and docs/DEVELOPMENT-ROADMAP.md.
+
 ## 1.7.3 — Faster, tiered CI and a stable animation check
 
 - Fixed the v1.7.2 CI failure: the cargo-strap completion geometry poll now waits 30s instead of 10s, so a slow runner cannot fail an otherwise correct strap/departure animation. The assertion and geometry are unchanged.

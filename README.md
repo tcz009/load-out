@@ -23,6 +23,10 @@ Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then 
 
 - **8 modes:** Career, Tea Break, Get Out, Truck Tetris, Perfect Load, Festival Chaos, Daily Shift and Nightmare Shift. (Festival Chaos opens once career job 060 is available; the other modes are open from the start.)
 
+- **Truss Master + Blueprint Studio (v2.0):** a new 3D construction puzzle reached from Home. Build 20 validated rigs from **52 truss, rigging, base, ballast, clamp, lighting and LED components** with real connection ports, magnetic ghost snapping, rotation, undo/redo, hints and stock. Nine modes: Build It, Missing Piece, Fix It, Against the Clock, Limited Stock, Memory Build, Get Out, Free Build and Daily Blueprint. The Blueprint Viewer offers full-colour/ghost 3D, ISO/front/side/plan views, dimensions, labels, exploded view, SVG sheets and full-screen zoom/pan. Blueprint Studio lets you build, validate, save, import/export and play your own designs. See [CONSTRUCTION-ENGINE.md](docs/CONSTRUCTION-ENGINE.md) and [BLUEPRINT-STUDIO.md](docs/BLUEPRINT-STUDIO.md).
+- **Vehicle Asset Studio (v2.0):** a developer-facing 3D showroom in the same app — **18 vehicles** (6 forklifts, 3 telehandlers with telescopic booms, 9 commercial): 360° orbit/zoom/pan, preset views, colours/liveries, mast/tilt/side-shift, telehandler boom/attachments/steering, beacon/lights, live triangle/draw-call/FPS stats, compare mode, wireframe/collision/attachment overlays, clean presentation mode and PNG export. The 10 showroom-only machines do not change existing gameplay physics or saves. See [VEHICLE-LIBRARY.md](docs/VEHICLE-LIBRARY.md).
+- **Modular replacement artwork (v2.0):** 113-entry machine-readable asset manifest with stable IDs, versioned cache-busting URLs, overrides, fallbacks/placeholders and validation. Equipment thumbnails and Gaffer GLB already resolve through it; the Home wordmark is a live replaceable asset. Guides: [ASSET-REGISTER.md](docs/ASSET-REGISTER.md), [ARTWORK-REPLACEMENT-GUIDE.md](docs/ARTWORK-REPLACEMENT-GUIDE.md), [ARTWORK-REQUIREMENTS.md](docs/ARTWORK-REQUIREMENTS.md), [ART-STYLE-GUIDE.md](docs/ART-STYLE-GUIDE.md).
+
 - **Forklift Frenzy: Flatbed Challenge (v1.7):** a playable third-person forklift mode from Home — 10 shifts, 5 forklifts (including future Telehandler), 6 British flatbeds, rear-wheel steering, working mast/forks/tilt/side-shift, pick-up/release, stack validation, balance, timer, cameras, mobile joystick controls, Gaffer banksman and saved stars. Its soundtrack is the owner-supplied **Saturday Morning Swagger**.
 - **100 career jobs** across 10 chapters and 10 bright locations, from a Transit in the warehouse to a 44-tonne articulated lorry and a Christmas panto load-in.
 - **Fuller Loads (v1.1):** after the two tutorial jobs the trucks are properly packed. Required fill averages **26%** across jobs 3–10, **38%** across 21–40 and **68%** across 81–100 (up from 15%, 26% and 53%); lists run 5–57 items (was 3–41). Job 100 is 71% required, 82% with its bonus kit.
@@ -89,16 +93,16 @@ npm ci
 npm run dev          # Vite dev server on http://localhost:5180
 npm run build        # typecheck + production bundle in dist/
 npm run preview      # production preview on http://localhost:4173
-npm run check:fast   # Tier 1: version check, typecheck and 80 unit tests (a few seconds)
+npm run check:fast   # Tier 1: version check, typecheck and 225 unit tests (a few seconds)
 npm run check        # Tier 1 + 100-level replay validation
 npm run test:gameplay # Tier 2: targeted core gameplay, Forklift Frenzy and cold-start E2E
-npm run test:e2e     # Tier 3: full 92-test regression, Chromium + WebKit
+npm run test:e2e     # Tier 3: full 96-test regression, Chromium + WebKit
 npm run test:release # Tier 4: check + production build + full regression
 npm run version:check
 npm run validate:levels
 ```
 
-**CI tiers:** every push runs the fast gate (typecheck, unit tests, 100-level validation, production build); pull requests also run the targeted gameplay tier; pushes to `main` run the full 10-shard regression, the Docker health check and the release validation gate. `workflow_dispatch` can run `fast`, `targeted` or `full` on a branch. No tests are skipped on a release: every one of the 92 Chromium + WebKit tests runs against the production build before the updater deploys. See [docs/CI-PERFORMANCE-AUDIT.md](docs/CI-PERFORMANCE-AUDIT.md).
+**CI tiers:** every push runs the fast gate (typecheck, unit tests, 100-level validation, production build); pull requests also run the targeted gameplay tier; pushes to `main` run the full 10-shard regression, the Docker health check and the release validation gate. `workflow_dispatch` can run `fast`, `targeted` or `full` on a branch. No tests are skipped on a release: every one of the 96 Chromium + WebKit tests runs against the production build before the updater deploys. See [docs/CI-PERFORMANCE-AUDIT.md](docs/CI-PERFORMANCE-AUDIT.md).
 
 The local Playwright setup looks for browsers at `../.pw-browsers` if `PLAYWRIGHT_BROWSERS_PATH` is unset. Otherwise install browsers with `npx playwright install chromium webkit`.
 
@@ -132,7 +136,7 @@ v1.0 includes a reproducible data pipeline rather than a separate level-editor U
 - **Deployment:** multi-stage Docker build + unprivileged nginx; GitHub Actions test/publish (Actions pinned by SHA, base images by digest); NAS pull-based auto-updater that only deploys a commit after CI succeeds for that exact SHA, with content health checks and automatic rollback.
 - **Level data:** 100 deterministic generator-created career levels with guaranteed rule-valid stored solutions; optional bonus solutions for 98 Perfect Load shifts; 12 night shifts; date-seeded daily generator. Required fill is 14% at level 1 and 71% at level 100; item counts run 5–57.
 
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RESEARCH.md](docs/RESEARCH.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Independent review reports and the fixes they triggered are in [docs/reviews/](docs/reviews/) and [docs/QA-REPORT.md](docs/QA-REPORT.md).
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RESEARCH.md](docs/RESEARCH.md), [docs/RESEARCH-V2.md](docs/RESEARCH-V2.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md), [docs/PERFORMANCE-REPORT.md](docs/PERFORMANCE-REPORT.md), [docs/QA-REPORT.md](docs/QA-REPORT.md) and [docs/DEVELOPMENT-ROADMAP.md](docs/DEVELOPMENT-ROADMAP.md). v2.0 guides: [ASSET-REGISTER.md](docs/ASSET-REGISTER.md), [ART-STYLE-GUIDE.md](docs/ART-STYLE-GUIDE.md), [ARTWORK-REPLACEMENT-GUIDE.md](docs/ARTWORK-REPLACEMENT-GUIDE.md), [ARTWORK-REQUIREMENTS.md](docs/ARTWORK-REQUIREMENTS.md), [VEHICLE-LIBRARY.md](docs/VEHICLE-LIBRARY.md), [CONSTRUCTION-ENGINE.md](docs/CONSTRUCTION-ENGINE.md), [BLUEPRINT-STUDIO.md](docs/BLUEPRINT-STUDIO.md).
 
 ## Deployment in one paragraph
 
@@ -140,7 +144,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/RESEARCH.md](do
 
 ## Safety note
 
-Weight distribution, stacking, fragility, load securing and payload are simplified puzzle rules for entertainment. LOAD OUT is **not** professional load-planning, lifting, rigging, transport-safety or event-safety guidance. Real loads must follow current legislation, risk assessments, manufacturer instructions and competent-person advice.
+Weight distribution, stacking, fragility, load securing and payload are simplified puzzle rules for entertainment. Truss construction, ballast/outrigger behaviour, telehandler boom/reach, vehicle handling and capacity displays are stylised game systems, not load charts, structural calculations or engineering approval. LOAD OUT is **not** professional load-planning, lifting, rigging, transport-safety or event-safety guidance. Real loads and rigs must follow current legislation, risk assessments, manufacturer instructions and competent-person advice.
 
 ## Ownership and licences
 

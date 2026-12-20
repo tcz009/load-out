@@ -1,0 +1,3624 @@
+/**
+ * Truss Master + Blueprint Studio — the full-screen overlay.
+ *
+ * Public contract used by the LOAD OUT app shell:
+ *   const tm = new TrussMaster(host, { audio, voice?, onExit });
+ *   tm.update(dt);          // called from the app's rAF loop
+ *   tm.destroy();           // releases canvas, renderer, geometry, listeners
+ *   tm.getDebugState();     // QA / automation snapshot
+ *
+ * Everything is self-contained: own fixed root, own WebGL canvas and renderer,
+ * own CSS (`truss.css`), its own localStorage keys and its own UI screens
+ * (hub, play, Blueprint Studio, blueprint viewer, result).
+ */
+import './truss.css';
+import type { AudioEngine, GafferVoice, SfxName } from '../game/audio';
+import { GAFFER_VOICE_CLIPS } from '../game/voice-clips';
+import {
+  PALETTE_GROUPS,
+  canonicalizePlacement,
+  componentsInGroup,
+  getComponent,
+  orientationCount,
+  requireComponent,
+} from './components';
+import { ConstructionEngine, computeHint, solveWithHints, type HintAction, type SnapCandidate } from './engine';
+import { LEVELS, FREE_BUILD_LEVEL, getLevel, levelNumber } from './levels';
+import {
+  TRUSS_MODES,
+  buildRunConfig,
+  computeStars,
+  dateKeyOf,
+  emptyRunStats,
+  formatTime,
+  getDailyLevel,
+  getMode,
+  scoreRun,
+  starRuleText,
+  type ModeRunConfig,
+  type RunStats,
+  type TrussModeId,
+} from './modes';
+import {
+  ACHIEVEMENTS,
+  applyRunResult,
+  applyStudioSaved,
+  dailyDone,
+  defaultStorage,
+  isLevelUnlocked,
+  levelsCompleted,
+  loadProgress,
+  saveProgress,
+  totalStars,
+  unlockedLevelCount,
+  type AchievementDef,
+  type RunResultOutcome,
+  type StorageLike,
+  type TrussProgress,
+} from './progress';
+import {
+  VIEW_LABELS,
+  dimensionsOf,
+  drawingSheetSvg,
+  drawingSvg,
+  equipmentCsv,
+  equipmentList,
+  equipmentSummary,
+  type ViewId,
+} from './drawings';
+import { diffPlacement, keyOfCanonical, normalizedPieces, placementExtent, validateStructure } from './placement';
+import { TrussScene, type RayHit } from './scene';
+import {
+  createDesign,
+  deleteDesign,
+  designFromLevel,
+  designToLevel,
+  duplicateDesign,
+  exportDesignJson,
+  exportLevelJson,
+  importAnyBlueprint,
+  loadDesigns,
+  nextDesignId,
+  saveDesigns,
+  starterDesign,
+  upsertDesign,
+  validateDesign,
+  type DesignDef,
+} from './studio';
+import type { Issue, LevelDef, PlacedPiece, StageTheme, Vec3 } from './types';
+import { gridToM } from './types';
+
+/* -------------------------------------------------------------------------- */
+/* Public types                                                               */
+/* -------------------------------------------------------------------------- */
+
+export interface TrussMasterOptions {
+  audio: AudioEngine;
+  /** Optional existing Gaffer voice. Without it, Gaffer lines still show as subtitles. */
+  voice?: GafferVoice;
+  onExit: () => void;
+  /** Injectable storage for tests; defaults to window.localStorage. */
+  storage?: StorageLike | null;
+  /** Injectable clock for deterministic daily tests. */
+  now?: () => Date;
+}
+
+export interface TrussMasterDebugState {
+  screen: 'hub' | 'play' | 'studio';
+  phase: 'preview' | 'playing' | 'ready-exit' | 'result';
+  blueprintOpen: boolean;
+  mode: TrussModeId | null;
+  levelId: string | null;
+  levelName: string | null;
+  studioRun: boolean;
+  selectedComponent: string | null;
+  paletteGroup: string;
+  paletteOpen: boolean;
+  removeMode: boolean;
+  ghostEnabled: boolean;
+  placed: PlacedPiece[];
+  placedCount: number;
+  targetCount: number;
+  matched: number;
+  missingCount: number;
+  extraCount: number;
+  structureOk: boolean;
+  complete: boolean;
+  issues: string[];
+  hints: number;
+  errors: number;
+  peeks: number;
+  elapsedSec: number;
+  remainingSec: number;
+  getoutReady: boolean;
+  result: {
+    completed: boolean;
+    stars: number;
+    score: number;
+    newBest: boolean;
+    newAchievements: string[];
+    unlockedLevelId: string | null;
+    dailyRanked: boolean;
+    timeoutReason?: string;
+  } | null;
+  progress: {
+    totalStars: number;
+    levelsCompleted: number;
+    unlockedLevels: number;
+    achievementIds: string[];
+    dailyStreak: number;
+    dailyDate: string;
+    dailyDoneToday: boolean;
+    hasSavedSection: boolean;
+  };
+  studio: {
+    id: string;
+    name: string;
+    dirty: boolean;
+    selectedKey: string | null;
+    designCount: number;
+    valid: boolean;
+    errors: string[];
+    equipmentLines: number;
+    dragActive: boolean;
+  } | null;
+  viewer: {
+    view: ViewId;
+    display: 'colour' | 'ghost';
+    explode: number;
+    labels: boolean;
+    dimensions: boolean;
+    autoRotate: boolean;
+  } | null;
+  camera: ReturnType<TrussScene['getCameraDebug']>;
+  hubMode: TrussModeId;
+  palette: Array<{ id: string; name: string; stock: number | null }>;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Helpers                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function esc(value: unknown): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function clonePieces(pieces: PlacedPiece[]): PlacedPiece[] {
+  return pieces.map((p) => ({ componentId: p.componentId, anchor: [...p.anchor] as [number, number, number], orientation: p.orientation }));
+}
+
+function cloneDesign(design: DesignDef): DesignDef {
+  return JSON.parse(JSON.stringify(design)) as DesignDef;
+}
+
+function starGlyphs(stars: number, max = 3): string {
+  let out = '';
+  for (let i = 0; i < max; i += 1) out += i < stars ? '★' : '☆';
+  return out;
+}
+
+function difficultyDots(d: number): string {
+  return '●'.repeat(d) + '○'.repeat(5 - d);
+}
+
+const THEME_LABELS: Record<StageTheme, string> = {
+  warehouse: 'Warehouse',
+  festival: 'Festival',
+  expo: 'Expo',
+  arena: 'Arena',
+  night: 'Night',
+  outdoor: 'Outdoor',
+};
+
+const PALETTE_GLYPH: Record<string, string> = {
+  truss: '▬',
+  junction: '◆',
+  curve: '◠',
+  coupler: '═',
+  brace: '◤',
+  'safety-clip': '✂',
+  base: '▣',
+  tower: '▮',
+  outrigger: '⊿',
+  ballast: '■',
+  clamp: '◉',
+  'light-par': '☀',
+  'light-beam': '✹',
+  led: '▦',
+  ring: '◎',
+};
+
+const STORAGE_SECTION_KEY = 'loadout.truss.section.v1';
+
+/** Friendly one-liner used when a placement is rejected. */
+function issueText(issues: Issue[]): string {
+  return issues.find((i) => i.severity === 'error')?.message ?? 'That will not fit there.';
+}
+
+type PlaySource = 'place' | 'remove' | 'undo' | 'redo' | 'reset' | 'move' | 'drag' | 'solve';
+
+interface BannerState {
+  text: string;
+  kind: 'info' | 'hint' | 'warn' | 'success';
+  timer: number;
+}
+
+interface ToastState {
+  text: string;
+  kind: 'info' | 'error' | 'success';
+  timer: number;
+}
+
+interface ResultState {
+  completed: boolean;
+  mode: TrussModeId;
+  levelId: string;
+  levelName: string;
+  studioRun: boolean;
+  stars: number;
+  score: number;
+  elapsedSec: number;
+  hints: number;
+  errors: number;
+  peeks: number;
+  newBest: boolean;
+  bestScore: number;
+  newAchievements: AchievementDef[];
+  unlockedLevelId: string | null;
+  dailyRanked: boolean;
+  dailyReplay: boolean;
+  dailyStreak: number;
+  timeoutReason?: 'timeout' | 'getout';
+  headline: string;
+  sub: string;
+  gaffer: string;
+  nextLevelId: string | null;
+}
+
+interface RunSpec {
+  mode: TrussModeId;
+  levelId: string;
+  customLevel?: LevelDef;
+  studio?: boolean;
+}
+
+interface PointerInfo {
+  x: number;
+  y: number;
+  startX: number;
+  startY: number;
+  moved: boolean;
+}
+
+const COMP_LABEL_JOIN = ' ';
+
+export class TrussMaster {
+  readonly root: HTMLDivElement;
+  private readonly options: TrussMasterOptions;
+  private readonly audio: AudioEngine;
+  private readonly voice?: GafferVoice;
+  private readonly storage: StorageLike | null;
+  private readonly nowFn: () => Date;
+
+  private readonly canvas: HTMLCanvasElement;
+  private readonly scene: TrussScene;
+  private readonly topbarEl: HTMLDivElement;
+  private readonly hubEl: HTMLElement;
+  private readonly hudEl: HTMLElement;
+  private readonly paletteEl: HTMLElement;
+  private readonly toolbarEl: HTMLElement;
+  private readonly studioEl: HTMLElement;
+  private readonly viewerEl: HTMLElement;
+  private readonly resultEl: HTMLElement;
+  private readonly toastEl: HTMLElement;
+  private readonly gafferEl: HTMLElement;
+  private readonly importEl: HTMLElement;
+  private readonly fileInput: HTMLInputElement;
+
+  private progress: TrussProgress;
+  private screen: 'hub' | 'play' | 'studio' = 'hub';
+  private phase: 'preview' | 'playing' | 'ready-exit' | 'result' = 'playing';
+  private blueprintOpen = false;
+  private hubMode: TrussModeId = 'build';
+
+  private cfg: ModeRunConfig | null = null;
+  private engine: ConstructionEngine | null = null;
+  private stats: RunStats = emptyRunStats(0);
+  private lastRunSpec: RunSpec | null = null;
+  private studioRun = false;
+  private lastResult: ResultState | null = null;
+
+  private selectedComponent: string | null = null;
+  private paletteGroup = 'support';
+  private paletteOpen = true;
+  private removeMode = false;
+  private rotationOffset = 0;
+  private ghostEnabled = true;
+  private hover: { x: number; y: number } | null = null;
+  private previewCandidate: SnapCandidate | null = null;
+
+  private hint: HintAction | null = null;
+  private banner: BannerState = { text: '', kind: 'info', timer: 0 };
+  private toast: ToastState = { text: '', kind: 'info', timer: 0 };
+  private gafferTimer = 0;
+  private gafferText = '';
+  private memoryPreviewRemaining = 0;
+  private peekRemaining = 0;
+  private getoutReady = false;
+  private lowTimeWarned = false;
+  private lastTimerShown = '';
+  private lastProgressShown = '';
+
+  // Blueprint viewer state.
+  private bpPieces: PlacedPiece[] = [];
+  private bpTitle = '';
+  private bpView: ViewId = 'iso';
+  private bpDisplay: 'colour' | 'ghost' = 'colour';
+  private bpExplode = 0;
+  private bpLabels = true;
+  private bpDims = true;
+  private bpDrawings = true;
+  private bpAutoRotate = false;
+  private bpOrigin: 'play' | 'studio' = 'play';
+  private bpFromPhase: 'preview' | 'playing' | 'ready-exit' | 'result' = 'playing';
+
+  // Studio state.
+  private studioDesigns: DesignDef[] = [];
+  private studioDesign: DesignDef | null = null;
+  private studioDirty = false;
+  private studioSelectedKey: string | null = null;
+  private studioLibraryOpen = false;
+  private studioCollapsed = false;
+  private studioDragPending: { key: string; startX: number; startY: number; pointerId: number } | null = null;
+  private studioDrag: {
+    orig: PlacedPiece;
+    compId: string;
+    candidate: SnapCandidate | null;
+    pointerId: number;
+  } | null = null;
+  private importText = '';
+  private importError = '';
+
+  // Pointer / gesture state.
+  private readonly pointers = new Map<number, PointerInfo>();
+  private pinch: { distance: number; midX: number; midY: number } | null = null;
+  private orbitPointerId: number | null = null;
+  private lastPointer = { x: 0, y: 0 };
+
+  private destroyed = false;
+  private rafIndependent = false;
+  private resizeObserver: ResizeObserver | null = null;
+  private lastTimeMark = 0;
+
+  constructor(host: HTMLElement, options: TrussMasterOptions) {
+    this.options = options;
+    this.audio = options.audio;
+    this.voice = options.voice;
+    this.storage = options.storage === undefined ? defaultStorage() : options.storage;
+    this.nowFn = options.now ?? (() => new Date());
+
+    this.progress = loadProgress(this.storage);
+    this.studioDesigns = loadDesigns(this.storage);
+
+    this.root = document.createElement('div');
+    this.root.className = 'tm-root';
+    this.root.dataset.screen = 'hub';
+    this.root.dataset.testid = 'truss-root';
+    this.root.setAttribute('data-testid', 'truss-root');
+    this.root.innerHTML = `
+      <canvas class="tm-canvas" data-testid="truss-canvas" aria-label="Truss Master 3D construction view"></canvas>
+      <div class="tm-vignette" aria-hidden="true"></div>
+      <header class="tm-topbar" id="tm-topbar" data-testid="truss-topbar"></header>
+      <main class="tm-stage">
+        <section class="tm-hub" id="tm-hub" data-testid="truss-hub" aria-label="Truss Master hub"></section>
+        <section class="tm-hud" id="tm-hud" data-testid="truss-hud" hidden aria-live="polite"></section>
+        <aside class="tm-palette" id="tm-palette" data-testid="truss-palette" aria-label="Component palette" hidden></aside>
+        <aside class="tm-toolbar" id="tm-toolbar" data-testid="truss-toolbar" aria-label="Build tools" hidden></aside>
+        <aside class="tm-studio" id="tm-studio" data-testid="truss-studio" aria-label="Blueprint Studio" hidden></aside>
+        <div class="tm-viewer" id="tm-viewer" data-testid="truss-viewer" hidden></div>
+        <div class="tm-result-layer" id="tm-result-layer" data-testid="truss-result-layer" hidden></div>
+        <div class="tm-gaffer" id="tm-gaffer" data-testid="truss-gaffer" aria-live="polite"></div>
+        <div class="tm-toast" id="tm-toast" data-testid="truss-toast" role="status" aria-live="polite"></div>
+      </main>
+      <input type="file" id="tm-file-input" accept=".json,application/json,text/json" hidden />
+      <div class="tm-import-layer" id="tm-import-layer" hidden></div>
+    `;
+    host.appendChild(this.root);
+
+    this.canvas = this.root.querySelector<HTMLCanvasElement>('.tm-canvas')!;
+    this.topbarEl = this.root.querySelector<HTMLDivElement>('#tm-topbar')!;
+    this.hubEl = this.root.querySelector<HTMLElement>('#tm-hub')!;
+    this.hudEl = this.root.querySelector<HTMLElement>('#tm-hud')!;
+    this.paletteEl = this.root.querySelector<HTMLElement>('#tm-palette')!;
+    this.toolbarEl = this.root.querySelector<HTMLElement>('#tm-toolbar')!;
+    this.studioEl = this.root.querySelector<HTMLElement>('#tm-studio')!;
+    this.viewerEl = this.root.querySelector<HTMLElement>('#tm-viewer')!;
+    this.resultEl = this.root.querySelector<HTMLElement>('#tm-result-layer')!;
+    this.toastEl = this.root.querySelector<HTMLElement>('#tm-toast')!;
+    this.gafferEl = this.root.querySelector<HTMLElement>('#tm-gaffer')!;
+    this.importEl = this.root.querySelector<HTMLElement>('#tm-import-layer')!;
+    this.fileInput = this.root.querySelector<HTMLInputElement>('#tm-file-input')!;
+
+    this.scene = new TrussScene({ canvas: this.canvas });
+
+    // Listeners.
+    this.root.addEventListener('click', this.onRootClick);
+    this.root.addEventListener('input', this.onRootInput);
+    this.root.addEventListener('change', this.onRootChange);
+    this.canvas.addEventListener('pointerdown', this.onPointerDown);
+    this.canvas.addEventListener('pointermove', this.onPointerMove);
+    this.canvas.addEventListener('pointerup', this.onPointerUp);
+    this.canvas.addEventListener('pointercancel', this.onPointerCancel);
+    this.canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    this.canvas.addEventListener('contextmenu', this.onContextMenu);
+    this.canvas.addEventListener('webglcontextlost', this.onContextLost);
+    this.canvas.addEventListener('webglcontextrestored', this.onContextRestored);
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('resize', this.onWindowResize);
+    document.addEventListener('fullscreenchange', this.onFullscreenChange);
+    this.fileInput.addEventListener('change', this.onFilePicked);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(this.root);
+    }
+
+    this.handleResize();
+    this.showHub();
+  }
+
+  /* ====================================================================== */
+  /* Lifecycle                                                              */
+  /* ====================================================================== */
+
+  update(dt: number): void {
+    if (this.destroyed) return;
+    const step = Math.max(0, Math.min(0.05, Number.isFinite(dt) ? dt : 0));
+    this.tickTimers(step);
+    this.scene.update(step);
+    this.scene.render();
+  }
+
+  destroy(): void {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.root.removeEventListener('click', this.onRootClick);
+    this.root.removeEventListener('input', this.onRootInput);
+    this.root.removeEventListener('change', this.onRootChange);
+    this.canvas.removeEventListener('pointerdown', this.onPointerDown);
+    this.canvas.removeEventListener('pointermove', this.onPointerMove);
+    this.canvas.removeEventListener('pointerup', this.onPointerUp);
+    this.canvas.removeEventListener('pointercancel', this.onPointerCancel);
+    this.canvas.removeEventListener('wheel', this.onWheel);
+    this.canvas.removeEventListener('contextmenu', this.onContextMenu);
+    this.canvas.removeEventListener('webglcontextlost', this.onContextLost);
+    this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('resize', this.onWindowResize);
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+    this.fileInput.removeEventListener('change', this.onFilePicked);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
+    try {
+      if (document.fullscreenElement === this.root) void document.exitFullscreen().catch(() => undefined);
+    } catch {
+      // ignore
+    }
+    this.voice?.cancel?.();
+    this.scene.dispose();
+    this.root.remove();
+  }
+
+  /* ====================================================================== */
+  /* Small utilities                                                        */
+  /* ====================================================================== */
+
+  private todayKey(): string {
+    return dateKeyOf(this.nowFn());
+  }
+
+  private isWide(): boolean {
+    return this.root.clientWidth >= 760;
+  }
+
+  private sfx(name: SfxName): void {
+    if (!this.progress.settings.sound) return;
+    try {
+      this.audio.play(name);
+    } catch {
+      // audio must never break the game
+    }
+  }
+
+  private unlockAudio(): void {
+    try {
+      if (!this.audio.isUnlocked) void this.audio.unlock();
+    } catch {
+      // ignore
+    }
+  }
+
+  private hasVoiceClip(text: string): boolean {
+    return Object.prototype.hasOwnProperty.call(GAFFER_VOICE_CLIPS, text);
+  }
+
+  /** Gaffer subtitle line, spoken only when an existing bundled clip matches. */
+  private say(text: string, opts: { duration?: number; voice?: boolean } = {}): void {
+    this.gafferText = text;
+    this.gafferTimer = opts.duration ?? 4.4;
+    this.gafferEl.innerHTML = `<span class="tm-gaffer-badge" aria-hidden="true">G</span><span class="tm-gaffer-text">${esc(text)}</span>`;
+    this.gafferEl.classList.add('is-visible');
+    if (opts.voice !== false && this.voice && this.progress.settings.sound && this.hasVoiceClip(text)) {
+      try {
+        this.voice.speak(text, { force: true, rate: 1.03 });
+      } catch {
+        // subtitles already carry the line
+      }
+    }
+  }
+
+  private showToast(text: string, kind: ToastState['kind'] = 'info', secs = 2.8): void {
+    this.toast = { text, kind, timer: secs };
+    this.toastEl.textContent = text;
+    this.toastEl.dataset.kind = kind;
+    this.toastEl.classList.add('is-visible');
+  }
+
+  private showBanner(text: string, kind: BannerState['kind'] = 'info', secs = 5): void {
+    this.banner = { text, kind, timer: secs };
+    const el = this.root.querySelector<HTMLElement>('#tm-hint-banner');
+    if (el) {
+      el.textContent = text;
+      el.dataset.kind = kind;
+      el.hidden = false;
+    }
+  }
+
+  private clearBanner(): void {
+    this.banner.timer = 0;
+    const el = this.root.querySelector<HTMLElement>('#tm-hint-banner');
+    if (el) el.hidden = true;
+  }
+
+  private tickTimers(step: number): void {
+    if (this.gafferTimer > 0) {
+      this.gafferTimer -= step;
+      if (this.gafferTimer <= 0) {
+        this.gafferTimer = 0;
+        this.gafferEl.classList.remove('is-visible');
+      }
+    }
+    if (this.toast.timer > 0) {
+      this.toast.timer -= step;
+      if (this.toast.timer <= 0) {
+        this.toast.timer = 0;
+        this.toastEl.classList.remove('is-visible');
+      }
+    }
+    if (this.banner.timer > 0) {
+      this.banner.timer -= step;
+      if (this.banner.timer <= 0) {
+        this.banner.timer = 0;
+        const el = this.root.querySelector<HTMLElement>('#tm-hint-banner');
+        if (el) el.hidden = true;
+      }
+    }
+
+    if (this.screen !== 'play' || !this.cfg || !this.engine || this.phase === 'result') return;
+
+    if (this.phase === 'preview') {
+      this.memoryPreviewRemaining = Math.max(0, this.memoryPreviewRemaining - step);
+      this.updateHud(true);
+      if (this.memoryPreviewRemaining <= 0) this.endMemoryPreview();
+      return;
+    }
+
+    this.stats.elapsedSec += step;
+    this.stats.remainingSec = Math.max(0, this.cfg.timeLimitSec - this.stats.elapsedSec);
+
+    if (this.cfg.timed) {
+      const ratio = this.stats.remainingSec / Math.max(1, this.cfg.timeLimitSec);
+      if (!this.lowTimeWarned && ratio <= 0.2 && this.stats.remainingSec > 0) {
+        this.lowTimeWarned = true;
+        this.sfx('tick');
+        this.say('Time’s getting tight. Finish strong!', { duration: 3.2 });
+      }
+      if (this.stats.remainingSec <= 0) {
+        this.onTimeout();
+        return;
+      }
+    }
+
+    if (this.peekRemaining > 0) {
+      this.peekRemaining = Math.max(0, this.peekRemaining - step);
+      if (this.peekRemaining === 0) this.endPeek();
+    }
+
+    this.updateHud(true);
+  }
+
+  /* ====================================================================== */
+  /* Screens + shared chrome                                                */
+  /* ====================================================================== */
+
+  private applyScreenVisibility(): void {
+    this.root.dataset.screen = this.screen;
+    this.root.dataset.phase = this.phase;
+    this.root.classList.toggle('is-blueprint-open', this.blueprintOpen);
+    this.hubEl.hidden = this.screen !== 'hub';
+    this.hudEl.hidden = this.screen !== 'play' || this.blueprintOpen;
+    this.paletteEl.hidden = this.screen === 'hub' || this.blueprintOpen;
+    this.toolbarEl.hidden = this.screen === 'hub' || this.blueprintOpen;
+    this.studioEl.hidden = this.screen !== 'studio' || this.blueprintOpen;
+    this.viewerEl.hidden = !this.blueprintOpen;
+    this.resultEl.hidden = !(this.screen === 'play' && this.phase === 'result' && !this.blueprintOpen);
+    if (this.screen === 'hub') {
+      this.viewerEl.hidden = true;
+      this.resultEl.hidden = true;
+    }
+  }
+
+  private renderTopbar(): void {
+    const p = this.progress;
+    const brand = `<span class="tm-brand-mark" aria-hidden="true">TM</span><span class="tm-brand-text"><strong>TRUSS MASTER</strong><small>LOAD OUT · Event Crew Simulator</small></span>`;
+    let html = '';
+    if (this.blueprintOpen) {
+      html = `
+        <div class="tm-topbar-left">
+          <button class="tm-iconbtn" data-action="viewer-close" data-testid="truss-viewer-close" title="Close blueprint viewer" aria-label="Close blueprint viewer">←</button>
+          <div class="tm-brand tm-brand-compact">${brand}</div>
+          <div class="tm-runid"><span class="tm-runid-mode">📐 Blueprint viewer</span><strong>${esc(this.bpTitle)}</strong></div>
+        </div>
+        <div class="tm-topbar-right"><span class="tm-chip tm-chip-ghost">3D + drawings from one target</span></div>`;
+    } else if (this.screen === 'hub') {
+      html = `
+        <div class="tm-topbar-left">
+          <button class="tm-iconbtn tm-exitbtn" data-action="exit" data-testid="truss-exit" title="Close Truss Master" aria-label="Close Truss Master">✕</button>
+          <div class="tm-brand">${brand}</div>
+        </div>
+        <div class="tm-topbar-right">
+          <span class="tm-chip tm-chip-ghost" title="Career progress"><span aria-hidden="true">★</span> ${totalStars(p)} / ${LEVELS.length * 3}</span>
+          <span class="tm-chip tm-chip-ghost">Rigs ${levelsCompleted(p)} / ${LEVELS.length}</span>
+        </div>`;
+    } else if (this.screen === 'play' && this.cfg) {
+      const mode = getMode(this.cfg.mode);
+      const level = this.cfg.level;
+      const memory = this.cfg.mode === 'memory';
+      const isFree = this.cfg.mode === 'free';
+      const label = this.cfg.mode === 'daily' ? `Daily · ${this.todayKey()}` : this.studioRun ? 'Studio challenge' : `Blueprint ${String(levelNumber(level)).padStart(2, '0')}`;
+      html = `
+        <div class="tm-topbar-left">
+          <button class="tm-iconbtn" data-action="go-hub" data-testid="truss-hub-btn" title="Back to Truss Master hub" aria-label="Back to hub">←</button>
+          <div class="tm-brand tm-brand-compact">${brand}</div>
+          <div class="tm-runid"><span class="tm-runid-mode" data-testid="truss-mode-chip"><span aria-hidden="true">${mode.icon}</span> ${esc(mode.name)}</span><strong data-testid="truss-level-title">${esc(label)} · ${esc(level.name)}</strong></div>
+        </div>
+        <div class="tm-topbar-right">
+          ${!isFree && !memory ? `<button class="tm-topbtn" data-action="toggle-ghost" data-testid="truss-ghost-toggle" aria-pressed="${this.ghostEnabled}"><span aria-hidden="true">${this.ghostEnabled ? '◈' : '◇'}</span><span class="tm-topbtn-label">Ghost</span></button>` : ''}
+          ${!isFree && !memory ? `<button class="tm-topbtn tm-topbtn-primary" data-action="open-blueprint" data-testid="truss-blueprint-btn" title="Open the blueprint viewer"><span aria-hidden="true">📐</span><span class="tm-topbtn-label">Blueprint</span></button>` : ''}
+          ${memory ? `<span class="tm-chip tm-chip-ghost">📐 Blueprint hidden</span>` : ''}
+          <button class="tm-iconbtn tm-exitbtn" data-action="exit" data-testid="truss-exit" title="Close Truss Master" aria-label="Close Truss Master">✕</button>
+        </div>`;
+    } else if (this.screen === 'studio') {
+      html = `
+        <div class="tm-topbar-left">
+          <button class="tm-iconbtn" data-action="go-hub" data-testid="truss-hub-btn" title="Back to hub" aria-label="Back to hub">←</button>
+          <div class="tm-brand tm-brand-compact">${brand}</div>
+          <div class="tm-runid"><span class="tm-runid-mode tm-runid-studio">✏️ Blueprint Studio</span><strong data-testid="truss-studio-topname">${esc(this.studioDesign?.name ?? 'New design')}</strong></div>
+        </div>
+        <div class="tm-topbar-right">
+          <span class="tm-chip tm-chip-ghost"><span aria-hidden="true">★</span> ${totalStars(p)} / ${LEVELS.length * 3}</span>
+          <button class="tm-iconbtn tm-exitbtn" data-action="exit" data-testid="truss-exit" title="Close Truss Master" aria-label="Close Truss Master">✕</button>
+        </div>`;
+    }
+    this.topbarEl.innerHTML = html;
+  }
+
+  /* ====================================================================== */
+  /* Hub                                                                    */
+  /* ====================================================================== */
+
+  private showHub(): void {
+    this.screen = 'hub';
+    this.blueprintOpen = false;
+    this.phase = 'playing';
+    this.cfg = null;
+    this.engine = null;
+    this.studioRun = false;
+    this.studioDrag = null;
+    this.studioDragPending = null;
+    this.studioSelectedKey = null;
+    this.lastResult = null;
+    this.selectedComponent = null;
+    this.previewCandidate = null;
+    this.getoutReady = false;
+    this.resultEl.hidden = true;
+    this.viewerEl.hidden = true;
+    this.importEl.hidden = true;
+    this.progress = loadProgress(this.storage);
+    this.studioDesigns = loadDesigns(this.storage);
+
+    this.gafferTimer = 0;
+    this.gafferEl.classList.remove('is-visible');
+    this.scene.stopCelebration();
+    this.scene.setViewHost('showcase');
+    this.scene.setExplode(0);
+    this.scene.setSelection(null);
+    this.scene.setHint(null);
+    this.scene.setPreview(null);
+    this.scene.setPlaced([]);
+    this.scene.setGhost([], { visible: false });
+    const showcase = this.showcaseLevel();
+    this.scene.setTheme(showcase.theme);
+    this.scene.setTarget(showcase.pieces, true);
+    this.scene.setVisibility({ placed: false, ghost: false, target: true });
+    this.scene.fit(showcase.pieces);
+    this.scene.setView('iso');
+    this.scene.setAutoRotate(true);
+    this.hubEl.scrollTop = 0;
+    this.renderHub();
+    this.renderTopbar();
+    this.applyScreenVisibility();
+    if (this.banner.timer > 0) this.banner.timer = 0;
+  }
+
+  private showcaseLevel(): LevelDef {
+    const lastId = this.progress.lastLevelId ?? this.lastRunSpec?.levelId;
+    const last = lastId ? getLevel(lastId) : undefined;
+    return last ?? LEVELS[Math.min(LEVELS.length - 1, Math.max(0, unlockedLevelCount(this.progress) - 1))] ?? LEVELS[0];
+  }
+
+  private renderHub(): void {
+    const p = this.progress;
+    const mode = getMode(this.hubMode);
+    const today = this.todayKey();
+    const daily = getDailyLevel(today);
+    const dailyRec = p.daily.history[today];
+    const dailyIsDone = dailyDone(p, today);
+    const total = totalStars(p);
+    const done = levelsCompleted(p);
+    const unlocked = unlockedLevelCount(p);
+    const dailyBase = LEVELS.find((l) => l.id === daily.id.replace(/^daily-/, '')) ?? LEVELS[0];
+    // The daily level id is `daily-<date>`; find its source blueprint for the level number.
+    const dailyBaseId = daily.pieces.length === dailyBase.pieces.length ? dailyBase.id : dailyBase.id;
+
+    const modeCards = TRUSS_MODES.map(
+      (m) => `
+        <button class="tm-mode-card ${m.id === this.hubMode ? 'is-active' : ''}" data-action="select-mode" data-mode="${m.id}" data-testid="truss-mode-${m.id}" style="--accent:${m.accent}" aria-pressed="${m.id === this.hubMode}">
+          <span class="tm-mode-icon" aria-hidden="true">${m.icon}</span>
+          <span class="tm-mode-name">${esc(m.name)}</span>
+          <span class="tm-mode-tag">${esc(m.tagline)}</span>
+          <span class="tm-mode-flag">${m.starred ? '★ rated' : 'sandbox'}</span>
+        </button>`,
+    ).join('');
+
+    let picker = '';
+    if (this.hubMode === 'free') {
+      picker = `
+        <div class="tm-daily-card" data-testid="truss-free-panel">
+          <div>
+            <span class="tm-eyebrow">SANDBOX · NO TARGET</span>
+            <h3>An empty site and the whole catalogue.</h3>
+            <p>Start with a base plate, stack a frame, hang some lights. When it stands, press <strong>Save it to Blueprint Studio</strong> and turn it into a challenge.</p>
+          </div>
+          <button class="tm-btn tm-btn-primary tm-btn-big" data-action="start-free" data-testid="truss-start-free">Start Free Build ▸</button>
+        </div>`;
+    } else if (this.hubMode === 'daily') {
+      picker = `
+        <div class="tm-daily-card" data-testid="truss-daily-panel">
+          <div>
+            <span class="tm-eyebrow">DAILY BLUEPRINT · ${esc(today)}</span>
+            <h3>${esc(daily.name.replace('Daily Blueprint · ', ''))}</h3>
+            <p>${esc(daily.tagline)} · ${daily.pieces.length} parts · same rig for every crew today.</p>
+            <p class="tm-daily-meta">Streak: <strong>${p.daily.streak}</strong> day${p.daily.streak === 1 ? '' : 's'} · Best streak: ${p.daily.bestStreak} ${dailyIsDone && dailyRec ? `· Today’s ranked result: ${starGlyphs(dailyRec.stars)} (${dailyRec.score} pts)` : '· Today’s ranked attempt is still open'}</p>
+          </div>
+          <button class="tm-btn tm-btn-primary tm-btn-big" data-action="start-daily" data-testid="truss-start-daily">${dailyIsDone ? 'Replay unranked ▸' : 'Start ranked attempt ▸'}</button>
+        </div>`;
+    } else {
+      const cards = LEVELS.map((level, i) => {
+        const isUnlocked = isLevelUnlocked(p, level.id);
+        const stars = p.stars[level.id] ?? 0;
+        const rec = p.best[level.id];
+        return `
+          <button class="tm-level-card ${isUnlocked ? '' : 'is-locked'} ${stars > 0 ? 'is-done' : ''}" data-action="start-level" data-level="${level.id}" data-testid="truss-level-${level.id}" ${isUnlocked ? '' : 'disabled'} aria-label="${esc(level.name)}${isUnlocked ? '' : ' (locked)'}">
+            <span class="tm-level-no">${String(i + 1).padStart(2, '0')}</span>
+            <span class="tm-level-body">
+              <span class="tm-level-top"><strong>${esc(level.name)}</strong><span class="tm-level-diff" title="Difficulty ${level.difficulty} of 5">${difficultyDots(level.difficulty)}</span></span>
+              <span class="tm-level-tagline">${esc(level.tagline)}</span>
+              <span class="tm-level-meta"><span>${level.pieces.length} parts</span><span>${esc(mode.name)}</span><span>par ${formatTime(level.par.timeSec)}</span>${rec ? `<span>best ${rec.bestScore}</span>` : ''}</span>
+            </span>
+            <span class="tm-level-right">
+              <span class="tm-level-stars" aria-label="${stars} of 3 stars">${starGlyphs(stars)}</span>
+              <span class="tm-level-cta">${isUnlocked ? (stars > 0 ? 'Rebuild ▸' : 'Build ▸') : '🔒 Locked'}</span>
+            </span>
+          </button>`;
+      }).join('');
+      picker = `
+        <div class="tm-section-head"><h2>2 · Pick a blueprint</h2><span>${unlocked} of ${LEVELS.length} unlocked · finish a blueprint to unlock the next</span></div>
+        <div class="tm-levels" data-testid="truss-levels">${cards}</div>
+        ${this.hubMode !== 'build' ? `<p class="tm-picker-note">${esc(mode.name)} runs on every blueprint: pick any unlocked one above. <button class="tm-linkbtn" data-action="select-mode" data-mode="build">Back to Build It</button></p>` : `<p class="tm-picker-note">Build It is the default. Finish a blueprint with at least one star to unlock the next. <button class="tm-linkbtn" data-action="select-mode" data-mode="build">Reset to Build It</button></p>`}
+      `;
+    }
+
+    const achHtml = ACHIEVEMENTS.map((a) => {
+      const earned = p.achievements.includes(a.id);
+      return `<div class="tm-ach ${earned ? 'is-earned' : ''}" title="${esc(a.description)}"><span class="tm-ach-icon" aria-hidden="true">${earned ? a.icon : '🔒'}</span><span class="tm-ach-text"><strong>${esc(a.name)}</strong><small>${esc(a.description)}</small></span></div>`;
+    }).join('');
+
+    this.hubEl.innerHTML = `
+      <div class="tm-hub-panel">
+        <div class="tm-hub-hero">
+          <span class="tm-eyebrow">CONSTRUCTION PUZZLES · LOAD OUT v2.0</span>
+          <h1>Build it.<br /><span>Blueprints to glory.</span></h1>
+          <p class="tm-hub-lead">Base plates. Spigots. Corners. Clamps, lights and LED walls. Assemble real trusses by hand across 20 blueprints, nine ways to play — then design your own rig in Blueprint Studio.</p>
+          <div class="tm-hub-stats">
+            <div class="tm-stat"><strong>${total}<small> / ${LEVELS.length * 3}</small></strong><span>Stars</span></div>
+            <div class="tm-stat"><strong>${done}<small> / ${LEVELS.length}</small></strong><span>Blueprints</span></div>
+            <div class="tm-stat"><strong>${p.daily.streak}</strong><span>Daily streak</span></div>
+            <div class="tm-stat"><strong>${p.achievements.length}<small> / ${ACHIEVEMENTS.length}</small></strong><span>Achievements</span></div>
+          </div>
+        </div>
+
+        <div class="tm-section-head tm-section-first"><h2>1 · Choose a mode</h2><span>${TRUSS_MODES.length} modes · Build It is the default</span></div>
+        <div class="tm-modes" data-testid="truss-modes">${modeCards}</div>
+        <div class="tm-mode-detail" data-testid="truss-mode-detail">
+          <div class="tm-mode-detail-head"><span class="tm-mode-detail-icon" aria-hidden="true">${mode.icon}</span><div><strong>${esc(mode.name)}</strong><span>${esc(mode.tagline)}</span></div></div>
+          <p>${esc(mode.description)}</p>
+          <div class="tm-rules">${mode.rules.map((r) => `<span>${esc(r)}</span>`).join('')}</div>
+        </div>
+
+        ${picker}
+
+        <div class="tm-studio-cta">
+          <div>
+            <span class="tm-eyebrow">BLUEPRINT STUDIO</span>
+            <h3>Design your own rig. Then make it a challenge.</h3>
+            <p>Place, move and rotate parts on the grid with real connection rules. Save locally, preview in 3D and 2D drawings, generate an equipment list with weights, export or import JSON, and play your design as a Build It challenge.</p>
+          </div>
+          <button class="tm-btn tm-btn-primary tm-btn-big" data-action="open-studio" data-testid="truss-open-studio">Open Blueprint Studio ✏️</button>
+        </div>
+
+        <div class="tm-section-head"><h2>Achievements</h2><span>${p.achievements.length} of ${ACHIEVEMENTS.length} earned</span></div>
+        <div class="tm-achievements" data-testid="truss-achievements">${achHtml}</div>
+
+        <footer class="tm-hub-foot">
+          <p><strong>How it works:</strong> pick a part, tap the rig to place it where it snaps. Blue ghost parts show what the blueprint still needs — tap a ghost to pick the right part. Drag the scene to orbit, scroll or pinch to zoom. Hints always make a legal move.</p>
+          <p class="tm-fineprint">Truss Master is a simplified entertainment puzzle, not engineering advice or a load chart. Structures are stylised game geometry. Gaffer lines are existing LOAD OUT voice clips with subtitles; audio plays only when sound is on.</p>
+        </footer>
+      </div>`;
+  }
+
+  /* ====================================================================== */
+  /* Run setup                                                              */
+  /* ====================================================================== */
+
+  private startFreeBuild(): void {
+    this.startLevelInternal('free', { level: FREE_BUILD_LEVEL });
+  }
+
+  private startDaily(): void {
+    this.startLevelInternal('daily', { level: getDailyLevel(this.todayKey()) });
+  }
+
+  startLevel(mode: TrussModeId, levelId: string, opts: { customLevel?: LevelDef; studio?: boolean } = {}): void {
+    const modeDef = getMode(mode);
+    if (!modeDef.needsLevel && mode !== 'daily' && !opts.customLevel) {
+      this.startFreeBuild();
+      return;
+    }
+    let level = opts.customLevel;
+    if (!level && mode === 'daily') level = getDailyLevel(this.todayKey());
+    if (!level) level = getLevel(levelId) ?? LEVELS[0];
+    this.startLevelInternal(mode, { level, studio: opts.studio, levelId });
+  }
+
+  private startLevelInternal(mode: TrussModeId, opts: { level: LevelDef; studio?: boolean; levelId?: string }): void {
+    const modeDef = getMode(mode);
+    const level = opts.level;
+    if (modeDef.needsLevel && !opts.studio) {
+      const idx = LEVELS.findIndex((l) => l.id === level.id);
+      if (idx > 0 && !isLevelUnlocked(this.progress, level.id)) {
+        this.showToast(`Finish ${LEVELS[idx - 1].name} first to unlock ${level.name}.`, 'error');
+        this.sfx('invalid');
+        return;
+      }
+    }
+    const dateKey = this.todayKey();
+    const cfg = buildRunConfig(mode, level, { dateKey });
+    this.cfg = cfg;
+    this.studioRun = Boolean(opts.studio);
+    this.lastRunSpec = { mode, levelId: opts.levelId ?? level.id, customLevel: opts.studio ? level : undefined, studio: opts.studio };
+    this.engine = new ConstructionEngine({ grid: level.grid, target: cfg.target, initialPieces: cfg.initialPieces, stock: cfg.initialStock });
+    this.screen = 'play';
+    this.phase = cfg.previewSec > 0 ? 'preview' : 'playing';
+    this.stats = emptyRunStats(cfg.timeLimitSec);
+    this.lastResult = null;
+    this.blueprintOpen = false;
+    this.selectedComponent = null;
+    this.paletteGroup = 'support';
+    this.paletteOpen = true;
+    this.removeMode = false;
+    this.rotationOffset = 0;
+    this.ghostEnabled = true;
+    this.hover = null;
+    this.previewCandidate = null;
+    this.hint = null;
+    this.getoutReady = false;
+    this.lowTimeWarned = false;
+    this.memoryPreviewRemaining = cfg.previewSec;
+    this.peekRemaining = 0;
+    this.lastTimerShown = '';
+    this.lastProgressShown = '';
+    this.banner = { text: '', kind: 'info', timer: 0 };
+    this.toast = { text: '', kind: 'info', timer: 0 };
+    this.toastEl.classList.remove('is-visible');
+    this.importEl.hidden = true;
+    this.resultEl.hidden = true;
+    this.resultEl.innerHTML = '';
+    if (!this.studioRun && level.kind === 'career') this.progress = { ...this.progress, lastLevelId: level.id, lastMode: mode };
+    else this.progress = { ...this.progress, lastMode: mode };
+
+    // Scene.
+    this.scene.stopCelebration();
+    this.scene.setViewHost('play');
+    this.scene.setTheme(level.theme);
+    this.scene.setExplode(0);
+    this.scene.setAutoRotate(false);
+    this.scene.setSelection(null);
+    this.scene.setHint(null);
+    this.scene.setPreview(null);
+    this.scene.setTarget([], false);
+    this.scene.setPlaced(this.engine.pieces);
+    this.scene.setGhost([], { visible: false });
+    this.scene.setVisibility({ placed: true, ghost: false, target: false });
+    this.scene.fit(level.pieces.length ? level.pieces : this.previewFocusPieces());
+    this.scene.setView('iso');
+
+    this.applyScreenVisibility();
+    this.renderTopbar();
+    this.buildHudChrome();
+    this.renderToolbar();
+    this.ensurePaletteGroup();
+    this.renderPalette();
+    this.syncSceneForPlay();
+    this.updateHud(true);
+
+    // Opening line (existing clip or subtitle only).
+    if (mode === 'memory') {
+      this.showBanner(`Study the blueprint for ${Math.ceil(cfg.previewSec)} seconds — it disappears when the timer ends.`, 'info', cfg.previewSec + 0.5);
+    } else if (mode === 'getout') {
+      this.showBanner('Build the rig against the clock, then hit GET OUT the moment it is complete.', 'info', 6);
+    } else if (mode === 'fix') {
+      this.showBanner(`${cfg.faults.length} mistakes are hiding in this rig. Compare with the blueprint, pull the wrong parts and rebuild.`, 'info', 7);
+    } else if (mode === 'missing') {
+      this.showBanner('Most of the rig is up. Finish the missing pieces — your stock holds exactly what is needed.', 'info', 6);
+    } else if (mode === 'limited') {
+      this.showBanner('Limited stock: only the parts on the manifest. Removing a part returns it to stock.', 'info', 6);
+    } else if (mode === 'daily') {
+      const replay = dailyDone(this.progress, dateKey);
+      this.showBanner(replay ? 'Today’s ranked attempt is already locked in — this replay is unranked.' : 'Daily Blueprint — one ranked attempt per day. Same rig for every crew.', 'info', 6);
+    } else if (mode === 'free') {
+      this.showBanner('Free Build: start on a base plate. No target, no timer — save it to Blueprint Studio when you are happy.', 'info', 7);
+    }
+    this.sfx('click');
+    this.say(
+      mode === 'memory'
+        ? 'Eyes on the blueprint, then build it from memory.'
+        : mode === 'fix'
+          ? 'Here you go. One little nudge in the right direction.'
+          : 'Fresh shift. Let’s have it.',
+      { duration: 3.4, voice: mode !== 'memory' && mode !== 'fix' ? true : false },
+    );
+  }
+
+  private previewFocusPieces(): PlacedPiece[] {
+    // Free Build: give the camera a sensible empty-stage framing.
+    return [];
+  }
+
+  /* ====================================================================== */
+  /* Play HUD                                                               */
+  /* ====================================================================== */
+
+  private buildHudChrome(): void {
+    if (!this.cfg) return;
+    const mode = getMode(this.cfg.mode);
+    const isTimed = this.cfg.timed;
+    this.hudEl.innerHTML = `
+      <div class="tm-hud-top">
+        <div class="tm-chip tm-chip-mode" style="--accent:${mode.accent}"><span aria-hidden="true">${mode.icon}</span> ${esc(mode.name)}</div>
+        <div class="tm-chip tm-chip-progress" data-testid="truss-progress"><span>Blueprint</span><strong id="tm-progress-text" data-testid="truss-progress-text">0 / 0</strong></div>
+        <div class="tm-chip tm-chip-timer" id="tm-timer-chip" data-testid="truss-timer" ${isTimed ? '' : 'hidden'}><span aria-hidden="true">⏱</span><strong id="tm-timer-text">0:00</strong></div>
+        <div class="tm-chip tm-chip-run" id="tm-run-stats"><span id="tm-run-hints">Hints 0</span><span id="tm-run-errors">Wrong 0</span></div>
+      </div>
+      <div class="tm-memory-banner" id="tm-memory-banner" data-testid="truss-memory-banner" hidden></div>
+      <div class="tm-hint-banner" id="tm-hint-banner" data-testid="truss-banner" role="status" hidden></div>
+      <div class="tm-getout" id="tm-getout" data-testid="truss-getout" hidden>
+        <button class="tm-getout-btn" data-action="get-out" data-testid="truss-getout-btn"><span>GET OUT</span><strong>→</strong></button>
+        <p>Rig complete — get off site before the gates lock!</p>
+      </div>
+      <div class="tm-issue-strip" id="tm-issue-strip" data-testid="truss-issues" hidden></div>
+      <div class="tm-play-hint" id="tm-play-hint"></div>
+    `;
+    this.lastTimerShown = '';
+    this.lastProgressShown = '';
+  }
+
+  private updateHud(force = false): void {
+    if (this.screen !== 'play' || !this.cfg || !this.engine) return;
+    const cfg = this.cfg;
+    const goal = this.engine.evaluateGoal(cfg.target);
+    const isFree = cfg.mode === 'free';
+
+    // Progress chip.
+    const progressText = isFree
+      ? goal.structureReady
+        ? 'Stable ✓'
+        : this.engine.pieces.length === 0
+          ? 'Empty site'
+          : 'Needs work'
+      : `${goal.diff.matched} / ${goal.diff.total}`;
+    if (force || progressText !== this.lastProgressShown) {
+      this.lastProgressShown = progressText;
+      const el = this.root.querySelector<HTMLElement>('#tm-progress-text');
+      if (el) el.textContent = progressText;
+      const chip = this.root.querySelector<HTMLElement>('.tm-chip-progress');
+      if (chip) {
+        chip.classList.toggle('is-good', isFree ? goal.structureReady : goal.diff.exact && goal.structureOk);
+        chip.classList.toggle('is-warn', !isFree && goal.diff.extra.length > 0);
+      }
+    }
+
+    // Timer chip.
+    if (cfg.timed) {
+      const remaining = Math.max(0, cfg.timeLimitSec - this.stats.elapsedSec);
+      const text = formatTime(remaining);
+      if (force || text !== this.lastTimerShown) {
+        this.lastTimerShown = text;
+        const t = this.root.querySelector<HTMLElement>('#tm-timer-text');
+        if (t) t.textContent = text;
+        const chip = this.root.querySelector<HTMLElement>('#tm-timer-chip');
+        if (chip) chip.classList.toggle('is-low', remaining / Math.max(1, cfg.timeLimitSec) <= 0.2);
+      }
+    }
+
+    // Run stats.
+    const hintsEl = this.root.querySelector<HTMLElement>('#tm-run-hints');
+    if (hintsEl) hintsEl.textContent = cfg.mode === 'memory' ? `Peeks ${this.stats.peeks}` : `Hints ${this.stats.hints}`;
+    const errorsEl = this.root.querySelector<HTMLElement>('#tm-run-errors');
+    if (errorsEl) errorsEl.textContent = `Wrong ${this.stats.errors}`;
+    const statsChip = this.root.querySelector<HTMLElement>('#tm-run-stats');
+    if (statsChip) statsChip.hidden = cfg.mode === 'free' && !isFree ? true : false;
+
+    // Issue strip.
+    const strip = this.root.querySelector<HTMLElement>('#tm-issue-strip');
+    if (strip) {
+      let issues: string[] = [];
+      if (goal.issues.length > 0) issues = goal.issues.slice(0, 2).map((i) => i.message);
+      else if (!isFree && goal.diff.extra.length > 0) {
+        const first = goal.diff.extra[0];
+        issues = [`${goal.diff.extra.length} piece${goal.diff.extra.length === 1 ? '' : 's'} not on the blueprint — remove or fix ${getComponent(first.componentId)?.name ?? 'it'}.`];
+      }
+      if (issues.length > 0) {
+        strip.innerHTML = issues.map((m) => `<span>⚠ ${esc(m)}</span>`).join('');
+        strip.hidden = false;
+      } else {
+        strip.hidden = true;
+      }
+    }
+
+    // Free Build helper line.
+    const playHint = this.root.querySelector<HTMLElement>('#tm-play-hint');
+    if (playHint) {
+      if (isFree) {
+        playHint.hidden = false;
+        playHint.innerHTML = `Tap a palette part, then tap the rig to snap it on. <button class="tm-linkbtn" data-action="save-free" data-testid="truss-save-free">💾 Save it to Blueprint Studio</button>`;
+      } else {
+        playHint.hidden = true;
+      }
+    }
+
+    // Memory banner / preview state.
+    const memBanner = this.root.querySelector<HTMLElement>('#tm-memory-banner');
+    if (memBanner) {
+      if (cfg.mode === 'memory' && (this.phase === 'preview' || this.peekRemaining > 0)) {
+        memBanner.hidden = false;
+        memBanner.innerHTML =
+          this.phase === 'preview'
+            ? `<strong>Study the blueprint</strong><span>${Math.ceil(this.memoryPreviewRemaining)}s</span>`
+            : `<strong>Peeking…</strong><span>${Math.ceil(this.peekRemaining)}s</span>`;
+      } else {
+        memBanner.hidden = true;
+      }
+    }
+
+    // GET OUT button.
+    const go = this.root.querySelector<HTMLElement>('#tm-getout');
+    if (go) go.hidden = !(cfg.exitRequired && this.phase === 'ready-exit');
+
+    // Root phase flags for CSS.
+    this.root.dataset.phase = this.phase;
+    this.root.classList.toggle('is-getout-ready', this.phase === 'ready-exit');
+    this.root.classList.toggle('is-memory-preview', this.phase === 'preview');
+
+    this.updateToolbarState();
+  }
+
+  /* ====================================================================== */
+  /* Palette                                                                */
+  /* ====================================================================== */
+
+  private stockOf(componentId: string): number | null {
+    if (!this.engine || !this.engine.stock) return null;
+    return this.engine.stock[componentId] ?? 0;
+  }
+
+  private groupHasStock(group: string): boolean {
+    return componentsInGroup(group).some((c) => {
+      const s = this.stockOf(c.id);
+      return s === null || s > 0;
+    });
+  }
+
+  private ensurePaletteGroup(): void {
+    if (!PALETTE_GROUPS.some((g) => g.id === this.paletteGroup)) this.paletteGroup = 'support';
+    if (this.engine?.stock) {
+      if (!this.groupHasStock(this.paletteGroup)) {
+        const first = PALETTE_GROUPS.find((g) => this.groupHasStock(g.id));
+        this.paletteGroup = first?.id ?? 'support';
+      }
+    }
+  }
+
+  private renderPalette(): void {
+    if (this.screen === 'hub' || !this.engine) return;
+    this.ensurePaletteGroup();
+    const stockMode = Boolean(this.engine.stock);
+    const group = PALETTE_GROUPS.find((g) => g.id === this.paletteGroup) ?? PALETTE_GROUPS[0];
+    const comps = componentsInGroup(group.id).filter((c) => {
+      const s = this.stockOf(c.id);
+      return s === null || s > 0;
+    });
+    const selected = this.selectedComponent ? getComponent(this.selectedComponent) : undefined;
+    const tabs = PALETTE_GROUPS.map((g) => {
+      const has = !stockMode || this.groupHasStock(g.id);
+      return `<button class="tm-tab ${g.id === this.paletteGroup ? 'is-active' : ''}" data-action="palette-tab" data-group="${g.id}" data-testid="truss-tab-${g.id}" ${has ? '' : 'disabled'} aria-pressed="${g.id === this.paletteGroup}">${esc(g.short)}</button>`;
+    }).join('');
+    const parts = comps
+      .map((c) => {
+        const stock = this.stockOf(c.id);
+        const isActive = this.selectedComponent === c.id;
+        const disabled = stock !== null && stock <= 0;
+        return `<button class="tm-part ${isActive ? 'is-active' : ''}" data-action="select-part" data-part="${c.id}" data-testid="truss-part-${c.id}" title="${esc(c.description)}" aria-pressed="${isActive}" ${disabled ? 'disabled' : ''}>
+            <span class="tm-part-glyph" aria-hidden="true">${PALETTE_GLYPH[c.shape] ?? PALETTE_GLYPH[c.category] ?? '◆'}</span>
+            <span class="tm-part-name">${esc(c.short)}</span>
+            ${stock !== null ? `<span class="tm-part-stock">×${stock}</span>` : ''}
+          </button>`;
+      })
+      .join('');
+    const info = selected
+      ? `<strong>${esc(selected.name)}</strong><span>${esc(selected.description)}</span><small>${selected.weightKg} kg each${selected.orientationMode !== 'fixed' ? ' · use Turn L / Turn R to rotate' : ''}</small>`
+      : this.screen === 'studio'
+        ? `<strong>Pick a part.</strong><span>Tap the grid or a free socket to place it. Tap a placed part to select it, then drag to move or use Turn / Delete.</span>`
+        : `<strong>Pick a part.</strong><span>Tap the rig to snap it on. Blue ghost pieces are the blueprint — tap a ghost to pick the right part for that spot.</span>`;
+
+    this.paletteEl.classList.toggle('is-open', this.paletteOpen);
+    this.paletteEl.classList.toggle('is-studio', this.screen === 'studio');
+    this.paletteEl.innerHTML = `
+      <div class="tm-palette-head">
+        <button class="tm-palette-toggle" data-action="toggle-palette" data-testid="truss-palette-toggle" aria-expanded="${this.paletteOpen}">
+          <span class="tm-palette-kicker">PARTS${stockMode ? ' · STOCK' : ''}</span>
+          <strong id="tm-palette-current">${selected ? esc(selected.name) : 'Choose a part…'}</strong>
+          <span class="tm-palette-chev" aria-hidden="true">${this.paletteOpen ? '▾' : '▴'}</span>
+        </button>
+        ${selected ? `<button class="tm-palette-clear" data-action="clear-selection" data-testid="truss-clear-selection" title="Deselect part" aria-label="Deselect part">✕</button>` : ''}
+      </div>
+      <div class="tm-palette-body" ${this.paletteOpen ? '' : 'hidden'}>
+        <div class="tm-tabs" role="tablist" aria-label="Part groups">${tabs}</div>
+        <div class="tm-parts" data-testid="truss-parts">${parts || '<span class="tm-parts-empty">No parts left in this group.</span>'}</div>
+        <div class="tm-part-info" data-testid="truss-part-info">${info}</div>
+      </div>`;
+  }
+
+  private renderToolbar(): void {
+    if (this.screen === 'hub' || !this.engine) return;
+    if (this.screen === 'studio') {
+      this.toolbarEl.innerHTML = `
+        <button class="tm-tool" data-action="undo" data-testid="truss-undo" title="Undo (Ctrl+Z)"><span aria-hidden="true">↶</span><small>Undo</small></button>
+        <button class="tm-tool" data-action="redo" data-testid="truss-redo" title="Redo (Ctrl+Y)"><span aria-hidden="true">↷</span><small>Redo</small></button>
+        <button class="tm-tool" data-action="rotate-ccw" data-testid="truss-rotate-ccw" title="Rotate left (R)"><span aria-hidden="true">⟲</span><small>Turn L</small></button>
+        <button class="tm-tool" data-action="rotate-cw" data-testid="truss-rotate-cw" title="Rotate right (Shift+R)"><span aria-hidden="true">⟳</span><small>Turn R</small></button>
+        <button class="tm-tool tm-tool-danger" data-action="studio-delete-selected" data-testid="truss-delete-selected" title="Delete selected piece (Del)"><span aria-hidden="true">⌫</span><small>Delete</small></button>
+        <button class="tm-tool" data-action="camera-reset" data-testid="truss-camera-reset" title="Reset camera"><span aria-hidden="true">⌖</span><small>View</small></button>`;
+    } else {
+      const mode = this.cfg?.mode ?? 'build';
+      const memory = mode === 'memory';
+      const isFree = mode === 'free';
+      const hintLabel = memory ? 'Peek' : isFree ? 'Save' : 'Hint';
+      const hintAction = isFree ? 'save-free' : 'hint';
+      const hintIcon = memory ? '👁' : isFree ? '💾' : '💡';
+      this.toolbarEl.innerHTML = `
+        <button class="tm-tool" data-action="undo" data-testid="truss-undo" title="Undo (Ctrl+Z)"><span aria-hidden="true">↶</span><small>Undo</small></button>
+        <button class="tm-tool" data-action="redo" data-testid="truss-redo" title="Redo (Ctrl+Y)"><span aria-hidden="true">↷</span><small>Redo</small></button>
+        <button class="tm-tool tm-tool-big" data-action="rotate-ccw" data-testid="truss-rotate-ccw" title="Rotate preview left (R)"><span aria-hidden="true">⟲</span><small>Turn L</small></button>
+        <button class="tm-tool tm-tool-big" data-action="rotate-cw" data-testid="truss-rotate-cw" title="Rotate preview right (Shift+R)"><span aria-hidden="true">⟳</span><small>Turn R</small></button>
+        <button class="tm-tool tm-tool-accent" data-action="${hintAction}" data-testid="truss-hint" title="${memory ? 'Peek at the blueprint (costs a peek)' : isFree ? 'Save this rig to Blueprint Studio' : 'Show me the next legal move'}"><span aria-hidden="true">${hintIcon}</span><small>${hintLabel}</small></button>
+        ${isFree ? '' : `<button class="tm-tool" data-action="remove-mode" data-testid="truss-remove" title="Remove mode: tap a placed part to take it off" aria-pressed="${this.removeMode}"><span aria-hidden="true">⌫</span><small>Remove</small></button>`}
+        <button class="tm-tool" data-action="reset" data-testid="truss-reset" title="Reset the run"><span aria-hidden="true">↺</span><small>Reset</small></button>
+        <button class="tm-tool" data-action="camera-reset" data-testid="truss-camera-reset" title="Reset camera"><span aria-hidden="true">⌖</span><small>View</small></button>`;
+    }
+    this.toolbarEl.classList.toggle('is-studio', this.screen === 'studio');
+    this.updateToolbarState();
+  }
+
+  private updateToolbarState(): void {
+    if (!this.engine) return;
+    const set = (sel: string, disabled: boolean) => {
+      const el = this.toolbarEl.querySelector<HTMLButtonElement>(sel);
+      if (el) el.disabled = disabled;
+    };
+    set('[data-testid="truss-undo"]', !this.engine.canUndo || this.phase === 'result');
+    set('[data-testid="truss-redo"]', !this.engine.canRedo || this.phase === 'result');
+    const rm = this.root.querySelector<HTMLElement>('[data-testid="truss-remove"]');
+    if (rm) {
+      rm.classList.toggle('is-active', this.removeMode);
+      rm.setAttribute('aria-pressed', String(this.removeMode));
+    }
+    set('[data-testid="truss-hint"]', this.phase === 'result' || this.phase === 'preview');
+    if (this.screen === 'studio') {
+      set('[data-testid="truss-delete-selected"]', !this.studioSelectedKey);
+    }
+  }
+
+  /* ====================================================================== */
+  /* Scene sync + completion                                                */
+  /* ====================================================================== */
+
+  private syncSceneForPlay(): void {
+    if (!this.cfg || !this.engine || this.screen !== 'play') return;
+    this.scene.setVisibility({ placed: true });
+    this.scene.setPlaced(this.engine.pieces);
+    if (!this.cfg.target.length) {
+      this.scene.setGhost([], { visible: false });
+      this.scene.setTarget([], false);
+      return;
+    }
+    if (this.phase === 'preview') {
+      this.scene.setGhost([], { visible: false });
+      this.scene.setTarget(this.cfg.target, true);
+      return;
+    }
+    this.scene.setTarget([], false);
+    if (this.phase === 'result') {
+      this.scene.setGhost([], { visible: false });
+      return;
+    }
+    if (this.cfg.mode === 'memory') {
+      const peeking = this.peekRemaining > 0;
+      this.scene.setGhost(this.cfg.target, { visible: peeking, strong: peeking });
+    } else {
+      const diff = diffPlacement(this.engine.pieces, this.cfg.target);
+      this.scene.setGhost(diff.missing, { visible: this.ghostEnabled, strong: false });
+    }
+  }
+
+  private afterPlayMutation(source: PlaySource): void {
+    if (!this.cfg || !this.engine) return;
+    this.hint = null;
+    this.scene.setHint(null);
+    this.scene.setSelection(null);
+    this.scene.setPreview(null);
+    this.previewCandidate = null;
+    this.rotationOffset = 0;
+    this.syncSceneForPlay();
+    this.ensurePaletteGroup();
+    this.renderPalette();
+    this.updateHud(true);
+    this.updateToolbarState();
+    if (this.phase !== 'result' && this.phase !== 'preview') this.maybeComplete();
+    if (source === 'place' && this.selectedComponent && this.stockOf(this.selectedComponent) === 0 && this.engine.stock) {
+      this.selectedComponent = null;
+      this.renderPalette();
+      this.showToast('Out of stock for that part — pick another.', 'info');
+    }
+  }
+
+  private maybeComplete(): void {
+    if (!this.cfg || !this.engine || this.phase === 'result' || this.phase === 'preview') return;
+    if (!this.cfg.target.length) return;
+    const goal = this.engine.evaluateGoal(this.cfg.target);
+    if (goal.complete) {
+      if (this.cfg.exitRequired) {
+        if (this.phase !== 'ready-exit') {
+          this.phase = 'ready-exit';
+          this.getoutReady = true;
+          this.sfx('select');
+          this.sfx('star');
+          this.showBanner('Rig complete! Hit GET OUT before the gates lock.', 'success', 8);
+          this.say('That’s the rig done — now get out!', { duration: 3.2, voice: false });
+          this.updateHud(true);
+          this.updateToolbarState();
+        }
+      } else {
+        this.finishRun(true);
+      }
+    } else if (this.phase === 'ready-exit') {
+      this.phase = 'playing';
+      this.getoutReady = false;
+      this.clearBanner();
+      this.updateHud(true);
+      this.updateToolbarState();
+    }
+  }
+
+  private endMemoryPreview(): void {
+    if (this.phase !== 'preview') return;
+    this.phase = 'playing';
+    this.memoryPreviewRemaining = 0;
+    this.clearBanner();
+    this.scene.setTarget([], false);
+    this.scene.setVisibility({ placed: true, ghost: false, target: false });
+    this.syncSceneForPlay();
+    this.updateHud(true);
+    this.updateToolbarState();
+    this.sfx('tick');
+    this.showBanner('Blueprint hidden. Build it from memory — Peek costs a peek.', 'info', 4.5);
+  }
+
+  private endPeek(): void {
+    if (!this.cfg || this.cfg.mode !== 'memory') return;
+    this.peekRemaining = 0;
+    this.syncSceneForPlay();
+    this.updateHud(true);
+    this.showBanner('Peek over. Back to memory.', 'info', 2.4);
+  }
+
+  private onTimeout(): void {
+    if (!this.cfg || this.phase === 'result') return;
+    this.stats.remainingSec = 0;
+    this.finishRun(false, this.phase === 'ready-exit' ? 'getout' : 'timeout');
+  }
+
+  private pressGetOut(): void {
+    if (!this.cfg || this.phase !== 'ready-exit') return;
+    this.stats.exited = true;
+    this.finishRun(true, 'getout');
+  }
+
+  private finishRun(completed: boolean, reason?: 'timeout' | 'getout'): void {
+    if (!this.cfg || !this.engine || this.phase === 'result') return;
+    if (this.blueprintOpen) this.closeBlueprint();
+    const cfg = this.cfg;
+    const level = cfg.level;
+    const mode = getMode(cfg.mode);
+    this.phase = 'result';
+    this.getoutReady = false;
+    this.stats.completed = completed;
+    this.stats.remainingSec = Math.max(0, cfg.timeLimitSec - this.stats.elapsedSec);
+    if (completed && cfg.exitRequired) this.stats.exited = true;
+    const effectiveStats: RunStats = { ...this.stats, completed: completed && (cfg.exitRequired ? this.stats.exited : true) };
+    const stars = computeStars(cfg, effectiveStats);
+    const score = scoreRun(cfg, effectiveStats, stars);
+
+    let outcome: RunResultOutcome | null = null;
+    if (cfg.mode !== 'free') {
+      outcome = applyRunResult(this.progress, {
+        mode: cfg.mode,
+        levelId: level.id,
+        levelName: level.name,
+        stars,
+        score,
+        timeSec: Math.round(this.stats.elapsedSec * 10) / 10,
+        hints: this.stats.hints,
+        errors: this.stats.errors,
+        peeks: this.stats.peeks,
+        dateKey: this.todayKey(),
+        studio: this.studioRun,
+      });
+      this.progress = outcome.progress;
+      saveProgress(this.progress, this.storage);
+    }
+
+    // Next blueprint (career only).
+    let nextLevelId: string | null = null;
+    if (completed && !this.studioRun && cfg.mode !== 'daily' && level.kind === 'career') {
+      const idx = LEVELS.findIndex((l) => l.id === level.id);
+      if (idx >= 0 && idx + 1 < LEVELS.length) nextLevelId = LEVELS[idx + 1].id;
+    }
+
+    const dailyReplay = cfg.mode === 'daily' && Boolean(dailyDone(this.progress, this.todayKey())) && !(outcome?.dailyRanked ?? false);
+    const bestScore = this.studioRun ? score : this.progress.best[level.id]?.bestScore ?? score;
+
+    // Headlines + Gaffer.
+    let headline = 'Rig complete.';
+    let sub = '';
+    let gaffer = '';
+    if (!completed) {
+      if (reason === 'getout') {
+        headline = 'The gates locked!';
+        sub = this.stats.remainingSec <= 0 && this.engine.evaluateGoal(cfg.target).complete
+          ? 'You built it — but you did not hit GET OUT in time. Press it the moment the rig is complete.'
+          : 'The gates locked before the rig was finished. Get it built, then get out.';
+        gaffer = 'Time! Right, who’s idea was it to stop for a tea?';
+      } else {
+        headline = 'Time’s up!';
+        sub = 'The clock beat you this time. Reset and attack it again — or try Build It untimed.';
+        gaffer = 'Time’s up! Shake it off. Have another go.';
+      }
+    } else if (stars === 3) {
+      headline = 'Lovely jubbly!';
+      gaffer = cfg.mode === 'getout' ? 'Three stars! Don’t get used to me being impressed.' : 'Beautiful. Tight, tidy and solid.';
+      sub =
+        cfg.mode === 'getout'
+          ? 'Three stars and a clean getaway. Textbook.'
+          : cfg.mode === 'memory'
+            ? 'Three stars with zero peeks. Photographic memory.'
+            : cfg.mode === 'clock'
+              ? 'Three stars with time to spare. Quick hands.'
+              : 'Three stars — no hints and barely a wrong tap. Textbook.';
+    } else if (stars === 2) {
+      headline = 'Solid rig.';
+      gaffer = 'Nice job. Solid and balanced. One more push for a classic.';
+      sub = 'Two stars. One more clean run — fewer hints, fewer wrong taps — for a classic.';
+    } else {
+      headline = 'Rig complete.';
+      gaffer = 'It’s in. I’ve seen neater, but it’s in. Next time, make it sing.';
+      sub = 'One star. There is room to polish this build — try again with fewer hints and wrong taps.';
+    }
+
+    const result: ResultState = {
+      completed,
+      mode: cfg.mode,
+      levelId: level.id,
+      levelName: level.name,
+      studioRun: this.studioRun,
+      stars,
+      score,
+      elapsedSec: this.stats.elapsedSec,
+      hints: this.stats.hints,
+      errors: this.stats.errors,
+      peeks: this.stats.peeks,
+      newBest: outcome?.newBest ?? false,
+      bestScore,
+      newAchievements: outcome?.newAchievements ?? [],
+      unlockedLevelId: outcome?.unlockedLevelId ?? null,
+      dailyRanked: outcome?.dailyRanked ?? false,
+      dailyReplay,
+      dailyStreak: this.progress.daily.streak,
+      timeoutReason: reason === 'getout' ? 'getout' : reason === 'timeout' ? 'timeout' : undefined,
+      headline,
+      sub,
+      gaffer,
+      nextLevelId,
+    };
+    this.lastResult = result;
+
+    // Celebration / failure presentation.
+    if (completed) {
+      this.scene.setHint(null);
+      this.scene.setSelection(null);
+      this.scene.setPreview(null);
+      this.scene.setGhost([], { visible: false });
+      this.scene.startCelebration(this.engine.pieces);
+      this.sfx('complete');
+      this.sfx('star');
+    } else {
+      this.scene.stopCelebration();
+      this.sfx('invalid');
+    }
+    this.say(gaffer, { duration: 5, voice: true });
+
+    this.applyScreenVisibility();
+    this.renderResult();
+    this.updateToolbarState();
+  }
+
+  private renderResult(): void {
+    const r = this.lastResult;
+    if (!r) {
+      this.resultEl.hidden = true;
+      this.resultEl.innerHTML = '';
+      return;
+    }
+    const mode = getMode(r.mode);
+    const starsHtml = [0, 1, 2].map((i) => `<span style="animation-delay:${i * 0.12}s">${i < r.stars ? '★' : '☆'}</span>`).join('');
+    const next = r.nextLevelId ? getLevel(r.nextLevelId) : undefined;
+    const newlyUnlocked = r.unlockedLevelId ? getLevel(r.unlockedLevelId) : undefined;
+    const badges: string[] = [];
+    if (r.newBest && r.completed) badges.push(`<span class="tm-result-badge tm-result-best">🏅 New personal best · ${r.bestScore} pts</span>`);
+    if (newlyUnlocked) badges.push(`<span class="tm-result-badge tm-result-unlock">🔓 Unlocked: ${esc(newlyUnlocked.name)}</span>`);
+    if (r.mode === 'daily' && r.completed) {
+      badges.push(
+        r.dailyRanked
+          ? `<span class="tm-result-badge tm-result-daily">📅 Ranked attempt locked in · streak ${r.dailyStreak} day${r.dailyStreak === 1 ? '' : 's'}</span>`
+          : `<span class="tm-result-badge tm-result-daily">📅 Replay — today’s ranked attempt was already locked in</span>`,
+      );
+    }
+    for (const a of r.newAchievements) badges.push(`<span class="tm-result-badge tm-result-ach">${a.icon} Achievement: ${esc(a.name)}</span>`);
+    const isMemory = r.mode === 'memory';
+    const actionButtons: string[] = [];
+    if (r.completed && next && r.nextLevelId) {
+      actionButtons.push(`<button class="tm-btn tm-btn-primary tm-btn-big" data-action="result-next" data-level="${r.nextLevelId}" data-testid="truss-result-next">Next blueprint: ${esc(next.name)} ▸</button>`);
+    }
+    actionButtons.push(`<button class="tm-btn tm-btn-big" data-action="result-replay" data-testid="truss-result-replay">↺ Replay</button>`);
+    if (r.studioRun) actionButtons.push(`<button class="tm-btn tm-btn-big" data-action="result-studio" data-testid="truss-result-studio">✏️ Back to Studio</button>`);
+    actionButtons.push(`<button class="tm-btn tm-btn-big" data-action="result-hub" data-testid="truss-result-hub">🏠 Hub</button>`);
+
+    this.resultEl.innerHTML = `
+      <div class="tm-result-backdrop"></div>
+      <div class="tm-result-card ${r.completed ? 'is-complete' : 'is-failed'}" data-testid="truss-result" data-completed="${r.completed}" data-stars="${r.stars}">
+        <div class="tm-result-kicker"><span aria-hidden="true">${mode.icon}</span> ${esc(mode.name)} · ${esc(r.levelName)}</div>
+        <h2 data-testid="truss-result-headline">${esc(r.headline)}</h2>
+        <div class="tm-result-stars" data-testid="truss-result-stars" data-stars="${r.stars}" aria-label="${r.stars} of 3 stars">${starsHtml}</div>
+        <p class="tm-result-sub">${esc(r.sub)}</p>
+        <div class="tm-result-grid">
+          <div><span>Score</span><strong data-testid="truss-result-score">${r.score}</strong></div>
+          <div><span>Time</span><strong>${formatTime(r.elapsedSec)}</strong></div>
+          <div><span>${isMemory ? 'Peeks' : 'Hints'}</span><strong>${isMemory ? r.peeks : r.hints}</strong></div>
+          <div><span>Wrong taps</span><strong>${r.errors}</strong></div>
+        </div>
+        ${badges.length ? `<div class="tm-result-badges">${badges.join('')}</div>` : ''}
+        <div class="tm-gaffer-quote"><span class="tm-gaffer-badge" aria-hidden="true">G</span><p>${esc(r.gaffer)}</p></div>
+        <p class="tm-result-rule">${esc(starRuleText({ mode: r.mode, timed: getMode(r.mode).timed, exitRequired: getMode(r.mode).exitRequired }))}</p>
+        <div class="tm-result-actions">${actionButtons.join('')}</div>
+      </div>`;
+    this.resultEl.hidden = false;
+  }
+
+  private hideResult(): void {
+    this.resultEl.hidden = true;
+    this.resultEl.innerHTML = '';
+  }
+
+  private replayRun(): void {
+    const spec = this.lastRunSpec;
+    if (!spec) {
+      this.showHub();
+      return;
+    }
+    if (spec.customLevel || spec.studio) {
+      this.startLevelInternal('build', { level: spec.customLevel ?? (getLevel(spec.levelId) ?? LEVELS[0]), studio: true, levelId: spec.levelId });
+      return;
+    }
+    if (spec.mode === 'daily') {
+      this.startDaily();
+      return;
+    }
+    this.startLevel(spec.mode, spec.levelId);
+  }
+
+  /* ====================================================================== */
+  /* Player actions                                                         */
+  /* ====================================================================== */
+
+  private selectComponent(componentId: string): void {
+    if (!this.engine || this.screen === 'hub' || this.phase === 'result') return;
+    const comp = getComponent(componentId);
+    if (!comp) return;
+    const stock = this.stockOf(componentId);
+    if (stock !== null && stock <= 0) {
+      this.showToast(`No ${comp.name} left in stock. Remove one to reuse it.`, 'error');
+      this.sfx('invalid');
+      return;
+    }
+    this.selectedComponent = componentId;
+    this.paletteGroup = comp.paletteGroup;
+    this.rotationOffset = 0;
+    this.removeMode = false;
+    this.paletteOpen = true;
+    if (this.screen === 'play') this.scene.setSelection(null);
+    this.renderPalette();
+    this.updateToolbarState();
+    this.sfx('select');
+    if (this.hover && this.screen === 'play' && this.phase === 'playing') this.updatePreviewAt(this.hover.x, this.hover.y);
+    if (this.screen === 'studio' && this.studioSelectedKey) {
+      this.studioSelectedKey = null;
+      this.scene.setSelection(null);
+      this.renderStudio();
+    }
+  }
+
+  private clearSelection(): void {
+    this.selectedComponent = null;
+    this.rotationOffset = 0;
+    this.previewCandidate = null;
+    this.scene.setPreview(null);
+    this.renderPalette();
+    this.updateToolbarState();
+  }
+
+  private chooseCandidate(componentId: string, hitGrid: Vec3): SnapCandidate | null {
+    if (!this.engine) return null;
+    const base = this.engine.pickCandidate(componentId, hitGrid);
+    if (!base) return null;
+    if (!this.rotationOffset) return base;
+    const all = this.engine.getCandidates(componentId);
+    const same = all.filter(
+      (c) =>
+        c.placement.anchor[0] === base.placement.anchor[0] &&
+        c.placement.anchor[1] === base.placement.anchor[1] &&
+        c.placement.anchor[2] === base.placement.anchor[2],
+    );
+    if (same.length <= 1) return base;
+    const idx = same.findIndex((c) => c.key === base.key);
+    return same[(((idx + this.rotationOffset) % same.length) + same.length) % same.length] ?? base;
+  }
+
+  private hitAt(clientX: number, clientY: number): { hit: RayHit | null; hitGrid: Vec3 | null } {
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return { hit: null, hitGrid: null };
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = -(((clientY - rect.top) / rect.height) * 2 - 1);
+    if (nx < -1.05 || nx > 1.05 || ny < -1.05 || ny > 1.05) return { hit: null, hitGrid: null };
+    const hit = this.scene.raycast(nx, ny);
+    if (!hit) return { hit: null, hitGrid: null };
+    return { hit, hitGrid: [hit.point.x / 0.5, hit.point.y / 0.5, hit.point.z / 0.5] };
+  }
+
+  private updatePreviewAt(clientX: number, clientY: number): void {
+    if (!this.engine || this.screen === 'hub' || this.blueprintOpen) return;
+    if (!this.selectedComponent || this.phase === 'result' || this.phase === 'preview') {
+      if (this.previewCandidate) {
+        this.previewCandidate = null;
+        this.scene.setPreview(null);
+      }
+      return;
+    }
+    const { hit, hitGrid } = this.hitAt(clientX, clientY);
+    if (!hit || !hitGrid) {
+      this.previewCandidate = null;
+      this.scene.setPreview(null);
+      return;
+    }
+    const cand = this.chooseCandidate(this.selectedComponent, hitGrid);
+    this.previewCandidate = cand;
+    this.scene.setPreview(cand ? cand.placement : null, true);
+  }
+
+  private handleTap(clientX: number, clientY: number): void {
+    if (this.blueprintOpen || this.importEl.hidden === false) return;
+    if (!this.engine) return;
+    const { hit, hitGrid } = this.hitAt(clientX, clientY);
+
+    if (this.screen === 'play') {
+      if (this.phase === 'result' || this.phase === 'preview') return;
+
+      if (this.removeMode) {
+        if (hit && hit.kind === 'placed' && hit.pieceKey) {
+          const res = this.engine.remove(hit.pieceKey);
+          if (res.ok) {
+            this.sfx('pickup');
+            this.afterPlayMutation('remove');
+          }
+        } else if (hit && hitGrid) {
+          this.showToast('Tap a placed part to remove it.', 'info', 2);
+        }
+        return;
+      }
+
+      if (this.selectedComponent) {
+        if (!hit || !hitGrid) return;
+        const cand = this.chooseCandidate(this.selectedComponent, hitGrid);
+        if (cand) {
+          this.attemptPlace(cand.placement);
+        } else {
+          this.failPlacementFeedback(this.selectedComponent, hitGrid);
+        }
+        return;
+      }
+
+      if (hit && hit.kind === 'ghost' && hit.targetKey) {
+        const compId = hit.targetKey.split('@')[0];
+        this.selectComponent(compId);
+        this.hover = { x: clientX, y: clientY };
+        this.updatePreviewAt(clientX, clientY);
+        const comp = getComponent(compId);
+        this.showBanner(`Blueprint calls for ${comp?.name ?? 'a part'} — tap the same spot again to snap it in.`, 'hint', 3.5);
+        return;
+      }
+
+      if (hit && hit.kind === 'placed' && hit.pieceKey) {
+        const comp = getComponent(hit.pieceKey.split('@')[0]);
+        this.showToast(`${comp?.name ?? 'Part'} placed. Pick a part to build, or switch Remove to take it off.`, 'info', 2.2);
+        return;
+      }
+
+      if (hit && hit.kind === 'floor' && hitGrid) {
+        if (this.engine.pieces.length === 0) {
+          this.showBanner('Start with a base plate or tower mast: open Supports and pick one, then tap the ground.', 'info', 4.5);
+          this.paletteGroup = 'support';
+          this.paletteOpen = true;
+          this.renderPalette();
+        } else {
+          this.showBanner('Pick a part from the palette first. Blue ghost parts show what the blueprint still needs.', 'info', 3.2);
+        }
+      }
+      return;
+    }
+
+    if (this.screen === 'studio') {
+      // With a part selected, try to place; otherwise tap selects a piece.
+      if (this.selectedComponent && hit && hitGrid) {
+        const cand = this.chooseCandidate(this.selectedComponent, hitGrid);
+        if (cand) {
+          this.attemptPlace(cand.placement);
+          return;
+        }
+      }
+      if (hit && hit.kind === 'placed' && hit.pieceKey) {
+        this.selectStudioPiece(hit.pieceKey);
+        return;
+      }
+      if (hit && hit.kind === 'floor') {
+        this.selectStudioPiece(null);
+        return;
+      }
+      if (this.selectedComponent && hit && hitGrid) {
+        this.failPlacementFeedback(this.selectedComponent, hitGrid);
+      }
+    }
+  }
+
+  private failPlacementFeedback(componentId: string, hitGrid: Vec3): void {
+    if (!this.engine) return;
+    const message = this.engine.explainNoPlacement(componentId, hitGrid);
+    if (this.screen === 'play' && this.cfg && this.cfg.mode !== 'free') {
+      this.stats.errors += 1;
+      this.updateHud(true);
+    }
+    this.showToast(message, 'error', 3.4);
+    this.sfx('invalid');
+    if (this.screen === 'play' && this.stats.errors > 0 && this.stats.errors % 3 === 0) {
+      this.say('That won’t fit there. Have another look.', { duration: 3.2 });
+    }
+  }
+
+  /** Core placement used by UI taps and debug helpers. */
+  private attemptPlace(placement: PlacedPiece): boolean {
+    if (!this.engine) return false;
+    const res = this.engine.place(placement);
+    if (!res.ok) {
+      this.showToast(issueText(res.issues), 'error', 3.2);
+      this.sfx('invalid');
+      if (this.screen === 'play' && this.cfg && this.cfg.mode !== 'free') {
+        this.stats.errors += 1;
+        this.updateHud(true);
+      }
+      return false;
+    }
+    this.sfx('place');
+    if (this.screen === 'studio') {
+      this.studioSelectedKey = null;
+      this.afterStudioMutation();
+    } else {
+      this.afterPlayMutation('place');
+    }
+    return true;
+  }
+
+  private useHint(): void {
+    if (this.screen !== 'play' || !this.cfg || !this.engine || this.phase === 'result' || this.phase === 'preview') return;
+    if (this.cfg.mode === 'free') {
+      void this.saveFreeBuild();
+      return;
+    }
+    if (this.cfg.mode === 'memory') {
+      this.peekAtBlueprint();
+      return;
+    }
+    const hint = computeHint(this.engine, this.cfg.target);
+    if (hint.kind === 'none') {
+      this.showToast(hint.message, 'info', 3.4);
+      return;
+    }
+    this.stats.hints += 1;
+    this.hint = hint;
+    if (hint.kind === 'place') {
+      this.scene.setSelection(null);
+      this.scene.setHint(hint.piece);
+    } else {
+      this.scene.setHint(null);
+      this.scene.setSelection(hint.key);
+    }
+    this.showBanner(`Hint: ${hint.message}`, 'hint', 5.5);
+    this.sfx('tip');
+    this.say(
+      hint.kind === 'remove' ? 'Back it up. No shame in a rethink.' : 'Here you go. One little nudge in the right direction.',
+      { duration: 3.4 },
+    );
+    this.updateHud(true);
+    this.updateToolbarState();
+  }
+
+  private peekAtBlueprint(): void {
+    if (!this.cfg || !this.engine || this.phase === 'result' || this.phase === 'preview') return;
+    if (this.peekRemaining > 0) return;
+    this.stats.peeks += 1;
+    this.peekRemaining = 2.8;
+    this.scene.setGhost(this.cfg.target, { visible: true, strong: true });
+    this.showBanner('Peeking at the blueprint for 2.8 seconds. This costs a peek.', 'hint', 2.8);
+    this.sfx('tip');
+    this.updateHud(true);
+  }
+
+  private toggleGhost(): void {
+    if (!this.cfg || this.cfg.mode === 'memory' || this.cfg.mode === 'free') return;
+    this.ghostEnabled = !this.ghostEnabled;
+    this.renderTopbar();
+    this.syncSceneForPlay();
+    this.sfx('click');
+  }
+
+  private toggleRemoveMode(): void {
+    if (this.screen !== 'play' || this.phase === 'result' || !this.cfg || this.cfg.mode === 'free') return;
+    this.removeMode = !this.removeMode;
+    if (this.removeMode) {
+      this.selectedComponent = null;
+      this.rotationOffset = 0;
+      this.scene.setPreview(null);
+      this.previewCandidate = null;
+      this.renderPalette();
+      this.showBanner('Remove mode: tap a placed part to take it off the rig. Tap Remove again to build.', 'info', 3.6);
+    } else {
+      this.clearBanner();
+    }
+    this.updateToolbarState();
+    this.sfx('click');
+  }
+
+  private doUndo(): void {
+    if (!this.engine || this.phase === 'result') return;
+    if (this.engine.undo()) {
+      this.sfx('undo');
+      this.hint = null;
+      this.scene.setHint(null);
+      if (this.screen === 'studio') this.afterStudioMutation();
+      else this.afterPlayMutation('undo');
+    }
+  }
+
+  private doRedo(): void {
+    if (!this.engine || this.phase === 'result') return;
+    if (this.engine.redo()) {
+      this.sfx('rotate');
+      this.hint = null;
+      this.scene.setHint(null);
+      if (this.screen === 'studio') this.afterStudioMutation();
+      else this.afterPlayMutation('redo');
+    }
+  }
+
+  private doRotate(dir: 1 | -1): void {
+    if (!this.engine || this.phase === 'result') return;
+    if (this.screen === 'studio') {
+      if (this.studioSelectedKey) {
+        this.rotateStudioSelection(dir);
+        return;
+      }
+      this.rotatePreviewDirection(dir);
+      return;
+    }
+    this.rotatePreviewDirection(dir);
+  }
+
+  private rotatePreviewDirection(dir: 1 | -1): void {
+    if (!this.engine || this.phase === 'preview' || this.phase === 'result') return;
+    if (!this.selectedComponent) {
+      this.showToast('Pick a part first, then use Turn L / Turn R to rotate the snap preview.', 'info', 2.6);
+      this.sfx('click');
+      return;
+    }
+    const all = this.engine.getCandidates(this.selectedComponent);
+    // Prefer cycling candidates anchored where the preview currently is.
+    const anchor = this.previewCandidate?.placement.anchor ?? null;
+    if (anchor) {
+      const same = all.filter((c) => c.placement.anchor[0] === anchor[0] && c.placement.anchor[1] === anchor[1] && c.placement.anchor[2] === anchor[2]);
+      if (same.length > 1) {
+        const idx = Math.max(0, same.findIndex((c) => c.key === this.previewCandidate?.key));
+        const next = same[(((idx + dir) % same.length) + same.length) % same.length];
+        this.previewCandidate = next;
+        this.scene.setPreview(next.placement, true);
+        this.rotationOffset = 0;
+        this.sfx('rotate');
+        return;
+      }
+    }
+    this.rotationOffset += dir;
+    this.sfx('rotate');
+    if (this.hover && this.screen === 'play') {
+      this.updatePreviewAt(this.hover.x, this.hover.y);
+    } else if (this.previewCandidate) {
+      this.updatePreviewAt(
+        this.canvas.getBoundingClientRect().left + this.canvas.getBoundingClientRect().width / 2,
+        this.canvas.getBoundingClientRect().top + this.canvas.getBoundingClientRect().height / 2,
+      );
+    } else {
+      this.showBanner(dir > 0 ? 'Rotation turned clockwise — tap the rig where the part should snap.' : 'Rotation turned anticlockwise — tap the rig where the part should snap.', 'info', 2.6);
+    }
+  }
+
+  private doReset(): void {
+    if (this.screen !== 'play' || !this.cfg || !this.engine || this.phase === 'result') return;
+    this.engine.reset();
+    this.stats = emptyRunStats(this.cfg.timeLimitSec);
+    this.phase = this.cfg.previewSec > 0 ? 'preview' : 'playing';
+    this.memoryPreviewRemaining = this.cfg.previewSec;
+    this.peekRemaining = 0;
+    this.getoutReady = false;
+    this.lowTimeWarned = false;
+    this.hint = null;
+    this.rotationOffset = 0;
+    this.removeMode = false;
+    this.selectedComponent = null;
+    this.previewCandidate = null;
+    this.lastTimerShown = '';
+    this.lastProgressShown = '';
+    this.scene.stopCelebration();
+    this.scene.setSelection(null);
+    this.scene.setHint(null);
+    this.scene.setPreview(null);
+    this.clearBanner();
+    this.syncSceneForPlay();
+    this.ensurePaletteGroup();
+    this.renderPalette();
+    this.updateHud(true);
+    this.updateToolbarState();
+    this.sfx('undo');
+    if (this.phase === 'preview') this.showBanner(`Study the blueprint for ${Math.ceil(this.cfg.previewSec)} seconds — it disappears when the timer ends.`, 'info', this.cfg.previewSec + 0.5);
+  }
+
+  /* ====================================================================== */
+  /* Blueprint viewer                                                       */
+  /* ====================================================================== */
+
+  private openBlueprint(initial?: { view?: ViewId }): void {
+    if (this.blueprintOpen || this.screen === 'hub' || !this.engine) return;
+    let pieces: PlacedPiece[];
+    let title: string;
+    if (this.screen === 'play') {
+      if (!this.cfg || !this.cfg.target.length) {
+        this.showToast('Free Build has no blueprint target — save your rig to Studio to preview it.', 'info', 3);
+        return;
+      }
+      if (this.cfg.mode === 'memory') {
+        this.showToast('Memory Build has no blueprint viewer — use Peek instead.', 'info', 3);
+        return;
+      }
+      if (this.phase !== 'playing' && this.phase !== 'preview') return;
+      pieces = this.cfg.target;
+      title = this.cfg.mode === 'daily' ? `Daily Blueprint · ${this.cfg.level.name.replace('Daily Blueprint · ', '')}` : this.cfg.level.name;
+      this.bpOrigin = 'play';
+    } else {
+      if (!this.studioDesign) return;
+      pieces = this.studioDesign.pieces;
+      title = this.studioDesign.name;
+      this.bpOrigin = 'studio';
+    }
+    this.bpFromPhase = this.phase;
+    this.bpPieces = normalizedPieces(pieces);
+    this.bpTitle = title;
+    this.bpView = initial?.view ?? 'iso';
+    this.bpDisplay = 'colour';
+    this.bpExplode = 0;
+    this.bpLabels = true;
+    this.bpDims = true;
+    this.bpDrawings = this.isWide();
+    this.bpAutoRotate = false;
+    this.blueprintOpen = true;
+
+    this.previewCandidate = null;
+    this.scene.setPreview(null);
+    this.scene.setHint(null);
+    this.scene.setSelection(null);
+    this.scene.setExplode(0);
+    this.scene.setViewHost('viewer');
+    this.scene.setVisibility({ placed: false, ghost: false, target: false });
+    this.scene.setTarget(this.bpPieces, false);
+    this.scene.setGhost(this.bpPieces, { visible: false, strong: true });
+    this.scene.fit(this.bpPieces);
+    this.applyBlueprintDisplay();
+    this.scene.setView(this.bpView);
+    this.scene.setAutoRotate(false);
+    this.applyScreenVisibility();
+    this.renderTopbar();
+    this.renderViewer();
+    this.sfx('click');
+  }
+
+  private applyBlueprintDisplay(): void {
+    const colour = this.bpDisplay === 'colour';
+    this.scene.setVisibility({ placed: false });
+    this.scene.setTarget(this.bpPieces, colour);
+    this.scene.setGhost(this.bpPieces, { visible: !colour, strong: true });
+  }
+
+  private closeBlueprint(): void {
+    if (!this.blueprintOpen) return;
+    this.blueprintOpen = false;
+    this.scene.setAutoRotate(false);
+    this.scene.setExplode(0);
+    this.scene.setTarget([], false);
+    this.scene.setGhost([], { visible: false });
+    this.scene.setViewHost('play');
+    if (this.screen === 'studio' && this.studioDesign) {
+      this.phase = 'playing';
+      this.scene.setTheme(this.studioDesign.theme);
+      this.scene.setPlaced(this.engine?.pieces ?? []);
+      this.scene.setVisibility({ placed: true, ghost: false, target: false });
+      this.scene.fit(this.engine?.pieces.length ? this.engine.pieces : []);
+      this.scene.setView('iso');
+      this.scene.setSelection(this.studioSelectedKey);
+      this.applyScreenVisibility();
+      this.renderTopbar();
+      this.renderToolbar();
+      this.renderPalette();
+      this.renderStudio();
+    } else if (this.screen === 'play' && this.cfg && this.engine) {
+      this.phase = this.bpFromPhase;
+      this.scene.setTheme(this.cfg.level.theme);
+      this.scene.setPlaced(this.engine.pieces);
+      this.scene.fit(this.cfg.target.length ? this.cfg.target : this.engine.pieces);
+      this.scene.setView('iso');
+      this.applyScreenVisibility();
+      this.renderTopbar();
+      this.renderToolbar();
+      this.renderPalette();
+      this.syncSceneForPlay();
+      this.updateHud(true);
+      if (this.phase === 'preview') {
+        this.memoryPreviewRemaining = Math.max(1.2, this.memoryPreviewRemaining);
+        this.showBanner(`Study the blueprint for ${Math.ceil(this.memoryPreviewRemaining)} seconds — it disappears when the timer ends.`, 'info', this.memoryPreviewRemaining + 0.5);
+      }
+    } else {
+      this.showHub();
+    }
+    this.sfx('click');
+  }
+
+  private setViewerView(view: ViewId): void {
+    this.bpView = view;
+    this.scene.setView(view);
+    this.scene.setAutoRotate(this.bpAutoRotate && view === 'iso');
+    this.renderViewer();
+  }
+
+  private setViewerDisplay(display: 'colour' | 'ghost'): void {
+    this.bpDisplay = display;
+    this.applyBlueprintDisplay();
+    this.renderViewer();
+    this.sfx('click');
+  }
+
+  private viewerResetCamera(): void {
+    this.scene.resetCamera();
+    this.scene.setAutoRotate(this.bpAutoRotate && this.bpView === 'iso');
+    this.sfx('click');
+  }
+
+  private renderViewer(): void {
+    if (!this.blueprintOpen) return;
+    const dims = dimensionsOf(this.bpPieces);
+    const summary = equipmentSummary(this.bpPieces);
+    const svg = drawingSvg(this.bpPieces, this.bpView, {
+      title: this.bpTitle,
+      subtitle: `${VIEW_LABELS[this.bpView]}${this.bpView === 'iso' ? '' : ' elevation'}`,
+      labels: this.bpLabels,
+      dimensions: this.bpDims,
+      width: 720,
+      height: 520,
+    });
+    const equips = summary.lines
+      .map((l) => `<li><span>${String(l.quantity).padStart(2, '0')} × ${esc(l.name)}</span><em>${l.totalWeightKg.toFixed(1)} kg</em></li>`)
+      .join('');
+    const viewBtn = (v: ViewId) =>
+      `<button class="tm-segbtn ${this.bpView === v ? 'is-active' : ''}" data-action="viewer-view-${v}" data-testid="truss-viewer-view-${v}" aria-pressed="${this.bpView === v}">${VIEW_LABELS[v]}</button>`;
+
+    this.viewerEl.innerHTML = `
+      <div class="tm-viewer-top">
+        <div class="tm-viewer-title">
+          <span class="tm-eyebrow">BLUEPRINT VIEWER</span>
+          <h2>${esc(this.bpTitle)}</h2>
+          <div class="tm-viewer-dims"><span>W ${dims.widthM.toFixed(1)} m</span><span>D ${dims.depthM.toFixed(1)} m</span><span>H ${dims.heightM.toFixed(1)} m</span><span>${summary.pieces} parts</span><span>${summary.totalWeightKg.toFixed(1)} kg</span></div>
+        </div>
+        <div class="tm-viewer-controls">
+          <div class="tm-seg" role="group" aria-label="Display style">
+            <button class="tm-segbtn ${this.bpDisplay === 'colour' ? 'is-active' : ''}" data-action="viewer-display-colour" data-testid="truss-viewer-colour" aria-pressed="${this.bpDisplay === 'colour'}">🎨 Full colour</button>
+            <button class="tm-segbtn ${this.bpDisplay === 'ghost' ? 'is-active' : ''}" data-action="viewer-display-ghost" data-testid="truss-viewer-ghost" aria-pressed="${this.bpDisplay === 'ghost'}">◈ Ghost</button>
+          </div>
+          <div class="tm-seg" role="group" aria-label="View">
+            ${viewBtn('iso')}${viewBtn('front')}${viewBtn('side')}${viewBtn('plan')}
+          </div>
+          <label class="tm-viewer-slider">
+            <span>Exploded <em id="tm-viewer-explode-val">${Math.round(this.bpExplode * 100)}%</em></span>
+            <input type="range" id="tm-viewer-explode" data-testid="truss-viewer-explode" min="0" max="100" step="5" value="${Math.round(this.bpExplode * 100)}" aria-label="Exploded view amount" />
+          </label>
+          <div class="tm-viewer-toggles">
+            <button class="tm-togglebtn ${this.bpLabels ? 'is-on' : ''}" data-action="viewer-labels" data-testid="truss-viewer-labels" aria-pressed="${this.bpLabels}">Labels</button>
+            <button class="tm-togglebtn ${this.bpDims ? 'is-on' : ''}" data-action="viewer-dims" data-testid="truss-viewer-dims" aria-pressed="${this.bpDims}">Dimensions</button>
+            <button class="tm-togglebtn ${this.bpDrawings ? 'is-on' : ''}" data-action="viewer-drawings" data-testid="truss-viewer-drawings-toggle" aria-pressed="${this.bpDrawings}">📐 Drawing</button>
+            <button class="tm-togglebtn ${this.bpAutoRotate ? 'is-on' : ''}" data-action="viewer-autorotate" data-testid="truss-viewer-autorotate" aria-pressed="${this.bpAutoRotate}">↻ Spin</button>
+            <button class="tm-togglebtn" data-action="viewer-zoom-out" data-testid="truss-viewer-zoom-out" aria-label="Zoom out">−</button>
+            <button class="tm-togglebtn" data-action="viewer-zoom-in" data-testid="truss-viewer-zoom-in" aria-label="Zoom in">＋</button>
+            <button class="tm-togglebtn" data-action="viewer-reset" data-testid="truss-viewer-reset">Reset</button>
+            <button class="tm-togglebtn" data-action="viewer-fullscreen" data-testid="truss-viewer-fullscreen">⛶ Full screen</button>
+            <button class="tm-togglebtn tm-togglebtn-close" data-action="viewer-close" data-testid="truss-viewer-close-bottom">✕ Close</button>
+          </div>
+        </div>
+      </div>
+      <div class="tm-viewer-body">
+        <div class="tm-viewer-stage">
+          <div class="tm-viewer-hint">Drag to ${this.scene.getCameraDebug().ortho ? 'pan' : 'orbit'} · scroll or pinch to zoom · ${this.bpDisplay === 'ghost' ? 'ghost overlay' : 'full colour reference'}${this.bpExplode > 0 ? ` · exploded ${Math.round(this.bpExplode * 100)}%` : ''}</div>
+        </div>
+        <aside class="tm-viewer-drawing ${this.bpDrawings ? '' : 'is-hidden'}" data-testid="truss-viewer-drawings">
+          <div class="tm-drawing-head">
+            <span class="tm-eyebrow">DRAWING · ${VIEW_LABELS[this.bpView].toUpperCase()}</span>
+            <div class="tm-drawing-downloads">
+              <button class="tm-linkbtn" data-action="viewer-download-svg" data-testid="truss-viewer-download-svg">⇩ ${VIEW_LABELS[this.bpView]} SVG</button>
+              <button class="tm-linkbtn" data-action="viewer-download-sheet" data-testid="truss-viewer-download-sheet">⇩ Sheet</button>
+            </div>
+          </div>
+          <div class="tm-drawing-svg" id="tm-viewer-drawing" data-testid="truss-viewer-drawing">${svg}</div>
+          <div class="tm-viewer-equipment">
+            <div class="tm-viewer-equipment-head"><span class="tm-eyebrow">EQUIPMENT LIST</span><span>${summary.pieces} parts · ${summary.totalWeightKg.toFixed(1)} kg${summary.ballastKg ? ` · ${summary.ballastKg} kg ballast` : ''}</span></div>
+            <ul>${equips || '<li><span>Empty rig</span><em>0 kg</em></li>'}</ul>
+            <p class="tm-viewer-note">Lights ${summary.lights} · LED panels ${summary.leds} · hoops ${summary.hoops} · clamps ${summary.clamps} · braces ${summary.braces}. Generated from the same target data as the 3D rig.</p>
+          </div>
+        </aside>
+      </div>`;
+  }
+
+  private downloadText(filename: string, text: string, mime: string): void {
+    try {
+      const blob = new Blob([text], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+      this.showToast(`Downloaded ${filename}`, 'success', 2.2);
+    } catch {
+      this.showToast('Download is not available in this browser.', 'error', 3);
+    }
+  }
+
+  /* ====================================================================== */
+  /* Blueprint Studio                                                       */
+  /* ====================================================================== */
+
+  private openStudio(designId?: string | null): void {
+    this.gafferTimer = 0;
+    this.gafferEl.classList.remove('is-visible');
+    this.scene.stopCelebration();
+    this.blueprintOpen = false;
+    this.screen = 'studio';
+    this.cfg = null;
+    this.phase = 'playing';
+    this.lastResult = null;
+    this.selectedComponent = null;
+    this.removeMode = false;
+    this.rotationOffset = 0;
+    this.previewCandidate = null;
+    this.hint = null;
+    this.studioDrag = null;
+    this.studioDragPending = null;
+    this.studioSelectedKey = null;
+    this.progress = loadProgress(this.storage);
+    this.studioDesigns = loadDesigns(this.storage);
+
+    let design: DesignDef | undefined;
+    if (designId) design = this.studioDesigns.find((d) => d.id === designId);
+    if (!design && !designId && this.studioDirty && this.studioDesign) design = this.studioDesign;
+    if (!design) design = this.studioDesigns[0];
+    if (!design) {
+      design = starterDesign([], this.nowFn().getTime());
+      this.studioDirty = true;
+    } else if (design !== this.studioDesign || !this.studioDirty) {
+      this.studioDirty = false;
+    }
+    this.studioLibraryOpen = false;
+    this.studioCollapsed = false;
+    this.loadStudioDesign(design);
+    this.applyScreenVisibility();
+    this.renderTopbar();
+    this.renderToolbar();
+    this.ensurePaletteGroup();
+    this.renderPalette();
+    this.renderStudio();
+    this.sfx('click');
+  }
+
+  private loadStudioDesign(design: DesignDef): void {
+    this.studioDesign = cloneDesign(design);
+    this.studioSelectedKey = null;
+    this.selectedComponent = null;
+    this.rotationOffset = 0;
+    this.removeMode = false;
+    this.previewCandidate = null;
+    this.hint = null;
+    this.studioDrag = null;
+    this.studioDragPending = null;
+    this.engine = new ConstructionEngine({ grid: design.grid, initialPieces: design.pieces });
+    if (this.studioDirty === false) this.studioDirty = false;
+    this.paletteGroup = design.pieces.length === 0 ? 'support' : this.paletteGroup;
+    if (this.screen !== 'studio') return;
+    this.scene.setViewHost('play');
+    this.scene.setTheme(design.theme);
+    this.scene.setExplode(0);
+    this.scene.setAutoRotate(false);
+    this.scene.setTarget([], false);
+    this.scene.setGhost([], { visible: false });
+    this.scene.setHint(null);
+    this.scene.setPreview(null);
+    this.scene.setSelection(null);
+    this.scene.setVisibility({ placed: true, ghost: false, target: false });
+    this.scene.setPlaced(this.engine.pieces);
+    this.scene.fit(design.pieces.length ? design.pieces : []);
+    this.scene.setView('iso');
+    this.afterStudioMutation(false);
+  }
+
+  private currentDesign(): DesignDef | null {
+    if (!this.studioDesign || !this.engine) return null;
+    return {
+      ...this.studioDesign,
+      grid: { ...this.studioDesign.grid },
+      pieces: clonePieces(this.engine.pieces),
+      updatedAt: this.studioDirty ? this.nowFn().getTime() : this.studioDesign.updatedAt,
+    };
+  }
+
+  private afterStudioMutation(render = true): void {
+    if (!this.studioDesign || !this.engine) return;
+    this.studioDesign.pieces = clonePieces(this.engine.pieces);
+    this.studioDirty = true;
+    if (this.studioSelectedKey && !this.engine.pieces.some((p) => keyOfCanonical(p) === this.studioSelectedKey)) {
+      this.studioSelectedKey = null;
+    }
+    this.scene.setPlaced(this.engine.pieces);
+    this.scene.setSelection(this.studioSelectedKey);
+    this.scene.setPreview(null);
+    this.previewCandidate = null;
+    this.ensurePaletteGroup();
+    if (render) {
+      this.renderPalette();
+      this.renderToolbar();
+      this.renderStudio();
+      this.updateStudioTitle();
+    }
+  }
+
+  private updateStudioTitle(): void {
+    const el = this.root.querySelector<HTMLElement>('[data-testid="truss-studio-topname"]');
+    if (el) el.textContent = this.studioDesign?.name ?? 'New design';
+  }
+
+  private selectStudioPiece(key: string | null): void {
+    if (this.studioSelectedKey === key) return;
+    this.studioSelectedKey = key;
+    this.scene.setSelection(key);
+    this.renderStudio();
+    this.updateToolbarState();
+    if (key) this.sfx('select');
+  }
+
+  private renderStudio(): void {
+    if (this.screen !== 'studio' || !this.studioDesign || !this.engine) return;
+    const d = this.currentDesign()!;
+    const validation = validateDesign(d);
+    const eq = equipmentList(d.pieces);
+    const dims = dimensionsOf(d.pieces);
+    const eqHtml = eq.length
+      ? eq.map((l) => `<li><span><strong>${String(l.quantity).padStart(2, '0')} ×</strong> ${esc(l.name)}</span><em>${l.totalWeightKg.toFixed(1)} kg</em></li>`).join('')
+      : '<li class="tm-equipment-empty"><span>No parts yet — add a base plate to start.</span></li>';
+    const selPiece = this.studioSelectedKey ? this.engine.pieces.find((p) => keyOfCanonical(p) === this.studioSelectedKey) : undefined;
+    const selComp = selPiece ? getComponent(selPiece.componentId) : undefined;
+    const errors = validation.errors;
+    const errHtml = errors.length
+      ? `<ul class="tm-val-errors">${errors.slice(0, 5).map((e) => `<li>${esc(e)}</li>`).join('')}${errors.length > 5 ? `<li>…and ${errors.length - 5} more</li>` : ''}</ul>`
+      : `<p class="tm-val-ok">✓ Valid rig — ready to play as a challenge.</p>`;
+    const libHtml = this.studioDesigns
+      .map((saved) => {
+        const st = (() => {
+          try {
+            const v = validateDesign(saved);
+            return v.ok ? 'valid' : 'draft';
+          } catch {
+            return 'draft';
+          }
+        })();
+        return `<li class="${saved.id === this.studioDesign?.id ? 'is-current' : ''}">
+            <button class="tm-lib-open" data-action="studio-open-design" data-design="${esc(saved.id)}" data-testid="truss-studio-open-${esc(saved.id)}"><strong>${esc(saved.name)}</strong><small>${saved.pieces.length} parts · ${st} · ${new Date(saved.updatedAt).toLocaleDateString()}</small></button>
+            <button class="tm-lib-del" data-action="studio-delete-design" data-design="${esc(saved.id)}" title="Delete saved design" aria-label="Delete saved design ${esc(saved.name)}">✕</button>
+          </li>`;
+      })
+      .join('');
+
+    this.studioEl.classList.toggle('is-collapsed', this.studioCollapsed);
+    this.studioEl.innerHTML = `
+      <div class="tm-studio-head">
+        <button class="tm-studio-toggle" data-action="studio-toggle" data-testid="truss-studio-toggle" aria-expanded="${!this.studioCollapsed}">
+          <span class="tm-studio-mark" aria-hidden="true">✏️</span>
+          <span class="tm-studio-headtext"><strong>Blueprint Studio</strong><small>${esc(d.name)} · ${d.pieces.length} parts</small></span>
+          <span class="tm-studio-dirty ${this.studioDirty ? 'is-dirty' : ''}">${this.studioDirty ? '● Unsaved' : '✓ Saved'}</span>
+          <span class="tm-palette-chev" aria-hidden="true">${this.studioCollapsed ? '▴' : '▾'}</span>
+        </button>
+      </div>
+      <div class="tm-studio-body" ${this.studioCollapsed ? 'hidden' : ''}>
+        <div class="tm-studio-fields">
+          <label class="tm-field tm-field-name"><span>Design name</span><input id="tm-design-name" data-testid="truss-studio-name" type="text" maxlength="60" value="${esc(d.name)}" autocomplete="off" spellcheck="false" /></label>
+          <label class="tm-field tm-field-theme"><span>Theme</span>
+            <select id="tm-design-theme" data-testid="truss-studio-theme">
+              ${(Object.keys(THEME_LABELS) as StageTheme[]).map((t) => `<option value="${t}" ${d.theme === t ? 'selected' : ''}>${esc(THEME_LABELS[t])}</option>`).join('')}
+            </select>
+          </label>
+        </div>
+        <div class="tm-studio-actions tm-studio-actions-main">
+          <button class="tm-btn tm-btn-primary tm-btn-sm" data-action="studio-save" data-testid="truss-studio-save">💾 Save</button>
+          <button class="tm-btn tm-btn-sm" data-action="studio-validate" data-testid="truss-studio-validate">✓ Validate</button>
+          <button class="tm-btn tm-btn-sm" data-action="studio-preview" data-testid="truss-studio-preview">👁 Preview</button>
+          <button class="tm-btn tm-btn-accent tm-btn-sm" data-action="studio-play" data-testid="truss-studio-play" ${validation.canPlay ? '' : 'disabled'}>▶ Play challenge</button>
+        </div>
+        <div class="tm-studio-actions tm-studio-actions-sub">
+          <button class="tm-linkbtn" data-action="studio-new" data-testid="truss-studio-new">＋ New</button>
+          <button class="tm-linkbtn" data-action="studio-library" data-testid="truss-studio-library" aria-expanded="${this.studioLibraryOpen}">📚 Designs (${this.studioDesigns.length})</button>
+          <button class="tm-linkbtn" data-action="studio-duplicate" data-testid="truss-studio-duplicate">⧉ Duplicate</button>
+          <button class="tm-linkbtn" data-action="studio-delete" data-testid="truss-studio-delete">🗑 Delete</button>
+          <button class="tm-linkbtn" data-action="studio-import" data-testid="truss-studio-import">⇧ Import JSON</button>
+          <button class="tm-linkbtn" data-action="studio-export-design" data-testid="truss-studio-export-design">⇩ Design JSON</button>
+          <button class="tm-linkbtn" data-action="studio-export-level" data-testid="truss-studio-export-level">⇩ Level JSON</button>
+          <button class="tm-linkbtn" data-action="studio-export-csv" data-testid="truss-studio-export-csv">⇩ Equipment CSV</button>
+        </div>
+        ${this.studioLibraryOpen ? `<div class="tm-studio-library" data-testid="truss-studio-library-list"><div class="tm-studio-library-head"><strong>Saved designs</strong><span>${this.studioDesigns.length} stored locally</span></div><ul>${libHtml || '<li class="tm-equipment-empty">No saved designs yet — hit Save to keep this one.</li>'}</ul></div>` : ''}
+        <div class="tm-validation ${validation.ok ? 'is-ok' : 'is-bad'}" data-testid="truss-studio-validation" data-valid="${validation.ok}">
+          <div class="tm-validation-head"><strong>${validation.ok ? '✓ Ready' : '● Needs attention'}</strong><span>${d.pieces.length} parts · ${dims.widthM.toFixed(1)} × ${dims.depthM.toFixed(1)} × ${dims.heightM.toFixed(1)} m · ${validation.summary.weightKg.toFixed(1)} kg</span></div>
+          ${errHtml}
+        </div>
+        <div class="tm-studio-selected" data-testid="truss-studio-selected" data-selected="${selPiece ? '1' : '0'}">
+          ${selPiece && selComp
+            ? `<div><span class="tm-eyebrow">SELECTED · ${esc(selComp.name)}</span><small>Drag the part to move it · Turn to rotate · Delete to remove.</small></div>
+               <div class="tm-studio-selected-actions">
+                 <button class="tm-btn tm-btn-sm" data-action="studio-rotate-ccw" data-testid="truss-studio-rotate-ccw">⟲ Turn</button>
+                 <button class="tm-btn tm-btn-sm" data-action="studio-rotate-cw" data-testid="truss-studio-rotate-cw">⟳ Turn</button>
+                 <button class="tm-btn tm-btn-sm tm-btn-danger" data-action="studio-delete-selected" data-testid="truss-studio-delete-selected">⌫ Delete</button>
+               </div>`
+            : `<span class="tm-eyebrow">SELECT & MOVE</span><small>Pick a palette part and tap the grid to place it. Tap a placed part to select it, then drag to move or use Turn / Delete. Undo and Redo are on the toolbar.</small>`}
+        </div>
+        <div class="tm-equipment" data-testid="truss-studio-equipment">
+          <div class="tm-equipment-head"><span class="tm-eyebrow">EQUIPMENT LIST</span><span>${eq.reduce((n, l) => n + l.quantity, 0)} parts · ${validation.summary.weightKg.toFixed(1)} kg</span></div>
+          <ul>${eqHtml}</ul>
+        </div>
+      </div>`;
+  }
+
+  private studioSave(): boolean {
+    if (this.screen !== 'studio' || !this.studioDesign || !this.engine) return false;
+    const design = this.currentDesign()!;
+    const name = (design.name || '').trim();
+    if (!name) {
+      this.showToast('Give the design a name before saving.', 'error');
+      return false;
+    }
+    design.name = name.slice(0, 60);
+    design.updatedAt = this.nowFn().getTime();
+    design.createdAt = design.createdAt || design.updatedAt;
+    this.studioDesigns = upsertDesign(this.studioDesigns, design);
+    const savedOk = saveDesigns(this.studioDesigns, this.storage);
+    this.studioDesign = cloneDesign(design);
+    this.studioDirty = false;
+    const out = applyStudioSaved(this.progress);
+    this.progress = out.progress;
+    saveProgress(this.progress, this.storage);
+    this.renderStudio();
+    this.updateStudioTitle();
+    this.renderTopbar();
+    this.showToast(savedOk ? `Saved “${design.name}” locally.` : 'Design updated for this session — storage is unavailable.', savedOk ? 'success' : 'info');
+    if (!savedOk) this.studioDirty = true;
+    this.sfx('place');
+    if (out.newAchievements.length) this.showToast(`Achievement: ${out.newAchievements.map((a) => a.name).join(', ')}`, 'success', 4);
+    return true;
+  }
+
+  private newStudioDesign(): void {
+    if (this.screen !== 'studio') return;
+    const design = createDesign({
+      existingIds: this.studioDesigns.map((d) => d.id),
+      name: 'Untitled rig',
+      grid: { ...this.studioDesign?.grid ?? { width: 30, depth: 24, height: 16 } },
+      theme: this.studioDesign?.theme ?? 'warehouse',
+      now: this.nowFn().getTime(),
+    });
+    this.studioDirty = true;
+    this.studioSelectedKey = null;
+    this.studioLibraryOpen = false;
+    this.loadStudioDesign(design);
+    this.renderPalette();
+    this.renderToolbar();
+    this.renderStudio();
+    this.updateStudioTitle();
+    this.showToast('New blank design. Blank site — start with a base plate.', 'info', 2.8);
+  }
+
+  private studioDuplicate(): void {
+    if (this.screen !== 'studio' || !this.studioDesign || !this.engine) return;
+    const cur = this.currentDesign()!;
+    if (!this.studioDesigns.some((d) => d.id === cur.id)) {
+      this.studioDesigns = upsertDesign(this.studioDesigns, cur);
+      saveDesigns(this.studioDesigns, this.storage);
+    }
+    this.studioDesigns = duplicateDesign(this.studioDesigns, cur.id, this.nowFn().getTime());
+    saveDesigns(this.studioDesigns, this.storage);
+    const copy = this.studioDesigns.find((d) => d.name === `${cur.name} copy`.slice(0, 60)) ?? this.studioDesigns[0];
+    this.studioDirty = false;
+    this.loadStudioDesign(copy);
+    this.renderPalette();
+    this.renderToolbar();
+    this.renderStudio();
+    this.updateStudioTitle();
+    this.showToast(`Duplicated as “${copy.name}”.`, 'success', 2.4);
+  }
+
+  private studioDeleteCurrent(): void {
+    if (this.screen !== 'studio' || !this.studioDesign) return;
+    const id = this.studioDesign.id;
+    const had = this.studioDesigns.some((d) => d.id === id);
+    if (had) {
+      this.studioDesigns = deleteDesign(this.studioDesigns, id);
+      saveDesigns(this.studioDesigns, this.storage);
+    }
+    this.studioDirty = false;
+    this.studioDesign = null;
+    const next = this.studioDesigns[0] ?? createDesign({ existingIds: [], name: 'Untitled rig', now: this.nowFn().getTime() });
+    if (!this.studioDesigns.length) this.studioDirty = true;
+    this.loadStudioDesign(next);
+    this.renderPalette();
+    this.renderToolbar();
+    this.renderStudio();
+    this.updateStudioTitle();
+    this.showToast(had ? 'Design deleted from this device.' : 'Draft discarded.', 'info', 2.4);
+  }
+
+  private studioPlay(): void {
+    if (this.screen !== 'studio' || !this.studioDesign || !this.engine) return;
+    const design = this.currentDesign()!;
+    const validation = validateDesign(design);
+    if (!validation.canPlay) {
+      this.showToast(validation.errors[0] ?? 'This design is not playable yet.', 'error', 3.4);
+      this.sfx('invalid');
+      return;
+    }
+    this.studioDesign = cloneDesign({ ...design, updatedAt: this.nowFn().getTime() });
+    if (!this.studioDesigns.some((d) => d.id === design.id)) this.studioDesigns = upsertDesign(this.studioDesigns, this.studioDesign);
+    saveDesigns(this.studioDesigns, this.storage);
+    this.studioDirty = false;
+    const level = designToLevel(this.studioDesign);
+    this.startLevelInternal('build', { level, studio: true, levelId: this.studioDesign.id });
+  }
+
+  private rotateStudioSelection(dir: 1 | -1): void {
+    if (!this.engine || !this.studioSelectedKey || this.screen !== 'studio') {
+      this.rotatePreviewDirection(dir);
+      return;
+    }
+    const key = this.studioSelectedKey;
+    const orig = this.engine.pieces.find((p) => keyOfCanonical(p) === key);
+    if (!orig) {
+      this.studioSelectedKey = null;
+      return;
+    }
+    const comp = requireComponent(orig.componentId);
+    const count = orientationCount(comp.orientationMode);
+    const removed = this.engine.remove(key);
+    if (!removed.ok) return;
+    let placed: PlacedPiece | null = null;
+    for (let k = 1; k < count; k += 1) {
+      const o = (((orig.orientation + dir * k) % count) + count) % count;
+      const res = this.engine.place({ componentId: orig.componentId, anchor: [...orig.anchor] as [number, number, number], orientation: o });
+      if (res.ok && res.piece) {
+        placed = res.piece;
+        break;
+      }
+    }
+    if (!placed) {
+      // Put the original back: either re-place it or undo the removal.
+      const back = this.engine.place(orig);
+      if (!back.ok) this.engine.undo();
+      this.showToast('No other rotation fits at that spot.', 'info', 2.2);
+      this.sfx('invalid');
+      this.afterStudioMutation();
+      return;
+    }
+    this.studioSelectedKey = keyOfCanonical(placed);
+    this.sfx('rotate');
+    this.afterStudioMutation();
+  }
+
+  private deleteStudioSelection(): void {
+    if (this.screen !== 'studio' || !this.engine || !this.studioSelectedKey) return;
+    const res = this.engine.remove(this.studioSelectedKey);
+    if (res.ok) {
+      this.studioSelectedKey = null;
+      this.sfx('pickup');
+      this.afterStudioMutation();
+    }
+  }
+
+  private toggleFullscreen(): void {
+    try {
+      if (document.fullscreenElement === this.root) {
+        void document.exitFullscreen().catch(() => undefined);
+      } else {
+        void this.root.requestFullscreen?.().catch(() => {
+          this.showToast('Full screen is not available here.', 'info', 2.2);
+        });
+      }
+    } catch {
+      this.showToast('Full screen is not available here.', 'info', 2.2);
+    }
+  }
+
+  private onFullscreenChange = (): void => {
+    this.root.classList.toggle('is-fullscreen', document.fullscreenElement === this.root);
+    this.handleResize();
+  };
+
+  /* ---- Import / export ---- */
+
+  private openImport(): void {
+    this.importText = '';
+    this.importError = '';
+    this.renderImport();
+    this.importEl.hidden = false;
+  }
+
+  private closeImport(): void {
+    this.importEl.hidden = true;
+    this.importEl.innerHTML = '';
+    this.importText = '';
+    this.importError = '';
+  }
+
+  private renderImport(): void {
+    this.importEl.innerHTML = `
+      <div class="tm-import-card" data-testid="truss-import">
+        <span class="tm-eyebrow">IMPORT BLUEPRINT JSON</span>
+        <h3>Paste a level or design file</h3>
+        <p>Accepts a <code>loadout.truss.level</code> (v1) file — it is validated against the construction rules and opened as an editable Studio design, ready to play as a challenge — or a <code>loadout.truss.design</code> (v1) file.</p>
+        <textarea id="tm-import-text" data-testid="truss-import-text" placeholder='{ "schema": "loadout.truss.level", "version": 1, ... }' spellcheck="false">${esc(this.importText)}</textarea>
+        ${this.importError ? `<p class="tm-import-error" data-testid="truss-import-error">${esc(this.importError)}</p>` : ''}
+        <div class="tm-import-actions">
+          <label class="tm-btn tm-btn-sm tm-filebtn">Choose file…<input type="file" id="tm-import-file" accept=".json,application/json,text/json" /></label>
+          <span class="tm-import-spacer"></span>
+          <button class="tm-btn tm-btn-sm" data-action="studio-close-import" data-testid="truss-import-cancel">Cancel</button>
+          <button class="tm-btn tm-btn-primary tm-btn-sm" data-action="studio-do-import" data-testid="truss-import-submit">Import & validate</button>
+        </div>
+      </div>`;
+  }
+
+  private doImport(): void {
+    const text = this.importText;
+    const result = importAnyBlueprint(text);
+    if (!result.ok) {
+      this.importError = result.errors.slice(0, 4).join(' ');
+      this.renderImport();
+      this.sfx('invalid');
+      return;
+    }
+    if (result.value.kind === 'design') {
+      const design = result.value.design;
+      let stored = design;
+      if (this.studioDesigns.some((d) => d.id === design.id)) {
+        stored = { ...design, id: nextDesignId(this.studioDesigns) };
+      }
+      this.studioDesigns = upsertDesign(this.studioDesigns, stored);
+      saveDesigns(this.studioDesigns, this.storage);
+      this.closeImport();
+      this.studioDirty = false;
+      this.loadStudioDesign(stored);
+      this.renderPalette();
+      this.renderToolbar();
+      this.renderStudio();
+      this.updateStudioTitle();
+      this.showToast(`Imported design “${stored.name}”.`, 'success', 3);
+      this.sfx('place');
+      return;
+    }
+    const level = result.value.level;
+    let design = designFromLevel(level, this.studioDesigns.map((d) => d.id), this.nowFn().getTime());
+    if (!this.studioDesigns.some((d) => d.id === level.id) && level.id) {
+      design = { ...design, id: level.id };
+    }
+    design.name = level.name.slice(0, 60);
+    this.studioDesigns = upsertDesign(this.studioDesigns, design);
+    saveDesigns(this.studioDesigns, this.storage);
+    this.closeImport();
+    this.studioDirty = false;
+    this.loadStudioDesign(design);
+    this.renderPalette();
+    this.renderToolbar();
+    this.renderStudio();
+    this.updateStudioTitle();
+    this.showToast(`Imported level “${level.name}” as a Studio design — hit Play challenge to run it.`, 'success', 4.5);
+    this.sfx('place');
+  }
+
+  private onFilePicked = (ev: Event): void => {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    void file.text().then((text) => {
+      this.importText = text.slice(0, 500_001);
+      this.importError = '';
+      if (!this.importEl.hidden) this.renderImport();
+      else this.doImportFromText();
+    });
+    input.value = '';
+  };
+
+  private doImportFromText(): void {
+    const result = importAnyBlueprint(this.importText);
+    if (!result.ok) {
+      this.showToast(result.errors[0] ?? 'That file could not be imported.', 'error', 3.6);
+      return;
+    }
+    // Reuse the modal path so both routes validate & report identically.
+    if (result.value.kind === 'level' || result.value.kind === 'design') {
+      this.openImport();
+      this.importText = this.importText;
+      this.renderImport();
+      this.doImport();
+    }
+  }
+
+  /* ---- Free Build → Studio ---- */
+
+  private async saveFreeBuild(): Promise<void> {
+    if (this.screen !== 'play' || !this.cfg || this.cfg.mode !== 'free' || !this.engine) return;
+    const validation = validateStructure(this.engine.pieces, this.engine.grid);
+    if (this.engine.pieces.length < 2 || !validation.ok) {
+      this.sfx('invalid');
+      this.showToast(validation.issues[0]?.message ?? 'Build a stable rig first — add a base plate and at least one truss.', 'error', 3.4);
+      return;
+    }
+    this.studioDesigns = loadDesigns(this.storage);
+    const design = createDesign({
+      existingIds: this.studioDesigns.map((d) => d.id),
+      name: 'My free build',
+      description: 'Saved from Free Build.',
+      grid: this.engine.grid,
+      pieces: clonePieces(this.engine.pieces),
+      theme: this.cfg.level.theme,
+      now: this.nowFn().getTime(),
+    });
+    this.studioDesigns = upsertDesign(this.studioDesigns, design);
+    saveDesigns(this.studioDesigns, this.storage);
+    const out = applyStudioSaved(this.progress);
+    this.progress = out.progress;
+    saveProgress(this.progress, this.storage);
+    this.scene.stopCelebration();
+    this.sfx('complete');
+    this.showToast(`Saved to Blueprint Studio as “${design.name}”.`, 'success', 2.8);
+    this.openStudio(design.id);
+  }
+
+  /* ====================================================================== */
+  /* Event handlers                                                         */
+  /* ====================================================================== */
+
+  private onRootClick = (ev: Event): void => {
+    if (this.destroyed) return;
+    this.unlockAudio();
+    const target = ev.target as HTMLElement | null;
+    if (!target) return;
+    const el = target.closest<HTMLElement>('[data-action]');
+    if (!el || !this.root.contains(el)) return;
+    const action = el.dataset.action ?? '';
+    this.handleAction(action, el, ev);
+  };
+
+  private handleAction(action: string, el: HTMLElement, ev: Event): void {
+    switch (action) {
+      case 'exit': {
+        ev.preventDefault();
+        this.options.onExit();
+        return;
+      }
+      case 'go-hub':
+        this.showHub();
+        return;
+      case 'select-mode': {
+        const id = el.dataset.mode ?? 'build';
+        if (TRUSS_MODES.some((m) => m.id === id)) {
+          this.hubMode = id as TrussModeId;
+          this.renderHub();
+          this.sfx('click');
+        }
+        return;
+      }
+      case 'start-level': {
+        const levelId = el.dataset.level ?? '';
+        this.startLevel(this.hubMode, levelId);
+        return;
+      }
+      case 'start-daily':
+        this.startDaily();
+        return;
+      case 'start-free':
+        this.startFreeBuild();
+        return;
+      case 'open-studio':
+        this.openStudio();
+        return;
+      case 'toggle-ghost':
+        this.toggleGhost();
+        return;
+      case 'open-blueprint':
+        this.openBlueprint();
+        return;
+      case 'toggle-palette':
+        this.paletteOpen = !this.paletteOpen;
+        this.renderPalette();
+        this.sfx('click');
+        return;
+      case 'palette-tab': {
+        const g = el.dataset.group ?? 'support';
+        if (PALETTE_GROUPS.some((x) => x.id === g)) {
+          this.paletteGroup = g;
+          this.paletteOpen = true;
+          this.renderPalette();
+          this.sfx('click');
+        }
+        return;
+      }
+      case 'select-part': {
+        const id = el.dataset.part ?? '';
+        if (id) this.selectComponent(id);
+        return;
+      }
+      case 'clear-selection':
+        this.clearSelection();
+        this.sfx('click');
+        return;
+      case 'undo':
+        this.doUndo();
+        return;
+      case 'redo':
+        this.doRedo();
+        return;
+      case 'rotate-ccw':
+        this.doRotate(-1);
+        return;
+      case 'rotate-cw':
+        this.doRotate(1);
+        return;
+      case 'hint':
+        this.useHint();
+        return;
+      case 'save-free':
+        void this.saveFreeBuild();
+        return;
+      case 'remove-mode':
+        this.toggleRemoveMode();
+        return;
+      case 'reset':
+        this.doReset();
+        return;
+      case 'camera-reset': {
+        this.scene.resetCamera();
+        if (this.blueprintOpen) {
+          this.bpView = 'iso';
+          this.scene.setView('iso');
+          this.renderViewer();
+        }
+        this.sfx('click');
+        return;
+      }
+      case 'get-out':
+        this.pressGetOut();
+        return;
+      case 'result-next': {
+        const levelId = el.dataset.level ?? '';
+        if (levelId) {
+          const mode = this.lastRunSpec?.mode ?? 'build';
+          this.hideResult();
+          this.startLevel(mode === 'daily' ? 'build' : mode, levelId);
+        }
+        return;
+      }
+      case 'result-replay':
+        this.replayRun();
+        return;
+      case 'result-hub':
+        this.showHub();
+        return;
+      case 'result-studio': {
+        const id = this.studioDesign?.id ?? null;
+        this.hideResult();
+        this.openStudio(id);
+        return;
+      }
+      case 'viewer-close':
+        this.closeBlueprint();
+        return;
+      case 'viewer-display-colour':
+        this.setViewerDisplay('colour');
+        return;
+      case 'viewer-display-ghost':
+        this.setViewerDisplay('ghost');
+        return;
+      case 'viewer-view-iso':
+        this.setViewerView('iso');
+        return;
+      case 'viewer-view-front':
+        this.setViewerView('front');
+        return;
+      case 'viewer-view-side':
+        this.setViewerView('side');
+        return;
+      case 'viewer-view-plan':
+        this.setViewerView('plan');
+        return;
+      case 'viewer-labels':
+        this.bpLabels = !this.bpLabels;
+        this.renderViewer();
+        this.sfx('click');
+        return;
+      case 'viewer-dims':
+        this.bpDims = !this.bpDims;
+        this.renderViewer();
+        this.sfx('click');
+        return;
+      case 'viewer-drawings':
+        this.bpDrawings = !this.bpDrawings;
+        this.renderViewer();
+        this.sfx('click');
+        return;
+      case 'viewer-autorotate':
+        this.bpAutoRotate = !this.bpAutoRotate;
+        this.scene.setAutoRotate(this.bpAutoRotate && this.bpView === 'iso');
+        this.renderViewer();
+        this.sfx('click');
+        return;
+      case 'viewer-zoom-in':
+        this.scene.zoomBy(0.82);
+        return;
+      case 'viewer-zoom-out':
+        this.scene.zoomBy(1.22);
+        return;
+      case 'viewer-reset':
+        this.viewerResetCamera();
+        return;
+      case 'viewer-fullscreen':
+        this.toggleFullscreen();
+        return;
+      case 'viewer-download-svg': {
+        const svg = drawingSvg(this.bpPieces, this.bpView, { title: this.bpTitle, labels: this.bpLabels, dimensions: this.bpDims, width: 1200, height: 860 });
+        this.downloadText(`${this.bpTitle.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-${this.bpView}.svg`, svg, 'image/svg+xml');
+        return;
+      }
+      case 'viewer-download-sheet': {
+        const sheet = drawingSheetSvg(this.bpPieces, this.bpTitle);
+        this.downloadText(`${this.bpTitle.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-sheet.svg`, sheet, 'image/svg+xml');
+        return;
+      }
+      case 'studio-toggle':
+        this.studioCollapsed = !this.studioCollapsed;
+        this.renderStudio();
+        return;
+      case 'studio-save':
+        this.studioSave();
+        return;
+      case 'studio-validate': {
+        const d = this.currentDesign();
+        if (!d) return;
+        const v = validateDesign(d);
+        this.renderStudio();
+        this.showToast(v.ok ? '✓ Valid rig — every part is grounded, connected and stable.' : v.errors[0] ?? 'Not valid yet.', v.ok ? 'success' : 'error', 3.4);
+        this.sfx(v.ok ? 'select' : 'invalid');
+        return;
+      }
+      case 'studio-preview':
+        this.openBlueprint();
+        return;
+      case 'studio-play':
+        this.studioPlay();
+        return;
+      case 'studio-new':
+        this.newStudioDesign();
+        return;
+      case 'studio-library':
+        this.studioLibraryOpen = !this.studioLibraryOpen;
+        this.studioCollapsed = false;
+        this.renderStudio();
+        this.sfx('click');
+        return;
+      case 'studio-open-design': {
+        const id = el.dataset.design ?? '';
+        const design = this.studioDesigns.find((d) => d.id === id);
+        if (design) {
+          this.studioDirty = false;
+          this.studioLibraryOpen = false;
+          this.loadStudioDesign(design);
+          this.renderPalette();
+          this.renderToolbar();
+          this.renderStudio();
+          this.updateStudioTitle();
+        }
+        return;
+      }
+      case 'studio-delete-design': {
+        const id = el.dataset.design ?? '';
+        const wasCurrent = this.studioDesign?.id === id;
+        this.studioDesigns = deleteDesign(this.studioDesigns, id);
+        saveDesigns(this.studioDesigns, this.storage);
+        if (wasCurrent) {
+          this.studioDirty = false;
+          this.studioDesign = null;
+          const next = this.studioDesigns[0] ?? createDesign({ existingIds: [], name: 'Untitled rig', now: this.nowFn().getTime() });
+          if (!this.studioDesigns.length) this.studioDirty = true;
+          this.loadStudioDesign(next);
+        }
+        this.renderStudio();
+        this.updateStudioTitle();
+        return;
+      }
+      case 'studio-duplicate':
+        this.studioDuplicate();
+        return;
+      case 'studio-delete':
+        this.studioDeleteCurrent();
+        return;
+      case 'studio-import':
+        this.openImport();
+        return;
+      case 'studio-close-import':
+        this.closeImport();
+        return;
+      case 'studio-do-import':
+        this.doImport();
+        return;
+      case 'studio-rotate-ccw':
+        this.rotateStudioSelection(-1);
+        return;
+      case 'studio-rotate-cw':
+        this.rotateStudioSelection(1);
+        return;
+      case 'studio-delete-selected':
+        this.deleteStudioSelection();
+        return;
+      case 'studio-export-design': {
+        const d = this.currentDesign();
+        if (!d) return;
+        this.downloadText(`${d.id}-design.json`, exportDesignJson(d), 'application/json');
+        return;
+      }
+      case 'studio-export-level': {
+        const d = this.currentDesign();
+        if (!d) return;
+        const v = validateDesign(d);
+        if (!v.canPlay) {
+          this.showToast(v.errors[0] ?? 'Validate the design before exporting a playable level.', 'error', 3.4);
+          this.sfx('invalid');
+          return;
+        }
+        this.downloadText(`${d.id}-level.json`, exportLevelJson(designToLevel(d)), 'application/json');
+        return;
+      }
+      case 'studio-export-csv': {
+        const d = this.currentDesign();
+        if (!d) return;
+        this.downloadText(`${d.id}-equipment.csv`, equipmentCsv(d.pieces), 'text/csv');
+        return;
+      }
+      default:
+        break;
+    }
+  }
+
+  private onRootInput = (ev: Event): void => {
+    const target = ev.target as HTMLElement | null;
+    if (!target) return;
+    if (target.id === 'tm-design-name' && this.studioDesign) {
+      this.studioDesign.name = (target as HTMLInputElement).value;
+      this.studioDirty = true;
+      const nameEl = this.root.querySelector<HTMLElement>('[data-testid="truss-studio-topname"]');
+      if (nameEl) nameEl.textContent = this.studioDesign.name || 'Untitled rig';
+      return;
+    }
+    if (target.id === 'tm-viewer-explode') {
+      const v = Number((target as HTMLInputElement).value);
+      this.bpExplode = Math.max(0, Math.min(1, (Number.isFinite(v) ? v : 0) / 100));
+      this.scene.setExplode(this.bpExplode);
+      const val = this.root.querySelector<HTMLElement>('#tm-viewer-explode-val');
+      if (val) val.textContent = `${Math.round(this.bpExplode * 100)}%`;
+      return;
+    }
+    if (target.id === 'tm-import-text') {
+      this.importText = (target as HTMLTextAreaElement).value;
+      return;
+    }
+  };
+
+  private onRootChange = (ev: Event): void => {
+    const target = ev.target as HTMLElement | null;
+    if (!target) return;
+    if (target.id === 'tm-design-theme' && this.studioDesign) {
+      const theme = (target as HTMLSelectElement).value as StageTheme;
+      this.studioDesign.theme = theme;
+      this.studioDirty = true;
+      this.scene.setTheme(theme);
+      this.renderStudio();
+      this.sfx('click');
+      return;
+    }
+    if (target.id === 'tm-import-file') {
+      const input = target as HTMLInputElement;
+      const file = input.files?.[0];
+      if (!file) return;
+      void file.text().then((text) => {
+        this.importText = text.slice(0, 500_001);
+        this.importError = '';
+        this.renderImport();
+        input.value = '';
+      });
+    }
+  };
+
+  /* ====================================================================== */
+  /* Canvas pointer + wheel + keyboard                                      */
+  /* ====================================================================== */
+
+  private canvasPoint(ev: PointerEvent | WheelEvent): { x: number; y: number } {
+    return { x: ev.clientX, y: ev.clientY };
+  }
+
+  private onPointerDown = (ev: PointerEvent): void => {
+    if (this.destroyed) return;
+    this.unlockAudio();
+    if (this.importEl.hidden === false) return;
+    if (ev.button !== undefined && ev.button !== 0 && ev.pointerType === 'mouse') return;
+    try {
+      this.canvas.setPointerCapture(ev.pointerId);
+    } catch {
+      // pointer capture is best-effort
+    }
+    const p = this.canvasPoint(ev);
+    this.pointers.set(ev.pointerId, { x: p.x, y: p.y, startX: p.x, startY: p.y, moved: false });
+    this.lastPointer = { x: p.x, y: p.y };
+    if (this.pointers.size === 2) {
+      const pts = [...this.pointers.values()];
+      this.pinch = {
+        distance: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y),
+        midX: (pts[0].x + pts[1].x) / 2,
+        midY: (pts[0].y + pts[1].y) / 2,
+      };
+      this.orbitPointerId = null;
+      this.studioDragPending = null;
+      this.studioDrag = null;
+      this.previewCandidate = null;
+      this.scene.setPreview(null);
+      return;
+    }
+    if (this.pointers.size > 2) return;
+    this.orbitPointerId = ev.pointerId;
+
+    // Studio: pressing on a placed part can start a drag-to-move.
+    if (this.screen === 'studio' && !this.blueprintOpen && !this.selectedComponent && this.phase !== 'result') {
+      const { hit } = this.hitAt(p.x, p.y);
+      if (hit && hit.kind === 'placed' && hit.pieceKey) {
+        this.studioDragPending = { key: hit.pieceKey, startX: p.x, startY: p.y, pointerId: ev.pointerId };
+      }
+    }
+  };
+
+  private onPointerMove = (ev: PointerEvent): void => {
+    if (this.destroyed) return;
+    const p = this.canvasPoint(ev);
+    const info = this.pointers.get(ev.pointerId);
+    if (info) {
+      const dx = p.x - info.x;
+      const dy = p.y - info.y;
+      info.x = p.x;
+      info.y = p.y;
+      if (Math.hypot(p.x - info.startX, p.y - info.startY) > 7) info.moved = true;
+      this.lastPointer = { x: p.x, y: p.y };
+
+      // Two-finger pinch zoom.
+      if (this.pointers.size === 2 && this.pinch) {
+        const pts = [...this.pointers.values()];
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (this.pinch.distance > 4 && dist > 4) {
+          this.scene.zoomBy(this.pinch.distance / dist);
+        }
+        this.pinch.distance = dist;
+        this.pinch.midX = (pts[0].x + pts[1].x) / 2;
+        this.pinch.midY = (pts[0].y + pts[1].y) / 2;
+        return;
+      }
+
+      // Studio piece drag.
+      if (this.studioDragPending && this.studioDragPending.pointerId === ev.pointerId) {
+        if (info.moved) this.beginStudioDrag(ev);
+        if (this.studioDrag) {
+          this.updateStudioDrag(p.x, p.y);
+          return;
+        }
+      }
+      if (this.studioDrag) {
+        this.updateStudioDrag(p.x, p.y);
+        return;
+      }
+
+      // Orbit / pan.
+      if (this.orbitPointerId === ev.pointerId) {
+        if (info.moved || this.orbitPointerId !== null) {
+          if (Math.abs(dx) + Math.abs(dy) > 0) {
+            this.scene.orbitBy(dx, dy);
+          }
+        }
+      }
+      return;
+    }
+
+    // Hover (mouse only, no button pressed): update the snap preview.
+    if (ev.pointerType === 'mouse' && ev.buttons === 0) {
+      this.hover = { x: p.x, y: p.y };
+      if (this.blueprintOpen) return;
+      if (this.screen === 'play' && this.selectedComponent && this.phase === 'playing') {
+        this.updatePreviewAt(p.x, p.y);
+      } else if (this.screen === 'studio' && this.selectedComponent) {
+        this.updatePreviewAt(p.x, p.y);
+      }
+      // Cursor affordance.
+      const { hit } = this.hitAt(p.x, p.y);
+      this.canvas.style.cursor = hit && (hit.kind === 'placed' || hit.kind === 'ghost' || hit.kind === 'target') ? 'pointer' : 'grab';
+    }
+  };
+
+  private beginStudioDrag(ev: PointerEvent): void {
+    if (!this.engine || !this.studioDragPending) return;
+    const pending = this.studioDragPending;
+    this.studioDragPending = null;
+    const key = pending.key;
+    const orig = this.engine.pieces.find((p) => keyOfCanonical(p) === key);
+    if (!orig) return;
+    const res = this.engine.remove(key);
+    if (!res.ok) return;
+    this.studioDrag = { orig: { componentId: orig.componentId, anchor: [...orig.anchor] as [number, number, number], orientation: orig.orientation }, compId: orig.componentId, candidate: null, pointerId: ev.pointerId };
+    this.studioSelectedKey = null;
+    this.scene.setSelection(null);
+    this.scene.setHint(null);
+    this.sfx('pickup');
+    this.updateStudioDrag(ev.clientX, ev.clientY);
+  }
+
+  private updateStudioDrag(clientX: number, clientY: number): void {
+    if (!this.studioDrag || !this.engine) return;
+    const { hit, hitGrid } = this.hitAt(clientX, clientY);
+    if (!hit || !hitGrid) {
+      this.studioDrag.candidate = null;
+      this.scene.setPreview(null);
+      return;
+    }
+    const cand = this.chooseCandidate(this.studioDrag.compId, hitGrid);
+    this.studioDrag.candidate = cand;
+    this.scene.setPreview(cand ? cand.placement : null, true);
+  }
+
+  private finishStudioDrag(): void {
+    if (!this.studioDrag || !this.engine) return;
+    const drag = this.studioDrag;
+    this.studioDrag = null;
+    this.scene.setPreview(null);
+    this.previewCandidate = null;
+    let placedKey: string | null = null;
+    if (drag.candidate) {
+      const res = this.engine.place(drag.candidate.placement);
+      if (res.ok && res.piece) placedKey = keyOfCanonical(res.piece);
+    }
+    if (!placedKey) {
+      const back = this.engine.place(drag.orig);
+      if (back.ok && back.piece) placedKey = keyOfCanonical(back.piece);
+      else this.engine.undo();
+      this.showToast('No valid snap there — piece returned to its spot.', 'info', 2.2);
+      this.sfx('invalid');
+    } else {
+      this.sfx('place');
+    }
+    this.studioSelectedKey = placedKey;
+    this.afterStudioMutation();
+  }
+
+  private cancelStudioDrag(): void {
+    if (this.studioDragPending) {
+      this.studioDragPending = null;
+    }
+    if (this.studioDrag && this.engine) {
+      const orig = this.studioDrag.orig;
+      this.studioDrag = null;
+      this.scene.setPreview(null);
+      const back = this.engine.place(orig);
+      if (!back.ok) this.engine.undo();
+      this.afterStudioMutation();
+    }
+  }
+
+  private onPointerUp = (ev: PointerEvent): void => {
+    if (this.destroyed) return;
+    const info = this.pointers.get(ev.pointerId);
+    if (!info) return;
+    try {
+      this.canvas.releasePointerCapture(ev.pointerId);
+    } catch {
+      // ignore
+    }
+    this.pointers.delete(ev.pointerId);
+    const p = this.canvasPoint(ev);
+    const wasPinch = this.pinch !== null;
+    if (this.pointers.size < 2) this.pinch = null;
+
+    if (this.studioDrag && this.studioDrag.pointerId === ev.pointerId) {
+      this.finishStudioDrag();
+      this.orbitPointerId = null;
+      return;
+    }
+    if (this.studioDragPending && this.studioDragPending.pointerId === ev.pointerId) {
+      this.studioDragPending = null;
+    }
+    if (this.orbitPointerId === ev.pointerId) this.orbitPointerId = null;
+    if (wasPinch || info.moved) return;
+
+    // A tap: pointer up with no meaningful movement.
+    if (this.blueprintOpen) return;
+    if (ev.pointerType === 'mouse' || ev.pointerType === 'pen' || ev.pointerType === 'touch') {
+      this.handleTap(p.x, p.y);
+    }
+  };
+
+  private onPointerCancel = (ev: PointerEvent): void => {
+    this.pointers.delete(ev.pointerId);
+    if (this.pointers.size < 2) this.pinch = null;
+    if (this.orbitPointerId === ev.pointerId) this.orbitPointerId = null;
+    if (this.studioDrag || this.studioDragPending) this.cancelStudioDrag();
+  };
+
+  private onWheel = (ev: WheelEvent): void => {
+    if (this.destroyed) return;
+    if (this.importEl.hidden === false) return;
+    ev.preventDefault();
+    if (this.blueprintOpen) {
+      this.scene.zoomBy(ev.deltaY > 0 ? 1.12 : 0.89);
+      return;
+    }
+    if (this.screen === 'play' || this.screen === 'studio') {
+      this.scene.zoomBy(ev.deltaY > 0 ? 1.12 : 0.89);
+    }
+  };
+
+  private onContextMenu = (ev: Event): void => {
+    ev.preventDefault();
+  };
+
+  private onContextLost = (ev: Event): void => {
+    ev.preventDefault();
+    this.showToast('Graphics context lost — attempting to recover…', 'info', 3.2);
+  };
+
+  private onContextRestored = (): void => {
+    this.showToast('Graphics restored.', 'success', 2.2);
+  };
+
+  private onWindowResize = (): void => {
+    this.handleResize();
+  };
+
+  private handleResize(): void {
+    if (this.destroyed) return;
+    const w = Math.max(1, this.root.clientWidth);
+    const h = Math.max(1, this.root.clientHeight);
+    this.scene.resize(w, h);
+  }
+
+  private isTypingTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof HTMLElement)) return false;
+    const tag = target.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+  }
+
+  private onKeyDown = (ev: KeyboardEvent): void => {
+    if (this.destroyed) return;
+    if (ev.key === 'Escape') {
+      if (!this.importEl.hidden) {
+        this.closeImport();
+        return;
+      }
+      if (this.blueprintOpen) {
+        this.closeBlueprint();
+        return;
+      }
+      if (this.screen === 'studio' && this.studioSelectedKey) {
+        this.selectStudioPiece(null);
+        return;
+      }
+      if (this.selectedComponent) {
+        this.clearSelection();
+        return;
+      }
+      return;
+    }
+    if (this.isTypingTarget(ev.target)) return;
+    if (this.screen === 'hub' || this.blueprintOpen) {
+      if (this.blueprintOpen && (ev.key === '+' || ev.key === '=')) this.scene.zoomBy(0.84);
+      if (this.blueprintOpen && ev.key === '-') this.scene.zoomBy(1.18);
+      return;
+    }
+    const mod = ev.metaKey || ev.ctrlKey;
+    if (mod && ev.key.toLowerCase() === 'z') {
+      ev.preventDefault();
+      if (ev.shiftKey) this.doRedo();
+      else this.doUndo();
+      return;
+    }
+    if (mod && ev.key.toLowerCase() === 'y') {
+      ev.preventDefault();
+      this.doRedo();
+      return;
+    }
+    if (mod) return;
+    const key = ev.key.toLowerCase();
+    if (key === 'r') {
+      ev.preventDefault();
+      this.doRotate(ev.shiftKey ? -1 : 1);
+      return;
+    }
+    if (key === 'h') {
+      ev.preventDefault();
+      this.useHint();
+      return;
+    }
+    if (key === 'delete' || key === 'backspace') {
+      if (this.screen === 'studio' && this.studioSelectedKey) {
+        ev.preventDefault();
+        this.deleteStudioSelection();
+      }
+      return;
+    }
+    if (key === ' ' || key === 'enter') {
+      if (this.screen === 'play' && this.phase === 'ready-exit') {
+        ev.preventDefault();
+        this.pressGetOut();
+      }
+    }
+  };
+
+  /* ====================================================================== */
+  /* Debug / QA API                                                         */
+  /* ====================================================================== */
+
+  /** Open a specific level + mode directly (QA / deep links). */
+  debugStartLevel(levelId: string, mode: TrussModeId = 'build'): TrussMasterDebugState {
+    if (mode === 'free') this.startFreeBuild();
+    else if (mode === 'daily') this.startDaily();
+    else this.startLevel(mode, levelId);
+    return this.getDebugState();
+  }
+
+  debugOpenMode(mode: TrussModeId): TrussMasterDebugState {
+    if (mode === 'free') this.startFreeBuild();
+    else if (mode === 'daily') this.startDaily();
+    else this.startLevel(mode, this.lastRunSpec?.levelId && getLevel(this.lastRunSpec.levelId) ? this.lastRunSpec.levelId : LEVELS[0].id);
+    return this.getDebugState();
+  }
+
+  debugGoHub(): TrussMasterDebugState {
+    this.showHub();
+    return this.getDebugState();
+  }
+
+  debugSelectComponent(componentId: string): TrussMasterDebugState {
+    this.selectComponent(componentId);
+    return this.getDebugState();
+  }
+
+  /** Place a piece at an explicit pose through the real rules (used by QA). */
+  debugPlace(componentId: string, anchor: [number, number, number], orientation = 0): boolean {
+    if (!this.engine || this.phase === 'result') return false;
+    const res = this.engine.place({ componentId, anchor, orientation });
+    if (!res.ok) return false;
+    this.sfx('place');
+    if (this.screen === 'studio') this.afterStudioMutation();
+    else this.afterPlayMutation('place');
+    return true;
+  }
+
+  /**
+   * Solve the current run using the real hint + placement rules (no shortcuts
+   * in the engine). Used by browser QA to reach the completion / reward flow.
+   */
+  debugAutoSolve(opts: { exit?: boolean; maxSteps?: number } = {}): TrussMasterDebugState {
+    if (this.screen !== 'play' || !this.cfg || !this.engine) return this.getDebugState();
+    if (this.phase === 'preview') this.endMemoryPreview();
+    if (!this.cfg.target.length) return this.getDebugState();
+    const maxSteps = opts.maxSteps ?? 400;
+    let steps = 0;
+    while (steps < maxSteps && this.phase === 'playing') {
+      const hint = computeHint(this.engine, this.cfg.target);
+      if (hint.kind === 'none') break;
+      steps += 1;
+      if (hint.kind === 'remove') {
+        const res = this.engine.remove(hint.key);
+        if (!res.ok) break;
+        this.afterPlayMutation('solve');
+      } else {
+        const res = this.engine.place(hint.piece);
+        if (!res.ok) break;
+        this.afterPlayMutation('solve');
+      }
+    }
+    if (this.phase === 'ready-exit' && opts.exit !== false) this.pressGetOut();
+    return this.getDebugState();
+  }
+
+  debugGetOut(): TrussMasterDebugState {
+    this.pressGetOut();
+    return this.getDebugState();
+  }
+
+  debugExpireTimer(): TrussMasterDebugState {
+    if (this.screen === 'play' && this.cfg && this.phase !== 'result') {
+      this.stats.elapsedSec = this.cfg.timeLimitSec + 0.01;
+      this.stats.remainingSec = 0;
+      this.onTimeout();
+    }
+    return this.getDebugState();
+  }
+
+  debugOpenBlueprint(view?: ViewId): TrussMasterDebugState {
+    this.openBlueprint(view ? { view } : undefined);
+    return this.getDebugState();
+  }
+
+  debugCloseBlueprint(): TrussMasterDebugState {
+    this.closeBlueprint();
+    return this.getDebugState();
+  }
+
+  debugSetViewer(view: ViewId): TrussMasterDebugState {
+    if (this.blueprintOpen) this.setViewerView(view);
+    return this.getDebugState();
+  }
+
+  debugOpenStudio(designId?: string): TrussMasterDebugState {
+    this.openStudio(designId ?? null);
+    return this.getDebugState();
+  }
+
+  debugSaveDesign(): TrussMasterDebugState {
+    this.studioSave();
+    return this.getDebugState();
+  }
+
+  debugPlayStudio(): TrussMasterDebugState {
+    this.studioPlay();
+    return this.getDebugState();
+  }
+
+  debugStudioAdd(componentId: string, anchor: [number, number, number], orientation = 0): boolean {
+    if (this.screen !== 'studio' || !this.engine) return false;
+    const res = this.engine.place({ componentId, anchor, orientation });
+    if (!res.ok) return false;
+    this.afterStudioMutation();
+    return true;
+  }
+
+  debugReplay(): TrussMasterDebugState {
+    this.replayRun();
+    return this.getDebugState();
+  }
+
+  /** Snapshot of everything QA needs to assert on. */
+  getDebugState(): TrussMasterDebugState {
+    const cfg = this.cfg;
+    const engine = this.engine;
+    const goal = cfg && engine && this.screen === 'play' ? engine.evaluateGoal(cfg.target) : null;
+    const design = this.currentDesign();
+    const designValidation = design ? validateDesign(design) : null;
+    const mode = cfg?.mode ?? null;
+    const ds = this.hudEl.querySelector<HTMLElement>('#tm-issues');
+    const today = this.todayKey();
+    const studyPieces = this.screen === 'studio' ? engine?.pieces ?? [] : cfg?.target ?? [];
+    const stockMode = Boolean(engine?.stock);
+    const palette = this.screen === 'hub' || !engine
+      ? []
+      : componentsInGroup(this.paletteGroup)
+          .filter((c) => !stockMode || (engine.stock?.[c.id] ?? 0) > 0)
+          .map((c) => ({ id: c.id, name: c.name, stock: stockMode ? engine.stock?.[c.id] ?? 0 : null }));
+    return {
+      screen: this.screen,
+      phase: this.phase,
+      blueprintOpen: this.blueprintOpen,
+      mode,
+      levelId: cfg?.level.id ?? this.studioDesign?.id ?? null,
+      levelName: cfg?.level.name ?? this.studioDesign?.name ?? null,
+      studioRun: this.studioRun,
+      selectedComponent: this.selectedComponent,
+      paletteGroup: this.paletteGroup,
+      paletteOpen: this.paletteOpen,
+      removeMode: this.removeMode,
+      ghostEnabled: this.ghostEnabled,
+      placed: engine ? clonePieces(engine.pieces) : [],
+      placedCount: engine?.pieces.length ?? 0,
+      targetCount: cfg?.target.length ?? 0,
+      matched: goal?.diff.matched ?? 0,
+      missingCount: goal?.diff.missing.length ?? 0,
+      extraCount: goal?.diff.extra.length ?? 0,
+      structureOk: goal?.structureOk ?? false,
+      complete: goal?.complete ?? false,
+      issues: goal ? goal.issues.map((i) => i.message) : [],
+      hints: this.stats.hints,
+      errors: this.stats.errors,
+      peeks: this.stats.peeks,
+      elapsedSec: Math.round(this.stats.elapsedSec * 100) / 100,
+      remainingSec: Math.round(Math.max(0, (cfg?.timeLimitSec ?? 0) - this.stats.elapsedSec) * 100) / 100,
+      getoutReady: this.getoutReady,
+      result: this.lastResult
+        ? {
+            completed: this.lastResult.completed,
+            stars: this.lastResult.stars,
+            score: this.lastResult.score,
+            newBest: this.lastResult.newBest,
+            newAchievements: this.lastResult.newAchievements.map((a) => a.id),
+            unlockedLevelId: this.lastResult.unlockedLevelId,
+            dailyRanked: this.lastResult.dailyRanked,
+            timeoutReason: this.lastResult.timeoutReason,
+          }
+        : null,
+      progress: {
+        totalStars: totalStars(this.progress),
+        levelsCompleted: levelsCompleted(this.progress),
+        unlockedLevels: unlockedLevelCount(this.progress),
+        achievementIds: [...this.progress.achievements],
+        dailyStreak: this.progress.daily.streak,
+        dailyDate: today,
+        dailyDoneToday: dailyDone(this.progress, today),
+        hasSavedSection: Boolean(this.progress.stats.studioSaved > 0),
+      },
+      studio:
+        this.screen === 'studio' && this.studioDesign && designValidation
+          ? {
+              id: designValidation ? this.studioDesign.id : '',
+              name: this.studioDesign.name,
+              dirty: this.studioDirty,
+              selectedKey: this.studioSelectedKey,
+              designCount: this.studioDesigns.length,
+              valid: designValidation.ok,
+              errors: designValidation.errors,
+              equipmentLines: equipmentList(engine?.pieces ?? []).length,
+              dragActive: Boolean(this.studioDrag),
+            }
+          : null,
+      viewer: this.blueprintOpen
+        ? {
+            view: this.bpView,
+            display: this.bpDisplay,
+            explode: this.bpExplode,
+            labels: this.bpLabels,
+            dimensions: this.bpDims,
+            autoRotate: this.bpAutoRotate,
+          }
+        : null,
+      camera: this.scene.getCameraDebug(),
+      hubMode: this.hubMode,
+      palette,
+    };
+  }
+}
+
+/** Save a tiny marker so the lead can check the module is wired without opening the game. */
+export const TRUSS_SECTION_MARKER = STORAGE_SECTION_KEY;

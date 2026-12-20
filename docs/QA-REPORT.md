@@ -1,4 +1,51 @@
-# QA report — v1.4.0
+# QA report — v2.0.0
+
+**Date:** 20 December 2026
+**Build under test:** 2.0.0 (`VERSION`, `package.json`, `dist/version.json` all 2.0.0)
+**Host:** Apple Silicon Mac; Node 24; headless Chromium + Playwright WebKit; production preview.
+**Verdict:** Integrated v2.0 implementation is complete and locally tested; full release CI is the final gate. No functional blocker was found in the independent mobile gameplay audit. Physical-iPhone Safari, real-device FPS/thermal and a vehicle-GLB replacement remain explicitly unverified.
+
+## v2.0.0 local evidence
+
+- `npm run check`: **PASS** — version 2.0.0 consistent, TypeScript clean, **225/225 unit tests (14 files)**, **100 career levels / 2,635 placements** replay correctly, `assets:check` passes for **113 manifest assets** with 3 generated files up to date. `npm run check` also runs the 225-test suite at v2.0.0.
+- New unit coverage: **assets** 37 tests (manifest/files/loaders/fallback/overrides/cache-busting), **showroom** 41 tests (18-vehicle catalog, telehandler geometry, lengths, stats/compare/orbit), **truss core** 31 tests and **truss master** 35 tests (goalpost real-rule build, all 20 levels solvable, 140 level×mode solves, studio validation/import/XSS hardening, progress/daily), **v2 meta** 1 test.
+- New browser E2E at v2.0.0: `v2-showroom.spec.ts` + `v2-truss-master.spec.ts` — **4/4 pass in Chromium + WebKit** (1 test each per browser) after final focus/inert fixes.
+  - Showroom: Home → asset wordmark natural width → open (ready) → 18 vehicles → select telehandler → boom=55°, beacon, bucket, side view → compare with 14 m telehandler (13 rows) → clean mode → exit; background inert; focus in dialog; focus returns to Home card.
+  - Truss: Home → 9 mode buttons → Goalpost (12 target parts) → palette select → viewer front + ghost → solve → 3★ → `loadout.truss.v1` stars → Studio import valid 11-piece design → validate → save → preview → play → solve → back to Studio → hub → exit; focus/inert restored.
+- **Independent read-only QA audit (qa-auditor)** reported mobile 390×844 Chromium flow passed end-to-end: 0 console errors, 0 pageerrors, 0 HTTP>=400, 0 failed requests; existing Forklift opens/exits; first career level boots; Home summary refreshes to “1 / 20 builds done · 3 ★”. It found no functional blocker. Its actionable findings — stale build metadata, stale README/AGENTS counts, and no modal focus/inert handling — were fixed here (rebuild, docs corrections, `activateOverlay`/`deactivateOverlay` with inert + dialog + focus return) and covered by the 4 above E2E passes.
+- `dist/` rebuilt after the 2.0.0 bump: `dist/version.json` = 2.0.0; `npm run build` PASS; precache 215 entries / 12,970.39 KiB.
+- CI: **pending exact-SHA run** for this release commit; deployment only follows a green run. The v2.0 Home launch has no separate server or container — all three new experiences are modules inside the existing LOAD OUT app.
+
+## Asset-replacement proof (actual build copy)
+
+The replacement guide was exercised against a copy of `dist` (not source, not the live preview):
+
+1. **Image:** replaced `assets/brand/load-out-wordmark.svg` with a recoloured valid SVG (new SHA-256 `6c6538…f5b1c`, old `dc305b…f2f80`). App loaded `…/load-out-wordmark.svg?v=2.0.0`; fetched bytes contained `#a6ff4d` and no `#ffe66d`; naturalWidth 300; screenshot captured; 0 errors.
+2. **Equipment texture/thumbnail:** replaced `assets/steeldeck_4x2-CTIxiqVk.png` with the flight-small artwork (SHA-256 `fe145f…7c20e49`, differs from original `e563d3…3ea55`). The Job 001 brief thumbnail rendered at 160px natural width and its response hash matched the replacement; 0 errors.
+3. **Continuation:** after both replacements, starting Job 001 reached `screen:'game'`, `status:'playing'` with 0 console/page errors. Home → Showroom → Truss → Exit flow also passed in the same build before/after.
+4. **Not done / not claimed:** no **vehicle GLB** replacement. The manifest has 16 planned vehicle-model slots (`model.vehicle.*`, `model.forklift.*`, `model.flatbed.*`) and `vehicle.livery.atlas` / `vehicle.material.atlas`, but the showroom uses original procedural rigs and does not consume those GLB slots; they are declarations for future art, not wired. A representative **3D model** does resolve via `model.gaffer` (existing GLB, with procedural fallback); it is not a vehicle. This is the main unfulfilled stretch item from the brief and is documented in ARTWORK-REQUIREMENTS.md and DEVELOPMENT-ROADMAP.md.
+
+## What was also verified / constraints
+
+- **Existing modes/saves:** 100-level validator and all 225 unit tests pass; existing save keys not renamed; Truss uses `loadout.truss.v1` / `loadout.truss.studio.v1`; invalid imports and corrupt saved designs are rejected/sanitised by unit tests. Full 96-test browser regression remains the CI gate (not just the new 4).
+- **Mobile:** browser-emulation only at 390×844 and desktop in Playwright; touch orbit, controls, responsive panels tested. Landscape was smoke-tested by the feature authors in an isolated harness. Physical-iPhone Safari, safe-area hardware, thermal, battery and 60fps were NOT verified.
+- **Performance:** headless Chromium measured 34–38 rAF fps in the 3D scenes and 33–40MB JS heap (not device-representative). See PERFORMANCE-REPORT.md; no 60fps claim.
+- **Asset limits:** 56 current assets (52 production, 2 fallback, 2 labelled placeholders) + 57 planned specs/placeholder slots; no final replacement artwork supplied yet. Existing Gaffer GLB is 121,648 tris / ~3.2MB; optional art optimisation noted.
+- **Vehicle limits:** 18 showroom vehicles include 10 showroom-only machines (3.5T Diesel, 5T Heavy, 3 telehandlers, box/curtain/crane trims). They do not alter Forklift Frenzy physics, collision, levels or saves. Telehandler/crane motion is visual only; capacities are display envelopes, not load charts. No GLB/Blender source exists for vehicles.
+- **Truss limits:** stylised 0.5m lattice; axis-aligned only; 30°/45° are rigging gussets; no toppling/stress/wind calculation; weight/stability are toy rules. Not engineering approval. Gaffer voice for truss lines only when a bundled clip exists; subtitles always.
+- **Security:** Studio imports are validated/sanitised and bounded by unit tests (malicious names, oversized/impossible designs); CSP unchanged, no new network or backend.
+- **CI/CD:** tiered fast/PR-targeted/main-full/release validation preserved. Deploy is gated by exact-SHA CI success and the NAS updater health check. Release evidence will be appended after the final run.
+
+## Still open after this report
+
+1. Exact-SHA v2.0.0 CI green and NAS deployment status (recorded in release follow-up).
+2. True vehicle GLB pipeline and texture/livery atlases; external final artwork pack.
+3. Physical-device/iOS performance, thermal and touch verification; 60fps target not proven.
+4. Duration-aware sharding (test count imbalance remains; see CI audit).
+
+---
+
+# Historical QA report — v1.4.0
 
 **Date:** 20 December 2026
 **Build under test:** 1.4.0 (`VERSION` = package version)

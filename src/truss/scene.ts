@@ -1,0 +1,1472 @@
+/**
+ * Truss Master — Three.js presentation layer.
+ *
+ * Owns exactly one WebGLRenderer for the overlay, shares merged per-component
+ * geometry across every instance (placed rig, blueprint ghost, hints, preview),
+ * caps DPR at 1.5 and disposes everything on `dispose()`.
+ *
+ * The overlay (TrussMaster) owns interaction logic; this class exposes camera,
+ * raycast, rendering modes and celebration animation.
+ */
+import * as THREE from 'three';
+import {
+  basisFor,
+  canonicalizePlacement,
+  getComponent,
+  localToWorld,
+  orientationCount,
+  requireComponent,
+} from './components';
+import { rigCenter, explodedOffset, dimensionsOf } from './drawings';
+import { normalizedPieces, placementExtent } from './placement';
+import type { ComponentDef, Family, GridSize, PlacedPiece, StageTheme, Vec3 } from './types';
+
+const GRID_M = 0.5;
+const MAX_DPR = 1.5;
+const MAX_CONFETTI = 160;
+
+type ViewId = 'iso' | 'front' | 'side' | 'plan';
+
+export interface RayHit {
+  kind: 'placed' | 'ghost' | 'target' | 'floor';
+  point: THREE.Vector3;
+  pieceKey?: string;
+  targetKey?: string;
+}
+
+export interface CameraDebug {
+  view: ViewId;
+  yaw: number;
+  pitch: number;
+  dist: number;
+  target: [number, number, number];
+  ortho: boolean;
+  autoRotate: boolean;
+  celebrating: boolean;
+}
+
+interface ThemeEnv {
+  bg: string;
+  floor: string;
+  grid: string;
+  gridStrong: string;
+  fog: string;
+  hemiSky: string;
+  hemiGround: string;
+  accent: string;
+}
+
+const THEMES: Record<StageTheme, ThemeEnv> = {
+  warehouse: { bg: '#0c1c36', floor: '#1a3152', grid: '#2c5684', gridStrong: '#4c86bd', fog: '#0c1c36', hemiSky: '#a8d4ff', hemiGround: '#243a5c', accent: '#ffd43b' },
+  festival: { bg: '#180d30', floor: '#261848', grid: '#4b3a82', gridStrong: '#8a6ad8', fog: '#180d30', hemiSky: '#ffb3ec', hemiGround: '#2a1a4a', accent: '#ff7ab8' },
+  expo: { bg: '#08202f', floor: '#103243', grid: '#1f5770', gridStrong: '#39a3c2', fog: '#08202f', hemiSky: '#c4f4ff', hemiGround: '#123847', accent: '#36e0d0' },
+  arena: { bg: '#130b28', floor: '#20143d', grid: '#44318a', gridStrong: '#7e63d8', fog: '#130b28', hemiSky: '#d4c4ff', hemiGround: '#221642', accent: '#ffd43b' },
+  night: { bg: '#050b1e', floor: '#0e1932', grid: '#223a6b', gridStrong: '#3f68b8', fog: '#050b1e', hemiSky: '#8fb6ff', hemiGround: '#101b36', accent: '#5aa8ff' },
+  outdoor: { bg: '#0a2233', floor: '#143549', grid: '#245c74', gridStrong: '#49a0bd', fog: '#0a2233', hemiSky: '#d6f5ff', hemiGround: '#173a4c', accent: '#8fe36a' },
+};
+
+/* ========================================================================== */
+/* Geometry builder                                                           */
+/* ========================================================================== */
+
+type P3 = [number, number, number];
+
+interface Frame {
+  ex: Vec3;
+  ey: Vec3;
+  ez: Vec3;
+}
+
+const IDENTITY_FRAME: Frame = { ex: [1, 0, 0], ey: [0, 1, 0], ez: [0, 0, 1] };
+
+function vadd(a: P3, b: P3): P3 {
+  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+}
+function vsub(a: P3, b: P3): P3 {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+function vscale(a: P3, s: number): P3 {
+  return [a[0] * s, a[1] * s, a[2] * s];
+}
+function vdot(a: P3, b: P3): number {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+}
+function vcross(a: P3, b: P3): P3 {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+function vnorm(a: P3): P3 {
+  const l = Math.hypot(a[0], a[1], a[2]) || 1;
+  return [a[0] / l, a[1] / l, a[2] / l];
+}
+function applyFrame(f: Frame, v: P3): P3 {
+  return [
+    f.ex[0] * v[0] + f.ey[0] * v[1] + f.ez[0] * v[2],
+    f.ex[1] * v[0] + f.ey[1] * v[1] + f.ez[1] * v[2],
+    f.ex[2] * v[0] + f.ey[2] * v[1] + f.ez[2] * v[2],
+  ];
+}
+
+const colorCache = new Map<string, [number, number, number]>();
+function rgb(hex: string): [number, number, number] {
+  const hit = colorCache.get(hex);
+  if (hit) return hit;
+  const c = new THREE.Color(hex);
+  const out: [number, number, number] = [c.r, c.g, c.b];
+  colorCache.set(hex, out);
+  return out;
+}
+
+class GeoBuilder {
+  private pos: number[] = [];
+  private nor: number[] = [];
+  private col: number[] = [];
+
+  private vertex(p: P3, n: P3, c: [number, number, number]): void {
+    this.pos.push(p[0], p[1], p[2]);
+    this.nor.push(n[0], n[1], n[2]);
+    this.col.push(c[0], c[1], c[2]);
+  }
+
+  /** Quad with automatic winding + outward hint. */
+  quad(a: P3, b: P3, c: P3, d: P3, hex: string, hint?: P3): void {
+    let n = vnorm(vcross(vsub(b, a), vsub(c, a)));
+    if (hint && vdot(n, hint) < 0) {
+      n = [-n[0], -n[1], -n[2]];
+      const tmp = b;
+      b = d;
+      d = tmp;
+    }
+    const color = rgb(hex);
+    this.vertex(a, n, color);
+    this.vertex(b, n, color);
+    this.vertex(c, n, color);
+    this.vertex(a, n, color);
+    this.vertex(c, n, color);
+    this.vertex(d, n, color);
+  }
+
+  tri(a: P3, b: P3, c: P3, hex: string, hint?: P3): void {
+    let n = vnorm(vcross(vsub(b, a), vsub(c, a)));
+    if (hint && vdot(n, hint) < 0) {
+      n = [-n[0], -n[1], -n[2]];
+      const tmp = b;
+      b = c;
+      c = tmp;
+    }
+    const color = rgb(hex);
+    this.vertex(a, n, color);
+    this.vertex(b, n, color);
+    this.vertex(c, n, color);
+  }
+
+  /** Axis-aligned (or basis-aligned) box centred at `center` in local metres. */
+  box(center: P3, size: P3, hex: string, frame: Frame = IDENTITY_FRAME): void {
+    const [sx, sy, sz] = [size[0] / 2, size[1] / 2, size[2] / 2];
+    const c = (x: number, y: number, z: number): P3 => vadd(center, applyFrame(frame, [x * sx, y * sy, z * sz]));
+    const p000 = c(-1, -1, -1);
+    const p001 = c(-1, -1, 1);
+    const p010 = c(-1, 1, -1);
+    const p011 = c(-1, 1, 1);
+    const p100 = c(1, -1, -1);
+    const p101 = c(1, -1, 1);
+    const p110 = c(1, 1, -1);
+    const p111 = c(1, 1, 1);
+    const dir = (v: P3): P3 => vnorm(applyFrame(frame, v));
+    this.quad(p101, p100, p110, p111, hex, dir([1, 0, 0]));
+    this.quad(p000, p001, p011, p010, hex, dir([-1, 0, 0]));
+    this.quad(p011, p111, p110, p010, hex, dir([0, 1, 0]));
+    this.quad(p000, p100, p101, p001, hex, dir([0, -1, 0]));
+    this.quad(p001, p101, p111, p011, hex, dir([0, 0, 1]));
+    this.quad(p100, p000, p010, p110, hex, dir([0, 0, -1]));
+  }
+
+  /** Box beam between two points. */
+  beam(a: P3, b: P3, w: number, h: number, hex: string): void {
+    const d = vsub(b, a);
+    const len = Math.hypot(d[0], d[1], d[2]);
+    if (len < 1e-5) return;
+    const u = vnorm(d);
+    const ref: P3 = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const v = vnorm(vcross(ref, u));
+    const wv = vcross(u, v);
+    const frame: Frame = { ex: u, ey: v, ez: wv };
+    const mid: P3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    this.box(mid, [len, w, h], hex, frame);
+  }
+
+  /** Cylinder / tube between two points. */
+  tube(a: P3, b: P3, r: number, hex: string, sides = 6, endCaps = false): void {
+    const d = vsub(b, a);
+    const len = Math.hypot(d[0], d[1], d[2]);
+    if (len < 1e-5) return;
+    const u = vnorm(d);
+    const ref: P3 = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const v = vnorm(vcross(ref, u));
+    const w = vcross(u, v);
+    const ring = (center: P3, i: number): P3 => {
+      const ang = (i / sides) * Math.PI * 2;
+      const cs = Math.cos(ang) * r;
+      const sn = Math.sin(ang) * r;
+      return [center[0] + v[0] * cs + w[0] * sn, center[1] + v[1] * cs + w[1] * sn, center[2] + v[2] * cs + w[2] * sn];
+    };
+    const mid: P3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    for (let i = 0; i < sides; i += 1) {
+      const a0 = ring(a, i);
+      const a1 = ring(a, i + 1);
+      const b0 = ring(b, i);
+      const b1 = ring(b, i + 1);
+      const hint: P3 = [(a0[0] + a1[0]) / 2 - mid[0], (a0[1] + a1[1]) / 2 - mid[1], (a0[2] + a1[2]) / 2 - mid[2]];
+      this.quad(a0, a1, b1, b0, hex, hint);
+    }
+    if (endCaps) {
+      for (let i = 0; i < sides; i += 1) {
+        this.tri(a, ring(a, i), ring(a, i + 1), hex, [-u[0], -u[1], -u[2]]);
+        this.tri(b, ring(b, i), ring(b, i + 1), hex, [u[0], u[1], u[2]]);
+      }
+    }
+  }
+
+  sphere(c: P3, r: number, hex: string, lat = 5, lon = 8): void {
+    const color = rgb(hex);
+    for (let i = 0; i < lat; i += 1) {
+      const t0 = (i / lat) * Math.PI;
+      const t1 = ((i + 1) / lat) * Math.PI;
+      for (let j = 0; j < lon; j += 1) {
+        const p0 = (j / lon) * Math.PI * 2;
+        const p1 = ((j + 1) / lon) * Math.PI * 2;
+        const pt = (t: number, p: number): P3 => [c[0] + Math.sin(t) * Math.cos(p) * r, c[1] + Math.cos(t) * r, c[2] + Math.sin(t) * Math.sin(p) * r];
+        const a = pt(t0, p0);
+        const b = pt(t1, p0);
+        const cc = pt(t1, p1);
+        const dd = pt(t0, p1);
+        const hint: P3 = [a[0] - c[0], a[1] - c[1], a[2] - c[2]];
+        const n = vnorm(vcross(vsub(b, a), vsub(cc, a)));
+        const nn: P3 = vdot(n, hint) < 0 ? [-n[0], -n[1], -n[2]] : n;
+        // explicit triangles to avoid degenerate winding at the poles
+        if (i > 0) {
+          this.vertex(a, nn, color);
+          this.vertex(b, nn, color);
+          this.vertex(cc, nn, color);
+        }
+        if (i < lat - 1) {
+          this.vertex(a, nn, color);
+          this.vertex(cc, nn, color);
+          this.vertex(dd, nn, color);
+        }
+      }
+    }
+  }
+
+  disc(center: P3, radius: number, hex: string, facing: 1 | -1 = 1, segs = 12): void {
+    const color = rgb(hex);
+    const n: P3 = [0, 0, facing];
+    for (let i = 0; i < segs; i += 1) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      const p0: P3 = [center[0] + Math.cos(a0) * radius, center[1] + Math.sin(a0) * radius, center[2]];
+      const p1: P3 = [center[0] + Math.cos(a1) * radius, center[1] + Math.sin(a1) * radius, center[2]];
+      if (facing > 0) {
+        this.vertex(center, n, color);
+        this.vertex(p0, n, color);
+        this.vertex(p1, n, color);
+      } else {
+        this.vertex(center, n, color);
+        this.vertex(p1, n, color);
+        this.vertex(p0, n, color);
+      }
+    }
+  }
+
+  build(): THREE.BufferGeometry {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(this.nor, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    geo.computeBoundingSphere();
+    geo.computeBoundingBox();
+    return geo;
+  }
+}
+
+/* ========================================================================== */
+/* Component geometry                                                         */
+/* ========================================================================== */
+
+interface Palette {
+  chord: string;
+  brace: string;
+  dark: string;
+}
+const FAMILY_PALETTE: Record<Family, Palette> = {
+  box: { chord: '#c9d7e8', brace: '#7e96b2', dark: '#485c76' },
+  tri: { chord: '#f2c879', brace: '#b88a36', dark: '#6f521c' },
+  ladder: { chord: '#a9e2c1', brace: '#5e9c7e', dark: '#2f5a48' },
+};
+const STEEL_DARK = '#4b5e76';
+const STEEL = '#8ea2ba';
+const YELLOW = '#ffd166';
+const ORANGE = '#ffb454';
+
+type GlowType = 'led' | 'lamp' | 'hoop';
+
+interface PieceGeometry {
+  body: THREE.BufferGeometry;
+  glow: THREE.BufferGeometry | null;
+  glowType: GlowType | null;
+}
+
+const M = GRID_M;
+
+function addTrussRun(b: GeoBuilder, start: P3, end: P3, family: Family, thickness = 0.045): void {
+  const pal = FAMILY_PALETTE[family];
+  const d = vsub(end, start);
+  const len = Math.hypot(d[0], d[1], d[2]);
+  if (len < 1e-4) return;
+  const u = vnorm(d);
+  const ref: P3 = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const v = vnorm(vcross(ref, u));
+  const w = vcross(u, v);
+
+  // Chord offsets in the (v, w) cross-section plane.
+  let offsets: Array<[number, number]>;
+  if (family === 'box') {
+    const s = 0.135;
+    offsets = [[-s, -s], [s, -s], [s, s], [-s, s]];
+  } else if (family === 'tri') {
+    const r = 0.15;
+    offsets = [[0, r], [r * 0.866, -r * 0.5], [-r * 0.866, -r * 0.5]];
+  } else {
+    offsets = [[0, 0.13], [0, -0.13]];
+  }
+  const at = (t: number, off: [number, number]): P3 => [
+    start[0] + u[0] * len * t + v[0] * off[0] + w[0] * off[1],
+    start[1] + u[1] * len * t + v[1] * off[0] + w[1] * off[1],
+    start[2] + u[2] * len * t + v[2] * off[0] + w[2] * off[1],
+  ];
+
+  for (const off of offsets) b.beam(at(0, off), at(1, off), thickness, thickness, pal.chord);
+
+  const segments = Math.max(2, Math.round(len / 0.44));
+  const n = offsets.length;
+  for (let i = 0; i < segments; i += 1) {
+    const t0 = i / segments;
+    const t1 = (i + 1) / segments;
+    for (let f = 0; f < n; f += 1) {
+      const a = offsets[f];
+      const c = offsets[(f + 1) % n];
+      const flip = (i + f) % 2 === 0;
+      const pa = at(t0, flip ? a : c);
+      const pc = at(t1, flip ? c : a);
+      if (family === 'ladder' && f === 1) continue; // two chords: one zigzag plane each side
+      b.tube(pa, pc, 0.015, pal.brace, 4);
+    }
+    if (family === 'ladder') {
+      b.tube(at(t0, offsets[0]), at(t0, offsets[1]), 0.016, pal.brace, 4);
+    } else if (family === 'tri') {
+      // small cross-brace from the top chord to the bottom chord on alternating sides
+      const side = i % 2 === 0 ? 1 : 2;
+      b.tube(at(t0, offsets[0]), at(t1, offsets[side]), 0.014, pal.brace, 4);
+    }
+  }
+  if (family === 'ladder') b.tube(at(1, offsets[0]), at(1, offsets[1]), 0.016, pal.brace, 4);
+
+  // End frames (spigot plates).
+  const frame = (t: number) => {
+    if (family === 'box') {
+      for (let f = 0; f < 4; f += 1) b.beam(at(t, offsets[f]), at(t, offsets[(f + 1) % 4]), 0.034, 0.034, pal.dark);
+    } else if (family === 'tri') {
+      for (let f = 0; f < 3; f += 1) b.beam(at(t, offsets[f]), at(t, offsets[(f + 1) % 3]), 0.032, 0.032, pal.dark);
+    } else {
+      b.beam(at(t, offsets[0]), at(t, offsets[1]), 0.03, 0.03, pal.dark);
+    }
+  };
+  frame(0.012);
+  frame(0.988);
+}
+
+function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
+  const b = new GeoBuilder();
+  let glow: GeoBuilder | null = null;
+  let glowType: GlowType | null = null;
+  const fam: Family = comp.family ?? 'box';
+  const pal = FAMILY_PALETTE[fam];
+
+  switch (comp.shape) {
+    case 'truss': {
+      const len = (comp.span ?? 1) * M;
+      addTrussRun(b, [0.03, 0, 0], [len - 0.03, 0, 0], fam, 0.046);
+      // spigot collars at both ends
+      b.tube([0, 0, 0], [0.035, 0, 0], 0.085, pal.dark, 8, true);
+      b.tube([len - 0.035, 0, 0], [len, 0, 0], 0.085, pal.dark, 8, true);
+      break;
+    }
+    case 'tower': {
+      const h = (comp.height ?? 4) * M;
+      b.box([0, 0.045, 0], [0.66, 0.09, 0.66], STEEL_DARK);
+      b.box([0, 0.1, 0], [0.46, 0.04, 0.46], '#b9c9dc');
+      addTrussRun(b, [0, 0.12, 0], [0, h - 0.03, 0], 'box', 0.05);
+      b.tube([0, 0.12, 0], [0, 0.22, 0], 0.085, pal.dark, 8, true);
+      b.tube([0, h - 0.1, 0], [0, h, 0], 0.085, pal.dark, 8, true);
+      break;
+    }
+    case 'junction': {
+      const v = comp.variant ?? 'corner-2way';
+      b.sphere([0, 0, 0], 0.15, STEEL_DARK, 5, 8);
+      for (const p of comp.ports) {
+        const dir = p.dir as Vec3;
+        const len = v === 'tee' || v === 'cross' ? 0.24 : 0.24;
+        const end: P3 = [dir[0] * len, dir[1] * len, dir[2] * len];
+        b.tube([0, 0, 0], end, 0.075, pal.chord, 7, true);
+        b.tube(vscale(end as P3, 0.82), end, 0.095, pal.dark, 8, false);
+      }
+      if (v === 'corner-3way') {
+        b.box([0, -0.09, 0], [0.22, 0.08, 0.22], pal.dark);
+      }
+      break;
+    }
+    case 'curve': {
+      // The arc bridges a beam running +X from the origin and one running +Z.
+      const R = 0.5;
+      const cx = R;
+      const cz = R;
+      const pts: P3[] = [];
+      const steps = 8;
+      for (let i = 0; i <= steps; i += 1) {
+        const ang = Math.PI + (i / steps) * (Math.PI / 2);
+        pts.push([cx + Math.cos(ang) * R, 0, cz + Math.sin(ang) * R]);
+      }
+      for (let i = 0; i < pts.length - 1; i += 1) {
+        for (const dy of [-0.13, 0.13]) {
+          b.tube([pts[i][0], pts[i][1] + dy, pts[i][2]], [pts[i + 1][0], pts[i + 1][1] + dy, pts[i + 1][2]], 0.028, pal.chord, 5);
+        }
+        b.tube([pts[i][0], pts[i][1] + 0.13, pts[i][2]], [pts[i + 1][0], pts[i + 1][1] - 0.13, pts[i + 1][2]], 0.014, pal.brace, 4);
+        if (i % 2 === 0) b.tube([pts[i][0], pts[i][1] - 0.13, pts[i][2]], [pts[i + 1][0], pts[i + 1][1] + 0.13, pts[i + 1][2]], 0.014, pal.brace, 4);
+      }
+      b.sphere([0, 0, 0], 0.15, STEEL_DARK, 5, 8);
+      b.tube([0, 0, 0], [0.24, 0, 0], 0.075, pal.chord, 7, true);
+      b.tube([0, 0, 0], [0, 0, 0.24], 0.075, pal.chord, 7, true);
+      break;
+    }
+    case 'coupler': {
+      b.tube([-0.16, 0, 0], [0.16, 0, 0], 0.085, pal.chord, 8, true);
+      b.tube([-0.16, 0, 0], [-0.11, 0, 0], 0.105, pal.dark, 8, true);
+      b.tube([0.11, 0, 0], [0.16, 0, 0], 0.105, pal.dark, 8, true);
+      b.box([0, 0.085, 0], [0.06, 0.05, 0.06], YELLOW);
+      break;
+    }
+    case 'base': {
+      b.box([0, 0.04, 0], [0.6, 0.08, 0.6], STEEL_DARK);
+      b.box([0, 0.082, 0], [0.46, 0.025, 0.46], '#9db1c7');
+      b.tube([0, 0.085, 0], [0, 0.15, 0], 0.09, '#c9d7e8', 8, true);
+      for (const [dx, dz] of [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]] as Array<[number, number]>) {
+        b.tube([dx, 0.08, dz], [dx, 0.12, dz], 0.028, YELLOW, 6, true);
+      }
+      break;
+    }
+    case 'outrigger': {
+      const len = (comp.occupancy.kind === 'outrigger' ? comp.occupancy.length : 3) * M;
+      b.beam([0.22, 0.08, 0], [len - 0.12, 0.08, 0], 0.09, 0.075, ORANGE);
+      b.tube([0.34, 0.08, 0], [0.22, 0.42, 0], 0.028, STEEL, 5);
+      b.tube([0.24, 0.42, 0], [0.6, 0.08, 0], 0.028, STEEL, 5);
+      b.tube([len - 0.18, 0.045, 0], [len - 0.18, 0.11, 0], 0.2, '#3c3f4a', 10, true);
+      b.tube([len - 0.18, 0.11, 0], [len - 0.18, 0.15, 0], 0.1, ORANGE, 8, true);
+      b.box([0.14, 0.11, 0], [0.24, 0.16, 0.16], STEEL_DARK);
+      break;
+    }
+    case 'ballast': {
+      b.box([0, 0.14, 0], [0.44, 0.26, 0.44], '#5b3c16');
+      b.box([0, 0.2, 0], [0.448, 0.055, 0.448], ORANGE);
+      b.box([0, 0.03, 0], [0.48, 0.04, 0.48], '#3a2a12');
+      b.box([0, 0.285, 0], [0.2, 0.05, 0.06], '#2a1d0c');
+      break;
+    }
+    case 'clamp': {
+      // half-coupler ring around the truss chord
+      for (let i = 0; i < 8; i += 1) {
+        const a0 = (i / 8) * Math.PI * 2;
+        const a1 = ((i + 1) / 8) * Math.PI * 2;
+        const p0: P3 = [Math.cos(a0) * 0.13, 0, Math.sin(a0) * 0.13];
+        const p1: P3 = [Math.cos(a1) * 0.13, 0, Math.sin(a1) * 0.13];
+        b.tube(p0, p1, 0.03, YELLOW, 5);
+      }
+      b.box([0, 0.055, 0], [0.09, 0.1, 0.09], '#b98f2a');
+      b.box([0, -0.07, 0], [0.07, 0.04, 0.07], '#e8c35a');
+      break;
+    }
+    case 'light-par': {
+      // yoke
+      b.box([-0.11, -0.1, 0], [0.035, 0.22, 0.05], STEEL_DARK);
+      b.box([0.11, -0.1, 0], [0.035, 0.22, 0.05], STEEL_DARK);
+      b.box([0, -0.01, 0], [0.28, 0.045, 0.12], '#39495e');
+      // can body along +Z
+      b.tube([0, -0.3, -0.14], [0, -0.3, 0.12], 0.115, '#26364b', 10, true);
+      b.tube([0, -0.3, 0.1], [0, -0.3, 0.15], 0.125, YELLOW, 10, true);
+      b.tube([0, -0.3, -0.2], [0, -0.3, -0.14], 0.08, STEEL_DARK, 8, true);
+      b.box([0, -0.18, 0.02], [0.05, 0.07, 0.05], '#1e2a3b');
+      glow = new GeoBuilder();
+      glow.disc([0, -0.3, 0.157], 0.092, '#fff2b0', 1, 12);
+      glowType = 'lamp';
+      break;
+    }
+    case 'light-beam': {
+      b.box([0, 0.045, 0], [0.26, 0.09, 0.26], '#26364b');
+      b.box([0, 0.1, 0], [0.2, 0.04, 0.2], '#3d5170');
+      b.box([-0.13, -0.08, 0], [0.04, 0.26, 0.07], STEEL_DARK);
+      b.box([0.13, -0.08, 0], [0.04, 0.26, 0.07], STEEL_DARK);
+      b.sphere([0, -0.32, 0], 0.145, '#26364b', 6, 10);
+      b.tube([0, -0.32, 0.02], [0, -0.32, 0.2], 0.105, '#1f2d3f', 10, true);
+      b.tube([0, -0.32, 0.16], [0, -0.32, 0.215], 0.118, ORANGE, 10, true);
+      glow = new GeoBuilder();
+      glow.disc([0, -0.32, 0.222], 0.082, '#ffe6a8', 1, 12);
+      glowType = 'lamp';
+      break;
+    }
+    case 'led': {
+      // 2 m x 1 m panel hanging below the anchor (top centre).
+      b.box([0, -0.5, 0], [2.0, 1.0, 0.07], '#102b44');
+      b.box([0, -0.02, 0], [2.02, 0.06, 0.11], '#4b7ea8');
+      b.box([0, -0.98, 0], [2.02, 0.06, 0.11], '#4b7ea8');
+      b.box([-0.99, -0.5, 0], [0.05, 1.04, 0.11], '#35698f');
+      b.box([0.99, -0.5, 0], [0.05, 1.04, 0.11], '#35698f');
+      b.box([0, -0.04, 0], [0.3, 0.1, 0.16], STEEL_DARK);
+      glow = new GeoBuilder();
+      glow.box([0, -0.5, 0.042], [1.88, 0.88, 0.02], '#bff6ff');
+      // subtle scanlines
+      for (let i = 0; i < 5; i += 1) glow.box([0, -0.16 - i * 0.17, 0.054], [1.8, 0.018, 0.008], '#7ad8ff');
+      glowType = 'led';
+      break;
+    }
+    case 'ring': {
+      const R = 0.75;
+      const cy = -1.05;
+      for (let i = 0; i < 20; i += 1) {
+        const a0 = (i / 20) * Math.PI * 2;
+        const a1 = ((i + 1) / 20) * Math.PI * 2;
+        b.tube([Math.cos(a0) * R, cy + Math.sin(a0) * R, 0], [Math.cos(a1) * R, cy + Math.sin(a1) * R, 0], 0.036, '#2b4a68', 6);
+      }
+      b.tube([0, 0, 0], [0, -0.08, 0], 0.04, STEEL_DARK, 6);
+      b.tube([0, -0.08, 0], [0, cy + R, 0], 0.025, STEEL, 5);
+      glow = new GeoBuilder();
+      for (let i = 0; i < 20; i += 1) {
+        const a0 = (i / 20) * Math.PI * 2;
+        const a1 = ((i + 1) / 20) * Math.PI * 2;
+        glow.tube([Math.cos(a0) * R, cy + Math.sin(a0) * R, 0.04], [Math.cos(a1) * R, cy + Math.sin(a1) * R, 0.04], 0.02, '#ffc2f4', 5);
+      }
+      glowType = 'hoop';
+      break;
+    }
+    case 'brace': {
+      const deg = comp.id === 'brace-30' ? 30 : comp.id === 'brace-90' ? 90 : 45;
+      const a = (deg * Math.PI) / 180;
+      b.sphere([0, 0, 0], 0.1, '#5a4318', 4, 7);
+      b.beam([0.05, 0.02, 0], [0.58, 0.02, 0], 0.055, 0.06, ORANGE);
+      b.beam([0.05, 0.03, 0.02], [0.05 + Math.cos(a) * 0.53, 0.03, 0.02 + Math.sin(a) * 0.53], 0.055, 0.06, ORANGE);
+      b.sphere([0.58, 0.02, 0], 0.055, '#ffe0a3', 4, 6);
+      b.sphere([0.05 + Math.cos(a) * 0.53, 0.03, 0.02 + Math.sin(a) * 0.53], 0.055, '#ffe0a3', 4, 6);
+      break;
+    }
+    case 'safety-clip': {
+      for (let i = 0; i < 8; i += 1) {
+        const a0 = (i / 8) * Math.PI * 2;
+        const a1 = ((i + 1) / 8) * Math.PI * 2;
+        b.tube([Math.cos(a0) * 0.11, Math.sin(a0) * 0.11 + 0.04, 0.06], [Math.cos(a1) * 0.11, Math.sin(a1) * 0.11 + 0.04, 0.06], 0.026, YELLOW, 5);
+      }
+      b.tube([0, -0.2, 0.02], [0, 0.02, 0.04], 0.026, '#ffe9a0', 5);
+      break;
+    }
+    default:
+      b.box([0, 0.15, 0], [0.2, 0.3, 0.2], STEEL);
+      break;
+  }
+
+  return {
+    body: b.build(),
+    glow: glow ? glow.build() : null,
+    glowType: glow ? glowType : null,
+  };
+}
+
+/* ========================================================================== */
+/* Scene                                                                      */
+/* ========================================================================== */
+
+type GroupKind = 'placed' | 'ghost' | 'target';
+
+interface PieceItem {
+  group: THREE.Group;
+  piece: PlacedPiece;
+  anchorM: THREE.Vector3;
+}
+
+interface ConfettiItem {
+  pos: THREE.Vector3;
+  vel: THREE.Vector3;
+  rot: THREE.Euler;
+  spin: THREE.Vector3;
+  scale: number;
+  hue: THREE.Color;
+}
+
+export interface TrussSceneOptions {
+  canvas: HTMLCanvasElement;
+}
+
+export class TrussScene {
+  readonly renderer: THREE.WebGLRenderer;
+  private readonly scene = new THREE.Scene();
+  private readonly perspective: THREE.PerspectiveCamera;
+  private readonly ortho: THREE.OrthographicCamera;
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly groups: Record<GroupKind, THREE.Group> = {
+    placed: new THREE.Group(),
+    ghost: new THREE.Group(),
+    target: new THREE.Group(),
+  };
+  private readonly previewGroup = new THREE.Group();
+  private readonly hintGroup = new THREE.Group();
+  private readonly items: Record<GroupKind, PieceItem[]> = { placed: [], ghost: [], target: [] };
+  private readonly geoCache = new Map<string, PieceGeometry>();
+  private readonly bodyMat: THREE.MeshStandardMaterial;
+  private readonly ghostMat: THREE.MeshStandardMaterial;
+  private readonly ghostStrongMat: THREE.MeshStandardMaterial;
+  private readonly previewMat: THREE.MeshStandardMaterial;
+  private readonly previewBadMat: THREE.MeshStandardMaterial;
+  private readonly hintMat: THREE.MeshBasicMaterial;
+  private readonly glowMats: Record<GlowType, THREE.MeshStandardMaterial>;
+  private readonly floor: THREE.Mesh;
+  private grid: THREE.GridHelper;
+  private readonly hemi: THREE.HemisphereLight;
+  private readonly sun: THREE.DirectionalLight;
+  private readonly fill: THREE.DirectionalLight;
+  private readonly selBox: THREE.Box3Helper;
+  private readonly selectionAnchor = new THREE.Box3();
+  private readonly confetti: THREE.InstancedMesh;
+  private readonly confettiData: ConfettiItem[] = [];
+  private readonly lightBeams: Array<{ cone: THREE.Mesh; material: THREE.MeshBasicMaterial; base: THREE.Color; phase: number }> = [];
+  private readonly ledLights: THREE.PointLight[] = [];
+  private theme: ThemeEnv = THEMES.warehouse;
+
+  // Camera state
+  private width = 1;
+  private height = 1;
+  private view: ViewId = 'iso';
+  private camKind: 'play' | 'viewer' | 'showcase' = 'play';
+  private yaw = 0.72;
+  private pitch = 0.56;
+  private dist = 18;
+  private target = new THREE.Vector3(0, 1.2, 0);
+  private fitDist = 18;
+  private fitHalf = 4;
+  private orthoZoom = 1;
+  private pan = new THREE.Vector2(0, 0);
+  private autoRotate = false;
+  private celebrating = false;
+  private celebrateTime = 0;
+  private clock = 0;
+  private explode = 0;
+  private explodeFrom = { x: 0, z: 0 };
+  private selectionKey: string | null = null;
+  private previewKey: string | null = null;
+  private hintKey: string | null = null;
+  private disposed = false;
+  private lastPlacedSig = '';
+  private lastGhostSig = '';
+  private lastTargetSig = '';
+  private targetColourMode = false;
+  private ghostStrong = false;
+
+  constructor(options: TrussSceneOptions) {
+    const canvas = options.canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(MAX_DPR, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
+
+    this.scene.background = new THREE.Color(THEMES.warehouse.bg);
+    this.scene.fog = new THREE.Fog(THEMES.warehouse.fog, 28, 88);
+
+    this.perspective = new THREE.PerspectiveCamera(38, 1, 0.1, 220);
+    this.ortho = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 220);
+
+    this.hemi = new THREE.HemisphereLight(0xa8d4ff, 0x243a5c, 1.35);
+    this.scene.add(this.hemi);
+    this.sun = new THREE.DirectionalLight(0xffffff, 2.7);
+    this.sun.position.set(9, 16, 11);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(1024, 1024);
+    this.sun.shadow.camera.near = 1;
+    this.sun.shadow.camera.far = 60;
+    this.sun.shadow.camera.left = -14;
+    this.sun.shadow.camera.right = 14;
+    this.sun.shadow.camera.top = 14;
+    this.sun.shadow.camera.bottom = -14;
+    this.sun.shadow.bias = -0.0006;
+    this.sun.shadow.normalBias = 0.02;
+    this.scene.add(this.sun);
+    this.scene.add(this.sun.target);
+    this.fill = new THREE.DirectionalLight(0x9fd0ff, 0.85);
+    this.fill.position.set(-10, 7, -8);
+    this.scene.add(this.fill);
+
+    // Materials (all shared).
+    this.bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.46, metalness: 0.32 });
+    this.ghostMat = new THREE.MeshStandardMaterial({
+      color: 0x59d8ff,
+      emissive: 0x1b6f9c,
+      emissiveIntensity: 0.7,
+      transparent: true,
+      opacity: 0.2,
+      depthWrite: false,
+      roughness: 0.6,
+      metalness: 0,
+    });
+    this.ghostStrongMat = new THREE.MeshStandardMaterial({
+      color: 0x7fe4ff,
+      emissive: 0x2f9fd0,
+      emissiveIntensity: 0.9,
+      transparent: true,
+      opacity: 0.82,
+      depthWrite: false,
+      roughness: 0.5,
+      metalness: 0,
+    });
+    this.previewMat = new THREE.MeshStandardMaterial({
+      color: 0x7dffb0,
+      emissive: 0x1f9e5c,
+      emissiveIntensity: 0.85,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      roughness: 0.4,
+      metalness: 0.1,
+    });
+    this.previewBadMat = new THREE.MeshStandardMaterial({
+      color: 0xff7b7b,
+      emissive: 0xb32626,
+      emissiveIntensity: 0.8,
+      transparent: true,
+      opacity: 0.6,
+      depthWrite: false,
+    });
+    this.hintMat = new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.55, depthWrite: false });
+    this.glowMats = {
+      led: new THREE.MeshStandardMaterial({ color: 0x0a2e46, emissive: 0x1ed7ff, emissiveIntensity: 1.35, roughness: 0.3, metalness: 0 }),
+      lamp: new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xffd166, emissiveIntensity: 1.7, roughness: 0.3, metalness: 0 }),
+      hoop: new THREE.MeshStandardMaterial({ color: 0x3a1740, emissive: 0xff8fe8, emissiveIntensity: 1.5, roughness: 0.3, metalness: 0 }),
+    };
+
+    for (const kind of ['ghost', 'target', 'placed'] as GroupKind[]) {
+      const g = this.groups[kind];
+      g.name = `tm-${kind}`;
+      g.visible = kind === 'placed';
+      this.scene.add(g);
+    }
+    this.scene.add(this.previewGroup);
+    this.scene.add(this.hintGroup);
+    this.previewGroup.visible = false;
+    this.hintGroup.visible = false;
+
+    // Floor + grid.
+    const floorGeo = new THREE.PlaneGeometry(120, 120);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x1a3152, roughness: 0.96, metalness: 0.02 });
+    this.floor = new THREE.Mesh(floorGeo, floorMat);
+    this.floor.rotation.x = -Math.PI / 2;
+    this.floor.position.y = -0.012;
+    this.floor.receiveShadow = true;
+    this.scene.add(this.floor);
+    this.grid = this.makeGrid('#2c5684', '#4c86bd');
+    this.scene.add(this.grid);
+
+    // Selection helper.
+    this.selBox = new THREE.Box3Helper(new THREE.Box3(), new THREE.Color(0xffe066));
+    this.selBox.visible = false;
+    (this.selBox.material as THREE.LineBasicMaterial).depthTest = false;
+    (this.selBox.material as THREE.LineBasicMaterial).transparent = true;
+    (this.selBox.material as THREE.LineBasicMaterial).opacity = 0.95;
+    this.scene.add(this.selBox);
+
+    // Confetti (instanced quads, hidden until celebration).
+    const confGeo = new THREE.PlaneGeometry(0.11, 0.2);
+    const confMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, toneMapped: false });
+    this.confetti = new THREE.InstancedMesh(confGeo, confMat, MAX_CONFETTI);
+    this.confetti.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.confetti.frustumCulled = false;
+    this.confetti.visible = false;
+    this.scene.add(this.confetti);
+    const palette = ['#ffd166', '#ff5a87', '#36e0d0', '#8fe36a', '#7648ff', '#ff8a22', '#ffffff', '#59d8ff'];
+    for (let i = 0; i < MAX_CONFETTI; i += 1) {
+      this.confettiData.push({
+        pos: new THREE.Vector3(),
+        vel: new THREE.Vector3(),
+        rot: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6),
+        spin: new THREE.Vector3((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8),
+        scale: 0.7 + Math.random() * 0.9,
+        hue: new THREE.Color(palette[i % palette.length]),
+      });
+      this.confetti.setColorAt(i, this.confettiData[i].hue);
+    }
+    if (this.confetti.instanceColor) this.confetti.instanceColor.needsUpdate = true;
+
+    this.applyCamera();
+  }
+
+  private makeGrid(color: string, strong: string): THREE.GridHelper {
+    const g = new THREE.GridHelper(48, 96, strong, color);
+    g.position.y = 0.002;
+    const mat = g.material as THREE.LineBasicMaterial;
+    mat.transparent = true;
+    mat.opacity = 0.5;
+    mat.depthWrite = false;
+    return g;
+  }
+
+  /* ---- Theme, resize ---- */
+
+  setTheme(theme: StageTheme): void {
+    const env = THEMES[theme] ?? THEMES.warehouse;
+    this.theme = env;
+    (this.scene.background as THREE.Color).set(env.bg);
+    (this.scene.fog as THREE.Fog).color.set(env.fog);
+    (this.floor.material as THREE.MeshStandardMaterial).color.set(env.floor);
+    this.hemi.color.set(env.hemiSky);
+    this.hemi.groundColor.set(env.hemiGround);
+    this.scene.remove(this.grid);
+    this.grid.geometry.dispose();
+    (this.grid.material as THREE.Material).dispose();
+    this.grid = this.makeGrid(env.grid, env.gridStrong);
+    this.scene.add(this.grid);
+  }
+
+  resize(width: number, height: number): void {
+    this.width = Math.max(1, Math.floor(width));
+    this.height = Math.max(1, Math.floor(height));
+    this.renderer.setPixelRatio(Math.min(MAX_DPR, (typeof window !== 'undefined' ? window.devicePixelRatio : 1) || 1));
+    this.renderer.setSize(this.width, this.height, false);
+    this.perspective.aspect = this.width / this.height;
+    this.perspective.updateProjectionMatrix();
+    this.applyOrtho();
+  }
+
+  setViewHost(kind: 'play' | 'viewer' | 'showcase'): void {
+    this.camKind = kind;
+    if (kind !== 'viewer') {
+      this.view = 'iso';
+    }
+    this.applyCamera();
+  }
+
+  /* ---- Structure groups ---- */
+
+  private geometryFor(comp: ComponentDef): PieceGeometry {
+    let g = this.geoCache.get(comp.id);
+    if (!g) {
+      g = buildPieceGeometry(comp);
+      this.geoCache.set(comp.id, g);
+    }
+    return g;
+  }
+
+  private quaternionFor(piece: PlacedPiece): THREE.Quaternion {
+    const comp = requireComponent(piece.componentId);
+    const b = basisFor(comp.orientationMode, piece.orientation);
+    const m = new THREE.Matrix4().makeBasis(
+      new THREE.Vector3(b.ex[0], b.ex[1], b.ex[2]),
+      new THREE.Vector3(b.ey[0], b.ey[1], b.ey[2]),
+      new THREE.Vector3(b.ez[0], b.ez[1], b.ez[2]),
+    );
+    return new THREE.Quaternion().setFromRotationMatrix(m);
+  }
+
+  private buildPieceObject(piece: PlacedPiece, kind: GroupKind, ghost: boolean): THREE.Group | null {
+    const comp = getComponent(piece.componentId);
+    if (!comp) return null;
+    const geo = this.geometryFor(comp);
+    const g = new THREE.Group();
+    const bodyMesh = new THREE.Mesh(geo.body, ghost ? (kind === 'ghost' ? this.ghostMat : this.previewMat) : this.bodyMat);
+    bodyMesh.castShadow = !ghost;
+    bodyMesh.receiveShadow = false;
+    g.add(bodyMesh);
+    if (!ghost && geo.glow && geo.glowType) {
+      const glowMesh = new THREE.Mesh(geo.glow, this.glowMats[geo.glowType]);
+      g.add(glowMesh);
+    } else if (ghost && geo.glow) {
+      // ghost glows keep the silhouette readable
+      const gm = new THREE.Mesh(geo.glow, kind === 'ghost' ? this.ghostStrongMat : this.previewMat);
+      g.add(gm);
+    }
+    g.quaternion.copy(this.quaternionFor(piece));
+    g.userData.kind = kind;
+    return g;
+  }
+
+  private clearGroup(kind: GroupKind): void {
+    const g = this.groups[kind];
+    while (g.children.length) g.remove(g.children[g.children.length - 1]);
+    this.items[kind] = [];
+  }
+
+  private buildGroup(kind: GroupKind, pieces: PlacedPiece[], options: { ghost?: boolean; opacity?: 'soft' | 'strong'; colour?: boolean } = {}): void {
+    this.clearGroup(kind);
+    const norm = normalizedPieces(pieces);
+    const ghost = kind === 'ghost' && options.ghost !== false;
+    norm.forEach((piece) => {
+      const group = this.buildPieceObject(piece, kind, ghost);
+      if (!group) return;
+      if (ghost && options.opacity === 'strong') {
+        group.traverse((o) => {
+          const mesh = o as THREE.Mesh;
+          if (mesh.isMesh) {
+            mesh.material = this.ghostStrongMat;
+          }
+        });
+      }
+      const anchorM = new THREE.Vector3(piece.anchor[0] * M, piece.anchor[1] * M, piece.anchor[2] * M);
+      group.position.copy(anchorM);
+      group.userData.pieceKey = `${piece.componentId}@${piece.anchor[0]},${piece.anchor[1]},${piece.anchor[2]}#${piece.orientation}`;
+      group.userData.anchorM = anchorM;
+      this.groups[kind].add(group);
+      this.items[kind].push({ group, piece, anchorM });
+    });
+    this.applyExplodeOffsets(kind);
+    if (kind === 'placed') this.updateSelectionBox();
+  }
+
+  private applyExplodeOffsets(kind: GroupKind): void {
+    const factor = this.explode;
+    const items = this.items[kind];
+    for (const item of items) {
+      if (factor === 0) {
+        item.group.position.copy(item.anchorM);
+      } else {
+        const off = explodedOffset(item.piece, this.explodeFrom, factor);
+        item.group.position.set(item.anchorM.x + off[0] * M, item.anchorM.y + off[1] * M, item.anchorM.z + off[2] * M);
+      }
+    }
+    if (kind === 'placed') this.updateSelectionBox();
+  }
+
+  private sig(pieces: PlacedPiece[]): string {
+    return pieces.map((p) => `${p.componentId}:${p.anchor[0]},${p.anchor[1]},${p.anchor[2]}:${p.orientation}`).join('|');
+  }
+
+  /** Full-colour placed rig (visible during play and studio). */
+  setPlaced(pieces: PlacedPiece[]): void {
+    const s = this.sig(pieces);
+    if (s === this.lastPlacedSig) return;
+    this.lastPlacedSig = s;
+    this.explodeFrom = rigCenter(pieces);
+    this.buildGroup('placed', pieces, { ghost: false });
+  }
+
+  /** Target / blueprint group. In play this is a ghost of the missing pieces. */
+  setGhost(pieces: PlacedPiece[], options: { visible?: boolean; strong?: boolean } = {}): void {
+    const s = this.sig(pieces);
+    const strong = Boolean(options.strong);
+    if (s !== this.lastGhostSig || strong !== this.ghostStrong) {
+      this.lastGhostSig = s;
+      this.ghostStrong = strong;
+      this.buildGroup('ghost', pieces, { ghost: true, opacity: strong ? 'strong' : 'soft' });
+    }
+    this.groups.ghost.visible = options.visible !== false;
+  }
+
+  setGhostVisible(visible: boolean): void {
+    this.groups.ghost.visible = visible;
+  }
+
+  /** Full-colour target (viewer "colour" mode and the hub showcase). */
+  setTarget(pieces: PlacedPiece[], visible: boolean): void {
+    const s = this.sig(pieces);
+    if (s !== this.lastTargetSig) {
+      this.lastTargetSig = s;
+      this.explodeFrom = rigCenter(pieces);
+      this.buildGroup('target', pieces, { ghost: false });
+    }
+    this.groups.target.visible = visible;
+    this.targetColourMode = visible;
+  }
+
+  /** Which groups are visible for the current screen/mode. */
+  setVisibility(state: { placed?: boolean; ghost?: boolean; target?: boolean }): void {
+    if (state.placed !== undefined) this.groups.placed.visible = state.placed;
+    if (state.ghost !== undefined) this.groups.ghost.visible = state.ghost;
+    if (state.target !== undefined) this.groups.target.visible = state.target;
+  }
+
+  setPreview(piece: PlacedPiece | null, valid = true): void {
+    while (this.previewGroup.children.length) this.previewGroup.remove(this.previewGroup.children[this.previewGroup.children.length - 1]);
+    this.previewGroup.visible = false;
+    this.previewKey = null;
+    if (!piece) return;
+    const comp = getComponent(piece.componentId);
+    if (!comp) return;
+    const geo = this.geometryFor(comp);
+    const g = new THREE.Group();
+    const mesh = new THREE.Mesh(geo.body, valid ? this.previewMat : this.previewBadMat);
+    g.add(mesh);
+    if (geo.glow) g.add(new THREE.Mesh(geo.glow, valid ? this.previewMat : this.previewBadMat));
+    g.quaternion.copy(this.quaternionFor(piece));
+    g.position.set(piece.anchor[0] * M, piece.anchor[1] * M, piece.anchor[2] * M);
+    this.previewGroup.add(g);
+    this.previewGroup.visible = true;
+    this.previewKey = `${piece.componentId}@${piece.anchor[0]},${piece.anchor[1]},${piece.anchor[2]}#${piece.orientation}`;
+  }
+
+  setHint(piece: PlacedPiece | null): void {
+    while (this.hintGroup.children.length) this.hintGroup.remove(this.hintGroup.children[this.hintGroup.children.length - 1]);
+    this.hintGroup.visible = false;
+    this.hintKey = null;
+    if (!piece) return;
+    const comp = getComponent(piece.componentId);
+    if (!comp) return;
+    const geo = this.geometryFor(comp);
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(geo.body, this.hintMat));
+    if (geo.glow) g.add(new THREE.Mesh(geo.glow, new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.7, depthWrite: false })));
+    g.quaternion.copy(this.quaternionFor(piece));
+    g.position.set(piece.anchor[0] * M, piece.anchor[1] * M, piece.anchor[2] * M);
+    g.userData.hint = true;
+    this.hintGroup.add(g);
+    this.hintGroup.visible = true;
+    this.hintKey = `${piece.componentId}@${piece.anchor[0]},${piece.anchor[1]},${piece.anchor[2]}#${piece.orientation}`;
+    this.hintGroup.position.set(0, 0, 0);
+  }
+
+  setSelection(key: string | null): void {
+    this.selectionKey = key;
+    this.updateSelectionBox();
+  }
+
+  private updateSelectionBox(): void {
+    const item = this.items.placed.find((i) => i.group.userData.pieceKey === this.selectionKey);
+    if (!item) {
+      this.selBox.visible = false;
+      return;
+    }
+    this.selBox.visible = this.groups.placed.visible;
+    this.selectionAnchor.setFromObject(item.group);
+    this.selectionAnchor.expandByScalar(0.07);
+    this.selBox.box.copy(this.selectionAnchor);
+  }
+
+  setExplode(factor: number): void {
+    this.explode = Math.max(0, Math.min(1, factor));
+    if (this.items.placed.length + this.items.ghost.length + this.items.target.length === 0) return;
+    this.applyExplodeOffsets('placed');
+    this.applyExplodeOffsets('ghost');
+    this.applyExplodeOffsets('target');
+  }
+
+  getExplode(): number {
+    return this.explode;
+  }
+
+  /* ---- Camera ---- */
+
+  private activeCamera(): THREE.PerspectiveCamera | THREE.OrthographicCamera {
+    if (this.camKind === 'viewer' && (this.view === 'front' || this.view === 'side' || this.view === 'plan')) return this.ortho;
+    return this.perspective;
+  }
+
+  private viewDir(): THREE.Vector3 {
+    if (this.camKind === 'viewer') {
+      if (this.view === 'front') return new THREE.Vector3(0, 0, 1);
+      if (this.view === 'side') return new THREE.Vector3(1, 0, 0);
+      if (this.view === 'plan') return new THREE.Vector3(0, 1, 0.0001);
+    }
+    const cp = Math.cos(this.pitch);
+    return new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
+  }
+
+  private applyOrtho(): void {
+    const aspect = this.width / this.height;
+    const halfH = this.fitHalf / Math.max(0.3, this.orthoZoom);
+    const halfW = halfH * aspect;
+    this.ortho.left = -halfW;
+    this.ortho.right = halfW;
+    this.ortho.top = halfH;
+    this.ortho.bottom = -halfH;
+    this.ortho.near = 0.1;
+    this.ortho.far = 220;
+    this.ortho.updateProjectionMatrix();
+  }
+
+  private applyCamera(): void {
+    if (this.activeCamera() === this.ortho) {
+      this.applyOrtho();
+      const dir = this.viewDir().normalize();
+      const right = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
+      if (this.view === 'plan') right.set(1, 0, 0);
+      const up = this.view === 'plan' ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 1, 0);
+      this.ortho.position.copy(this.target).addScaledVector(dir, 40);
+      this.ortho.up.copy(up);
+      // Pan in the view plane.
+      this.ortho.position.addScaledVector(right, this.pan.x).addScaledVector(up, this.pan.y);
+      this.ortho.lookAt(this.ortho.position.clone().sub(dir));
+      this.ortho.updateMatrixWorld();
+      return;
+    }
+    const dir = this.viewDir().normalize();
+    this.perspective.position.copy(this.target).addScaledVector(dir, this.dist);
+    this.perspective.lookAt(this.target);
+    this.perspective.updateMatrixWorld();
+  }
+
+  /** Frame the supplied structure. Resets orbit/pan to the canonical iso view. */
+  fit(pieces: PlacedPiece[], options: { animate?: boolean } = {}): void {
+    const norm = normalizedPieces(pieces);
+    const dims = dimensionsOf(norm);
+    const cx = ((dims.min[0] + dims.max[0]) / 2) * M;
+    const cy = ((dims.min[1] + dims.max[1]) / 2) * M;
+    const cz = ((dims.min[2] + dims.max[2]) / 2) * M;
+    this.target.set(cx, Math.max(0.6, cy), cz);
+    const span = Math.max(dims.widthM, dims.depthM, dims.heightM * 1.15, 2.5);
+    this.fitDist = Math.max(7.5, span * 2.55 + 3.2);
+    this.fitHalf = Math.max(1.6, span * 0.78 + 0.9);
+    this.dist = this.fitDist;
+    this.orthoZoom = 1;
+    this.pan.set(0, 0);
+    this.yaw = 0.7;
+    this.pitch = 0.56;
+    this.explodeFrom = rigCenter(norm);
+    this.applyCamera();
+  }
+
+  resetCamera(): void {
+    this.orthoZoom = 1;
+    this.pan.set(0, 0);
+    if (this.camKind !== 'viewer' || this.view === 'iso') {
+      this.yaw = 0.7;
+      this.pitch = 0.56;
+      this.dist = this.fitDist;
+    }
+    this.applyCamera();
+  }
+
+  setView(view: ViewId): void {
+    this.view = view;
+    this.pan.set(0, 0);
+    this.orthoZoom = 1;
+    if (view === 'iso') {
+      this.yaw = 0.7;
+      this.pitch = 0.56;
+      this.dist = this.fitDist;
+    } else {
+      this.yaw = view === 'front' ? 0 : view === 'side' ? Math.PI / 2 : 0;
+      this.pitch = view === 'plan' ? 1.46 : 0.1;
+      this.dist = this.fitDist * (view === 'plan' ? 1.05 : 1);
+    }
+    this.applyCamera();
+  }
+
+  getView(): ViewId {
+    return this.view;
+  }
+
+  getCameraDebug(): CameraDebug {
+    return {
+      view: this.view,
+      yaw: this.yaw,
+      pitch: this.pitch,
+      dist: this.dist,
+      target: [this.target.x, this.target.y, this.target.z],
+      ortho: this.activeCamera() === this.ortho,
+      autoRotate: this.autoRotate,
+      celebrating: this.celebrating,
+    };
+  }
+
+  setAutoRotate(value: boolean): void {
+    this.autoRotate = value;
+  }
+
+  orbitBy(dx: number, dy: number): void {
+    if (this.activeCamera() === this.ortho) {
+      this.panBy(dx, dy);
+      return;
+    }
+    this.yaw -= dx * 0.0082;
+    this.pitch = Math.max(0.06, Math.min(1.48, this.pitch + dy * 0.0062));
+    this.applyCamera();
+  }
+
+  panBy(dx: number, dy: number): void {
+    if (this.activeCamera() !== this.ortho) {
+      // perspective pan: move the target in the camera's right/up plane
+      const dir = this.viewDir().normalize();
+      const right = new THREE.Vector3().crossVectors(this.perspective.up, dir).normalize();
+      const up = new THREE.Vector3().crossVectors(dir, right).normalize();
+      const k = (this.dist * 0.0016) * Math.tan((this.perspective.fov * Math.PI) / 360) * 2;
+      this.target.addScaledVector(right, -dx * k).addScaledVector(up, dy * k);
+      this.applyCamera();
+      return;
+    }
+    const halfH = this.fitHalf / Math.max(0.3, this.orthoZoom);
+    const mpp = (2 * halfH) / Math.max(1, this.height);
+    this.pan.x -= dx * mpp;
+    this.pan.y += dy * mpp;
+    this.applyCamera();
+  }
+
+  zoomBy(factor: number): void {
+    if (this.activeCamera() === this.ortho) {
+      this.orthoZoom = Math.max(0.35, Math.min(7, this.orthoZoom * factor));
+      this.applyOrtho();
+      this.applyCamera();
+      return;
+    }
+    this.dist = Math.max(3.2, Math.min(90, this.dist * factor));
+    this.applyCamera();
+  }
+
+  /* ---- Raycasting ---- */
+
+  raycast(ndcX: number, ndcY: number): RayHit | null {
+    const cam = this.activeCamera();
+    this.raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), cam);
+    const roots: THREE.Object3D[] = [];
+    if (this.groups.placed.visible) roots.push(this.groups.placed);
+    if (this.groups.ghost.visible && this.camKind !== 'viewer') roots.push(this.groups.ghost);
+    if (this.groups.target.visible && this.camKind === 'viewer') roots.push(this.groups.target);
+    if (this.camKind === 'viewer' && this.groups.ghost.visible) roots.push(this.groups.ghost);
+    const hits = this.raycaster.intersectObjects(roots, true);
+    if (hits.length > 0) {
+      const hit = hits[0];
+      let obj: THREE.Object3D | null = hit.object;
+      while (obj && !obj.userData.kind) obj = obj.parent;
+      if (obj) {
+        const kind = obj.userData.kind as GroupKind;
+        return {
+          kind: kind === 'placed' ? 'placed' : kind === 'ghost' ? 'ghost' : 'target',
+          point: hit.point.clone(),
+          pieceKey: obj.userData.pieceKey as string | undefined,
+          targetKey: obj.userData.pieceKey as string | undefined,
+        };
+      }
+    }
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+    const pt = new THREE.Vector3();
+    if (this.raycaster.ray.intersectPlane(plane, pt)) {
+      return { kind: 'floor', point: pt };
+    }
+    return null;
+  }
+
+  /** Project a world point to client pixels relative to the canvas rect. */
+  projectToClient(point: THREE.Vector3, rect: { left: number; top: number; width: number; height: number }): [number, number] {
+    const v = point.clone().project(this.activeCamera());
+    return [rect.left + ((v.x + 1) / 2) * rect.width, rect.top + ((1 - v.y) / 2) * rect.height];
+  }
+
+  /* ---- Celebration ---- */
+
+  startCelebration(pieces: PlacedPiece[]): void {
+    this.stopCelebration();
+    this.celebrating = true;
+    this.celebrateTime = 0;
+    this.autoRotate = true;
+    // Confetti bursts from the rig.
+    const norm = normalizedPieces(pieces);
+    const dims = dimensionsOf(norm);
+    const cx = ((dims.min[0] + dims.max[0]) / 2) * M;
+    const cz = ((dims.min[2] + dims.max[2]) / 2) * M;
+    const topY = Math.max(1.2, dims.max[1] * M * 0.75 + 0.5);
+    for (let i = 0; i < MAX_CONFETTI; i += 1) {
+      const item = this.confettiData[i];
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.random() * Math.max(1.2, dims.widthM * 0.32);
+      item.pos.set(cx + Math.cos(ang) * rad, topY + Math.random() * 1.4, cz + Math.sin(ang) * rad);
+      item.vel.set((Math.random() - 0.5) * 3.6, 3.2 + Math.random() * 3.8, (Math.random() - 0.5) * 3.6);
+      item.rot.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+      item.spin.set((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+    }
+    this.confetti.visible = true;
+    this.confetti.count = MAX_CONFETTI;
+
+    // Light beams: one cone per fixture, aimed along its local +Z (yaw).
+    this.clearLightBeams();
+    for (const piece of norm) {
+      const comp = getComponent(piece.componentId);
+      if (!comp) continue;
+      if (comp.shape !== 'light-par' && comp.shape !== 'light-beam') continue;
+      const b = basisFor(comp.orientationMode, piece.orientation);
+      const anchor = localToWorld(b, piece.anchor, [0, 0, 0]);
+      const aim = b.ez;
+      const origin = new THREE.Vector3(anchor[0] * M, (anchor[1] - 0.6) * M, anchor[2] * M);
+      const dir = new THREE.Vector3(aim[0], aim[1] - 0.35, aim[2]).normalize();
+      const isBeam = comp.shape === 'light-beam';
+      const len = isBeam ? 7: 4.2;
+      const radius = isBeam ? 1.0 : 1.4;
+      const coneGeo = new THREE.ConeGeometry(radius, len, 18, 1, true);
+      const mat = new THREE.MeshBasicMaterial({
+        color: 0xffd166,
+        transparent: true,
+        opacity: 0.15,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      });
+      const cone = new THREE.Mesh(coneGeo, mat);
+      cone.position.copy(origin).addScaledVector(dir, len / 2);
+      cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().negate());
+      cone.visible = true;
+      this.scene.add(cone);
+      this.lightBeams.push({ cone, material: mat, base: new THREE.Color(0xffd166), phase: Math.random() * Math.PI * 2 });
+    }
+    // Point light at the rig to make LEDs pop.
+    const glowLight = new THREE.PointLight(0x5fe6ff, 0, 22, 1.6);
+    glowLight.position.set(cx, Math.max(2, dims.max[1] * M * 0.6), cz + 1.2);
+    this.scene.add(glowLight);
+    this.ledLights.push(glowLight);
+  }
+
+  private clearLightBeams(): void {
+    for (const b of this.lightBeams) {
+      this.scene.remove(b.cone);
+      b.cone.geometry.dispose();
+      b.material.dispose();
+    }
+    this.lightBeams.length = 0;
+    for (const l of this.ledLights) this.scene.remove(l);
+    this.ledLights.length = 0;
+  }
+
+  stopCelebration(): void {
+    this.celebrating = false;
+    this.celebrateTime = 0;
+    this.autoRotate = false;
+    this.confetti.visible = false;
+    this.clearLightBeams();
+    this.glowMats.led.emissive.set(0x1ed7ff);
+    this.glowMats.led.emissiveIntensity = 1.35;
+    this.glowMats.hoop.emissive.set(0xff8fe8);
+    this.glowMats.lamp.emissive.set(0xffd166);
+    this.glowMats.lamp.emissiveIntensity = 1.7;
+    for (const item of this.items.placed) item.group.scale.setScalar(1);
+  }
+
+  /* ---- Frame loop ---- */
+
+  update(dt: number): void {
+    if (this.disposed) return;
+    const step = Math.max(0, Math.min(0.05, dt));
+    this.clock += step;
+    if (this.autoRotate && !this.celebrating) {
+      if (this.camKind === 'showcase') {
+        this.yaw += step * 0.28;
+      } else if (this.camKind === 'viewer' && this.view === 'iso') {
+        this.yaw += step * 0.24;
+      } else if (this.camKind === 'play') {
+        this.yaw += step * 0.22;
+      }
+      this.applyCamera();
+    }
+    if (this.celebrating) {
+      this.celebrateTime += step;
+      this.yaw += step * 0.62;
+      this.pitch = 0.5 + Math.sin(this.celebrateTime * 0.55) * 0.13;
+      this.dist = this.fitDist * (0.92 + Math.sin(this.celebrateTime * 0.8) * 0.04);
+      this.applyCamera();
+      // confetti physics
+      const m = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      const e = new THREE.Euler();
+      const s = new THREE.Vector3();
+      for (let i = 0; i < MAX_CONFETTI; i += 1) {
+        const c = this.confettiData[i];
+        c.vel.y -= 5.2 * step;
+        c.vel.multiplyScalar(1 - 0.6 * step);
+        c.pos.addScaledVector(c.vel, step);
+        if (c.pos.y < 0.04) {
+          c.pos.y = 0.04;
+          c.vel.y = Math.abs(c.vel.y) * 0.25;
+        }
+        c.rot.x += c.spin.x * step;
+        c.rot.y += c.spin.y * step;
+        c.rot.z += c.spin.z * step;
+        e.copy(c.rot);
+        q.setFromEuler(e);
+        s.setScalar(c.scale);
+        m.compose(c.pos, q, s);
+        this.confetti.setMatrixAt(i, m);
+      }
+      this.confetti.instanceMatrix.needsUpdate = true;
+      // light show: cycle hue + sweep beams
+      const hue = (this.celebrateTime * 0.12) % 1;
+      const cA = new THREE.Color().setHSL(hue, 0.95, 0.6);
+      const cB = new THREE.Color().setHSL((hue + 0.38) % 1, 0.95, 0.62);
+      for (const b of this.lightBeams) {
+        b.material.color.copy(cA).lerp(cB, 0.5 + 0.5 * Math.sin(this.celebrateTime * 2.4 + b.phase));
+        b.material.opacity = 0.1 + 0.11 * (0.5 + 0.5 * Math.sin(this.celebrateTime * 3.1 + b.phase));
+        b.cone.rotation.z = Math.sin(this.celebrateTime * 1.7 + b.phase) * 0.22;
+        b.cone.rotation.x = Math.cos(this.celebrateTime * 1.3 + b.phase) * 0.16;
+      }
+      this.glowMats.led.emissive.copy(cA).lerp(cB, 0.5);
+      this.glowMats.led.emissiveIntensity = 1.7 + 0.9 * Math.sin(this.celebrateTime * 4.2);
+      this.glowMats.hoop.emissive.copy(cB);
+      this.glowMats.hoop.emissiveIntensity = 1.6 + 0.8 * Math.sin(this.celebrateTime * 3.4 + 1);
+      this.glowMats.lamp.emissive.copy(cA);
+      for (const l of this.ledLights) {
+        l.intensity = 18 + 10 * Math.sin(this.celebrateTime * 3.6);
+        l.color.copy(cA);
+      }
+      // gentle bounce of the structure
+      const bounce = 1 + Math.sin(this.celebrateTime * 5.5) * 0.006 * Math.max(0, 1 - this.celebrateTime / 5);
+      for (const item of this.items.placed) item.group.scale.setScalar(bounce);
+    }
+    // Hint pulse.
+    if (this.hintGroup.visible) {
+      const o = 0.36 + 0.22 * (0.5 + 0.5 * Math.sin(this.clock * 5.2));
+      this.hintMat.opacity = o;
+    }
+    // Ghost breathing (soft).
+    if (this.groups.ghost.visible && this.items.ghost.length > 0) {
+      const target = 0.16 + 0.05 * (0.5 + 0.5 * Math.sin(this.clock * 2.2));
+      if (this.ghostMat.opacity !== target) this.ghostMat.opacity = target;
+    }
+    // Selection box follows the animated piece.
+    if (this.selBox.visible) this.selBox.updateMatrixWorld(true);
+  }
+
+  render(): void {
+    if (this.disposed) return;
+    this.renderer.render(this.scene, this.activeCamera());
+  }
+
+  dispose(): void {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.stopCelebration();
+    this.clearGroup('placed');
+    this.clearGroup('ghost');
+    this.clearGroup('target');
+    for (const geo of this.geoCache.values()) {
+      geo.body.dispose();
+      geo.glow?.dispose();
+    }
+    this.geoCache.clear();
+    for (const m of Object.values(this.glowMats)) m.dispose();
+    this.bodyMat.dispose();
+    this.ghostMat.dispose();
+    this.ghostStrongMat.dispose();
+    this.previewMat.dispose();
+    this.previewBadMat.dispose();
+    this.hintMat.dispose();
+    this.grid.geometry.dispose();
+    (this.grid.material as THREE.Material).dispose();
+    this.floor.geometry.dispose();
+    (this.floor.material as THREE.Material).dispose();
+    this.confetti.geometry.dispose();
+    (this.confetti.material as THREE.Material).dispose();
+    this.selBox.geometry.dispose();
+    (this.selBox.material as THREE.Material).dispose();
+    (this.scene.background as THREE.Color | null)?.set?.(0x000000);
+    this.renderer.dispose();
+    this.renderer.forceContextLoss?.();
+  }
+}
+
+export { canonicalizePlacement, orientationCount };

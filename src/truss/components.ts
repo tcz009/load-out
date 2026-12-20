@@ -1,0 +1,671 @@
+/**
+ * Truss Master — data-driven component library.
+ *
+ * Every piece is described by data: lattice span, connection ports (kind +
+ * gender + local outward direction), allowed orientations, weight and support
+ * properties. The renderer is generic: it draws whatever the catalog says.
+ */
+import type {
+  Basis,
+  ComponentDef,
+  Family,
+  OrientationMode,
+  PlacedPiece,
+  PortDef,
+  Vec3,
+} from './types';
+import { vAdd, vCross, vDot, vEq, vKey, vScale } from './types';
+
+/* -------------------------------------------------------------------------- */
+/* Orientation bases                                                          */
+/* -------------------------------------------------------------------------- */
+
+const DIRS: Vec3[] = [
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, 1, 0],
+  [0, -1, 0],
+  [0, 0, 1],
+  [0, 0, -1],
+];
+
+/** All 24 proper cube rotations. Identity is index 0. */
+const CUBE_BASES: Basis[] = [];
+for (const ex of DIRS) {
+  for (const ey of DIRS) {
+    if (vDot(ex, ey) !== 0) continue;
+    CUBE_BASES.push({ ex, ey, ez: vCross(ex, ey) });
+  }
+}
+
+/** Four yaw steps: local +X points at +X, +Z, -X, -Z. */
+const YAW_BASES: Basis[] = [
+  { ex: [1, 0, 0], ey: [0, 1, 0], ez: [0, 0, 1] },
+  { ex: [0, 0, 1], ey: [0, 1, 0], ez: [-1, 0, 0] },
+  { ex: [-1, 0, 0], ey: [0, 1, 0], ez: [0, 0, -1] },
+  { ex: [0, 0, -1], ey: [0, 1, 0], ez: [1, 0, 0] },
+];
+
+/** Six axis directions: +X, +Z, -X, -Z, +Y, -Y. */
+const AXIS_BASES: Basis[] = [
+  { ex: [1, 0, 0], ey: [0, 1, 0], ez: [0, 0, 1] },
+  { ex: [0, 0, 1], ey: [0, 1, 0], ez: [-1, 0, 0] },
+  { ex: [-1, 0, 0], ey: [0, 1, 0], ez: [0, 0, -1] },
+  { ex: [0, 0, -1], ey: [0, 1, 0], ez: [1, 0, 0] },
+  { ex: [0, 1, 0], ey: [-1, 0, 0], ez: [0, 0, 1] },
+  { ex: [0, -1, 0], ey: [1, 0, 0], ez: [0, 0, 1] },
+];
+
+const IDENTITY: Basis = { ex: [1, 0, 0], ey: [0, 1, 0], ez: [0, 0, 1] };
+
+export function orientationCount(mode: OrientationMode): number {
+  switch (mode) {
+    case 'cube':
+      return CUBE_BASES.length;
+    case 'yaw':
+      return YAW_BASES.length;
+    case 'axis':
+      return AXIS_BASES.length;
+    case 'fixed':
+      return 1;
+  }
+}
+
+export function basisFor(mode: OrientationMode, index: number): Basis {
+  const count = orientationCount(mode);
+  const i = ((index % count) + count) % count;
+  switch (mode) {
+    case 'cube':
+      return CUBE_BASES[i];
+    case 'yaw':
+      return YAW_BASES[i];
+    case 'axis':
+      return AXIS_BASES[i];
+    case 'fixed':
+      return IDENTITY;
+  }
+}
+
+/** Rotate a local vector into world directions. */
+export function rotateVec(basis: Basis, v: Vec3): Vec3 {
+  return [
+    basis.ex[0] * v[0] + basis.ey[0] * v[1] + basis.ez[0] * v[2],
+    basis.ex[1] * v[0] + basis.ey[1] * v[1] + basis.ez[1] * v[2],
+    basis.ex[2] * v[0] + basis.ey[2] * v[1] + basis.ez[2] * v[2],
+  ];
+}
+
+/** Rotate a local offset and add the anchor (grid units, integer result). */
+export function localToWorld(basis: Basis, anchor: Vec3, local: Vec3): Vec3 {
+  const r = rotateVec(basis, local);
+  return [anchor[0] + r[0], anchor[1] + r[1], anchor[2] + r[2]];
+}
+
+/** Direction name helpers used by the Studio and level authoring helpers. */
+export const DIR_NAMES: Record<string, Vec3> = {
+  '+x': [1, 0, 0],
+  '-x': [-1, 0, 0],
+  '+y': [0, 1, 0],
+  '-y': [0, -1, 0],
+  '+z': [0, 0, 1],
+  '-z': [0, 0, -1],
+};
+
+export function dirName(v: Vec3): string {
+  for (const [name, d] of Object.entries(DIR_NAMES)) if (vEq(d, v)) return name;
+  return vKey(v);
+}
+
+/* -------------------------------------------------------------------------- */
+/* Catalog                                                                    */
+/* -------------------------------------------------------------------------- */
+
+export const TRUSS_LENGTHS_M = [0.5, 1, 1.5, 2, 2.5, 3, 4] as const;
+
+const FAMILY_LABEL: Record<Family, string> = { box: 'Box', tri: 'Tri', ladder: 'Ladder' };
+const FAMILY_KG_PER_M: Record<Family, number> = { box: 5.6, tri: 4.3, ladder: 3.4 };
+const FAMILY_GROUP: Record<Family, 'box' | 'tri' | 'ladder'> = {
+  box: 'box',
+  tri: 'tri',
+  ladder: 'ladder',
+};
+
+const E = 1e-9;
+
+function trussEnd(id: string, pos: Vec3, dir: Vec3, family: Family): PortDef {
+  return { id, pos, dir, kind: family, gender: 'male', trussEnd: true };
+}
+
+const COMPONENT_LIST: ComponentDef[] = [];
+
+/* ---- Linear truss sections: three families x seven lengths ---------------- */
+{
+  const families: Family[] = ['box', 'tri', 'ladder'];
+  let order = 0;
+  for (const family of families) {
+    for (const metres of TRUSS_LENGTHS_M) {
+      const span = Math.round(metres * 2);
+      const id = `${family}-${metres}`;
+      COMPONENT_LIST.push({
+        id,
+        name: `${FAMILY_LABEL[family]} truss ${metres} m`,
+        short: `${FAMILY_LABEL[family]} ${metres} m`,
+        category: 'truss',
+        family,
+        shape: 'truss',
+        description: `${metres} m ${FAMILY_LABEL[family].toLowerCase()} truss section. Two male spigots: join to a ${family} junction, an in-line coupler or a base plate.`,
+        paletteGroup: FAMILY_GROUP[family],
+        paletteOrder: order++,
+        weightKg: Math.round(metres * FAMILY_KG_PER_M[family] * 10) / 10,
+        span,
+        orientationMode: 'axis',
+        ports: [trussEnd('start', [0, 0, 0], [-1, 0, 0], family), trussEnd('end', [span, 0, 0], [1, 0, 0], family)],
+        occupancy: { kind: 'truss' },
+        tags: ['truss', family, 'straight', `${metres}m`],
+      });
+    }
+  }
+}
+
+/* ---- Junctions, curved sections and in-line couplers ---------------------- */
+interface JunctionSpec {
+  variant: string;
+  name: string;
+  short: string;
+  dirs: Vec3[];
+  weightKg: number;
+  shape: 'junction' | 'curve';
+  mode: OrientationMode;
+  description: string;
+}
+
+const JUNCTION_SPECS: JunctionSpec[] = [
+  {
+    variant: 'corner-2way',
+    name: '90° corner (2-way)',
+    short: '90° corner',
+    dirs: [[1, 0, 0], [0, 0, 1]],
+    weightKg: 4.5,
+    shape: 'junction',
+    mode: 'cube',
+    description: 'Two-socket 90° corner block. Turns a beam through a right angle, or caps a tower with a single arm.',
+  },
+  {
+    variant: 'corner-3way',
+    name: '3-way corner',
+    short: '3-way corner',
+    dirs: [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+    weightKg: 6.0,
+    shape: 'junction',
+    mode: 'cube',
+    description: 'Three-socket corner: a tower below plus two beams at right angles (or any cube rotation of that).',
+  },
+  {
+    variant: 'tee',
+    name: 'T junction',
+    short: 'T junction',
+    dirs: [[-1, 0, 0], [1, 0, 0], [0, 0, 1]],
+    weightKg: 5.8,
+    shape: 'junction',
+    mode: 'cube',
+    description: 'Three-socket T: two opposite beams and one perpendicular arm. Rotates to sit on top of a tower.',
+  },
+  {
+    variant: 'cross',
+    name: '4-way cross',
+    short: '4-way cross',
+    dirs: [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]],
+    weightKg: 7.5,
+    shape: 'junction',
+    mode: 'cube',
+    description: 'Four-socket cross for internal grid junctions where four beams meet.',
+  },
+  {
+    variant: 'curve-90',
+    name: 'Curved 90° corner',
+    short: 'Curve 90°',
+    dirs: [[1, 0, 0], [0, 0, 1]],
+    weightKg: 5.4,
+    shape: 'curve',
+    mode: 'yaw',
+    description: 'Swept quarter-circle corner section. Turns a beam 90° with a rounded outer chord for circular rigs.',
+  },
+];
+
+{
+  let order = 10;
+  for (const family of ['box', 'tri', 'ladder'] as Family[]) {
+    for (const spec of JUNCTION_SPECS) {
+      COMPONENT_LIST.push({
+        id: `${family}-${spec.variant}`,
+        name: `${spec.name} (${FAMILY_LABEL[family].toLowerCase()})`,
+        short: spec.short,
+        category: 'junction',
+        family,
+        shape: spec.shape,
+        variant: spec.variant,
+        description: `${spec.description} ${FAMILY_LABEL[family]} sockets only.`,
+        paletteGroup: FAMILY_GROUP[family],
+        paletteOrder: order++,
+        weightKg: spec.weightKg,
+        orientationMode: spec.mode,
+        ports: spec.dirs.map((dir, i) => ({
+          id: `p${i}`,
+          pos: [0, 0, 0] as Vec3,
+          dir,
+          kind: family,
+          gender: 'female' as const,
+        })),
+        occupancy: { kind: 'node' },
+        tags: ['junction', spec.variant, family],
+      });
+    }
+    COMPONENT_LIST.push({
+      id: `${family}-coupler`,
+      name: `Spigot coupler (${FAMILY_LABEL[family].toLowerCase()})`,
+      short: `${FAMILY_LABEL[family]} coupler`,
+      category: 'coupler',
+      family,
+      shape: 'coupler',
+      variant: 'coupler',
+      description:
+        'In-line female-to-female sleeve for joining two spigots. Use it to stack tall towers or run two beams end to end. Pins and R-clips are modelled on the coupler.',
+      paletteGroup: FAMILY_GROUP[family],
+      paletteOrder: order++,
+      weightKg: 1.3,
+      orientationMode: 'axis',
+      ports: [
+        { id: 'a', pos: [0, 0, 0], dir: [-1, 0, 0], kind: family, gender: 'female' },
+        { id: 'b', pos: [0, 0, 0], dir: [1, 0, 0], kind: family, gender: 'female' },
+      ],
+      occupancy: { kind: 'node' },
+      tags: ['coupler', 'spigot', 'pin', family],
+    });
+  }
+}
+
+/* ---- Rigging: angled corner braces and safety clips ----------------------- */
+{
+  const braces: Array<[string, string, string, number]> = [
+    ['brace-30', '30° corner brace', 'Brace 30°', 1.2],
+    ['brace-45', '45° corner brace', 'Brace 45°', 1.4],
+    ['brace-90', '90° corner brace', 'Brace 90°', 1.6],
+  ];
+  let order = 90;
+  for (const [id, name, short, weightKg] of braces) {
+    COMPONENT_LIST.push({
+      id,
+      name,
+      short,
+      category: 'rigging',
+      shape: 'brace',
+      variant: id,
+      description:
+        'Angled corner gusset that bolts across a junction. Adds wind bracing at a tower top; one rigging item per junction node. This is a stylised gusset, not a diagonal truss path.',
+      paletteGroup: 'rigging',
+      paletteOrder: order++,
+      weightKg,
+      orientationMode: 'fixed',
+      ports: [],
+      occupancy: { kind: 'nodeAux' },
+      tags: ['brace', 'rigging', 'gusset', id.split('-')[1] + 'deg'],
+    });
+  }
+  COMPONENT_LIST.push({
+    id: 'safety-clip',
+    name: 'Safety clip (R-clip)',
+    short: 'R-clip',
+    category: 'rigging',
+    shape: 'safety-clip',
+    variant: 'safety-clip',
+    description: 'Quick-release safety clip that locks the spigots at a junction. One rigging item per junction node.',
+    paletteGroup: 'rigging',
+    paletteOrder: order++,
+    weightKg: 0.2,
+    orientationMode: 'fixed',
+    ports: [],
+    occupancy: { kind: 'nodeAux' },
+    tags: ['clip', 'pin', 'rigging', 'safety'],
+  });
+}
+
+/* ---- Supports: base plates, tower masts, outriggers, ballast -------------- */
+{
+  COMPONENT_LIST.push({
+    id: 'base-plate',
+    name: 'Base plate 0.5 m',
+    short: 'Base plate',
+    category: 'support',
+    shape: 'base',
+    variant: 'base',
+    description: 'Steel base plate with a universal socket. Sits on the ground and anchors a truss leg or tower mast.',
+    paletteGroup: 'support',
+    paletteOrder: 200,
+    weightKg: 8.5,
+    orientationMode: 'fixed',
+    ports: [{ id: 'socket', pos: [0, 0, 0], dir: [0, 1, 0], kind: 'universal', gender: 'female' }],
+    occupancy: { kind: 'ground' },
+    support: true,
+    tags: ['base', 'support', 'ground'],
+  });
+  COMPONENT_LIST.push({
+    id: 'tower-mast',
+    name: 'Tower mast 2 m',
+    short: 'Tower mast 2m',
+    category: 'support',
+    shape: 'tower',
+    variant: 'tower',
+    description: 'Self-supporting 2 m tower mast with an integrated base and a universal top socket. A quick way to start a tower; stabilise tall builds with outriggers or ballast.',
+    paletteGroup: 'support',
+    paletteOrder: 201,
+    weightKg: 24,
+    orientationMode: 'fixed',
+    ports: [{ id: 'top', pos: [0, 4, 0], dir: [0, 1, 0], kind: 'universal', gender: 'female' }],
+    occupancy: { kind: 'tower', height: 4 },
+    support: true,
+    tags: ['tower', 'support', 'ground'],
+  });
+  COMPONENT_LIST.push({
+    id: 'outrigger',
+    name: 'Outrigger leg 1.5 m',
+    short: 'Outrigger',
+    category: 'support',
+    shape: 'outrigger',
+    variant: 'outrigger',
+    description: 'Ground-level stabiliser leg that clips alongside a base plate or mast and extends 1.5 m outward. Counts towards the stability check.',
+    paletteGroup: 'support',
+    paletteOrder: 202,
+    weightKg: 6.5,
+    orientationMode: 'yaw',
+    ports: [],
+    occupancy: { kind: 'outrigger', length: 3 },
+    stabiliser: true,
+    tags: ['outrigger', 'stabiliser'],
+  });
+  COMPONENT_LIST.push({
+    id: 'ballast',
+    name: 'Ballast block 25 kg',
+    short: 'Ballast 25kg',
+    category: 'support',
+    shape: 'ballast',
+    variant: 'ballast',
+    description: '25 kg ballast block placed on a free ground cell next to a base plate or mast. Counts towards the stability check.',
+    paletteGroup: 'support',
+    paletteOrder: 203,
+    weightKg: 25,
+    ballastKg: 25,
+    orientationMode: 'fixed',
+    ports: [],
+    occupancy: { kind: 'ground' },
+    stabiliser: true,
+    tags: ['ballast', 'stabiliser'],
+  });
+}
+
+/* ---- Clamps and fixtures -------------------------------------------------- */
+{
+  COMPONENT_LIST.push({
+    id: 'clamp',
+    name: 'Half-coupler clamp',
+    short: 'Half-coupler',
+    category: 'clamp',
+    shape: 'clamp',
+    variant: 'clamp',
+    description: 'Half-coupler that grips a truss at a mount point and adds a fixture socket for a light, LED panel or hoop.',
+    paletteGroup: 'support',
+    paletteOrder: 204,
+    weightKg: 0.6,
+    orientationMode: 'fixed',
+    ports: [
+      { id: 'mount', pos: [0, 0, 0], dir: [0, -1, 0], kind: 'mount', gender: 'male' },
+      { id: 'fixture', pos: [0, 0, 0], dir: [0, 1, 0], kind: 'fixture', gender: 'female' },
+    ],
+    occupancy: { kind: 'fixture' },
+    tags: ['clamp', 'coupler', 'mount'],
+  });
+  COMPONENT_LIST.push({
+    id: 'light-par',
+    name: 'LED par wash',
+    short: 'Par wash',
+    category: 'fixture',
+    shape: 'light-par',
+    variant: 'light-par',
+    description: 'Compact LED par can. Hangs from a half-coupler fixture socket. Aims along its local +Z face.',
+    paletteGroup: 'lighting',
+    paletteOrder: 300,
+    weightKg: 3.2,
+    orientationMode: 'yaw',
+    ports: [{ id: 'fixture', pos: [0, 0, 0], dir: [0, -1, 0], kind: 'fixture', gender: 'male' }],
+    occupancy: { kind: 'fixture' },
+    tags: ['light', 'par', 'fixture', 'lighting'],
+  });
+  COMPONENT_LIST.push({
+    id: 'light-beam',
+    name: 'Moving-head beam',
+    short: 'Beam head',
+    category: 'fixture',
+    shape: 'light-beam',
+    variant: 'light-beam',
+    description: 'Moving-head beam fixture. Hangs from a half-coupler fixture socket; heavier than a par can.',
+    paletteGroup: 'lighting',
+    paletteOrder: 301,
+    weightKg: 5.8,
+    orientationMode: 'yaw',
+    ports: [{ id: 'fixture', pos: [0, 0, 0], dir: [0, -1, 0], kind: 'fixture', gender: 'male' }],
+    occupancy: { kind: 'fixture' },
+    tags: ['light', 'beam', 'moving-head', 'fixture', 'lighting'],
+  });
+  COMPONENT_LIST.push({
+    id: 'led-panel',
+    name: 'LED panel 2 m × 1 m',
+    short: 'LED 2m',
+    category: 'led',
+    shape: 'led',
+    variant: 'led',
+    description: '2 m × 1 m LED screen panel hung from a half-coupler. Its screen faces local +Z. Heavier than it looks.',
+    paletteGroup: 'lighting',
+    paletteOrder: 302,
+    weightKg: 9.5,
+    orientationMode: 'yaw',
+    ports: [{ id: 'fixture', pos: [0, 0, 0], dir: [0, -1, 0], kind: 'fixture', gender: 'male' }],
+    occupancy: { kind: 'led', width: 4, height: 2 },
+    tags: ['led', 'screen', 'panel', 'fixture', 'lighting'],
+  });
+  COMPONENT_LIST.push({
+    id: 'ring-hoop',
+    name: 'LED hoop 1.5 m',
+    short: 'LED hoop',
+    category: 'led',
+    shape: 'ring',
+    variant: 'ring',
+    description: 'Circular LED hoop that hangs from a half-coupler. Adds a circular feature to a rig.',
+    paletteGroup: 'lighting',
+    paletteOrder: 303,
+    weightKg: 4.0,
+    orientationMode: 'yaw',
+    ports: [{ id: 'fixture', pos: [0, 0, 0], dir: [0, -1, 0], kind: 'fixture', gender: 'male' }],
+    occupancy: { kind: 'fixture' },
+    tags: ['led', 'hoop', 'ring', 'circular', 'fixture', 'lighting'],
+  });
+}
+
+export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
+export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));
+
+const BY_ID = new Map<string, ComponentDef>(COMPONENT_LIST.map((c) => [c.id, c]));
+
+export function getComponent(id: string): ComponentDef | undefined {
+  return BY_ID.get(id);
+}
+
+export function requireComponent(id: string): ComponentDef {
+  const c = BY_ID.get(id);
+  if (!c) throw new Error(`Unknown truss component: ${id}`);
+  return c;
+}
+
+export function isTrussFamily(id: string): id is Family {
+  return id === 'box' || id === 'tri' || id === 'ladder';
+}
+
+/** Ordered palette groups shown in the build UI. */
+export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: string }> = [
+  { id: 'support', label: 'Supports & clamps', short: 'Supports' },
+  { id: 'box', label: 'Box truss', short: 'Box' },
+  { id: 'tri', label: 'Tri truss', short: 'Tri' },
+  { id: 'ladder', label: 'Ladder truss', short: 'Ladder' },
+  { id: 'rigging', label: 'Rigging', short: 'Rigging' },
+  { id: 'lighting', label: 'Lighting & LED', short: 'Lighting' },
+];
+
+export function componentsInGroup(group: string): ComponentDef[] {
+  return COMPONENT_LIST.filter((c) => c.paletteGroup === group).sort((a, b) => a.paletteOrder - b.paletteOrder);
+}
+
+/* -------------------------------------------------------------------------- */
+/* World ports + canonical placement (pure, shared by validation and renderer) */
+/* -------------------------------------------------------------------------- */
+
+export interface WorldPort extends PortDef {
+  pieceIndex: number;
+  /** `${pieceIndex}:${portId}` — unique inside one build state. */
+  key: string;
+  worldPos: Vec3;
+  worldDir: Vec3;
+  /** True when this port is a generated clamp mount point. */
+  generated?: boolean;
+}
+
+/**
+ * All ports of a placed piece in world space, including the clamp mount points
+ * generated along horizontal truss spans (one every metre, excluding the ends).
+ * Vertical trusses expose no clamp mounts in this simplified model.
+ */
+export function worldPortsFor(comp: ComponentDef, placement: PlacedPiece, pieceIndex = -1): WorldPort[] {
+  const basis = basisFor(comp.orientationMode, placement.orientation);
+  const out: WorldPort[] = [];
+  for (const port of comp.ports) {
+    out.push({
+      ...port,
+      pieceIndex,
+      key: `${pieceIndex}:${port.id}`,
+      worldPos: localToWorld(basis, placement.anchor, port.pos),
+      worldDir: rotateVec(basis, port.dir),
+    });
+  }
+  if (comp.category === 'truss' && comp.span && comp.orientationMode === 'axis') {
+    const ex = basis.ex;
+    if (ex[1] === 0) {
+      for (let x = 2; x < comp.span; x += 2) {
+        out.push({
+          id: `m${x}`,
+          pos: [x, 0, 0],
+          dir: [0, 1, 0],
+          kind: 'mount',
+          gender: 'female',
+          generated: true,
+          pieceIndex,
+          key: `${pieceIndex}:m${x}`,
+          worldPos: localToWorld(basis, placement.anchor, [x, 0, 0]),
+          worldDir: [0, 1, 0],
+        });
+      }
+    }
+  }
+  return out;
+}
+
+/** Signature of the socket layout used to canonicalise symmetric junctions. */
+function cubeSignature(comp: ComponentDef, orientation: number): string {
+  const basis = basisFor('cube', orientation);
+  return comp.ports
+    .map((p) => vKey(rotateVec(basis, p.dir)))
+    .sort()
+    .join('|');
+}
+
+/**
+ * Canonical placements remove representation duplicates:
+ *  - linear trusses always run +X, +Z or +Y from their low end;
+ *  - couplers canonicalise to +X, +Z or +Y;
+ *  - symmetric junction socket layouts collapse to the lowest matching cube rotation.
+ * Two builders can therefore produce the same physical structure with different
+ * click orders and still match the target exactly.
+ */
+export function canonicalizePlacement(comp: ComponentDef, placement: PlacedPiece): PlacedPiece {
+  const anchor: Vec3 = [Math.round(placement.anchor[0]), Math.round(placement.anchor[1]), Math.round(placement.anchor[2])];
+  let orientation = placement.orientation;
+  const count = orientationCount(comp.orientationMode);
+  orientation = ((orientation % count) + count) % count;
+
+  if (comp.orientationMode === 'axis') {
+    const basis = basisFor('axis', orientation);
+    const ex = basis.ex;
+    const canonicalIndex = ex[0] === 1 ? 0 : ex[2] === 1 ? 1 : ex[1] === 1 ? 4 : -1;
+    if (canonicalIndex >= 0) return { componentId: comp.id, anchor, orientation: canonicalIndex };
+    // Negative direction: walk to the far end and flip to the positive axis.
+    const span = comp.span ?? 0;
+    const far: Vec3 = [anchor[0] + ex[0] * span, anchor[1] + ex[1] * span, anchor[2] + ex[2] * span];
+    const flipped = ex[0] === -1 ? 0 : ex[2] === -1 ? 1 : 4;
+    return { componentId: comp.id, anchor: far, orientation: flipped };
+  }
+
+  if (comp.orientationMode === 'cube') {
+    const sig = cubeSignature(comp, orientation);
+    for (let i = 0; i < CUBE_BASES.length; i += 1) {
+      if (cubeSignature(comp, i) === sig) {
+        orientation = i;
+        break;
+      }
+    }
+  }
+
+  return { componentId: comp.id, anchor, orientation };
+}
+
+/** Stable key for a placement (canonicalised). Also used as the React-less UI key. */
+export function pieceKey(placement: PlacedPiece): string {
+  const comp = BY_ID.get(placement.componentId);
+  const p = comp ? canonicalizePlacement(comp, placement) : placement;
+  return `${p.componentId}@${p.anchor[0]},${p.anchor[1]},${p.anchor[2]}#${p.orientation}`;
+}
+
+/** True when a placement is already in canonical form. */
+export function isCanonical(placement: PlacedPiece): boolean {
+  const comp = BY_ID.get(placement.componentId);
+  if (!comp) return false;
+  const c = canonicalizePlacement(comp, placement);
+  return c.orientation === placement.orientation && vEq(c.anchor, placement.anchor);
+}
+
+/** Find a cube-mode orientation whose world socket set matches the requested directions. */
+export function findOrientationForDirs(comp: ComponentDef, worldDirs: Vec3[]): number | undefined {
+  const want = worldDirs.map((d) => vKey(d)).sort().join('|');
+  const count = orientationCount(comp.orientationMode);
+  for (let i = 0; i < count; i += 1) {
+    const basis = basisFor(comp.orientationMode, i);
+    const got = comp.ports
+      .map((p) => vKey(rotateVec(basis, p.dir)))
+      .sort()
+      .join('|');
+    if (got === want) {
+      const canonical = canonicalizePlacement(comp, { componentId: comp.id, anchor: [0, 0, 0], orientation: i });
+      return canonical.orientation;
+    }
+  }
+  return undefined;
+}
+
+/** Orientation index for a linear piece along one of the six axis directions. */
+export function axisOrientation(name: keyof typeof DIR_NAMES): number {
+  const d = DIR_NAMES[name];
+  return d[0] === 1 ? 0 : d[0] === -1 ? 2 : d[1] === 1 ? 4 : d[1] === -1 ? 5 : d[2] === 1 ? 1 : 3;
+}
+
+/** Yaw index whose local +X points along the given axis direction. */
+export function yawOrientation(name: keyof typeof DIR_NAMES): number {
+  const d = DIR_NAMES[name];
+  return d[0] === 1 ? 0 : d[2] === 1 ? 1 : d[0] === -1 ? 2 : d[2] === -1 ? 3 : 0;
+}
+
+export { E as EPSILON, vAdd, vScale, vDot };

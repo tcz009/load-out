@@ -1,0 +1,4641 @@
+/**
+ * AUTO-GENERATED from public/assets/asset-manifest.json by
+ * scripts/generate-asset-register.ts. Do not edit by hand.
+ *
+ * Run `npx tsx scripts/generate-asset-register.ts` after editing the manifest.
+ */
+import type { AssetManifest } from './types';
+
+export const ASSET_MANIFEST: AssetManifest = {
+  "schemaVersion": 1,
+  "manifestVersion": "2.0.0",
+  "game": "LOAD OUT – Event Crew Simulator",
+  "targetGameVersion": "2.0.0",
+  "cacheBustParam": "v",
+  "updated": "2026-12-20",
+  "assets": [
+    {
+      "id": "brand.logo.wordmark",
+      "displayName": "LOAD OUT wordmark lockup",
+      "category": "brand",
+      "kind": "image",
+      "format": "svg",
+      "status": "fallback",
+      "priority": "P0",
+      "path": "assets/brand/load-out-wordmark.svg",
+      "dimensions": {
+        "width": 960,
+        "height": 300
+      },
+      "aspect": "16:5",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 600
+      },
+      "transparency": "required",
+      "maxBytes": 153600,
+      "screens": [
+        "boot",
+        "home",
+        "results",
+        "share",
+        "promo"
+      ],
+      "purpose": "Primary LOAD OUT lockup: boot screen, home hero, results and social cards.",
+      "direction": "Refine the cream / sunshine-yellow / navy wordmark into premium dimensional lettering: chunky rounded forms, glossy highlight, one small crate or truck motif, unmistakable LOAD OUT reading and Cockney cheer. Transparent background, no baked scene.",
+      "replacement": "Deliver a transparent 1920×600 SVG, PNG or WebP. Save over public/assets/brand/load-out-wordmark.svg (or .png/.webp), update path/format/status/version, bump manifestVersion, regenerate docs and run tests (guide §5).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT v2.0 fallback artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Created for v2.0 as a vector fallback; not final replacement art.",
+      "tags": [
+        "logo",
+        "brand",
+        "wordmark",
+        "svg",
+        "fallback"
+      ],
+      "notes": "Vector fallback ready to use now. Text uses a system rounded font stack, so no font licence is needed. A raster supply must keep alpha."
+    },
+    {
+      "id": "brand.logo.mark",
+      "displayName": "LOAD OUT square mark",
+      "category": "brand",
+      "kind": "image",
+      "format": "svg",
+      "status": "fallback",
+      "priority": "P1",
+      "path": "assets/brand/load-out-mark.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 1024,
+        "height": 1024
+      },
+      "transparency": "optional",
+      "maxBytes": 122880,
+      "screens": [
+        "boot",
+        "loading",
+        "install",
+        "share",
+        "showroom"
+      ],
+      "purpose": "Compact square LOAD OUT mark for boot/loading, install prompts and anywhere the full wordmark will not fit.",
+      "direction": "Polish the stacked LOAD OUT tile into a glossy app-style badge: rounded electric-blue tile, three cargo crates, cream/yellow lettering, EVENT CREW SIMULATOR ribbon. Must stay legible at 48 px. Transparent corners or full-bleed opaque tile both acceptable.",
+      "replacement": "Deliver a 1024×1024 PNG/WebP or SVG. Save over public/assets/brand/load-out-mark.svg (or .png/.webp), update path/format/status/version, bump manifestVersion, regenerate docs and run tests (guide §5).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT v2.0 fallback artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Created for v2.0 as a vector fallback; not final replacement art.",
+      "tags": [
+        "logo",
+        "brand",
+        "mark",
+        "svg",
+        "fallback"
+      ],
+      "notes": "Vector fallback ready to use now. The tile has rounded transparent corners."
+    },
+    {
+      "id": "brand.studio.cockney-lockup",
+      "displayName": "Cockney Entertainment studio lockup",
+      "category": "brand",
+      "kind": "image",
+      "format": "svg",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/brand/cockney-entertainment-lockup.svg",
+      "dimensions": {
+        "width": 1440,
+        "height": 240
+      },
+      "aspect": "6:1",
+      "recommendedResolution": {
+        "width": 1440,
+        "height": 240
+      },
+      "transparency": "required",
+      "maxBytes": 122880,
+      "screens": [
+        "menu-header",
+        "boot",
+        "promo"
+      ],
+      "purpose": "Designed Cockney Entertainment studio lockup to replace the text-only CE brand line in the menu header.",
+      "direction": "Playful premium production-company stamp: CE monogram plus COCKNEY ENTERTAINMENT wordmark, navy/cream with a sunshine-yellow accent. It must sit quietly beside the LOAD OUT wordmark and never out-shout it. Vector, transparent background.",
+      "replacement": "Supply 1440×240 SVG at public/assets/brand/cockney-entertainment-lockup.svg; set path \"assets/brand/cockney-entertainment-lockup.svg\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "logo",
+        "brand",
+        "studio",
+        "cockney"
+      ]
+    },
+    {
+      "id": "icon.app.512",
+      "displayName": "PWA app icon 512 (master)",
+      "category": "icon",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P1",
+      "path": "icons/icon-512.png",
+      "dimensions": {
+        "width": 1024,
+        "height": 1024
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 1024,
+        "height": 1024
+      },
+      "transparency": "optional",
+      "maxBytes": 262144,
+      "screens": [
+        "install",
+        "home-screen",
+        "pwa"
+      ],
+      "purpose": "Main PWA / home-screen icon; currently a 1024×1024 master registered against the 512×512 manifest slot.",
+      "direction": "Optional refresh of the existing truck-loaded-with-crates icon in the premium 3D house style: bold sunshine-yellow truck, stacked blue/orange/lime crates, electric-blue gradient tile, soft highlight. Keep it readable at 48 px; no tiny text.",
+      "replacement": "Overwrite public/icons/icon-512.png with a 1024×1024 PNG (same filename keeps index.html and vite.config.ts PWA references valid), bump version + manifestVersion, then run tests and npm run build (guide §6).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing original LOAD OUT app icon (v1.x); file is currently 1024×1024 although the PWA manifest declares 512×512.",
+      "tags": [
+        "icon",
+        "pwa",
+        "app-icon"
+      ],
+      "notes": "Keep at least 512×512. The file name stays icon-512.png so no HTML or PWA manifest edit is needed."
+    },
+    {
+      "id": "icon.app.maskable-512",
+      "displayName": "PWA maskable app icon",
+      "category": "icon",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P1",
+      "path": "icons/icon-maskable-512.png",
+      "dimensions": {
+        "width": 1024,
+        "height": 1024
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 1024,
+        "height": 1024
+      },
+      "transparency": "opaque",
+      "maxBytes": 327680,
+      "screens": [
+        "install",
+        "home-screen",
+        "android-adaptive"
+      ],
+      "purpose": "Android / Chrome adaptive (maskable) home-screen icon with full-bleed background and safe-zone content.",
+      "direction": "Opaque electric-blue tile with the truck and stacked crates kept inside the central 80% safe circle (40% radius) so launcher masks never clip the cab or crates. No transparent pixels, no text outside the safe zone.",
+      "replacement": "Overwrite public/icons/icon-maskable-512.png with a 1024×1024 opaque PNG, keep all key art inside the 80% safe circle, bump version + manifestVersion, run tests and npm run build (guide §6).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing original LOAD OUT maskable icon (v1.x), 1024×1024 opaque.",
+      "tags": [
+        "icon",
+        "pwa",
+        "maskable",
+        "app-icon"
+      ],
+      "notes": "Safe zone: circle of radius 40% of the icon width (outer 10% may be cropped). Check with Chrome DevTools → Application → Icons → “Show only the minimum safe area” or maskable.app."
+    },
+    {
+      "id": "icon.app.180",
+      "displayName": "Apple touch icon 180",
+      "category": "icon",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "icons/icon-180.png",
+      "dimensions": {
+        "width": 180,
+        "height": 180
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 180,
+        "height": 180
+      },
+      "transparency": "opaque",
+      "maxBytes": 65536,
+      "screens": [
+        "install",
+        "ios-home-screen"
+      ],
+      "purpose": "iOS home-screen bookmark icon referenced by index.html.",
+      "direction": "Export at 180×180 from the refreshed 1024 master; opaque square (iOS applies its own rounded mask), no transparency needed.",
+      "replacement": "Overwrite public/icons/icon-180.png at exactly 180×180 (export from the 1024 master), bump version + manifestVersion, regenerate docs and run tests + build (guide §6).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing original LOAD OUT app icon export (v1.x).",
+      "tags": [
+        "icon",
+        "ios",
+        "apple-touch"
+      ]
+    },
+    {
+      "id": "icon.app.192",
+      "displayName": "PWA app icon 192",
+      "category": "icon",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "icons/icon-192.png",
+      "dimensions": {
+        "width": 192,
+        "height": 192
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 192,
+        "height": 192
+      },
+      "transparency": "optional",
+      "maxBytes": 65536,
+      "screens": [
+        "install",
+        "home-screen",
+        "pwa"
+      ],
+      "purpose": "Small PWA icon declared in the web app manifest (192×192).",
+      "direction": "Export at 192×192 from the refreshed 1024 master; keep the truck silhouette and colours readable at 48 px.",
+      "replacement": "Overwrite public/icons/icon-192.png at exactly 192×192 (export from the 1024 master), bump version + manifestVersion, regenerate docs and run tests + build (guide §6).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing original LOAD OUT app icon export (v1.x).",
+      "tags": [
+        "icon",
+        "pwa",
+        "app-icon"
+      ]
+    },
+    {
+      "id": "icon.app.favicon-32",
+      "displayName": "Favicon 32",
+      "category": "icon",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P3",
+      "path": "icons/favicon-32.png",
+      "dimensions": {
+        "width": 32,
+        "height": 32
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 32,
+        "height": 32
+      },
+      "transparency": "optional",
+      "maxBytes": 12288,
+      "screens": [
+        "browser-tab",
+        "bookmark"
+      ],
+      "purpose": "Browser tab favicon declared in index.html.",
+      "direction": "Simple 32×32 export of the LOAD OUT tile: blue rounded square, yellow truck/crate silhouette. Avoid fine detail at this size.",
+      "replacement": "Overwrite public/icons/favicon-32.png at 32×32 (or 64×64 for a sharper source), bump version + manifestVersion, regenerate docs and run tests + build (guide §6).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing original LOAD OUT favicon (v1.x).",
+      "tags": [
+        "icon",
+        "favicon"
+      ]
+    },
+    {
+      "id": "icon.app.svg",
+      "displayName": "Scalable app icon SVG",
+      "category": "icon",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "icons/icon.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "optional",
+      "maxBytes": 20480,
+      "screens": [
+        "browser-tab",
+        "install",
+        "pwa"
+      ],
+      "purpose": "Vector app icon served to browsers that accept SVG favicons; also the reference artwork for icon exports.",
+      "direction": "Updated vector version of the truck-and-crates app icon matching the refreshed PNG icons: same palette, shapes and layout at 512×512, clean vector edges, no embedded raster.",
+      "replacement": "Overwrite public/icons/icon.svg with an optimised 512×512-viewBox SVG (≤ 20 KB), bump version + manifestVersion, regenerate docs and run tests + build (guide §6).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing original LOAD OUT vector icon (v1.x).",
+      "tags": [
+        "icon",
+        "svg",
+        "app-icon"
+      ]
+    },
+    {
+      "id": "icon.ui.navigation-set",
+      "displayName": "Bottom navigation icon set (4 glyphs)",
+      "category": "icon",
+      "kind": "image",
+      "format": "svg",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/ui/nav-icons.svg",
+      "dimensions": {
+        "width": 256,
+        "height": 64
+      },
+      "aspect": "4:1",
+      "recommendedResolution": {
+        "width": 256,
+        "height": 64
+      },
+      "transparency": "required",
+      "maxBytes": 61440,
+      "screens": [
+        "home",
+        "career",
+        "crew",
+        "settings",
+        "navigation"
+      ],
+      "purpose": "Four navigation icons (Home, Career, Crew, Settings) to replace the unicode glyphs in the bottom navigation bar.",
+      "direction": "Horizontal 4:1 strip, 64×64 per cell in this order: Home (crate-house / truck), Career (route or star), Crew (hard hat / clipboard), Settings (cog). Chunky rounded 2-tone icons, navy with a yellow accent on transparent, readable at 24–28 px. Consistent stroke weight, no text.",
+      "replacement": "Supply 256×64 SVG at public/assets/ui/nav-icons.svg; set path \"assets/ui/nav-icons.svg\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "icon",
+        "navigation",
+        "ui"
+      ]
+    },
+    {
+      "id": "menu.mode.career",
+      "displayName": "Career mode card icon",
+      "category": "menu",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/menu/mode-career.webp",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 153600,
+      "screens": [
+        "home",
+        "career",
+        "mode-brief"
+      ],
+      "purpose": "Illustrated sticker for the Career mode card: 100 jobs. Seven ranks. One Gaffer.",
+      "direction": "Bold 3D-sticker icon on a transparent background, built around a chunky gold star wearing a tiny yellow hard hat, with a small ladder or route tick. Accent colour #ffd43b; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.",
+      "replacement": "Supply 512×512 WEBP at public/assets/menu/mode-career.webp; set path \"assets/menu/mode-career.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "menu",
+        "mode-card",
+        "icon",
+        "career"
+      ]
+    },
+    {
+      "id": "menu.mode.tea",
+      "displayName": "Tea Break mode card icon",
+      "category": "menu",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/menu/mode-tea.webp",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 153600,
+      "screens": [
+        "home",
+        "career",
+        "mode-brief"
+      ],
+      "purpose": "Illustrated sticker for the Tea Break mode card: Any unlocked job. No countdown. Par still counts for ★★★.",
+      "direction": "Bold 3D-sticker icon on a transparent background, built around a steaming crew mug with a biscuit on the saucer. Accent colour #ff8b45; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.",
+      "replacement": "Supply 512×512 WEBP at public/assets/menu/mode-tea.webp; set path \"assets/menu/mode-tea.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "menu",
+        "mode-card",
+        "icon",
+        "tea"
+      ]
+    },
+    {
+      "id": "menu.mode.getout",
+      "displayName": "Get Out mode card icon",
+      "category": "menu",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/menu/mode-getout.webp",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 153600,
+      "screens": [
+        "home",
+        "career",
+        "mode-brief"
+      ],
+      "purpose": "Illustrated sticker for the Get Out mode card: Beat the clock and shut those doors.",
+      "direction": "Bold 3D-sticker icon on a transparent background, built around a stopwatch with a red “time’s up” quarter segment and little motion ticks. Accent colour #ff536f; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.",
+      "replacement": "Supply 512×512 WEBP at public/assets/menu/mode-getout.webp; set path \"assets/menu/mode-getout.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "menu",
+        "mode-card",
+        "icon",
+        "getout"
+      ]
+    },
+    {
+      "id": "menu.mode.tetris",
+      "displayName": "Truck Tetris mode card icon",
+      "category": "menu",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/menu/mode-tetris.webp",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 153600,
+      "screens": [
+        "home",
+        "career",
+        "mode-brief"
+      ],
+      "purpose": "Illustrated sticker for the Truck Tetris mode card: Endless incoming kit. How far can you go?",
+      "direction": "Bold 3D-sticker icon on a transparent background, built around a neat 3×3 block of bright stacked cargo crates, tumbling in from above. Accent colour #30bdf5; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.",
+      "replacement": "Supply 512×512 WEBP at public/assets/menu/mode-tetris.webp; set path \"assets/menu/mode-tetris.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "menu",
+        "mode-card",
+        "icon",
+        "tetris"
+      ]
+    },
+    {
+      "id": "menu.mode.perfect",
+      "displayName": "Perfect Load mode card icon",
+      "category": "menu",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/menu/mode-perfect.webp",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 153600,
+      "screens": [
+        "home",
+        "career",
+        "mode-brief"
+      ],
+      "purpose": "Illustrated sticker for the Perfect Load mode card: Squeeze in the bonus kit. Chase the target.",
+      "direction": "Bold 3D-sticker icon on a transparent background, built around a glowing target ring with a purple gem / diamond crate locked in the centre. Accent colour #8a5cff; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.",
+      "replacement": "Supply 512×512 WEBP at public/assets/menu/mode-perfect.webp; set path \"assets/menu/mode-perfect.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "menu",
+        "mode-card",
+        "icon",
+        "perfect"
+      ]
+    },
+    {
+      "id": "menu.mode.festival",
+      "displayName": "Festival Chaos mode card icon",
+      "category": "menu",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/menu/mode-festival.webp",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 153600,
+      "screens": [
+        "home",
+        "career",
+        "mode-brief"
+      ],
+      "purpose": "Illustrated sticker for the Festival Chaos mode card: Load a run of trucks. Keep the crew moving.",
+      "direction": "Bold 3D-sticker icon on a transparent background, built around a bold music note in front of festival bunting and a tiny truss tower. Accent colour #36cb81; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.",
+      "replacement": "Supply 512×512 WEBP at public/assets/menu/mode-festival.webp; set path \"assets/menu/mode-festival.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "menu",
+        "mode-card",
+        "icon",
+        "festival"
+      ]
+    },
+    {
+      "id": "menu.mode.daily",
+      "displayName": "Daily Shift mode card icon",
+      "category": "menu",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/menu/mode-daily.webp",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 153600,
+      "screens": [
+        "home",
+        "career",
+        "mode-brief"
+      ],
+      "purpose": "Illustrated sticker for the Daily Shift mode card: A fresh seeded job every UTC day.",
+      "direction": "Bold 3D-sticker icon on a transparent background, built around a smiling sun rising over a tear-off calendar page. Accent colour #ffb220; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.",
+      "replacement": "Supply 512×512 WEBP at public/assets/menu/mode-daily.webp; set path \"assets/menu/mode-daily.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "menu",
+        "mode-card",
+        "icon",
+        "daily"
+      ]
+    },
+    {
+      "id": "menu.mode.nightmare",
+      "displayName": "Nightmare Shift mode card icon",
+      "category": "menu",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/menu/mode-nightmare.webp",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 153600,
+      "screens": [
+        "home",
+        "career",
+        "mode-brief"
+      ],
+      "purpose": "Illustrated sticker for the Nightmare Shift mode card: Extra kit, fragile loads, wrong motors.",
+      "direction": "Bold 3D-sticker icon on a transparent background, built around a crescent moon with a naughty glowing crate and stars on a deep purple night. Accent colour #32226b; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.",
+      "replacement": "Supply 512×512 WEBP at public/assets/menu/mode-nightmare.webp; set path \"assets/menu/mode-nightmare.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "menu",
+        "mode-card",
+        "icon",
+        "nightmare"
+      ]
+    },
+    {
+      "id": "menu.card.forklift-frenzy",
+      "displayName": "Forklift Frenzy card illustration",
+      "category": "menu",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/menu/forklift-frenzy-card.webp",
+      "dimensions": {
+        "width": 1280,
+        "height": 720
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1280,
+        "height": 720
+      },
+      "transparency": "required",
+      "maxBytes": 358400,
+      "screens": [
+        "home"
+      ],
+      "purpose": "Hero illustration for the Forklift Frenzy home card, replacing the tractor emoji: a cheerful counterbalance forklift lifting a flight case in the yard.",
+      "direction": "3D-render-style yellow counterbalance forklift with raised mast and forks carrying a wrapped flight case, subtle dust puffs and speed lines, transparent background, bright palette. Readable when cropped to 96×96 on the card; no text or logos.",
+      "replacement": "Supply 1280×720 WEBP at public/assets/menu/forklift-frenzy-card.webp; set path \"assets/menu/forklift-frenzy-card.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "menu",
+        "forklift",
+        "card"
+      ]
+    },
+    {
+      "id": "bg.menu.home",
+      "displayName": "Home screen hero backdrop",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P0",
+      "targetPath": "assets/backgrounds/home-hero.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 512000,
+      "screens": [
+        "home"
+      ],
+      "purpose": "Painted hero backdrop behind the home screen truck and bottom sheet: a bright event warehouse bay at golden hour.",
+      "direction": "Use docs/screenshots/home.png as the layout reference: sunny sky-blue top fading to electric blue and sunshine yellow, open roller doors, bunting and stacked crates in the distance. Keep the lower third calm and low-contrast (the bottom sheet covers it) and reserve a clear area at top-left for the wordmark and centre for the 3D truck. No text, no logos, no characters. Must crop safely to 9:16 (centre) and 4:3.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/backgrounds/home-hero.webp; set path \"assets/backgrounds/home-hero.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "background",
+        "home",
+        "hero"
+      ],
+      "notes": "Mobile crop: keep the focal truck and open sky inside the central 56% width so a 390×844 portrait crop still reads."
+    },
+    {
+      "id": "bg.results.podium",
+      "displayName": "Results celebration backdrop",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/backgrounds/results-celebration.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 512000,
+      "screens": [
+        "results",
+        "forklift-results",
+        "share"
+      ],
+      "purpose": "Confetti-lit stage backdrop for star results, reward reveals and share cards.",
+      "direction": "Electric blue → purple stage wash with a central sunburst, floating out-of-focus crates, ribbons and confetti bokeh in sunshine yellow, orange, lime and pink. Keep the centre calm for the star card and result copy; no text, no logos, no characters.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/backgrounds/results-celebration.webp; set path \"assets/backgrounds/results-celebration.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "background",
+        "results",
+        "celebration"
+      ]
+    },
+    {
+      "id": "bg.career.map",
+      "displayName": "Career map chapter backdrop",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/backgrounds/career-map.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 460800,
+      "screens": [
+        "career"
+      ],
+      "purpose": "Illustrated venue-route map backdrop behind the 100-job career list.",
+      "direction": "Flat, playful illustrated route from a London warehouse through theatres, arenas, stadiums and muddy festival fields. Cream base with soft electric-blue linework and small yellow/orange/lime landmark accents, deliberately low contrast so navy chapter and job text stays readable. No labels, no numbers, no characters.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/backgrounds/career-map.webp; set path \"assets/backgrounds/career-map.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "background",
+        "career",
+        "map"
+      ]
+    },
+    {
+      "id": "control.button.primary-skin",
+      "displayName": "Primary button 9-slice skin",
+      "category": "control",
+      "kind": "image",
+      "format": "png",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/ui/button-primary.png",
+      "dimensions": {
+        "width": 1024,
+        "height": 384
+      },
+      "aspect": "8:3",
+      "recommendedResolution": {
+        "width": 1024,
+        "height": 384
+      },
+      "transparency": "required",
+      "maxBytes": 262144,
+      "screens": [
+        "home",
+        "results",
+        "modals",
+        "dialogs"
+      ],
+      "purpose": "Glossy sunshine-yellow primary call-to-action skin (9-slice) to replace the CSS-only primary buttons.",
+      "direction": "Rounded pill button, navy keyline, yellow → orange gradient with top highlight and a chunky bottom lip shadow. Keep the centre flat/tileable and text-safe; transparent outside the pill. Export with 9-slice insets 96, 80, 96, 80 (left, top, right, bottom) and record them here for the integrator. No baked text.",
+      "replacement": "Supply 1024×384 PNG at public/assets/ui/button-primary.png; set path \"assets/ui/button-primary.png\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "control",
+        "button",
+        "9-slice",
+        "ui"
+      ],
+      "notes": "9-slice insets (left, top, right, bottom) = 96, 80, 96, 80 px on the 1024×384 master (scaled 0.5 for @1x)."
+    },
+    {
+      "id": "control.button.action-icons",
+      "displayName": "Dock action icon strip (5 icons)",
+      "category": "control",
+      "kind": "image",
+      "format": "svg",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/ui/action-icons.svg",
+      "dimensions": {
+        "width": 640,
+        "height": 128
+      },
+      "aspect": "5:1",
+      "recommendedResolution": {
+        "width": 640,
+        "height": 128
+      },
+      "transparency": "required",
+      "maxBytes": 81920,
+      "screens": [
+        "gameplay-dock"
+      ],
+      "purpose": "Icons for the five dock actions: Rotate, Tip, Undo, Hint and Strap & Send.",
+      "direction": "Horizontal 5:1 strip, 128×128 cells in this order: Rotate (circular arrow), Tip (up/down arrows + crate), Undo (curved back arrow), Hint (lightbulb), Strap & Send (ratchet strap + check arrow). Chunky 2-tone icons in navy on cream with a yellow/orange accent, rounded terminals, consistent weight, transparent background, no text.",
+      "replacement": "Supply 640×128 SVG at public/assets/ui/action-icons.svg; set path \"assets/ui/action-icons.svg\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "control",
+        "icon",
+        "gameplay",
+        "actions"
+      ]
+    },
+    {
+      "id": "ui.panel.dock-frame",
+      "displayName": "Dock / sheet panel 9-slice frame",
+      "category": "ui",
+      "kind": "image",
+      "format": "png",
+      "status": "planned",
+      "priority": "P3",
+      "targetPath": "assets/ui/panel-frame.png",
+      "dimensions": {
+        "width": 1024,
+        "height": 1024
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 1024,
+        "height": 1024
+      },
+      "transparency": "required",
+      "maxBytes": 307200,
+      "screens": [
+        "gameplay-dock",
+        "home",
+        "modals"
+      ],
+      "purpose": "Cream rounded panel frame (9-slice) that gives sheets, modals and the dock a crafted, toy-like finish.",
+      "direction": "Cream paper-like panel with a navy keyline, a subtle top highlight and a chunky darker blue bottom lip; decorative corner screws or crate tick marks kept inside the corner slices. Flat/tileable centre so it stretches cleanly; transparent outside the rounded corners. Export with 9-slice insets 96, 96, 96, 96 and record them here. No baked text.",
+      "replacement": "Supply 1024×1024 PNG at public/assets/ui/panel-frame.png; set path \"assets/ui/panel-frame.png\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "ui",
+        "panel",
+        "9-slice",
+        "dock"
+      ],
+      "notes": "9-slice insets (left, top, right, bottom) = 96, 96, 96, 96 px on the 1024×1024 master."
+    },
+    {
+      "id": "character.gaffer.portrait",
+      "displayName": "Gaffer portrait — labelled placeholder",
+      "category": "character",
+      "kind": "image",
+      "format": "svg",
+      "status": "placeholder",
+      "priority": "P0",
+      "path": "assets/characters/gaffer-portrait-placeholder.svg",
+      "dimensions": {
+        "width": 1024,
+        "height": 1024
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 1024,
+        "height": 1024
+      },
+      "transparency": "optional",
+      "maxBytes": 524288,
+      "screens": [
+        "crew-locker",
+        "dialogue",
+        "results",
+        "showroom",
+        "home"
+      ],
+      "purpose": "Square Gaffer portrait card for the crew locker, dialogue panels, results and share cards. The current file is a clearly labelled placeholder illustration.",
+      "direction": "Warm, premium 3D-render look at the Gaffer: chunky friendly head-and-shoulders, sunshine-yellow hard hat with CE badge, lime hi-vis jacket, brown moustache and rosy cheeks, bright sky-blue backdrop with soft stage-light bokeh. Keep clear space around the head; NO text or placeholder banner in the final art. Transparent background or the sky backdrop are both fine.",
+      "replacement": "Deliver a 1024×1024 (2048×2048 welcome) PNG/WebP. Save as public/assets/characters/gaffer-portrait.webp, update path/format, set status \"production\" and version \"1.0.0\", bump manifestVersion, regenerate docs and run tests (guide §5).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT v2.0 placeholder artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Placeholder illustration created for v2.0; explicitly labelled PLACEHOLDER on the artwork.",
+      "tags": [
+        "character",
+        "gaffer",
+        "portrait",
+        "placeholder"
+      ],
+      "notes": "The artwork itself says PLACEHOLDER and names this asset ID. Do not ship it as final art."
+    },
+    {
+      "id": "character.gaffer.expressions",
+      "displayName": "Gaffer reaction expression sheet (6 poses)",
+      "category": "character",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P0",
+      "targetPath": "assets/characters/gaffer-expressions.webp",
+      "dimensions": {
+        "width": 1536,
+        "height": 1024
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 1536,
+        "height": 1024
+      },
+      "transparency": "required",
+      "maxBytes": 614400,
+      "screens": [
+        "dialogue",
+        "results",
+        "crew-locker"
+      ],
+      "purpose": "Six expressive Gaffer portraits — idle, wave, cheer, point, nod, shrug — for dialogue bubbles, results reactions and reward moments; maps to the runtime reactions in src/render/gaffer-model.ts.",
+      "direction": "3 columns × 2 rows, one 512×512 cell per expression in this order: idle, wave, cheer, point, nod, shrug. Must match the final Gaffer portrait and GLB exactly in costume, lighting and framing (yellow CE hard hat, lime hi-vis, brown moustache). Transparent background; keep the head and gesture fully inside each cell; no cell borders, no text.",
+      "replacement": "Supply 1536×1024 WEBP at public/assets/characters/gaffer-expressions.webp; set path \"assets/characters/gaffer-expressions.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "fallback": "character.gaffer.portrait",
+      "tags": [
+        "character",
+        "gaffer",
+        "expressions",
+        "sprite-sheet"
+      ],
+      "notes": "Cell order: row 1 = idle, wave, cheer; row 2 = point, nod, shrug. Falls back to the labelled portrait placeholder until delivered."
+    },
+    {
+      "id": "character.gaffer.fullbody",
+      "displayName": "Gaffer full-body render",
+      "category": "character",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/characters/gaffer-fullbody.webp",
+      "dimensions": {
+        "width": 1200,
+        "height": 1800
+      },
+      "aspect": "2:3",
+      "recommendedResolution": {
+        "width": 1200,
+        "height": 1800
+      },
+      "transparency": "required",
+      "maxBytes": 614400,
+      "screens": [
+        "crew-locker",
+        "showroom",
+        "promo",
+        "loading"
+      ],
+      "purpose": "Full-body Gaffer for the crew locker hero, showroom host and promo layouts.",
+      "direction": "Full-body 3D-style render matching the GLB: lime hi-vis jacket with reflective bands, yellow hard hat with CE badge, boots, clipboard in the left hand, a friendly grin. Transparent background, soft optional contact shadow under the boots; no text, no extra props.",
+      "replacement": "Supply 1200×1800 WEBP at public/assets/characters/gaffer-fullbody.webp; set path \"assets/characters/gaffer-fullbody.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "character",
+        "gaffer",
+        "fullbody"
+      ]
+    },
+    {
+      "id": "model.gaffer",
+      "displayName": "Gaffer character model (GLB)",
+      "category": "character",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P3",
+      "path": "src/render/gaffer-rig.glb",
+      "bundled": true,
+      "maxBytes": 4194304,
+      "screens": [
+        "gameplay-dock",
+        "briefing",
+        "results",
+        "showroom"
+      ],
+      "purpose": "Animated crew chief 3D model shown beside the truck during shifts, briefings and results. GafferRig falls back to its procedural model if the GLB cannot load.",
+      "replacement": "OPTIONAL polish/optimisation only. Deliver a GLB 2.0 with the same required node names, facing +Z, origin at the feet, ≤ 4 MB and ≤ 80k triangles. Replace src/render/gaffer-rig.glb, verify all required nodes exist, bump version + manifestVersion, run typecheck + tests (guide §8).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing Blender-authored Gaffer GLB (v1.x), loaded via new URL() in src/render/gaffer-model.ts.",
+      "tags": [
+        "3d",
+        "model",
+        "gaffer",
+        "glb",
+        "character"
+      ],
+      "notes": "Current GLB is production and shippable. Keep the exact node names in the model spec: GafferRig looks them up by name and silently falls back if any are missing.",
+      "model": {
+        "physicalDimensions": "2.47 W × 3.95 H × 1.49 D game units (X −1.29…+1.18, Y +0.02…+3.97, Z −0.70…+0.79). Feet sit at y ≈ 0.02; the clipboard adds width on the −X side.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward (the Gaffer faces +Z), −X to the character’s right. Units are stylised game units (≈ metres), following Khronos glTF 2.0 §3.4.",
+        "scale": "1.0 at export (1 unit = 1 game unit). Runtime scales the root 0.78–0.95; do not bake a global scale or non-uniform node scale.",
+        "pivot": "Root node \"gaffer\" at the ground between the feet (y = 0 origin plane, x = 0 centre line).",
+        "origin": "World/local (0,0,0) = floor between the boots. GafferRig positions the root beside the truck at root.position.set(W + 0.85…1.5, GROUND_Y, …) and yaws it toward the camera.",
+        "animations": "No baked clips (0 animations, 0 skins). GafferRig animates named nodes procedurally: idle bob/breath, talk (mouth + teeth), blink (eye scale.y), wave, cheer, point, nod, shrug and head tracking.",
+        "bones": "None — rigid node hierarchy (no armature, no skin).",
+        "nodes": "REQUIRED parts: gaffer (root), gaffer_body, gaffer_head, gaffer_arm_left, gaffer_arm_right, gaffer_eye_left, gaffer_eye_right, brow_left, brow_right, mouth, teeth. Supporting nodes: gaffer_clipboard_node and gaffer_clipboard_mesh under gaffer_arm_left; gaffer_badge_name; gaffer_badge_ce; eye_left_glint/iris/pupil/white and eye_right_glint/iris/pupil/white. Current file: 31 nodes, 18 meshes.",
+        "materials": "9 materials: matte PBR cloth/skin/hair (roughness 0.58–0.9, metalness 0–0.08), two unlit textured materials (embedded PNG face/eye detail), and COLOR_0 vertex colours on the hi-vis/trim/hat primitives. GafferRig recolours five CREW_KITS[0] colours (#d8ff37 hi-vis, #d9e3f0 trim, #ffd52d hat, plus two darkened hi-vis/hat shades) for the five crew kits — keep those keys or update recolourGafferTemplate().",
+        "collision": "None. No physics collider; the Gaffer is non-interactive scenery/character only. Do not add colliders.",
+        "attachments": "Clipboard: gaffer_clipboard_node under gaffer_arm_left (X ≈ −0.68…−1.29, Y ≈ 0.56…1.29, Z 0.02…0.25). Chest name badge gaffer_badge_name and hard-hat badge gaffer_badge_ce are textured quads; keep those node names and anchors.",
+        "loadingPoints": "None. The Gaffer is not a cargo carrier; no snap or load points are read.",
+        "connectionPoints": "None. Only the ground-root anchor at (0,0,0); the head world position is read for subtitle projection via GafferRig.getHeadWorld().",
+        "budget": "Current: 121,648 triangles, 66,687 vertices, 31 nodes, 18 mesh nodes, 9 materials, 2 embedded PNG textures, 3.2 MB. Replacement target: ≤ 80k triangles, ≤ 2.5 MB, same node contract.",
+        "runtime": "src/render/gaffer-model.ts (GafferRig) loads new URL(\"./gaffer-rig.glb\", import.meta.url) through GLTFLoader.parseAsync and falls back to its procedural GafferRig. Registry ID: model.gaffer; assetUrl(\"model.gaffer\") returns the Vite-hashed URL.",
+        "textures": "2 embedded PNG base-colour textures (face/eye details). No external image files, no KTX2, no Draco — plain glTF 2.0 with KHR_materials_unlit."
+      }
+    },
+    {
+      "id": "equipment.thumb.steeldeck_4x2",
+      "displayName": "Steeldeck 4 × 2 thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/steeldeck_4x2.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Steeldeck 4 × 2.",
+      "direction": "Crisp isometric thumbnail of the Steeldeck 4 × 2 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/steeldeck_4x2.png; set path to \"assets/equipment/thumbs/steeldeck_4x2.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "steeldeck_4x2"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.flight_small",
+      "displayName": "Small Flight Case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/flight_small.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Small Flight Case.",
+      "direction": "Crisp isometric thumbnail of the Small Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/flight_small.png; set path to \"assets/equipment/thumbs/flight_small.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "flight_small"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.ratchet_strap",
+      "displayName": "Ratchet Strap Bag thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/ratchet_strap.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Ratchet Strap Bag.",
+      "direction": "Crisp isometric thumbnail of the Ratchet Strap Bag matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/ratchet_strap.png; set path to \"assets/equipment/thumbs/ratchet_strap.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "ratchet_strap"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.flight_medium",
+      "displayName": "Medium Flight Case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/flight_medium.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Medium Flight Case.",
+      "direction": "Crisp isometric thumbnail of the Medium Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/flight_medium.png; set path to \"assets/equipment/thumbs/flight_medium.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "flight_medium"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.deck_legs_short",
+      "displayName": "Deck Legs — Short thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/deck_legs_short.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Deck Legs — Short.",
+      "direction": "Crisp isometric thumbnail of the Deck Legs — Short matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/deck_legs_short.png; set path to \"assets/equipment/thumbs/deck_legs_short.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "deck_legs_short"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.steeldeck_4x4",
+      "displayName": "Steeldeck 4 × 4 thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/steeldeck_4x4.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Steeldeck 4 × 4.",
+      "direction": "Crisp isometric thumbnail of the Steeldeck 4 × 4 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/steeldeck_4x4.png; set path to \"assets/equipment/thumbs/steeldeck_4x4.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "steeldeck_4x4"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.deck_legs_long",
+      "displayName": "Deck Legs — Long thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/deck_legs_long.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Deck Legs — Long.",
+      "direction": "Crisp isometric thumbnail of the Deck Legs — Long matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/deck_legs_long.png; set path to \"assets/equipment/thumbs/deck_legs_long.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "deck_legs_long"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.steeldeck_8x2",
+      "displayName": "Steeldeck 8 × 2 thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/steeldeck_8x2.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Steeldeck 8 × 2.",
+      "direction": "Crisp isometric thumbnail of the Steeldeck 8 × 2 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/steeldeck_8x2.png; set path to \"assets/equipment/thumbs/steeldeck_8x2.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "steeldeck_8x2"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.pa_speaker",
+      "displayName": "PA Speaker thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/pa_speaker.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the PA Speaker.",
+      "direction": "Crisp isometric thumbnail of the PA Speaker matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/pa_speaker.png; set path to \"assets/equipment/thumbs/pa_speaker.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "pa_speaker"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.cable_trunk",
+      "displayName": "Cable Trunk thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/cable_trunk.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Cable Trunk.",
+      "direction": "Crisp isometric thumbnail of the Cable Trunk matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "cable_trunk"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.flight_large",
+      "displayName": "Large Flight Case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/flight_large.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Large Flight Case.",
+      "direction": "Crisp isometric thumbnail of the Large Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/flight_large.png; set path to \"assets/equipment/thumbs/flight_large.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "flight_large"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.subwoofer",
+      "displayName": "Subwoofer thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/subwoofer.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Subwoofer.",
+      "direction": "Crisp isometric thumbnail of the Subwoofer matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/subwoofer.png; set path to \"assets/equipment/thumbs/subwoofer.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "subwoofer"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.pallet",
+      "displayName": "Timber Pallet thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/pallet.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Timber Pallet.",
+      "direction": "Crisp isometric thumbnail of the Timber Pallet matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/pallet.png; set path to \"assets/equipment/thumbs/pallet.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "pallet"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.steeldeck_8x4",
+      "displayName": "Steeldeck 8 × 4 thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/steeldeck_8x4.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Steeldeck 8 × 4.",
+      "direction": "Crisp isometric thumbnail of the Steeldeck 8 × 4 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/steeldeck_8x4.png; set path to \"assets/equipment/thumbs/steeldeck_8x4.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "steeldeck_8x4"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.pipe_drape",
+      "displayName": "Pipe & Drape Bundle thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/pipe_drape.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Pipe & Drape Bundle.",
+      "direction": "Crisp isometric thumbnail of the Pipe & Drape Bundle matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/pipe_drape.png; set path to \"assets/equipment/thumbs/pipe_drape.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "pipe_drape"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.lighting_case",
+      "displayName": "Lighting Case — Fragile thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/lighting_case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Lighting Case — Fragile.",
+      "direction": "Crisp isometric thumbnail of the Lighting Case — Fragile matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/lighting_case.png; set path to \"assets/equipment/thumbs/lighting_case.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "lighting_case"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.truss_short",
+      "displayName": "Truss — 2 m thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/truss_short.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Truss — 2 m.",
+      "direction": "Crisp isometric thumbnail of the Truss — 2 m matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/truss_short.png; set path to \"assets/equipment/thumbs/truss_short.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "truss_short"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.pedestrian_barrier",
+      "displayName": "Pedestrian Barrier thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/pedestrian_barrier.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Pedestrian Barrier.",
+      "direction": "Crisp isometric thumbnail of the Pedestrian Barrier matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/pedestrian_barrier.png; set path to \"assets/equipment/thumbs/pedestrian_barrier.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "pedestrian_barrier"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.cable_ramp",
+      "displayName": "Cable Ramp thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/cable_ramp.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Cable Ramp.",
+      "direction": "Crisp isometric thumbnail of the Cable Ramp matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_ramp.png; set path to \"assets/equipment/thumbs/cable_ramp.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "cable_ramp"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.moving_head_case",
+      "displayName": "Moving-Head Case — Fragile thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/moving_head_case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Moving-Head Case — Fragile.",
+      "direction": "Crisp isometric thumbnail of the Moving-Head Case — Fragile matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/moving_head_case.png; set path to \"assets/equipment/thumbs/moving_head_case.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "moving_head_case"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.truss_long",
+      "displayName": "Truss — 4 m thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/truss_long.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Truss — 4 m.",
+      "direction": "Crisp isometric thumbnail of the Truss — 4 m matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/truss_long.png; set path to \"assets/equipment/thumbs/truss_long.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "truss_long"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.equipment_crate",
+      "displayName": "Equipment Crate thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/equipment_crate.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Equipment Crate.",
+      "direction": "Crisp isometric thumbnail of the Equipment Crate matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/equipment_crate.png; set path to \"assets/equipment/thumbs/equipment_crate.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "equipment_crate"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.line_array_dolly",
+      "displayName": "Line-Array Speaker Dolly thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/line_array_dolly.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Line-Array Speaker Dolly.",
+      "direction": "Crisp isometric thumbnail of the Line-Array Speaker Dolly matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/line_array_dolly.png; set path to \"assets/equipment/thumbs/line_array_dolly.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "line_array_dolly"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.stillage",
+      "displayName": "Blue Stillage thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/stillage.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Blue Stillage.",
+      "direction": "Crisp isometric thumbnail of the Blue Stillage matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/stillage.png; set path to \"assets/equipment/thumbs/stillage.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "stillage"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.furniture_stack",
+      "displayName": "Stacked Event Chairs thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/furniture_stack.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Stacked Event Chairs.",
+      "direction": "Crisp isometric thumbnail of the Stacked Event Chairs matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/furniture_stack.png; set path to \"assets/equipment/thumbs/furniture_stack.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "furniture_stack"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.heras_fence",
+      "displayName": "Heras Fence Panel thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/heras_fence.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Heras Fence Panel.",
+      "direction": "Crisp isometric thumbnail of the Heras Fence Panel matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/heras_fence.png; set path to \"assets/equipment/thumbs/heras_fence.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "heras_fence"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.fence_foot",
+      "displayName": "Heras Fence Foot thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/fence_foot.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Heras Fence Foot.",
+      "direction": "Crisp isometric thumbnail of the Heras Fence Foot matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/fence_foot.png; set path to \"assets/equipment/thumbs/fence_foot.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "fence_foot"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.scaffold_tubes",
+      "displayName": "Scaffold Tube Bundle thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/scaffold_tubes.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Scaffold Tube Bundle.",
+      "direction": "Crisp isometric thumbnail of the Scaffold Tube Bundle matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/scaffold_tubes.png; set path to \"assets/equipment/thumbs/scaffold_tubes.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "scaffold_tubes"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.alideck_4x4",
+      "displayName": "Alideck 4 × 4 thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/alideck_4x4.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Alideck 4 × 4.",
+      "direction": "Crisp isometric thumbnail of the Alideck 4 × 4 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/alideck_4x4.png; set path to \"assets/equipment/thumbs/alideck_4x4.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "alideck_4x4"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.alideck_4x2",
+      "displayName": "Alideck 4 × 2 thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/alideck_4x2.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Alideck 4 × 2.",
+      "direction": "Crisp isometric thumbnail of the Alideck 4 × 2 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/alideck_4x2.png; set path to \"assets/equipment/thumbs/alideck_4x2.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "alideck_4x2"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.alideck_8x4",
+      "displayName": "Alideck 8 × 4 thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/alideck_8x4.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Alideck 8 × 4.",
+      "direction": "Crisp isometric thumbnail of the Alideck 8 × 4 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/alideck_8x4.png; set path to \"assets/equipment/thumbs/alideck_8x4.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "alideck_8x4"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.alideck_8x2",
+      "displayName": "Alideck 8 × 2 thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/alideck_8x2.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Alideck 8 × 2.",
+      "direction": "Crisp isometric thumbnail of the Alideck 8 × 2 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/alideck_8x2.png; set path to \"assets/equipment/thumbs/alideck_8x2.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "alideck_8x2"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.flight_wheeled",
+      "displayName": "Wheeled Flight Case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/flight_wheeled.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Wheeled Flight Case.",
+      "direction": "Crisp isometric thumbnail of the Wheeled Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/flight_wheeled.png; set path to \"assets/equipment/thumbs/flight_wheeled.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "flight_wheeled"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.ladder_step",
+      "displayName": "Folding Stepladder thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/ladder_step.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Folding Stepladder.",
+      "direction": "Crisp isometric thumbnail of the Folding Stepladder matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/ladder_step.png; set path to \"assets/equipment/thumbs/ladder_step.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "ladder_step"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.ladder_extension",
+      "displayName": "Extension Ladder thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/ladder_extension.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Extension Ladder.",
+      "direction": "Crisp isometric thumbnail of the Extension Ladder matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/ladder_extension.png; set path to \"assets/equipment/thumbs/ladder_extension.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "ladder_extension"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.truss_1m",
+      "displayName": "Truss — 1 m thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/truss_1m.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Truss — 1 m.",
+      "direction": "Crisp isometric thumbnail of the Truss — 1 m matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/truss_1m.png; set path to \"assets/equipment/thumbs/truss_1m.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "truss_1m"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.truss_3m",
+      "displayName": "Truss — 3 m thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/truss_3m.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Truss — 3 m.",
+      "direction": "Crisp isometric thumbnail of the Truss — 3 m matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/truss_3m.png; set path to \"assets/equipment/thumbs/truss_3m.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "truss_3m"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.truss_corner",
+      "displayName": "Truss — 90° Corner thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/truss_corner.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Truss — 90° Corner.",
+      "direction": "Crisp isometric thumbnail of the Truss — 90° Corner matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/truss_corner.png; set path to \"assets/equipment/thumbs/truss_corner.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "truss_corner"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.cdj_case",
+      "displayName": "CDJ Flight Case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/cdj_case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the CDJ Flight Case.",
+      "direction": "Crisp isometric thumbnail of the CDJ Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cdj_case.png; set path to \"assets/equipment/thumbs/cdj_case.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "cdj_case"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.laptop_case",
+      "displayName": "Laptop Case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/laptop_case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Laptop Case.",
+      "direction": "Crisp isometric thumbnail of the Laptop Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/laptop_case.png; set path to \"assets/equipment/thumbs/laptop_case.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "laptop_case"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.speaker_stand_bag",
+      "displayName": "Speaker Stand Bag thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/speaker_stand_bag.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Speaker Stand Bag.",
+      "direction": "Crisp isometric thumbnail of the Speaker Stand Bag matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/speaker_stand_bag.png; set path to \"assets/equipment/thumbs/speaker_stand_bag.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "speaker_stand_bag"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.scenic_flat_tall",
+      "displayName": "Scenic Flat — 8 × 4 ft thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/scenic_flat_tall.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Scenic Flat — 8 × 4 ft.",
+      "direction": "Crisp isometric thumbnail of the Scenic Flat — 8 × 4 ft matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/scenic_flat_tall.png; set path to \"assets/equipment/thumbs/scenic_flat_tall.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "scenic_flat_tall"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.scenic_flat_half",
+      "displayName": "Scenic Flat — 4 × 4 ft thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/scenic_flat_half.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Scenic Flat — 4 × 4 ft.",
+      "direction": "Crisp isometric thumbnail of the Scenic Flat — 4 × 4 ft matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/scenic_flat_half.png; set path to \"assets/equipment/thumbs/scenic_flat_half.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "scenic_flat_half"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.tv_case",
+      "displayName": "TV Screen Flight Case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/tv_case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the TV Screen Flight Case.",
+      "direction": "Crisp isometric thumbnail of the TV Screen Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/tv_case.png; set path to \"assets/equipment/thumbs/tv_case.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "tv_case"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.weight_skate",
+      "displayName": "Weight Skate XL — 20 Stage Weights thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/weight_skate.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Weight Skate XL — 20 Stage Weights.",
+      "direction": "Crisp isometric thumbnail of the Weight Skate XL — 20 Stage Weights matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/weight_skate.png; set path to \"assets/equipment/thumbs/weight_skate.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "weight_skate"
+      ],
+      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "model.vehicle.transit",
+      "displayName": "Transit Panel Van 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/models/vehicles/transit.glb",
+      "maxBytes": 6291456,
+      "screens": [
+        "gameplay",
+        "showroom",
+        "job-brief",
+        "home",
+        "results"
+      ],
+      "purpose": "High-fidelity drop-in GLB for the Transit Panel Van (“Little Legend”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.",
+      "direction": "Bright stylised 3D truck matching the in-game Transit: panel van cab, cab colour #eff7ff, stripe #ffd42e, cargo bay 4 × 4 × 5 units (W × H × D), no tail lift, door decal “LOAD OUT · CREW 01”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/vehicles/transit.glb; set path \"assets/models/vehicles/transit.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; the procedural VehicleRig in src/render/vehicle-model.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "glb",
+        "truck",
+        "transit"
+      ],
+      "notes": "Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 4 × 5. No GLB is shipped for this vehicle yet.",
+      "model": {
+        "physicalDimensions": "Cargo bay 4 × 4 × 5 units (W × H × D). Overall with cab, wheels and tail lift ≈ 7.5 L × 4.6 W × 5.3 H units. 1 unit = 1 cargo cell (≈ 0.5 m of real kit).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up. Cargo bay spans x 0…4, y 0…4, z 0…5; rear doors are at +Z (z = 5) and the cab projects toward −Z. Origin at the front-left corner of the cargo floor.",
+        "scale": "1.0 at export; 1 unit = 1 cargo cell. Do not bake a global scale. Keep the bay exactly 4 × 4 × 5 units so CargoState cell positions and cargo models still line up.",
+        "pivot": "Root node \"vehicle-transit\" pivots at the cargo-floor front-left corner (0, 0, 0).",
+        "origin": "(0, 0, 0) = top of the cargo floor at the front-left corner. Ground/road sits at y ≈ −1.1 (GROUND_Y); rear threshold at z = 5.",
+        "animations": "No baked clips required. VehicleRig animates procedural nodes: wheel spin (rig.wheels), rear door leaves (vehicle-door-left / vehicle-door-right, 0 → 1.93 rad), no tail lift on this vehicle, departure roof. Keep those nodes separate and their pivots at the hinges/mounts.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Required: vehicle-transit (root), vehicle-body, vehicle-cab, vehicle-departure-roof, vehicle-wall--1, vehicle-wall-1, vehicle-door-left, vehicle-door-right. Wheels are separate spinning groups exposed through rig.wheels.",
+        "materials": "Stylised PBR: painted cab (#eff7ff), accent stripe (#ffd42e), dark tyres, light metal trim, blue-tinted glass, warm lamps. Six unlockable liveries (lime, tangerine, grape, sunshine, ocean, santa) recolour cab/stripe; keep paint slots tintable or expose named material slots. No baked ground or road.",
+        "collision": "No mesh collider. Cargo legality is grid-based in CargoState; keep the bay clear above the floor for placed cargo and do not add physics proxies.",
+        "attachments": "Door leaves hinge at x = 0.06 and x = 4 − 0.06, z = 5 + 0.08; no tail lift on this vehicle.",
+        "loadingPoints": "Cargo grid 4 × 4 × 5 integer cells from (0, 0, 0) on the cargo floor; the rear loading aperture spans the full bay at z = 5. Cargo items are bottom-centre anchored by CargoState.",
+        "connectionPoints": "Rear door hinge line at z = 5 + 0.08, x = 0.06 / 4 − 0.06; cab joins the cargo box at z = 0. Keep the bay-floor origin and rear plane (z = 5) unchanged.",
+        "budget": "Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes.",
+        "runtime": "Procedural fallback: src/render/vehicle-model.ts (VehicleRig). Planned showroom/gameplay consumer reads assetUrl(\"model.vehicle.transit\") once shipped; resolveAsset() reports available:false while planned.",
+        "cargoGrid": "4 × 4 × 5 cells (W × H × D); payload 900 kg; unlock level 1."
+      }
+    },
+    {
+      "id": "model.vehicle.luton",
+      "displayName": "3.5 Tonne Luton Van 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/models/vehicles/luton.glb",
+      "maxBytes": 6291456,
+      "screens": [
+        "gameplay",
+        "showroom",
+        "job-brief",
+        "home",
+        "results"
+      ],
+      "purpose": "High-fidelity drop-in GLB for the 3.5 Tonne Luton Van (“The Workhorse”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.",
+      "direction": "Bright stylised 3D truck matching the in-game Luton: Luton cab with over-cab pod, cab colour #f8fbff, stripe #ff8a1e, cargo bay 4 × 4 × 7 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 02”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/vehicles/luton.glb; set path \"assets/models/vehicles/luton.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; the procedural VehicleRig in src/render/vehicle-model.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "glb",
+        "truck",
+        "luton"
+      ],
+      "notes": "Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 4 × 7. No GLB is shipped for this vehicle yet.",
+      "model": {
+        "physicalDimensions": "Cargo bay 4 × 4 × 7 units (W × H × D). Overall with cab, wheels and tail lift ≈ 9.3 L × 4.6 W × 5.2 H units. 1 unit = 1 cargo cell (≈ 0.5 m of real kit).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up. Cargo bay spans x 0…4, y 0…4, z 0…7; rear doors are at +Z (z = 7) and the cab projects toward −Z. Origin at the front-left corner of the cargo floor.",
+        "scale": "1.0 at export; 1 unit = 1 cargo cell. Do not bake a global scale. Keep the bay exactly 4 × 4 × 7 units so CargoState cell positions and cargo models still line up.",
+        "pivot": "Root node \"vehicle-luton\" pivots at the cargo-floor front-left corner (0, 0, 0).",
+        "origin": "(0, 0, 0) = top of the cargo floor at the front-left corner. Ground/road sits at y ≈ −1.1 (GROUND_Y); rear threshold at z = 7.",
+        "animations": "No baked clips required. VehicleRig animates procedural nodes: wheel spin (rig.wheels), rear door leaves (vehicle-door-left / vehicle-door-right, 0 → 1.93 rad), tail lift (vehicle-tail-lift, liftY −0.86 → liftTarget), departure roof. Keep those nodes separate and their pivots at the hinges/mounts.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Required: vehicle-luton (root), vehicle-body, vehicle-cab, vehicle-departure-roof, vehicle-wall--1, vehicle-wall-1, vehicle-door-left, vehicle-door-right, vehicle-tail-lift. Wheels are separate spinning groups exposed through rig.wheels.",
+        "materials": "Stylised PBR: painted cab (#f8fbff), accent stripe (#ff8a1e), dark tyres, light metal trim, blue-tinted glass, warm lamps. Six unlockable liveries (lime, tangerine, grape, sunshine, ocean, santa) recolour cab/stripe; keep paint slots tintable or expose named material slots. No baked ground or road.",
+        "collision": "No mesh collider. Cargo legality is grid-based in CargoState; keep the bay clear above the floor for placed cargo and do not add physics proxies.",
+        "attachments": "Door leaves hinge at x = 0.06 and x = 4 − 0.06, z = 7 + 0.08; tail lift mounts at z = 7 + 0.24 with the deck at y ≈ −0.86.",
+        "loadingPoints": "Cargo grid 4 × 4 × 7 integer cells from (0, 0, 0) on the cargo floor; the rear loading aperture spans the full bay at z = 7; tail lift presents at y ≈ −0.86, z = 7 + 0.24. Cargo items are bottom-centre anchored by CargoState.",
+        "connectionPoints": "Rear door hinge line at z = 7 + 0.08, x = 0.06 / 4 − 0.06; tail-lift mount at z = 7 + 0.24; cab joins the cargo box at z = 0. Keep the bay-floor origin and rear plane (z = 7) unchanged.",
+        "budget": "Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes.",
+        "runtime": "Procedural fallback: src/render/vehicle-model.ts (VehicleRig). Planned showroom/gameplay consumer reads assetUrl(\"model.vehicle.luton\") once shipped; resolveAsset() reports available:false while planned.",
+        "cargoGrid": "4 × 4 × 7 cells (W × H × D); payload 1000 kg; unlock level 9."
+      }
+    },
+    {
+      "id": "model.vehicle.rigid7_5",
+      "displayName": "7.5 Tonne Rigid Truck 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/models/vehicles/rigid7_5.glb",
+      "maxBytes": 6291456,
+      "screens": [
+        "gameplay",
+        "showroom",
+        "job-brief",
+        "home",
+        "results"
+      ],
+      "purpose": "High-fidelity drop-in GLB for the 7.5 Tonne Rigid Truck (“The Big Friendly Rigid”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.",
+      "direction": "Bright stylised 3D truck matching the in-game 7.5 Tonne: rigid cab, cab colour #ffc42e, stripe #1462f0, cargo bay 4 × 5 × 9 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 07”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/vehicles/rigid7_5.glb; set path \"assets/models/vehicles/rigid7_5.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; the procedural VehicleRig in src/render/vehicle-model.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "glb",
+        "truck",
+        "rigid7_5"
+      ],
+      "notes": "Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 5 × 9. No GLB is shipped for this vehicle yet.",
+      "model": {
+        "physicalDimensions": "Cargo bay 4 × 5 × 9 units (W × H × D). Overall with cab, wheels and tail lift ≈ 11.3 L × 4.6 W × 6.2 H units. 1 unit = 1 cargo cell (≈ 0.5 m of real kit).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up. Cargo bay spans x 0…4, y 0…5, z 0…9; rear doors are at +Z (z = 9) and the cab projects toward −Z. Origin at the front-left corner of the cargo floor.",
+        "scale": "1.0 at export; 1 unit = 1 cargo cell. Do not bake a global scale. Keep the bay exactly 4 × 5 × 9 units so CargoState cell positions and cargo models still line up.",
+        "pivot": "Root node \"vehicle-rigid7_5\" pivots at the cargo-floor front-left corner (0, 0, 0).",
+        "origin": "(0, 0, 0) = top of the cargo floor at the front-left corner. Ground/road sits at y ≈ −1.1 (GROUND_Y); rear threshold at z = 9.",
+        "animations": "No baked clips required. VehicleRig animates procedural nodes: wheel spin (rig.wheels), rear door leaves (vehicle-door-left / vehicle-door-right, 0 → 1.93 rad), tail lift (vehicle-tail-lift, liftY −0.86 → liftTarget), departure roof. Keep those nodes separate and their pivots at the hinges/mounts.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Required: vehicle-rigid7_5 (root), vehicle-body, vehicle-cab, vehicle-departure-roof, vehicle-wall--1, vehicle-wall-1, vehicle-door-left, vehicle-door-right, vehicle-tail-lift. Wheels are separate spinning groups exposed through rig.wheels.",
+        "materials": "Stylised PBR: painted cab (#ffc42e), accent stripe (#1462f0), dark tyres, light metal trim, blue-tinted glass, warm lamps. Six unlockable liveries (lime, tangerine, grape, sunshine, ocean, santa) recolour cab/stripe; keep paint slots tintable or expose named material slots. No baked ground or road.",
+        "collision": "No mesh collider. Cargo legality is grid-based in CargoState; keep the bay clear above the floor for placed cargo and do not add physics proxies.",
+        "attachments": "Door leaves hinge at x = 0.06 and x = 4 − 0.06, z = 9 + 0.08; tail lift mounts at z = 9 + 0.24 with the deck at y ≈ −0.86.",
+        "loadingPoints": "Cargo grid 4 × 5 × 9 integer cells from (0, 0, 0) on the cargo floor; the rear loading aperture spans the full bay at z = 9; tail lift presents at y ≈ −0.86, z = 9 + 0.24. Cargo items are bottom-centre anchored by CargoState.",
+        "connectionPoints": "Rear door hinge line at z = 9 + 0.08, x = 0.06 / 4 − 0.06; tail-lift mount at z = 9 + 0.24; cab joins the cargo box at z = 0. Keep the bay-floor origin and rear plane (z = 9) unchanged.",
+        "budget": "Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes.",
+        "runtime": "Procedural fallback: src/render/vehicle-model.ts (VehicleRig). Planned showroom/gameplay consumer reads assetUrl(\"model.vehicle.rigid7_5\") once shipped; resolveAsset() reports available:false while planned.",
+        "cargoGrid": "4 × 5 × 9 cells (W × H × D); payload 3000 kg; unlock level 21."
+      }
+    },
+    {
+      "id": "model.vehicle.rigid18",
+      "displayName": "18 Tonne Rigid Truck 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/models/vehicles/rigid18.glb",
+      "maxBytes": 6291456,
+      "screens": [
+        "gameplay",
+        "showroom",
+        "job-brief",
+        "home",
+        "results"
+      ],
+      "purpose": "High-fidelity drop-in GLB for the 18 Tonne Rigid Truck (“The Heavy Mover”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.",
+      "direction": "Bright stylised 3D truck matching the in-game 18 Tonne: rigid cab, cab colour #f45b9d, stripe #ffe14a, cargo bay 5 × 5 × 11 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 18”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/vehicles/rigid18.glb; set path \"assets/models/vehicles/rigid18.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; the procedural VehicleRig in src/render/vehicle-model.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "glb",
+        "truck",
+        "rigid18"
+      ],
+      "notes": "Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 5 × 5 × 11. No GLB is shipped for this vehicle yet.",
+      "model": {
+        "physicalDimensions": "Cargo bay 5 × 5 × 11 units (W × H × D). Overall with cab, wheels and tail lift ≈ 13.3 L × 5.6 W × 6.2 H units. 1 unit = 1 cargo cell (≈ 0.5 m of real kit).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up. Cargo bay spans x 0…5, y 0…5, z 0…11; rear doors are at +Z (z = 11) and the cab projects toward −Z. Origin at the front-left corner of the cargo floor.",
+        "scale": "1.0 at export; 1 unit = 1 cargo cell. Do not bake a global scale. Keep the bay exactly 5 × 5 × 11 units so CargoState cell positions and cargo models still line up.",
+        "pivot": "Root node \"vehicle-rigid18\" pivots at the cargo-floor front-left corner (0, 0, 0).",
+        "origin": "(0, 0, 0) = top of the cargo floor at the front-left corner. Ground/road sits at y ≈ −1.1 (GROUND_Y); rear threshold at z = 11.",
+        "animations": "No baked clips required. VehicleRig animates procedural nodes: wheel spin (rig.wheels), rear door leaves (vehicle-door-left / vehicle-door-right, 0 → 1.93 rad), tail lift (vehicle-tail-lift, liftY −0.86 → liftTarget), departure roof. Keep those nodes separate and their pivots at the hinges/mounts.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Required: vehicle-rigid18 (root), vehicle-body, vehicle-cab, vehicle-departure-roof, vehicle-wall--1, vehicle-wall-1, vehicle-door-left, vehicle-door-right, vehicle-tail-lift. Wheels are separate spinning groups exposed through rig.wheels.",
+        "materials": "Stylised PBR: painted cab (#f45b9d), accent stripe (#ffe14a), dark tyres, light metal trim, blue-tinted glass, warm lamps. Six unlockable liveries (lime, tangerine, grape, sunshine, ocean, santa) recolour cab/stripe; keep paint slots tintable or expose named material slots. No baked ground or road.",
+        "collision": "No mesh collider. Cargo legality is grid-based in CargoState; keep the bay clear above the floor for placed cargo and do not add physics proxies.",
+        "attachments": "Door leaves hinge at x = 0.06 and x = 5 − 0.06, z = 11 + 0.08; tail lift mounts at z = 11 + 0.24 with the deck at y ≈ −0.86.",
+        "loadingPoints": "Cargo grid 5 × 5 × 11 integer cells from (0, 0, 0) on the cargo floor; the rear loading aperture spans the full bay at z = 11; tail lift presents at y ≈ −0.86, z = 11 + 0.24. Cargo items are bottom-centre anchored by CargoState.",
+        "connectionPoints": "Rear door hinge line at z = 11 + 0.08, x = 0.06 / 5 − 0.06; tail-lift mount at z = 11 + 0.24; cab joins the cargo box at z = 0. Keep the bay-floor origin and rear plane (z = 11) unchanged.",
+        "budget": "Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes.",
+        "runtime": "Procedural fallback: src/render/vehicle-model.ts (VehicleRig). Planned showroom/gameplay consumer reads assetUrl(\"model.vehicle.rigid18\") once shipped; resolveAsset() reports available:false while planned.",
+        "cargoGrid": "5 × 5 × 11 cells (W × H × D); payload 8000 kg; unlock level 41."
+      }
+    },
+    {
+      "id": "model.vehicle.artic44",
+      "displayName": "44 Tonne Articulated Lorry 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/models/vehicles/artic44.glb",
+      "maxBytes": 6291456,
+      "screens": [
+        "gameplay",
+        "showroom",
+        "job-brief",
+        "home",
+        "results"
+      ],
+      "purpose": "High-fidelity drop-in GLB for the 44 Tonne Articulated Lorry (“The Festival Flagship”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.",
+      "direction": "Bright stylised 3D truck matching the in-game 44 Tonne: articulated tractor unit, cab colour #7a54ff, stripe #46e07d, cargo bay 5 × 6 × 15 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 44”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/vehicles/artic44.glb; set path \"assets/models/vehicles/artic44.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; the procedural VehicleRig in src/render/vehicle-model.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "glb",
+        "truck",
+        "artic44"
+      ],
+      "notes": "Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 5 × 6 × 15. No GLB is shipped for this vehicle yet.",
+      "model": {
+        "physicalDimensions": "Cargo bay 5 × 6 × 15 units (W × H × D). Overall with cab, wheels and tail lift ≈ 18.3 L × 5.6 W × 7.2 H units. 1 unit = 1 cargo cell (≈ 0.5 m of real kit).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up. Cargo bay spans x 0…5, y 0…6, z 0…15; rear doors are at +Z (z = 15) and the cab projects toward −Z. Origin at the front-left corner of the cargo floor.",
+        "scale": "1.0 at export; 1 unit = 1 cargo cell. Do not bake a global scale. Keep the bay exactly 5 × 6 × 15 units so CargoState cell positions and cargo models still line up.",
+        "pivot": "Root node \"vehicle-artic44\" pivots at the cargo-floor front-left corner (0, 0, 0).",
+        "origin": "(0, 0, 0) = top of the cargo floor at the front-left corner. Ground/road sits at y ≈ −1.1 (GROUND_Y); rear threshold at z = 15.",
+        "animations": "No baked clips required. VehicleRig animates procedural nodes: wheel spin (rig.wheels), rear door leaves (vehicle-door-left / vehicle-door-right, 0 → 1.93 rad), tail lift (vehicle-tail-lift, liftY −0.86 → liftTarget), departure roof. Keep those nodes separate and their pivots at the hinges/mounts.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Required: vehicle-artic44 (root), vehicle-body, vehicle-cab, vehicle-departure-roof, vehicle-wall--1, vehicle-wall-1, vehicle-door-left, vehicle-door-right, vehicle-tail-lift. Wheels are separate spinning groups exposed through rig.wheels.",
+        "materials": "Stylised PBR: painted cab (#7a54ff), accent stripe (#46e07d), dark tyres, light metal trim, blue-tinted glass, warm lamps. Six unlockable liveries (lime, tangerine, grape, sunshine, ocean, santa) recolour cab/stripe; keep paint slots tintable or expose named material slots. No baked ground or road.",
+        "collision": "No mesh collider. Cargo legality is grid-based in CargoState; keep the bay clear above the floor for placed cargo and do not add physics proxies.",
+        "attachments": "Door leaves hinge at x = 0.06 and x = 5 − 0.06, z = 15 + 0.08; tail lift mounts at z = 15 + 0.24 with the deck at y ≈ −0.86; tractor–trailer gap 1.05 units at z ∈ [−1.05, 0].",
+        "loadingPoints": "Cargo grid 5 × 6 × 15 integer cells from (0, 0, 0) on the cargo floor; the rear loading aperture spans the full bay at z = 15; tail lift presents at y ≈ −0.86, z = 15 + 0.24. Cargo items are bottom-centre anchored by CargoState.",
+        "connectionPoints": "Rear door hinge line at z = 15 + 0.08, x = 0.06 / 5 − 0.06; tail-lift mount at z = 15 + 0.24; artic coupling gap at z ∈ [−1.05, 0]. Keep the bay-floor origin and rear plane (z = 15) unchanged.",
+        "budget": "Target ≤ 120,000 triangles, ≤ 6 MB, ≤ 8 materials per GLB; keep the bay geometry open and wheels / doors / tail lift as separate nodes.",
+        "runtime": "Procedural fallback: src/render/vehicle-model.ts (VehicleRig). Planned showroom/gameplay consumer reads assetUrl(\"model.vehicle.artic44\") once shipped; resolveAsset() reports available:false while planned.",
+        "cargoGrid": "5 × 6 × 15 cells (W × H × D); payload 24000 kg; unlock level 61."
+      }
+    },
+    {
+      "id": "vehicle.livery.atlas",
+      "displayName": "Truck livery & decal atlas",
+      "category": "vehicle",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/vehicles/livery-atlas.webp",
+      "dimensions": {
+        "width": 2048,
+        "height": 2048
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 2048,
+        "height": 2048
+      },
+      "transparency": "required",
+      "maxBytes": 819200,
+      "screens": [
+        "showroom",
+        "gameplay"
+      ],
+      "purpose": "Paint and decal atlas for the five career trucks and six unlockable liveries: door decals, CE marks, stripe shapes, hazard chevrons and cab badges.",
+      "direction": "Top-down UV atlas with clearly separated islands: cab colour panels and stripe shapes for the six liveries (lime, tangerine, grape, sunshine, ocean, santa), “LOAD OUT · CREW 01/02/07/18/44” door decals, CE badge, hazard and reflector strips. Flat albedo only (no baked lighting), crisp edges, no real-world brands. Should be legible at 20 px.",
+      "replacement": "Supply 2048×2048 WEBP at public/assets/vehicles/livery-atlas.webp; set path \"assets/vehicles/livery-atlas.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "vehicle",
+        "livery",
+        "decal",
+        "atlas"
+      ],
+      "notes": "Pair with model.vehicle.* GLBs once they exist; the procedural rig keeps using palette colours until then."
+    },
+    {
+      "id": "vehicle.material.atlas",
+      "displayName": "Vehicle PBR material texture set",
+      "category": "vehicle",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P3",
+      "targetPath": "assets/vehicles/vehicle-material-atlas.webp",
+      "dimensions": {
+        "width": 2048,
+        "height": 2048
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 2048,
+        "height": 2048
+      },
+      "transparency": "opaque",
+      "maxBytes": 921600,
+      "screens": [
+        "showroom",
+        "gameplay"
+      ],
+      "purpose": "Shared PBR texture set (base colour, roughness, subtle metal flake and road dirt) for the vehicle GLBs and the procedural fallback.",
+      "direction": "Neutral tileable maps in four quadrants: painted metal with subtle flake, rubber tyre, brushed metal, dusty chassis/glass grime. No baked lighting, no text, no livery colours, no brand marks. Seamless at tile edges.",
+      "replacement": "Supply 2048×2048 WEBP at public/assets/vehicles/vehicle-material-atlas.webp; set path \"assets/vehicles/vehicle-material-atlas.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "vehicle",
+        "material",
+        "pbr",
+        "texture"
+      ],
+      "notes": "One atlas shared by all truck models; tint in-engine for liveries."
+    },
+    {
+      "id": "model.forklift.counterbalance",
+      "displayName": "Standard Counterbalance 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/models/forklifts/counterbalance.glb",
+      "maxBytes": 5242880,
+      "screens": [
+        "forklift-gameplay",
+        "showroom"
+      ],
+      "purpose": "Drop-in GLB for the Standard Counterbalance in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.",
+      "direction": "Bright, friendly stylised forklift matching the Counterbalance: body #ffb81c, accent #24335c, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/forklifts/counterbalance.glb; set path \"assets/models/forklifts/counterbalance.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; procedural buildForklift() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "forklift",
+        "glb",
+        "counterbalance"
+      ],
+      "notes": "Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 1.9, fork length 1.35, mast height 3.4, lift travel ≥ 1.6. No GLB shipped yet.",
+      "model": {
+        "physicalDimensions": "Authored to the procedural footprint: wheelbase 1.9 units, fork length 1.35 units, mast height 3.4 units; overall ≈ 4.2 L × 1.7 W × 3.4 H units (1 unit = 0.5 m cargo cell).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward (forks and mast face +Z). Origin at ground level under the chassis centre.",
+        "scale": "1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale.",
+        "pivot": "Root at ground level (y = 0) under the chassis centre, midway between the front and rear axles.",
+        "origin": "(0, 0, 0) = ground contact plane under the chassis centre. Wheel pivots sit at y = wheel radius; fork carriage rests at y ≈ 0.34 with cargo carried at BED_TOP = 1.07.",
+        "animations": "Procedural, not baked: wheel spin and rear-wheel steer, mast lift, carriage travel, fork tilt, side-shift, chain and hydraulic-ram motion, beacon pulse (ForkliftRig). Keep moving parts as separate nodes.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Root \"forklift-counterbalance\"; separate groups for wheels (pivot + spin, rear-wheel-steer flag), mastPivot, carriage, fork pair, chains and beacon. Forks must travel with the carriage; the telehandler needs a boom group instead of a fixed mast.",
+        "materials": "Stylised PBR: body #ffb81c, accent #24335c, dark chassis, rubber tyres, light metal mast/forks, glass guard, bright beacon. Keep body paint as a tintable material slot.",
+        "collision": "No mesh collider. Arcade driving and load pickup use fork-tip / load boxes; keep carriage and fork geometry aligned with the existing fork tip and BED_TOP (1.07) so snapping still works.",
+        "attachments": "Fork pair and carriage hang on mastPivot; telehandler pairs a telescopic boom with the same carriage; beacon sits on the overhead guard; wheels slide into the four wheel pivots.",
+        "loadingPoints": "Cargo rests on the forks at BED_TOP = 1.07; fork tips project forward along +Z by forkLength units from the carriage; the carriage travels along the mast for lift.",
+        "connectionPoints": "Mast base pivot at the chassis front; carriage slides on the mast; fork heels lock to the carriage; wheel pivots at ±track and ±wheelbase/2 around the origin.",
+        "budget": "Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback.",
+        "runtime": "Forklift Frenzy rig: src/forklift/forklift-rigs.ts (buildForklift). Planned slot; no GLB shipped. The showroom consumes it once delivered.",
+        "driveSpec": "Kind counterbalance; max speed 4.1–4.8 units/s (spec in FORKLIFTS); mast height 3.4; fork length 1.35; wheelbase 1.9."
+      }
+    },
+    {
+      "id": "model.forklift.compact-electric",
+      "displayName": "Compact Electric Warehouse 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/models/forklifts/compact-electric.glb",
+      "maxBytes": 5242880,
+      "screens": [
+        "forklift-gameplay",
+        "showroom"
+      ],
+      "purpose": "Drop-in GLB for the Compact Electric Warehouse in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.",
+      "direction": "Bright, friendly stylised forklift matching the Compact Electric: body #28c7a5, accent #123c4a, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/forklifts/compact-electric.glb; set path \"assets/models/forklifts/compact-electric.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; procedural buildForklift() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "forklift",
+        "glb",
+        "compact-electric"
+      ],
+      "notes": "Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 1.5, fork length 1.2, mast height 3.1, lift travel ≥ 1.6. No GLB shipped yet.",
+      "model": {
+        "physicalDimensions": "Authored to the procedural footprint: wheelbase 1.5 units, fork length 1.2 units, mast height 3.1 units; overall ≈ 3.6 L × 1.7 W × 3.1 H units (1 unit = 0.5 m cargo cell).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward (forks and mast face +Z). Origin at ground level under the chassis centre.",
+        "scale": "1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale.",
+        "pivot": "Root at ground level (y = 0) under the chassis centre, midway between the front and rear axles.",
+        "origin": "(0, 0, 0) = ground contact plane under the chassis centre. Wheel pivots sit at y = wheel radius; fork carriage rests at y ≈ 0.34 with cargo carried at BED_TOP = 1.07.",
+        "animations": "Procedural, not baked: wheel spin and rear-wheel steer, mast lift, carriage travel, fork tilt, side-shift, chain and hydraulic-ram motion, beacon pulse (ForkliftRig). Keep moving parts as separate nodes.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Root \"forklift-compact-electric\"; separate groups for wheels (pivot + spin, rear-wheel-steer flag), mastPivot, carriage, fork pair, chains and beacon. Forks must travel with the carriage; the telehandler needs a boom group instead of a fixed mast.",
+        "materials": "Stylised PBR: body #28c7a5, accent #123c4a, dark chassis, rubber tyres, light metal mast/forks, glass guard, bright beacon. Keep body paint as a tintable material slot.",
+        "collision": "No mesh collider. Arcade driving and load pickup use fork-tip / load boxes; keep carriage and fork geometry aligned with the existing fork tip and BED_TOP (1.07) so snapping still works.",
+        "attachments": "Fork pair and carriage hang on mastPivot; telehandler pairs a telescopic boom with the same carriage; beacon sits on the overhead guard; wheels slide into the four wheel pivots.",
+        "loadingPoints": "Cargo rests on the forks at BED_TOP = 1.07; fork tips project forward along +Z by forkLength units from the carriage; the carriage travels along the mast for lift.",
+        "connectionPoints": "Mast base pivot at the chassis front; carriage slides on the mast; fork heels lock to the carriage; wheel pivots at ±track and ±wheelbase/2 around the origin.",
+        "budget": "Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback.",
+        "runtime": "Forklift Frenzy rig: src/forklift/forklift-rigs.ts (buildForklift). Planned slot; no GLB shipped. The showroom consumes it once delivered.",
+        "driveSpec": "Kind electric; max speed 4.1–4.8 units/s (spec in FORKLIFTS); mast height 3.1; fork length 1.2; wheelbase 1.5."
+      }
+    },
+    {
+      "id": "model.forklift.heavy-duty",
+      "displayName": "Heavy-Duty Counterbalance 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/models/forklifts/heavy-duty.glb",
+      "maxBytes": 5242880,
+      "screens": [
+        "forklift-gameplay",
+        "showroom"
+      ],
+      "purpose": "Drop-in GLB for the Heavy-Duty Counterbalance in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.",
+      "direction": "Bright, friendly stylised forklift matching the Heavy Counterbalance: body #f26b3a, accent #31264d, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/forklifts/heavy-duty.glb; set path \"assets/models/forklifts/heavy-duty.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; procedural buildForklift() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "forklift",
+        "glb",
+        "heavy-duty"
+      ],
+      "notes": "Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.3, fork length 1.6, mast height 4.2, lift travel ≥ 1.6. No GLB shipped yet.",
+      "model": {
+        "physicalDimensions": "Authored to the procedural footprint: wheelbase 2.3 units, fork length 1.6 units, mast height 4.2 units; overall ≈ 4.8 L × 1.7 W × 4.2 H units (1 unit = 0.5 m cargo cell).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward (forks and mast face +Z). Origin at ground level under the chassis centre.",
+        "scale": "1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale.",
+        "pivot": "Root at ground level (y = 0) under the chassis centre, midway between the front and rear axles.",
+        "origin": "(0, 0, 0) = ground contact plane under the chassis centre. Wheel pivots sit at y = wheel radius; fork carriage rests at y ≈ 0.34 with cargo carried at BED_TOP = 1.07.",
+        "animations": "Procedural, not baked: wheel spin and rear-wheel steer, mast lift, carriage travel, fork tilt, side-shift, chain and hydraulic-ram motion, beacon pulse (ForkliftRig). Keep moving parts as separate nodes.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Root \"forklift-heavy-duty\"; separate groups for wheels (pivot + spin, rear-wheel-steer flag), mastPivot, carriage, fork pair, chains and beacon. Forks must travel with the carriage; the telehandler needs a boom group instead of a fixed mast.",
+        "materials": "Stylised PBR: body #f26b3a, accent #31264d, dark chassis, rubber tyres, light metal mast/forks, glass guard, bright beacon. Keep body paint as a tintable material slot.",
+        "collision": "No mesh collider. Arcade driving and load pickup use fork-tip / load boxes; keep carriage and fork geometry aligned with the existing fork tip and BED_TOP (1.07) so snapping still works.",
+        "attachments": "Fork pair and carriage hang on mastPivot; telehandler pairs a telescopic boom with the same carriage; beacon sits on the overhead guard; wheels slide into the four wheel pivots.",
+        "loadingPoints": "Cargo rests on the forks at BED_TOP = 1.07; fork tips project forward along +Z by forkLength units from the carriage; the carriage travels along the mast for lift.",
+        "connectionPoints": "Mast base pivot at the chassis front; carriage slides on the mast; fork heels lock to the carriage; wheel pivots at ±track and ±wheelbase/2 around the origin.",
+        "budget": "Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback.",
+        "runtime": "Forklift Frenzy rig: src/forklift/forklift-rigs.ts (buildForklift). Planned slot; no GLB shipped. The showroom consumes it once delivered.",
+        "driveSpec": "Kind heavy; max speed 4.1–4.8 units/s (spec in FORKLIFTS); mast height 4.2; fork length 1.6; wheelbase 2.3."
+      }
+    },
+    {
+      "id": "model.forklift.rough-terrain",
+      "displayName": "Rough-Terrain Forklift 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/models/forklifts/rough-terrain.glb",
+      "maxBytes": 5242880,
+      "screens": [
+        "forklift-gameplay",
+        "showroom"
+      ],
+      "purpose": "Drop-in GLB for the Rough-Terrain Forklift in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.",
+      "direction": "Bright, friendly stylised forklift matching the Rough Terrain: body #f2bc22, accent #1e4a37, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/forklifts/rough-terrain.glb; set path \"assets/models/forklifts/rough-terrain.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; procedural buildForklift() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "forklift",
+        "glb",
+        "rough-terrain"
+      ],
+      "notes": "Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.05, fork length 1.45, mast height 3.8, lift travel ≥ 1.6. No GLB shipped yet.",
+      "model": {
+        "physicalDimensions": "Authored to the procedural footprint: wheelbase 2.05 units, fork length 1.45 units, mast height 3.8 units; overall ≈ 4.4 L × 1.7 W × 3.8 H units (1 unit = 0.5 m cargo cell).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward (forks and mast face +Z). Origin at ground level under the chassis centre.",
+        "scale": "1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale.",
+        "pivot": "Root at ground level (y = 0) under the chassis centre, midway between the front and rear axles.",
+        "origin": "(0, 0, 0) = ground contact plane under the chassis centre. Wheel pivots sit at y = wheel radius; fork carriage rests at y ≈ 0.34 with cargo carried at BED_TOP = 1.07.",
+        "animations": "Procedural, not baked: wheel spin and rear-wheel steer, mast lift, carriage travel, fork tilt, side-shift, chain and hydraulic-ram motion, beacon pulse (ForkliftRig). Keep moving parts as separate nodes.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Root \"forklift-rough-terrain\"; separate groups for wheels (pivot + spin, rear-wheel-steer flag), mastPivot, carriage, fork pair, chains and beacon. Forks must travel with the carriage; the telehandler needs a boom group instead of a fixed mast.",
+        "materials": "Stylised PBR: body #f2bc22, accent #1e4a37, dark chassis, rubber tyres, light metal mast/forks, glass guard, bright beacon. Keep body paint as a tintable material slot.",
+        "collision": "No mesh collider. Arcade driving and load pickup use fork-tip / load boxes; keep carriage and fork geometry aligned with the existing fork tip and BED_TOP (1.07) so snapping still works.",
+        "attachments": "Fork pair and carriage hang on mastPivot; telehandler pairs a telescopic boom with the same carriage; beacon sits on the overhead guard; wheels slide into the four wheel pivots.",
+        "loadingPoints": "Cargo rests on the forks at BED_TOP = 1.07; fork tips project forward along +Z by forkLength units from the carriage; the carriage travels along the mast for lift.",
+        "connectionPoints": "Mast base pivot at the chassis front; carriage slides on the mast; fork heels lock to the carriage; wheel pivots at ±track and ±wheelbase/2 around the origin.",
+        "budget": "Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback.",
+        "runtime": "Forklift Frenzy rig: src/forklift/forklift-rigs.ts (buildForklift). Planned slot; no GLB shipped. The showroom consumes it once delivered.",
+        "driveSpec": "Kind rough; max speed 4.1–4.8 units/s (spec in FORKLIFTS); mast height 3.8; fork length 1.45; wheelbase 2.05."
+      }
+    },
+    {
+      "id": "model.forklift.telehandler",
+      "displayName": "Telehandler 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/models/forklifts/telehandler.glb",
+      "maxBytes": 5242880,
+      "screens": [
+        "forklift-gameplay",
+        "showroom"
+      ],
+      "purpose": "Drop-in GLB for the Telehandler in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.",
+      "direction": "Bright, friendly stylised forklift matching the Telehandler: body #fa5c43, accent #20475a, telescopic boom and big tyres. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/forklifts/telehandler.glb; set path \"assets/models/forklifts/telehandler.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; procedural buildForklift() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "forklift",
+        "glb",
+        "telehandler"
+      ],
+      "notes": "Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.5, fork length 1.7, mast height 4.6, lift travel ≥ 1.6. No GLB shipped yet.",
+      "model": {
+        "physicalDimensions": "Authored to the procedural footprint: wheelbase 2.5 units, fork length 1.7 units, mast height 4.6 units; overall ≈ 5.1 L × 1.7 W × 4.6 H units (1 unit = 0.5 m cargo cell).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward (forks and mast face +Z). Origin at ground level under the chassis centre.",
+        "scale": "1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale.",
+        "pivot": "Root at ground level (y = 0) under the chassis centre, midway between the front and rear axles.",
+        "origin": "(0, 0, 0) = ground contact plane under the chassis centre. Wheel pivots sit at y = wheel radius; fork carriage rests at y ≈ 0.34 with cargo carried at BED_TOP = 1.07.",
+        "animations": "Procedural, not baked: wheel spin and rear-wheel steer, mast lift, carriage travel, fork tilt, side-shift, chain and hydraulic-ram motion, beacon pulse (ForkliftRig). Keep moving parts as separate nodes.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Root \"forklift-telehandler\"; separate groups for wheels (pivot + spin, rear-wheel-steer flag), mastPivot, carriage, fork pair, chains and beacon. Forks must travel with the carriage; the telehandler needs a boom group instead of a fixed mast.",
+        "materials": "Stylised PBR: body #fa5c43, accent #20475a, dark chassis, rubber tyres, light metal mast/forks, glass guard, bright beacon. Keep body paint as a tintable material slot.",
+        "collision": "No mesh collider. Arcade driving and load pickup use fork-tip / load boxes; keep carriage and fork geometry aligned with the existing fork tip and BED_TOP (1.07) so snapping still works.",
+        "attachments": "Fork pair and carriage hang on mastPivot; telehandler pairs a telescopic boom with the same carriage; beacon sits on the overhead guard; wheels slide into the four wheel pivots.",
+        "loadingPoints": "Cargo rests on the forks at BED_TOP = 1.07; fork tips project forward along +Z by forkLength units from the carriage; the carriage travels along the mast for lift.",
+        "connectionPoints": "Mast base pivot at the chassis front; carriage slides on the mast; fork heels lock to the carriage; wheel pivots at ±track and ±wheelbase/2 around the origin.",
+        "budget": "Target ≤ 60,000 triangles, ≤ 4 MB, ≤ 8 materials per GLB; the procedural rig remains the fallback.",
+        "runtime": "Forklift Frenzy rig: src/forklift/forklift-rigs.ts (buildForklift). Planned slot; no GLB shipped. The showroom consumes it once delivered.",
+        "driveSpec": "Kind telehandler; max speed 4.1–4.8 units/s (spec in FORKLIFTS); mast height 4.6; fork length 1.7; wheelbase 2.5."
+      }
+    },
+    {
+      "id": "model.flatbed.dropside35",
+      "displayName": "3.5T Dropside 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P3",
+      "targetPath": "assets/models/flatbeds/dropside35.glb",
+      "maxBytes": 5242880,
+      "screens": [
+        "forklift-gameplay",
+        "showroom"
+      ],
+      "purpose": "Drop-in GLB for the 3.5T Dropside flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "direction": "Bright stylised dropside truck matching the in-game rig: cab #ffb81c, body #3473c8, open cargo deck 5 × 4 × 10 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/dropside35.glb; set path \"assets/models/flatbeds/dropside35.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "flatbed",
+        "glb",
+        "dropside35"
+      ],
+      "notes": "Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-dropside35; grid 5 × 4 × 10; payload 1400 kg. No GLB shipped yet.",
+      "model": {
+        "physicalDimensions": "Deck: 2.5 W × 5.0 L units (5 × 10 cargo cells of 0.5 units); cargo stack height 4 cells; deck top at y = 1.07 (BED_TOP).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z.",
+        "scale": "1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up.",
+        "pivot": "Root \"flatbed-forklift-dropside35\" at ground level under the centre of the deck (x = 0, z = 0).",
+        "origin": "(0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07.",
+        "animations": "No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Required: flatbed-forklift-dropside35 (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint.",
+        "materials": "Stylised PBR: cab #ffb81c, body #3473c8, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground.",
+        "collision": "No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies.",
+        "attachments": "Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading.",
+        "loadingPoints": "Cargo grid 5 × 4 × 10 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07.",
+        "connectionPoints": "Deck centre origin; cab joins the deck at the −Z end; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07.",
+        "budget": "Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback.",
+        "runtime": "Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered."
+      }
+    },
+    {
+      "id": "model.flatbed.flatbed75",
+      "displayName": "7.5T Flatbed 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P3",
+      "targetPath": "assets/models/flatbeds/flatbed75.glb",
+      "maxBytes": 5242880,
+      "screens": [
+        "forklift-gameplay",
+        "showroom"
+      ],
+      "purpose": "Drop-in GLB for the 7.5T Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "direction": "Bright stylised flatbed truck matching the in-game rig: cab #e94b3e, body #2f68c9, open cargo deck 6 × 4 × 13 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/flatbed75.glb; set path \"assets/models/flatbeds/flatbed75.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "flatbed",
+        "glb",
+        "flatbed75"
+      ],
+      "notes": "Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-flatbed75; grid 6 × 4 × 13; payload 3600 kg. No GLB shipped yet.",
+      "model": {
+        "physicalDimensions": "Deck: 3.0 W × 6.5 L units (6 × 13 cargo cells of 0.5 units); cargo stack height 4 cells; deck top at y = 1.07 (BED_TOP).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z.",
+        "scale": "1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up.",
+        "pivot": "Root \"flatbed-forklift-flatbed75\" at ground level under the centre of the deck (x = 0, z = 0).",
+        "origin": "(0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07.",
+        "animations": "No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Required: flatbed-forklift-flatbed75 (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint.",
+        "materials": "Stylised PBR: cab #e94b3e, body #2f68c9, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground.",
+        "collision": "No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies.",
+        "attachments": "Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading.",
+        "loadingPoints": "Cargo grid 6 × 4 × 13 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07.",
+        "connectionPoints": "Deck centre origin; cab joins the deck at the −Z end; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07.",
+        "budget": "Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback.",
+        "runtime": "Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered."
+      }
+    },
+    {
+      "id": "model.flatbed.rigid18",
+      "displayName": "18T Rigid Flatbed 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P3",
+      "targetPath": "assets/models/flatbeds/rigid18.glb",
+      "maxBytes": 5242880,
+      "screens": [
+        "forklift-gameplay",
+        "showroom"
+      ],
+      "purpose": "Drop-in GLB for the 18T Rigid Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "direction": "Bright stylised flatbed truck matching the in-game rig: cab #2ac3a1, body #2b5cb8, open cargo deck 6 × 5 × 15 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/rigid18.glb; set path \"assets/models/flatbeds/rigid18.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "flatbed",
+        "glb",
+        "rigid18"
+      ],
+      "notes": "Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-rigid18; grid 6 × 5 × 15; payload 9000 kg. No GLB shipped yet.",
+      "model": {
+        "physicalDimensions": "Deck: 3.0 W × 7.5 L units (6 × 15 cargo cells of 0.5 units); cargo stack height 5 cells; deck top at y = 1.07 (BED_TOP).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z.",
+        "scale": "1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up.",
+        "pivot": "Root \"flatbed-forklift-rigid18\" at ground level under the centre of the deck (x = 0, z = 0).",
+        "origin": "(0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07.",
+        "animations": "No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Required: flatbed-forklift-rigid18 (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint.",
+        "materials": "Stylised PBR: cab #2ac3a1, body #2b5cb8, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground.",
+        "collision": "No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies.",
+        "attachments": "Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading.",
+        "loadingPoints": "Cargo grid 6 × 5 × 15 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07.",
+        "connectionPoints": "Deck centre origin; cab joins the deck at the −Z end; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07.",
+        "budget": "Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback.",
+        "runtime": "Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered."
+      }
+    },
+    {
+      "id": "model.flatbed.rigid26",
+      "displayName": "26T Rigid Flatbed 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P3",
+      "targetPath": "assets/models/flatbeds/rigid26.glb",
+      "maxBytes": 5242880,
+      "screens": [
+        "forklift-gameplay",
+        "showroom"
+      ],
+      "purpose": "Drop-in GLB for the 26T Rigid Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "direction": "Bright stylised flatbed truck matching the in-game rig: cab #f16a44, body #1750a6, open cargo deck 7 × 5 × 17 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/rigid26.glb; set path \"assets/models/flatbeds/rigid26.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "flatbed",
+        "glb",
+        "rigid26"
+      ],
+      "notes": "Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-rigid26; grid 7 × 5 × 17; payload 13000 kg. No GLB shipped yet.",
+      "model": {
+        "physicalDimensions": "Deck: 3.5 W × 8.5 L units (7 × 17 cargo cells of 0.5 units); cargo stack height 5 cells; deck top at y = 1.07 (BED_TOP).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z.",
+        "scale": "1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up.",
+        "pivot": "Root \"flatbed-forklift-rigid26\" at ground level under the centre of the deck (x = 0, z = 0).",
+        "origin": "(0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07.",
+        "animations": "No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Required: flatbed-forklift-rigid26 (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint.",
+        "materials": "Stylised PBR: cab #f16a44, body #1750a6, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground.",
+        "collision": "No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies.",
+        "attachments": "Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading.",
+        "loadingPoints": "Cargo grid 7 × 5 × 17 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07.",
+        "connectionPoints": "Deck centre origin; cab joins the deck at the −Z end; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07.",
+        "budget": "Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback.",
+        "runtime": "Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered."
+      }
+    },
+    {
+      "id": "model.flatbed.artic44",
+      "displayName": "44T Articulated Flatbed 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P3",
+      "targetPath": "assets/models/flatbeds/artic44.glb",
+      "maxBytes": 5242880,
+      "screens": [
+        "forklift-gameplay",
+        "showroom"
+      ],
+      "purpose": "Drop-in GLB for the 44T Articulated Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "direction": "Bright stylised articulated flatbed matching the in-game rig: cab #ffcb38, body #1e4ca4, open cargo deck 7 × 6 × 20 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/artic44.glb; set path \"assets/models/flatbeds/artic44.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "flatbed",
+        "glb",
+        "artic44"
+      ],
+      "notes": "Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-artic44; grid 7 × 6 × 20; payload 22000 kg. No GLB shipped yet.",
+      "model": {
+        "physicalDimensions": "Deck: 3.5 W × 10.0 L units (7 × 20 cargo cells of 0.5 units); cargo stack height 6 cells; deck top at y = 1.07 (BED_TOP).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z.",
+        "scale": "1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up.",
+        "pivot": "Root \"flatbed-forklift-artic44\" at ground level under the centre of the deck (x = 0, z = 0).",
+        "origin": "(0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07.",
+        "animations": "No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Required: flatbed-forklift-artic44 (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint.",
+        "materials": "Stylised PBR: cab #ffcb38, body #1e4ca4, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground.",
+        "collision": "No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies.",
+        "attachments": "Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading.",
+        "loadingPoints": "Cargo grid 7 × 6 × 20 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07.",
+        "connectionPoints": "Deck centre origin; artic coupling at the cab/trailer gap toward −Z; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07.",
+        "budget": "Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback.",
+        "runtime": "Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered."
+      }
+    },
+    {
+      "id": "model.flatbed.stepframe",
+      "displayName": "Step-Frame Trailer 3D model (GLB)",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "planned",
+      "priority": "P3",
+      "targetPath": "assets/models/flatbeds/stepframe.glb",
+      "maxBytes": 5242880,
+      "screens": [
+        "forklift-gameplay",
+        "showroom"
+      ],
+      "purpose": "Drop-in GLB for the Step-Frame Trailer flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "direction": "Bright stylised step-frame trailer matching the in-game rig: cab #e3405a, body #3d4fa5, open cargo deck 7 × 6 × 20 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.",
+      "replacement": "Deliver a GLB 2.0 that matches the model spec below. Save at public/assets/models/flatbeds/stepframe.glb; set path \"assets/models/flatbeds/stepframe.glb\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §8).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.",
+      "tags": [
+        "3d",
+        "model",
+        "vehicle",
+        "flatbed",
+        "glb",
+        "stepframe"
+      ],
+      "notes": "Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-stepframe; grid 7 × 6 × 20; payload 24000 kg. No GLB shipped yet.",
+      "model": {
+        "physicalDimensions": "Deck: 3.5 W × 10.0 L units (7 × 20 cargo cells of 0.5 units); cargo stack height 6 cells; deck top at y = 1.07 (BED_TOP).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward. The deck is centred on the origin in X/Z; the cab sits toward −Z and the open loading end toward +Z.",
+        "scale": "1.0 at export; 1 unit = 1 game unit (0.5 m cargo cell). Do not bake a global scale; keep the deck exactly W × D cells so CargoState cells line up.",
+        "pivot": "Root \"flatbed-forklift-stepframe\" at ground level under the centre of the deck (x = 0, z = 0).",
+        "origin": "(0, 0, 0) = ground plane at the deck centre; deck spans x ±width/2, z ±length/2 with its top surface at y = 1.07.",
+        "animations": "No baked clips required. Wheels are separate spinning groups (rig.wheels) and the beacon pulses via beaconMaterial; cab and body stay rigid.",
+        "bones": "None — rigid node hierarchy (no armature or skin).",
+        "nodes": "Required: flatbed-forklift-stepframe (root), deck floor + side/perimeter rails, cab, wheels[], beacon. Keep the deck surface free of protrusions above y = 1.07 inside the cargo footprint.",
+        "materials": "Stylised PBR: cab #e3405a, body #3d4fa5, stripe #ffd43b, dark chassis/tyres, light metal, glass. Keep body paint tintable; no baked road or ground.",
+        "collision": "No mesh collider. Loads are validated on the grid; keep the cargo deck flat and clear and do not add physics proxies.",
+        "attachments": "Cab at the −Z end; wheels at ±track / ±axle positions; beacon on the cab/overhead rail; side rails are visual only and must not block side loading.",
+        "loadingPoints": "Cargo grid 7 × 6 × 20 cells on the deck; fork access from both sides and the +Z rear; items rest bottom-centre at y = 1.07.",
+        "connectionPoints": "Deck centre origin; cab joins the deck at the −Z end; wheel pivots at axle positions; keep deck top at BED_TOP = 1.07.",
+        "budget": "Target ≤ 80,000 triangles, ≤ 5 MB, ≤ 8 materials per GLB; procedural rig remains the fallback.",
+        "runtime": "Forklift Frenzy flatbed rig: src/forklift/forklift-rigs.ts (buildFlatbed). Planned slot; no GLB shipped. The showroom consumes it once delivered."
+      }
+    },
+    {
+      "id": "reward.badge.placeholder",
+      "displayName": "Reward badge — labelled placeholder",
+      "category": "reward",
+      "kind": "image",
+      "format": "svg",
+      "status": "placeholder",
+      "priority": "P3",
+      "path": "assets/rewards/badge-placeholder.svg",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 262144,
+      "screens": [
+        "results",
+        "achievements",
+        "crew-locker",
+        "forklift-results"
+      ],
+      "purpose": "Clearly labelled sunburst medal stand-in used as the fallback for badge and reward slots until official badge art is supplied.",
+      "direction": "This is a deliberate labelled placeholder, not final art. If the fallback itself is redesigned, keep the word PLACEHOLDER visible and stay in the gold/navy/orange house palette.",
+      "replacement": "No replacement needed for the placeholder itself. Prefer delivering the specific badge slots (reward.badge.achievements, reward.badge.rank-set, reward.badge.star-set); this file remains their fallback. If edited in place, bump version + manifestVersion and run tests (guide §5).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT v2.0 placeholder artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Placeholder illustration created for v2.0; explicitly labelled BADGE PLACEHOLDER on the artwork.",
+      "tags": [
+        "reward",
+        "badge",
+        "placeholder",
+        "fallback"
+      ],
+      "notes": "Used as the manifest fallback for reward.badge.achievements and reward.badge.rank-set. Keep the PLACEHOLDER label until real art replaces those slots."
+    },
+    {
+      "id": "reward.badge.achievements",
+      "displayName": "Achievement badge sheet (19 badges)",
+      "category": "reward",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/rewards/achievement-badges.webp",
+      "dimensions": {
+        "width": 1600,
+        "height": 1280
+      },
+      "aspect": "5:4",
+      "recommendedResolution": {
+        "width": 1600,
+        "height": 1280
+      },
+      "transparency": "required",
+      "maxBytes": 921600,
+      "screens": [
+        "achievements",
+        "crew-locker",
+        "results"
+      ],
+      "purpose": "Nineteen achievement badge illustrations (one per achievement: first shift, three-star, balance, no-hints, modes, mileage, star collector, livery lover, crew chief, The Gaffer and more) for the Crew locker and unlock toasts.",
+      "direction": "Premium die-cut medal badges in the bright house palette, 5 columns × 4 rows of 320×320 cells. One distinct symbol per achievement (star, tea mug, stopwatch, scales, target, sun, moon, crown, truck, hard hat, 100 rosette). Navy keyline, gold/orange base with accent colour per theme, soft gloss; transparent background; no baked labels. Final row has 4 badges.",
+      "replacement": "Supply 1600×1280 WEBP at public/assets/rewards/achievement-badges.webp; set path \"assets/rewards/achievement-badges.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "fallback": "reward.badge.placeholder",
+      "tags": [
+        "reward",
+        "badge",
+        "achievements",
+        "sprite-sheet"
+      ],
+      "notes": "Falls back to the labelled placeholder badge until delivered. Reading order: left-to-right, top-to-bottom following ACHIEVEMENTS in src/game/progression.ts."
+    },
+    {
+      "id": "reward.badge.rank-set",
+      "displayName": "Rank insignia set (7 ranks)",
+      "category": "reward",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/rewards/rank-insignia.webp",
+      "dimensions": {
+        "width": 1792,
+        "height": 256
+      },
+      "aspect": "7:1",
+      "recommendedResolution": {
+        "width": 1792,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 512000,
+      "screens": [
+        "home",
+        "career",
+        "results",
+        "crew-locker"
+      ],
+      "purpose": "Seven rank insignia — Newbie, Event Crew, Experienced Crew, Forklift Driver, Crew Chief, Site Manager, The Gaffer — for the home rank strip, career and results.",
+      "direction": "Horizontal 7:1 strip, 256×256 cells in rank order. Escalating craft and status: Newbie hi-vis patch → Event Crew lanyard → Experienced Crew tool belt → Forklift Driver forks/steering wheel → Crew Chief clipboard → Site Manager radio/blueprint → The Gaffer golden hard hat and crown. Navy keyline, shared family look, transparent background, no text.",
+      "replacement": "Supply 1792×256 WEBP at public/assets/rewards/rank-insignia.webp; set path \"assets/rewards/rank-insignia.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "fallback": "reward.badge.placeholder",
+      "tags": [
+        "reward",
+        "badge",
+        "ranks",
+        "sprite-sheet"
+      ],
+      "notes": "Falls back to the labelled placeholder badge until delivered. Order follows RANKS in src/game/progression.ts (index 0→6)."
+    },
+    {
+      "id": "reward.badge.star-set",
+      "displayName": "Star rating sprite (4 states)",
+      "category": "reward",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/rewards/star-set.webp",
+      "dimensions": {
+        "width": 1024,
+        "height": 256
+      },
+      "aspect": "4:1",
+      "recommendedResolution": {
+        "width": 1024,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 409600,
+      "screens": [
+        "results",
+        "career",
+        "home",
+        "forklift-hub",
+        "job-brief"
+      ],
+      "purpose": "Polished star icons in four states — empty, bronze (1★), silver (2★), gold (3★) — to replace the unicode ★ glyphs in results, career and the home rank strip.",
+      "direction": "Horizontal 4:1 strip, 256×256 cells in this order: empty (pale navy outline), bronze 1★, silver 2★, gold 3★. Chunky rounded 5-point stars with a bevel, top highlight, subtle sparkle and navy keyline; transparent background; no text. Gold must clearly out-shine bronze.",
+      "replacement": "Supply 1024×256 WEBP at public/assets/rewards/star-set.webp; set path \"assets/rewards/star-set.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "reward",
+        "badge",
+        "stars",
+        "sprite-sheet"
+      ],
+      "notes": "No manifest fallback: while planned, assetUrl() returns a labelled data-URI placeholder so the UI never shows a broken image."
+    },
+    {
+      "id": "loading.backdrop",
+      "displayName": "Boot / loading backdrop",
+      "category": "loading",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P1",
+      "targetPath": "assets/loading/boot-backdrop.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 512000,
+      "screens": [
+        "boot",
+        "loading"
+      ],
+      "purpose": "Full-bleed loading image shown while the PWA boots, behind the LOAD OUT mark and the “Packing the van…” line.",
+      "direction": "A bright warehouse loading bay at golden hour: open roller door, loaded truck silhouette with crates, warm yellow bay lights against an electric-blue sky. Keep the upper-left/centre dark-ish and calm for the cream wordmark and loading text; no text, no logos, no characters. Must crop safely to 9:16 centre for phones.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/loading/boot-backdrop.webp; set path \"assets/loading/boot-backdrop.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "loading",
+        "boot",
+        "backdrop"
+      ],
+      "notes": "Mobile crop: keep the focal truck and sky inside the central 56% width."
+    },
+    {
+      "id": "loading.truck-art",
+      "displayName": "Loading truck illustration",
+      "category": "loading",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/loading/truck-art.webp",
+      "dimensions": {
+        "width": 1600,
+        "height": 900
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1600,
+        "height": 900
+      },
+      "transparency": "required",
+      "maxBytes": 512000,
+      "screens": [
+        "loading",
+        "promo",
+        "share"
+      ],
+      "purpose": "Transparent illustrated truck with stacked kit to sit above the loading screen and in share/promo art.",
+      "direction": "Bright 3D-render-style loaded Luton truck with rear doors open, kit visible inside, a couple of crates and a hard hat on the tail lift, warm sun glow and a soft contact shadow. Isolated on a transparent background; no text.",
+      "replacement": "Supply 1600×900 WEBP at public/assets/loading/truck-art.webp; set path \"assets/loading/truck-art.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "loading",
+        "truck",
+        "illustration"
+      ]
+    },
+    {
+      "id": "env.backdrop.warehouse",
+      "displayName": "Event Warehouse sky backdrop",
+      "category": "environment",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/environment/warehouse-sky.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 460800,
+      "screens": [
+        "gameplay",
+        "job-brief",
+        "home"
+      ],
+      "purpose": "Painted sky and horizon plate for Event Warehouse — Racking, roller doors and the smell of fresh flight cases.",
+      "direction": "Wide sky, distant skyline and horizon matching the Event Warehouse venue: Racking, roller doors and the smell of fresh flight cases. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/environment/warehouse-sky.webp; set path \"assets/environment/warehouse-sky.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "environment",
+        "sky",
+        "backdrop",
+        "warehouse"
+      ],
+      "notes": "Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts."
+    },
+    {
+      "id": "env.backdrop.london_street",
+      "displayName": "London Streets sky backdrop",
+      "category": "environment",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/environment/london_street-sky.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 460800,
+      "screens": [
+        "gameplay",
+        "job-brief",
+        "home"
+      ],
+      "purpose": "Painted sky and horizon plate for London Streets — Bright terraces, a red bus and a parking spot that is definitely not a loading bay.",
+      "direction": "Wide sky, distant skyline and horizon matching the London Streets venue: Bright terraces, a red bus and a parking spot that is definitely not a loading bay. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/environment/london_street-sky.webp; set path \"assets/environment/london_street-sky.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "environment",
+        "sky",
+        "backdrop",
+        "london_street"
+      ],
+      "notes": "Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts."
+    },
+    {
+      "id": "env.backdrop.exhibition",
+      "displayName": "Exhibition Centre sky backdrop",
+      "category": "environment",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/environment/exhibition-sky.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 460800,
+      "screens": [
+        "gameplay",
+        "job-brief",
+        "home"
+      ],
+      "purpose": "Painted sky and horizon plate for Exhibition Centre — Big banners, shiny floors and a million badges on lanyards.",
+      "direction": "Wide sky, distant skyline and horizon matching the Exhibition Centre venue: Big banners, shiny floors and a million badges on lanyards. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/environment/exhibition-sky.webp; set path \"assets/environment/exhibition-sky.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "environment",
+        "sky",
+        "backdrop",
+        "exhibition"
+      ],
+      "notes": "Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts."
+    },
+    {
+      "id": "env.backdrop.arena",
+      "displayName": "Concert Arena sky backdrop",
+      "category": "environment",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/environment/arena-sky.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 460800,
+      "screens": [
+        "gameplay",
+        "job-brief",
+        "home"
+      ],
+      "purpose": "Painted sky and horizon plate for Concert Arena — House lights down, stage lights up. The crowd is already humming.",
+      "direction": "Wide sky, distant skyline and horizon matching the Concert Arena venue: House lights down, stage lights up. The crowd is already humming. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/environment/arena-sky.webp; set path \"assets/environment/arena-sky.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "environment",
+        "sky",
+        "backdrop",
+        "arena"
+      ],
+      "notes": "Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts."
+    },
+    {
+      "id": "env.backdrop.stadium",
+      "displayName": "Football Stadium sky backdrop",
+      "category": "environment",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/environment/stadium-sky.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 460800,
+      "screens": [
+        "gameplay",
+        "job-brief",
+        "home"
+      ],
+      "purpose": "Painted sky and horizon plate for Football Stadium — Green pitch, tall floodlights and a matchday roar in the distance.",
+      "direction": "Wide sky, distant skyline and horizon matching the Football Stadium venue: Green pitch, tall floodlights and a matchday roar in the distance. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/environment/stadium-sky.webp; set path \"assets/environment/stadium-sky.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "environment",
+        "sky",
+        "backdrop",
+        "stadium"
+      ],
+      "notes": "Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts."
+    },
+    {
+      "id": "env.backdrop.festival",
+      "displayName": "Festival Field sky backdrop",
+      "category": "environment",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/environment/festival-sky.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 460800,
+      "screens": [
+        "gameplay",
+        "job-brief",
+        "home"
+      ],
+      "purpose": "Painted sky and horizon plate for Festival Field — Marquees, bunting, distant drums. The summer is going to be a good one.",
+      "direction": "Wide sky, distant skyline and horizon matching the Festival Field venue: Marquees, bunting, distant drums. The summer is going to be a good one. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/environment/festival-sky.webp; set path \"assets/environment/festival-sky.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "environment",
+        "sky",
+        "backdrop",
+        "festival"
+      ],
+      "notes": "Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts."
+    },
+    {
+      "id": "env.backdrop.backstage",
+      "displayName": "Backstage Loading Bay sky backdrop",
+      "category": "environment",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/environment/backstage-sky.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 460800,
+      "screens": [
+        "gameplay",
+        "job-brief",
+        "home"
+      ],
+      "purpose": "Painted sky and horizon plate for Backstage Loading Bay — Concrete, cable runs and a sign that says “quiet please”. Good luck with that.",
+      "direction": "Wide sky, distant skyline and horizon matching the Backstage Loading Bay venue: Concrete, cable runs and a sign that says “quiet please”. Good luck with that. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/environment/backstage-sky.webp; set path \"assets/environment/backstage-sky.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "environment",
+        "sky",
+        "backdrop",
+        "backstage"
+      ],
+      "notes": "Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts."
+    },
+    {
+      "id": "env.backdrop.night_shift",
+      "displayName": "London Night Shift sky backdrop",
+      "category": "environment",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/environment/night_shift-sky.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 460800,
+      "screens": [
+        "gameplay",
+        "job-brief",
+        "home"
+      ],
+      "purpose": "Painted sky and horizon plate for London Night Shift — Neon reflections, lit windows and the best parking the city ever gives you.",
+      "direction": "Wide sky, distant skyline and horizon matching the London Night Shift venue: Neon reflections, lit windows and the best parking the city ever gives you. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/environment/night_shift-sky.webp; set path \"assets/environment/night_shift-sky.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "environment",
+        "sky",
+        "backdrop",
+        "night_shift"
+      ],
+      "notes": "Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts."
+    },
+    {
+      "id": "env.backdrop.muddy_field",
+      "displayName": "Muddy Festival sky backdrop",
+      "category": "environment",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/environment/muddy_field-sky.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 460800,
+      "screens": [
+        "gameplay",
+        "job-brief",
+        "home"
+      ],
+      "purpose": "Painted sky and horizon plate for Muddy Festival — The show must go on. Your boots may never recover.",
+      "direction": "Wide sky, distant skyline and horizon matching the Muddy Festival venue: The show must go on. Your boots may never recover. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/environment/muddy_field-sky.webp; set path \"assets/environment/muddy_field-sky.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "environment",
+        "sky",
+        "backdrop",
+        "muddy_field"
+      ],
+      "notes": "Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts."
+    },
+    {
+      "id": "env.backdrop.christmas",
+      "displayName": "Christmas Production sky backdrop",
+      "category": "environment",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/environment/christmas-sky.webp",
+      "dimensions": {
+        "width": 1920,
+        "height": 1080
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 1920,
+        "height": 1080
+      },
+      "transparency": "opaque",
+      "maxBytes": 460800,
+      "screens": [
+        "gameplay",
+        "job-brief",
+        "home"
+      ],
+      "purpose": "Painted sky and horizon plate for Christmas Production — Fairy lights, fake snow and a panto load-in with extra sparkle.",
+      "direction": "Wide sky, distant skyline and horizon matching the Christmas Production venue: Fairy lights, fake snow and a panto load-in with extra sparkle. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.",
+      "replacement": "Supply 1920×1080 WEBP at public/assets/environment/christmas-sky.webp; set path \"assets/environment/christmas-sky.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "environment",
+        "sky",
+        "backdrop",
+        "christmas"
+      ],
+      "notes": "Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts."
+    },
+    {
+      "id": "promo.og-image",
+      "displayName": "Open Graph / social share card",
+      "category": "promo",
+      "kind": "image",
+      "format": "png",
+      "status": "planned",
+      "priority": "P0",
+      "targetPath": "assets/promo/og-image.png",
+      "dimensions": {
+        "width": 1200,
+        "height": 630
+      },
+      "aspect": "40:21",
+      "recommendedResolution": {
+        "width": 1200,
+        "height": 630
+      },
+      "transparency": "opaque",
+      "maxBytes": 819200,
+      "screens": [
+        "share",
+        "social",
+        "store"
+      ],
+      "purpose": "Social share / Open Graph card showing the LOAD OUT wordmark, the Gaffer and a loaded truck with the tagline “Pack it. Stack it. Strap it. Send it.”",
+      "direction": "1200×630 landscape card: sunny event yard, loaded truck with crates and truss, Gaffer pointing cheerfully, LOAD OUT wordmark top-left, tagline as a small ribbon. Use the exact brand palette (electric blue #0b63f6, sunshine yellow #ffd43b, cream #fff8e7, navy #0b1e4d). Keep the key content inside the central 1000×520 safe area; no text smaller than 24 px. Deliver PNG, crisp and high contrast.",
+      "replacement": "Supply 1200×630 PNG at public/assets/promo/og-image.png; set path \"assets/promo/og-image.png\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "promo",
+        "og-image",
+        "social",
+        "share"
+      ]
+    },
+    {
+      "id": "promo.key-art",
+      "displayName": "Key art / hero illustration",
+      "category": "promo",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P0",
+      "targetPath": "assets/promo/key-art.webp",
+      "dimensions": {
+        "width": 2560,
+        "height": 1440
+      },
+      "aspect": "16:9",
+      "recommendedResolution": {
+        "width": 2560,
+        "height": 1440
+      },
+      "transparency": "opaque",
+      "maxBytes": 1572864,
+      "screens": [
+        "promo",
+        "store",
+        "press",
+        "home"
+      ],
+      "purpose": "Master key illustration: the Gaffer directing a loaded truck in a sunlit event yard with stacked decks, flight cases and truss.",
+      "direction": "Premium bright 3D-illustration key art. Hero: a smiling Luton truck packed with steeldecks, flight cases and truss; the Gaffer in lime hi-vis and yellow hard hat directs from the tail lift; stacked crates, bunting and stage lighting in a sunlit festival yard. Electric blue sky, sunshine yellow highlights, orange/lime/purple accents. Composition must crop to 16:9, 9:16 and 1:1; no text in the master (the wordmark is overlaid separately).",
+      "replacement": "Supply 2560×1440 WEBP at public/assets/promo/key-art.webp; set path \"assets/promo/key-art.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "promo",
+        "key-art",
+        "hero"
+      ],
+      "notes": "Master for promo.og-image, promo.story-card and store listings."
+    },
+    {
+      "id": "promo.story-card",
+      "displayName": "Vertical story / poster card",
+      "category": "promo",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/promo/story-card.webp",
+      "dimensions": {
+        "width": 1080,
+        "height": 1920
+      },
+      "aspect": "9:16",
+      "recommendedResolution": {
+        "width": 1080,
+        "height": 1920
+      },
+      "transparency": "opaque",
+      "maxBytes": 921600,
+      "screens": [
+        "social",
+        "promo"
+      ],
+      "purpose": "Vertical poster for stories, Shorts covers and print flyers.",
+      "direction": "Portrait crop of the key art: LOAD OUT wordmark at the top, loaded truck and Gaffer in the middle, tagline “LOAD IT. STACK IT. STRAP IT. SEND IT.” near the bottom. Keep 96 px clear safe margins top/bottom and avoid critical content in the outer 12% sides. Bright sunny palette, no small text.",
+      "replacement": "Supply 1080×1920 WEBP at public/assets/promo/story-card.webp; set path \"assets/promo/story-card.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "promo",
+        "story",
+        "poster"
+      ]
+    },
+    {
+      "id": "particle.confetti-atlas",
+      "displayName": "Confetti sprite atlas (4×4)",
+      "category": "particle",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P2",
+      "targetPath": "assets/particles/confetti-atlas.webp",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 184320,
+      "screens": [
+        "results",
+        "celebrations",
+        "reward-reveal"
+      ],
+      "purpose": "4×4 sprite sheet of confetti shapes (rectangles, streamers, stars, dots) for results and reward celebrations.",
+      "direction": "4×4 grid, 128×128 cells with 4 px transparent padding. Bright house palette (electric blue, sunshine yellow, orange, lime, purple, pink), flat-shaded with a small highlight edge, slightly varied rotation per cell. Transparent background, no text, no borders.",
+      "replacement": "Supply 512×512 WEBP at public/assets/particles/confetti-atlas.webp; set path \"assets/particles/confetti-atlas.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "particle",
+        "confetti",
+        "sprite-sheet"
+      ]
+    },
+    {
+      "id": "particle.dust-atlas",
+      "displayName": "Tyre dust / smoke sprite atlas (4×4)",
+      "category": "particle",
+      "kind": "image",
+      "format": "webp",
+      "status": "planned",
+      "priority": "P3",
+      "targetPath": "assets/particles/dust-atlas.webp",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 122880,
+      "screens": [
+        "forklift-gameplay"
+      ],
+      "purpose": "Soft dust puffs for forklift drifting, braking and loading-yard atmosphere.",
+      "direction": "4×4 grid of soft white/cream dust puffs at varying sizes and densities, 128×128 cells with transparent background and feathered edges. Neutral grey-white so it can be tinted warm in-engine; no hard edges, no text.",
+      "replacement": "Supply 512×512 WEBP at public/assets/particles/dust-atlas.webp; set path \"assets/particles/dust-atlas.webp\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
+      "version": "0.0.0",
+      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
+      "source": "Planned v2.0 slot — not supplied yet.",
+      "tags": [
+        "particle",
+        "dust",
+        "smoke",
+        "sprite-sheet"
+      ]
+    }
+  ]
+};

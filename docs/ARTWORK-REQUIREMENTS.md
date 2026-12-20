@@ -1,0 +1,1075 @@
+# LOAD OUT v2.0 — Artwork Requirements (Prioritised Shopping List)
+
+> **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
+
+Manifest version `2.0.0` · 113 assets (57 planned slots + 56 shipped assets that can be upgraded).
+
+## How to use this list
+
+1. Work top-down: **P0 → P1 → P2 → P3**. Every tier is self-contained; P0 and P1 give the biggest visible v2.0 lift.
+2. Each brief below is sized and formatted for a 2D artist or an external ChatGPT image session. The full art direction is in [ART-STYLE-GUIDE.md](./ART-STYLE-GUIDE.md); the exact delivery, version-bump and rollback steps are in [ARTWORK-REPLACEMENT-GUIDE.md](./ARTWORK-REPLACEMENT-GUIDE.md).
+3. **Shipped assets** (`production`, `fallback`, `placeholder`) already work. Their brief is an optional upgrade; keep the current file as the fallback when you replace it.
+4. **Planned slots** are already wired to safe fallbacks: image slots show a clearly labelled data-URI placeholder (or an existing asset when a `fallback` is listed) and 3D model slots report `available: false` so the existing procedural rig stays in charge.
+5. A slot is done only when the file exists at the target path, its manifest entry is updated (path, status, version), `manifestVersion` is bumped, the docs are regenerated and `npm run check` passes.
+
+## Priority summary
+
+| Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
+|---|---|---:|---:|---:|
+| **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 17 | 14 | 3 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 78 | 30 | 48 |
+| **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 9 | 3 |
+
+## Coverage check
+
+Every artwork family the game can show has at least one registry entry:
+
+| Artwork family | Registry category / IDs | Assets | P0 | P1 | P2 | P3 |
+|---|---|---:|---:|---:|---:|---:|
+| Brand & logos | `brand.*` | 3 | 1 | 1 | 1 | 0 |
+| App & UI icons | `icon.*` | 7 | 0 | 2 | 4 | 1 |
+| Menu & mode cards | `menu.*` | 9 | 0 | 9 | 0 | 0 |
+| Backgrounds | `background.*` | 3 | 1 | 0 | 2 | 0 |
+| Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
+| UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
+| Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
+| Equipment icons / thumbnails | `equipment.*` | 45 | 0 | 0 | 45 | 0 |
+| Vehicles, liveries & 3D models | `vehicle.*` | 18 | 0 | 3 | 8 | 7 |
+| Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
+| Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
+| Environment backdrops | `environment.*` | 10 | 0 | 0 | 10 | 0 |
+| Promo & social artwork | `promo.*` | 3 | 2 | 0 | 1 | 0 |
+| Particle sprites | `particle.*` | 2 | 0 | 0 | 1 | 1 |
+Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.*`, `ui.*`; **menu** → `menu.*`; **backgrounds / loading / env** → `background.*`, `loading.*`, `environment.*`; **character portraits & expressions** → `character.gaffer.portrait`, `character.gaffer.expressions`, `character.gaffer.fullbody`; **equipment icons / thumbnails** → `equipment.thumb.*`; **vehicle liveries / materials** → `vehicle.livery.atlas`, `vehicle.material.atlas`; **badges / rewards** → `reward.*`; **promo** → `promo.*`; **particles** → `particle.*`; **3D models** → `model.gaffer`, `model.vehicle.*`, `model.forklift.*`, `model.flatbed.*`.
+
+## Shopping list by priority
+
+### P0 — Launch-critical identity and hero art. Do these first.
+
+*6 assets · 4 planned slots · 2 optional upgrades of shipped assets.*
+
+#### `brand.logo.wordmark` — LOAD OUT wordmark lockup
+
+- **Today:** fallback shipped — optional upgrade (`public/assets/brand/load-out-wordmark.svg`) · **Version:** 1.0.0 · **Screens:** `boot`, `home`, `results`, `share`, `promo`
+- **Supply:** 1920 × 600 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 150.0 KB
+- **Goes to:** replace `public/assets/brand/load-out-wordmark.svg` or add the new file at the path in the register
+- **Why:** Primary LOAD OUT lockup: boot screen, home hero, results and social cards.
+- **Art brief:** Refine the cream / sunshine-yellow / navy wordmark into premium dimensional lettering: chunky rounded forms, glossy highlight, one small crate or truck motif, unmistakable LOAD OUT reading and Cockney cheer. Transparent background, no baked scene.
+- **Notes:** Vector fallback ready to use now. Text uses a system rounded font stack, so no font licence is needed. A raster supply must keep alpha.
+
+#### `bg.menu.home` — Home screen hero backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 500.0 KB
+- **Goes to:** `public/assets/backgrounds/home-hero.webp` (then set `path` to `assets/backgrounds/home-hero.webp`)
+- **Why:** Painted hero backdrop behind the home screen truck and bottom sheet: a bright event warehouse bay at golden hour.
+- **Art brief:** Use docs/screenshots/home.png as the layout reference: sunny sky-blue top fading to electric blue and sunshine yellow, open roller doors, bunting and stacked crates in the distance. Keep the lower third calm and low-contrast (the bottom sheet covers it) and reserve a clear area at top-left for the wordmark and centre for the 3D truck. No text, no logos, no characters. Must crop safely to 9:16 (centre) and 4:3.
+- **Notes:** Mobile crop: keep the focal truck and open sky inside the central 56% width so a 390×844 portrait crop still reads.
+
+#### `character.gaffer.portrait` — Gaffer portrait — labelled placeholder
+
+- **Today:** placeholder shipped — replace with final art (`public/assets/characters/gaffer-portrait-placeholder.svg`) · **Version:** 1.0.0 · **Screens:** `crew-locker`, `dialogue`, `results`, `showroom`, `home`
+- **Supply:** 1024 × 1024 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 512.0 KB
+- **Goes to:** replace `public/assets/characters/gaffer-portrait-placeholder.svg` or add the new file at the path in the register
+- **Why:** Square Gaffer portrait card for the crew locker, dialogue panels, results and share cards. The current file is a clearly labelled placeholder illustration.
+- **Art brief:** Warm, premium 3D-render look at the Gaffer: chunky friendly head-and-shoulders, sunshine-yellow hard hat with CE badge, lime hi-vis jacket, brown moustache and rosy cheeks, bright sky-blue backdrop with soft stage-light bokeh. Keep clear space around the head; NO text or placeholder banner in the final art. Transparent background or the sky backdrop are both fine.
+- **Notes:** The artwork itself says PLACEHOLDER and names this asset ID. Do not ship it as final art.
+
+#### `character.gaffer.expressions` — Gaffer reaction expression sheet (6 poses)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `dialogue`, `results`, `crew-locker`
+- **Supply:** 1536 × 1024 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 600.0 KB
+- **Goes to:** `public/assets/characters/gaffer-expressions.webp` (then set `path` to `assets/characters/gaffer-expressions.webp`)
+- **Why:** Six expressive Gaffer portraits — idle, wave, cheer, point, nod, shrug — for dialogue bubbles, results reactions and reward moments; maps to the runtime reactions in src/render/gaffer-model.ts.
+- **Art brief:** 3 columns × 2 rows, one 512×512 cell per expression in this order: idle, wave, cheer, point, nod, shrug. Must match the final Gaffer portrait and GLB exactly in costume, lighting and framing (yellow CE hard hat, lime hi-vis, brown moustache). Transparent background; keep the head and gesture fully inside each cell; no cell borders, no text.
+- **Fallback until delivered:** `character.gaffer.portrait`
+- **Notes:** Cell order: row 1 = idle, wave, cheer; row 2 = point, nod, shrug. Falls back to the labelled portrait placeholder until delivered.
+
+#### `promo.og-image` — Open Graph / social share card
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `share`, `social`, `store`
+- **Supply:** 1200 × 630 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 800.0 KB
+- **Goes to:** `public/assets/promo/og-image.png` (then set `path` to `assets/promo/og-image.png`)
+- **Why:** Social share / Open Graph card showing the LOAD OUT wordmark, the Gaffer and a loaded truck with the tagline “Pack it. Stack it. Strap it. Send it.”
+- **Art brief:** 1200×630 landscape card: sunny event yard, loaded truck with crates and truss, Gaffer pointing cheerfully, LOAD OUT wordmark top-left, tagline as a small ribbon. Use the exact brand palette (electric blue #0b63f6, sunshine yellow #ffd43b, cream #fff8e7, navy #0b1e4d). Keep the key content inside the central 1000×520 safe area; no text smaller than 24 px. Deliver PNG, crisp and high contrast.
+
+#### `promo.key-art` — Key art / hero illustration
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `promo`, `store`, `press`, `home`
+- **Supply:** 2560 × 1440 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 1.50 MB
+- **Goes to:** `public/assets/promo/key-art.webp` (then set `path` to `assets/promo/key-art.webp`)
+- **Why:** Master key illustration: the Gaffer directing a loaded truck in a sunlit event yard with stacked decks, flight cases and truss.
+- **Art brief:** Premium bright 3D-illustration key art. Hero: a smiling Luton truck packed with steeldecks, flight cases and truss; the Gaffer in lime hi-vis and yellow hard hat directs from the tail lift; stacked crates, bunting and stage lighting in a sunlit festival yard. Electric blue sky, sunshine yellow highlights, orange/lime/purple accents. Composition must crop to 16:9, 9:16 and 1:1; no text in the master (the wordmark is overlaid separately).
+- **Notes:** Master for promo.og-image, promo.story-card and store listings.
+
+### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
+
+*17 assets · 14 planned slots · 3 optional upgrades of shipped assets.*
+
+#### `brand.logo.mark` — LOAD OUT square mark
+
+- **Today:** fallback shipped — optional upgrade (`public/assets/brand/load-out-mark.svg`) · **Version:** 1.0.0 · **Screens:** `boot`, `loading`, `install`, `share`, `showroom`
+- **Supply:** 1024 × 1024 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 120.0 KB
+- **Goes to:** replace `public/assets/brand/load-out-mark.svg` or add the new file at the path in the register
+- **Why:** Compact square LOAD OUT mark for boot/loading, install prompts and anywhere the full wordmark will not fit.
+- **Art brief:** Polish the stacked LOAD OUT tile into a glossy app-style badge: rounded electric-blue tile, three cargo crates, cream/yellow lettering, EVENT CREW SIMULATOR ribbon. Must stay legible at 48 px. Transparent corners or full-bleed opaque tile both acceptable.
+- **Notes:** Vector fallback ready to use now. The tile has rounded transparent corners.
+
+#### `icon.app.512` — PWA app icon 512 (master)
+
+- **Today:** production shipped — optional upgrade (`public/icons/icon-512.png`) · **Version:** 1.0.0 · **Screens:** `install`, `home-screen`, `pwa`
+- **Supply:** 1024 × 1024 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 256.0 KB
+- **Goes to:** replace `public/icons/icon-512.png` or add the new file at the path in the register
+- **Why:** Main PWA / home-screen icon; currently a 1024×1024 master registered against the 512×512 manifest slot.
+- **Art brief:** Optional refresh of the existing truck-loaded-with-crates icon in the premium 3D house style: bold sunshine-yellow truck, stacked blue/orange/lime crates, electric-blue gradient tile, soft highlight. Keep it readable at 48 px; no tiny text.
+- **Notes:** Keep at least 512×512. The file name stays icon-512.png so no HTML or PWA manifest edit is needed.
+
+#### `icon.app.maskable-512` — PWA maskable app icon
+
+- **Today:** production shipped — optional upgrade (`public/icons/icon-maskable-512.png`) · **Version:** 1.0.0 · **Screens:** `install`, `home-screen`, `android-adaptive`
+- **Supply:** 1024 × 1024 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 320.0 KB
+- **Goes to:** replace `public/icons/icon-maskable-512.png` or add the new file at the path in the register
+- **Why:** Android / Chrome adaptive (maskable) home-screen icon with full-bleed background and safe-zone content.
+- **Art brief:** Opaque electric-blue tile with the truck and stacked crates kept inside the central 80% safe circle (40% radius) so launcher masks never clip the cab or crates. No transparent pixels, no text outside the safe zone.
+- **Notes:** Safe zone: circle of radius 40% of the icon width (outer 10% may be cropped). Check with Chrome DevTools → Application → Icons → “Show only the minimum safe area” or maskable.app.
+
+#### `menu.mode.career` — Career mode card icon
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`, `career`, `mode-brief`
+- **Supply:** 512 × 512 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 150.0 KB
+- **Goes to:** `public/assets/menu/mode-career.webp` (then set `path` to `assets/menu/mode-career.webp`)
+- **Why:** Illustrated sticker for the Career mode card: 100 jobs. Seven ranks. One Gaffer.
+- **Art brief:** Bold 3D-sticker icon on a transparent background, built around a chunky gold star wearing a tiny yellow hard hat, with a small ladder or route tick. Accent colour #ffd43b; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.
+
+#### `menu.mode.tea` — Tea Break mode card icon
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`, `career`, `mode-brief`
+- **Supply:** 512 × 512 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 150.0 KB
+- **Goes to:** `public/assets/menu/mode-tea.webp` (then set `path` to `assets/menu/mode-tea.webp`)
+- **Why:** Illustrated sticker for the Tea Break mode card: Any unlocked job. No countdown. Par still counts for ★★★.
+- **Art brief:** Bold 3D-sticker icon on a transparent background, built around a steaming crew mug with a biscuit on the saucer. Accent colour #ff8b45; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.
+
+#### `menu.mode.getout` — Get Out mode card icon
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`, `career`, `mode-brief`
+- **Supply:** 512 × 512 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 150.0 KB
+- **Goes to:** `public/assets/menu/mode-getout.webp` (then set `path` to `assets/menu/mode-getout.webp`)
+- **Why:** Illustrated sticker for the Get Out mode card: Beat the clock and shut those doors.
+- **Art brief:** Bold 3D-sticker icon on a transparent background, built around a stopwatch with a red “time’s up” quarter segment and little motion ticks. Accent colour #ff536f; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.
+
+#### `menu.mode.tetris` — Truck Tetris mode card icon
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`, `career`, `mode-brief`
+- **Supply:** 512 × 512 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 150.0 KB
+- **Goes to:** `public/assets/menu/mode-tetris.webp` (then set `path` to `assets/menu/mode-tetris.webp`)
+- **Why:** Illustrated sticker for the Truck Tetris mode card: Endless incoming kit. How far can you go?
+- **Art brief:** Bold 3D-sticker icon on a transparent background, built around a neat 3×3 block of bright stacked cargo crates, tumbling in from above. Accent colour #30bdf5; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.
+
+#### `menu.mode.perfect` — Perfect Load mode card icon
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`, `career`, `mode-brief`
+- **Supply:** 512 × 512 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 150.0 KB
+- **Goes to:** `public/assets/menu/mode-perfect.webp` (then set `path` to `assets/menu/mode-perfect.webp`)
+- **Why:** Illustrated sticker for the Perfect Load mode card: Squeeze in the bonus kit. Chase the target.
+- **Art brief:** Bold 3D-sticker icon on a transparent background, built around a glowing target ring with a purple gem / diamond crate locked in the centre. Accent colour #8a5cff; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.
+
+#### `menu.mode.festival` — Festival Chaos mode card icon
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`, `career`, `mode-brief`
+- **Supply:** 512 × 512 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 150.0 KB
+- **Goes to:** `public/assets/menu/mode-festival.webp` (then set `path` to `assets/menu/mode-festival.webp`)
+- **Why:** Illustrated sticker for the Festival Chaos mode card: Load a run of trucks. Keep the crew moving.
+- **Art brief:** Bold 3D-sticker icon on a transparent background, built around a bold music note in front of festival bunting and a tiny truss tower. Accent colour #36cb81; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.
+
+#### `menu.mode.daily` — Daily Shift mode card icon
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`, `career`, `mode-brief`
+- **Supply:** 512 × 512 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 150.0 KB
+- **Goes to:** `public/assets/menu/mode-daily.webp` (then set `path` to `assets/menu/mode-daily.webp`)
+- **Why:** Illustrated sticker for the Daily Shift mode card: A fresh seeded job every UTC day.
+- **Art brief:** Bold 3D-sticker icon on a transparent background, built around a smiling sun rising over a tear-off calendar page. Accent colour #ffb220; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.
+
+#### `menu.mode.nightmare` — Nightmare Shift mode card icon
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`, `career`, `mode-brief`
+- **Supply:** 512 × 512 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 150.0 KB
+- **Goes to:** `public/assets/menu/mode-nightmare.webp` (then set `path` to `assets/menu/mode-nightmare.webp`)
+- **Why:** Illustrated sticker for the Nightmare Shift mode card: Extra kit, fragile loads, wrong motors.
+- **Art brief:** Bold 3D-sticker icon on a transparent background, built around a crescent moon with a naughty glowing crate and stars on a deep purple night. Accent colour #32226b; thick navy keyline (8–10 px at 512), soft inner highlight, warm toy-like shading. No text, no emoji; must read at 48 px and sit beside the other seven mode icons.
+
+#### `menu.card.forklift-frenzy` — Forklift Frenzy card illustration
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`
+- **Supply:** 1280 × 720 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 350.0 KB
+- **Goes to:** `public/assets/menu/forklift-frenzy-card.webp` (then set `path` to `assets/menu/forklift-frenzy-card.webp`)
+- **Why:** Hero illustration for the Forklift Frenzy home card, replacing the tractor emoji: a cheerful counterbalance forklift lifting a flight case in the yard.
+- **Art brief:** 3D-render-style yellow counterbalance forklift with raised mast and forks carrying a wrapped flight case, subtle dust puffs and speed lines, transparent background, bright palette. Readable when cropped to 96×96 on the card; no text or logos.
+
+#### `model.vehicle.transit` — Transit Panel Van 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
+- **Goes to:** `public/assets/models/vehicles/transit.glb` (then set `path` to `assets/models/vehicles/transit.glb`)
+- **Why:** High-fidelity drop-in GLB for the Transit Panel Van (“Little Legend”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
+- **Art brief:** Bright stylised 3D truck matching the in-game Transit: panel van cab, cab colour #eff7ff, stripe #ffd42e, cargo bay 4 × 4 × 5 units (W × H × D), no tail lift, door decal “LOAD OUT · CREW 01”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
+- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 4 × 5. No GLB is shipped for this vehicle yet.
+
+#### `model.vehicle.luton` — 3.5 Tonne Luton Van 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
+- **Goes to:** `public/assets/models/vehicles/luton.glb` (then set `path` to `assets/models/vehicles/luton.glb`)
+- **Why:** High-fidelity drop-in GLB for the 3.5 Tonne Luton Van (“The Workhorse”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
+- **Art brief:** Bright stylised 3D truck matching the in-game Luton: Luton cab with over-cab pod, cab colour #f8fbff, stripe #ff8a1e, cargo bay 4 × 4 × 7 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 02”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
+- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 4 × 7. No GLB is shipped for this vehicle yet.
+
+#### `model.vehicle.artic44` — 44 Tonne Articulated Lorry 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
+- **Goes to:** `public/assets/models/vehicles/artic44.glb` (then set `path` to `assets/models/vehicles/artic44.glb`)
+- **Why:** High-fidelity drop-in GLB for the 44 Tonne Articulated Lorry (“The Festival Flagship”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
+- **Art brief:** Bright stylised 3D truck matching the in-game 44 Tonne: articulated tractor unit, cab colour #7a54ff, stripe #46e07d, cargo bay 5 × 6 × 15 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 44”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
+- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 5 × 6 × 15. No GLB is shipped for this vehicle yet.
+
+#### `reward.badge.star-set` — Star rating sprite (4 states)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `results`, `career`, `home`, `forklift-hub`, `job-brief`
+- **Supply:** 1024 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 400.0 KB
+- **Goes to:** `public/assets/rewards/star-set.webp` (then set `path` to `assets/rewards/star-set.webp`)
+- **Why:** Polished star icons in four states — empty, bronze (1★), silver (2★), gold (3★) — to replace the unicode ★ glyphs in results, career and the home rank strip.
+- **Art brief:** Horizontal 4:1 strip, 256×256 cells in this order: empty (pale navy outline), bronze 1★, silver 2★, gold 3★. Chunky rounded 5-point stars with a bevel, top highlight, subtle sparkle and navy keyline; transparent background; no text. Gold must clearly out-shine bronze.
+- **Notes:** No manifest fallback: while planned, assetUrl() returns a labelled data-URI placeholder so the UI never shows a broken image.
+
+#### `loading.backdrop` — Boot / loading backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `boot`, `loading`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 500.0 KB
+- **Goes to:** `public/assets/loading/boot-backdrop.webp` (then set `path` to `assets/loading/boot-backdrop.webp`)
+- **Why:** Full-bleed loading image shown while the PWA boots, behind the LOAD OUT mark and the “Packing the van…” line.
+- **Art brief:** A bright warehouse loading bay at golden hour: open roller door, loaded truck silhouette with crates, warm yellow bay lights against an electric-blue sky. Keep the upper-left/centre dark-ish and calm for the cream wordmark and loading text; no text, no logos, no characters. Must crop safely to 9:16 centre for phones.
+- **Notes:** Mobile crop: keep the focal truck and sky inside the central 56% width.
+
+### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
+
+*78 assets · 30 planned slots · 48 optional upgrades of shipped assets.*
+
+#### `brand.studio.cockney-lockup` — Cockney Entertainment studio lockup
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `menu-header`, `boot`, `promo`
+- **Supply:** 1440 × 240 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 120.0 KB
+- **Goes to:** `public/assets/brand/cockney-entertainment-lockup.svg` (then set `path` to `assets/brand/cockney-entertainment-lockup.svg`)
+- **Why:** Designed Cockney Entertainment studio lockup to replace the text-only CE brand line in the menu header.
+- **Art brief:** Playful premium production-company stamp: CE monogram plus COCKNEY ENTERTAINMENT wordmark, navy/cream with a sunshine-yellow accent. It must sit quietly beside the LOAD OUT wordmark and never out-shout it. Vector, transparent background.
+
+#### `icon.app.180` — Apple touch icon 180
+
+- **Today:** production shipped — optional upgrade (`public/icons/icon-180.png`) · **Version:** 1.0.0 · **Screens:** `install`, `ios-home-screen`
+- **Supply:** 180 × 180 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 64.0 KB
+- **Goes to:** replace `public/icons/icon-180.png` or add the new file at the path in the register
+- **Why:** iOS home-screen bookmark icon referenced by index.html.
+- **Art brief:** Export at 180×180 from the refreshed 1024 master; opaque square (iOS applies its own rounded mask), no transparency needed.
+
+#### `icon.app.192` — PWA app icon 192
+
+- **Today:** production shipped — optional upgrade (`public/icons/icon-192.png`) · **Version:** 1.0.0 · **Screens:** `install`, `home-screen`, `pwa`
+- **Supply:** 192 × 192 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 64.0 KB
+- **Goes to:** replace `public/icons/icon-192.png` or add the new file at the path in the register
+- **Why:** Small PWA icon declared in the web app manifest (192×192).
+- **Art brief:** Export at 192×192 from the refreshed 1024 master; keep the truck silhouette and colours readable at 48 px.
+
+#### `icon.app.svg` — Scalable app icon SVG
+
+- **Today:** production shipped — optional upgrade (`public/icons/icon.svg`) · **Version:** 1.0.0 · **Screens:** `browser-tab`, `install`, `pwa`
+- **Supply:** 512 × 512 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 20.0 KB
+- **Goes to:** replace `public/icons/icon.svg` or add the new file at the path in the register
+- **Why:** Vector app icon served to browsers that accept SVG favicons; also the reference artwork for icon exports.
+- **Art brief:** Updated vector version of the truck-and-crates app icon matching the refreshed PNG icons: same palette, shapes and layout at 512×512, clean vector edges, no embedded raster.
+
+#### `icon.ui.navigation-set` — Bottom navigation icon set (4 glyphs)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`, `career`, `crew`, `settings`, `navigation`
+- **Supply:** 256 × 64 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 60.0 KB
+- **Goes to:** `public/assets/ui/nav-icons.svg` (then set `path` to `assets/ui/nav-icons.svg`)
+- **Why:** Four navigation icons (Home, Career, Crew, Settings) to replace the unicode glyphs in the bottom navigation bar.
+- **Art brief:** Horizontal 4:1 strip, 64×64 per cell in this order: Home (crate-house / truck), Career (route or star), Crew (hard hat / clipboard), Settings (cog). Chunky rounded 2-tone icons, navy with a yellow accent on transparent, readable at 24–28 px. Consistent stroke weight, no text.
+
+#### `bg.results.podium` — Results celebration backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `results`, `forklift-results`, `share`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 500.0 KB
+- **Goes to:** `public/assets/backgrounds/results-celebration.webp` (then set `path` to `assets/backgrounds/results-celebration.webp`)
+- **Why:** Confetti-lit stage backdrop for star results, reward reveals and share cards.
+- **Art brief:** Electric blue → purple stage wash with a central sunburst, floating out-of-focus crates, ribbons and confetti bokeh in sunshine yellow, orange, lime and pink. Keep the centre calm for the star card and result copy; no text, no logos, no characters.
+
+#### `bg.career.map` — Career map chapter backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `career`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 450.0 KB
+- **Goes to:** `public/assets/backgrounds/career-map.webp` (then set `path` to `assets/backgrounds/career-map.webp`)
+- **Why:** Illustrated venue-route map backdrop behind the 100-job career list.
+- **Art brief:** Flat, playful illustrated route from a London warehouse through theatres, arenas, stadiums and muddy festival fields. Cream base with soft electric-blue linework and small yellow/orange/lime landmark accents, deliberately low contrast so navy chapter and job text stays readable. No labels, no numbers, no characters.
+
+#### `control.button.primary-skin` — Primary button 9-slice skin
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`, `results`, `modals`, `dialogs`
+- **Supply:** 1024 × 384 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 256.0 KB
+- **Goes to:** `public/assets/ui/button-primary.png` (then set `path` to `assets/ui/button-primary.png`)
+- **Why:** Glossy sunshine-yellow primary call-to-action skin (9-slice) to replace the CSS-only primary buttons.
+- **Art brief:** Rounded pill button, navy keyline, yellow → orange gradient with top highlight and a chunky bottom lip shadow. Keep the centre flat/tileable and text-safe; transparent outside the pill. Export with 9-slice insets 96, 80, 96, 80 (left, top, right, bottom) and record them here for the integrator. No baked text.
+- **Notes:** 9-slice insets (left, top, right, bottom) = 96, 80, 96, 80 px on the 1024×384 master (scaled 0.5 for @1x).
+
+#### `control.button.action-icons` — Dock action icon strip (5 icons)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay-dock`
+- **Supply:** 640 × 128 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 80.0 KB
+- **Goes to:** `public/assets/ui/action-icons.svg` (then set `path` to `assets/ui/action-icons.svg`)
+- **Why:** Icons for the five dock actions: Rotate, Tip, Undo, Hint and Strap & Send.
+- **Art brief:** Horizontal 5:1 strip, 128×128 cells in this order: Rotate (circular arrow), Tip (up/down arrows + crate), Undo (curved back arrow), Hint (lightbulb), Strap & Send (ratchet strap + check arrow). Chunky 2-tone icons in navy on cream with a yellow/orange accent, rounded terminals, consistent weight, transparent background, no text.
+
+#### `character.gaffer.fullbody` — Gaffer full-body render
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `crew-locker`, `showroom`, `promo`, `loading`
+- **Supply:** 1200 × 1800 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 600.0 KB
+- **Goes to:** `public/assets/characters/gaffer-fullbody.webp` (then set `path` to `assets/characters/gaffer-fullbody.webp`)
+- **Why:** Full-body Gaffer for the crew locker hero, showroom host and promo layouts.
+- **Art brief:** Full-body 3D-style render matching the GLB: lime hi-vis jacket with reflective bands, yellow hard hat with CE badge, boots, clipboard in the left hand, a friendly grin. Transparent background, soft optional contact shadow under the boots; no text, no extra props.
+
+#### `equipment.thumb.steeldeck_4x2` — Steeldeck 4 × 2 thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/steeldeck_4x2.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/steeldeck_4x2.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Steeldeck 4 × 2.
+- **Art brief:** Crisp isometric thumbnail of the Steeldeck 4 × 2 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.flight_small` — Small Flight Case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/flight_small.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/flight_small.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Small Flight Case.
+- **Art brief:** Crisp isometric thumbnail of the Small Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.ratchet_strap` — Ratchet Strap Bag thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/ratchet_strap.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/ratchet_strap.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Ratchet Strap Bag.
+- **Art brief:** Crisp isometric thumbnail of the Ratchet Strap Bag matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.flight_medium` — Medium Flight Case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/flight_medium.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/flight_medium.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Medium Flight Case.
+- **Art brief:** Crisp isometric thumbnail of the Medium Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.deck_legs_short` — Deck Legs — Short thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/deck_legs_short.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/deck_legs_short.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Deck Legs — Short.
+- **Art brief:** Crisp isometric thumbnail of the Deck Legs — Short matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.steeldeck_4x4` — Steeldeck 4 × 4 thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/steeldeck_4x4.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/steeldeck_4x4.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Steeldeck 4 × 4.
+- **Art brief:** Crisp isometric thumbnail of the Steeldeck 4 × 4 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.deck_legs_long` — Deck Legs — Long thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/deck_legs_long.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/deck_legs_long.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Deck Legs — Long.
+- **Art brief:** Crisp isometric thumbnail of the Deck Legs — Long matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.steeldeck_8x2` — Steeldeck 8 × 2 thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/steeldeck_8x2.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/steeldeck_8x2.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Steeldeck 8 × 2.
+- **Art brief:** Crisp isometric thumbnail of the Steeldeck 8 × 2 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.pa_speaker` — PA Speaker thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/pa_speaker.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/pa_speaker.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the PA Speaker.
+- **Art brief:** Crisp isometric thumbnail of the PA Speaker matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.cable_trunk` — Cable Trunk thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/cable_trunk.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/cable_trunk.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Cable Trunk.
+- **Art brief:** Crisp isometric thumbnail of the Cable Trunk matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.flight_large` — Large Flight Case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/flight_large.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/flight_large.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Large Flight Case.
+- **Art brief:** Crisp isometric thumbnail of the Large Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.subwoofer` — Subwoofer thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/subwoofer.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/subwoofer.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Subwoofer.
+- **Art brief:** Crisp isometric thumbnail of the Subwoofer matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.pallet` — Timber Pallet thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/pallet.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/pallet.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Timber Pallet.
+- **Art brief:** Crisp isometric thumbnail of the Timber Pallet matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.steeldeck_8x4` — Steeldeck 8 × 4 thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/steeldeck_8x4.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/steeldeck_8x4.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Steeldeck 8 × 4.
+- **Art brief:** Crisp isometric thumbnail of the Steeldeck 8 × 4 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.pipe_drape` — Pipe & Drape Bundle thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/pipe_drape.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/pipe_drape.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Pipe & Drape Bundle.
+- **Art brief:** Crisp isometric thumbnail of the Pipe & Drape Bundle matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.lighting_case` — Lighting Case — Fragile thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/lighting_case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/lighting_case.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Lighting Case — Fragile.
+- **Art brief:** Crisp isometric thumbnail of the Lighting Case — Fragile matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.truss_short` — Truss — 2 m thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/truss_short.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/truss_short.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Truss — 2 m.
+- **Art brief:** Crisp isometric thumbnail of the Truss — 2 m matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.pedestrian_barrier` — Pedestrian Barrier thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/pedestrian_barrier.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/pedestrian_barrier.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Pedestrian Barrier.
+- **Art brief:** Crisp isometric thumbnail of the Pedestrian Barrier matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.cable_ramp` — Cable Ramp thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/cable_ramp.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/cable_ramp.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Cable Ramp.
+- **Art brief:** Crisp isometric thumbnail of the Cable Ramp matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.moving_head_case` — Moving-Head Case — Fragile thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/moving_head_case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/moving_head_case.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Moving-Head Case — Fragile.
+- **Art brief:** Crisp isometric thumbnail of the Moving-Head Case — Fragile matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.truss_long` — Truss — 4 m thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/truss_long.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/truss_long.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Truss — 4 m.
+- **Art brief:** Crisp isometric thumbnail of the Truss — 4 m matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.equipment_crate` — Equipment Crate thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/equipment_crate.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/equipment_crate.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Equipment Crate.
+- **Art brief:** Crisp isometric thumbnail of the Equipment Crate matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.line_array_dolly` — Line-Array Speaker Dolly thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/line_array_dolly.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/line_array_dolly.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Line-Array Speaker Dolly.
+- **Art brief:** Crisp isometric thumbnail of the Line-Array Speaker Dolly matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.stillage` — Blue Stillage thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/stillage.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/stillage.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Blue Stillage.
+- **Art brief:** Crisp isometric thumbnail of the Blue Stillage matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.furniture_stack` — Stacked Event Chairs thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/furniture_stack.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/furniture_stack.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Stacked Event Chairs.
+- **Art brief:** Crisp isometric thumbnail of the Stacked Event Chairs matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.heras_fence` — Heras Fence Panel thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/heras_fence.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/heras_fence.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Heras Fence Panel.
+- **Art brief:** Crisp isometric thumbnail of the Heras Fence Panel matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.fence_foot` — Heras Fence Foot thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/fence_foot.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/fence_foot.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Heras Fence Foot.
+- **Art brief:** Crisp isometric thumbnail of the Heras Fence Foot matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.scaffold_tubes` — Scaffold Tube Bundle thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/scaffold_tubes.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/scaffold_tubes.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Scaffold Tube Bundle.
+- **Art brief:** Crisp isometric thumbnail of the Scaffold Tube Bundle matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.alideck_4x4` — Alideck 4 × 4 thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/alideck_4x4.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/alideck_4x4.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Alideck 4 × 4.
+- **Art brief:** Crisp isometric thumbnail of the Alideck 4 × 4 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.alideck_4x2` — Alideck 4 × 2 thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/alideck_4x2.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/alideck_4x2.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Alideck 4 × 2.
+- **Art brief:** Crisp isometric thumbnail of the Alideck 4 × 2 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.alideck_8x4` — Alideck 8 × 4 thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/alideck_8x4.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/alideck_8x4.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Alideck 8 × 4.
+- **Art brief:** Crisp isometric thumbnail of the Alideck 8 × 4 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.alideck_8x2` — Alideck 8 × 2 thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/alideck_8x2.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/alideck_8x2.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Alideck 8 × 2.
+- **Art brief:** Crisp isometric thumbnail of the Alideck 8 × 2 matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.flight_wheeled` — Wheeled Flight Case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/flight_wheeled.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/flight_wheeled.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Wheeled Flight Case.
+- **Art brief:** Crisp isometric thumbnail of the Wheeled Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.ladder_step` — Folding Stepladder thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/ladder_step.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/ladder_step.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Folding Stepladder.
+- **Art brief:** Crisp isometric thumbnail of the Folding Stepladder matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.ladder_extension` — Extension Ladder thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/ladder_extension.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/ladder_extension.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Extension Ladder.
+- **Art brief:** Crisp isometric thumbnail of the Extension Ladder matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.truss_1m` — Truss — 1 m thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/truss_1m.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/truss_1m.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Truss — 1 m.
+- **Art brief:** Crisp isometric thumbnail of the Truss — 1 m matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.truss_3m` — Truss — 3 m thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/truss_3m.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/truss_3m.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Truss — 3 m.
+- **Art brief:** Crisp isometric thumbnail of the Truss — 3 m matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.truss_corner` — Truss — 90° Corner thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/truss_corner.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/truss_corner.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Truss — 90° Corner.
+- **Art brief:** Crisp isometric thumbnail of the Truss — 90° Corner matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.cdj_case` — CDJ Flight Case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/cdj_case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/cdj_case.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the CDJ Flight Case.
+- **Art brief:** Crisp isometric thumbnail of the CDJ Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.laptop_case` — Laptop Case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/laptop_case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/laptop_case.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Laptop Case.
+- **Art brief:** Crisp isometric thumbnail of the Laptop Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.speaker_stand_bag` — Speaker Stand Bag thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/speaker_stand_bag.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/speaker_stand_bag.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Speaker Stand Bag.
+- **Art brief:** Crisp isometric thumbnail of the Speaker Stand Bag matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.scenic_flat_tall` — Scenic Flat — 8 × 4 ft thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/scenic_flat_tall.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/scenic_flat_tall.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Scenic Flat — 8 × 4 ft.
+- **Art brief:** Crisp isometric thumbnail of the Scenic Flat — 8 × 4 ft matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.scenic_flat_half` — Scenic Flat — 4 × 4 ft thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/scenic_flat_half.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/scenic_flat_half.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Scenic Flat — 4 × 4 ft.
+- **Art brief:** Crisp isometric thumbnail of the Scenic Flat — 4 × 4 ft matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.tv_case` — TV Screen Flight Case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/tv_case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/tv_case.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the TV Screen Flight Case.
+- **Art brief:** Crisp isometric thumbnail of the TV Screen Flight Case matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.weight_skate` — Weight Skate XL — 20 Stage Weights thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/weight_skate.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/weight_skate.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Weight Skate XL — 20 Stage Weights.
+- **Art brief:** Crisp isometric thumbnail of the Weight Skate XL — 20 Stage Weights matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
+- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `model.vehicle.rigid7_5` — 7.5 Tonne Rigid Truck 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
+- **Goes to:** `public/assets/models/vehicles/rigid7_5.glb` (then set `path` to `assets/models/vehicles/rigid7_5.glb`)
+- **Why:** High-fidelity drop-in GLB for the 7.5 Tonne Rigid Truck (“The Big Friendly Rigid”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
+- **Art brief:** Bright stylised 3D truck matching the in-game 7.5 Tonne: rigid cab, cab colour #ffc42e, stripe #1462f0, cargo bay 4 × 5 × 9 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 07”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
+- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 4 × 5 × 9. No GLB is shipped for this vehicle yet.
+
+#### `model.vehicle.rigid18` — 18 Tonne Rigid Truck 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `showroom`, `job-brief`, `home`, `results`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 6.00 MB
+- **Goes to:** `public/assets/models/vehicles/rigid18.glb` (then set `path` to `assets/models/vehicles/rigid18.glb`)
+- **Why:** High-fidelity drop-in GLB for the 18 Tonne Rigid Truck (“The Heavy Mover”). Replaces the procedural VehicleRig in the showroom and, once signed off, in gameplay; the procedural rig stays as fallback.
+- **Art brief:** Bright stylised 3D truck matching the in-game 18 Tonne: rigid cab, cab colour #f45b9d, stripe #ffe14a, cargo bay 5 × 5 × 11 units (W × H × D), tail lift fitted, door decal “LOAD OUT · CREW 18”, 6 unlockable liveries. Keep the cargo bay open so cargo and straps stay visible; separate door leaves, wheels and tail lift as named nodes. Toy-like proportions, clean bevels, sunny studio feel; no baked ground or road.
+- **Notes:** Procedural reference: src/render/vehicle-model.ts (VehicleRig), cargo grid 5 × 5 × 11. No GLB is shipped for this vehicle yet.
+
+#### `vehicle.livery.atlas` — Truck livery & decal atlas
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `showroom`, `gameplay`
+- **Supply:** 2048 × 2048 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 800.0 KB
+- **Goes to:** `public/assets/vehicles/livery-atlas.webp` (then set `path` to `assets/vehicles/livery-atlas.webp`)
+- **Why:** Paint and decal atlas for the five career trucks and six unlockable liveries: door decals, CE marks, stripe shapes, hazard chevrons and cab badges.
+- **Art brief:** Top-down UV atlas with clearly separated islands: cab colour panels and stripe shapes for the six liveries (lime, tangerine, grape, sunshine, ocean, santa), “LOAD OUT · CREW 01/02/07/18/44” door decals, CE badge, hazard and reflector strips. Flat albedo only (no baked lighting), crisp edges, no real-world brands. Should be legible at 20 px.
+- **Notes:** Pair with model.vehicle.* GLBs once they exist; the procedural rig keeps using palette colours until then.
+
+#### `model.forklift.counterbalance` — Standard Counterbalance 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** `public/assets/models/forklifts/counterbalance.glb` (then set `path` to `assets/models/forklifts/counterbalance.glb`)
+- **Why:** Drop-in GLB for the Standard Counterbalance in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
+- **Art brief:** Bright, friendly stylised forklift matching the Counterbalance: body #ffb81c, accent #24335c, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
+- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 1.9, fork length 1.35, mast height 3.4, lift travel ≥ 1.6. No GLB shipped yet.
+
+#### `model.forklift.compact-electric` — Compact Electric Warehouse 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** `public/assets/models/forklifts/compact-electric.glb` (then set `path` to `assets/models/forklifts/compact-electric.glb`)
+- **Why:** Drop-in GLB for the Compact Electric Warehouse in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
+- **Art brief:** Bright, friendly stylised forklift matching the Compact Electric: body #28c7a5, accent #123c4a, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
+- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 1.5, fork length 1.2, mast height 3.1, lift travel ≥ 1.6. No GLB shipped yet.
+
+#### `model.forklift.heavy-duty` — Heavy-Duty Counterbalance 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** `public/assets/models/forklifts/heavy-duty.glb` (then set `path` to `assets/models/forklifts/heavy-duty.glb`)
+- **Why:** Drop-in GLB for the Heavy-Duty Counterbalance in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
+- **Art brief:** Bright, friendly stylised forklift matching the Heavy Counterbalance: body #f26b3a, accent #31264d, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
+- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.3, fork length 1.6, mast height 4.2, lift travel ≥ 1.6. No GLB shipped yet.
+
+#### `model.forklift.rough-terrain` — Rough-Terrain Forklift 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** `public/assets/models/forklifts/rough-terrain.glb` (then set `path` to `assets/models/forklifts/rough-terrain.glb`)
+- **Why:** Drop-in GLB for the Rough-Terrain Forklift in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
+- **Art brief:** Bright, friendly stylised forklift matching the Rough Terrain: body #f2bc22, accent #1e4a37, tall clear-view mast and rear-wheel steer. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
+- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.05, fork length 1.45, mast height 3.8, lift travel ≥ 1.6. No GLB shipped yet.
+
+#### `model.forklift.telehandler` — Telehandler 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** `public/assets/models/forklifts/telehandler.glb` (then set `path` to `assets/models/forklifts/telehandler.glb`)
+- **Why:** Drop-in GLB for the Telehandler in Forklift Frenzy and the Vehicle Asset Studio; the procedural rig in src/forklift/forklift-rigs.ts remains the fallback.
+- **Art brief:** Bright, friendly stylised forklift matching the Telehandler: body #fa5c43, accent #20475a, telescopic boom and big tyres. Chunky toy proportions, clean bevels, glass overhead guard, beacon; separate moving mast, carriage, forks and wheels. No baked yard or text.
+- **Notes:** Procedural reference: buildForklift() in src/forklift/forklift-rigs.ts. Wheelbase 2.5, fork length 1.7, mast height 4.6, lift travel ≥ 1.6. No GLB shipped yet.
+
+#### `reward.badge.achievements` — Achievement badge sheet (19 badges)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `achievements`, `crew-locker`, `results`
+- **Supply:** 1600 × 1280 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 900.0 KB
+- **Goes to:** `public/assets/rewards/achievement-badges.webp` (then set `path` to `assets/rewards/achievement-badges.webp`)
+- **Why:** Nineteen achievement badge illustrations (one per achievement: first shift, three-star, balance, no-hints, modes, mileage, star collector, livery lover, crew chief, The Gaffer and more) for the Crew locker and unlock toasts.
+- **Art brief:** Premium die-cut medal badges in the bright house palette, 5 columns × 4 rows of 320×320 cells. One distinct symbol per achievement (star, tea mug, stopwatch, scales, target, sun, moon, crown, truck, hard hat, 100 rosette). Navy keyline, gold/orange base with accent colour per theme, soft gloss; transparent background; no baked labels. Final row has 4 badges.
+- **Fallback until delivered:** `reward.badge.placeholder`
+- **Notes:** Falls back to the labelled placeholder badge until delivered. Reading order: left-to-right, top-to-bottom following ACHIEVEMENTS in src/game/progression.ts.
+
+#### `reward.badge.rank-set` — Rank insignia set (7 ranks)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `home`, `career`, `results`, `crew-locker`
+- **Supply:** 1792 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 500.0 KB
+- **Goes to:** `public/assets/rewards/rank-insignia.webp` (then set `path` to `assets/rewards/rank-insignia.webp`)
+- **Why:** Seven rank insignia — Newbie, Event Crew, Experienced Crew, Forklift Driver, Crew Chief, Site Manager, The Gaffer — for the home rank strip, career and results.
+- **Art brief:** Horizontal 7:1 strip, 256×256 cells in rank order. Escalating craft and status: Newbie hi-vis patch → Event Crew lanyard → Experienced Crew tool belt → Forklift Driver forks/steering wheel → Crew Chief clipboard → Site Manager radio/blueprint → The Gaffer golden hard hat and crown. Navy keyline, shared family look, transparent background, no text.
+- **Fallback until delivered:** `reward.badge.placeholder`
+- **Notes:** Falls back to the labelled placeholder badge until delivered. Order follows RANKS in src/game/progression.ts (index 0→6).
+
+#### `loading.truck-art` — Loading truck illustration
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `loading`, `promo`, `share`
+- **Supply:** 1600 × 900 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 500.0 KB
+- **Goes to:** `public/assets/loading/truck-art.webp` (then set `path` to `assets/loading/truck-art.webp`)
+- **Why:** Transparent illustrated truck with stacked kit to sit above the loading screen and in share/promo art.
+- **Art brief:** Bright 3D-render-style loaded Luton truck with rear doors open, kit visible inside, a couple of crates and a hard hat on the tail lift, warm sun glow and a soft contact shadow. Isolated on a transparent background; no text.
+
+#### `env.backdrop.warehouse` — Event Warehouse sky backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `job-brief`, `home`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 450.0 KB
+- **Goes to:** `public/assets/environment/warehouse-sky.webp` (then set `path` to `assets/environment/warehouse-sky.webp`)
+- **Why:** Painted sky and horizon plate for Event Warehouse — Racking, roller doors and the smell of fresh flight cases.
+- **Art brief:** Wide sky, distant skyline and horizon matching the Event Warehouse venue: Racking, roller doors and the smell of fresh flight cases. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.
+- **Notes:** Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts.
+
+#### `env.backdrop.london_street` — London Streets sky backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `job-brief`, `home`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 450.0 KB
+- **Goes to:** `public/assets/environment/london_street-sky.webp` (then set `path` to `assets/environment/london_street-sky.webp`)
+- **Why:** Painted sky and horizon plate for London Streets — Bright terraces, a red bus and a parking spot that is definitely not a loading bay.
+- **Art brief:** Wide sky, distant skyline and horizon matching the London Streets venue: Bright terraces, a red bus and a parking spot that is definitely not a loading bay. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.
+- **Notes:** Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts.
+
+#### `env.backdrop.exhibition` — Exhibition Centre sky backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `job-brief`, `home`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 450.0 KB
+- **Goes to:** `public/assets/environment/exhibition-sky.webp` (then set `path` to `assets/environment/exhibition-sky.webp`)
+- **Why:** Painted sky and horizon plate for Exhibition Centre — Big banners, shiny floors and a million badges on lanyards.
+- **Art brief:** Wide sky, distant skyline and horizon matching the Exhibition Centre venue: Big banners, shiny floors and a million badges on lanyards. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.
+- **Notes:** Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts.
+
+#### `env.backdrop.arena` — Concert Arena sky backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `job-brief`, `home`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 450.0 KB
+- **Goes to:** `public/assets/environment/arena-sky.webp` (then set `path` to `assets/environment/arena-sky.webp`)
+- **Why:** Painted sky and horizon plate for Concert Arena — House lights down, stage lights up. The crowd is already humming.
+- **Art brief:** Wide sky, distant skyline and horizon matching the Concert Arena venue: House lights down, stage lights up. The crowd is already humming. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.
+- **Notes:** Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts.
+
+#### `env.backdrop.stadium` — Football Stadium sky backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `job-brief`, `home`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 450.0 KB
+- **Goes to:** `public/assets/environment/stadium-sky.webp` (then set `path` to `assets/environment/stadium-sky.webp`)
+- **Why:** Painted sky and horizon plate for Football Stadium — Green pitch, tall floodlights and a matchday roar in the distance.
+- **Art brief:** Wide sky, distant skyline and horizon matching the Football Stadium venue: Green pitch, tall floodlights and a matchday roar in the distance. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.
+- **Notes:** Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts.
+
+#### `env.backdrop.festival` — Festival Field sky backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `job-brief`, `home`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 450.0 KB
+- **Goes to:** `public/assets/environment/festival-sky.webp` (then set `path` to `assets/environment/festival-sky.webp`)
+- **Why:** Painted sky and horizon plate for Festival Field — Marquees, bunting, distant drums. The summer is going to be a good one.
+- **Art brief:** Wide sky, distant skyline and horizon matching the Festival Field venue: Marquees, bunting, distant drums. The summer is going to be a good one. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.
+- **Notes:** Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts.
+
+#### `env.backdrop.backstage` — Backstage Loading Bay sky backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `job-brief`, `home`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 450.0 KB
+- **Goes to:** `public/assets/environment/backstage-sky.webp` (then set `path` to `assets/environment/backstage-sky.webp`)
+- **Why:** Painted sky and horizon plate for Backstage Loading Bay — Concrete, cable runs and a sign that says “quiet please”. Good luck with that.
+- **Art brief:** Wide sky, distant skyline and horizon matching the Backstage Loading Bay venue: Concrete, cable runs and a sign that says “quiet please”. Good luck with that. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.
+- **Notes:** Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts.
+
+#### `env.backdrop.night_shift` — London Night Shift sky backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `job-brief`, `home`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 450.0 KB
+- **Goes to:** `public/assets/environment/night_shift-sky.webp` (then set `path` to `assets/environment/night_shift-sky.webp`)
+- **Why:** Painted sky and horizon plate for London Night Shift — Neon reflections, lit windows and the best parking the city ever gives you.
+- **Art brief:** Wide sky, distant skyline and horizon matching the London Night Shift venue: Neon reflections, lit windows and the best parking the city ever gives you. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.
+- **Notes:** Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts.
+
+#### `env.backdrop.muddy_field` — Muddy Festival sky backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `job-brief`, `home`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 450.0 KB
+- **Goes to:** `public/assets/environment/muddy_field-sky.webp` (then set `path` to `assets/environment/muddy_field-sky.webp`)
+- **Why:** Painted sky and horizon plate for Muddy Festival — The show must go on. Your boots may never recover.
+- **Art brief:** Wide sky, distant skyline and horizon matching the Muddy Festival venue: The show must go on. Your boots may never recover. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.
+- **Notes:** Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts.
+
+#### `env.backdrop.christmas` — Christmas Production sky backdrop
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay`, `job-brief`, `home`
+- **Supply:** 1920 × 1080 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 450.0 KB
+- **Goes to:** `public/assets/environment/christmas-sky.webp` (then set `path` to `assets/environment/christmas-sky.webp`)
+- **Why:** Painted sky and horizon plate for Christmas Production — Fairy lights, fake snow and a panto load-in with extra sparkle.
+- **Art brief:** Wide sky, distant skyline and horizon matching the Christmas Production venue: Fairy lights, fake snow and a panto load-in with extra sparkle. Put sun, cloud or stage-light detail in the upper two-thirds; keep the lower 40% calm and uncluttered so the procedural 3D yard set and truck sit cleanly in front. No text, no characters, no truck.
+- **Notes:** Sits behind the procedural 3D yard set; the current palette is defined in src/game/locations.ts.
+
+#### `promo.story-card` — Vertical story / poster card
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `social`, `promo`
+- **Supply:** 1080 × 1920 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 900.0 KB
+- **Goes to:** `public/assets/promo/story-card.webp` (then set `path` to `assets/promo/story-card.webp`)
+- **Why:** Vertical poster for stories, Shorts covers and print flyers.
+- **Art brief:** Portrait crop of the key art: LOAD OUT wordmark at the top, loaded truck and Gaffer in the middle, tagline “LOAD IT. STACK IT. STRAP IT. SEND IT.” near the bottom. Keep 96 px clear safe margins top/bottom and avoid critical content in the outer 12% sides. Bright sunny palette, no small text.
+
+#### `particle.confetti-atlas` — Confetti sprite atlas (4×4)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `results`, `celebrations`, `reward-reveal`
+- **Supply:** 512 × 512 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 180.0 KB
+- **Goes to:** `public/assets/particles/confetti-atlas.webp` (then set `path` to `assets/particles/confetti-atlas.webp`)
+- **Why:** 4×4 sprite sheet of confetti shapes (rectangles, streamers, stars, dots) for results and reward celebrations.
+- **Art brief:** 4×4 grid, 128×128 cells with 4 px transparent padding. Bright house palette (electric blue, sunshine yellow, orange, lime, purple, pink), flat-shaded with a small highlight edge, slightly varied rotation per cell. Transparent background, no text, no borders.
+
+### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
+
+*12 assets · 9 planned slots · 3 optional upgrades of shipped assets.*
+
+#### `icon.app.favicon-32` — Favicon 32
+
+- **Today:** production shipped — optional upgrade (`public/icons/favicon-32.png`) · **Version:** 1.0.0 · **Screens:** `browser-tab`, `bookmark`
+- **Supply:** 32 × 32 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 12.0 KB
+- **Goes to:** replace `public/icons/favicon-32.png` or add the new file at the path in the register
+- **Why:** Browser tab favicon declared in index.html.
+- **Art brief:** Simple 32×32 export of the LOAD OUT tile: blue rounded square, yellow truck/crate silhouette. Avoid fine detail at this size.
+
+#### `ui.panel.dock-frame` — Dock / sheet panel 9-slice frame
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `gameplay-dock`, `home`, `modals`
+- **Supply:** 1024 × 1024 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 300.0 KB
+- **Goes to:** `public/assets/ui/panel-frame.png` (then set `path` to `assets/ui/panel-frame.png`)
+- **Why:** Cream rounded panel frame (9-slice) that gives sheets, modals and the dock a crafted, toy-like finish.
+- **Art brief:** Cream paper-like panel with a navy keyline, a subtle top highlight and a chunky darker blue bottom lip; decorative corner screws or crate tick marks kept inside the corner slices. Flat/tileable centre so it stretches cleanly; transparent outside the rounded corners. Export with 9-slice insets 96, 96, 96, 96 and record them here. No baked text.
+- **Notes:** 9-slice insets (left, top, right, bottom) = 96, 96, 96, 96 px on the 1024×1024 master.
+
+#### `model.gaffer` — Gaffer character model (GLB)
+
+- **Today:** production shipped — optional upgrade (`src/render/gaffer-rig.glb`) · **Version:** 1.0.0 · **Screens:** `gameplay-dock`, `briefing`, `results`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 4.00 MB
+- **Goes to:** replace `src/render/gaffer-rig.glb` or add the new file at the path in the register
+- **Why:** Animated crew chief 3D model shown beside the truck during shifts, briefings and results. GafferRig falls back to its procedural model if the GLB cannot load.
+- **Art brief:** Animated crew chief 3D model shown beside the truck during shifts, briefings and results. GafferRig falls back to its procedural model if the GLB cannot load.
+- **Notes:** Current GLB is production and shippable. Keep the exact node names in the model spec: GafferRig looks them up by name and silently falls back if any are missing.
+
+#### `vehicle.material.atlas` — Vehicle PBR material texture set
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `showroom`, `gameplay`
+- **Supply:** 2048 × 2048 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 900.0 KB
+- **Goes to:** `public/assets/vehicles/vehicle-material-atlas.webp` (then set `path` to `assets/vehicles/vehicle-material-atlas.webp`)
+- **Why:** Shared PBR texture set (base colour, roughness, subtle metal flake and road dirt) for the vehicle GLBs and the procedural fallback.
+- **Art brief:** Neutral tileable maps in four quadrants: painted metal with subtle flake, rubber tyre, brushed metal, dusty chassis/glass grime. No baked lighting, no text, no livery colours, no brand marks. Seamless at tile edges.
+- **Notes:** One atlas shared by all truck models; tint in-engine for liveries.
+
+#### `model.flatbed.dropside35` — 3.5T Dropside 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** `public/assets/models/flatbeds/dropside35.glb` (then set `path` to `assets/models/flatbeds/dropside35.glb`)
+- **Why:** Drop-in GLB for the 3.5T Dropside flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **Art brief:** Bright stylised dropside truck matching the in-game rig: cab #ffb81c, body #3473c8, open cargo deck 5 × 4 × 10 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
+- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-dropside35; grid 5 × 4 × 10; payload 1400 kg. No GLB shipped yet.
+
+#### `model.flatbed.flatbed75` — 7.5T Flatbed 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** `public/assets/models/flatbeds/flatbed75.glb` (then set `path` to `assets/models/flatbeds/flatbed75.glb`)
+- **Why:** Drop-in GLB for the 7.5T Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **Art brief:** Bright stylised flatbed truck matching the in-game rig: cab #e94b3e, body #2f68c9, open cargo deck 6 × 4 × 13 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
+- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-flatbed75; grid 6 × 4 × 13; payload 3600 kg. No GLB shipped yet.
+
+#### `model.flatbed.rigid18` — 18T Rigid Flatbed 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** `public/assets/models/flatbeds/rigid18.glb` (then set `path` to `assets/models/flatbeds/rigid18.glb`)
+- **Why:** Drop-in GLB for the 18T Rigid Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **Art brief:** Bright stylised flatbed truck matching the in-game rig: cab #2ac3a1, body #2b5cb8, open cargo deck 6 × 5 × 15 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
+- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-rigid18; grid 6 × 5 × 15; payload 9000 kg. No GLB shipped yet.
+
+#### `model.flatbed.rigid26` — 26T Rigid Flatbed 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** `public/assets/models/flatbeds/rigid26.glb` (then set `path` to `assets/models/flatbeds/rigid26.glb`)
+- **Why:** Drop-in GLB for the 26T Rigid Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **Art brief:** Bright stylised flatbed truck matching the in-game rig: cab #f16a44, body #1750a6, open cargo deck 7 × 5 × 17 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
+- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-rigid26; grid 7 × 5 × 17; payload 13000 kg. No GLB shipped yet.
+
+#### `model.flatbed.artic44` — 44T Articulated Flatbed 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** `public/assets/models/flatbeds/artic44.glb` (then set `path` to `assets/models/flatbeds/artic44.glb`)
+- **Why:** Drop-in GLB for the 44T Articulated Flatbed flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **Art brief:** Bright stylised articulated flatbed matching the in-game rig: cab #ffcb38, body #1e4ca4, open cargo deck 7 × 6 × 20 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
+- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-artic44; grid 7 × 6 × 20; payload 22000 kg. No GLB shipped yet.
+
+#### `model.flatbed.stepframe` — Step-Frame Trailer 3D model (GLB)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`, `showroom`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 5.00 MB
+- **Goes to:** `public/assets/models/flatbeds/stepframe.glb` (then set `path` to `assets/models/flatbeds/stepframe.glb`)
+- **Why:** Drop-in GLB for the Step-Frame Trailer flatbed used in Forklift Frenzy; procedural buildFlatbed() in src/forklift/forklift-rigs.ts remains the fallback.
+- **Art brief:** Bright stylised step-frame trailer matching the in-game rig: cab #e3405a, body #3d4fa5, open cargo deck 7 × 6 × 20 cells, no tail lift. Keep the deck clear for cargo, separate wheels and cab, toy-like proportions; no baked ground or text.
+- **Notes:** Procedural reference: buildFlatbed() in src/forklift/forklift-rigs.ts. Internal spec ID forklift-stepframe; grid 7 × 6 × 20; payload 24000 kg. No GLB shipped yet.
+
+#### `reward.badge.placeholder` — Reward badge — labelled placeholder
+
+- **Today:** placeholder shipped — replace with final art (`public/assets/rewards/badge-placeholder.svg`) · **Version:** 1.0.0 · **Screens:** `results`, `achievements`, `crew-locker`, `forklift-results`
+- **Supply:** 512 × 512 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 256.0 KB
+- **Goes to:** replace `public/assets/rewards/badge-placeholder.svg` or add the new file at the path in the register
+- **Why:** Clearly labelled sunburst medal stand-in used as the fallback for badge and reward slots until official badge art is supplied.
+- **Art brief:** This is a deliberate labelled placeholder, not final art. If the fallback itself is redesigned, keep the word PLACEHOLDER visible and stay in the gold/navy/orange house palette.
+- **Notes:** Used as the manifest fallback for reward.badge.achievements and reward.badge.rank-set. Keep the PLACEHOLDER label until real art replaces those slots.
+
+#### `particle.dust-atlas` — Tyre dust / smoke sprite atlas (4×4)
+
+- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `forklift-gameplay`
+- **Supply:** 512 × 512 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 120.0 KB
+- **Goes to:** `public/assets/particles/dust-atlas.webp` (then set `path` to `assets/particles/dust-atlas.webp`)
+- **Why:** Soft dust puffs for forklift drifting, braking and loading-yard atmosphere.
+- **Art brief:** 4×4 grid of soft white/cream dust puffs at varying sizes and densities, 128×128 cells with transparent background and feathered edges. Neutral grey-white so it can be tinted warm in-engine; no hard edges, no text.
+
+## Not worth replacing (keep as-is)
+
+- **Procedural 3D gameplay props** (cargo models in `src/render/equipment-models.ts`, yard sets in `src/render/environment-models.ts`, forklift rigs as fallback) have no replacement slot: they are generated in code and already match the equipment thumbnails. The only 3D replacement slots are the models listed above.
+- **Voice clips and music** under `public/audio/` are audio assets owned by the audio pipeline, not artwork. They are not covered by this register.
+- **Runtime-generated placeholder data URIs** (`src/assets/placeholder.ts`) are deliberately generated in code and never need an art file.
+
+## Delivery summary
+
+| Format | Use for | Rule |
+|---|---|---|
+| SVG | logos, icon sets, 9-slice UI strips | Vector, transparent, no embedded rasters, no external fonts |
+| PNG | raster UI with alpha, 9-slice skins, favicons | Lossless, alpha only where the brief asks |
+| WebP | backgrounds, hero art, sprite sheets, 3D textures | Lossy quality 82–90 or lossless for sprites; alpha when required |
+| GLB | Gaffer, trucks, forklifts, flatbeds | glTF 2.0 binary, +Y up, +Z forward, 1 unit = 1 game unit, node contract respected |
+
+Hard limits and exact numbers for every asset are in [ASSET-REGISTER.md](./ASSET-REGISTER.md). The manifest (`public/assets/asset-manifest.json`) is the single source of truth; `tests/assets.test.ts` fails if a shipped file is missing, oversized or mismatched with its declared dimensions.

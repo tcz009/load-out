@@ -252,6 +252,17 @@ p {
   color: #ffffff;
 }
 
+.hero-logo-art {
+  margin: 0;
+  width: min(520px, 90vw);
+}
+.hero-logo-art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 11px 25px rgba(3, 12, 39, 0.42));
+}
+
 .hero-tagline {
   margin: 4px 0 0;
   font-size: 0.69rem;
@@ -3298,3 +3309,24 @@ p {
 .forklift-frenzy-card small { color: #d9ecff; }
 .forklift-frenzy-card .next-job-go { color: #ffdd56; white-space: nowrap; }
 .forklift-art { font-size: 28px; line-height: 1; margin-right: 4px; filter: drop-shadow(0 3px 0 #102246); }
+
+
+/* v2.0 launch cards: Truss Master + Vehicle Asset Studio. */
+.v2-launch-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 14px 4px 7px; color: #e3f3ff; font-size: 9px; font-weight: 1000; letter-spacing: .11em; }
+.v2-launch-head .eyebrow { color: #ffdf58; margin: 0; }
+.v2-launch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px; }
+@media (max-width: 560px) { .v2-launch-grid { grid-template-columns: 1fr; } }
+.v2-launch-grid .next-job { min-height: 108px; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 13px 14px; border: 0; border-radius: 20px; color: #fff; text-align: left; box-shadow: 0 5px 0 #142044, 0 12px 24px #0b143b4d; }
+.v2-launch-grid .truss-master-card { background: linear-gradient(135deg, #3a268b, #6948d9 58%, #2aa7d8); }
+.v2-launch-grid .vehicle-studio-card { background: linear-gradient(135deg, #b94615, #ff8a22 54%, #ffd43b); color: #1c2444; box-shadow: 0 5px 0 #8a3f1c, 0 12px 24px #3a1b064d; }
+.v2-launch-grid .next-job-copy { flex: 1 1 170px; min-width: 0; }
+.v2-launch-grid .eyebrow { color: #ffe16b; font-size: 8.5px; letter-spacing: .11em; margin-bottom: 4px; }
+.vehicle-studio-card .eyebrow { color: #3e1e07; }
+.v2-launch-grid strong { display: block; color: #fff; font-size: 19px; line-height: 1.02; font-weight: 1000; letter-spacing: -.02em; margin-bottom: 7px; text-shadow: 0 3px 0 #1d1558; }
+.vehicle-studio-card strong { color: #1b2446; text-shadow: 0 2px 0 #ffe28b; }
+.v2-launch-grid small { color: #d9e9ff; font-size: 10.5px; line-height: 1.32; }
+.vehicle-studio-card small { color: #3c2c17; font-weight: 700; }
+.v2-launch-grid .next-job-go { flex: 0 0 100%; color: #ffe16b; font-weight: 1000; font-size: 11px; align-self: flex-end; }
+.vehicle-studio-card .next-job-go { color: #281a05; }
+.v2-art { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 13px; font-size: 15px; font-weight: 1000; letter-spacing: -.04em; background: #ffffff22; border: 2px solid #ffffff66; color: #fff; }
+.vehicle-studio-card .v2-art { background: #1c244022; border-color: #1c244066; color: #1c2440; }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CREW_KITS, type CrewKitDef } from '../game/progression';
+import { assetUrl } from '../assets';
 import { ModelBuilder } from './model-builder';
 
 type GafferReaction = 'idle' | 'wave' | 'cheer' | 'point' | 'nod' | 'shrug';
@@ -52,7 +53,20 @@ function shade(color: string, delta: number): string {
   return `#${c.getHexString()}`;
 }
 
-const GAFFER_TEMPLATE_URL = new URL('./gaffer-rig.glb', import.meta.url).href;
+/**
+ * The Gaffer GLB is registered as `model.gaffer` so replacement artwork can be
+ * pointed at a new file through the manifest without editing this module. The
+ * original URL stays as a fail-safe if the registry is unavailable.
+ */
+function gafferTemplateUrl(): string {
+  try {
+    return assetUrl('model.gaffer');
+  } catch {
+    return new URL('./gaffer-rig.glb', import.meta.url).href;
+  }
+}
+
+const GAFFER_TEMPLATE_URL = gafferTemplateUrl();
 const GAFFER_TEMPLATE_PARTS = [
   'gaffer_body', 'gaffer_head', 'gaffer_arm_left', 'gaffer_arm_right',
   'gaffer_eye_left', 'gaffer_eye_right', 'mouth', 'teeth', 'brow_left', 'brow_right',

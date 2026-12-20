@@ -42,11 +42,14 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,m4a,mp3,ogg,wav,glb}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,m4a,mp3,ogg,wav,glb}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        // Artwork uses ?v=<manifestVersion> cache tokens from src/assets. Workbox
+        // must still match those requests to the unversioned precache entries offline.
+        ignoreURLParametersMatching: [/.*/],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },
       devOptions: {

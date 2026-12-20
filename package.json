@@ -1,7 +1,7 @@
 {
   "name": "load-out",
   "private": true,
-  "version": "1.7.3",
+  "version": "2.0.0",
   "type": "module",
   "description": "LOAD OUT – Event Crew Simulator. A Cockney Entertainment game.",
   "scripts": {
@@ -12,12 +12,14 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=\"${PLAYWRIGHT_BROWSERS_PATH:-$PWD/../.pw-browsers}\" playwright test",
-    "check:fast": "npm run version:check && npm run typecheck && npm run test",
-    "test:gameplay": "npm run test:e2e -- tests/e2e/gameplay.spec.ts tests/e2e/forklift-frenzy.spec.ts tests/e2e/cold-start.spec.ts",
+    "check:fast": "npm run version:check && npm run typecheck && npm run test && npm run assets:check",
+    "assets:generate": "tsx scripts/generate-asset-register.ts",
+    "assets:check": "tsx scripts/generate-asset-register.ts --check",
+    "test:gameplay": "npm run test:e2e -- tests/e2e/gameplay.spec.ts tests/e2e/forklift-frenzy.spec.ts tests/e2e/v2-showroom.spec.ts tests/e2e/v2-truss-master.spec.ts tests/e2e/cold-start.spec.ts",
     "test:release": "npm run check && npm run build && npm run test:e2e",
     "levels": "tsx scripts/generate-levels.ts",
     "validate:levels": "tsx scripts/validate-levels.ts",
-    "check": "npm run version:check && npm run typecheck && npm run test && npm run validate:levels",
+    "check": "npm run version:check && npm run typecheck && npm run test && npm run validate:levels && npm run assets:check",
     "version:check": "node scripts/version-check.mjs"
   },
   "dependencies": {

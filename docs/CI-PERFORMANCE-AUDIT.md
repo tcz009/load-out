@@ -49,6 +49,7 @@ Shorter wall time meant two existing fixed sleeps and one DOM-churn issue finall
 | `50663625222` | `a1463e3` | 10 count-based shards | 10.9 min | **failure** (flake above) |
 | `50664905553` | `8d5ee49` | 10 shards after timeout fix | 15.1 min | success |
 | `50668360938` | `6e969b4` | tiered workflow + browser cache + shared dist | **12.25 min** | success |
+| `50670234594` | `4c07e69` | tiered workflow, identical code after docs-only commit | 16.85 min | success |
 
 Single-worker CI averaged about **39.5 minutes** on successful runs. Sharding cut it to 13–17 minutes but left large, measurable overhead.
 
@@ -112,7 +113,7 @@ No tier drops a test from the release path: **all 92 E2E tests still run on ever
 - Every shard logged **`Restore Playwright browser cache` success**, **`Install Playwright browsers on cache miss` skipped**, and **`Install Playwright OS dependencies on cache hit` success**. Browser download was eliminated; OS dependencies still take 22–29s on the slow examples.
 - Fast checks and browser-cache ran in parallel before the matrix; shards started at 19:17:06. The previous real run on the same 10-shard shape (run `50664905553`, before caching/shared build) took **15.1 min**.
 - The critical path is now the test allocation itself: shard 3 spent **571s in tests** plus 29s deps (10.6 min job). Setup is no longer the bottleneck.
-- **Before/after:** single-worker average 39.5 min (range 33.5–44.2); first 10-shard run 16.7 min; 10-shard after timeout fix 15.1 min; **tiered + cached workflow 12.25 min**. That is **3.2× faster than the single-worker average**, and every one of the 92 tests still runs on `main` (10/10 shards green, release gate green).
+- **Before/after:** single-worker average 39.5 min (range 33.5–44.2); first 10-shard run 16.7 min; 10-shard after timeout fix 15.1 min; **tiered + cached workflow 12.25 min best observed, 16.85 min on a later identical run** (runner variance). That is **2.3–3.2× faster than the single-worker average**; every test still runs on `main` (10/10 shards green, release gate green in both runs).
 - **Targeted tier exercised locally on `6e969b4`:** `npm run test:gameplay` — 12/12 passed in 3.8 min across Chromium + WebKit (cold start, core loading loop, Forklift Frenzy). The tier is configured for pull requests via workflow trigger; a pull-request event was not created during this audit.
 
 
