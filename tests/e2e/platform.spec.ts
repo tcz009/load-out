@@ -96,7 +96,7 @@ test.describe('platform, accessibility and offline', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 30_000 });
     await expect(page.locator('.mode-card')).toHaveCount(8);
-    expect((await debugState(page)).thumbs).toBe(29);
+    expect((await debugState(page)).thumbs).toBe(33);
     await context.setOffline(false);
   });
 
