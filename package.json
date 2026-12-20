@@ -20,13 +20,18 @@
     "levels": "tsx scripts/generate-levels.ts",
     "validate:levels": "tsx scripts/validate-levels.ts",
     "check": "npm run version:check && npm run typecheck && npm run test && npm run validate:levels && npm run assets:check",
-    "version:check": "node scripts/version-check.mjs"
+    "version:check": "node scripts/version-check.mjs",
+    "mobile": "node scripts/mobile-build.mjs"
   },
   "dependencies": {
     "three": "0.187.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/cli": "8.7.1",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/ios": "8.7.1",
     "@playwright/test": "1.64.1",
     "@types/node": "^24.0.0",
     "@types/three": "0.187.0",

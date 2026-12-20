@@ -149,3 +149,7 @@ Weight distribution, stacking, fragility, load securing and payload are simplifi
 ## Ownership and licences
 
 © 2026 Cockney Entertainment. All game design, level data, writing, procedural 3D models, environments, icons and sound effects were created for this project. The LOAD OUT theme “Doors, Horn, Lovely” was generated for the project with Suno on its Pro plan. No third-party art, fonts or other audio are bundled. Runtime dependencies are Three.js (MIT); build/test tooling is MIT/Apache-2.0 and does not ship in the app bundle. The `Cockney Entertainment` name and LOAD OUT branding are original project branding.
+
+## Phone builds
+
+Use [the mobile build guide](docs/MOBILE.md) to build the Android test APK and iPhone project from the same game source.

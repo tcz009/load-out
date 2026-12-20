@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LOAD OUT</string>
+    <string name="title_activity_main">LOAD OUT</string>
+    <string name="package_name">uk.co.cockneyentertainment.loadout</string>
+    <string name="custom_url_scheme">uk.co.cockneyentertainment.loadout</string>
+</resources>

@@ -4,7 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  build: { outDir: mode === 'native' ? 'dist-mobile' : 'dist' },
   base: './',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
@@ -20,7 +21,7 @@ export default defineConfig({
         });
       },
     },
-    VitePWA({
+    ...(mode === 'native' ? [] : [VitePWA({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       includeAssets: ['icons/*.png', 'icons/*.svg'],
@@ -55,7 +56,7 @@ export default defineConfig({
       devOptions: {
         enabled: true,
       },
-    }),
+    })]),
   ],
   server: {
     port: 5180,
@@ -64,4 +65,4 @@ export default defineConfig({
   preview: {
     port: 4173,
   },
-});
+}));

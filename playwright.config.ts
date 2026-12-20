@@ -1,9 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = 4173;
+const NATIVE = process.env.PLAYWRIGHT_NATIVE === '1';
+const PORT = NATIVE ? 4184 : 4173;
 const PREBUILT = process.env.PLAYWRIGHT_PREBUILT === '1';
-const PREVIEW = `./node_modules/.bin/vite preview --host 127.0.0.1 --port ${PORT} --strictPort`;
-const WEB_SERVER_COMMAND = PREBUILT ? PREVIEW : `./node_modules/.bin/vite build && ${PREVIEW}`;
+const PREVIEW = `./node_modules/.bin/vite preview --host 127.0.0.1 --port ${PORT} --strictPort${NATIVE ? ' --outDir dist-mobile' : ''}`;
+const WEB_SERVER_COMMAND = PREBUILT ? PREVIEW : `./node_modules/.bin/vite build${NATIVE ? ' --mode native' : ''} && ${PREVIEW}`;
 
 export default defineConfig({
   testDir: './tests/e2e',
