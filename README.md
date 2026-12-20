@@ -23,7 +23,7 @@ Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then 
 
 - **8 modes:** Career, Tea Break, Get Out, Truck Tetris, Perfect Load, Festival Chaos, Daily Shift and Nightmare Shift. (Festival Chaos opens once career job 060 is available; the other modes are open from the start.)
 
-- **Forklift Frenzy: Flatbed Challenge (v1.7):** a playable third-person forklift mode from Home — 10 shifts, 5 forklifts (including future Telehandler), 6 British flatbeds, rear-wheel steering, working mast/forks/tilt/side-shift, pick-up/release, stack validation, balance, timer, cameras, mobile joystick controls, Gaffer banksman and saved stars.
+- **Forklift Frenzy: Flatbed Challenge (v1.7):** a playable third-person forklift mode from Home — 10 shifts, 5 forklifts (including future Telehandler), 6 British flatbeds, rear-wheel steering, working mast/forks/tilt/side-shift, pick-up/release, stack validation, balance, timer, cameras, mobile joystick controls, Gaffer banksman and saved stars. Its soundtrack is the owner-supplied **Saturday Morning Swagger**.
 - **100 career jobs** across 10 chapters and 10 bright locations, from a Transit in the warehouse to a 44-tonne articulated lorry and a Christmas panto load-in.
 - **Fuller Loads (v1.1):** after the two tutorial jobs the trucks are properly packed. Required fill averages **26%** across jobs 3–10, **38%** across 21–40 and **68%** across 81–100 (up from 15%, 26% and 53%); lists run 5–57 items (was 3–41). Job 100 is 71% required, 82% with its bonus kit.
 - **5 vehicles:** Transit panel van, 3.5 t Luton, 7.5 t rigid, 18 t rigid and 44-tonne articulated lorry. Unlockable paint liveries and Gaffer crew kit come from stars.

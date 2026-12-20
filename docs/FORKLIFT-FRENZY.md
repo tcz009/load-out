@@ -29,3 +29,7 @@ Keyboard: W/S (or ↑/↓) drive · A/D (or ←/→) steer · R/F lift · T/G ma
 - `tests/e2e/forklift-frenzy.spec.ts`: Home entry → hub (10 shifts / 5 fleet cards) → Shift 01 → virtual joystick pointer drive → keyboard fork lift → four-camera cycling → two real pick/release actions → STRAP & SEND → 3★ modal → saved `FF001` stars → Next Shift → Garage → Home.
 - Manual Chromium smoke at 390×844: completed Shift 01 in 4.7s sim time with 2,000ish score, balance 100 and zero damage; screenshot set in `.qa/ff-*.png` (local QA folder, not deployed).
 - This is an arcade interpretation, not a forklift training sim: alignment is responsive, collisions are simple circles/rectangles, the forklift cannot tip, and weights use the game's existing kg values. iPhone Safari touch/haptics and long-session GPU thermals require the user's physical-phone check (Playwright WebKit is not iOS Safari).
+
+## Soundtrack
+
+The Forklift Frenzy music cue is **Saturday Morning Swagger** (owner-supplied WAV, 34.8s; encoded as AAC for the PWA). It starts when the mode opens, loops across hub and play, follows the Music slider and voice ducking, and the main theme resumes on exit. If the track cannot load, the existing menu theme is the fallback.

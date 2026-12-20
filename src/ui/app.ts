@@ -1454,7 +1454,7 @@ export class LoadOutApp {
   private openForkliftFrenzy(): void {
     if (this.forklift || this.screen === 'game') return;
     this.closeModalInternal();
-    this.audio.setMusicCue('menu');
+    this.audio.setMusicCue('forklift');
     this.forklift = new ForkliftFrenzy(this.appEl, {
       audio: this.audio,
       voice: this.voice,

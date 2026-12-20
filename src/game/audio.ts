@@ -44,10 +44,11 @@ const PROGRESSION: ChordBar[] = [
 
 const BPM = 116;
 const STEP_SECONDS = 60 / BPM / 4;
-type MusicCue = 'menu' | 'bay';
+type MusicCue = 'menu' | 'bay' | 'forklift';
 const MUSIC_TRACKS: Record<MusicCue, string> = {
   menu: 'audio/music/doors-horn-lovely.mp3',
   bay: 'audio/music/doors-horn-lovely-loading-mix.m4a',
+  forklift: 'audio/music/saturday-morning-swagger.m4a',
 };
 const MUSIC_FADE_SEC = .28;
 const BAY_LOOP_SECONDS = 41.93272916666667;
@@ -148,7 +149,7 @@ export class AudioEngine {
   private applyVolumes(): void {
     if (!this.ctx || !this.musicGain || !this.sfxGain) return;
     const t = this.ctx.currentTime;
-    const bedLevel = this.musicCue === 'bay' ? .48 : .60;
+    const bedLevel = this.musicCue === 'bay' ? .48 : this.musicCue === 'forklift' ? .56 : .60;
     this.musicGain.gain.setTargetAtTime(this.settings.musicVolume * bedLevel * (this.voiceActive ? .30 : 1), t, this.voiceActive ? .037 : .16);
     this.sfxGain.gain.setTargetAtTime(this.settings.sfxVolume * 0.9, t, 0.02);
   }
@@ -211,7 +212,7 @@ export class AudioEngine {
     if (this.playingMusicCue === cue) return;
     let buffer = await this.loadMusic(cue, ctx);
     if (request !== this.musicRequest) return;
-    if (!buffer && cue === 'bay') {
+    if (!buffer && cue !== 'menu') {
       cue = 'menu';
       buffer = await this.loadMusic(cue, ctx);
     }
