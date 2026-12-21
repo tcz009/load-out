@@ -2637,7 +2637,12 @@ describe('AudioEngine v2.3 music diagnostics and loop seam', () => {
     const source = h.ctx.sources.find((s) => s.started && !s.stopped && s.loop);
     expect(source).toBeDefined();
     const buffer = source?.buffer;
-    expect(buffer?.length).toBe(loopFrames); // trailing 2.687 s padding trimmed at manifest loopEnd
+    // Keep the original allocation. The loop boundary excludes all trailing padding.
+    expect(buffer?.length).toBe(duration * sr);
+    expect(source?.loopEnd).toBe(loopFrames / sr);
+    const untouched = new Float32Array(duration * sr);
+    fill(untouched);
+    expect(buffer!.getChannelData(0).subarray(loopFrames)).toEqual(untouched.subarray(loopFrames));
     const data = buffer!.getChannelData(0);
     // Before bridging the synthetic seam had a real step; after it the boundary jump is exactly 0.
     const before = measureSeam(original, loopFrames, seamBridgeFrames(sr));

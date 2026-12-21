@@ -1490,7 +1490,12 @@ export class AudioEngine {
     const bus = this.musicGain;
     if (!ctx || !bus || this.disposed) return;
     const now = ctx.currentTime;
-    const loop = resolveMusicLoop(attempt, buffer.duration);
+    // Match the old trimmed buffer's duration even when the manifest ends
+    // between samples. The decoded padding stays outside the playback loop.
+    const duration = this.seamBridgedBuffers.has(buffer) && attempt.loopEnd !== null
+      ? Math.min(buffer.length, Math.round(attempt.loopEnd * buffer.sampleRate)) / buffer.sampleRate
+      : buffer.duration;
+    const loop = resolveMusicLoop(attempt, duration);
     const rawOffset = typeof options.startOffset === 'number' && Number.isFinite(options.startOffset) ? options.startOffset : 0;
     const startOffset = Math.min(loop.loopEnd - 0.01, Math.max(loop.loopStart, rawOffset));
     const fade = typeof options.fade === 'number' && Number.isFinite(options.fade) ? Math.max(0.005, options.fade) : MUSIC_FADE_SEC;
