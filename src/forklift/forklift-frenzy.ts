@@ -160,6 +160,8 @@ export class ForkliftFrenzy {
   private world = new THREE.Group();
   private envAnimated: { obj: THREE.Object3D; axis: 'y' | 'z'; phase: number; amp: number; base: number }[] = [];
   private mode: 'hub' | 'play' | 'result' = 'hub';
+  /** True after a valid Strap & Send while the loading board closes. */
+  private finishing = false;
   private level: ForkliftLevel = FORKLIFT_LEVELS[0];
   private levelIndex = 0;
   private spec: ForkliftSpec = FORKLIFTS[0];
@@ -287,6 +289,7 @@ export class ForkliftFrenzy {
       creeping: this.isCreeping(),
       pickupReady: this.pickupAlignment() === 'ready',
       fork: { ...this.fork },
+      dropsides: this.trucks.map((truck) => ({ truckId: truck.spec.id, ...truck.rig.getDropsideState() })),
       fleet: {
         forklift,
         flatbeds: this.trucks.map((truck) => ({ id: truck.spec.id, ...truck.rig.fleet, fit: truck.rig.getFitReport() })),
@@ -339,11 +342,23 @@ export class ForkliftFrenzy {
   update(dt: number): void {
     if (this.destroyed || this.mode === 'hub' || this.paused || this.contextLost) return;
     const step = Math.min(0.045, Math.max(0, dt));
+    this.updateDropsides(step);
     if (this.mode === 'result') {
       this.celebrationTime += step;
       for (const item of this.envAnimated) item.obj.rotation[item.axis] = item.base + Math.sin(this.beaconClock * 1.6 + item.phase) * item.amp;
       this.tickConfetti(step);
       this.renderer.render(this.scene, this.camera);
+      return;
+    }
+    if (this.finishing) {
+      this.celebrationTime += step;
+      this.beaconClock += step;
+      this.updateCamera(step);
+      this.renderer.render(this.scene, this.camera);
+      if (this.dropsidesClosed()) {
+        this.finishing = false;
+        this.completeLevel();
+      }
       return;
     }
     this.elapsed += step;
@@ -612,6 +627,7 @@ export class ForkliftFrenzy {
     this.level = FORKLIFT_LEVELS[this.levelIndex];
     this.spec = forkliftSpec(this.level.forkliftId);
     this.mode = 'play';
+    this.finishing = false;
     this.elapsed = 0;
     this.damage = 0;
     this.hitCooldown = 0;
@@ -630,6 +646,7 @@ export class ForkliftFrenzy {
     this.clearInputs();
     this.lastTime = performance.now();
     this.buildLevelWorld();
+    for (const truck of this.trucks) truck.rig.setDropsideOpen(true);
     this.root.dataset.mode = 'play';
     this.ui.innerHTML = this.gameUiHtml();
     this.camPos.set(
@@ -1027,7 +1044,10 @@ export class ForkliftFrenzy {
       for (const truck of this.trucks) {
         const hw = (truck.spec.grid[0] * CELL) / 2 + 0.58;
         const halfLen = (truck.spec.grid[2] * CELL) / 2;
-        if (nx > truck.x - hw && nx < truck.x + hw && nz > -halfLen - 0.55 && nz < halfLen + 3.15) {
+        const dropside = truck.rig.getDropsideState();
+        const leftHw = dropside.supported && dropside.side === 'left' ? dropside.blockHalfWidthM : hw;
+        const rightHw = hw;
+        if (nx > truck.x - leftHw && nx < truck.x + rightHw && nz > -halfLen - 0.55 && nz < halfLen + 3.15) {
           blocked = true;
           break;
         }
@@ -1048,7 +1068,8 @@ export class ForkliftFrenzy {
       fk.z = nz;
       fk.roll += (fk.speed / this.rig!.wheelRadius) * dt;
     }
-    fk.lift = Math.max(0, Math.min(1, fk.lift + this.input.lift * this.spec.liftSpeed * dt));
+    const liftInput = this.input.lift > 0 && this.dropsideLocksLift() ? 0 : this.input.lift;
+    fk.lift = Math.max(0, Math.min(1, fk.lift + liftInput * this.spec.liftSpeed * dt));
     fk.tilt = Math.max(-1, Math.min(1, fk.tilt + this.input.tilt * dt * 0.95));
     fk.shift = Math.max(-1, Math.min(1, fk.shift + this.input.shift * dt * 1.2));
     if (this.hitCooldown > 0) this.hitCooldown -= dt;
@@ -1272,7 +1293,7 @@ export class ForkliftFrenzy {
   }
 
   private primaryAction(): void {
-    if (this.mode !== 'play') return;
+    if (this.mode !== 'play' || this.finishing) return;
     if (this.carry) this.tryRelease();
     else this.pickupCargo();
   }
@@ -1341,6 +1362,24 @@ export class ForkliftFrenzy {
     return this.level.balanceMin ?? 20;
   }
 
+  private dropsideLocksLift(): boolean {
+    return this.trucks.some((truck) => {
+      const dropside = truck.rig.getDropsideState();
+      return dropside.supported && dropside.phase !== 'down';
+    });
+  }
+
+  private dropsidesClosed(): boolean {
+    return this.trucks.every((truck) => {
+      const dropside = truck.rig.getDropsideState();
+      return !dropside.supported || dropside.phase === 'up';
+    });
+  }
+
+  private updateDropsides(dt: number): void {
+    for (const truck of this.trucks) truck.rig.updateDropside(dt);
+  }
+
   private truckMetrics(): { minBalance: number } {
     const loaded = this.trucks.filter((truck) => truck.state.pieces.length > 0);
     return { minBalance: loaded.length ? Math.min(...loaded.map((truck) => truck.state.metrics().balance)) : 100 };
@@ -1353,7 +1392,7 @@ export class ForkliftFrenzy {
   }
 
   private tryFinish(): void {
-    if (this.mode !== 'play') return;
+    if (this.mode !== 'play' || this.finishing) return;
     if (this.carry) {
       this.toast('Release the last load before strapping up.');
       return;
@@ -1366,7 +1405,16 @@ export class ForkliftFrenzy {
       this.toast('Check the load — it isn’t safe or balanced yet.');
       return;
     }
-    this.completeLevel();
+    this.beginFinishClosing();
+  }
+
+  /** Strap & Send is accepted: hinge the loading board up before the result sheet. */
+  private beginFinishClosing(): void {
+    this.finishing = true;
+    this.clearInputs();
+    this.fork.speed = 0;
+    this.fork.steer = 0;
+    for (const truck of this.trucks) truck.rig.setDropsideOpen(false);
   }
 
   private failRun(): void {

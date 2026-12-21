@@ -2,6 +2,12 @@
 
 ## Unreleased — Combined Kit Inventory
 
+- **3.5T Dropside working board (Forklift Frenzy):** the loading-side board now
+  hinges down on its supplied `dropside35.glb` hinge at shift start, holds
+  while loading and closes on Strap & Send before the result sheet. Only the
+  `Sideboard-1` Operate track is driven; the opposite board and tailboard stay
+  up. A lift interlock waits for the board, collision follows its lowered
+  outer edge, and the procedural fallback truck does the same.
 - Adds the reviewed Combined Kit Inventory to **Blueprint Studio**: 17 new
   definitions across lighting, rigging, PA, modular LED and stage, bringing
   the catalogue to 69 components. All 17 original matching IDs and the legacy

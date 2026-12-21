@@ -11,6 +11,16 @@ Forklift Frenzy is a native LOAD OUT mode, opened from a large card on the Home 
 5. Drive beside the flatbed. A green ghost preview shows the best valid snap. Tap **RELEASE**. `CargoState.findBestPlacement` validates support, top-load and footprint and chooses the balance-maximising placement; `CargoState.place` applies it. The live balance/damage figures are in the HUD.
 6. When all loads are on and every truck is valid and above its balance floor, tap **STRAP & SEND** for the result: stars, score, time, damage, balance, confetti and Next Shift.
 
+On the **3.5T Dropside** (Shift 01), the loading-side board — the side facing the
+forklift — hinges down using the supplied `dropside35.glb` `Sideboard-1`
+`Operate` track before the first lift. It stays down while loading and closes
+again on **STRAP & SEND** before the result sheet. The opposite board and
+tailboard stay upright. Lifting is interlocked until the board is down, the
+left collision boundary follows the board's current outer edge (the existing
+0.58 m forklift clearance stays in place), and the procedural fallback uses
+the same hinge geometry and timing. No cargo placement, save data or other
+flatbed rule changes.
+
 Keyboard: W/S (or ↑/↓) drive · A/D (or ←/→) steer · R/F lift · T/G mast tilt · Z/C side shift · Space/Enter pick or release · H horn · V view · B alignment assist.
 
 ## Content
@@ -27,6 +37,7 @@ Keyboard: W/S (or ↑/↓) drive · A/D (or ←/→) steer · R/F lift · T/G ma
 
 - `tests/forklift.test.ts`: 5 forklifts (telehandler flagged future), 6 flatbeds, 10 sequential shifts, 7 environments, 17 load definitions; all ten level manifests replay through `CargoState.findBestPlacement` / `place` and end valid above the balance floor.
 - `tests/e2e/forklift-frenzy.spec.ts`: Home entry → hub (10 shifts / 5 fleet cards) → Shift 01 → virtual joystick pointer drive → keyboard fork lift → four-camera cycling → two real pick/release actions → STRAP & SEND → 3★ modal → saved `FF001` stars → Next Shift → Garage → Home.
+- `tests/e2e/forklift-dropside.spec.ts`: Shift 01 hinge before lift, ONLY loading-side GLB track driven, collision boundary at the lowered board, two pick → load → reverse-clear rounds, Follow-camera visibility, closing phase → result on send. Runs on Chromium and iPhone-sized WebKit.
 - Manual Chromium smoke at 390×844: completed Shift 01 in 4.7s sim time with 2,000ish score, balance 100 and zero damage; screenshot set in `.qa/ff-*.png` (local QA folder, not deployed).
 - This is an arcade interpretation, not a forklift training sim: alignment is responsive, collisions are simple circles/rectangles, the forklift cannot tip, and weights use the game's existing kg values. iPhone Safari touch/haptics and long-session GPU thermals require the user's physical-phone check (Playwright WebKit is not iOS Safari).
 

@@ -130,15 +130,18 @@ export class FleetGlb {
   readonly restQuaternions = new Map<string, THREE.Quaternion>();
   readonly wheels: FleetWheelPair[] = [];
   readonly paintMaterials: THREE.MeshStandardMaterial[] = [];
+  /** Supplied GLTF animation clips, available to rig-specific controllers. */
+  readonly animations: readonly THREE.AnimationClip[];
   readonly stats: FleetGlbStats;
   private disposed = false;
 
-  constructor(code: FleetCode, root: THREE.Group, stats: FleetGlbStats) {
+  constructor(code: FleetCode, root: THREE.Group, stats: FleetGlbStats, animations: readonly THREE.AnimationClip[] = []) {
     this.code = code;
     this.assetId = FLEET_MODELS[code].assetId;
     this.family = FLEET_MODELS[code].family;
     this.root = root;
     this.stats = stats;
+    this.animations = animations;
     root.name = `fleet-glb-${code}`;
     root.updateMatrixWorld(true);
     root.traverse((node) => {
@@ -275,9 +278,11 @@ export async function loadFleetGlb(code: FleetCode): Promise<FleetGlb> {
   const buffer = await response.arrayBuffer();
   if (buffer.byteLength < 20) throw new Error(`Fleet ${code} GLB is truncated (${buffer.byteLength} bytes)`);
   let scene: THREE.Group;
+  let animations: readonly THREE.AnimationClip[] = [];
   try {
     const gltf = await fleetLoader().parseAsync(buffer, '');
     scene = gltf.scene;
+    animations = gltf.animations;
   } catch (error) {
     throw new Error(`Fleet ${code} GLB could not be parsed: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -319,7 +324,7 @@ export async function loadFleetGlb(code: FleetCode): Promise<FleetGlb> {
     textures,
     bounds: { min: [box.min.x, box.min.y, box.min.z], max: [box.max.x, box.max.y, box.max.z] },
   };
-  return new FleetGlb(code, scene, stats);
+  return new FleetGlb(code, scene, stats, animations);
 }
 
 export interface FleetBounds { min: [number, number, number]; max: [number, number, number]; }

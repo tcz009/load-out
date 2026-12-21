@@ -12,6 +12,7 @@ import {
 import {
   FLEET_BED_TOP,
   FLEET_CELL,
+  FLATBED_BLOCK,
   buildFlatbedFitReport,
   fitFlatbedGlb,
   flatbedDeckSurfaceY,
@@ -22,6 +23,33 @@ import type { FlatbedSpec, ForkliftSpec, ForkliftLoadDef } from './forklift-data
 
 export const CELL = FLEET_CELL;
 export const BED_TOP = FLEET_BED_TOP;
+
+/**
+ * Measured outer X of the fitted DS35 `Sideboard-1` loading board in
+ * truck-local metres: upright and at the Operate clip's full-down keyframe.
+ * The existing 0.58 m forklift-side clearance is added when blocking.
+ */
+export const DROPSIDE_BOARD_OUTER = { up: 1.34, down: 1.78 } as const;
+export const DROPSIDE_TRAVEL_SEC = 0.55;
+/** The supplied Operate clip's full-down keyframe for Sideboard-1. */
+export const DROPSIDE_DOWN_QUATERNION = [0, 0, 0.8747889399528503, 0.48450422286987305] as const;
+
+export type DropsidePhase = 'up' | 'opening' | 'down' | 'closing';
+
+export interface DropsideState {
+  supported: boolean;
+  side: 'left' | null;
+  phase: DropsidePhase;
+  /** 0 = upright, 1 = fully hinged down. */
+  progress: number;
+  target: 'up' | 'down';
+  source: 'glb' | 'procedural' | 'none';
+  node: string | null;
+  /** Current outer edge of the loading board in truck-local metres. */
+  outerM: number;
+  /** Left-side collision half-width including the 0.58 m forklift clearance. */
+  blockHalfWidthM: number;
+}
 
 /** Probe height of the procedural fork blade top (mast pivot + carriage - fork half thickness). */
 const PROCEDURAL_FORK_TOP = 0.12 + 0.34 - 0.18 + 0.075 / 2;
@@ -445,6 +473,13 @@ export interface FlatbedRig {
   deckSurfaceY(localZ: number, depth: number): number;
   /** Machine-readable flatbed fit / alignment report, or null while procedural. */
   getFitReport(): FleetFitReport | null;
+  /**
+   * Job-state controller for the 3.5T Dropside loading-side board. Supported
+   * only for spec.style === 'dropside'; every other rig reports unsupported.
+   */
+  setDropsideOpen(open: boolean): void;
+  updateDropside(dt: number): void;
+  getDropsideState(): DropsideState;
   dispose(): void;
 }
 
@@ -467,12 +502,26 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
   // The flatbed floor and bright dropside / flat-deck perimeter.
   addBox(root, [width, 0.15, length], [0, BED_TOP - 0.075, 0], body, { metal: 0.1 });
   addBox(root, [width - 0.16, 0.1, length - 0.18], [0, BED_TOP + 0.02, 0], '#cfd7e3', { rough: 0.75 });
+  let dropsidePivot: THREE.Group | null = null;
   for (const sx of [-1, 1]) {
     const sideH = spec.style === 'dropside' ? 0.46 : 0.23;
-    addBox(root, [0.095, sideH, length], [sx * (width / 2 + 0.015), BED_TOP + sideH / 2, 0], body, { metal: 0.12 });
-    addBox(root, [0.12, 0.055, length + 0.04], [sx * (width / 2 + 0.025), BED_TOP + sideH + 0.025, 0], stripe);
-    for (let i = 0; i < 3; i += 1) addBox(root, [0.045, sideH * 0.82, 0.07], [sx * (width / 2 + 0.075), BED_TOP + sideH / 2, -length / 2 + 0.45 + (i * (length - 0.9)) / 2], '#f4f7ff', { metal: 0.2 });
-    for (const z of [-length / 2 + 0.3, length / 2 - 0.3]) addBox(root, [0.055, 0.06, 0.085], [sx * (width / 2 + 0.07), BED_TOP - 0.02, z], '#f3d451', { metal: 0.3 });
+    const loadingBoard = spec.style === 'dropside' && sx === -1;
+    let holder: THREE.Group = root;
+    let offsetX = 0;
+    let offsetY = 0;
+    if (loadingBoard) {
+      dropsidePivot = new THREE.Group();
+      dropsidePivot.name = 'procedural-dropside-loading';
+      dropsidePivot.position.set(-(width / 2 + 0.015), BED_TOP, 0);
+      root.add(dropsidePivot);
+      holder = dropsidePivot;
+      offsetX = dropsidePivot.position.x;
+      offsetY = dropsidePivot.position.y;
+    }
+    addBox(holder, [0.095, sideH, length], [sx * (width / 2 + 0.015) - offsetX, BED_TOP + sideH / 2 - offsetY, 0], body, { metal: 0.12 });
+    addBox(holder, [0.12, 0.055, length + 0.04], [sx * (width / 2 + 0.025) - offsetX, BED_TOP + sideH + 0.025 - offsetY, 0], stripe);
+    for (let i = 0; i < 3; i += 1) addBox(holder, [0.045, sideH * 0.82, 0.07], [sx * (width / 2 + 0.075) - offsetX, BED_TOP + sideH / 2 - offsetY, -length / 2 + 0.45 + (i * (length - 0.9)) / 2], '#f4f7ff', { metal: 0.2 });
+    for (const z of [-length / 2 + 0.3, length / 2 - 0.3]) addBox(holder, [0.055, 0.06, 0.085], [sx * (width / 2 + 0.07) - offsetX, BED_TOP - 0.02 - offsetY, z], '#f3d451', { metal: 0.3 });
   }
   addBox(root, [width, 0.65, 0.12], [0, BED_TOP + 0.32, -length / 2 + 0.05], body);
   addBox(root, [width, 0.06, 0.16], [0, BED_TOP + 0.66, -length / 2 + 0.05], stripe);
@@ -555,6 +604,43 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
   let fleetRoll = 0;
   let fleetFitPlan: FlatbedFitPlan | null = null;
   let fleetFitReport: FleetFitReport | null = null;
+  const dropsideSupported = spec.style === 'dropside';
+  const dropsideFallbackDown = new THREE.Quaternion(...DROPSIDE_DOWN_QUATERNION);
+  let dropsideProgress = 0;
+  let dropsideTarget = 0;
+  let dropsideNode: THREE.Object3D | null = null;
+  let dropsideRestQuat: THREE.Quaternion | null = null;
+  let dropsideDownQuat: THREE.Quaternion | null = null;
+
+  function applyDropsidePose(): void {
+    if (!dropsideSupported) return;
+    const progress = Math.max(0, Math.min(1, dropsideProgress));
+    if (dropsideNode && dropsideRestQuat && dropsideDownQuat) {
+      dropsideNode.quaternion.slerpQuaternions(dropsideRestQuat, dropsideDownQuat, progress);
+    } else if (dropsidePivot) {
+      dropsidePivot.quaternion.set(0, 0, 0, 1).slerp(dropsideFallbackDown, progress);
+    }
+  }
+
+  function bindDropsideFromGlb(glb: FleetGlb): void {
+    if (!dropsideSupported) return;
+    dropsideNode = glb.node('Sideboard-1');
+    if (!dropsideNode) return;
+    dropsideRestQuat = glb.restQuaternions.get('Sideboard-1')?.clone() ?? new THREE.Quaternion();
+    dropsideDownQuat = dropsideFallbackDown.clone();
+    const operate = glb.animations.find((clip) => clip.name === 'Operate');
+    const track = operate?.tracks.find((candidate) => candidate.name === 'Sideboard-1.quaternion');
+    if (track && track.times.length >= 2 && track.values.length >= 8) {
+      const mid = track.times[Math.floor((track.times.length - 1) / 2)] ?? 0;
+      let downIndex = 1;
+      for (let i = 1; i < track.times.length; i += 1) {
+        if (Math.abs(track.times[i]! - mid) < Math.abs(track.times[downIndex]! - mid)) downIndex = i;
+      }
+      dropsideRestQuat.fromArray(track.values as unknown as number[], 0);
+      dropsideDownQuat.fromArray(track.values as unknown as number[], downIndex * 4);
+    }
+    applyDropsidePose();
+  }
 
   const rig: FlatbedRig = {
     root,
@@ -570,6 +656,9 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
     setBeaconGlow,
     deckSurfaceY,
     getFitReport,
+    setDropsideOpen,
+    updateDropside,
+    getDropsideState,
     dispose,
   };
 
@@ -601,6 +690,7 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
     rig.fleetModel = glb;
     fleetFitPlan = plan;
     fleetFitReport = buildFlatbedFitReport(spec, glb, plan);
+    bindDropsideFromGlb(glb);
     fleetState.hiddenProcedural = hideProcedural(proceduralNodes);
     fleetState.status = 'glb';
     fleetState.reason = null;
@@ -651,6 +741,53 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
   function setBeaconGlow(glow: number): void {
     beaconMaterial.emissiveIntensity = glow;
     for (const material of fleetBeacons) material.emissiveIntensity = glow;
+  }
+
+  function setDropsideOpen(open: boolean): void {
+    if (!dropsideSupported) return;
+    dropsideTarget = open ? 1 : 0;
+  }
+
+  function updateDropside(dt: number): void {
+    if (!dropsideSupported) return;
+    const before = dropsideProgress;
+    const step = Math.max(0, dt) / DROPSIDE_TRAVEL_SEC;
+    if (dropsideProgress < dropsideTarget) dropsideProgress = Math.min(dropsideTarget, dropsideProgress + step);
+    else if (dropsideProgress > dropsideTarget) dropsideProgress = Math.max(dropsideTarget, dropsideProgress - step);
+    if (dropsideProgress !== before) applyDropsidePose();
+  }
+
+  function getDropsideState(): DropsideState {
+    const halfWidth = width / 2;
+    if (!dropsideSupported) {
+      return {
+        supported: false,
+        side: null,
+        phase: 'up',
+        progress: 0,
+        target: 'up',
+        source: 'none',
+        node: null,
+        outerM: halfWidth,
+        blockHalfWidthM: halfWidth + FLATBED_BLOCK.side,
+      };
+    }
+    const progress = dropsideProgress;
+    const phase: DropsidePhase = dropsideTarget > progress ? 'opening'
+      : dropsideTarget < progress ? 'closing'
+        : dropsideTarget === 1 ? 'down' : 'up';
+    const outerM = DROPSIDE_BOARD_OUTER.up + (DROPSIDE_BOARD_OUTER.down - DROPSIDE_BOARD_OUTER.up) * progress;
+    return {
+      supported: true,
+      side: 'left',
+      phase,
+      progress,
+      target: dropsideTarget === 1 ? 'down' : 'up',
+      source: dropsideNode ? 'glb' : 'procedural',
+      node: dropsideNode ? 'Sideboard-1' : dropsidePivot ? dropsidePivot.name : null,
+      outerM,
+      blockHalfWidthM: outerM + FLATBED_BLOCK.side,
+    };
   }
 
   function deckSurfaceY(localZ: number, depth: number): number {
