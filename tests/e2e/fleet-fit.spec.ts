@@ -113,7 +113,7 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
       // the cutaway: roof hidden, all door leaves / roller slats hidden.
       await page.waitForFunction(() => {
         const rig = (window as any).__loadout.scene.activeVehicle;
-        return rig && rig.doorOpen >= 0.985 && rig.doorTarget === 1;
+        return rig && rig.doorOpen >= 1 && rig.doorTarget === 1;
       }, undefined, { timeout: 15_000 });
       const pose = await page.evaluate(() => {
         const rig = (window as any).__loadout.scene.activeVehicle;

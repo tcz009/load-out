@@ -268,9 +268,10 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     expect(seen.audible).toBe(true);
     expect(seen.playing).toBe(true);
     expect(seen.talkTime).toBeGreaterThan(0.3);
-    // The automatic shift.start plus our explicit deterministic restart may both count.
+    // The automatic opening cue is booked against saidCues; the deterministic
+    // restart above bypasses the app-level wrapper and calls the audio engine directly.
     expect(seen.deliveries).toBeGreaterThanOrEqual(1);
-    expect(seen.said).toContain(seen.event);
+    expect(seen.said.some((event: string) => /^(shift\.start|truck\.start)$/.test(event))).toBe(true);
     await expect(page.locator('#gaffer-subtitle')).toHaveAttribute('aria-live', 'polite');
     await expect(page.locator('#gaffer-subtitle')).toHaveAttribute('role', 'status');
     await expect(page.locator('#gaffer-bubble')).toBeHidden();
@@ -380,7 +381,10 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       .poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 6_000 })
       .toMatch(/^(pause\.open|banter\.tea)$/);
     a = await audioState(page);
-    expect(a.subtitleVisible).toBe(true);
+    // The pause sheet suppresses the caption layer while it is open; the
+    // delivered cue and its caption are still held for the closed-overlay state.
+    expect(a.subtitleVisible).toBe(false);
+    expect(a.subtitle.caption.length).toBeGreaterThan(0);
     expect(a.engine.voice.mode).toBe('normal');
 
     // Off: even required cues are silent and no pause chatter is delivered.
@@ -538,7 +542,10 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       .poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 8_000 })
       .toMatch(/^(level\.threeStars|reward\.[a-z]+|truss\.done)$/);
     a = await audioState(page);
-    expect(a.subtitleVisible).toBe(true);
+    // Modal sheets sit above the caption layer, so the reward caption is held
+    // behind the result sheet rather than painting over it.
+    expect(a.subtitleVisible).toBe(false);
+    expect(a.subtitle.caption.length).toBeGreaterThan(0);
     expect(a.history.some((h) => h.kind === 'voice' && /^(reward\.|level\.threeStars)/.test(h.id))).toBe(true);
     // Closing the career result returns Home: bay loops/ambience stop, menu bed returns.
     await page.locator('.result-modal [data-action="close-modal"]').click();
