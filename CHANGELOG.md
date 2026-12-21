@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — Combined Kit Inventory
+
+- Adds the reviewed Combined Kit Inventory to **Blueprint Studio**: 17 new
+  definitions across lighting, rigging, PA, modular LED and stage, bringing
+  the catalogue to 69 components. All 17 original matching IDs and the legacy
+  2 × 1 m `led-panel` assembly keep their existing rules and saves.
+- New LED cabinets snap edge-to-edge; a new LED wall is eight real
+  `led-cabinet-500` units loaded by the **LED wall kit (8 cabinets)** Studio
+  button. Deck panels are block pieces and require a separate stage leg under
+  every socket; the clip-on handrail seats on deck-edge sockets.
+- Truck inventory keeps the existing `cable_trunk` and adds catalog-only
+  `touring_rack` and `led_dolly`, with an explicit 8-cabinet Blueprint kit on
+  the dolly. Neither new stock item enters generated career manifests.
+- Inventory review is recorded in [COMBINED-KIT-INVENTORY.md](docs/COMBINED-KIT-INVENTORY.md);
+  the supplied checklist is kept beside it. Offline Bench helpers and demo
+  viewer are not shipped. Verified with 555 unit tests and Chromium/WebKit
+  Blueprint Studio browser coverage.
+
 ## 2.4.0 — Master-plan pass: fair hints, clearer Home, chapter bosses and Split Load
 
 Built on the stabilised v2.3.8 Gaffer release. Existing single-vehicle jobs, saves,
