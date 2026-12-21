@@ -5238,6 +5238,252 @@
         "smoke",
         "sprite-sheet"
       ]
+    },
+    {
+      "id": "equipment.thumb.pedestrian-barrier-stillage",
+      "displayName": "pedestrian barrier stillage thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/pedestrian-barrier-stillage.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for pedestrian-barrier-stillage.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "pedestrian-barrier-stillage"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
+    },
+    {
+      "id": "equipment.thumb.heras-stillage",
+      "displayName": "heras stillage thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/heras-stillage.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for heras-stillage.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "heras-stillage"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
+    },
+    {
+      "id": "equipment.thumb.foh-lighting-desk-case",
+      "displayName": "foh lighting desk case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/foh-lighting-desk-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for foh-lighting-desk-case.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "foh-lighting-desk-case"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
+    },
+    {
+      "id": "equipment.thumb.foh-sound-desk-case",
+      "displayName": "foh sound desk case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/foh-sound-desk-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for foh-sound-desk-case.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "foh-sound-desk-case"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
+    },
+    {
+      "id": "equipment.thumb.dj-turntable-case",
+      "displayName": "dj turntable case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/dj-turntable-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for dj-turntable-case.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "dj-turntable-case"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
+    },
+    {
+      "id": "equipment.thumb.dj-mixer-case",
+      "displayName": "dj mixer case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/dj-mixer-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for dj-mixer-case.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "dj-mixer-case"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
     }
   ]
 }

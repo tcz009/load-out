@@ -7,6 +7,8 @@
  */
 
 /** Public-relative URL for one handover asset. */
+import { HANDOVER_EQUIPMENT_THUMBNAILS, HANDOVER_NEW_BLUEPRINT_IDS, HANDOVER_NEW_CARGO_IDS } from './equipment-handover';
+
 export function blueprintKitAsset(relativePath: string): string {
   return `${import.meta.env.BASE_URL}assets/blueprint-kit/${relativePath}`;
 }
@@ -27,6 +29,9 @@ export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
   'pipe-drape-black': blueprintKitAsset('images/pipe-drape-black.png'),
 };
 
+// The Equipment & Truss Handover supersedes pictures for every component ID it covers.
+Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, HANDOVER_EQUIPMENT_THUMBNAILS);
+
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
   'base-plate': blueprintKitAsset('models/base-plate.glb'),
@@ -44,6 +49,27 @@ export const KIT_MODEL_URLS = {
   'cargo-pipe-drape-pole-case': blueprintKitAsset('models/cargo-pipe-drape-pole-case.glb'),
   'cargo-pipe-drape-bag': blueprintKitAsset('models/cargo-pipe-drape-bag.glb'),
   'cargo-pipe-drape-base-trolley': blueprintKitAsset('models/cargo-pipe-drape-base-trolley.glb'),
+  'foh-lighting-desk': blueprintKitAsset('models/foh-lighting-desk.glb'),
+  'foh-sound-desk': blueprintKitAsset('models/foh-sound-desk.glb'),
+  'stand-speaker-tripod': blueprintKitAsset('models/stand-speaker-tripod.glb'),
+  'stand-tv-floor': blueprintKitAsset('models/stand-tv-floor.glb'),
+  'screen-tv-43': blueprintKitAsset('models/screen-tv-43.glb'),
+  'screen-tv-55': blueprintKitAsset('models/screen-tv-55.glb'),
+  'screen-tv-65': blueprintKitAsset('models/screen-tv-65.glb'),
+  'screen-tv-75': blueprintKitAsset('models/screen-tv-75.glb'),
+  'light-profile-static': blueprintKitAsset('models/light-profile-static.glb'),
+  'light-followspot': blueprintKitAsset('models/light-followspot.glb'),
+  'light-led-strobe': blueprintKitAsset('models/light-led-strobe.glb'),
+  'light-led-uplight-bar': blueprintKitAsset('models/light-led-uplight-bar.glb'),
+  'dj-turntable-1210': blueprintKitAsset('models/dj-turntable-1210.glb'),
+  'dj-cdj-player': blueprintKitAsset('models/dj-cdj-player.glb'),
+  'dj-mixer': blueprintKitAsset('models/dj-mixer.glb'),
+  'pedestrian-barrier-stillage': blueprintKitAsset('models/pedestrian-barrier-stillage.glb'),
+  'heras-stillage': blueprintKitAsset('models/heras-stillage.glb'),
+  'foh-lighting-desk-case': blueprintKitAsset('models/foh-lighting-desk-case.glb'),
+  'foh-sound-desk-case': blueprintKitAsset('models/foh-sound-desk-case.glb'),
+  'dj-turntable-case': blueprintKitAsset('models/dj-turntable-case.glb'),
+  'dj-mixer-case': blueprintKitAsset('models/dj-mixer-case.glb'),
 } as const;
 
 export type KitModelId = keyof typeof KIT_MODEL_URLS;
@@ -60,11 +86,32 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'pipe-drape-upright': 'pipe-drape-upright',
   'pipe-drape-crossbar': 'pipe-drape-crossbar',
   'pipe-drape-black': 'pipe-drape-black',
+  'foh-lighting-desk': 'foh-lighting-desk',
+  'foh-sound-desk': 'foh-sound-desk',
+  'stand-speaker-tripod': 'stand-speaker-tripod',
+  'stand-tv-floor': 'stand-tv-floor',
+  'screen-tv-43': 'screen-tv-43',
+  'screen-tv-55': 'screen-tv-55',
+  'screen-tv-65': 'screen-tv-65',
+  'screen-tv-75': 'screen-tv-75',
+  'light-profile-static': 'light-profile-static',
+  'light-followspot': 'light-followspot',
+  'light-led-strobe': 'light-led-strobe',
+  'light-led-uplight-bar': 'light-led-uplight-bar',
+  'dj-turntable-1210': 'dj-turntable-1210',
+  'dj-cdj-player': 'dj-cdj-player',
+  'dj-mixer': 'dj-mixer',
 };
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
   'cargo-pipe-drape-pole-case', 'cargo-pipe-drape-bag', 'cargo-pipe-drape-base-trolley',
+  'pedestrian-barrier-stillage',
+  'heras-stillage',
+  'foh-lighting-desk-case',
+  'foh-sound-desk-case',
+  'dj-turntable-case',
+  'dj-mixer-case',
 ];
 
 export interface KitBenchItem {
@@ -76,7 +123,7 @@ export interface KitBenchItem {
   note: string;
 }
 
-/** The review shelf shown in Blueprint Studio's "Kit bench". */
+/** The review shelf shown in Blueprint Studio's Kit bench. */
 export const KIT_BENCH_ITEMS: readonly KitBenchItem[] = [
   {
     id: 'dolly', name: 'Base Plate Dolly — Four Loaded', status: 'new',

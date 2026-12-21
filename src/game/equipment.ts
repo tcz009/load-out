@@ -610,6 +610,27 @@ export const EQUIPMENT: EquipmentDef[] = [
     rotation: 'yaw', color: '#9aafc4', accent: '#5c9adb',
     blueprintContents: [{ componentId: 'pipe-drape-base', count: 2 }],
     catalogOnly: true, unlockAt: 101 },
+
+  // Equipment & Truss Handover — new transport carriers; these do not replace
+  // existing pedestrian_barrier, heras_fence, fence_foot, stillage or cdj_case.
+  { ...BASE, id: 'pedestrian-barrier-stillage', name: 'Pedestrian barrier stillage', short: 'Pedestrian barrier stillage', crewRole: 'Barrier handler',
+    blurb: 'Forklift-ready carrier and nested crowd barriers.', category: 'site', dims: [5, 3, 2], weightKg: 36, topLoadKg: 0,
+    rotation: 'yaw', color: '#c9d4e2', accent: '#e9f4ff', catalogOnly: true, unlockAt: 101 },
+  { ...BASE, id: 'heras-stillage', name: 'Heras fence stillage', short: 'Heras fence stillage', crewRole: 'Heras handler',
+    blurb: 'Heras panels nested in a forkable carrier; separate from the fence feet.', category: 'site', dims: [6, 5, 3], weightKg: 40, topLoadKg: 0,
+    rotation: 'yaw', color: '#bfcbd9', accent: '#e9f4ff', catalogOnly: true, unlockAt: 101 },
+  { ...BASE, id: 'foh-lighting-desk-case', name: 'Lighting desk flight case', short: 'Lighting desk case', crewRole: 'FOH tech',
+    blurb: 'Closed matching lighting console case; differentiated in violet.', category: 'cases', dims: [3, 1, 2], weightKg: 18, topLoadKg: 50,
+    rotation: 'yaw', color: '#7460b9', accent: '#e9f4ff', catalogOnly: true, unlockAt: 101 },
+  { ...BASE, id: 'foh-sound-desk-case', name: 'Sound desk flight case', short: 'Sound desk case', crewRole: 'FOH tech',
+    blurb: 'Closed wider mixing console case; differentiated in blue.', category: 'cases', dims: [4, 1, 2], weightKg: 22, topLoadKg: 50,
+    rotation: 'yaw', color: '#4d80bc', accent: '#e9f4ff', catalogOnly: true, unlockAt: 101 },
+  { ...BASE, id: 'dj-turntable-case', name: 'Turntable flight case', short: 'Turntable case', crewRole: 'DJ tech',
+    blurb: 'Separate carry case with handle and butterfly latches.', category: 'cases', dims: [2, 1, 1], weightKg: 5, topLoadKg: 0,
+    rotation: 'yaw', color: '#526a8c', accent: '#e9f4ff', catalogOnly: true, unlockAt: 101 },
+  { ...BASE, id: 'dj-mixer-case', name: 'DJ mixer flight case', short: 'DJ mixer case', crewRole: 'DJ tech',
+    blurb: 'Dedicated narrower carry case for the DJ mixer.', category: 'cases', dims: [1, 1, 2], weightKg: 5, topLoadKg: 0,
+    rotation: 'yaw', color: '#526a8c', accent: '#e9f4ff', catalogOnly: true, unlockAt: 101 },
 ];
 
 export const EQUIPMENT_BY_ID: Record<string, EquipmentDef> = Object.fromEntries(EQUIPMENT.map((item) => [item.id, item]));

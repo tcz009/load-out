@@ -695,6 +695,36 @@ const JUNCTION_SPECS: JunctionSpec[] = [
   });
 }
 
+/* ---- Equipment & Truss Handover: catalogue-only show kit --------------- */
+{
+  let order = 560;
+  for (const [id, name, short, weightKg, description] of [
+    ['foh-lighting-desk', 'FOH lighting desk', 'Lighting desk', 3.4, 'Open console with two displays, playback faders and cue keys.'],
+    ['foh-sound-desk', 'FOH sound desk', 'Sound desk', 4.1, 'Open sound console with channel meter banks and sound faders.'],
+    ['stand-speaker-tripod', 'Speaker tripod stand', 'Speaker stand', 4.2, 'Folding stand with telescoping post and three braced feet.'],
+    ['stand-tv-floor', 'TV floor stand', 'TV floor stand', 4.8, 'Rolling portable TV stand with twin posts and visible mounting rails.'],
+    ['screen-tv-43', 'TV screen 43″', 'TV 43"', 3.0, 'Separate 16:9 display with a rear mounting plate.'],
+    ['screen-tv-55', 'TV screen 55″', 'TV 55"', 3.8, 'Separate 16:9 display with a rear mounting plate.'],
+    ['screen-tv-65', 'TV screen 65″', 'TV 65"', 4.4, 'Separate 16:9 display with a rear mounting plate.'],
+    ['screen-tv-75', 'TV screen 75″', 'TV 75"', 5.1, 'Separate 16:9 display with a rear mounting plate.'],
+    ['light-profile-static', 'Static profile spot', 'Static profile', 1.4, 'Longer-body static spot with shutter handles; not a moving head.'],
+    ['light-followspot', 'Followspot and stand', 'Followspot', 4.4, 'Long barrel, operator handle and substantial tripod.'],
+    ['light-led-strobe', 'LED strobe', 'LED strobe', 2.0, 'Four distinctive LED rows in a wide housing.'],
+    ['light-led-uplight-bar', 'LED floor uplight bar', 'Uplight bar', 2.8, 'Low floor bar with eight separate cells.'],
+    ['dj-turntable-1210', '1210-style DJ turntable', '1210 turntable', 1.4, 'Direct-drive deck with record and visible S-shaped tonearm. Unbranded game visual.'],
+    ['dj-cdj-player', 'CDJ-style media player', 'CDJ player', 1.2, 'Digital deck with jog wheel, waveform screen and cue buttons. Pairs with the existing cdj_case.'],
+    ['dj-mixer', 'DJ mixer', 'DJ mixer', 1.3, 'Four-channel DJ mixer with a crossfader; distinct from the FOH sound desk.'],
+  ] as const) {
+    COMPONENT_LIST.push({
+      id, name, short, category: 'dressing', shape: 'handover-display', variant: 'show-kit',
+      description, paletteGroup: 'showkit', paletteOrder: order++, weightKg,
+      orientationMode: 'yaw', ports: [], occupancy: { kind: 'fixture' },
+      cosmetic: true, tags: ['equipment-truss-handover', 'show-kit', 'catalogue-only', 'review'],
+    });
+  }
+}
+
+
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));
 
@@ -725,6 +755,7 @@ export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: s
   { id: 'audio', label: 'PA & speakers', short: 'PA' },
   { id: 'stage', label: 'Stage & access', short: 'Stage' },
   { id: 'drape', label: 'Pipe & drape', short: 'Drape' },
+  { id: 'showkit', label: 'Show kit — catalogue only', short: 'Show kit' },
   { id: 'dressing', label: 'Kit bench — set dressing', short: 'Kit bench' },
 ];
 

@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `2.4.0` · schema v1 · target game version `2.2.0` · updated 2026-12-21T21:28:00Z
-- **Assets:** 126 total — 83 production, 1 fallback, 1 placeholder, 41 planned
+- **Assets:** 132 total — 89 production, 1 fallback, 1 placeholder, 41 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 51 | 51 | 0 | 0 | 0 | P0:0 P1:0 P2:51 P3:0 |
+| Equipment thumbnails (`equipment`) | 57 | 57 | 0 | 0 | 0 | P0:0 P1:0 P2:57 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **126** | **83** | **1** | **1** | **41** | P0:6 P1:24 P2:84 P3:12 |
+| **Total** | **132** | **89** | **1** | **1** | **41** | P0:6 P1:24 P2:90 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -671,6 +671,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.scenic_flat_half` | Scenic Flat — 4 × 4 ft thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/scenic_flat_half.png` |
 | `equipment.thumb.tv_case` | TV Screen Flight Case thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/tv_case.png` |
 | `equipment.thumb.weight_skate` | Weight Skate XL — 20 Stage Weights thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/weight_skate.png` |
+| `equipment.thumb.pedestrian-barrier-stillage` | pedestrian barrier stillage thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/pedestrian-barrier-stillage.png` |
+| `equipment.thumb.heras-stillage` | heras stillage thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/heras-stillage.png` |
+| `equipment.thumb.foh-lighting-desk-case` | foh lighting desk case thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/foh-lighting-desk-case.png` |
+| `equipment.thumb.foh-sound-desk-case` | foh sound desk case thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/foh-sound-desk-case.png` |
+| `equipment.thumb.dj-turntable-case` | dj turntable case thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/dj-turntable-case.png` |
+| `equipment.thumb.dj-mixer-case` | dj mixer case thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/dj-mixer-case.png` |
 
 ### `equipment.thumb.steeldeck_4x2` — Steeldeck 4 × 2 thumbnail
 
@@ -1487,6 +1493,102 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Crisp isometric thumbnail of the Weight Skate XL — 20 Stage Weights matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
 - **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
 - **Tags:** `equipment`, `thumbnail`, `weight_skate`
+
+### `equipment.thumb.pedestrian-barrier-stillage` — pedestrian barrier stillage thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `src/render/equipment-thumbs/pedestrian-barrier-stillage.png` (registry path `src/render/equipment-thumbs/pedestrian-barrier-stillage.png`; bundled by Vite from source, 20.1 KB)
+- **Purpose:** Inventory thumbnail for pedestrian-barrier-stillage.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 20.1 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).
+- **Creative direction:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+- **Tags:** `equipment`, `thumbnail`, `pedestrian-barrier-stillage`
+
+### `equipment.thumb.heras-stillage` — heras stillage thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `src/render/equipment-thumbs/heras-stillage.png` (registry path `src/render/equipment-thumbs/heras-stillage.png`; bundled by Vite from source, 32.1 KB)
+- **Purpose:** Inventory thumbnail for heras-stillage.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 32.1 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).
+- **Creative direction:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+- **Tags:** `equipment`, `thumbnail`, `heras-stillage`
+
+### `equipment.thumb.foh-lighting-desk-case` — foh lighting desk case thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `src/render/equipment-thumbs/foh-lighting-desk-case.png` (registry path `src/render/equipment-thumbs/foh-lighting-desk-case.png`; bundled by Vite from source, 9.4 KB)
+- **Purpose:** Inventory thumbnail for foh-lighting-desk-case.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 9.4 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).
+- **Creative direction:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+- **Tags:** `equipment`, `thumbnail`, `foh-lighting-desk-case`
+
+### `equipment.thumb.foh-sound-desk-case` — foh sound desk case thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `src/render/equipment-thumbs/foh-sound-desk-case.png` (registry path `src/render/equipment-thumbs/foh-sound-desk-case.png`; bundled by Vite from source, 8.9 KB)
+- **Purpose:** Inventory thumbnail for foh-sound-desk-case.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 8.9 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).
+- **Creative direction:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+- **Tags:** `equipment`, `thumbnail`, `foh-sound-desk-case`
+
+### `equipment.thumb.dj-turntable-case` — dj turntable case thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `src/render/equipment-thumbs/dj-turntable-case.png` (registry path `src/render/equipment-thumbs/dj-turntable-case.png`; bundled by Vite from source, 10.6 KB)
+- **Purpose:** Inventory thumbnail for dj-turntable-case.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 10.6 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).
+- **Creative direction:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+- **Tags:** `equipment`, `thumbnail`, `dj-turntable-case`
+
+### `equipment.thumb.dj-mixer-case` — dj mixer case thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `src/render/equipment-thumbs/dj-mixer-case.png` (registry path `src/render/equipment-thumbs/dj-mixer-case.png`; bundled by Vite from source, 6.2 KB)
+- **Purpose:** Inventory thumbnail for dj-mixer-case.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 6.2 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).
+- **Creative direction:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+- **Tags:** `equipment`, `thumbnail`, `dj-mixer-case`
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 

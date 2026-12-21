@@ -78,7 +78,7 @@ describe('Pipe & Drape Kit v2 — four parts and exact one-bay order', () => {
     expect(equipmentDef('cargo-pipe-drape-base-trolley').blueprintContents).toEqual([{ componentId: 'pipe-drape-base', count: 2 }]);
     expect(carriers.map((c) => c.dims)).toEqual([[5, 1, 1], [2, 1, 1], [2, 2, 2]]);
     expect(ids.every((id) => !CAREER_LEVELS.some((level) => level.manifest.some((line) => line.typeId === id)))).toBe(true);
-    expect(EQUIPMENT).toHaveLength(51);
+    expect(EQUIPMENT).toHaveLength(57);
   });
 
   it('keeps the old pipe_drape bundle and both Heras cargo items unchanged and distinct', () => {
@@ -99,12 +99,12 @@ describe('Pipe & Drape Kit v2 — four parts and exact one-bay order', () => {
       expect(readFileSync(new URL(`../public/assets/blueprint-kit/models/${id}.glb`, import.meta.url)).byteLength).toBeGreaterThan(20000);
       expect(readFileSync(new URL(`../public/assets/blueprint-kit/images/${id}.png`, import.meta.url)).byteLength).toBeGreaterThan(8000);
     }
-    for (const id of KIT_CARGO_MODEL_IDS) {
+    for (const id of KIT_CARGO_MODEL_IDS.filter((id) => id.startsWith('cargo-pipe-drape-'))) {
       expect(KIT_MODEL_URLS[id], id).toContain(`${id}.glb`);
       expect(readFileSync(new URL(`../public/assets/blueprint-kit/models/${id}.glb`, import.meta.url)).byteLength).toBeGreaterThan(700000);
       expect(readFileSync(new URL(`../src/render/equipment-thumbs/${id}.png`, import.meta.url)).byteLength).toBeGreaterThan(5000);
     }
-    expect(KIT_CARGO_MODEL_IDS).toHaveLength(3);
+    expect(KIT_CARGO_MODEL_IDS.filter((id) => id.startsWith('cargo-pipe-drape-'))).toHaveLength(3);
     const manifest = JSON.parse(readFileSync(new URL('../docs/handover-pipe-drape-kit/blueprint/manifest.json', import.meta.url), 'utf8')) as { models: Record<string, { sockets: Record<string, number[]> }> };
     expect(manifest.models['pipe-drape-upright'].sockets.socket_crossbar).toEqual([0, 2, 0]);
     expect(manifest.models['pipe-drape-crossbar'].sockets.socket_left).toEqual([-1, 0, 0]);

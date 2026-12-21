@@ -1,0 +1,1199 @@
+{
+  "target": "LOAD OUT",
+  "branch_reference": "feat/pipe-drape-kit-v2 40e99c1",
+  "state": "Offline review and handover; not deployed",
+  "assets": [
+    {
+      "id": "pedestrian-barrier-stillage",
+      "name": "Pedestrian barrier stillage",
+      "use": "Transport",
+      "notes": "Forklift-ready carrier and nested crowd barriers.",
+      "dimensions": [
+        2.3,
+        1.2162,
+        0.971
+      ],
+      "group": "Barriers & stillages",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/pedestrian-barrier-stillage.png",
+      "thumb": "Thumbnails/pedestrian-barrier-stillage.png",
+      "model": "Models/pedestrian-barrier-stillage.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "met-barrier",
+      "name": "Met-style barrier",
+      "use": "Site",
+      "notes": "Separate interlocking mesh barrier; provisional visual.",
+      "dimensions": [
+        2.274,
+        1.1075,
+        0.566
+      ],
+      "group": "Barriers & stillages",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "carrier": "met-barrier-stillage",
+      "picture": "Pictures/met-barrier.png",
+      "thumb": "Thumbnails/met-barrier.png",
+      "model": "Models/met-barrier.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "met-barrier-stillage",
+      "name": "Met barrier stillage",
+      "use": "Transport",
+      "notes": "Dedicated carrier with nested Met-style panels.",
+      "dimensions": [
+        2.4,
+        1.3502,
+        0.971
+      ],
+      "group": "Barriers & stillages",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/met-barrier-stillage.png",
+      "thumb": "Thumbnails/met-barrier-stillage.png",
+      "model": "Models/met-barrier-stillage.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "heras-stillage",
+      "name": "Heras fence stillage",
+      "use": "Transport",
+      "notes": "Heras panels nested in a forkable carrier; separate from the fence feet.",
+      "dimensions": [
+        2.86,
+        2.0492,
+        1.151
+      ],
+      "group": "Barriers & stillages",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/heras-stillage.png",
+      "thumb": "Thumbnails/heras-stillage.png",
+      "model": "Models/heras-stillage.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "foh-lighting-desk",
+      "name": "FOH lighting desk",
+      "use": "Blueprint",
+      "notes": "Open console with two displays, playback faders and cue keys.",
+      "dimensions": [
+        1.125,
+        0.3745,
+        0.7142
+      ],
+      "group": "Front of house",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "carrier": "foh-lighting-desk-case",
+      "picture": "Pictures/foh-lighting-desk.png",
+      "thumb": "Thumbnails/foh-lighting-desk.png",
+      "model": "Models/foh-lighting-desk.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "foh-lighting-desk-case",
+      "name": "Lighting desk flight case",
+      "use": "Transport",
+      "notes": "Closed matching lighting console case; differentiated in violet.",
+      "dimensions": [
+        1.287,
+        0.4722,
+        0.856
+      ],
+      "group": "Front of house",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/foh-lighting-desk-case.png",
+      "thumb": "Thumbnails/foh-lighting-desk-case.png",
+      "model": "Models/foh-lighting-desk-case.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "foh-sound-desk",
+      "name": "FOH sound desk",
+      "use": "Blueprint",
+      "notes": "Open sound console with channel meter banks and sound faders.",
+      "dimensions": [
+        1.365,
+        0.359,
+        0.7947
+      ],
+      "group": "Front of house",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "carrier": "foh-sound-desk-case",
+      "picture": "Pictures/foh-sound-desk.png",
+      "thumb": "Thumbnails/foh-sound-desk.png",
+      "model": "Models/foh-sound-desk.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "foh-sound-desk-case",
+      "name": "Sound desk flight case",
+      "use": "Transport",
+      "notes": "Closed wider mixing console case; differentiated in blue.",
+      "dimensions": [
+        1.527,
+        0.4722,
+        0.936
+      ],
+      "group": "Front of house",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/foh-sound-desk-case.png",
+      "thumb": "Thumbnails/foh-sound-desk-case.png",
+      "model": "Models/foh-sound-desk-case.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "box-0.5",
+      "name": "Box truss 0.5 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct box cross-section.",
+      "dimensions": [
+        0.522,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/box-0.5.png",
+      "thumb": "Thumbnails/box-0.5.png",
+      "model": "Models/box-0.5.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "box-1",
+      "name": "Box truss 1 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct box cross-section.",
+      "dimensions": [
+        1.022,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/box-1.png",
+      "thumb": "Thumbnails/box-1.png",
+      "model": "Models/box-1.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "box-1.5",
+      "name": "Box truss 1.5 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct box cross-section.",
+      "dimensions": [
+        1.522,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/box-1.5.png",
+      "thumb": "Thumbnails/box-1.5.png",
+      "model": "Models/box-1.5.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "box-2",
+      "name": "Box truss 2 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct box cross-section.",
+      "dimensions": [
+        2.022,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/box-2.png",
+      "thumb": "Thumbnails/box-2.png",
+      "model": "Models/box-2.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "box-2.5",
+      "name": "Box truss 2.5 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct box cross-section.",
+      "dimensions": [
+        2.522,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/box-2.5.png",
+      "thumb": "Thumbnails/box-2.5.png",
+      "model": "Models/box-2.5.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "box-3",
+      "name": "Box truss 3 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct box cross-section.",
+      "dimensions": [
+        3.022,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/box-3.png",
+      "thumb": "Thumbnails/box-3.png",
+      "model": "Models/box-3.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "box-4",
+      "name": "Box truss 4 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct box cross-section.",
+      "dimensions": [
+        4.022,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/box-4.png",
+      "thumb": "Thumbnails/box-4.png",
+      "model": "Models/box-4.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "tri-0.5",
+      "name": "Triangle truss 0.5 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct triangle cross-section.",
+      "dimensions": [
+        0.522,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/tri-0.5.png",
+      "thumb": "Thumbnails/tri-0.5.png",
+      "model": "Models/tri-0.5.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "tri-1",
+      "name": "Triangle truss 1 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct triangle cross-section.",
+      "dimensions": [
+        1.022,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/tri-1.png",
+      "thumb": "Thumbnails/tri-1.png",
+      "model": "Models/tri-1.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "tri-1.5",
+      "name": "Triangle truss 1.5 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct triangle cross-section.",
+      "dimensions": [
+        1.522,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/tri-1.5.png",
+      "thumb": "Thumbnails/tri-1.5.png",
+      "model": "Models/tri-1.5.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "tri-2",
+      "name": "Triangle truss 2 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct triangle cross-section.",
+      "dimensions": [
+        2.022,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/tri-2.png",
+      "thumb": "Thumbnails/tri-2.png",
+      "model": "Models/tri-2.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "tri-2.5",
+      "name": "Triangle truss 2.5 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct triangle cross-section.",
+      "dimensions": [
+        2.522,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/tri-2.5.png",
+      "thumb": "Thumbnails/tri-2.5.png",
+      "model": "Models/tri-2.5.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "tri-3",
+      "name": "Triangle truss 3 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct triangle cross-section.",
+      "dimensions": [
+        3.022,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/tri-3.png",
+      "thumb": "Thumbnails/tri-3.png",
+      "model": "Models/tri-3.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "tri-4",
+      "name": "Triangle truss 4 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct triangle cross-section.",
+      "dimensions": [
+        4.022,
+        0.338,
+        0.338
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/tri-4.png",
+      "thumb": "Thumbnails/tri-4.png",
+      "model": "Models/tri-4.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "ladder-0.5",
+      "name": "Ladder truss 0.5 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct ladder cross-section.",
+      "dimensions": [
+        0.522,
+        0.338,
+        0.054
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/ladder-0.5.png",
+      "thumb": "Thumbnails/ladder-0.5.png",
+      "model": "Models/ladder-0.5.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "ladder-1",
+      "name": "Ladder truss 1 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct ladder cross-section.",
+      "dimensions": [
+        1.022,
+        0.338,
+        0.054
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/ladder-1.png",
+      "thumb": "Thumbnails/ladder-1.png",
+      "model": "Models/ladder-1.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "ladder-1.5",
+      "name": "Ladder truss 1.5 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct ladder cross-section.",
+      "dimensions": [
+        1.522,
+        0.338,
+        0.054
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/ladder-1.5.png",
+      "thumb": "Thumbnails/ladder-1.5.png",
+      "model": "Models/ladder-1.5.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "ladder-2",
+      "name": "Ladder truss 2 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct ladder cross-section.",
+      "dimensions": [
+        2.022,
+        0.338,
+        0.054
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/ladder-2.png",
+      "thumb": "Thumbnails/ladder-2.png",
+      "model": "Models/ladder-2.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "ladder-2.5",
+      "name": "Ladder truss 2.5 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct ladder cross-section.",
+      "dimensions": [
+        2.522,
+        0.338,
+        0.054
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/ladder-2.5.png",
+      "thumb": "Thumbnails/ladder-2.5.png",
+      "model": "Models/ladder-2.5.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "ladder-3",
+      "name": "Ladder truss 3 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct ladder cross-section.",
+      "dimensions": [
+        3.022,
+        0.338,
+        0.054
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/ladder-3.png",
+      "thumb": "Thumbnails/ladder-3.png",
+      "model": "Models/ladder-3.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "ladder-4",
+      "name": "Ladder truss 4 m",
+      "use": "Blueprint",
+      "notes": "Straight truss with distinct ladder cross-section.",
+      "dimensions": [
+        4.022,
+        0.338,
+        0.054
+      ],
+      "group": "Straight truss",
+      "state": "Existing Blueprint ID · new picture",
+      "integration": "Link picture to the exact ID. Keep model geometry, sockets, orientation, IDs and saved builds unchanged. GLB is a visual reference, not a runtime replacement.",
+      "picture": "Pictures/ladder-4.png",
+      "thumb": "Thumbnails/ladder-4.png",
+      "model": "Models/ladder-4.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "stand-speaker-tripod",
+      "name": "Speaker tripod stand",
+      "use": "Blueprint",
+      "notes": "Folding stand with telescoping post and three braced feet.",
+      "dimensions": [
+        0.7674,
+        1.3895,
+        0.7708
+      ],
+      "group": "PA & displays",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/stand-speaker-tripod.png",
+      "thumb": "Thumbnails/stand-speaker-tripod.png",
+      "model": "Models/stand-speaker-tripod.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "stand-tv-floor",
+      "name": "TV floor stand",
+      "use": "Blueprint",
+      "notes": "Rolling portable TV stand with twin posts and visible mounting rails.",
+      "dimensions": [
+        0.82,
+        1.5952,
+        0.61
+      ],
+      "group": "PA & displays",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/stand-tv-floor.png",
+      "thumb": "Thumbnails/stand-tv-floor.png",
+      "model": "Models/stand-tv-floor.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "screen-tv-43",
+      "name": "TV screen 43″",
+      "use": "Blueprint",
+      "notes": "Separate 16:9 display with a rear mounting plate.",
+      "dimensions": [
+        0.9949,
+        0.5675,
+        0.1025
+      ],
+      "group": "PA & displays",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/screen-tv-43.png",
+      "thumb": "Thumbnails/screen-tv-43.png",
+      "model": "Models/screen-tv-43.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "screen-tv-55",
+      "name": "TV screen 55″",
+      "use": "Blueprint",
+      "notes": "Separate 16:9 display with a rear mounting plate.",
+      "dimensions": [
+        1.2606,
+        0.7169,
+        0.1025
+      ],
+      "group": "PA & displays",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/screen-tv-55.png",
+      "thumb": "Thumbnails/screen-tv-55.png",
+      "model": "Models/screen-tv-55.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "screen-tv-65",
+      "name": "TV screen 65″",
+      "use": "Blueprint",
+      "notes": "Separate 16:9 display with a rear mounting plate.",
+      "dimensions": [
+        1.482,
+        0.8414,
+        0.1025
+      ],
+      "group": "PA & displays",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/screen-tv-65.png",
+      "thumb": "Thumbnails/screen-tv-65.png",
+      "model": "Models/screen-tv-65.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "screen-tv-75",
+      "name": "TV screen 75″",
+      "use": "Blueprint",
+      "notes": "Separate 16:9 display with a rear mounting plate.",
+      "dimensions": [
+        1.7034,
+        0.9659,
+        0.1025
+      ],
+      "group": "PA & displays",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/screen-tv-75.png",
+      "thumb": "Thumbnails/screen-tv-75.png",
+      "model": "Models/screen-tv-75.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "pa-pair-tripods",
+      "name": "PA set: two tops on stands",
+      "use": "Assembly",
+      "notes": "Two matching tops and two tripod stands; preview only, not additional stock.",
+      "dimensions": [
+        2.0674,
+        1.7245,
+        0.7708
+      ],
+      "group": "PA & displays",
+      "state": "Reference assembly only",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/pa-pair-tripods.png",
+      "thumb": "Thumbnails/pa-pair-tripods.png",
+      "model": "Models/pa-pair-tripods.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "pa-pair-subs",
+      "name": "PA set: two tops and two subs",
+      "use": "Assembly",
+      "notes": "Two sub-and-top stacks; preview only, not additional stock.",
+      "dimensions": [
+        2.2492,
+        1.668,
+        0.631
+      ],
+      "group": "PA & displays",
+      "state": "Reference assembly only",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/pa-pair-subs.png",
+      "thumb": "Thumbnails/pa-pair-subs.png",
+      "model": "Models/pa-pair-subs.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "light-profile-static",
+      "name": "Static profile spot",
+      "use": "Blueprint",
+      "notes": "Longer-body static spot with shutter handles; not a moving head.",
+      "dimensions": [
+        0.298,
+        0.2915,
+        0.4609
+      ],
+      "group": "Lighting",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/light-profile-static.png",
+      "thumb": "Thumbnails/light-profile-static.png",
+      "model": "Models/light-profile-static.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "light-followspot",
+      "name": "Followspot and stand",
+      "use": "Blueprint",
+      "notes": "Long barrel, operator handle and substantial tripod.",
+      "dimensions": [
+        0.7674,
+        1.465,
+        0.8016
+      ],
+      "group": "Lighting",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/light-followspot.png",
+      "thumb": "Thumbnails/light-followspot.png",
+      "model": "Models/light-followspot.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "light-led-strobe",
+      "name": "LED strobe",
+      "use": "Blueprint",
+      "notes": "Four distinctive LED rows in a wide housing.",
+      "dimensions": [
+        0.67,
+        0.2145,
+        0.1545
+      ],
+      "group": "Lighting",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/light-led-strobe.png",
+      "thumb": "Thumbnails/light-led-strobe.png",
+      "model": "Models/light-led-strobe.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "light-led-uplight-bar",
+      "name": "LED floor uplight bar",
+      "use": "Blueprint",
+      "notes": "Low floor bar with eight separate cells.",
+      "dimensions": [
+        0.918,
+        0.15,
+        0.19
+      ],
+      "group": "Lighting",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/light-led-uplight-bar.png",
+      "thumb": "Thumbnails/light-led-uplight-bar.png",
+      "model": "Models/light-led-uplight-bar.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "light-par",
+      "name": "LED PAR can",
+      "use": "Blueprint",
+      "notes": "Compact LED PAR wash with visible emitter array.",
+      "dimensions": [
+        0.314,
+        0.29,
+        0.2555
+      ],
+      "group": "Lighting",
+      "state": "Existing Blueprint ID · art study",
+      "integration": "Use thumbnail only after approval. The current model hangs from a socket; this art model is ground-centred and is not a drop-in replacement.",
+      "picture": "Pictures/light-par.png",
+      "thumb": "Thumbnails/light-par.png",
+      "model": "Models/light-par.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "dj-turntable-1210",
+      "name": "1210-style DJ turntable",
+      "use": "Blueprint",
+      "notes": "Direct-drive deck with record and visible S-shaped tonearm. Unbranded game visual.",
+      "dimensions": [
+        0.454,
+        0.152,
+        0.35
+      ],
+      "group": "DJ & cases",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "carrier": "dj-turntable-case",
+      "picture": "Pictures/dj-turntable-1210.png",
+      "thumb": "Thumbnails/dj-turntable-1210.png",
+      "model": "Models/dj-turntable-1210.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "dj-turntable-case",
+      "name": "Turntable flight case",
+      "use": "Transport",
+      "notes": "Separate carry case with handle and butterfly latches.",
+      "dimensions": [
+        0.532,
+        0.1765,
+        0.444
+      ],
+      "group": "DJ & cases",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/dj-turntable-case.png",
+      "thumb": "Thumbnails/dj-turntable-case.png",
+      "model": "Models/dj-turntable-case.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "dj-cdj-player",
+      "name": "CDJ-style media player",
+      "use": "Blueprint",
+      "notes": "Digital deck with jog wheel, waveform screen and cue buttons. Pairs with the existing cdj_case.",
+      "dimensions": [
+        0.346,
+        0.148,
+        0.416
+      ],
+      "group": "DJ & cases",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "carrier": "cdj_case",
+      "picture": "Pictures/dj-cdj-player.png",
+      "thumb": "Thumbnails/dj-cdj-player.png",
+      "model": "Models/dj-cdj-player.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "dj-mixer",
+      "name": "DJ mixer",
+      "use": "Blueprint",
+      "notes": "Four-channel DJ mixer with a crossfader; distinct from the FOH sound desk.",
+      "dimensions": [
+        0.333,
+        0.138,
+        0.424
+      ],
+      "group": "DJ & cases",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "carrier": "dj-mixer-case",
+      "picture": "Pictures/dj-mixer.png",
+      "thumb": "Thumbnails/dj-mixer.png",
+      "model": "Models/dj-mixer.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "dj-mixer-case",
+      "name": "DJ mixer flight case",
+      "use": "Transport",
+      "notes": "Dedicated narrower carry case for the DJ mixer.",
+      "dimensions": [
+        0.407,
+        0.1765,
+        0.514
+      ],
+      "group": "DJ & cases",
+      "state": "New asset · not integrated",
+      "integration": "Review placement, facing and load rules before integration. Dimensions are visual scene bounds, not authoritative cargo footprints or rated loads.",
+      "picture": "Pictures/dj-mixer-case.png",
+      "thumb": "Thumbnails/dj-mixer-case.png",
+      "model": "Models/dj-mixer-case.glb",
+      "model_origin": "ground-centred, metres"
+    },
+    {
+      "id": "box-corner-2way",
+      "name": "Box 2-way corner",
+      "group": "Truss fittings",
+      "state": "Already linked · keep",
+      "picture": "Pictures/box-corner-2way.png",
+      "thumb": "Thumbnails/box-corner-2way.png",
+      "model": null,
+      "integration": "Keep the approved square joiner and its current socket geometry."
+    },
+    {
+      "id": "box-corner-3way",
+      "name": "Box 3-way corner",
+      "group": "Truss fittings",
+      "state": "Already linked · keep",
+      "picture": "Pictures/box-corner-3way.png",
+      "thumb": "Thumbnails/box-corner-3way.png",
+      "model": null,
+      "integration": "Keep the approved square joiner and its current socket geometry."
+    },
+    {
+      "id": "box-tee",
+      "name": "Box tee junction",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/box-tee.png",
+      "thumb": "Thumbnails/box-tee.png",
+      "model": "Models/box-tee.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "box-cross",
+      "name": "Box 4-way cross",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/box-cross.png",
+      "thumb": "Thumbnails/box-cross.png",
+      "model": "Models/box-cross.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "box-curve-90",
+      "name": "Box 90° curve",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/box-curve-90.png",
+      "thumb": "Thumbnails/box-curve-90.png",
+      "model": "Models/box-curve-90.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "tri-corner-2way",
+      "name": "Triangle 2-way corner",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/tri-corner-2way.png",
+      "thumb": "Thumbnails/tri-corner-2way.png",
+      "model": "Models/tri-corner-2way.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "tri-corner-3way",
+      "name": "Triangle 3-way corner",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/tri-corner-3way.png",
+      "thumb": "Thumbnails/tri-corner-3way.png",
+      "model": "Models/tri-corner-3way.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "tri-tee",
+      "name": "Triangle tee junction",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/tri-tee.png",
+      "thumb": "Thumbnails/tri-tee.png",
+      "model": "Models/tri-tee.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "tri-cross",
+      "name": "Triangle 4-way cross",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/tri-cross.png",
+      "thumb": "Thumbnails/tri-cross.png",
+      "model": "Models/tri-cross.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "tri-curve-90",
+      "name": "Triangle 90° curve",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/tri-curve-90.png",
+      "thumb": "Thumbnails/tri-curve-90.png",
+      "model": "Models/tri-curve-90.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "ladder-corner-2way",
+      "name": "Ladder 2-way corner",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/ladder-corner-2way.png",
+      "thumb": "Thumbnails/ladder-corner-2way.png",
+      "model": "Models/ladder-corner-2way.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "ladder-corner-3way",
+      "name": "Ladder 3-way corner",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/ladder-corner-3way.png",
+      "thumb": "Thumbnails/ladder-corner-3way.png",
+      "model": "Models/ladder-corner-3way.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "ladder-tee",
+      "name": "Ladder tee junction",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/ladder-tee.png",
+      "thumb": "Thumbnails/ladder-tee.png",
+      "model": "Models/ladder-tee.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "ladder-cross",
+      "name": "Ladder 4-way cross",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/ladder-cross.png",
+      "thumb": "Thumbnails/ladder-cross.png",
+      "model": "Models/ladder-cross.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "ladder-curve-90",
+      "name": "Ladder 90° curve",
+      "group": "Truss fittings",
+      "state": "Existing art · link to Blueprint",
+      "picture": "Pictures/ladder-curve-90.png",
+      "thumb": "Thumbnails/ladder-curve-90.png",
+      "model": "Models/ladder-curve-90.glb",
+      "integration": "Link the existing picture to the exact Blueprint ID. Supplied offline GLB is reference only; keep runtime geometry and sockets."
+    },
+    {
+      "id": "mojo-front-barrier",
+      "name": "Mojo front barrier",
+      "group": "Barriers & stillages",
+      "state": "Existing game asset · keep",
+      "picture": "Pictures/mojo-front-barrier.png",
+      "thumb": "Thumbnails/mojo-front-barrier.png",
+      "model": "Models/mojo-front-barrier.glb",
+      "integration": "Mojo is separate Blueprint art. Forklift currently borrows the ped-barrier geometry; verify a distinct cargo version before changing that mapping."
+    },
+    {
+      "id": "base-plate",
+      "name": "Truss base plate",
+      "group": "Truss fittings",
+      "state": "Existing game asset · keep",
+      "picture": "Pictures/base-plate.png",
+      "thumb": "Thumbnails/base-plate.png",
+      "model": "Models/base-plate.glb",
+      "integration": "Keep the existing Blueprint plate and the four-plate carrier as separate IDs."
+    },
+    {
+      "id": "base-plate-dolly",
+      "name": "Four-plate dolly",
+      "group": "Truss fittings",
+      "state": "Existing game asset · keep",
+      "picture": "Pictures/base-plate-dolly.png",
+      "thumb": "Thumbnails/base-plate-dolly.png",
+      "model": "Models/base-plate-dolly.glb",
+      "integration": "Keep the existing Blueprint plate and the four-plate carrier as separate IDs."
+    },
+    {
+      "id": "cdj_case",
+      "name": "CDJ flight case",
+      "group": "DJ & cases",
+      "state": "Existing cargo · reuse",
+      "picture": "Pictures/cdj_case.png",
+      "thumb": "Thumbnails/cdj_case.png",
+      "model": null,
+      "integration": "Preserve the existing case and its cargo rules. No duplicate case ID."
+    },
+    {
+      "id": "pedestrian_barrier",
+      "name": "Pedestrian barrier",
+      "group": "Barriers & stillages",
+      "state": "Existing cargo · reuse",
+      "picture": "Pictures/pedestrian_barrier.png",
+      "thumb": "Thumbnails/pedestrian_barrier.png",
+      "model": null,
+      "integration": "Keep as a separate existing item; do not overwrite with a new kit or loaded stillage."
+    },
+    {
+      "id": "heras_fence",
+      "name": "Heras fence panel",
+      "group": "Barriers & stillages",
+      "state": "Existing cargo · reuse",
+      "picture": "Pictures/heras_fence.png",
+      "thumb": "Thumbnails/heras_fence.png",
+      "model": null,
+      "integration": "Keep as a separate existing item; do not overwrite with a new kit or loaded stillage."
+    },
+    {
+      "id": "fence_foot",
+      "name": "Heras fence foot",
+      "group": "Barriers & stillages",
+      "state": "Existing cargo · reuse",
+      "picture": "Pictures/fence_foot.png",
+      "thumb": "Thumbnails/fence_foot.png",
+      "model": null,
+      "integration": "Keep as a separate existing item; do not overwrite with a new kit or loaded stillage."
+    },
+    {
+      "id": "stillage",
+      "name": "Generic blue stillage",
+      "group": "Barriers & stillages",
+      "state": "Existing cargo · reuse",
+      "picture": "Pictures/stillage.png",
+      "thumb": "Thumbnails/stillage.png",
+      "model": null,
+      "integration": "Keep as a separate existing item; do not overwrite with a new kit or loaded stillage."
+    },
+    {
+      "id": "speaker_stand_bag",
+      "name": "Speaker stand bag",
+      "group": "PA & displays",
+      "state": "Existing cargo · reuse",
+      "picture": "Pictures/speaker_stand_bag.png",
+      "thumb": "Thumbnails/speaker_stand_bag.png",
+      "model": null,
+      "integration": "Keep as a separate existing item; do not overwrite with a new kit or loaded stillage."
+    },
+    {
+      "id": "tv_case",
+      "name": "TV screen flight case",
+      "group": "PA & displays",
+      "state": "Existing cargo · reuse",
+      "picture": "Pictures/tv_case.png",
+      "thumb": "Thumbnails/tv_case.png",
+      "model": null,
+      "integration": "Keep as a separate existing item; do not overwrite with a new kit or loaded stillage."
+    },
+    {
+      "id": "pa-flown-array-box",
+      "name": "Flown array cabinet",
+      "group": "PA & displays",
+      "state": "Existing part · art reference",
+      "picture": "Pictures/pa-flown-array-box.png",
+      "thumb": "Thumbnails/pa-flown-array-box.png",
+      "model": "Models/pa-flown-array-box.glb",
+      "integration": "Compare this existing artwork against the current piece; do not create a second item or blindly replace the approved art."
+    },
+    {
+      "id": "pa-ground-sub",
+      "name": "Ground sub",
+      "group": "PA & displays",
+      "state": "Existing part · art reference",
+      "picture": "Pictures/pa-ground-sub.png",
+      "thumb": "Thumbnails/pa-ground-sub.png",
+      "model": "Models/pa-ground-sub.glb",
+      "integration": "Compare this existing artwork against the current piece; do not create a second item or blindly replace the approved art."
+    },
+    {
+      "id": "pa-front-fill",
+      "name": "Front-fill speaker",
+      "group": "PA & displays",
+      "state": "Existing part · art reference",
+      "picture": "Pictures/pa-front-fill.png",
+      "thumb": "Thumbnails/pa-front-fill.png",
+      "model": "Models/pa-front-fill.glb",
+      "integration": "Compare this existing artwork against the current piece; do not create a second item or blindly replace the approved art."
+    },
+    {
+      "id": "pa-flying-frame",
+      "name": "PA flying frame",
+      "group": "PA & displays",
+      "state": "Existing part · art reference",
+      "picture": "Pictures/pa-flying-frame.png",
+      "thumb": "Thumbnails/pa-flying-frame.png",
+      "model": "Models/pa-flying-frame.glb",
+      "integration": "Compare this existing artwork against the current piece; do not create a second item or blindly replace the approved art."
+    },
+    {
+      "id": "light-audience-blinder",
+      "name": "Audience blinder",
+      "group": "Lighting",
+      "state": "Existing part · art reference",
+      "picture": "Pictures/light-audience-blinder.png",
+      "thumb": "Thumbnails/light-audience-blinder.png",
+      "model": "Models/light-audience-blinder.glb",
+      "integration": "Compare this existing artwork against the current piece; do not create a second item or blindly replace the approved art."
+    },
+    {
+      "id": "light-beam",
+      "name": "Moving-head beam",
+      "group": "Lighting",
+      "state": "Existing part · art reference",
+      "picture": "Pictures/light-beam.png",
+      "thumb": "Thumbnails/light-beam.png",
+      "model": "Models/light-beam.glb",
+      "integration": "Compare this existing artwork against the current piece; do not create a second item or blindly replace the approved art."
+    },
+    {
+      "id": "light-led-batten",
+      "name": "LED batten",
+      "group": "Lighting",
+      "state": "Existing part · art reference",
+      "picture": "Pictures/light-led-batten.png",
+      "thumb": "Thumbnails/light-led-batten.png",
+      "model": "Models/light-led-batten.glb",
+      "integration": "Compare this existing artwork against the current piece; do not create a second item or blindly replace the approved art."
+    },
+    {
+      "id": "light-moving-profile",
+      "name": "Moving-head profile",
+      "group": "Lighting",
+      "state": "Existing part · art reference",
+      "picture": "Pictures/light-moving-profile.png",
+      "thumb": "Thumbnails/light-moving-profile.png",
+      "model": "Models/light-moving-profile.glb",
+      "integration": "Compare this existing artwork against the current piece; do not create a second item or blindly replace the approved art."
+    },
+    {
+      "id": "light-moving-wash",
+      "name": "Moving-head wash",
+      "group": "Lighting",
+      "state": "Existing part · art reference",
+      "picture": "Pictures/light-moving-wash.png",
+      "thumb": "Thumbnails/light-moving-wash.png",
+      "model": "Models/light-moving-wash.glb",
+      "integration": "Compare this existing artwork against the current piece; do not create a second item or blindly replace the approved art."
+    }
+  ]
+}

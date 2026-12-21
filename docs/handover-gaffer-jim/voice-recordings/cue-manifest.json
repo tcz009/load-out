@@ -1,0 +1,82 @@
+[
+  {
+    "id": "gaffer.forklift_intro",
+    "caption": "Right, you're on the forks. Nice and easy, yeah?",
+    "hook": "First fresh Forklift Frenzy intro only; issue after the camera settles. Replaces the opener for this one presentation, never plays alongside forklift.start.",
+    "class": "scene",
+    "file": "voice-recordings/gaffer.forklift_intro.mp3",
+    "durationSec": 3.4,
+    "speaker": "Jim - Cockney London",
+    "model": "Eleven v4"
+  },
+  {
+    "id": "gaffer.dispatch_clear",
+    "caption": "Straps on. Lovely. Send it.",
+    "hook": "Successful Strap & Send, at hand signal; replaces truck.dispatch only when this take is enabled.",
+    "class": "scene",
+    "file": "voice-recordings/gaffer.dispatch_clear.mp3",
+    "durationSec": 2.93,
+    "speaker": "Jim - Cockney London",
+    "model": "Eleven v4"
+  },
+  {
+    "id": "gaffer.blueprint_corner",
+    "caption": "That's the corner. Now it looks like a proper rig.",
+    "hook": "First valid square truss corner committed, not on placement preview.",
+    "class": "optional",
+    "file": "voice-recordings/gaffer.blueprint_corner.mp3",
+    "durationSec": 3.63,
+    "speaker": "Jim - Cockney London",
+    "model": "Eleven v4"
+  },
+  {
+    "id": "gaffer.blueprint_deck",
+    "caption": "Four legs on. Now that's a stage, not a coffee table.",
+    "hook": "First supported deck reaches four valid legs; do not trigger on reload or undo/redo.",
+    "class": "optional",
+    "file": "voice-recordings/gaffer.blueprint_deck.mp3",
+    "durationSec": 4.36,
+    "speaker": "Jim - Cockney London",
+    "model": "Eleven v4"
+  },
+  {
+    "id": "gaffer.blueprint_led",
+    "caption": "Eight cabinets in. Now even the back row can see it.",
+    "hook": "First completed eight-cabinet wall after build settles; avoid duplicate first-kit voice.",
+    "class": "optional",
+    "file": "voice-recordings/gaffer.blueprint_led.mp3",
+    "durationSec": 3.87,
+    "speaker": "Jim - Cockney London",
+    "model": "Eleven v4"
+  },
+  {
+    "id": "gaffer.blueprint_pa",
+    "caption": "Proper flying PA. Now that's looking like a show.",
+    "hook": "First valid suspended PA cluster committed; not a substitute for in-game validation or real-world guidance.",
+    "class": "optional",
+    "file": "voice-recordings/gaffer.blueprint_pa.mp3",
+    "durationSec": 4.83,
+    "speaker": "Jim - Cockney London",
+    "model": "Eleven v4"
+  },
+  {
+    "id": "gaffer.truck_dropside",
+    "caption": "Side's down. Now we've got room to work.",
+    "hook": "When the dropside is actually fully open; once per shift, only if a separate cue is useful.",
+    "class": "optional",
+    "file": "voice-recordings/gaffer.truck_dropside.mp3",
+    "durationSec": 3.08,
+    "speaker": "Jim - Cockney London",
+    "model": "Eleven v4"
+  },
+  {
+    "id": "gaffer.dolly_unload",
+    "caption": "Eight on the dolly. Let's get the wall built.",
+    "hook": "Future unload job only, once actual cabinet unload flow exists. Do not wire to current inventory listing.",
+    "class": "future",
+    "file": "voice-recordings/gaffer.dolly_unload.mp3",
+    "durationSec": 3.16,
+    "speaker": "Jim - Cockney London",
+    "model": "Eleven v4"
+  }
+]

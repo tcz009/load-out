@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.4.0` · 126 assets (41 planned slots + 85 shipped assets that can be upgraded).
+Manifest version `2.4.0` · 132 assets (41 planned slots + 91 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `2.4.0` · 126 assets (41 planned slots + 85 shipped assets tha
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 24 | 11 | 13 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 84 | 23 | 61 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 90 | 23 | 67 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 51 | 0 | 0 | 51 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 57 | 0 | 0 | 57 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -316,7 +316,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*84 assets · 23 planned slots · 61 optional upgrades of shipped assets.*
+*90 assets · 23 planned slots · 67 optional upgrades of shipped assets.*
 
 #### `brand.studio.cockney-lockup` — Cockney Entertainment studio lockup
 
@@ -1063,6 +1063,60 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Goes to:** `public/assets/particles/confetti-atlas.webp` (then set `path` to `assets/particles/confetti-atlas.webp`)
 - **Why:** 4×4 sprite sheet of confetti shapes (rectangles, streamers, stars, dots) for results and reward celebrations.
 - **Art brief:** 4×4 grid, 128×128 cells with 4 px transparent padding. Bright house palette (electric blue, sunshine yellow, orange, lime, purple, pink), flat-shaded with a small highlight edge, slightly varied rotation per cell. Transparent background, no text, no borders.
+
+#### `equipment.thumb.pedestrian-barrier-stillage` — pedestrian barrier stillage thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/pedestrian-barrier-stillage.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/pedestrian-barrier-stillage.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for pedestrian-barrier-stillage.
+- **Art brief:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+
+#### `equipment.thumb.heras-stillage` — heras stillage thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/heras-stillage.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/heras-stillage.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for heras-stillage.
+- **Art brief:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+
+#### `equipment.thumb.foh-lighting-desk-case` — foh lighting desk case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/foh-lighting-desk-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/foh-lighting-desk-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for foh-lighting-desk-case.
+- **Art brief:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+
+#### `equipment.thumb.foh-sound-desk-case` — foh sound desk case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/foh-sound-desk-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/foh-sound-desk-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for foh-sound-desk-case.
+- **Art brief:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+
+#### `equipment.thumb.dj-turntable-case` — dj turntable case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/dj-turntable-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/dj-turntable-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for dj-turntable-case.
+- **Art brief:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+
+#### `equipment.thumb.dj-mixer-case` — dj mixer case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/dj-mixer-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/dj-mixer-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for dj-mixer-case.
+- **Art brief:** Supplied 160px Equipment & Truss Handover PNG.
+- **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 

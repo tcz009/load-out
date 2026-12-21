@@ -396,8 +396,8 @@ describe('Gaffer 100 cue audit — every event accounted for', () => {
       if (row.status === 'triggered') expect(row.trigger?.length ?? 0, event).toBeGreaterThan(20);
       else expect(row.reason?.length ?? 0, event).toBeGreaterThan(20);
     }
-    expect(Object.keys(UNUSED_CUE_EVENTS)).toHaveLength(10);
-    expect(Object.keys(TRIGGERED_CUE_EVENTS)).toHaveLength(90);
+    expect(Object.keys(UNUSED_CUE_EVENTS)).toHaveLength(6);
+    expect(Object.keys(TRIGGERED_CUE_EVENTS)).toHaveLength(94);
   });
 
   it('maps every triggered cue to a real trigger literal in the wiring sources', () => {
@@ -410,10 +410,6 @@ describe('Gaffer 100 cue audit — every event accounted for', () => {
 
   it('keeps unused cues out of the wiring, with a reasoned unused list', () => {
     const expectedUnused = [
-      'telehandler.start',
-      'telehandler.reach',
-      'telehandler.target',
-      'telehandler.return',
       'truck.curtain',
       'truck.wheels',
       'mistake.overhang',

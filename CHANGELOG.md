@@ -2,6 +2,7 @@
 
 ## Unreleased — Combined Kit Inventory
 
+- **Complete handover candidate:** applies the Over the Barrier telehandler side job; links all 81 Equipment & Truss handover thumbnails, adds 15 catalogue-only Show kit Blueprint parts with exact GLBs, six catalogue-only cargo carriers, and swaps the forklift intro/dispatch voice takes to Full Jim. Show Ready build bench, Followspot Operator and Full Jim cinematics remain outstanding in [COMPLETE-HANDOVER-CANDIDATE.md](docs/COMPLETE-HANDOVER-CANDIDATE.md).
 - **Pipe & Drape Kit v2:** adds four independent Blueprint bay parts (`pipe-drape-base`, `pipe-drape-upright`, `pipe-drape-crossbar`, `pipe-drape-black`) with the supplied GLBs/PNGs, a six-piece Studio starter, and three catalog-only truck carriers (`cargo-pipe-drape-pole-case`, `cargo-pipe-drape-bag`, `cargo-pipe-drape-base-trolley`) whose metadata packs exactly one bay. The old `pipe_drape` bundle and Heras fence/foot are unchanged. See [PIPE-DRAPE-KIT-V2.md](docs/PIPE-DRAPE-KIT-V2.md).
 - **Blueprint & 3D kit handover:** adds the clip-paced 32-beat Power On demo
   (22 validated LED-wall/PA placements then ten loose cinematic props), the

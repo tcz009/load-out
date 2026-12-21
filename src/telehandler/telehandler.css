@@ -1,0 +1,29 @@
+
+.tele-job{position:fixed;inset:0;z-index:820;background:#0e1930;color:#eef6ff;font-family:inherit;display:flex;flex-direction:column;min-height:0;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:8px;height:100dvh;width:100%;box-sizing:border-box}
+.tele-job *, .tele-job *::before,.tele-job *::after{box-sizing:border-box}
+.tele-top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0;padding:2px 0}
+.tele-top small,.tele-status span,.tele-view-label{color:#ffcf54;font-size:.68rem;font-weight:900;letter-spacing:.10em}
+.tele-top h2{font-size:clamp(1.24rem,4.5vw,2.3rem);line-height:1.05;margin:3px 0;color:#fff}
+.tele-job button{border:1px solid #526683;border-radius:10px;background:#203854;color:#f4f8ff;min-height:44px;padding:5px 9px;font:inherit;font-size:.82rem;font-weight:800;touch-action:manipulation;cursor:pointer}
+.tele-job button:focus-visible{outline:3px solid #72e4ee;outline-offset:-3px}
+.tele-job button:active{background:#426386}
+.tele-job button:disabled{opacity:.48;cursor:default}
+.tele-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,350px);gap:10px;min-height:0;flex:1}
+.tele-field{position:relative;background:#506f89;border:1px solid #526987;border-radius:14px;overflow:hidden;min-height:160px;min-width:0}
+.tele-field canvas{display:block;width:100%;height:100%}
+.tele-view-label{position:absolute;top:8px;left:8px;padding:6px 8px;border-radius:6px;background:#10223be8;pointer-events:none}
+.tele-camera{position:absolute;right:8px;bottom:8px;background:#10223bea!important}
+.tele-desk{padding:12px;min-width:0;overflow:auto;background:#162743;border:1px solid #364f72;border-radius:14px;display:flex;align-content:start;flex-direction:column;gap:7px}
+.tele-status strong{display:block;font-size:.92rem;line-height:1.23;margin-top:3px}
+.tele-status p{font-size:.76rem;color:#b3ddf5;margin:5px 0 0;min-height:2.5em;line-height:1.22}
+.tele-readout{display:grid;grid-template-columns:.83fr .83fr 1.3fr;gap:4px;font-size:.64rem;color:#b3cbea}
+.tele-readout span{background:#10203a;border-radius:7px;padding:4px 5px}
+.tele-readout b{display:block;color:white;font-size:.72rem;line-height:1.16}
+.tele-controls{display:grid;grid-template-columns:1fr 1fr;gap:5px;min-width:0}
+.tele-controls button{touch-action:none}
+.tele-controls .tele-pallet{background:#ffcf54;color:#192445;border-color:#ffe486}
+.tele-keyboard{font-size:.72rem;line-height:1.18;color:#b3cbea;margin:0}
+.tele-job[data-phase=complete] .tele-status span{color:#72e6b1}
+@media (max-width:650px) and (orientation:portrait){.tele-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:7px}.tele-desk{padding:7px;max-height:52dvh}.tele-keyboard{display:none}.tele-status p{min-height:1.1em}.tele-status strong{font-size:.78rem}.tele-job button{font-size:.77rem}}
+@media (max-height:520px) and (orientation:landscape){.tele-job{gap:5px;padding-top:max(4px,env(safe-area-inset-top))}.tele-top h2{font-size:1.15rem}.tele-desk{padding:7px;gap:4px}.tele-keyboard{display:none}.tele-status p{min-height:0}.tele-controls{grid-template-columns:repeat(4,1fr)}}
+

@@ -1,0 +1,31 @@
+1
+00:00:00,000 --> 00:00:03,650
+GAFFER · COMMS: Right, spot one. Keep it dark till I say go.
+
+2
+00:00:03,910 --> 00:00:07,760
+GAFFER · COMMS: Spot one, standby. Singer at the wing on your left.
+
+3
+00:00:07,840 --> 00:00:09,380
+GAFFER · COMMS: Spot one, go.
+
+4
+00:00:09,490 --> 00:00:11,250
+GAFFER · COMMS: Half up. Lovely.
+
+5
+00:00:11,330 --> 00:00:14,330
+GAFFER · COMMS: Stay with the singer. Take it up nice and easy.
+
+6
+00:00:14,390 --> 00:00:16,350
+GAFFER · COMMS: Other one, mate. Back on the singer.
+
+7
+00:00:16,510 --> 00:00:18,290
+GAFFER · COMMS: Spot one, fade out.
+
+8
+00:00:18,430 --> 00:00:19,440
+GAFFER · COMMS: And out.

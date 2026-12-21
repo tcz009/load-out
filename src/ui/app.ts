@@ -1,3 +1,4 @@
+import type { TelehandlerSideJob } from '../telehandler/side-job';
 import { AudioEngine, GAFFER_CUES, type SfxName } from '../game/audio';
 import { isBanterFrequency, type AudioPreferences, type BanterFrequency } from '../game/audio-preferences';
 import {
@@ -379,7 +380,8 @@ export class LoadOutApp {
   private forklift: ForkliftFrenzy | null = null;
   private truss: TrussMasterInstance | null = null;
   private showroom: VehicleShowroomInstance | null = null;
-  private overlayOpening: 'truss' | 'showroom' | null = null;
+  private telehandler: TelehandlerSideJob | null = null;
+  private overlayOpening: 'truss' | 'showroom' | 'telehandler' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
 
@@ -1292,6 +1294,10 @@ export class LoadOutApp {
             <span class="home-more-icon" aria-hidden="true">🚜</span>
             <span class="home-more-copy"><span class="home-more-eyebrow">FORKLIFT FRENZY</span><strong>Flatbed Challenge</strong><small>${forkliftLevelsDone()} / 10 shifts done · ${forkliftStars()} ★</small></span>
           </button>
+          <button type="button" class="home-more-card" data-action="open-telehandler" style="--more-accent:#ffae68">
+            <span class="home-more-icon" aria-hidden="true">↗</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">TELEHANDLER SIDE JOB</span><strong>Over the barrier</strong><small>9 m machine · lift, reach & land</small></span>
+          </button>
           <button type="button" class="home-more-card" data-action="open-truss-master" style="--more-accent:#b89bff">
             <span class="home-more-icon" aria-hidden="true">△</span>
             <span class="home-more-copy"><span class="home-more-eyebrow">TRUSS MASTER</span><strong>Build the rig</strong><small>${trussHome.done} / ${V2_META.trussLevels} builds done · ${trussHome.stars} ★</small></span>
@@ -2113,15 +2119,16 @@ export class LoadOutApp {
   /** Modal overlays own the screen: make the shell inert and move focus inside. */
   private activateOverlay(root: HTMLElement | null, label: string, returnAction: string): void {
     this.inertShell = Array.from(this.appEl.children).filter(
-      (el): el is HTMLElement => el instanceof HTMLElement && !el.matches('.ff-root, .vs-root, .tm-root, .audio-subtitle-layer'),
+      (el): el is HTMLElement => el instanceof HTMLElement && !el.matches('.ff-root, .vs-root, .tm-root, .tele-job, .audio-subtitle-layer'),
     );
     for (const el of this.inertShell) el.inert = true;
     this.appEl.classList.add('has-overlay');
     // Subtitle placement differs per overlay: expose which one is on top.
-    this.appEl.classList.remove('overlay-forklift', 'overlay-truss', 'overlay-showroom');
+    this.appEl.classList.remove('overlay-forklift', 'overlay-truss', 'overlay-showroom', 'overlay-telehandler');
     if (root?.matches('.ff-root')) this.appEl.classList.add('overlay-forklift');
     else if (root?.matches('.tm-root')) this.appEl.classList.add('overlay-truss');
     else if (root?.matches('.vs-root')) this.appEl.classList.add('overlay-showroom');
+    else if (root?.matches('.tele-job')) this.appEl.classList.add('overlay-telehandler');
     this.overlayReturnAction = returnAction;
     if (!root) return;
     root.setAttribute('role', 'dialog');
@@ -2134,7 +2141,7 @@ export class LoadOutApp {
   private deactivateOverlay(): void {
     for (const el of this.inertShell) el.inert = false;
     this.inertShell = [];
-    this.appEl.classList.remove('has-overlay', 'overlay-forklift', 'overlay-truss', 'overlay-showroom');
+    this.appEl.classList.remove('has-overlay', 'overlay-forklift', 'overlay-truss', 'overlay-showroom', 'overlay-telehandler');
     const action = this.overlayReturnAction;
     this.overlayReturnAction = null;
     if (!action) return;
@@ -2143,8 +2150,42 @@ export class LoadOutApp {
     });
   }
 
+  private async openTelehandler(): Promise<void> {
+    if (this.telehandler || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();
+    this.overlayOpening = 'telehandler';
+    this.audio.stopVoice();
+    try {
+      const { TelehandlerSideJob } = await import('../telehandler/side-job');
+      this.telehandler = new TelehandlerSideJob(this.appEl, {
+        voice: cue => {
+          const event = {
+            start: 'telehandler.start',
+            reach: 'telehandler.reach',
+            target: 'telehandler.target',
+            return: 'telehandler.return',
+          } as const;
+          this.requestCues([event[cue]], { force: true });
+        },
+        stopVoice: () => this.audio.stopVoice(),
+        onExit: () => {
+          this.telehandler?.destroy();
+          this.telehandler = null;
+          this.deactivateOverlay();
+          this.showScreen('home');
+        },
+      });
+      this.activateOverlay(this.telehandler.root, 'Telehandler side job: Over the barrier', 'open-telehandler');
+    } catch (error) {
+      console.error('Telehandler could not open', error);
+      this.toast('Telehandler could not open. Try again.');
+    } finally {
+      this.overlayOpening = null;
+    }
+  }
+
   private openForkliftFrenzy(): void {
-    if (this.forklift || this.truss || this.showroom || this.overlayOpening || this.screen === 'game') return;
+    if (this.forklift || this.truss || this.showroom || this.telehandler || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     // The garage/hub is a menu space; Forklift Frenzy switches to the loading
     // bed when a shift starts and back to menu when it returns to the hub.
@@ -2165,7 +2206,7 @@ export class LoadOutApp {
   }
 
   private async openTrussMaster(): Promise<void> {
-    if (this.truss || this.showroom || this.forklift || this.overlayOpening || this.screen === 'game') return;
+    if (this.truss || this.showroom || this.forklift || this.telehandler || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.setMusic('menu');
     this.overlayOpening = 'truss';
@@ -2193,7 +2234,7 @@ export class LoadOutApp {
   }
 
   private async openVehicleShowroom(): Promise<void> {
-    if (this.showroom || this.truss || this.forklift || this.overlayOpening || this.screen === 'game') return;
+    if (this.showroom || this.truss || this.forklift || this.telehandler || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.setMusic('menu');
     this.overlayOpening = 'showroom';
@@ -2646,6 +2687,9 @@ export class LoadOutApp {
         return;
       case 'open-scenic-shift':
         this.openLevelBrief(SCENIC_SHIFT, 'tea');
+        return;
+      case 'open-telehandler':
+        void this.openTelehandler();
         return;
       case 'open-forklift-frenzy':
         this.openForkliftFrenzy();
@@ -3921,7 +3965,8 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.forklift || this.truss || this.showroom) {
+      if (this.forklift || this.truss || this.showroom || this.telehandler) {
+        this.telehandler?.update(dt);
         this.forklift?.update(dt);
         this.truss?.update(dt);
         this.showroom?.update(dt);

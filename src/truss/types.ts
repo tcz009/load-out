@@ -59,7 +59,7 @@ export type ComponentCategory =
   | 'stage'
   | 'dressing';
 
-export type PaletteGroup = 'box' | 'tri' | 'ladder' | 'rigging' | 'support' | 'lighting' | 'audio' | 'stage' | 'drape' | 'dressing';
+export type PaletteGroup = 'box' | 'tri' | 'ladder' | 'rigging' | 'support' | 'lighting' | 'audio' | 'stage' | 'drape' | 'dressing' | 'showkit';
 
 export type ShapeKind =
   | 'truss'
@@ -100,7 +100,8 @@ export type ShapeKind =
   | 'pipe-drape-base'
   | 'pipe-drape-upright'
   | 'pipe-drape-crossbar'
-  | 'pipe-drape-black';
+  | 'pipe-drape-black'
+  | 'handover-display';
 
 /** A socket / spigot on a component, in local grid coordinates. */
 export interface PortDef {
