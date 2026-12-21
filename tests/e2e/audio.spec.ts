@@ -617,18 +617,22 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       .toEqual({ music: 'loading', engine: 'diesel', idle: 'machine.diesel_idle', pull: 'machine.diesel_pull', ambience: 'venue.warehouse' });
     await expect.poll(async () => (await audioState(page)).engine.yard.loopsStarted, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
 
-    // Drive forward: the forklift moves, the diesel pull layer is live, ignition was played.
-    const beforeDriveX = await page.evaluate(() => (window as any).__loadout.forklift.fork.x);
+    // Drive forward: the forklift starts at x=-8.6 and forward increases x. Poll the
+    // real position instead of a fixed 700 ms wait: slow WebKit CI may only move a
+    // centimetre or two in that time, which is real movement but not 5 cm.
     await page.keyboard.down('w');
-    await page.waitForTimeout(700);
-    await page.keyboard.up('w');
+    try {
+      await expect
+        .poll(async () => page.evaluate(() => (window as any).__loadout.forklift.fork.x), { timeout: 8_000 })
+        .toBeGreaterThan(-8.5);
+    } finally {
+      await page.keyboard.up('w');
+    }
     const afterDrive = await page.evaluate(() => {
       const ff = (window as any).__loadout.forklift;
       return { x: ff.fork.x, pullActive: Boolean(ff.enginePullLoop?.active), plays: (window as any).__loadout.audio.getAudioDebugState().yard.plays };
     });
-    // Forward increases fork.x; assert actual movement and the collision stop at -8.6.
-    expect(afterDrive.x).toBeGreaterThan(beforeDriveX + 0.05);
-    expect(afterDrive.x).toBeGreaterThanOrEqual(-8.6);
+    expect(afterDrive.x).toBeGreaterThan(-8.55);
 
     // Lift + release: hydraulic loop while held, end one-shot afterwards.
     const playsBeforeLift = (await audioState(page)).engine.yard.plays;
