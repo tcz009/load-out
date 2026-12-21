@@ -1,0 +1,114 @@
+[
+  {
+    "id": "model.vehicle.transit",
+    "path": "public/assets/models/vehicles/transit.glb",
+    "model": "PV35",
+    "materials": 8,
+    "primitives": 38
+  },
+  {
+    "id": "model.vehicle.luton",
+    "path": "public/assets/models/vehicles/luton.glb",
+    "model": "LU35",
+    "materials": 8,
+    "primitives": 35
+  },
+  {
+    "id": "model.vehicle.rigid7_5",
+    "path": "public/assets/models/vehicles/rigid7_5.glb",
+    "model": "BX75",
+    "materials": 8,
+    "primitives": 47
+  },
+  {
+    "id": "model.vehicle.rigid18",
+    "path": "public/assets/models/vehicles/rigid18.glb",
+    "model": "BX18",
+    "materials": 8,
+    "primitives": 35
+  },
+  {
+    "id": "model.vehicle.artic44",
+    "path": "public/assets/models/vehicles/artic44.glb",
+    "model": "AB44",
+    "materials": 8,
+    "primitives": 63
+  },
+  {
+    "id": "model.forklift.counterbalance",
+    "path": "public/assets/models/forklifts/counterbalance.glb",
+    "model": "F25",
+    "materials": 6,
+    "primitives": 29
+  },
+  {
+    "id": "model.forklift.compact-electric",
+    "path": "public/assets/models/forklifts/compact-electric.glb",
+    "model": "E18",
+    "materials": 6,
+    "primitives": 29
+  },
+  {
+    "id": "model.forklift.heavy-duty",
+    "path": "public/assets/models/forklifts/heavy-duty.glb",
+    "model": "H30",
+    "materials": 6,
+    "primitives": 29
+  },
+  {
+    "id": "model.forklift.rough-terrain",
+    "path": "public/assets/models/forklifts/rough-terrain.glb",
+    "model": "RT",
+    "materials": 7,
+    "primitives": 30
+  },
+  {
+    "id": "model.forklift.telehandler",
+    "path": "public/assets/models/forklifts/telehandler.glb",
+    "model": "T9",
+    "materials": 7,
+    "primitives": 31
+  },
+  {
+    "id": "model.flatbed.dropside35",
+    "path": "public/assets/models/flatbeds/dropside35.glb",
+    "model": "DS35",
+    "materials": 8,
+    "primitives": 25
+  },
+  {
+    "id": "model.flatbed.flatbed75",
+    "path": "public/assets/models/flatbeds/flatbed75.glb",
+    "model": "FB75",
+    "materials": 8,
+    "primitives": 22
+  },
+  {
+    "id": "model.flatbed.rigid18",
+    "path": "public/assets/models/flatbeds/rigid18.glb",
+    "model": "FB18",
+    "materials": 8,
+    "primitives": 22
+  },
+  {
+    "id": "model.flatbed.rigid26",
+    "path": "public/assets/models/flatbeds/rigid26.glb",
+    "model": "FB26",
+    "materials": 8,
+    "primitives": 28
+  },
+  {
+    "id": "model.flatbed.artic44",
+    "path": "public/assets/models/flatbeds/artic44.glb",
+    "model": "AF44",
+    "materials": 8,
+    "primitives": 52
+  },
+  {
+    "id": "model.flatbed.stepframe",
+    "path": "public/assets/models/flatbeds/stepframe.glb",
+    "model": "SF44",
+    "materials": 8,
+    "primitives": 52
+  }
+]

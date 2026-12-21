@@ -1,0 +1,1081 @@
+[
+  {
+    "id": "E18",
+    "file": "models/E18.glb",
+    "triangles": 4636,
+    "bytes": 354292,
+    "clips": [
+      "Steer",
+      "Tilt",
+      "Operate",
+      "Shift"
+    ],
+    "nodes": [
+      "E18",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_BackL",
+      "Wheel_BackL",
+      "Steer_BackR",
+      "Wheel_BackR",
+      "Beacon9",
+      "MastTilt",
+      "SlideRails",
+      "Carriage",
+      "SideShift",
+      "Tines",
+      "ForkSocket"
+    ],
+    "zones": []
+  },
+  {
+    "id": "F25",
+    "file": "models/F25.glb",
+    "triangles": 4776,
+    "bytes": 366420,
+    "clips": [
+      "Steer",
+      "Tilt",
+      "Operate",
+      "Shift"
+    ],
+    "nodes": [
+      "F25",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_BackL",
+      "Wheel_BackL",
+      "Steer_BackR",
+      "Wheel_BackR",
+      "Beacon9",
+      "MastTilt",
+      "SlideRails",
+      "Carriage",
+      "SideShift",
+      "Tines",
+      "ForkSocket"
+    ],
+    "zones": []
+  },
+  {
+    "id": "D35",
+    "file": "models/D35.glb",
+    "triangles": 4940,
+    "bytes": 377716,
+    "clips": [
+      "Steer",
+      "Tilt",
+      "Operate",
+      "Shift"
+    ],
+    "nodes": [
+      "D35",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_BackL",
+      "Wheel_BackL",
+      "Steer_BackR",
+      "Wheel_BackR",
+      "Beacon9",
+      "MastTilt",
+      "SlideRails",
+      "Carriage",
+      "SideShift",
+      "Tines",
+      "ForkSocket"
+    ],
+    "zones": []
+  },
+  {
+    "id": "H50",
+    "file": "models/H50.glb",
+    "triangles": 5124,
+    "bytes": 389268,
+    "clips": [
+      "Steer",
+      "Tilt",
+      "Operate",
+      "Shift"
+    ],
+    "nodes": [
+      "H50",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_BackL",
+      "Wheel_BackL",
+      "Steer_BackR",
+      "Wheel_BackR",
+      "Beacon9",
+      "MastTilt",
+      "SlideRails",
+      "Carriage",
+      "SideShift",
+      "Tines",
+      "ForkSocket"
+    ],
+    "zones": []
+  },
+  {
+    "id": "RT",
+    "file": "models/RT.glb",
+    "triangles": 5872,
+    "bytes": 451776,
+    "clips": [
+      "Steer",
+      "Tilt",
+      "Operate",
+      "Shift"
+    ],
+    "nodes": [
+      "RT",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_BackL",
+      "Wheel_BackL",
+      "Steer_BackR",
+      "Wheel_BackR",
+      "Beacon9",
+      "MastTilt",
+      "SlideRails",
+      "Carriage",
+      "SideShift",
+      "Tines",
+      "ForkSocket"
+    ],
+    "zones": []
+  },
+  {
+    "id": "TC",
+    "file": "models/TC.glb",
+    "triangles": 5148,
+    "bytes": 399692,
+    "clips": [
+      "Steer",
+      "Operate"
+    ],
+    "nodes": [
+      "TC",
+      "Steer_BL",
+      "Wheel_BL",
+      "Steer_BR",
+      "Wheel_BR",
+      "Steer_FL",
+      "Wheel_FL",
+      "Steer_FR",
+      "Wheel_FR",
+      "Beacon9",
+      "BoomElevation",
+      "Extension_0",
+      "AttachmentTilt",
+      "ForkFrame",
+      "ForkSocket"
+    ],
+    "zones": []
+  },
+  {
+    "id": "T9",
+    "file": "models/T9.glb",
+    "triangles": 5192,
+    "bytes": 403272,
+    "clips": [
+      "Steer",
+      "Operate"
+    ],
+    "nodes": [
+      "T9",
+      "Steer_BL",
+      "Wheel_BL",
+      "Steer_BR",
+      "Wheel_BR",
+      "Steer_FL",
+      "Wheel_FL",
+      "Steer_FR",
+      "Wheel_FR",
+      "Beacon9",
+      "BoomElevation",
+      "Extension_0",
+      "Extension_1",
+      "AttachmentTilt",
+      "ForkFrame",
+      "ForkSocket"
+    ],
+    "zones": []
+  },
+  {
+    "id": "T14",
+    "file": "models/T14.glb",
+    "triangles": 5444,
+    "bytes": 429496,
+    "clips": [
+      "Steer",
+      "Operate",
+      "Stabilise"
+    ],
+    "nodes": [
+      "T14",
+      "Steer_BL",
+      "Wheel_BL",
+      "Steer_BR",
+      "Wheel_BR",
+      "Steer_FL",
+      "Wheel_FL",
+      "Steer_FR",
+      "Wheel_FR",
+      "Beacon9",
+      "BoomElevation",
+      "Extension_0",
+      "Extension_1",
+      "Extension_2",
+      "AttachmentTilt",
+      "ForkFrame",
+      "ForkSocket",
+      "Leg-1",
+      "Pad-1",
+      "Leg1",
+      "Pad1"
+    ],
+    "zones": []
+  },
+  {
+    "id": "DS35",
+    "file": "models/DS35.glb",
+    "triangles": 5228,
+    "bytes": 410120,
+    "clips": [
+      "Steer",
+      "Operate"
+    ],
+    "nodes": [
+      "DS35",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Deck0",
+      "Sideboard-1",
+      "Sideboard1",
+      "Tailboard"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "DS35",
+        "centre": [
+          0,
+          0.89,
+          -1.931
+        ],
+        "width": 1.9780000000000002,
+        "length": 3.52
+      }
+    ]
+  },
+  {
+    "id": "FB75",
+    "file": "models/FB75.glb",
+    "triangles": 5688,
+    "bytes": 439872,
+    "clips": [
+      "Steer"
+    ],
+    "nodes": [
+      "FB75",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Deck0"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "FB75",
+        "centre": [
+          0,
+          1.113,
+          -2.3409999999999997
+        ],
+        "width": 2.298,
+        "length": 4.34
+      }
+    ]
+  },
+  {
+    "id": "FB18",
+    "file": "models/FB18.glb",
+    "triangles": 5856,
+    "bytes": 452952,
+    "clips": [
+      "Steer"
+    ],
+    "nodes": [
+      "FB18",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Deck0"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "FB18",
+        "centre": [
+          0,
+          1.18,
+          -3.336
+        ],
+        "width": 2.298,
+        "length": 6.33
+      }
+    ]
+  },
+  {
+    "id": "FB26",
+    "file": "models/FB26.glb",
+    "triangles": 7220,
+    "bytes": 548500,
+    "clips": [
+      "Steer"
+    ],
+    "nodes": [
+      "FB26",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Steer_Drive1L",
+      "Wheel_Drive1L",
+      "Steer_Drive1R",
+      "Wheel_Drive1R",
+      "Deck0"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "FB26",
+        "centre": [
+          0,
+          1.18,
+          -4.2010000000000005
+        ],
+        "width": 2.298,
+        "length": 8.06
+      }
+    ]
+  },
+  {
+    "id": "AF44",
+    "file": "models/AF44.glb",
+    "triangles": 11540,
+    "bytes": 856828,
+    "clips": [
+      "Steer",
+      "Turn"
+    ],
+    "nodes": [
+      "AF44",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Steer_Drive1L",
+      "Wheel_Drive1L",
+      "Steer_Drive1R",
+      "Wheel_Drive1R",
+      "Kingpin",
+      "Bogie0",
+      "Steer_Trailer0L",
+      "Wheel_Trailer0L",
+      "Steer_Trailer0R",
+      "Wheel_Trailer0R",
+      "Bogie1",
+      "Steer_Trailer1L",
+      "Wheel_Trailer1L",
+      "Steer_Trailer1R",
+      "Wheel_Trailer1R",
+      "Bogie2",
+      "Steer_Trailer2L",
+      "Wheel_Trailer2L",
+      "Steer_Trailer2R",
+      "Wheel_Trailer2R",
+      "Deck0"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "Kingpin",
+        "centre": [
+          0,
+          0.16199999999999992,
+          -4.94
+        ],
+        "width": 2.298,
+        "length": 12.370000000000001
+      }
+    ]
+  },
+  {
+    "id": "SF44",
+    "file": "models/SF44.glb",
+    "triangles": 11696,
+    "bytes": 869948,
+    "clips": [
+      "Steer",
+      "Turn"
+    ],
+    "nodes": [
+      "SF44",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Steer_Drive1L",
+      "Wheel_Drive1L",
+      "Steer_Drive1R",
+      "Wheel_Drive1R",
+      "Kingpin",
+      "Bogie0",
+      "Steer_Trailer0L",
+      "Wheel_Trailer0L",
+      "Steer_Trailer0R",
+      "Wheel_Trailer0R",
+      "Bogie1",
+      "Steer_Trailer1L",
+      "Wheel_Trailer1L",
+      "Steer_Trailer1R",
+      "Wheel_Trailer1R",
+      "Bogie2",
+      "Steer_Trailer2L",
+      "Wheel_Trailer2L",
+      "Steer_Trailer2R",
+      "Wheel_Trailer2R",
+      "Deck0",
+      "Deck1"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "Kingpin",
+        "centre": [
+          0,
+          0.16199999999999992,
+          -0.10499999999999998
+        ],
+        "width": 2.298,
+        "length": 2.6999999999999997
+      },
+      {
+        "name": "Deck1",
+        "parent": "Kingpin",
+        "centre": [
+          0,
+          -0.1790000000000001,
+          -6.380000000000001
+        ],
+        "width": 2.298,
+        "length": 9.490000000000002
+      }
+    ]
+  },
+  {
+    "id": "LC26",
+    "file": "models/LC26.glb",
+    "triangles": 7928,
+    "bytes": 614484,
+    "clips": [
+      "Steer",
+      "Operate",
+      "Stabilise"
+    ],
+    "nodes": [
+      "LC26",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Steer_Drive1L",
+      "Wheel_Drive1L",
+      "Steer_Drive1R",
+      "Wheel_Drive1R",
+      "Slew",
+      "InnerBoom",
+      "RamA",
+      "Knuckle",
+      "RamB",
+      "Extension",
+      "Outrigger-1",
+      "Foot-1",
+      "Outrigger1",
+      "Foot1",
+      "Deck0"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "LC26",
+        "centre": [
+          0,
+          1.18,
+          -4.886
+        ],
+        "width": 2.298,
+        "length": 6.69
+      }
+    ]
+  },
+  {
+    "id": "PV35",
+    "file": "models/PV35.glb",
+    "triangles": 5636,
+    "bytes": 442588,
+    "clips": [
+      "Steer",
+      "Operate"
+    ],
+    "nodes": [
+      "PV35",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Deck0",
+      "Roof",
+      "Wall-1_0",
+      "Slider1_0",
+      "Wall1_1",
+      "Door-1",
+      "Door1"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "PV35",
+        "centre": [
+          0,
+          0.89,
+          -1.931
+        ],
+        "width": 1.838,
+        "length": 3.52
+      }
+    ]
+  },
+  {
+    "id": "LU35",
+    "file": "models/LU35.glb",
+    "triangles": 5452,
+    "bytes": 437404,
+    "clips": [
+      "Steer",
+      "Operate",
+      "Stow",
+      "Lower"
+    ],
+    "nodes": [
+      "LU35",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Deck0",
+      "Roof",
+      "Shelf",
+      "Wall-1_0",
+      "Wall1_0",
+      "Door-1",
+      "Door1",
+      "LiftHinge",
+      "TailLift",
+      "LiftSurface"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "LU35",
+        "centre": [
+          0,
+          0.89,
+          -1.931
+        ],
+        "width": 1.9780000000000002,
+        "length": 3.52
+      },
+      {
+        "name": "Shelf",
+        "parent": "LU35",
+        "centre": [
+          0,
+          2.711,
+          0.59
+        ],
+        "width": 1.95,
+        "length": 1.11
+      },
+      {
+        "name": "LiftSurface",
+        "parent": "TailLift",
+        "centre": [
+          0,
+          0.059,
+          0
+        ],
+        "width": 1.9300000000000002,
+        "length": 1.31
+      }
+    ]
+  },
+  {
+    "id": "BX75",
+    "file": "models/BX75.glb",
+    "triangles": 6564,
+    "bytes": 548464,
+    "clips": [
+      "Steer",
+      "Operate",
+      "Stow",
+      "Lower"
+    ],
+    "nodes": [
+      "BX75",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Deck0",
+      "Roof",
+      "Wall-1_0",
+      "Wall1_0",
+      "Slat00",
+      "Slat01",
+      "Slat02",
+      "Slat03",
+      "Slat04",
+      "Slat05",
+      "Slat06",
+      "Slat07",
+      "Slat08",
+      "Slat09",
+      "Slat10",
+      "Slat11",
+      "Slat12",
+      "Slat13",
+      "Slat14",
+      "Slat15",
+      "LiftHinge",
+      "TailLift",
+      "LiftSurface"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "BX75",
+        "centre": [
+          0,
+          1.113,
+          -2.3409999999999997
+        ],
+        "width": 2.298,
+        "length": 4.34
+      },
+      {
+        "name": "LiftSurface",
+        "parent": "TailLift",
+        "centre": [
+          0,
+          0.059,
+          0
+        ],
+        "width": 2.25,
+        "length": 1.31
+      }
+    ]
+  },
+  {
+    "id": "BX18",
+    "file": "models/BX18.glb",
+    "triangles": 6316,
+    "bytes": 504820,
+    "clips": [
+      "Steer",
+      "Operate",
+      "Stow",
+      "Lower"
+    ],
+    "nodes": [
+      "BX18",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Deck0",
+      "Roof",
+      "Wall-1_0",
+      "Wall1_0",
+      "Door-1",
+      "Door1",
+      "LiftHinge",
+      "TailLift",
+      "LiftSurface"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "BX18",
+        "centre": [
+          0,
+          1.18,
+          -3.336
+        ],
+        "width": 2.298,
+        "length": 6.33
+      },
+      {
+        "name": "LiftSurface",
+        "parent": "TailLift",
+        "centre": [
+          0,
+          0.059,
+          0
+        ],
+        "width": 2.25,
+        "length": 1.31
+      }
+    ]
+  },
+  {
+    "id": "BX26",
+    "file": "models/BX26.glb",
+    "triangles": 7608,
+    "bytes": 594704,
+    "clips": [
+      "Steer",
+      "Operate",
+      "Stow",
+      "Lower"
+    ],
+    "nodes": [
+      "BX26",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Steer_Drive1L",
+      "Wheel_Drive1L",
+      "Steer_Drive1R",
+      "Wheel_Drive1R",
+      "Deck0",
+      "Roof",
+      "Wall-1_0",
+      "Wall1_0",
+      "Door-1",
+      "Door1",
+      "LiftHinge",
+      "TailLift",
+      "LiftSurface"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "BX26",
+        "centre": [
+          0,
+          1.18,
+          -4.2010000000000005
+        ],
+        "width": 2.298,
+        "length": 8.06
+      },
+      {
+        "name": "LiftSurface",
+        "parent": "TailLift",
+        "centre": [
+          0,
+          0.059,
+          0
+        ],
+        "width": 2.25,
+        "length": 1.31
+      }
+    ]
+  },
+  {
+    "id": "AB44",
+    "file": "models/AB44.glb",
+    "triangles": 11596,
+    "bytes": 873948,
+    "clips": [
+      "Steer",
+      "Turn",
+      "Operate"
+    ],
+    "nodes": [
+      "AB44",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Steer_Drive1L",
+      "Wheel_Drive1L",
+      "Steer_Drive1R",
+      "Wheel_Drive1R",
+      "Kingpin",
+      "Bogie0",
+      "Steer_Trailer0L",
+      "Wheel_Trailer0L",
+      "Steer_Trailer0R",
+      "Wheel_Trailer0R",
+      "Bogie1",
+      "Steer_Trailer1L",
+      "Wheel_Trailer1L",
+      "Steer_Trailer1R",
+      "Wheel_Trailer1R",
+      "Bogie2",
+      "Steer_Trailer2L",
+      "Wheel_Trailer2L",
+      "Steer_Trailer2R",
+      "Wheel_Trailer2R",
+      "Deck0",
+      "Roof",
+      "Wall-1_0",
+      "Wall1_0",
+      "Door-1",
+      "Door1"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "Kingpin",
+        "centre": [
+          0,
+          0.16199999999999992,
+          -4.94
+        ],
+        "width": 2.298,
+        "length": 12.370000000000001
+      }
+    ]
+  },
+  {
+    "id": "CS44",
+    "file": "models/CS44.glb",
+    "triangles": 13932,
+    "bytes": 1143300,
+    "clips": [
+      "Steer",
+      "Turn",
+      "Operate"
+    ],
+    "nodes": [
+      "CS44",
+      "Beacon1",
+      "Beacon2",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_Drive0L",
+      "Wheel_Drive0L",
+      "Steer_Drive0R",
+      "Wheel_Drive0R",
+      "Steer_Drive1L",
+      "Wheel_Drive1L",
+      "Steer_Drive1R",
+      "Wheel_Drive1R",
+      "Kingpin",
+      "Bogie0",
+      "Steer_Trailer0L",
+      "Wheel_Trailer0L",
+      "Steer_Trailer0R",
+      "Wheel_Trailer0R",
+      "Bogie1",
+      "Steer_Trailer1L",
+      "Wheel_Trailer1L",
+      "Steer_Trailer1R",
+      "Wheel_Trailer1R",
+      "Bogie2",
+      "Steer_Trailer2L",
+      "Wheel_Trailer2L",
+      "Steer_Trailer2R",
+      "Wheel_Trailer2R",
+      "Deck0",
+      "Roof",
+      "Curtain_-1_00",
+      "Curtain_-1_01",
+      "Curtain_-1_02",
+      "Curtain_-1_03",
+      "Curtain_-1_04",
+      "Curtain_-1_05",
+      "Curtain_-1_06",
+      "Curtain_-1_07",
+      "Curtain_-1_08",
+      "Curtain_-1_09",
+      "Curtain_-1_10",
+      "Curtain_-1_11",
+      "Curtain_-1_12",
+      "Curtain_-1_13",
+      "Curtain_-1_14",
+      "Curtain_-1_15",
+      "Curtain_-1_16",
+      "Curtain_-1_17",
+      "Post_-1_1",
+      "Post_-1_2",
+      "Post_-1_3",
+      "Curtain_1_00",
+      "Curtain_1_01",
+      "Curtain_1_02",
+      "Curtain_1_03",
+      "Curtain_1_04",
+      "Curtain_1_05",
+      "Curtain_1_06",
+      "Curtain_1_07",
+      "Curtain_1_08",
+      "Curtain_1_09",
+      "Curtain_1_10",
+      "Curtain_1_11",
+      "Curtain_1_12",
+      "Curtain_1_13",
+      "Curtain_1_14",
+      "Curtain_1_15",
+      "Curtain_1_16",
+      "Curtain_1_17",
+      "Post_1_1",
+      "Post_1_2",
+      "Post_1_3",
+      "Door-1",
+      "Door1"
+    ],
+    "zones": [
+      {
+        "name": "Deck0",
+        "parent": "Kingpin",
+        "centre": [
+          0,
+          0.16199999999999992,
+          -4.94
+        ],
+        "width": 2.298,
+        "length": 12.370000000000001
+      }
+    ]
+  },
+  {
+    "id": "H30",
+    "file": "models/H30.glb",
+    "triangles": 4908,
+    "bytes": 376392,
+    "clips": [
+      "Steer",
+      "Tilt",
+      "Operate",
+      "Shift"
+    ],
+    "nodes": [
+      "H30",
+      "Steer_FrontL",
+      "Wheel_FrontL",
+      "Steer_FrontR",
+      "Wheel_FrontR",
+      "Steer_BackL",
+      "Wheel_BackL",
+      "Steer_BackR",
+      "Wheel_BackR",
+      "Beacon9",
+      "MastTilt",
+      "SlideRails",
+      "Carriage",
+      "SideShift",
+      "Tines",
+      "ForkSocket"
+    ],
+    "zones": []
+  }
+]

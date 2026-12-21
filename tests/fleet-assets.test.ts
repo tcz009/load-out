@@ -10,9 +10,10 @@ import {
 import { ASSET_MANIFEST, assetUrl, getAsset } from '../src/assets';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const PACKAGE = '/tmp/loadout-fleet-v1.1';
+// Supplier metadata fixtures are committed so CI can verify the supplied map without /tmp.
+const PACKAGE = join(ROOT, 'tests/fixtures/fleet-v1.1');
 const slots = JSON.parse(readFileSync(join(PACKAGE, 'slots.json'), 'utf8')) as Array<{ id: string; path: string; model: string; materials: number; primitives: number }>;
-const fleet = JSON.parse(readFileSync(join(PACKAGE, 'source/fleet.json'), 'utf8')) as Array<{ id: string; file: string; triangles: number; bytes: number; clips: string[]; nodes: string[] }>;
+const fleet = JSON.parse(readFileSync(join(PACKAGE, 'fleet.json'), 'utf8')) as Array<{ id: string; file: string; triangles: number; bytes: number; clips: string[]; nodes: string[] }>;
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -91,11 +92,12 @@ describe('Fleet v1.1 asset map', () => {
     }
   });
 
-  it('verifies the shipped GLB bytes against the supplied package hashes', () => {
+  it('verifies the shipped GLB bytes against the supplied package SHA-256 fixtures', () => {
     const hash = (file: string) => createHash('sha256').update(readFileSync(file)).digest('hex');
+    const expected = JSON.parse(readFileSync(join(PACKAGE, 'sha256.json'), 'utf8')) as Record<string, string>;
     for (const row of fleet) {
       const entry = FleetEntry(row.id);
-      expect(hash(join(ROOT, 'public', entry.path!)), row.id).toBe(hash(join(PACKAGE, 'source', row.file)));
+      expect(hash(join(ROOT, 'public', entry.path!)), row.id).toBe(expected[row.id]);
     }
     expect(fleet).toHaveLength(23);
   });
