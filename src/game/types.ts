@@ -24,6 +24,10 @@ export interface EquipmentDef {
   rotation: RotationMode;
   color: string;
   accent: string;
+  /** Truck kit that holds Blueprint stock, e.g. the LED dolly carries eight cabinets. */
+  blueprintKit?: { componentId: string; count: number };
+  /** Catalog/truck-kit only: present in the inventory but not in generated job manifests. */
+  catalogOnly?: boolean;
   /** First career level in which this item can appear. */
   unlockAt: number;
 }

@@ -1,0 +1,2051 @@
+{
+  "format": "LOAD OUT prototype art manifest",
+  "version": 1,
+  "counts": {
+    "pieces": 36,
+    "assemblies": 1,
+    "helpers": 3,
+    "matches": 17,
+    "newDefinitions": 20
+  },
+  "units": "m",
+  "scope": "Art handover only. Not deployed, not a save migration, not a structural or rigging specification. Source matches refer to Blueprint component IDs, not to gameplay port compatibility.",
+  "entries": [
+    {
+      "id": "box-corner-2way",
+      "name": "90° square corner",
+      "group": "box",
+      "summary": "Open, square braced box-truss fitting.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.7616,
+        0.338,
+        0.7631
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "box",
+          "position": [
+            0.58,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "box",
+          "position": [
+            0,
+            0,
+            0.58
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "file": "Models/box-corner-2way.glb",
+      "bytes": 266476,
+      "meshCount": 80,
+      "sha256": "cd322f4a9bc53cfcf576d06920bc6bb93e7b193559d4089dcb37f5a76473bf5f",
+      "displayGroup": "Box truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "box-corner-2way",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "box-corner-3way",
+      "name": "Three-way tower corner",
+      "group": "box",
+      "summary": "Open, square braced box-truss fitting.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.7616,
+        0.763,
+        0.7631
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "box",
+          "position": [
+            0.58,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "box",
+          "position": [
+            0,
+            0,
+            0.58
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "label": "D",
+          "type": "box",
+          "position": [
+            0,
+            -0.58,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "file": "Models/box-corner-3way.glb",
+      "bytes": 376168,
+      "meshCount": 113,
+      "sha256": "193f502bf0c58ba787ef71ed75c439b2686d9b1e2f97155401db0ca786213117",
+      "displayGroup": "Box truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "box-corner-3way",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "box-tee",
+      "name": "T junction",
+      "group": "box",
+      "summary": "Open, square braced box-truss fitting.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        1.1878,
+        0.338,
+        0.7631
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "box",
+          "position": [
+            0.58,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "W",
+          "type": "box",
+          "position": [
+            -0.58,
+            0,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "box",
+          "position": [
+            0,
+            0,
+            0.58
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "file": "Models/box-tee.glb",
+      "bytes": 376288,
+      "meshCount": 113,
+      "sha256": "3979b037ac405f5ee560935e8602e9ca6897c4c6b067f0dc66e6ea0eea110c60",
+      "displayGroup": "Box truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "box-tee",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "box-cross",
+      "name": "Four-way cross",
+      "group": "box",
+      "summary": "Open, square braced box-truss fitting.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        1.1878,
+        0.338,
+        1.1883
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "box",
+          "position": [
+            0.58,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "W",
+          "type": "box",
+          "position": [
+            -0.58,
+            0,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "box",
+          "position": [
+            0,
+            0,
+            0.58
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "label": "S",
+          "type": "box",
+          "position": [
+            0,
+            0,
+            -0.58
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        }
+      ],
+      "file": "Models/box-cross.glb",
+      "bytes": 486212,
+      "meshCount": 146,
+      "sha256": "ce82cd585afc0e581919bae89b480e3fbf5561434e21b9d8df1b75fb029767b2",
+      "displayGroup": "Box truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "box-cross",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "box-curve-90",
+      "name": "Curved 90° corner",
+      "group": "box",
+      "summary": "The intentionally curved fitting; not a replacement for a square joint.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.7777,
+        0.3447,
+        0.7791
+      ],
+      "connectionPoints": [
+        {
+          "label": "A",
+          "type": "box",
+          "position": [
+            0.6,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        {
+          "label": "B",
+          "type": "box",
+          "position": [
+            0,
+            0,
+            0.6
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        }
+      ],
+      "file": "Models/box-curve-90.glb",
+      "bytes": 350916,
+      "meshCount": 104,
+      "sha256": "67760e058e04f6eab202a4a270ceba78f8dde3bd2362845bb6e27c9ecf26ffe9",
+      "displayGroup": "Box truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "box-curve-90",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "light-beam",
+      "name": "Moving-head beam",
+      "group": "lighting",
+      "summary": "Single blue lens and deep yoke.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.274,
+        0.3386,
+        0.2474
+      ],
+      "connectionPoints": [],
+      "file": "Models/light-beam.glb",
+      "bytes": 21012,
+      "meshCount": 7,
+      "sha256": "5b4c28f15cf7a656d0ba853b4f5d4c785d8e255bc269f3254a90487ee6ffccc1",
+      "displayGroup": "Lighting",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "light-beam",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "light-moving-wash",
+      "name": "Moving-head wash",
+      "group": "lighting",
+      "summary": "Wide face with separate violet emitters.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.274,
+        0.3401,
+        0.2071
+      ],
+      "connectionPoints": [],
+      "file": "Models/light-moving-wash.glb",
+      "bytes": 55844,
+      "meshCount": 13,
+      "sha256": "31e5477759554ca5d95d4092fddb73d4f243a6581955b488c4c63e16ab584a99",
+      "displayGroup": "Lighting",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "light-moving-profile",
+      "name": "Moving-head profile",
+      "group": "lighting",
+      "summary": "Longer barrel and a defined lens opening.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.274,
+        0.3449,
+        0.314
+      ],
+      "connectionPoints": [],
+      "file": "Models/light-moving-profile.glb",
+      "bytes": 28260,
+      "meshCount": 9,
+      "sha256": "cad8ca4715ceab4debf12aafd06e6798a2fea4dd51b8995271f04827cce5583b",
+      "displayGroup": "Lighting",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "light-led-batten",
+      "name": "LED batten",
+      "group": "lighting",
+      "summary": "Linear fixture with twelve visible cells.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.91,
+        0.123,
+        0.1175
+      ],
+      "connectionPoints": [],
+      "file": "Models/light-led-batten.glb",
+      "bytes": 27796,
+      "meshCount": 15,
+      "sha256": "956f8a9afd41c45230831a846aa99b2a643b26e5148f82f3061e7268be167b15",
+      "displayGroup": "Lighting",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "light-audience-blinder",
+      "name": "Four-cell audience blinder",
+      "group": "lighting",
+      "summary": "Four warm lamps in a compact 2 × 2 body.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.389,
+        0.205,
+        0.1785
+      ],
+      "connectionPoints": [],
+      "file": "Models/light-audience-blinder.glb",
+      "bytes": 50620,
+      "meshCount": 9,
+      "sha256": "3d5808090deda0859077acf34eeaca031a67ea5e8d53853a1d5bbb5c983f5c1f",
+      "displayGroup": "Lighting",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "pa-flying-frame",
+      "name": "Line-array flying frame",
+      "group": "pa",
+      "summary": "A dedicated hanging frame, separate from the transport dolly.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.531,
+        0.1045,
+        0.41
+      ],
+      "connectionPoints": [],
+      "file": "Models/pa-flying-frame.glb",
+      "bytes": 52988,
+      "meshCount": 9,
+      "sha256": "4509a5dbde356115e79618ef4031591b70c5f06f59c15f537e5cd617e33962d5",
+      "displayGroup": "PA & speakers",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "pa-flown-array-box",
+      "name": "Flown line-array cabinet",
+      "group": "pa",
+      "summary": "One array cabinet with side rigging plates.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.5175,
+        0.2084,
+        0.3535
+      ],
+      "connectionPoints": [],
+      "file": "Models/pa-flown-array-box.glb",
+      "bytes": 20936,
+      "meshCount": 11,
+      "sha256": "1a8c042485ff7ac18a622bc791273892b1a871496b9b6f72883356c6083fd1fb",
+      "displayGroup": "PA & speakers",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "pa-ground-sub",
+      "name": "Ground subwoofer",
+      "group": "pa",
+      "summary": "Square ground cabinet with feet, not a flown sub.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.4815,
+        0.425,
+        0.4792
+      ],
+      "connectionPoints": [],
+      "file": "Models/pa-ground-sub.glb",
+      "bytes": 27948,
+      "meshCount": 15,
+      "sha256": "7d813d75c5a55c49475f150e0c8649ef5883233afe0434dfc1303e9433155231",
+      "displayGroup": "PA & speakers",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "pa-front-fill",
+      "name": "Front-fill speaker",
+      "group": "pa",
+      "summary": "Compact low-profile cabinet for the stage lip.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.3888,
+        0.1946,
+        0.2561
+      ],
+      "connectionPoints": [],
+      "file": "Models/pa-front-fill.glb",
+      "bytes": 20868,
+      "meshCount": 11,
+      "sha256": "ace698862c9725a803de1af766e421ba32ebf9ec62ce2bf6e208ce2a340685e4",
+      "displayGroup": "PA & speakers",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "led-cabinet-500",
+      "name": "LED cabinet 500 × 500 mm",
+      "group": "video",
+      "summary": "LED cabinet front with pixel grid.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.496,
+        0.497,
+        0.1525
+      ],
+      "connectionPoints": [
+        {
+          "label": "Left",
+          "type": "led-edge",
+          "position": [
+            -0.25,
+            0,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "Right",
+          "type": "led-edge",
+          "position": [
+            0.25,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "Bottom",
+          "type": "led-edge",
+          "position": [
+            0,
+            -0.25,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "label": "Top",
+          "type": "led-edge",
+          "position": [
+            0,
+            0.25,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "file": "Models/led-cabinet-500.glb",
+      "bytes": 399928,
+      "meshCount": 40,
+      "sha256": "6db8b2f50d00f0da078c04b7a2cfd030df946816d203ed2ee4bd70ee61cff535",
+      "displayGroup": "LED screens",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "led-cabinet-1000",
+      "name": "LED cabinet 500 × 1000 mm",
+      "group": "video",
+      "summary": "LED cabinet front with pixel grid.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.496,
+        0.997,
+        0.1525
+      ],
+      "connectionPoints": [
+        {
+          "label": "Left",
+          "type": "led-edge",
+          "position": [
+            -0.25,
+            0,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "Right",
+          "type": "led-edge",
+          "position": [
+            0.25,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "Bottom",
+          "type": "led-edge",
+          "position": [
+            0,
+            -0.5,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "label": "Top",
+          "type": "led-edge",
+          "position": [
+            0,
+            0.5,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "file": "Models/led-cabinet-1000.glb",
+      "bytes": 454768,
+      "meshCount": 62,
+      "sha256": "1ffc7e2a14788d6fb9a64b47c397d7b89deb733cfc94d83ec16ab8fed9ebf817",
+      "displayGroup": "LED screens",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "led-panel",
+      "name": "2 × 1 m LED wall",
+      "group": "video",
+      "summary": "Existing Blueprint size, illustrated as an assembled wall of eight square panels.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        1.996,
+        0.997,
+        0.1525
+      ],
+      "connectionPoints": [],
+      "file": "Assemblies/led-panel.glb",
+      "bytes": 2801896,
+      "meshCount": 320,
+      "sha256": "4cd063332990847fbf6c649f30a9f8340c9306fe31cb4fe80f8842774aecd046",
+      "displayGroup": "LED screens",
+      "role": "assembly",
+      "source": "Blueprint",
+      "existingBlueprintId": "led-panel",
+      "inventoryAction": "preserve-legacy-assembly-id",
+      "inventoryArea": "Blueprint inventory",
+      "recipe": [
+        {
+          "id": "led-cabinet-500",
+          "quantity": 8
+        }
+      ],
+      "artworkOnly": true
+    },
+    {
+      "id": "tri-corner-2way",
+      "name": "Triangle / Square 90° corner",
+      "group": "tri",
+      "summary": "Three open chords with diagonal bracing.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.665,
+        0.286,
+        0.665
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "tri",
+          "position": [
+            0.496,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "tri",
+          "position": [
+            0,
+            0,
+            0.496
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "file": "Models/tri-corner-2way.glb",
+      "bytes": 191256,
+      "meshCount": 51,
+      "sha256": "3ca462a12d658775b0fddb8e1561f3800aeda459e2bdd47ce71546ddf6468b3e",
+      "displayGroup": "Triangle truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "tri-corner-2way",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "tri-corner-3way",
+      "name": "Triangle / Three-way corner",
+      "group": "tri",
+      "summary": "Three open chords with diagonal bracing.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.665,
+        0.609,
+        0.665
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "tri",
+          "position": [
+            0.496,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "tri",
+          "position": [
+            0,
+            0,
+            0.496
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "label": "D",
+          "type": "tri",
+          "position": [
+            0,
+            -0.486,
+            -0.119
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "file": "Models/tri-corner-3way.glb",
+      "bytes": 280528,
+      "meshCount": 75,
+      "sha256": "40534e4c9a67432d6bc7889e4d29d69e6c1edf81f262455088be5195dda02e46",
+      "displayGroup": "Triangle truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "tri-corner-3way",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "tri-tee",
+      "name": "Triangle / T junction",
+      "group": "tri",
+      "summary": "Three open chords with diagonal bracing.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        1.038,
+        0.286,
+        0.665
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "tri",
+          "position": [
+            0.496,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "W",
+          "type": "tri",
+          "position": [
+            -0.496,
+            0,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "tri",
+          "position": [
+            0,
+            0,
+            0.496
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "file": "Models/tri-tee.glb",
+      "bytes": 277248,
+      "meshCount": 74,
+      "sha256": "b48d4fad2b2ffb58c162805af75a6dd89da892d9af21a099066b278999425371",
+      "displayGroup": "Triangle truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "tri-tee",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "tri-cross",
+      "name": "Triangle / Four-way cross",
+      "group": "tri",
+      "summary": "Three open chords with diagonal bracing.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        1.038,
+        0.286,
+        1.038
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "tri",
+          "position": [
+            0.496,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "W",
+          "type": "tri",
+          "position": [
+            -0.496,
+            0,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "tri",
+          "position": [
+            0,
+            0,
+            0.496
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "label": "S",
+          "type": "tri",
+          "position": [
+            0,
+            0,
+            -0.496
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        }
+      ],
+      "file": "Models/tri-cross.glb",
+      "bytes": 359572,
+      "meshCount": 96,
+      "sha256": "1afaad63adbd108d7a2d9f3da17827931952416d8f2275e4aeba0365f3b4f502",
+      "displayGroup": "Triangle truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "tri-cross",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "tri-curve-90",
+      "name": "Triangle / Curved 90° corner",
+      "group": "tri",
+      "summary": "Three open chords with diagonal bracing.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.8179,
+        0.2913,
+        0.8179
+      ],
+      "connectionPoints": [
+        {
+          "label": "A",
+          "type": "tri",
+          "position": [
+            0.63,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        {
+          "label": "B",
+          "type": "tri",
+          "position": [
+            0,
+            0,
+            0.63
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        }
+      ],
+      "file": "Models/tri-curve-90.glb",
+      "bytes": 340352,
+      "meshCount": 90,
+      "sha256": "677f317fe8000aab7c0537cc3a6f3f0b67002caa9d6b9ea60f995109b6d208e1",
+      "displayGroup": "Triangle truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "tri-curve-90",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "ladder-corner-2way",
+      "name": "Ladder / Square 90° corner",
+      "group": "ladder",
+      "summary": "Two open rails with cross-rungs in one plane.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.688,
+        0.054,
+        0.688
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "ladder",
+          "position": [
+            0.496,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "ladder",
+          "position": [
+            0,
+            0,
+            0.496
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "file": "Models/ladder-corner-2way.glb",
+      "bytes": 79124,
+      "meshCount": 21,
+      "sha256": "af20ac00ed36628c4998a7f54504db4db5ab5263b60e9def1c65f98b0b889de4",
+      "displayGroup": "Ladder truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "ladder-corner-2way",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "ladder-corner-3way",
+      "name": "Ladder / Three-way corner",
+      "group": "ladder",
+      "summary": "Two open rails with cross-rungs in one plane.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.688,
+        0.536,
+        0.688
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "ladder",
+          "position": [
+            0.496,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "ladder",
+          "position": [
+            0,
+            0,
+            0.496
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "label": "D",
+          "type": "ladder",
+          "position": [
+            0,
+            -0.486,
+            -0.119
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "file": "Models/ladder-corner-3way.glb",
+      "bytes": 119904,
+      "meshCount": 32,
+      "sha256": "b0c2c880a766df6e9f503e383f94d7203c77d6212d1248f14c83af620baaa3c8",
+      "displayGroup": "Ladder truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "ladder-corner-3way",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "ladder-tee",
+      "name": "Ladder / T junction",
+      "group": "ladder",
+      "summary": "Two open rails with cross-rungs in one plane.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        1.038,
+        0.054,
+        0.688
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "ladder",
+          "position": [
+            0.496,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "W",
+          "type": "ladder",
+          "position": [
+            -0.496,
+            0,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "ladder",
+          "position": [
+            0,
+            0,
+            0.496
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        }
+      ],
+      "file": "Models/ladder-tee.glb",
+      "bytes": 108944,
+      "meshCount": 29,
+      "sha256": "0a654b1581afe4956402f54ecfa1080d83c881731a768ecfb2b387f43d53d922",
+      "displayGroup": "Ladder truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "ladder-tee",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "ladder-cross",
+      "name": "Ladder / Four-way cross",
+      "group": "ladder",
+      "summary": "Two open rails with cross-rungs in one plane.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        1.038,
+        0.054,
+        1.038
+      ],
+      "connectionPoints": [
+        {
+          "label": "E",
+          "type": "ladder",
+          "position": [
+            0.496,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "W",
+          "type": "ladder",
+          "position": [
+            -0.496,
+            0,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "N",
+          "type": "ladder",
+          "position": [
+            0,
+            0,
+            0.496
+          ],
+          "normal": [
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "label": "S",
+          "type": "ladder",
+          "position": [
+            0,
+            0,
+            -0.496
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        }
+      ],
+      "file": "Models/ladder-cross.glb",
+      "bytes": 135156,
+      "meshCount": 36,
+      "sha256": "9125f68ebc2b437fb895b37d61f79c82a97af9139a84b5e1b936518620a2a227",
+      "displayGroup": "Ladder truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "ladder-cross",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "ladder-curve-90",
+      "name": "Ladder / Curved 90° corner",
+      "group": "ladder",
+      "summary": "Two open rails with cross-rungs in one plane.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.8409,
+        0.0593,
+        0.8409
+      ],
+      "connectionPoints": [
+        {
+          "label": "A",
+          "type": "ladder",
+          "position": [
+            0.63,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        },
+        {
+          "label": "B",
+          "type": "ladder",
+          "position": [
+            0,
+            0,
+            0.63
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        }
+      ],
+      "file": "Models/ladder-curve-90.glb",
+      "bytes": 192976,
+      "meshCount": 51,
+      "sha256": "26e94d00c28b30a3ff1484d27fe036b096c1e80d3b0e96cfd5fa2850b612ff58",
+      "displayGroup": "Ladder truss",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": "ladder-curve-90",
+      "inventoryAction": "map-visual-to-existing-id",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "rig-chain-motor",
+      "name": "Electric chain motor",
+      "group": "rigging",
+      "summary": "Matte-black rigging hoist, visible linked chain, red hook and fabric chain bag. Artwork only; not an installation or operating guide.",
+      "units": "m",
+      "previewOnly": false,
+      "bounds": [
+        0.7687,
+        1.0686,
+        0.3386
+      ],
+      "connectionPoints": [],
+      "file": "Models/rig-chain-motor.glb",
+      "bytes": 745924,
+      "meshCount": 68,
+      "sha256": "77754f46096f957a1702d9777ceb6b37e41c9793fdc42d3f11e650314a73ad74",
+      "displayGroup": "Rigging",
+      "role": "piece",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "bench-box-1m",
+      "name": "Box straight · bench helper",
+      "group": "box",
+      "summary": "Preview helper. Not counted in the 28 Blueprint pieces.",
+      "units": "m",
+      "previewOnly": true,
+      "bounds": [
+        1.0266,
+        0.3258,
+        0.328
+      ],
+      "connectionPoints": [
+        {
+          "label": "A",
+          "type": "box",
+          "position": [
+            -0.5,
+            0,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "B",
+          "type": "box",
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "file": "Bench/bench-box-1m.glb",
+      "bytes": 106916,
+      "meshCount": 32,
+      "sha256": "61b7f64a05ada0e751b4d1da1d67cbd9623c2cded093000334a8edb132ef7446",
+      "displayGroup": "Box truss",
+      "role": "helper",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "bench-only",
+      "inventoryArea": "Bench only"
+    },
+    {
+      "id": "bench-tri-1m",
+      "name": "Tri straight · bench helper",
+      "group": "tri",
+      "summary": "Preview helper. Not counted in the 28 Blueprint pieces.",
+      "units": "m",
+      "previewOnly": true,
+      "bounds": [
+        1.0273,
+        0.274,
+        0.28
+      ],
+      "connectionPoints": [
+        {
+          "label": "A",
+          "type": "tri",
+          "position": [
+            -0.5,
+            0,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "B",
+          "type": "tri",
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "file": "Bench/bench-tri-1m.glb",
+      "bytes": 82164,
+      "meshCount": 24,
+      "sha256": "65895ef8527e9b0ef4c4156563ded2a1584cb0d53d30b6025f6e8f3b4da4c5dd",
+      "displayGroup": "Triangle truss",
+      "role": "helper",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "bench-only",
+      "inventoryArea": "Bench only"
+    },
+    {
+      "id": "bench-ladder-1m",
+      "name": "Ladder straight · bench helper",
+      "group": "ladder",
+      "summary": "Preview helper. Not counted in the 28 Blueprint pieces.",
+      "units": "m",
+      "previewOnly": true,
+      "bounds": [
+        1.0247,
+        0.042,
+        0.326
+      ],
+      "connectionPoints": [
+        {
+          "label": "A",
+          "type": "ladder",
+          "position": [
+            -0.5,
+            0,
+            0
+          ],
+          "normal": [
+            -1,
+            0,
+            0
+          ]
+        },
+        {
+          "label": "B",
+          "type": "ladder",
+          "position": [
+            0.5,
+            0,
+            0
+          ],
+          "normal": [
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "file": "Bench/bench-ladder-1m.glb",
+      "bytes": 28248,
+      "meshCount": 8,
+      "sha256": "475fe3c436ecf7da8358f5fe477e5a7dfd43c6248e2037dc547a8fa645838423",
+      "displayGroup": "Ladder truss",
+      "role": "helper",
+      "source": "Blueprint",
+      "existingBlueprintId": null,
+      "inventoryAction": "bench-only",
+      "inventoryArea": "Bench only"
+    },
+    {
+      "id": "steel-deck-8x4",
+      "bounds": [
+        2.4384,
+        0.1845,
+        1.2192
+      ],
+      "connectionPoints": [
+        {
+          "type": "stage-leg",
+          "label": "Socket -1/-1",
+          "position": [
+            -1.1392,
+            -0.043,
+            -0.5296000000000001
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "type": "stage-leg",
+          "label": "Socket -1/1",
+          "position": [
+            -1.1392,
+            -0.043,
+            0.5296000000000001
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "type": "stage-leg",
+          "label": "Socket 1/-1",
+          "position": [
+            1.1392,
+            -0.043,
+            -0.5296000000000001
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "type": "stage-leg",
+          "label": "Socket 1/1",
+          "position": [
+            1.1392,
+            -0.043,
+            0.5296000000000001
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "sha256": "06ee93751c17110ca366a45f73325ea8ae76f74b417f7caa6c624271b8bdcf63",
+      "name": "Steel deck · 8×4",
+      "group": "stage",
+      "summary": "Deck panel only, four underside sockets.",
+      "displayGroup": "Decks & access",
+      "role": "piece",
+      "source": "Show Ready",
+      "file": "Models/steel-deck-8x4.glb",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "light-deck-4x4",
+      "bounds": [
+        1.2192,
+        0.1845,
+        1.2192
+      ],
+      "connectionPoints": [
+        {
+          "type": "stage-leg",
+          "label": "Socket -1/-1",
+          "position": [
+            -0.5296000000000001,
+            -0.043,
+            -0.5296000000000001
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "type": "stage-leg",
+          "label": "Socket -1/1",
+          "position": [
+            -0.5296000000000001,
+            -0.043,
+            0.5296000000000001
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "type": "stage-leg",
+          "label": "Socket 1/-1",
+          "position": [
+            0.5296000000000001,
+            -0.043,
+            -0.5296000000000001
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "type": "stage-leg",
+          "label": "Socket 1/1",
+          "position": [
+            0.5296000000000001,
+            -0.043,
+            0.5296000000000001
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "sha256": "f71cca2620cfddf61e0e5f2978c44c6a4ba717577b18f7ed8d170a713fa14d26",
+      "name": "Light deck · 4×4",
+      "group": "stage",
+      "summary": "Deck panel only; use separate legs.",
+      "displayGroup": "Decks & access",
+      "role": "piece",
+      "source": "Show Ready",
+      "file": "Models/light-deck-4x4.glb",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "stage-leg-low",
+      "bounds": [
+        0.114,
+        0.535,
+        0.114
+      ],
+      "connectionPoints": [
+        {
+          "type": "deck-socket",
+          "label": "Leg top",
+          "position": [
+            0,
+            0.535,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "sha256": "2de790b85f95bd63d83f5e6b123d10e42401b5c17f3203b52e91933e53c2c6a4",
+      "name": "Stage leg",
+      "group": "stage",
+      "summary": "Separate leg fits the deck sockets.",
+      "displayGroup": "Decks & access",
+      "role": "piece",
+      "source": "Show Ready",
+      "file": "Models/stage-leg-low.glb",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "stage-steps",
+      "bounds": [
+        0.986,
+        1.1521,
+        0.8259
+      ],
+      "connectionPoints": [
+        {
+          "type": "deck-edge",
+          "label": "Top tread",
+          "position": [
+            0,
+            0.567,
+            -0.12
+          ],
+          "normal": [
+            0,
+            0,
+            -1
+          ]
+        }
+      ],
+      "sha256": "dde807b3efd2e795a757f31ab306be83c0c8518456b1be4b162cb36734a11240",
+      "name": "Stage steps",
+      "group": "stage",
+      "summary": "Stair module with side rails.",
+      "displayGroup": "Decks & access",
+      "role": "piece",
+      "source": "Show Ready",
+      "file": "Models/stage-steps.glb",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "stage-handrail",
+      "bounds": [
+        1.2,
+        1.044,
+        0.1
+      ],
+      "connectionPoints": [
+        {
+          "type": "deck-edge",
+          "label": "Rail foot",
+          "position": [
+            -0.55,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        },
+        {
+          "type": "deck-edge",
+          "label": "Rail foot",
+          "position": [
+            0.55,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            -1,
+            0
+          ]
+        }
+      ],
+      "sha256": "58feee02c2877d10b03f3fdc8efbbe2e5ebb8b8792b9ef4f30b5b0c81da232d4",
+      "name": "Clip-on stage handrail",
+      "group": "stage",
+      "summary": "Dedicated edge protection asset.",
+      "displayGroup": "Decks & access",
+      "role": "piece",
+      "source": "Show Ready",
+      "file": "Models/stage-handrail.glb",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "pa-stack-adapter",
+      "bounds": [
+        0.74,
+        0.203,
+        0.58
+      ],
+      "connectionPoints": [
+        {
+          "type": "speaker-seat",
+          "label": "Stack seat",
+          "position": [
+            0,
+            0.225,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "sha256": "580aecc51415ab1b17bcf8957cd1b1f30d70ac05e4d823a5d0de1620dcc5f4e2",
+      "name": "PA ground-stack adapter",
+      "group": "pa",
+      "summary": "Pairs the existing array-box model with a sub or floor stack.",
+      "displayGroup": "PA & speakers",
+      "role": "piece",
+      "source": "Show Ready",
+      "file": "Models/pa-stack-adapter.glb",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Blueprint inventory"
+    },
+    {
+      "id": "touring-rack",
+      "bounds": [
+        0.714,
+        1.1379,
+        0.647
+      ],
+      "connectionPoints": [],
+      "sha256": "ce76f4d682062ad0a109d8545f5562197a4d6cdf25b54592591850818394f8e7",
+      "name": "Touring rack on castors",
+      "group": "transport",
+      "summary": "Standalone touring rack.",
+      "displayGroup": "Truck & transport",
+      "role": "piece",
+      "source": "Show Ready",
+      "file": "Models/touring-rack.glb",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Truck inventory"
+    },
+    {
+      "id": "cable-trunk",
+      "bounds": [
+        1.154,
+        0.7579,
+        0.6315
+      ],
+      "connectionPoints": [],
+      "sha256": "c2a06e61b299c2a6f3b0c31a1380219075b70b7530e3edd8755f3694362b84f8",
+      "name": "Rolling cable trunk",
+      "group": "transport",
+      "summary": "Standalone wheeled flight case.",
+      "displayGroup": "Truck & transport",
+      "role": "piece",
+      "source": "Show Ready",
+      "file": "Models/cable-trunk.glb",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Truck inventory"
+    },
+    {
+      "id": "led-dolly",
+      "bounds": [
+        1.44,
+        0.8004,
+        0.62
+      ],
+      "connectionPoints": [
+        {
+          "type": "storage-slot",
+          "label": "LED slot 1",
+          "position": [
+            -0.5880000000000001,
+            0.277,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "storage-slot",
+          "label": "LED slot 2",
+          "position": [
+            -0.42000000000000004,
+            0.277,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "storage-slot",
+          "label": "LED slot 3",
+          "position": [
+            -0.252,
+            0.277,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "storage-slot",
+          "label": "LED slot 4",
+          "position": [
+            -0.084,
+            0.277,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "storage-slot",
+          "label": "LED slot 5",
+          "position": [
+            0.084,
+            0.277,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "storage-slot",
+          "label": "LED slot 6",
+          "position": [
+            0.252,
+            0.277,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "storage-slot",
+          "label": "LED slot 7",
+          "position": [
+            0.42000000000000004,
+            0.277,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "type": "storage-slot",
+          "label": "LED slot 8",
+          "position": [
+            0.5880000000000001,
+            0.277,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ]
+        }
+      ],
+      "sha256": "45666b8958d3d805abc4b39e01d81c2c8a55d570a9ffc229bac2eb2c5904323d",
+      "name": "LED panel dolly",
+      "group": "transport",
+      "summary": "Holds eight LED cabinets. Placement must consume the actual cabinet stock.",
+      "displayGroup": "Truck & transport",
+      "role": "piece",
+      "source": "Show Ready",
+      "file": "Models/led-dolly.glb",
+      "existingBlueprintId": null,
+      "inventoryAction": "review-new-definition",
+      "inventoryArea": "Truck inventory"
+    }
+  ]
+}

@@ -833,6 +833,25 @@ function buildFor(def: EquipmentDef, crewDetail = false): THREE.Group {
     }
     b.badge('STRAP', '#fff8e7', '#5f3008', 0.72, 0.27, [-0.1, bagY - 0.03, d / 2 - 0.062]);
 
+  } else if (id === 'touring_rack') {
+    b.box([w - 0.1, h - 0.28, d - 0.08], [0, 0.08, 0], '#202938', 0.055);
+    for (let i = -2; i <= 2; i += 1) b.box([w - 0.06, 0.045, d - 0.04], [0, 0.08 + i * h * 0.18, 0], '#9aa7b8', 0.018);
+    for (const x of [-w / 2 + 0.085, w / 2 - 0.085]) b.box([0.07, h - 0.24, d - 0.04], [x, 0.08, 0], def.accent, 0.025);
+    for (const x of [-w / 2 + 0.15, w / 2 - 0.15]) for (const z of [-d / 3, d / 3]) b.cylinder(0.105, 0.08, [x, -h / 2 + 0.09, z], '#161c27', [0, 0, Math.PI / 2], 12);
+    b.badge('RACK', '#e9f4ff', '#1c3754', 0.82, 0.31, [0, h * 0.3, d / 2 - 0.005]);
+  } else if (id === 'led_dolly') {
+    b.box([w - 0.1, 0.1, d - 0.12], [0, -h / 2 + 0.19, 0], '#263852', 0.045);
+    for (let i = 0; i < 4; i += 1) for (let j = 0; j < 2; j += 1) {
+      const x = (-w / 2 + 0.27) + i * (w - 0.4) / 3;
+      const y = -h / 2 + 0.39 + j * 0.43;
+      b.box([0.36, 0.4, 0.08], [x, y, 0.02], '#102b44', 0.018);
+      b.box([0.32, 0.35, 0.018], [x, y, 0.068], '#69d7f6', 0.006);
+      b.box([0.04, 0.43, 0.11], [x - 0.2, y, 0.01], '#4c617c', 0.012);
+    }
+    for (const x of [-w / 2 + 0.17, w / 2 - 0.17]) for (const z of [-d / 3, d / 3]) b.cylinder(0.09, 0.075, [x, -h / 2 + 0.075, z], '#151b25', [0, 0, Math.PI / 2], 12);
+    b.box([w - 0.08, 0.045, 0.055], [0, -h / 2 + 0.145, d / 2 - 0.03], def.accent, 0.012);
+    b.badge('LED ×8', '#e7fbff', '#123d5c', 0.86, 0.28, [0, -h / 2 + 0.145, d / 2 + 0.012]);
+
   } else {
     // Unknown equipment should still look like a bright labelled case rather than a grey cube.
     flightCase(b, w, h, d, def.color, def.accent, { badge: def.short.slice(0, 8).toUpperCase() });

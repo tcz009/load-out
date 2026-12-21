@@ -564,6 +564,19 @@ export const EQUIPMENT: EquipmentDef[] = [
     blurb: 'One rolling steel skate carrying twenty cast-iron weights. The game steelwork adds to its load.',
     category: 'site', dims: [1, 1, 1], weightKg: 270, topLoadKg: 0,
     color: '#292e34', accent: '#e9ac4d', unlockAt: 101 },
+  // Combined Kit Inventory transport stock. These stay out of generated career
+  // manifests (unlockAt 101) and are not extra Blueprint parts.
+  { ...BASE, id: 'touring_rack', name: 'Touring Rack on Castors', short: 'Touring Rack',
+    crewRole: 'Rack handler',
+    blurb: 'A wheeled touring rack for racks, cable and control kit. Keep it low and travel it upright.',
+    category: 'cases', dims: [1, 2, 1], weightKg: 65, topLoadKg: 140,
+    rotation: 'yaw', color: '#2b3445', accent: '#ffb23d', catalogOnly: true, unlockAt: 101 },
+  { ...BASE, id: 'led_dolly', name: 'LED Panel Dolly', short: 'LED Dolly',
+    crewRole: 'Cabinet carrier',
+    blurb: 'Holds eight 500 × 500 mm LED cabinets. Those eight actual cabinets are the stock for a new 2 × 1 m LED wall — the legacy LED panel is not extra stock.',
+    category: 'staging', dims: [3, 2, 1], weightKg: 110, topLoadKg: 0,
+    rotation: 'yaw', color: '#1d2e47', accent: '#50d7ff',
+    blueprintKit: { componentId: 'led-cabinet-500', count: 8 }, catalogOnly: true, unlockAt: 101 },
 ];
 
 export const EQUIPMENT_BY_ID: Record<string, EquipmentDef> = Object.fromEntries(EQUIPMENT.map((item) => [item.id, item]));

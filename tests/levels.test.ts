@@ -167,7 +167,7 @@ describe('Daily Shift generator', () => {
 describe('After Hours lighting-rig job', () => {
   it('includes every bonus kit item and fits legally with good balance', () => {
     expect(canonicalManifest(manifestFromPieces(LIGHTING_RIG.solution))).toBe(canonicalManifest(LIGHTING_RIG.manifest));
-    const newKit = EQUIPMENT.filter((def) => def.unlockAt > 100).map((def) => def.id);
+    const newKit = EQUIPMENT.filter((def) => def.unlockAt > 100 && !def.catalogOnly).map((def) => def.id);
     expect(newKit).toHaveLength(12);
     expect([LIGHTING_RIG, SCENIC_SHIFT].flatMap((level) => level.manifest.map(({typeId}) => typeId))).toEqual(expect.arrayContaining(newKit));
     const metrics = replay(LIGHTING_RIG, LIGHTING_RIG.solution).metrics();

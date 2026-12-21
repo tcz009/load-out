@@ -555,6 +555,121 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       glowType = 'hoop';
       break;
     }
+    case 'light-wash': {
+      b.box([0, -0.03, 0], [0.26, 0.06, 0.22], '#26364b');
+      b.box([-0.12, -0.2, 0], [0.035, 0.32, 0.06], STEEL_DARK);
+      b.box([0.12, -0.2, 0], [0.035, 0.32, 0.06], STEEL_DARK);
+      b.tube([0, -0.3, -0.02], [0, -0.3, 0.12], 0.115, '#26364b', 10, true);
+      glow = new GeoBuilder();
+      glow.box([0, -0.3, 0.13], [0.16, 0.14, 0.025], '#c4a0ff');
+      glowType = 'lamp';
+      break;
+    }
+    case 'light-profile': {
+      b.box([0, -0.02, 0], [0.26, 0.05, 0.2], '#26364b');
+      b.box([-0.12, -0.18, 0], [0.035, 0.3, 0.06], STEEL_DARK);
+      b.box([0.12, -0.18, 0], [0.035, 0.3, 0.06], STEEL_DARK);
+      b.tube([0, -0.27, -0.12], [0, -0.27, 0.14], 0.1, '#1f2d3f', 10, true);
+      b.tube([0, -0.27, 0.1], [0, -0.27, 0.2], 0.115, '#3e5878', 10, true);
+      glow = new GeoBuilder();
+      glow.disc([0, -0.27, 0.205], 0.09, '#fff0bf', 1, 12);
+      glowType = 'lamp';
+      break;
+    }
+    case 'light-batten': {
+      b.box([0, -0.2, 0], [0.82, 0.07, 0.1], '#2c3c54');
+      b.box([0, -0.2, 0.055], [0.78, 0.045, 0.02], '#edf7ff');
+      for (const x of [-0.3, -0.1, 0.1, 0.3]) b.box([x, -0.16, 0], [0.025, 0.09, 0.075], '#18263a');
+      glow = new GeoBuilder();
+      for (let i = 0; i < 12; i += 1) glow.box([-0.34 + i * 0.061, -0.2, 0.067], [0.041, 0.032, 0.012], '#bdf9ff');
+      glowType = 'led';
+      break;
+    }
+    case 'light-blinder': {
+      b.box([0, -0.22, 0], [0.36, 0.18, 0.15], '#2c3647');
+      glow = new GeoBuilder();
+      for (const x of [-0.085, 0.085]) for (const y of [-0.18, -0.265]) glow.disc([x, y, 0.08], 0.06, '#ffe0a4', 1, 10);
+      glowType = 'lamp';
+      break;
+    }
+    case 'chain-motor': {
+      b.box([0, -0.2, 0], [0.24, 0.26, 0.19], '#1e2430');
+      b.box([0, -0.08, 0], [0.3, 0.05, 0.22], '#465367');
+      for (let i = 0; i < 6; i += 1) b.tube([0, -0.36 - i * 0.085, 0], [0, -0.4 - i * 0.085, 0], 0.017, '#8d9aad', 5);
+      b.tube([0, -0.87, 0], [0.07, -0.94, 0], 0.03, '#b8322d', 6);
+      b.tube([0.07, -0.94, 0], [0, -1.0, 0], 0.03, '#b8322d', 6);
+      b.box([0.1, -0.46, 0.08], [0.14, 0.22, 0.14], '#252c3a');
+      break;
+    }
+    case 'pa-frame': {
+      b.box([0, -0.05, 0], [0.5, 0.05, 0.38], '#2f3e55');
+      for (const x of [-0.22, 0.22]) {
+        b.box([x, -0.1, -0.17], [0.045, 0.18, 0.045], '#8998ad');
+        b.box([x, -0.1, 0.17], [0.045, 0.18, 0.045], '#8998ad');
+        b.tube([x, -0.03, 0.16], [x, -0.03, -0.16], 0.02, '#a6b5c9', 6);
+      }
+      break;
+    }
+    case 'pa-array': {
+      b.box([0, -0.2, 0], [0.46, 0.38, 0.3], '#1f2734');
+      b.box([0, -0.2, 0.158], [0.4, 0.3, 0.025], '#394452');
+      for (const x of [-0.25, 0.25]) b.box([x, -0.17, 0], [0.035, 0.28, 0.2], '#a3b1c5');
+      break;
+    }
+    case 'pa-sub': {
+      b.box([0, 0.34, 0], [0.44, 0.36, 0.44], '#202733');
+      b.box([0, 0.34, 0.225], [0.35, 0.26, 0.02], '#3e4858');
+      for (const x of [-0.16, 0.16]) for (const z of [-0.16, 0.16]) b.box([x, 0.06, z], [0.07, 0.09, 0.07], '#151b25');
+      break;
+    }
+    case 'pa-fill': {
+      b.box([0, -0.19, 0], [0.37, 0.16, 0.22], '#27313f');
+      b.box([0, -0.19, 0.118], [0.31, 0.13, 0.02], '#4a5667');
+      b.box([0, -0.07, -0.03], [0.29, 0.04, 0.16], '#181f2b');
+      break;
+    }
+    case 'pa-adapter': {
+      b.box([0, 0.03, 0], [0.58, 0.06, 0.48], '#313e52');
+      b.box([0, 0.09, 0], [0.38, 0.04, 0.3], '#566679');
+      break;
+    }
+    case 'led-cabinet': {
+      const occ = comp.occupancy.kind === 'led' ? comp.occupancy : { width: 1, height: 1 };
+      const w = occ.width * M;
+      const h = occ.height * M;
+      b.box([w / 2, -h / 2, 0], [w, h, 0.09], '#102b44');
+      b.box([w / 2, -0.01, 0], [w, 0.035, 0.12], '#4b7ea8');
+      b.box([w / 2, -h + 0.015, 0], [w, 0.03, 0.12], '#35698f');
+      glow = new GeoBuilder();
+      glow.box([w / 2, -h / 2, 0.052], [w - 0.045, h - 0.045, 0.02], '#bff6ff');
+      for (let i = 1; i < Math.max(2, occ.height * 2); i += 1) {
+        glow.box([w / 2, -i * (h / (occ.height * 2)), 0.064], [w - 0.06, 0.012, 0.006], '#7ad8ff');
+      }
+      glowType = 'led';
+      break;
+    }
+    case 'deck': {
+      const occ = comp.occupancy.kind === 'block' ? comp.occupancy : { width: 4, depth: 2 };
+      const w = occ.width * M;
+      const d = occ.depth * M;
+      b.box([w / 2, 0.045, d / 2], [w - 0.025, 0.075, d - 0.025], '#2b3040');
+      b.box([w / 2, 0.087, d / 2], [w - 0.06, 0.012, d - 0.06], '#444b5d');
+      for (const x of [0.08, w - 0.08]) for (const z of [0.08, d - 0.08]) b.box([x, 0.02, z], [0.08, 0.05, 0.08], '#8e9aad');
+      break;
+    }
+    case 'stage-leg': {
+      b.tube([0, 0.04, 0], [0, 0.46, 0], 0.036, '#9aa7b8', 8, true);
+      b.box([0, 0.02, 0], [0.16, 0.035, 0.16], '#445267');
+      b.box([0, 0.46, 0], [0.12, 0.035, 0.12], '#b7c4d5');
+      break;
+    }
+    case 'steps': {
+      for (let i = 0; i < 4; i += 1) {
+        b.box([0, 0.08 + i * 0.12, 0.3 - i * 0.16], [0.78, 0.12, 0.2], i % 2 ? '#57687f' : '#4b5b70');
+      }
+      for (const x of [-0.42, 0.42]) b.box([x, 0.28, 0], [0.035, 0.56, 0.74], '#9aa7b8');
+      break;
+    }
     case 'brace': {
       const deg = comp.id === 'brace-30' ? 30 : comp.id === 'brace-90' ? 90 : 45;
       const a = (deg * Math.PI) / 180;

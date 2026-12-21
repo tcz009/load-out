@@ -109,10 +109,25 @@ export function occupancyOf(comp: ComponentDef, placement: PlacedPiece): Occupan
       const facingX = Math.abs(basis.ez[0]) > 0.5;
       const baseX = a[0];
       const baseZ = a[2];
+      const start = -Math.floor(occ.width / 2);
       for (let j = 1; j <= occ.height; j += 1) {
-        for (let i = -2; i <= 1; i += 1) {
+        for (let i = start; i < start + occ.width; i += 1) {
           const c: Vec3 = facingX ? [baseX, a[1] - j, baseZ + i] : [baseX + i, a[1] - j, baseZ];
           keys.push(`led:${c[0]},${c[1]},${c[2]}`);
+          cells.push(c);
+        }
+      }
+      break;
+    }
+    case 'block': {
+      for (let ix = 0; ix < occ.width; ix += 1) {
+        for (let iz = 0; iz < occ.depth; iz += 1) {
+          const c: Vec3 = [
+            a[0] + basis.ex[0] * ix + basis.ez[0] * iz,
+            a[1],
+            a[2] + basis.ex[2] * ix + basis.ez[2] * iz,
+          ];
+          keys.push(`pc:${c[0]},${c[1]},${c[2]}`);
           cells.push(c);
         }
       }
@@ -165,6 +180,26 @@ export function placementExtent(comp: ComponentDef, placement: PlacedPiece): { m
       grow([a[0] - 2, a[1] - 2, a[2] - 1]);
       grow([a[0] + 2, a[1] + 1, a[2] + 1]);
       break;
+    case 'led-cabinet': {
+      for (const cell of occupancyOf(comp, placement).cells) {
+        grow([cell[0], cell[1], cell[2]]);
+        grow([cell[0] + basis.ex[0] + basis.ez[0], cell[1] + 1, cell[2] + basis.ex[2] + basis.ez[2]]);
+      }
+      grow(a);
+      break;
+    }
+    case 'deck': {
+      if (comp.occupancy.kind === 'block') {
+        for (const [ix, iz] of [[0, 0], [comp.occupancy.width, 0], [0, comp.occupancy.depth], [comp.occupancy.width, comp.occupancy.depth]]) {
+          grow([
+            a[0] + basis.ex[0] * ix + basis.ez[0] * iz,
+            a[1],
+            a[2] + basis.ex[2] * ix + basis.ez[2] * iz,
+          ]);
+        }
+      }
+      break;
+    }
     case 'ring':
       grow([a[0] - 2, a[1] - 2, a[2] - 2]);
       grow([a[0] + 2, a[1] + 1, a[2] + 2]);
@@ -222,6 +257,9 @@ const KIND_LABEL: Record<string, string> = {
   universal: 'base socket',
   mount: 'truss mount',
   fixture: 'fixture socket',
+  speaker: 'speaker seat',
+  'led-edge': 'LED cabinet edge',
+  'stage-leg': 'stage leg socket',
 };
 
 /** Human-readable reason two ports cannot mate. */
@@ -517,6 +555,20 @@ export function buildIndex(rawPieces: PlacedPiece[], grid?: GridSize): BuildInde
       if (c) attachments.push({ index: p.index, to: c.index, how: 'brace' });
       else issues.push({ code: 'no-aux', message: 'Braces and clips bolt onto a junction or coupler.', pieceKey: p.key, severity: 'error' });
     }
+    if (p.comp.shape === 'deck') {
+      for (const port of p.ports) {
+        if (port.kind === 'stage-leg' && !mated.has(port.key)) {
+          issues.push({ code: 'needs-support', message: 'A deck socket has no stage leg under it. Fit a separate leg to every socket.', pieceKey: p.key, portId: port.id, severity: 'error' });
+        }
+      }
+    }
+    if (p.comp.shape === 'led-cabinet') {
+      const clamp = pieces.find((other) => other.comp.shape === 'clamp'
+        && other.placement.anchor[0] === p.placement.anchor[0]
+        && other.placement.anchor[1] === p.placement.anchor[1]
+        && other.placement.anchor[2] === p.placement.anchor[2]);
+      if (clamp) attachments.push({ index: p.index, to: clamp.index, how: 'support' });
+    }
   }
 
   // Grounded connectivity.
@@ -627,8 +679,8 @@ export function stabilityFromIndex(index: Pick<BuildIndex, 'pieces' | 'grounded'
     ballastKg += p.comp.ballastKg ?? 0;
     if (p.comp.support) supports += 1;
     if (p.comp.stabiliser) stabilisers += 1;
-    if (p.comp.shape === 'light-par' || p.comp.shape === 'light-beam') lights += 1;
-    if (p.comp.shape === 'led') leds += 1;
+    if (p.comp.category === 'fixture') lights += 1;
+    if (p.comp.category === 'led' && p.comp.shape !== 'ring') leds += 1;
     if (p.comp.shape === 'ring') hoops += 1;
   }
   const heightM = Math.round(topGrid * 0.5 * 100) / 100;
@@ -806,6 +858,13 @@ export function checkPlacement(index: BuildIndex, raw: PlacedPiece, ctx: Placeme
 
   // Grounding: a new piece must be a support itself, or attach to a grounded part.
   const isSupport = Boolean(comp.support);
+  const ledClamp = comp.shape === 'led-cabinet'
+    ? index.pieces.find((p) => p.comp.shape === 'clamp'
+      && p.placement.anchor[0] === placement.anchor[0]
+      && p.placement.anchor[1] === placement.anchor[1]
+      && p.placement.anchor[2] === placement.anchor[2])
+    : undefined;
+  const clampedLed = Boolean(ledClamp && index.grounded.has(ledClamp.index));
   if (!isSupport) {
     if (comp.shape === 'outrigger') {
       const s = supportAt(index.pieces, placement.anchor);
@@ -816,6 +875,8 @@ export function checkPlacement(index: BuildIndex, raw: PlacedPiece, ctx: Placeme
     } else if (comp.shape === 'brace' || comp.shape === 'safety-clip') {
       const c = connectorAt(index.pieces, placement.anchor);
       if (c && !index.grounded.has(c.index)) add('not-grounded', 'That junction is not connected to the ground yet.');
+    } else if (clampedLed) {
+      // A half-coupler clamp on the top-left cabinet socket suspends the LED wall.
     } else {
       const groundedMate = mates.some((m) => index.grounded.has(m.otherPieceIndex));
       if (!hasMate && mates.length === 0) {

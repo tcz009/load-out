@@ -12,7 +12,7 @@ import { studioChallengeLevel, countStock, type MissingPlan } from './modes';
 import { normalizedPieces, validateStructure } from './placement';
 import { orderTargetPieces } from './engine';
 import { TRUSS_STUDIO_KEY, defaultStorage, type StorageLike } from './progress';
-import type { GridSize, LevelDef, PlacedPiece, StageTheme } from './types';
+import type { GridSize, LevelDef, PlacedPiece, StageTheme, Vec3 } from './types';
 import { LEVEL_VERSION, SCHEMA_LEVEL } from './types';
 
 export const DESIGN_SCHEMA = 'loadout.truss.design' as const;
@@ -490,6 +490,45 @@ export function starterDesign(existingIds: string[] = [], now = 0): DesignDef {
     existingIds,
     name: 'Starter Goalpost',
     description: 'A tiny two-leg goalpost with two lights to edit, extend and play.',
+    grid: { width: 30, depth: 20, height: 14 },
+    pieces: normalizedPieces(pieces),
+    now,
+  });
+}
+
+/** The LED dolly's eight cabinets make exactly one 2 × 1 m wall. */
+export const LED_WALL_CABINET_COUNT = 8;
+
+/**
+ * A ready-to-edit LED wall using eight separate led-cabinet-500 units. The
+ * legacy led-panel component is deliberately not used or modified.
+ */
+export function ledWallStarterDesign(existingIds: string[] = [], now = 0): DesignDef {
+  const corner = (anchor: [number, number, number], dirs: Vec3[]): PlacedPiece => ({
+    componentId: 'box-corner-2way',
+    anchor,
+    orientation: findOrientationForDirs(requireComponent('box-corner-2way'), dirs)!,
+  });
+  const pieces: PlacedPiece[] = [
+    { componentId: 'base-plate', anchor: [11, 0, 10], orientation: 0 },
+    { componentId: 'box-2', anchor: [11, 0, 10], orientation: 4 },
+    corner([11, 4, 10], [[0, -1, 0], [1, 0, 0]]),
+    { componentId: 'box-4', anchor: [11, 4, 10], orientation: 0 },
+    corner([19, 4, 10], [[0, -1, 0], [-1, 0, 0]]),
+    { componentId: 'base-plate', anchor: [19, 0, 10], orientation: 0 },
+    { componentId: 'box-2', anchor: [19, 0, 10], orientation: 4 },
+    { componentId: 'clamp', anchor: [15, 4, 10], orientation: 0 },
+  ];
+  for (let row = 0; row < 2; row += 1) {
+    for (let col = 0; col < 4; col += 1) {
+      pieces.push({ componentId: 'led-cabinet-500', anchor: [15 + col, 4 - row, 10], orientation: 0 });
+    }
+  }
+  return createDesign({
+    existingIds,
+    name: 'LED wall · 2 × 1 m',
+    description: 'Eight 500 mm LED cabinets from the LED dolly on a goalpost. The legacy LED panel is untouched.',
+    theme: 'warehouse',
     grid: { width: 30, depth: 20, height: 14 },
     pieces: normalizedPieces(pieces),
     now,

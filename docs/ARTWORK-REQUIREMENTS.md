@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.4.0` · 120 assets (41 planned slots + 79 shipped assets that can be upgraded).
+Manifest version `2.4.0` · 122 assets (41 planned slots + 81 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `2.4.0` · 120 assets (41 planned slots + 79 shipped assets tha
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 24 | 11 | 13 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 78 | 23 | 55 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 80 | 23 | 57 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 45 | 0 | 0 | 45 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 47 | 0 | 0 | 47 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -316,7 +316,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*78 assets · 23 planned slots · 55 optional upgrades of shipped assets.*
+*80 assets · 23 planned slots · 57 optional upgrades of shipped assets.*
 
 #### `brand.studio.cockney-lockup` — Cockney Entertainment studio lockup
 
@@ -488,6 +488,24 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Manifest chip and cargo-picker thumbnail for the Cable Trunk.
 - **Art brief:** Crisp isometric thumbnail of the Cable Trunk matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
 - **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.touring_rack` — Touring Rack on Castors thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/touring_rack.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/touring_rack.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the Touring Rack on Castors.
+- **Art brief:** Crisp isometric thumbnail of the Touring Rack on Castors matching the in-game 3D model: dark transport kit, bright studio lighting, transparent background, no floor shadow. 160×160 bundled thumbnail.
+- **Notes:** Combined Kit Inventory — new truck stock (catalog only; not in generated career manifests).
+
+#### `equipment.thumb.led_dolly` — LED Panel Dolly thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/led_dolly.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/led_dolly.png` or add the new file at the path in the register
+- **Why:** Manifest chip and cargo-picker thumbnail for the LED Panel Dolly.
+- **Art brief:** Crisp isometric thumbnail of the LED Panel Dolly matching the in-game 3D model: dark transport kit, bright studio lighting, transparent background, no floor shadow. 160×160 bundled thumbnail.
+- **Notes:** Combined Kit Inventory — new truck stock (catalog only; not in generated career manifests).
 
 #### `equipment.thumb.flight_large` — Large Flight Case thumbnail
 

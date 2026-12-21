@@ -33,7 +33,10 @@ export type PortKind =
   | Family
   | 'universal'
   | 'mount'
-  | 'fixture';
+  | 'fixture'
+  | 'speaker'
+  | 'led-edge'
+  | 'stage-leg';
 
 export type PortGender = 'male' | 'female' | 'either';
 
@@ -47,9 +50,11 @@ export type ComponentCategory =
   | 'support'
   | 'clamp'
   | 'fixture'
-  | 'led';
+  | 'led'
+  | 'audio'
+  | 'stage';
 
-export type PaletteGroup = 'box' | 'tri' | 'ladder' | 'rigging' | 'support' | 'lighting';
+export type PaletteGroup = 'box' | 'tri' | 'ladder' | 'rigging' | 'support' | 'lighting' | 'audio' | 'stage';
 
 export type ShapeKind =
   | 'truss'
@@ -66,7 +71,22 @@ export type ShapeKind =
   | 'light-par'
   | 'light-beam'
   | 'led'
-  | 'ring';
+  | 'ring'
+  | 'light-wash'
+  | 'light-profile'
+  | 'light-batten'
+  | 'light-blinder'
+  | 'pa-frame'
+  | 'pa-array'
+  | 'pa-sub'
+  | 'pa-fill'
+  | 'pa-adapter'
+  | 'chain-motor'
+  | 'led-cabinet'
+  | 'deck'
+  | 'stage-leg'
+  | 'steps'
+  | 'handrail';
 
 /** A socket / spigot on a component, in local grid coordinates. */
 export interface PortDef {
@@ -92,7 +112,8 @@ export type OccupancySpec =
   | { kind: 'outrigger'; length: number }
   | { kind: 'fixture' }
   | { kind: 'led'; width: number; height: number }
-  | { kind: 'nodeAux' };
+  | { kind: 'nodeAux' }
+  | { kind: 'block'; width: number; depth: number };
 
 export interface ComponentDef {
   id: string;

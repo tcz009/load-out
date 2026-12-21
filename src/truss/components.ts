@@ -489,6 +489,129 @@ const JUNCTION_SPECS: JunctionSpec[] = [
   });
 }
 
+/* ---- Combined Kit Inventory additions ------------------------------------- */
+{
+  const fixturePort = { id: 'fixture', pos: [0, 0, 0] as Vec3, dir: [0, -1, 0] as Vec3, kind: 'fixture' as const, gender: 'male' as const };
+  let order = 400;
+  for (const [id, name, short, shape, weightKg, description] of [
+    ['light-moving-wash', 'Moving-head wash', 'Wash', 'light-wash', 9.2, 'Wide-face moving-head wash with separate violet emitters.'],
+    ['light-moving-profile', 'Moving-head profile', 'Profile', 'light-profile', 10.4, 'Longer-barrel moving-head profile with a defined lens opening.'],
+    ['light-led-batten', 'LED batten', 'Batten', 'light-batten', 5.8, 'Linear LED batten with twelve visible cells.'],
+    ['light-audience-blinder', 'Four-cell audience blinder', 'Blinder', 'light-blinder', 7.4, 'Four warm lamps in a compact two-by-two body.'],
+  ] as const) {
+    COMPONENT_LIST.push({
+      id, name, short, category: 'fixture', shape, variant: shape,
+      description: `${description} Hangs from a half-coupler fixture socket.`,
+      paletteGroup: 'lighting', paletteOrder: order++, weightKg, orientationMode: 'yaw',
+      ports: [fixturePort], occupancy: { kind: 'fixture' }, tags: ['light', 'fixture', 'lighting', 'kit-inventory'],
+    });
+  }
+  COMPONENT_LIST.push({
+    id: 'rig-chain-motor', name: 'Electric chain motor', short: 'Chain motor', category: 'rigging', shape: 'chain-motor', variant: 'chain-motor',
+    description: 'Matte-black rigging hoist with a linked chain, red hook and fabric chain bag. Hangs from a half-coupler fixture socket. Artwork only, not an operating guide.',
+    paletteGroup: 'rigging', paletteOrder: order++, weightKg: 34, orientationMode: 'yaw',
+    ports: [fixturePort], occupancy: { kind: 'fixture' }, tags: ['rigging', 'hoist', 'motor', 'kit-inventory'],
+  });
+
+  const speakerPort = (id: string, pos: Vec3, dir: Vec3, gender: 'male' | 'female'): PortDef => ({
+    id, pos, dir, kind: 'speaker', gender,
+  });
+  COMPONENT_LIST.push({
+    id: 'pa-flying-frame', name: 'Line-array flying frame', short: 'Flying frame', category: 'audio', shape: 'pa-frame', variant: 'pa-frame',
+    description: 'Dedicated line-array flying frame, separate from the transport dolly. Hangs from a half-coupler and carries one cabinet beneath it.',
+    paletteGroup: 'audio', paletteOrder: order++, weightKg: 22, orientationMode: 'yaw',
+    ports: [fixturePort, speakerPort('seat', [0, -1, 0], [0, -1, 0], 'female')], occupancy: { kind: 'fixture' },
+    tags: ['pa', 'line-array', 'flying-frame', 'audio', 'kit-inventory'],
+  });
+  COMPONENT_LIST.push({
+    id: 'pa-flown-array-box', name: 'Flown line-array cabinet', short: 'Array box', category: 'audio', shape: 'pa-array', variant: 'pa-array',
+    description: 'One flown line-array cabinet with side rigging plates. Joins above to a flying frame, stack adapter or another array cabinet.',
+    paletteGroup: 'audio', paletteOrder: order++, weightKg: 32, orientationMode: 'yaw',
+    ports: [
+      speakerPort('top', [0, 0, 0], [0, 1, 0], 'male'),
+      speakerPort('bottom', [0, -1, 0], [0, -1, 0], 'female'),
+    ],
+    occupancy: { kind: 'fixture' }, tags: ['pa', 'line-array', 'cabinet', 'audio', 'kit-inventory'],
+  });
+  COMPONENT_LIST.push({
+    id: 'pa-ground-sub', name: 'Ground subwoofer', short: 'Ground sub', category: 'audio', shape: 'pa-sub', variant: 'pa-sub',
+    description: 'Square ground cabinet with feet, not a flown sub. Stands on the floor and carries a stack adapter or flown array above it.',
+    paletteGroup: 'audio', paletteOrder: order++, weightKg: 68, orientationMode: 'yaw',
+    ports: [speakerPort('top', [0, 1, 0], [0, 1, 0], 'female')],
+    occupancy: { kind: 'ground' }, support: true, tags: ['pa', 'sub', 'ground', 'audio', 'kit-inventory'],
+  });
+  COMPONENT_LIST.push({
+    id: 'pa-front-fill', name: 'Front-fill speaker', short: 'Front fill', category: 'audio', shape: 'pa-fill', variant: 'pa-fill',
+    description: 'Compact low-profile cabinet for the stage lip. Hangs from a half-coupler fixture socket.',
+    paletteGroup: 'audio', paletteOrder: order++, weightKg: 16, orientationMode: 'yaw',
+    ports: [fixturePort], occupancy: { kind: 'fixture' }, tags: ['pa', 'speaker', 'front-fill', 'audio', 'kit-inventory'],
+  });
+  COMPONENT_LIST.push({
+    id: 'pa-stack-adapter', name: 'PA ground-stack adapter', short: 'Stack adapter', category: 'audio', shape: 'pa-adapter', variant: 'pa-adapter',
+    description: 'Pairs a flown array cabinet with a ground subwoofer or floor stack. Sits on the sub seat and passes the speaker seat upward.',
+    paletteGroup: 'audio', paletteOrder: order++, weightKg: 9, orientationMode: 'fixed',
+    ports: [
+      speakerPort('base', [0, 0, 0], [0, -1, 0], 'male'),
+      speakerPort('seat', [0, 1, 0], [0, 1, 0], 'female'),
+    ],
+    occupancy: { kind: 'fixture' }, tags: ['pa', 'adapter', 'stack', 'audio', 'kit-inventory'],
+  });
+
+  const ledEdgePort = (id: string, pos: Vec3, dir: Vec3, z = -1): PortDef => ({
+    // Keep the edge sockets on their own virtual rail behind the photo-face so
+    // a cabinet sitting on a truss mount does not clash with the truss socket bucket.
+    id, pos: [pos[0], pos[1], z], dir, kind: 'led-edge', gender: 'either',
+  });
+  for (const [id, name, short, height, weightKg] of [
+    ['led-cabinet-500', 'LED cabinet 500 × 500 mm', 'LED 500', 1, 4.2],
+    ['led-cabinet-1000', 'LED cabinet 500 × 1000 mm', 'LED 500×1000', 2, 8.4],
+  ] as const) {
+    COMPONENT_LIST.push({
+      id, name, short, category: 'led', shape: 'led-cabinet', variant: id,
+      description: `${height === 1 ? 'Square' : 'Tall'} modular LED cabinet with a pixel-grid front. Snaps edge-to-edge on all four sides and hangs from a half-coupler fixture socket.`,
+      paletteGroup: 'lighting', paletteOrder: order++, weightKg, orientationMode: 'yaw',
+      ports: [
+        ledEdgePort('left-top', [0, 0, 0], [-1, 0, 0]), ledEdgePort('right-top', [1, 0, 0], [1, 0, 0]),
+        ledEdgePort('top-left', [0, 0, 0], [0, 1, 0], -2), ledEdgePort('top-right', [1, 0, 0], [0, 1, 0], -2),
+        ledEdgePort('bottom-left', [0, -height, 0], [0, -1, 0], -2), ledEdgePort('bottom-right', [1, -height, 0], [0, -1, 0], -2),
+      ],
+      occupancy: { kind: 'led', width: 1, height }, tags: ['led', 'cabinet', 'screen', 'lighting', 'kit-inventory'],
+    });
+  }
+
+  const deckSocket = (id: string, pos: Vec3): PortDef => ({
+    id, pos, dir: [0, -1, 0], kind: 'stage-leg', gender: 'female',
+  });
+  for (const [id, name, short, width, depth, weightKg, shape] of [
+    ['steel-deck-8x4', 'Steel deck · 8×4', 'Steel deck 8×4', 4, 2, 96, 'deck'],
+    ['light-deck-4x4', 'Light deck · 4×4', 'Light deck 4×4', 2, 2, 42, 'deck'],
+  ] as const) {
+    COMPONENT_LIST.push({
+      id, name, short, category: 'stage', shape, variant: id,
+      description: 'Deck panel only, with four underside leg sockets. Separate stage legs are required before the deck is supported.',
+      paletteGroup: 'stage', paletteOrder: order++, weightKg, orientationMode: 'yaw',
+      ports: [
+        deckSocket('socket-0', [0, 0, 0]), deckSocket('socket-1', [width - 1, 0, 0]),
+        deckSocket('socket-2', [0, 0, depth - 1]), deckSocket('socket-3', [width - 1, 0, depth - 1]),
+      ],
+      occupancy: { kind: 'block', width, depth }, tags: ['stage', 'deck', 'kit-inventory'],
+    });
+  }
+  COMPONENT_LIST.push({
+    id: 'stage-leg-low', name: 'Stage leg', short: 'Stage leg', category: 'stage', shape: 'stage-leg', variant: 'stage-leg',
+    description: 'Separate short stage leg. Stands on the floor and fits one underside deck socket.',
+    paletteGroup: 'stage', paletteOrder: order++, weightKg: 6.4, orientationMode: 'fixed',
+    ports: [{ id: 'top', pos: [0, 1, 0], dir: [0, 1, 0], kind: 'stage-leg', gender: 'male' }],
+    occupancy: { kind: 'ground' }, support: true, tags: ['stage', 'leg', 'support', 'kit-inventory'],
+  });
+  COMPONENT_LIST.push({
+    id: 'stage-steps', name: 'Stage steps', short: 'Stage steps', category: 'stage', shape: 'steps', variant: 'steps',
+    description: 'Stair module with side rails. A separate floor-standing access unit.',
+    paletteGroup: 'stage', paletteOrder: order++, weightKg: 38, orientationMode: 'yaw',
+    ports: [], occupancy: { kind: 'ground' }, support: true, tags: ['stage', 'steps', 'access', 'kit-inventory'],
+  });
+}
+
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));
 
@@ -516,6 +639,8 @@ export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: s
   { id: 'ladder', label: 'Ladder truss', short: 'Ladder' },
   { id: 'rigging', label: 'Rigging', short: 'Rigging' },
   { id: 'lighting', label: 'Lighting & LED', short: 'Lighting' },
+  { id: 'audio', label: 'PA & speakers', short: 'PA' },
+  { id: 'stage', label: 'Stage & access', short: 'Stage' },
 ];
 
 export function componentsInGroup(group: string): ComponentDef[] {

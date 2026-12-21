@@ -77,6 +77,7 @@ import {
   exportDesignJson,
   exportLevelJson,
   importAnyBlueprint,
+  ledWallStarterDesign,
   loadDesigns,
   nextDesignId,
   saveDesigns,
@@ -242,6 +243,21 @@ const PALETTE_GLYPH: Record<string, string> = {
   'light-beam': '✹',
   led: '▦',
   ring: '◎',
+  'light-wash': '✺',
+  'light-profile': '✸',
+  'light-batten': '▬',
+  'light-blinder': '▥',
+  'pa-frame': '⊓',
+  'pa-array': '▤',
+  'pa-sub': '▣',
+  'pa-fill': '◩',
+  'pa-adapter': '▭',
+  'chain-motor': '⛓',
+  'led-cabinet': '▦',
+  deck: '▬',
+  'stage-leg': '┃',
+  steps: '▰',
+  handrail: '╱',
 };
 
 const STORAGE_SECTION_KEY = 'loadout.truss.section.v1';
@@ -2509,6 +2525,7 @@ export class TrussMaster {
           <button class="tm-linkbtn" data-action="studio-duplicate" data-testid="truss-studio-duplicate">⧉ Duplicate</button>
           <button class="tm-linkbtn" data-action="studio-delete" data-testid="truss-studio-delete">🗑 Delete</button>
           <button class="tm-linkbtn" data-action="studio-import" data-testid="truss-studio-import">⇧ Import JSON</button>
+          <button class="tm-linkbtn" data-action="studio-led-wall" data-testid="truss-studio-led-wall">▦ LED wall kit (8 cabinets)</button>
           <button class="tm-linkbtn" data-action="studio-export-design" data-testid="truss-studio-export-design">⇩ Design JSON</button>
           <button class="tm-linkbtn" data-action="studio-export-level" data-testid="truss-studio-export-level">⇩ Level JSON</button>
           <button class="tm-linkbtn" data-action="studio-export-csv" data-testid="truss-studio-export-csv">⇩ Equipment CSV</button>
@@ -2581,6 +2598,21 @@ export class TrussMaster {
     this.renderStudio();
     this.updateStudioTitle();
     this.showToast('New blank design. Blank site — start with a base plate.', 'info', 2.8);
+  }
+
+  private addLedWallStarter(): void {
+    if (this.screen !== 'studio') return;
+    const design = ledWallStarterDesign(this.studioDesigns.map((d) => d.id), this.nowFn().getTime());
+    this.studioDirty = true;
+    this.studioSelectedKey = null;
+    this.studioLibraryOpen = false;
+    this.loadStudioDesign(design);
+    this.renderPalette();
+    this.renderToolbar();
+    this.renderStudio();
+    this.updateStudioTitle();
+    this.showToast('Loaded 8 led-cabinet-500 units from the LED dolly. Save to keep this wall.', 'success', 3.4);
+    this.sfx('place');
   }
 
   private studioDuplicate(): void {
@@ -3115,6 +3147,9 @@ export class TrussMaster {
         return;
       case 'studio-import':
         this.openImport();
+        return;
+      case 'studio-led-wall':
+        this.addLedWallStarter();
         return;
       case 'studio-close-import':
         this.closeImport();

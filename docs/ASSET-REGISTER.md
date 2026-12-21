@@ -2,8 +2,8 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
-- **Manifest version:** `2.4.0` · schema v1 · target game version `2.2.0` · updated 2026-12-20
-- **Assets:** 120 total — 77 production, 1 fallback, 1 placeholder, 41 planned
+- **Manifest version:** `2.4.0` · schema v1 · target game version `2.2.0` · updated 2026-12-21
+- **Assets:** 122 total — 79 production, 1 fallback, 1 placeholder, 41 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 45 | 45 | 0 | 0 | 0 | P0:0 P1:0 P2:45 P3:0 |
+| Equipment thumbnails (`equipment`) | 47 | 47 | 0 | 0 | 0 | P0:0 P1:0 P2:47 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **120** | **77** | **1** | **1** | **41** | P0:6 P1:24 P2:78 P3:12 |
+| **Total** | **122** | **79** | **1** | **1** | **41** | P0:6 P1:24 P2:80 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -630,6 +630,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.steeldeck_8x2` | Steeldeck 8 × 2 thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/steeldeck_8x2.png` |
 | `equipment.thumb.pa_speaker` | PA Speaker thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/pa_speaker.png` |
 | `equipment.thumb.cable_trunk` | Cable Trunk thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/cable_trunk.png` |
+| `equipment.thumb.touring_rack` | Touring Rack on Castors thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/touring_rack.png` |
+| `equipment.thumb.led_dolly` | LED Panel Dolly thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/led_dolly.png` |
 | `equipment.thumb.flight_large` | Large Flight Case thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/flight_large.png` |
 | `equipment.thumb.subwoofer` | Subwoofer thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/subwoofer.png` |
 | `equipment.thumb.pallet` | Timber Pallet thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/pallet.png` |
@@ -825,6 +827,38 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Crisp isometric thumbnail of the Cable Trunk matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
 - **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
 - **Tags:** `equipment`, `thumbnail`, `cable_trunk`
+
+### `equipment.thumb.touring_rack` — Touring Rack on Castors thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `src/render/equipment-thumbs/touring_rack.png` (registry path `src/render/equipment-thumbs/touring_rack.png`; bundled by Vite from source, 1.6 KB)
+- **Purpose:** Manifest chip and cargo-picker thumbnail for the Touring Rack on Castors.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 1.6 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.
+- **Creative direction:** Crisp isometric thumbnail of the Touring Rack on Castors matching the in-game 3D model: dark transport kit, bright studio lighting, transparent background, no floor shadow. 160×160 bundled thumbnail.
+- **Notes:** Combined Kit Inventory — new truck stock (catalog only; not in generated career manifests).
+- **Tags:** `equipment`, `thumbnail`, `touring_rack`
+
+### `equipment.thumb.led_dolly` — LED Panel Dolly thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `src/render/equipment-thumbs/led_dolly.png` (registry path `src/render/equipment-thumbs/led_dolly.png`; bundled by Vite from source, 1.4 KB)
+- **Purpose:** Manifest chip and cargo-picker thumbnail for the LED Panel Dolly.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 1.4 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.
+- **Creative direction:** Crisp isometric thumbnail of the LED Panel Dolly matching the in-game 3D model: dark transport kit, bright studio lighting, transparent background, no floor shadow. 160×160 bundled thumbnail.
+- **Notes:** Combined Kit Inventory — new truck stock (catalog only; not in generated career manifests).
+- **Tags:** `equipment`, `thumbnail`, `led_dolly`
 
 ### `equipment.thumb.flight_large` — Large Flight Case thumbnail
 

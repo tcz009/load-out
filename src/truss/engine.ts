@@ -298,8 +298,8 @@ export class ConstructionEngine {
       }
     }
 
-    // 2. Ground candidates for base plates and tower masts.
-    if (comp.shape === 'base' || comp.shape === 'tower') {
+    // 2. Ground candidates for base plates, masts and other floor-standing supports.
+    if (comp.shape === 'base' || comp.shape === 'tower' || (comp.support && comp.occupancy.kind === 'ground')) {
       for (let x = 0; x < this.grid.width; x += 1) {
         for (let z = 0; z < this.grid.depth; z += 1) {
           if (index.occ.has(`gn:${x},${z}`)) continue;

@@ -4,7 +4,7 @@
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-20",
+  "updated": "2026-12-21",
   "assets": [
     {
       "id": "brand.logo.wordmark",
@@ -1527,6 +1527,88 @@
         "cable_trunk"
       ],
       "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.touring_rack",
+      "displayName": "Touring Rack on Castors thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/touring_rack.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Touring Rack on Castors.",
+      "direction": "Crisp isometric thumbnail of the Touring Rack on Castors matching the in-game 3D model: dark transport kit, bright studio lighting, transparent background, no floor shadow. 160×160 bundled thumbnail.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "touring_rack"
+      ],
+      "notes": "Combined Kit Inventory — new truck stock (catalog only; not in generated career manifests)."
+    },
+    {
+      "id": "equipment.thumb.led_dolly",
+      "displayName": "LED Panel Dolly thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/led_dolly.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the LED Panel Dolly.",
+      "direction": "Crisp isometric thumbnail of the LED Panel Dolly matching the in-game 3D model: dark transport kit, bright studio lighting, transparent background, no floor shadow. 160×160 bundled thumbnail.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "led_dolly"
+      ],
+      "notes": "Combined Kit Inventory — new truck stock (catalog only; not in generated career manifests)."
     },
     {
       "id": "equipment.thumb.flight_large",
