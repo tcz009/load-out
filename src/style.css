@@ -3330,3 +3330,151 @@ p {
 .vehicle-studio-card .next-job-go { color: #281a05; }
 .v2-art { display: grid; place-items: center; flex: 0 0 42px; width: 42px; height: 42px; border-radius: 13px; font-size: 15px; font-weight: 1000; letter-spacing: -.04em; background: #ffffff22; border: 2px solid #ffffff66; color: #fff; }
 .vehicle-studio-card .v2-art { background: #1c244022; border-color: #1c244066; color: #1c2440; }
+
+/* ----- Gaffer 100: dialogue subtitles + new audio settings ------------------ */
+
+/*
+ * Dedicated caption layer for the new pack voice cues. It sits above every
+ * screen and overlay (z-index 1700 > showroom 1600) and is driven only by the
+ * core speech listener. The old .gaffer-bubble stays for non-voice guidance.
+ */
+.audio-subtitle-layer {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  z-index: 1700;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: max-content;
+  max-width: min(92vw, 620px);
+  padding: 8px 16px 10px;
+  border: 2px solid var(--yellow, #ffd43b);
+  border-radius: 16px;
+  background: rgba(13, 20, 46, 0.95);
+  color: #fffdf5;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 8px 26px rgba(2, 8, 30, 0.42);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -6px);
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.audio-subtitle-layer[data-visible='true'] {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.app[data-screen='game'] .audio-subtitle-layer {
+  top: calc(env(safe-area-inset-top, 0px) + 68px);
+}
+
+.audio-subtitle-speaker {
+  display: block;
+  color: #ffd43b;
+  font-size: 9px;
+  font-weight: 1000;
+  letter-spacing: 0.11em;
+  line-height: 1.2;
+}
+
+.audio-subtitle-speaker[hidden] {
+  display: none;
+}
+
+.audio-subtitle-text {
+  display: block;
+  color: #fffdf5;
+  font-size: clamp(13px, 3.5vw, 16px);
+  font-weight: 800;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.audio-subtitle-layer[data-audible='false'] {
+  border-color: #c7d4ee;
+}
+
+/* Sound settings: readable, touch-friendly select + muted note. */
+.settings-card .card-note {
+  margin-bottom: 6px;
+}
+
+.setting-row.select-row {
+  gap: 10px;
+}
+
+.select-wrap {
+  flex: 0 0 42%;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.setting-select {
+  width: 100%;
+  max-width: 172px;
+  min-height: 44px;
+  padding: 8px 30px 8px 11px;
+  border: 2px solid #c3d2eb;
+  border-radius: 12px;
+  background-color: #eaf1fc;
+  color: #17214b;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.2;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%2317214b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+.setting-select:focus-visible {
+  outline: 3px solid #0b63f6;
+  outline-offset: 2px;
+}
+
+.range-wrap input[type='range'] {
+  min-height: 32px;
+}
+
+.setting-row {
+  min-height: 46px;
+}
+
+.mute-note {
+  background: #ffe9d6 !important;
+  color: #6c3a10 !important;
+  font-weight: 800;
+}
+
+.mute-note[hidden] {
+  display: none;
+}
+
+/* While fully muted, dim the Gaffer voice chip so the state is visible in-game. */
+.app.audio-muted .gaffer-avatar {
+  filter: grayscale(0.8);
+  opacity: 0.7;
+}
+
+@media (max-width: 360px) {
+  .select-wrap {
+    flex-basis: 46%;
+  }
+  .setting-select {
+    padding-left: 8px;
+    font-size: 11.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audio-subtitle-layer {
+    transition: none;
+  }
+}

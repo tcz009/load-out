@@ -69,7 +69,7 @@ describe('Fleet v1.1 asset map', () => {
 
   it('promotes every supplied slot to a production manifest entry with a real file and matching size', () => {
     expect(ASSET_MANIFEST.manifestVersion).toBe('2.1.0');
-    expect(ASSET_MANIFEST.targetGameVersion).toBe('2.1.0');
+    expect(ASSET_MANIFEST.targetGameVersion).toBe('2.2.0');
     expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(24);
     expect(ASSET_MANIFEST.assets.filter((entry) => entry.status === 'planned')).toHaveLength(41);
     for (const slot of slots) {

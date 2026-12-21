@@ -10,7 +10,7 @@ export const ASSET_MANIFEST: AssetManifest = {
   "schemaVersion": 1,
   "manifestVersion": "2.1.0",
   "game": "LOAD OUT – Event Crew Simulator",
-  "targetGameVersion": "2.1.0",
+  "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
   "updated": "2026-12-20",
   "assets": [

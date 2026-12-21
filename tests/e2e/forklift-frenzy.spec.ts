@@ -14,12 +14,22 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     await page.waitForFunction(
       () => {
         const audio = (window as any).__loadout.audio;
-        return audio.musicCue === 'forklift' && audio.musicSource?.buffer?.duration > 34;
+        const music = audio.getAudioDebugState().music;
+        return music.requestedCue === 'menu' && music.playingCue === 'menu' && audio.musicSource?.buffer?.duration > 50;
       },
       undefined,
-      { timeout: 15_000 },
+      { timeout: 20_000 },
     );
-    expect(await page.evaluate(() => (window as any).__loadout.audio.musicSource.buffer.duration)).toBeCloseTo(34.8, 1);
+    // The garage/hub now uses the supplied Night Shift "menu" bed (Tea Break Shuffle, ~58 s).
+    const hubMusic = await page.evaluate(() => {
+      const audio = (window as any).__loadout.audio;
+      const dbg = audio.getAudioDebugState().music;
+      return { source: dbg.source, track: dbg.actualTrack, loopEnd: dbg.loopEnd, loop: audio.musicSource?.loop ?? false };
+    });
+    expect(hubMusic.source).toBe('pack');
+    expect(hubMusic.track).toContain('audio/packs/music/menu.m4a');
+    expect(hubMusic.loopEnd).toBeCloseTo(57.31, 1);
+    expect(hubMusic.loop).toBe(true);
     await expect(page.locator('.ff-level')).toHaveCount(10);
     await expect(page.locator('.ff-fleet-card')).toHaveCount(5);
     await expect(page.locator('.ff-fleet-card').last()).toContainText('FUTURE UNLOCK');
@@ -107,7 +117,7 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     await page.locator('[data-ff="hub"]').click();
     await page.locator('[data-ff="exit"]').click();
     await expect(page.locator('#screen-home')).toBeVisible();
-    expect(await page.evaluate(() => (window as any).__loadout.audio.musicCue)).toBe('menu');
+    expect(await page.evaluate(() => (window as any).__loadout.audio.getAudioDebugState().music.requestedCue)).toBe('menu');
     await expect(page.locator('[data-action="open-forklift-frenzy"]')).toContainText('1 / 10 shifts done');
     expect(errors).toEqual([]);
   });

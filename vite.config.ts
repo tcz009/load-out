@@ -47,7 +47,7 @@ export default defineConfig({
         // Keep them out of install-time precache; fetch them through the versioned
         // runtime cache below. Before a vehicle is cached, offline use keeps the
         // procedural rig fallback. Gaffer's smaller bundled GLB stays precached.
-        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**'],
+        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'audio/packs/**'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => /\/assets\/models\/(vehicles|forklifts|flatbeds|telehandlers)\/[^/]+\.glb$/.test(url.pathname),
@@ -56,6 +56,18 @@ export default defineConfig({
               cacheName: 'loadout-fleet-glb-v2.1.0',
               cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 24, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+          {
+            // Supplied Gaffer (200 takes), Yard (64 effects) and music (3 cues)
+            // are on-demand. First play caches the file for offline reuse; untouched
+            // clips are never downloaded or decoded. Old audio stays precached as fallback.
+            urlPattern: ({ url }) => /\/audio\/packs\/.+\.(?:mp3|m4a|wav)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'loadout-audio-packs-v1',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 280, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
         ],

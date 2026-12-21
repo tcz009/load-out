@@ -1,9 +1,23 @@
-# QA report — v2.0.0
+# QA report — LOAD OUT v2.2.0 (with v2.0 history)
 
 **Date:** 20 December 2026
 **Build under test:** 2.0.0 (`VERSION`, `package.json`, `dist/version.json` all 2.0.0)
 **Host:** Apple Silicon Mac; Node 24; headless Chromium + Playwright WebKit; production preview.
 **Verdict:** Integrated v2.0 implementation is complete and locally tested; full release CI is the final gate. No functional blocker was found in the independent mobile gameplay audit. Physical-iPhone Safari, real-device FPS/thermal and a vehicle-GLB replacement remain explicitly unverified.
+
+## v2.2.0 audio integration — current release
+
+**Build:** 2.2.0 (`VERSION`, `package.json`, `package-lock.json`, `dist/version.json`). **Date:** 20 December 2026.
+**Verdict:** audio integration is complete and browser-verified in Chromium + WebKit. No functional blocker found in the tested flows. Physical-iPhone Safari, real device interrupts/battery/thermal and subjective listening remain **unverified**.
+
+- `npm run check`: **PASS** — typecheck; **346/346 unit tests (18 files)**; 100-level replay (2,635 placements); audio pack check (100 cues / 200 takes / 64 sounds / 3 tracks / 267 files); artwork assets check (120 assets). New audio unit coverage: 62 core + 19 wiring/migration tests.
+- **Audio E2E (`tests/e2e/audio.spec.ts`) — 9/9 passed in Chromium (5.7 min) and 9/9 passed in WebKit (1.6 min)**: mixer/banter/subtitles/mute persistence and zero gains; menu→loading→timed→menu pack loops; Gaffer subtitle+mouth+reaction start, overlap refusal and clean end; subtitles off; banter quiet/off/normal; career ambience+engine+castor+type-specific impact+ratchet/doors/horn/reward; Forklift garage→loading, idle/pull/mast/horn, clean stop; Truss loading/timed, spigot+pin only after valid join, reward; missing-pack fallback with zero page errors.
+- **Updated legacy specs:** `shift-music.spec.ts` 2/2 Chromium + 2/2 WebKit; platform Night Shift/lock/synth-fallback targeted Chromium+WebKit pass; `forklift-frenzy.spec.ts` Chromium pass. `tests/e2e` inventory = **122 tests in 17 files**.
+- **Coverage, honest:** 92/100 Gaffer cues and 52/64 Yard sounds wired. Unused cues: `truck.curtain`, `truck.wheels`, `mistake.overhang`, `telehandler.start/reach/target/return`, `secret.vince`. Unused sounds: `machine.artic_pull`, `boom_extend`, `boom_retract`, `crane_slew`, `winch`, `stabiliser`, `kit.castors_rough`, `cable_reel`, `pallet_jack`, `chain_run`, `strap_pull`, `tape_rip`. Reasons and mapping in [AUDIO-INTEGRATION.md](AUDIO-INTEGRATION.md).
+- **Audio performance (headless Chromium):** before first gesture no AudioContext and 0 audio pack requests; cold Home 2.35 s; first gesture→menu pack 4.76 s and confirm→loading pack 7.83 s end-to-end in this run (includes UI transition/first AAC decode, not phone latency); only **7 unique files / ~4.4 MB** fetched from the 23 MB pack for Home→first shift; 2 decoded Yard buffers; heap flat at 35.6 MB; after Home loops 0 / ambience null / music back to menu; zero errors. See [AUDIO-PERFORMANCE.md](AUDIO-PERFORMANCE.md).
+- **PWA:** audio packs excluded from precache (215 entries / 13.16 MB) and fetched through versioned on-demand CacheFirst; old audio remains precached fallback.
+- **Fleet v2.1 carry-over:** vehicle work is checkpointed at `9ec3786` and included in this branch; its unit tests (fleet-assets 10, fleet-gameplay 13, showroom 58, 25 vehicles / 23 supplied GLBs) continue to pass. Earlier v2.1 full-Fleet E2E runs were green before the audio branch; the 122-test CI gate covers both.
+- **CI/deploy:** exact-SHA release gate and NAS deployment evidence are recorded in the release follow-up/final report. No new server/container.
 
 ## v2.0.0 local evidence
 

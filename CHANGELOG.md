@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.2.0 — The Gaffer 100, Yard sound library and Night Shift soundtrack
+
+Audio integration release on top of v2.1.0 Fleet vehicle work. Existing gameplay, saves, physics and vehicle integration are preserved.
+
+### Gaffer 100 dialogue
+- Owner-supplied pack: **100 events / 200 performances** (A/B). **92/100 cues** wired to real state-gated career, Forklift, Truss, reward and mistake events; 8 honestly unused (no playable telehandler/curtain-side/wheel-arch/overhang/Vince context).
+- `banter.mjs` semantics implemented: cooldowns, priority, optional lines, A/B alternation, no same optional twice, 5-minute secret cooldown; banter frequency off / quiet / normal (35 s gap) / chatty (12 s gap).
+- Single voice lock released on actual playback end/error/interruption: no overlapping dialogue. `force` only for urgent cues. Optional subtitles overlay (off hides spoken captions; text-only voice setting supported). Mouth and reaction animation start/stop with actual cue start/end.
+- Old bundled voice clips remain as legacy fallback; no external speech/paid API at runtime.
+
+### Yard — 64 effects
+- **52/64 wired**: all 8 venue beds + rain layer for rainy venues; diesel/electric idle/pull loops tied to movement; mast/hydraulic/reverse/lift/horn/tail-lift/door/air-brake sounds; equipment-type impacts with `_1/_2` alternation, strength-scaled volume and 150 ms de-dupe; castor loops start/stop on rolling/placement; ratchet, latch, spigot + truss pin only after validated joins. 12 honestly unused where no playable mechanic exists.
+- On-demand fetch/decode, bounded LRU (24), stop/fade/release on scene exit, synth fallback on missing/corrupt sample without doubling.
+
+### Music — Night Shift
+- Supplied primary loops: `menu` Tea Break Shuffle (134 BPM UK garage) for Home/menus/showroom/garage, `loading` Castor Groove (112 BPM funky breaks) for standard loads, `timed` Last Wagon Out (174 BPM drum & bass) for timed challenges. Manifest `loopEnd` trim, single-player crossfade, lazy current-cue decode, fallback to old Suno track then synth. Old tracks stay on disk/bundle.
+
+### Mixer, subtitles and lifecycle
+- New settings: master volume, music, machinery & effects, environmental, Gaffer voice, banter frequency, subtitles, mute all — persisted in `loadout.save.v1` with old-save migration. Existing Voiceovers/Family-friendly/Haptics retained.
+- Master/bus gain math; music −9 dB and machinery/ambience −6 dB during audible speech through one shared duck holder; mute-all preserves slider values. Visibility backgrounding suspends the single AudioContext and interrupts voice/loops; resume cleanly.
+- PWA: new 23 MB, 267-file audio pack excluded from install-time precache (215 entries / 13.16 MB); versioned on-demand CacheFirst cache (`loadout-audio-packs-v1`); only ~4.4 MB / 7 unique files fetched on cold Home → first career shift in the measured run. Old voice/music stay precached as fallback.
+
+### Verification
+- `npm run check`: **346 unit tests / 18 files** (62 audio-core + 19 audio-wiring new), 100-level replay, **audio:check** (100 cues / 200 takes / 64 sounds / 3 tracks / 267 files), assets:check (120 assets).
+- New `audio.spec.ts`: **9/9 Chromium and 9/9 WebKit** (settings/mute persistence, music policy+loops, Gaffer subtitles/mouth/overlap, subtitles off, banter modes, career/Forklift/Truss Yard audio, missing-pack fallback). Updated legacy music specs pass in both browsers; Forklift Frenzy Chromium pass. Full 122-test release gate runs in CI.
+- Audio evidence: [AUDIO-INTEGRATION.md](docs/AUDIO-INTEGRATION.md), [AUDIO-PERFORMANCE.md](docs/AUDIO-PERFORMANCE.md), [AUDIO-PACKS.md](docs/AUDIO-PACKS.md). Physical iPhone Safari, battery/thermal, phone-call/route interruptions and listening-panel tuning remain unverified.
+
 ## 2.0.0 — Truss Master, Vehicle Asset Studio and modular artwork
 
 A coordinated integrated update in the existing LOAD OUT app (no second app or container). v1.7.3 remains the recovery checkpoint.

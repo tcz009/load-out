@@ -146,16 +146,20 @@ test.describe('platform, accessibility and offline', () => {
   });
 
 
-  test('the bundled Suno theme loads as a real looping menu bed', async ({ page }) => {
+  test('the supplied Night Shift menu bed loads as a real looping menu bed', async ({ page }) => {
     await boot(page);
     await page.locator('[data-action="nav-settings"]').click();
     await page.waitForFunction(
-      () => (window as any).__loadout.audio.musicSource?.buffer?.duration > 40,
+      () => {
+        const audio = (window as any).__loadout.audio;
+        return audio.getAudioDebugState().music.playingCue === 'menu' && audio.musicSource?.buffer?.duration > 50;
+      },
       undefined,
-      { timeout: 15_000 },
+      { timeout: 20_000 },
     );
     const music = await page.evaluate(() => {
       const audio = (window as any).__loadout.audio;
+      const dbg = audio.getAudioDebugState().music;
       return {
         loaded: Boolean(audio.musicSource),
         loop: audio.musicSource?.loop,
@@ -164,12 +168,18 @@ test.describe('platform, accessibility and offline', () => {
         contextState: audio.context?.state,
         loadStarted: audio.musicLoadStarted,
         synthTimer: audio.musicTimer,
+        source: dbg.source,
+        track: dbg.actualTrack,
+        loopEnd: dbg.loopEnd,
       };
     });
     expect(music.loaded).toBe(true);
     expect(music.loop).toBe(true);
-    expect(music.duration).toBeGreaterThan(44);
-    expect(music.duration).toBeLessThan(45);
+    expect(music.source).toBe('pack');
+    expect(music.track).toContain('audio/packs/music/menu.m4a');
+    expect(music.loopEnd).toBeCloseTo(57.31, 1);
+    expect(music.duration).toBeGreaterThan(55);
+    expect(music.duration).toBeLessThan(60);
     expect(music.channels).toBe(2);
     expect(music.contextState).toBe('running');
     expect(music.loadStarted).toBe(true);
@@ -205,9 +215,10 @@ test.describe('platform, accessibility and offline', () => {
 
   test('the procedural soundtrack remains the fallback if the bundled theme cannot load', async ({ page }) => {
     // Block at window.fetch level: a service worker can satisfy page.route() from its cache.
+    // Both the new pack (primary) and the old Suno beds (fallback) must fail for the synth to take over.
     await page.addInitScript(() => {
       const originalFetch = window.fetch.bind(window);
-      window.fetch = (input, init) => /doors-horn-lovely(?:-loading-mix)?\.(mp3|m4a)/.test(String(input))
+      window.fetch = (input, init) => /audio\/packs\/music\/|doors-horn-lovely(?:-loading-mix)?\.(mp3|m4a)/.test(String(input))
         ? Promise.reject(new Error('theme blocked for fallback test'))
         : originalFetch(input, init);
     });
@@ -215,10 +226,11 @@ test.describe('platform, accessibility and offline', () => {
     await page.waitForFunction(() => (window as any).__loadout.audio.musicTimer !== null, undefined, { timeout: 15_000 });
     const music = await page.evaluate(() => {
       const audio = (window as any).__loadout.audio;
-      return { synthTimer: audio.musicTimer, recordedSource: audio.musicSource };
+      return { synthTimer: audio.musicTimer, recordedSource: audio.musicSource, source: audio.getAudioDebugState().music.source };
     });
     expect(music.synthTimer).not.toBeNull();
     expect(music.recordedSource).toBeNull();
+    expect(music.source).toBe('synth');
   });
 
 

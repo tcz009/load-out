@@ -1,4 +1,6 @@
-# LOAD OUT v2.0 — performance report
+# LOAD OUT — performance report (v2.0 baseline; v2.2 audio update below)
+> **v2.2 audio update:** the audio packets are now on-demand runtime-cached, not install-time precached. Precache remains 215 entries / ~13.16 MB; the app index JS is ~1.65 MB raw / ~374 KB gzip. Headless audio loading/latency/memory measurements live in [AUDIO-PERFORMANCE.md](AUDIO-PERFORMANCE.md). Fleet v2.1 added 23 GLBs (~12 MB), also runtime-cached rather than install-precached. The v2.0 numbers below remain the historical baseline for rendering.
+
 
 **Measured:** 20 December 2026 on the Apple Silicon build Mac, Node 24 / Vite 8, production `dist` served by `vite preview`, headless Chromium, 390×844 mobile emulation, DPR 1.
 **Not measured:** physical iPhone Safari, low-end Android, real thermal throttling, production Tailscale latency, long-session memory growth. Browser-emulation numbers below are not phone benchmarks.

@@ -1,0 +1,450 @@
+[
+  {
+    "id": "machine.diesel_idle",
+    "file": "machine/diesel_idle.wav",
+    "loop": true,
+    "seconds": 4.0,
+    "gain": 0.16
+  },
+  {
+    "id": "machine.diesel_pull",
+    "file": "machine/diesel_pull.wav",
+    "loop": true,
+    "seconds": 4.0,
+    "gain": 0.16
+  },
+  {
+    "id": "machine.artic_idle",
+    "file": "machine/artic_idle.wav",
+    "loop": true,
+    "seconds": 4.0,
+    "gain": 0.16
+  },
+  {
+    "id": "machine.artic_pull",
+    "file": "machine/artic_pull.wav",
+    "loop": true,
+    "seconds": 4.0,
+    "gain": 0.16
+  },
+  {
+    "id": "machine.ignition",
+    "file": "machine/ignition.mp3",
+    "loop": false,
+    "seconds": 2.3,
+    "gain": 0.34
+  },
+  {
+    "id": "machine.engine_stop",
+    "file": "machine/engine_stop.mp3",
+    "loop": false,
+    "seconds": 1.23,
+    "gain": 0.48
+  },
+  {
+    "id": "machine.electric_drive",
+    "file": "machine/electric_drive.wav",
+    "loop": true,
+    "seconds": 2.5,
+    "gain": 0.19
+  },
+  {
+    "id": "machine.mast_up",
+    "file": "machine/mast_up.wav",
+    "loop": true,
+    "seconds": 2.5,
+    "gain": 0.19
+  },
+  {
+    "id": "machine.boom_extend",
+    "file": "machine/boom_extend.wav",
+    "loop": true,
+    "seconds": 2.5,
+    "gain": 0.19
+  },
+  {
+    "id": "machine.crane_slew",
+    "file": "machine/crane_slew.wav",
+    "loop": true,
+    "seconds": 2.5,
+    "gain": 0.19
+  },
+  {
+    "id": "machine.tail_lift",
+    "file": "machine/tail_lift.wav",
+    "loop": true,
+    "seconds": 2.5,
+    "gain": 0.19
+  },
+  {
+    "id": "machine.winch",
+    "file": "machine/winch.wav",
+    "loop": true,
+    "seconds": 2.5,
+    "gain": 0.19
+  },
+  {
+    "id": "machine.mast_down",
+    "file": "machine/mast_down.mp3",
+    "loop": false,
+    "seconds": 1.07,
+    "gain": 0.24
+  },
+  {
+    "id": "machine.boom_retract",
+    "file": "machine/boom_retract.mp3",
+    "loop": false,
+    "seconds": 1.07,
+    "gain": 0.24
+  },
+  {
+    "id": "machine.air_brake",
+    "file": "machine/air_brake.mp3",
+    "loop": false,
+    "seconds": 1.07,
+    "gain": 0.24
+  },
+  {
+    "id": "machine.hydraulic_release",
+    "file": "machine/hydraulic_release.mp3",
+    "loop": false,
+    "seconds": 1.07,
+    "gain": 0.24
+  },
+  {
+    "id": "machine.reverse_beep",
+    "file": "machine/reverse_beep.mp3",
+    "loop": false,
+    "seconds": 0.29,
+    "gain": 0.12
+  },
+  {
+    "id": "machine.van_horn",
+    "file": "machine/van_horn.mp3",
+    "loop": false,
+    "seconds": 0.35,
+    "gain": 0.21
+  },
+  {
+    "id": "machine.artic_horn",
+    "file": "machine/artic_horn.mp3",
+    "loop": false,
+    "seconds": 0.87,
+    "gain": 0.21
+  },
+  {
+    "id": "machine.tyre_squeak",
+    "file": "machine/tyre_squeak.mp3",
+    "loop": false,
+    "seconds": 1.15,
+    "gain": 0.2
+  },
+  {
+    "id": "machine.forks_in",
+    "file": "machine/forks_in.mp3",
+    "loop": false,
+    "seconds": 0.84,
+    "gain": 0.48
+  },
+  {
+    "id": "machine.forks_out",
+    "file": "machine/forks_out.mp3",
+    "loop": false,
+    "seconds": 0.89,
+    "gain": 0.48
+  },
+  {
+    "id": "machine.stabiliser",
+    "file": "machine/stabiliser.mp3",
+    "loop": false,
+    "seconds": 1.56,
+    "gain": 0.48
+  },
+  {
+    "id": "machine.lift_stop",
+    "file": "machine/lift_stop.mp3",
+    "loop": false,
+    "seconds": 0.72,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.castors_smooth",
+    "file": "kit/castors_smooth.wav",
+    "loop": true,
+    "seconds": 3.0,
+    "gain": 0.24
+  },
+  {
+    "id": "kit.castors_rough",
+    "file": "kit/castors_rough.wav",
+    "loop": true,
+    "seconds": 3.0,
+    "gain": 0.24
+  },
+  {
+    "id": "kit.roller_shutter",
+    "file": "kit/roller_shutter.wav",
+    "loop": true,
+    "seconds": 3.0,
+    "gain": 0.24
+  },
+  {
+    "id": "kit.cable_reel",
+    "file": "kit/cable_reel.wav",
+    "loop": true,
+    "seconds": 3.0,
+    "gain": 0.24
+  },
+  {
+    "id": "kit.pallet_jack",
+    "file": "kit/pallet_jack.wav",
+    "loop": true,
+    "seconds": 3.0,
+    "gain": 0.24
+  },
+  {
+    "id": "kit.chain_run",
+    "file": "kit/chain_run.wav",
+    "loop": true,
+    "seconds": 3.0,
+    "gain": 0.24
+  },
+  {
+    "id": "kit.flight_case_1",
+    "file": "kit/flight_case_1.mp3",
+    "loop": false,
+    "seconds": 0.72,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.flight_case_2",
+    "file": "kit/flight_case_2.mp3",
+    "loop": false,
+    "seconds": 0.72,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.steeldeck_1",
+    "file": "kit/steeldeck_1.mp3",
+    "loop": false,
+    "seconds": 1.35,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.steeldeck_2",
+    "file": "kit/steeldeck_2.mp3",
+    "loop": false,
+    "seconds": 1.35,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.truss_1",
+    "file": "kit/truss_1.mp3",
+    "loop": false,
+    "seconds": 1.59,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.truss_2",
+    "file": "kit/truss_2.mp3",
+    "loop": false,
+    "seconds": 1.59,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.barrier_1",
+    "file": "kit/barrier_1.mp3",
+    "loop": false,
+    "seconds": 1.05,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.barrier_2",
+    "file": "kit/barrier_2.mp3",
+    "loop": false,
+    "seconds": 1.05,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.pallet_1",
+    "file": "kit/pallet_1.mp3",
+    "loop": false,
+    "seconds": 0.54,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.pallet_2",
+    "file": "kit/pallet_2.mp3",
+    "loop": false,
+    "seconds": 0.54,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.rubber_ramp_1",
+    "file": "kit/rubber_ramp_1.mp3",
+    "loop": false,
+    "seconds": 0.45,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.rubber_ramp_2",
+    "file": "kit/rubber_ramp_2.mp3",
+    "loop": false,
+    "seconds": 0.45,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.speaker_1",
+    "file": "kit/speaker_1.mp3",
+    "loop": false,
+    "seconds": 0.66,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.speaker_2",
+    "file": "kit/speaker_2.mp3",
+    "loop": false,
+    "seconds": 0.66,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.cable_trunk_1",
+    "file": "kit/cable_trunk_1.mp3",
+    "loop": false,
+    "seconds": 1.17,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.cable_trunk_2",
+    "file": "kit/cable_trunk_2.mp3",
+    "loop": false,
+    "seconds": 1.17,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.ratchet",
+    "file": "kit/ratchet.mp3",
+    "loop": false,
+    "seconds": 1.24,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.strap_pull",
+    "file": "kit/strap_pull.mp3",
+    "loop": false,
+    "seconds": 0.88,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.butterfly_latch",
+    "file": "kit/butterfly_latch.mp3",
+    "loop": false,
+    "seconds": 0.54,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.truss_pin",
+    "file": "kit/truss_pin.mp3",
+    "loop": false,
+    "seconds": 0.71,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.spigot",
+    "file": "kit/spigot.mp3",
+    "loop": false,
+    "seconds": 0.86,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.tape_rip",
+    "file": "kit/tape_rip.mp3",
+    "loop": false,
+    "seconds": 0.65,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.curtain_slide",
+    "file": "kit/curtain_slide.mp3",
+    "loop": false,
+    "seconds": 1.87,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.barn_doors",
+    "file": "kit/barn_doors.mp3",
+    "loop": false,
+    "seconds": 1.5,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.sliding_door",
+    "file": "kit/sliding_door.mp3",
+    "loop": false,
+    "seconds": 1.33,
+    "gain": 0.48
+  },
+  {
+    "id": "kit.velcro",
+    "file": "kit/velcro.mp3",
+    "loop": false,
+    "seconds": 0.57,
+    "gain": 0.48
+  },
+  {
+    "id": "venue.warehouse",
+    "file": "venue/warehouse.wav",
+    "loop": true,
+    "seconds": 16.0,
+    "gain": 0.115
+  },
+  {
+    "id": "venue.loading_bay",
+    "file": "venue/loading_bay.wav",
+    "loop": true,
+    "seconds": 16.0,
+    "gain": 0.115
+  },
+  {
+    "id": "venue.arena",
+    "file": "venue/arena.wav",
+    "loop": true,
+    "seconds": 16.0,
+    "gain": 0.115
+  },
+  {
+    "id": "venue.festival",
+    "file": "venue/festival.wav",
+    "loop": true,
+    "seconds": 16.0,
+    "gain": 0.115
+  },
+  {
+    "id": "venue.london_street",
+    "file": "venue/london_street.wav",
+    "loop": true,
+    "seconds": 16.0,
+    "gain": 0.115
+  },
+  {
+    "id": "venue.backstage",
+    "file": "venue/backstage.wav",
+    "loop": true,
+    "seconds": 16.0,
+    "gain": 0.115
+  },
+  {
+    "id": "venue.rain_on_roof",
+    "file": "venue/rain_on_roof.wav",
+    "loop": true,
+    "seconds": 16.0,
+    "gain": 0.115
+  },
+  {
+    "id": "venue.night_yard",
+    "file": "venue/night_yard.wav",
+    "loop": true,
+    "seconds": 16.0,
+    "gain": 0.115
+  }
+]

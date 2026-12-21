@@ -4,7 +4,7 @@ import type { LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game/types';
 import { equipmentDef } from '../game/equipment';
 import { orientationQuaternion, pieceDims } from '../game/orientation';
 import { locationDef } from '../game/locations';
-import { GafferRig } from './gaffer-model';
+import { GafferRig, type GafferReaction } from './gaffer-model';
 import { buildEquipmentModel, instantiateEquipment, previewDeckHeight } from './equipment-models';
 import { EnvironmentRig } from './environment-models';
 import { GHOST_BAD_MATERIAL, GHOST_BAD_OUTLINE, GHOST_OK_MATERIAL, GHOST_OK_OUTLINE } from './materials';
@@ -959,6 +959,23 @@ export class SceneController {
 
   get gafferRig(): GafferRig | null {
     return this.gaffer;
+  }
+
+  /* ----- Audio hooks: voice cue delivery drives mouth + gesture ------------- */
+
+  /** Start the Gaffer's mouth moving for the delivered cue length (seconds). */
+  gafferSay(duration: number): void {
+    this.gaffer?.say(Math.max(0.2, Math.min(12, duration)));
+  }
+
+  /** Stop mouth movement on speech end, failure or interruption. */
+  gafferStopSay(): void {
+    this.gaffer?.stopSay();
+  }
+
+  /** Choose a reaction (cheer, wave, point, nod, shrug) for the cue category. */
+  gafferReact(reaction: GafferReaction, duration = 1.5): void {
+    this.gaffer?.react(reaction, duration);
   }
 
   worldPositionOfGafferHead(target = new THREE.Vector3()): THREE.Vector3 | null {

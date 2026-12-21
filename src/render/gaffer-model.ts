@@ -4,7 +4,7 @@ import { CREW_KITS, type CrewKitDef } from '../game/progression';
 import { assetUrl } from '../assets';
 import { ModelBuilder } from './model-builder';
 
-type GafferReaction = 'idle' | 'wave' | 'cheer' | 'point' | 'nod' | 'shrug';
+export type GafferReaction = 'idle' | 'wave' | 'cheer' | 'point' | 'nod' | 'shrug';
 
 const SKIN = '#f0ac7f';
 const SKIN_DARK = '#d98c61';
@@ -336,6 +336,13 @@ export class GafferRig {
 
   say(duration = 1.2): void {
     this.talkTime = Math.max(this.talkTime, duration);
+  }
+
+  /** Stop mouth movement immediately (speech ended, failed or was interrupted). */
+  stopSay(): void {
+    this.talkTime = 0;
+    this.teeth.visible = false;
+    this.mouth.scale.set(1.12, 0.24, 0.46);
   }
 
   react(reaction: GafferReaction, duration = 1.4): void {

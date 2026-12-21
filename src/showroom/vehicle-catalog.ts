@@ -20,7 +20,7 @@
 
 import type { FleetCode } from '../render/fleet-glb';
 
-export const SHOWROOM_VERSION = '2.1.0';
+export const SHOWROOM_VERSION = '2.2.0';
 export const SHOWROOM_ASSET_REVISION = 'showroom-2026.12-r2-fleet-v1.1';
 /** Version of the supplied DeepSeek Fleet v1.1 package (asset manifest entries are 1.1.0). */
 export const FLEET_ASSET_VERSION = '1.1.0';

@@ -1,4 +1,4 @@
-# `src/assets` — LOAD OUT v2.0 artwork registry
+# `src/assets` — LOAD OUT artwork registry (v2.2)
 
 The runtime that turns stable asset IDs into cache-busted URLs, overrides, fallbacks and loaded images/models.
 Everything is documented for artists and integrators in:
@@ -7,6 +7,8 @@ Everything is documented for artists and integrators in:
 - [`docs/ARTWORK-REQUIREMENTS.md`](../../docs/ARTWORK-REQUIREMENTS.md) — prioritised shopping list
 - [`docs/ARTWORK-REPLACEMENT-GUIDE.md`](../../docs/ARTWORK-REPLACEMENT-GUIDE.md) — step-by-step supply, cache-bust, rollback
 - [`docs/ART-STYLE-GUIDE.md`](../../docs/ART-STYLE-GUIDE.md) — visual direction
+
+Audio packs have a sibling manifest and register: `public/audio/audio-manifest.json` and [docs/AUDIO-PACKS.md](../../docs/AUDIO-PACKS.md); integration notes: [docs/AUDIO-INTEGRATION.md](../../docs/AUDIO-INTEGRATION.md).
 
 ## Files
 

@@ -1,11 +1,9 @@
+import { DEFAULT_AUDIO_PREFERENCES, isBanterFrequency, type AudioPreferences, type BanterFrequency } from './audio-preferences';
+
+export type { BanterFrequency } from './audio-preferences';
 export type QualitySetting = 'auto' | 'high' | 'medium' | 'low';
 
-export interface Settings {
-  musicVolume: number;
-  sfxVolume: number;
-  voiceVolume: number;
-  voiceEnabled: boolean;
-  familyFriendly: boolean;
+export interface Settings extends AudioPreferences {
   haptics: boolean;
   quality: QualitySetting;
   reducedMotion: boolean;
@@ -55,11 +53,7 @@ export const SAVE_BACKUP_KEY = 'loadout.save.v1.corrupt-backup';
 
 export function defaultSettings(): Settings {
   return {
-    musicVolume: 0.34,
-    sfxVolume: 0.75,
-    voiceVolume: 0.85,
-    voiceEnabled: true,
-    familyFriendly: true,
+    ...DEFAULT_AUDIO_PREFERENCES,
     haptics: true,
     quality: 'auto',
     reducedMotion: false,
@@ -113,11 +107,17 @@ export function normaliseSave(raw: unknown): SaveData {
       ? rawSettings.quality
       : base.settings.quality;
   const settings: Settings = {
+    ...DEFAULT_AUDIO_PREFERENCES,
+    masterVolume: clamp01(rawSettings.masterVolume, base.settings.masterVolume),
     musicVolume: clamp01(rawSettings.musicVolume, base.settings.musicVolume),
     sfxVolume: clamp01(rawSettings.sfxVolume, base.settings.sfxVolume),
+    ambienceVolume: clamp01(rawSettings.ambienceVolume, base.settings.ambienceVolume),
     voiceVolume: clamp01(rawSettings.voiceVolume, base.settings.voiceVolume),
     voiceEnabled: typeof rawSettings.voiceEnabled === 'boolean' ? rawSettings.voiceEnabled : base.settings.voiceEnabled,
     familyFriendly: typeof rawSettings.familyFriendly === 'boolean' ? rawSettings.familyFriendly : base.settings.familyFriendly,
+    banterFrequency: isBanterFrequency(rawSettings.banterFrequency) ? rawSettings.banterFrequency : base.settings.banterFrequency,
+    subtitles: typeof rawSettings.subtitles === 'boolean' ? rawSettings.subtitles : base.settings.subtitles,
+    muteAll: typeof rawSettings.muteAll === 'boolean' ? rawSettings.muteAll : base.settings.muteAll,
     haptics: typeof rawSettings.haptics === 'boolean' ? rawSettings.haptics : base.settings.haptics,
     quality,
     reducedMotion: typeof rawSettings.reducedMotion === 'boolean' ? rawSettings.reducedMotion : base.settings.reducedMotion,

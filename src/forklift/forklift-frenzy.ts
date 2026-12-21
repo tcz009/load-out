@@ -4,6 +4,18 @@ import { equipmentDef } from '../game/equipment';
 import { orientationQuaternion } from '../game/orientation';
 import { AudioEngine, GafferVoice } from '../game/audio';
 import {
+  ambienceForForkliftEnvironment,
+  banterCueForIndex,
+  engineKindForForklift,
+  freshCues,
+  hornForForkliftKind,
+  impactSoundForEquipment,
+  impactVolume,
+  nextImpactVariant,
+  ONCE_PER_RUN_CUES,
+  type ForkliftEngine,
+} from '../ui/audio-mapping';
+import {
   CELL,
   BED_TOP,
   addBox,
@@ -87,6 +99,8 @@ export interface ForkliftOptions {
   voice: GafferVoice;
   onExit: () => void;
 }
+
+type YardLoop = ReturnType<AudioEngine['startYardLoop']>;
 
 interface CargoEntity {
   uid: string;
@@ -176,6 +190,29 @@ export class ForkliftFrenzy {
   private engineGain: GainNode | null = null;
   private beepAt = 0;
   private hydraulicAt = 0;
+  // Yard sound wiring (Forklift Frenzy): engine loops, mast hydraulics, impacts, banter.
+  private engineKind: ForkliftEngine = 'diesel';
+  private engineIdleLoop: YardLoop | null = null;
+  private enginePullLoop: YardLoop | null = null;
+  private mastLoop: YardLoop | null = null;
+  private hydraulicsHeld = false;
+  private hydraulicDir: 'up' | 'down' | 'other' = 'other';
+  private cueSaid = new Set<string>();
+  private lastCueEvent: string | null = null;
+  private nextBanterAt = 20;
+  private banterIndex = 0;
+  private impactVariant: 1 | 2 | 0 = 0;
+  private lastImpactAt = 0;
+  private lastImpactId: string | null = null;
+  private straightTime = 0;
+  private ambienceId: string | null = null;
+  private forkliftVoiceActive(): boolean {
+    try {
+      return this.audio.getAudioDebugState().voice.active;
+    } catch {
+      return false;
+    }
+  }
   private confetti: { mesh: THREE.Mesh; vx: number; vy: number; vz: number; spin: number }[] = [];
   private celebrationTime = 0;
   private autoAssist = true;
@@ -214,7 +251,13 @@ export class ForkliftFrenzy {
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('visibilitychange', this.onVisibility);
     window.removeEventListener('blur', this.clearInputs);
-    this.stopEngineAudio();
+    this.stopForkliftAudio({ withStopSound: false, release: true });
+    try {
+      this.audio.stopVoice();
+      this.audio.setAmbience(null, { fade: 0.3 });
+    } catch {
+      // Audio is optional; teardown must always finish.
+    }
     this.clearLevel();
     this.root.remove();
     this.renderer.dispose();
@@ -233,7 +276,28 @@ export class ForkliftFrenzy {
         forklift,
         flatbeds: this.trucks.map((truck) => ({ id: truck.spec.id, ...truck.rig.fleet })),
       },
+      audio: this.forkliftAudioDebug(),
     };
+  }
+
+  private forkliftAudioDebug() {
+    try {
+      const dbg = this.audio.getAudioDebugState();
+      return {
+        engineKind: this.engineKind,
+        idleLoop: this.engineIdleLoop?.id ?? null,
+        pullLoop: this.enginePullLoop?.id ?? null,
+        mastLoop: this.mastLoop?.id ?? null,
+        ambience: this.ambienceId,
+        musicCue: dbg.music.requestedCue,
+        lastCueEvent: this.lastCueEvent,
+        saidCues: [...this.cueSaid],
+        voiceBusy: dbg.voice.busy,
+        yard: dbg.yard,
+      };
+    } catch {
+      return null;
+    }
   }
 
   update(dt: number): void {
@@ -265,7 +329,7 @@ export class ForkliftFrenzy {
     this.updateCarried();
     this.updateGhost();
     this.updateCamera(step);
-    this.updateAudio(step);
+    this.updateYardAudio(step);
     this.updateHud();
     this.tickConfetti(step);
     if (this.level.timeLimit && this.elapsed >= this.level.timeLimit) this.failRun();
@@ -444,7 +508,11 @@ export class ForkliftFrenzy {
     this.mode = 'hub';
     this.clearInputs();
     this.root.dataset.mode = 'hub';
-    this.stopEngineAudio();
+    this.stopForkliftAudio({ withStopSound: false });
+    this.audio.setMusicCue('menu');
+    this.audio.setAmbience(null, { fade: 0.45 });
+    this.ambienceId = null;
+    this.audio.stopVoice();
     this.ui.innerHTML = `
       <div class="ff-hub">
         <header class="ff-hub-top"><button class="ff-back" data-ff="exit">← LOAD OUT</button><span class="ff-brand">A COCKNEY ENTERTAINMENT GAME</span></header>
@@ -527,13 +595,18 @@ export class ForkliftFrenzy {
     );
     this.camLook.set(this.fork.x + Math.sin(this.fork.heading) * 2.3, 1.2, this.fork.z + Math.cos(this.fork.heading) * 2.3);
     this.resize();
-    this.startEngineAudio();
-    this.say('Right, crew. Load it, stack it, strap it, send it.', 'welcome');
+    this.startForkliftAudio();
+    this.sayCues([this.spec.kind === 'telehandler' ? 'telehandler.start' : 'forklift.start']);
     this.updateHud();
   }
 
   private clearLevel(): void {
-    this.stopEngineAudio();
+    this.stopForkliftAudio({ withStopSound: false });
+    if (this.mastLoop) {
+      this.mastLoop.stop(0.05);
+      this.mastLoop = null;
+    }
+    this.hydraulicsHeld = false;
     for (const cargo of this.cargos) cargo.group.removeFromParent();
     this.cargos = [];
     // Dispose the fleet GLBs (and invalidate any in-flight loads) on level
@@ -874,9 +947,10 @@ export class ForkliftFrenzy {
       if (Math.abs(fk.speed) > 1.6 && this.hitCooldown <= 0) {
         this.damage = Math.min(100, this.damage + (this.carry ? 8 : 3));
         this.hitCooldown = 0.9;
-        this.audio.play('invalid');
+        void this.audio.playYard('machine.tyre_squeak', { volume: 0.85 });
+        if (this.carry) this.playCargoImpact(this.carry.typeId, 0.9);
         this.toast(this.carry ? 'Whoa! Mind the load — that’s a bump.' : 'Easy, sunshine! Watch the truck.');
-        this.say('Easy, sunshine!');
+        this.sayCues(this.carry ? ['mistake.bump', 'forklift.drop'] : ['mistake.bump']);
       }
       fk.speed = 0;
     } else {
@@ -971,6 +1045,7 @@ export class ForkliftFrenzy {
     const cargo = this.nearestYardCargo();
     if (!cargo) {
       this.toast('No pallet close by. Drive nearer.');
+      this.sayCues(['forklift.miss']);
       return;
     }
     const dist = Math.hypot(cargo.origin[0] - this.fork.x, cargo.origin[1] - this.fork.z);
@@ -980,6 +1055,7 @@ export class ForkliftFrenzy {
     }
     if (dist > (this.autoAssist ? 3.4 : 1.35)) {
       this.toast('Too far away. Line up with the pallet.');
+      this.sayCues(['forklift.align']);
       return;
     }
     if (this.autoAssist) {
@@ -996,10 +1072,10 @@ export class ForkliftFrenzy {
     cargo.group.rotation.set(0, 0, 0);
     this.carry = cargo;
     this.carriedTargetTruck = -1;
-    this.audio.play('pickup');
+    void this.audio.playYard('machine.forks_in', { volume: 0.95, fallback: 'pickup' });
     this.haptic(12);
     this.toast(`Forked ${cargo.label}.`);
-    this.say('Get in there. Lovely stuff.');
+    this.sayCues(['forklift.pickup']);
     this.updateHud();
   }
 
@@ -1009,6 +1085,7 @@ export class ForkliftFrenzy {
     const nearest = this.nearestTruck();
     if (!nearest || nearest.distance > 2.1) {
       this.toast('Drive closer to the flatbed to release.');
+      this.sayCues(['forklift.flatbed']);
       return;
     }
     if (this.fork.lift > 0.9) {
@@ -1019,6 +1096,7 @@ export class ForkliftFrenzy {
     const suggestion = truck.state.findBestPlacement(cargo.typeId);
     if (!suggestion) {
       this.toast('No room on that flatbed. Try the other lorry or rearrange.');
+      this.sayCues(['forklift.gap']);
       return;
     }
     const result = truck.state.place({ uid: cargo.uid, typeId: cargo.typeId, pos: suggestion.pos, up: suggestion.up, yaw: suggestion.yaw });
@@ -1038,16 +1116,22 @@ export class ForkliftFrenzy {
     cargo.state = 'loaded';
     this.carry = null;
     this.carriedTargetTruck = -1;
-    this.audio.play('place');
+    void this.audio.playYard('machine.forks_out', { volume: 0.9, fallback: 'place' });
+    this.playCargoImpact(cargo.typeId, 0.55);
     this.haptic(18);
     this.toast(`${cargo.label} loaded.`);
     const m = truck.state.metrics();
-    if (m.balance < this.balanceFloor()) this.say('That’s a bit dicey, mate. Heavy low if you can.');
-    else this.say('That’s the stuff. Lovely and tidy.');
+    const remaining = this.requiredCount() - this.loadedCount();
+    const readyNow = this.isReadyToSend();
+    const cueEligible: string[] = [];
+    if (m.balance < this.balanceFloor()) cueEligible.push('forklift.centre');
+    else cueEligible.push('forklift.delivery');
+    if (remaining === 1) cueEligible.push('shift.lastCase');
+    if (readyNow) cueEligible.push('shift.straps');
+    this.sayCues(cueEligible);
     this.updateHud();
-    if (this.isReadyToSend()) {
+    if (readyNow) {
       this.toast('All loaded! Tap STRAP & SEND.');
-      this.say('All loaded! Quick check, then strap it and send it.');
     }
   }
 
@@ -1072,7 +1156,7 @@ export class ForkliftFrenzy {
 
   private horn(): void {
     if (this.mode !== 'play') return;
-    this.audio.play('horn');
+    void this.audio.playYard(hornForForkliftKind(this.spec.kind), { volume: 0.95, fallback: 'horn' });
     this.haptic(8);
   }
 
@@ -1124,15 +1208,18 @@ export class ForkliftFrenzy {
     if (this.mode !== 'play') return;
     this.mode = 'result';
     this.clearInputs();
-    this.stopEngineAudio();
+    this.stopForkliftAudio({ withStopSound: true });
+    this.sayCues(['mistake.timeout'], { force: true });
     this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal" role="dialog" aria-modal="true"><p class="ff-kicker">TIME’S UP</p><h2>The clock got you.</h2><p>The truck’s still waiting. Have another crack.</p><div class="ff-modal-actions"><button class="ff-modal-secondary" data-ff="hub">Back to garage</button><button class="ff-primary" data-ff="retry">Try again</button></div></section></div>`);
   }
 
   private completeLevel(): void {
     this.mode = 'result';
     this.clearInputs();
-    this.stopEngineAudio();
+    this.stopForkliftAudio({ withStopSound: true });
     const prev = this.progress.stars[this.level.id] ?? 0;
+    const previousBest = this.progress.bestScore[this.level.id] ?? 0;
+    const previousPlays = Object.values(this.progress.plays).reduce((sum, count) => sum + count, 0);
     const stars = this.damage === 0 && this.elapsed <= this.level.parTime ? 3 : this.damage <= 12 ? 2 : 1;
     const score = Math.max(100, Math.round(1200 + this.loadedCount() * 90 - this.elapsed * 1.6 - this.damage * 25 + stars * 180));
     this.progress.stars[this.level.id] = Math.max(prev, stars);
@@ -1142,7 +1229,13 @@ export class ForkliftFrenzy {
     this.audio.play('complete');
     this.audio.play('star');
     this.launchConfetti();
-    this.say(stars === 3 ? 'Client’s happy. No complaints!' : stars === 2 ? 'Beautiful load, son!' : 'That’s the lot. Tap Strap & Send and let’s get those doors shut.');
+    const cueEligible: string[] = ['reward.finish'];
+    if (stars === 3) cueEligible.push('level.threeStars');
+    if (this.damage === 0) cueEligible.push('reward.clean', 'forklift.clean');
+    if (previousPlays === 0) cueEligible.push('reward.first');
+    if (previousBest > 0 && score > previousBest) cueEligible.push('reward.best');
+    if (this.elapsed <= this.level.parTime * 0.6) cueEligible.push('reward.speed');
+    this.sayCues(cueEligible, { force: true });
     this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal ff-win" role="dialog" aria-modal="true">
       <p class="ff-kicker">SHIFT ${String(this.level.number).padStart(2, '0')} · COMPLETE</p>
       <h2>${stars === 3 ? 'Lovely jubbly!' : stars === 2 ? 'Good shift!' : 'It’s in!'}</h2>
@@ -1251,55 +1344,137 @@ export class ForkliftFrenzy {
 
   // ----- Audio, Gaffer, toast ---------------------------------------------------
 
-  private startEngineAudio(): void {
-    const ctx = this.audio.context;
-    if (!ctx) return;
-    try {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.value = 54;
-      gain.gain.value = 0;
-      osc.connect(gain).connect(ctx.destination);
-      osc.start();
-      this.engineOsc = osc;
-      this.engineGain = gain;
-    } catch {
-      // Audio is optional for play.
+  private startForkliftAudio(): void {
+    this.cueSaid.clear();
+    this.lastCueEvent = null;
+    this.engineKind = engineKindForForklift(this.spec.kind);
+    this.banterIndex = 0;
+    this.nextBanterAt = 22;
+    this.beepAt = 0;
+    this.hydraulicsHeld = false;
+    this.straightTime = 0;
+    this.impactVariant = 0;
+    this.audio.setMusicCue('loading');
+    const plan = ambienceForForkliftEnvironment(this.level.environment);
+    this.audio.setAmbience(plan.primary, { rain: plan.rain, fade: 0.6 });
+    this.ambienceId = plan.primary;
+    const preload: (string | null)[] = [plan.primary, 'machine.ignition', 'machine.forks_in', 'machine.forks_out', 'machine.reverse_beep'];
+    if (this.engineKind === 'electric') preload.push('machine.electric_drive');
+    else preload.push('machine.diesel_idle', 'machine.diesel_pull');
+    void this.audio.preloadYard(preload.filter((id): id is string => Boolean(id)));
+    void this.audio.playYard('machine.ignition', { volume: 0.8 });
+    if (this.engineKind === 'electric') {
+      this.engineIdleLoop = this.audio.startYardLoop('machine.electric_drive', { volume: 0.6, rate: 0.72, fadeIn: 0.3 });
+    } else {
+      const heavy = this.spec.kind === 'heavy' || this.spec.kind === 'rough';
+      this.engineIdleLoop = this.audio.startYardLoop('machine.diesel_idle', { volume: heavy ? 0.95 : 0.8, rate: heavy ? 0.9 : 0.95, fadeIn: 0.3 });
+      this.enginePullLoop = this.audio.startYardLoop('machine.diesel_pull', { volume: 0.0001, rate: 0.8, fadeIn: 0.15 });
     }
   }
 
-  private stopEngineAudio(): void {
-    try {
-      this.engineOsc?.stop();
-      this.engineOsc?.disconnect();
-      this.engineGain?.disconnect();
-    } catch {
-      // Already stopped.
-    }
-    this.engineOsc = null;
-    this.engineGain = null;
+  /** Stop engine, hydraulic and venue loops; optionally play the engine shutdown. */
+  private stopForkliftAudio(options: { withStopSound?: boolean; release?: boolean } = {}): void {
+    const hadEngine = Boolean(this.engineIdleLoop || this.enginePullLoop);
+    this.engineIdleLoop?.stop(0.15);
+    this.enginePullLoop?.stop(0.15);
+    this.engineIdleLoop = null;
+    this.enginePullLoop = null;
+    this.mastLoop?.stop(0.06);
+    this.mastLoop = null;
+    this.hydraulicsHeld = false;
+    if (options.withStopSound && hadEngine) void this.audio.playYard('machine.engine_stop', { volume: 0.9 });
+    this.audio.setAmbience(null, { fade: 0.4 });
+    this.ambienceId = null;
+    if (options.release) this.audio.stopAllYard({ fade: 0.12, release: true });
   }
 
-  private updateAudio(dt: number): void {
-    if (this.engineOsc && this.engineGain) {
-      const factor = Math.abs(this.fork.speed) / this.spec.maxSpeed;
-      this.engineOsc.frequency.value = 48 + factor * 46 + (this.input.throttle > 0 ? 5 : 0);
-      this.engineGain.gain.value = Math.min(0.035, 0.012 + factor * 0.028) * (this.input.throttle === 0 ? 0.35 : 1);
+  /** Cargo-on-flatbed impact with _1/_2 alternation and a 150 ms duplicate-contact guard. */
+  private playCargoImpact(typeId: string, strength: number): void {
+    const now = performance.now();
+    if (now - this.lastImpactAt < 150) return;
+    this.lastImpactAt = now;
+    this.impactVariant = nextImpactVariant(this.impactVariant);
+    const id = impactSoundForEquipment(typeId, this.impactVariant) ?? `kit.pallet_${this.impactVariant}`;
+    const def = equipmentDef(typeId);
+    this.lastImpactId = id;
+    void this.audio.playYard(id, { volume: impactVolume(strength, def.weightKg, def.fragile), fallback: 'place', dedupeMs: 150 });
+  }
+
+  private updateYardAudio(dt: number): void {
+    const maxSpeed = Math.max(0.1, this.spec.maxSpeed);
+    const factor = Math.min(1, Math.abs(this.fork.speed) / maxSpeed);
+    // Engine: gentle rate/volume with speed. Electric has one drive loop; diesel
+    // idles and pulls, with the pull layer coming up only while actually moving.
+    if (this.engineKind === 'electric') {
+      this.engineIdleLoop?.setRate(0.72 + factor * 0.68);
+      this.engineIdleLoop?.setVolume(0.55 + factor * 0.5);
+    } else {
+      this.engineIdleLoop?.setRate(0.86 + factor * 0.24);
+      this.engineIdleLoop?.setVolume(Math.max(0.25, 0.9 - factor * 0.5));
+      this.enginePullLoop?.setRate(0.75 + factor * 0.65);
+      this.enginePullLoop?.setVolume(factor > 0.06 ? 0.25 + factor * 0.8 : 0);
     }
+    // Reverse beep: a single pulse every 0.85 s, only while actually reversing.
     if (this.fork.speed < -0.25) {
       this.beepAt += dt;
-      if (this.beepAt > 0.68) {
+      if (this.beepAt >= 0.85) {
         this.beepAt = 0;
-        this.audio.play('tick');
+        void this.audio.playYard('machine.reverse_beep', { volume: 0.95 });
+      }
+    } else {
+      this.beepAt = 0;
+    }
+    // Straight driving praise: forward, fast and no steering for a sustained moment.
+    if (this.fork.speed > maxSpeed * 0.6 && Math.abs(this.fork.steer) < 0.12 && this.input.throttle > 0.5) {
+      this.straightTime += dt;
+      if (this.straightTime >= 1.3) {
+        this.straightTime = 0;
+        this.sayCues(['forklift.straight']);
+      }
+    } else {
+      this.straightTime = Math.max(0, this.straightTime - dt * 0.5);
+    }
+    // Mast / hydraulic loop while lifting, lowering, tilting or side-shifting.
+    const lifting = this.input.lift !== 0;
+    const tilting = this.input.tilt !== 0 || this.input.shift !== 0;
+    if (lifting || tilting) {
+      if (lifting) this.hydraulicDir = this.input.lift > 0 ? 'up' : 'down';
+      else if (!this.hydraulicsHeld) this.hydraulicDir = 'other';
+      const rate = lifting ? (this.input.lift > 0 ? 1 : 0.8) : 0.84;
+      if (!this.mastLoop) this.mastLoop = this.audio.startYardLoop('machine.mast_up', { volume: 0.75, rate, fadeIn: 0.05 });
+      else this.mastLoop.setRate(rate);
+      this.hydraulicsHeld = true;
+    } else if (this.hydraulicsHeld) {
+      this.hydraulicsHeld = false;
+      this.mastLoop?.stop(0.08);
+      this.mastLoop = null;
+      if (this.hydraulicDir === 'down') {
+        void this.audio.playYard('machine.mast_down', { volume: 0.85 });
+        if (this.fork.lift <= 0.02) void this.audio.playYard('machine.lift_stop', { volume: 0.85 });
+      } else {
+        void this.audio.playYard('machine.hydraulic_release', { volume: this.hydraulicDir === 'up' ? 0.85 : 0.65 });
       }
     }
-    if (Math.abs(this.input.lift) + Math.abs(this.input.tilt) + Math.abs(this.input.shift) > 0) {
-      this.hydraulicAt += dt;
-      if (this.hydraulicAt > 0.34) {
-        this.hydraulicAt = 0;
-        this.audio.play('tip');
+    // Optional banter every ~22 s; the director enforces frequency + joke gap.
+    if (this.elapsed >= this.nextBanterAt && !this.forkliftVoiceActive()) {
+      this.nextBanterAt = this.elapsed + 22;
+      const id = banterCueForIndex(this.banterIndex);
+      this.banterIndex += 1;
+      this.sayCues([id]);
+    }
+  }
+
+  private sayCues(eligible: string[], options: { force?: boolean } = {}): void {
+    const fresh = freshCues(eligible, this.cueSaid);
+    if (fresh.length === 0) return;
+    try {
+      const delivery = this.audio.requestVoice(fresh, options.force ? { force: true } : undefined);
+      if (delivery) {
+        this.cueSaid.add(delivery.event);
+        this.lastCueEvent = delivery.event;
       }
+    } catch {
+      // Voice is optional; the game must keep running.
     }
   }
 
@@ -1307,7 +1482,8 @@ export class ForkliftFrenzy {
     this.gafferText = text;
     this.gafferTimer = 4.2;
     try {
-      this.voice.speak(text, { force: true, rate: 1.05 });
+      // Never talk over a new pack cue; the old clipped fallback is only for static lines.
+      if (!this.forkliftVoiceActive()) this.voice.speak(text, { force: true, rate: 1.05 });
     } catch {
       // Silence is fine; the subtitle always shows.
     }
@@ -1323,7 +1499,8 @@ export class ForkliftFrenzy {
 
   private exitToLoadout(): void {
     this.clearInputs();
-    this.stopEngineAudio();
+    this.stopForkliftAudio({ withStopSound: false, release: true });
+    this.audio.stopVoice();
     this.onExit();
   }
 }

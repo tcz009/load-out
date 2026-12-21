@@ -149,3 +149,7 @@ dailyStreak, lastDailyDate}, modes {mode: completions}, festivalClears {scenario
 - `nginx.conf` adds CSP, immutable asset caching, no-cache shell/SW/version, health and gzip.
 - GitHub Actions runs unit/level/E2E checks, builds and smoke-tests the image, and publishes dated tags to GHCR (Actions pinned by commit, Docker bases by digest).
 - On the NAS: `/opt/load-out` is a clone of `main`; a systemd timer runs `deploy/load-out-updater.sh` every two minutes. It fetches, verifies a clean tree and semver, and requires a successful `ci.yml` run for that exact SHA via the GitHub API before building. It then builds and tags the image, recreates compose, and polls `/healthz`, `/version.json` and the served JS asset; on failure it restores the previous checkout/image and compose definition. See `docs/DEPLOYMENT.md`.
+
+## Audio (v2.2)
+
+One shared, gesture-unlocked Web Audio context feeds master → music / machinery+effects / ambience / voice buses. `src/game/audio.ts` is the runtime barrel; `audio-director.ts` (Gaffer 100 state-gated selection), `audio-music.ts` (menu/loading/timed policy with legacy + synth fallback), `audio-yard.ts` (lazy 64-sound mixer, loops, ambience, rain) and `audio-settings.ts` (gain/duck maths) are pure/owned modules. UI wiring, subtitles and event eligibility live in `src/ui/audio-mapping.ts`, `src/ui/subtitles.ts`, `src/ui/app.ts`, `src/truss/truss-master.ts` and `src/forklift/forklift-frenzy.ts`. Full report: [AUDIO-INTEGRATION.md](AUDIO-INTEGRATION.md).

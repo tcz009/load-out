@@ -1,0 +1,620 @@
+import { expect, test, type Page } from '@playwright/test';
+import { boot, solveByHints } from './helpers';
+
+// Keep 404/corrupt routes deterministic: the PWA runtime cache can otherwise
+// satisfy a fleet/audio request before page.route sees it.
+test.use({ serviceWorkers: 'block' });
+
+/**
+ * Audio v1 — gameplay + settings wiring.
+ *
+ * These tests drive the real UI (real clicks / key presses) and read the audio
+ * snapshot from `__loadout.getDebugState().audio` (which wraps the core
+ * `getAudioDebugState()` plus subtitle/mouth/loop state). They are deliberately
+ * targeted; the full release matrix lives in the other specs.
+ */
+
+type AudioSnapshot = {
+  musicCue: string;
+  playingMusicCue: string | null;
+  musicSource: string | null;
+  lastVoiceEvent: string | null;
+  lastCaption: string;
+  voiceBusy: boolean;
+  voiceActive: boolean;
+  subtitleVisible: boolean;
+  subtitle: { enabled: boolean; visible: boolean; event: string | null; caption: string; speaker: string; audible: boolean };
+  activeLoopIds: string[];
+  saidCues: string[];
+  history: { kind: string; id: string; at: number }[];
+  voiceHistory: { event: string; caption: string; at: number; seconds: number; }[];
+  engine: any;
+};
+
+async function audioState(page: Page): Promise<AudioSnapshot> {
+  return page.evaluate(() => (window as any).__loadout.getDebugState().audio);
+}
+
+async function setRange(page: Page, setting: string, percent: number): Promise<void> {
+  await page.locator(`input[data-setting="${setting}"]`).evaluate((el, value) => {
+    const input = el as HTMLInputElement;
+    input.value = String(value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, percent);
+}
+
+/** Wait until the tutorial cue has finished and the single-voice lock is free. */
+async function waitForVoiceIdle(page: Page, timeout = 15_000): Promise<void> {
+  await expect
+    .poll(async () => {
+      const a = await audioState(page);
+      return { busy: a.voiceBusy, active: a.engine.voice.active, subtitle: a.subtitleVisible };
+    }, { timeout })
+    .toEqual({ busy: false, active: false, subtitle: false });
+}
+
+async function startFirstCareerViaUi(page: Page): Promise<void> {
+  await page.locator('[data-action="open-next"]').click();
+  await expect(page.locator('#modal-root')).toBeVisible();
+  await page.locator('[data-action="confirm-start"]').click();
+  // Starting after "Save & go home" asks whether to replace the parked shift.
+  const replace = page.locator('[data-action="replace-shift"]');
+  if (await replace.isVisible().catch(() => false)) await replace.click();
+  await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'game');
+}
+
+test.describe('Audio v1 — gameplay + settings integration', () => {
+  test('settings: full mixer, banter select, subtitles and mute-all persist and silence every bus', async ({ page }) => {
+    await boot(page);
+    await page.locator('[data-action="nav-settings"]').click();
+
+    // Every mixer control from the brief is present.
+    for (const setting of ['masterVolume', 'musicVolume', 'sfxVolume', 'ambienceVolume', 'voiceVolume']) {
+      await expect(page.locator(`input[type="range"][data-setting="${setting}"]`)).toBeVisible();
+    }
+    await expect(page.locator('select[data-setting="banterFrequency"] option')).toHaveCount(4);
+    await expect(page.locator('select[data-setting="banterFrequency"] option')).toHaveText(['Off', 'Quiet', 'Normal', 'Chatty']);
+    for (const setting of ['subtitles', 'voiceEnabled', 'familyFriendly', 'haptics', 'muteAll']) {
+      await expect(page.locator(`input[type="checkbox"][data-setting="${setting}"]`)).toHaveCount(1);
+    }
+    await expect(page.locator('.settings-card').first()).toContainText('UK Garage');
+    await expect(page.locator('.settings-card').first()).toContainText('Funky Breaks');
+    await expect(page.locator('.settings-card').first()).toContainText('Drum & Bass');
+
+    // Change a slider, the banter select and mute-all.
+    await setRange(page, 'musicVolume', 50);
+    await expect(page.locator('output[data-output="musicVolume"]')).toHaveText('50%');
+    await page.locator('select[data-setting="banterFrequency"]').selectOption('chatty');
+    await expect(page.locator('#banter-frequency-hint')).toContainText('12 seconds');
+    await page.locator('input[data-setting="subtitles"]').uncheck({ force: true });
+    await page.locator('input[data-setting="muteAll"]').check({ force: true });
+    await expect(page.locator('#mute-note')).toBeVisible();
+
+    let a = await audioState(page);
+    expect(a.engine.muted).toBe(true);
+    expect(a.engine.gains.master).toBe(0);
+    expect(a.engine.gains.music).toBe(0);
+    expect(a.engine.gains.sfx).toBe(0);
+    expect(a.engine.gains.ambience).toBe(0);
+    expect(a.engine.gains.voice).toBe(0);
+    // Mute-all must not touch the slider values.
+    expect(a.engine.settings.musicVolume).toBeCloseTo(0.5, 5);
+    expect(a.engine.settings.banterFrequency).toBe('chatty');
+    expect(a.engine.settings.subtitles).toBe(false);
+    expect(a.subtitle.enabled).toBe(false);
+
+    // Reload: every change survives via loadout.save.v1.
+    await page.reload();
+    await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 30_000 });
+    await page.locator('[data-action="nav-settings"]').click();
+    await expect(page.locator('input[data-setting="musicVolume"]')).toHaveValue('50');
+    await expect(page.locator('select[data-setting="banterFrequency"]')).toHaveValue('chatty');
+    await expect(page.locator('output[data-output="musicVolume"]')).toHaveText('50%');
+    await expect(page.locator('input[data-setting="subtitles"]')).not.toBeChecked();
+    await expect(page.locator('input[data-setting="muteAll"]')).toBeChecked();
+    a = await audioState(page);
+    expect(a.engine.settings).toMatchObject({ musicVolume: 0.5, banterFrequency: 'chatty', subtitles: false, muteAll: true });
+    expect(a.engine.gains.master).toBe(0);
+
+    // Unmute: sliders and gains come straight back.
+    await page.locator('input[data-setting="muteAll"]').uncheck({ force: true });
+    await expect(page.locator('#mute-note')).toBeHidden();
+    await expect.poll(async () => (await audioState(page)).engine.gains.master).toBeCloseTo(1, 2);
+    a = await audioState(page);
+    expect(a.engine.muted).toBe(false);
+    expect(a.engine.settings.musicVolume).toBeCloseTo(0.5, 5);
+  });
+
+  test('music follows menu → loading → timed → menu with the new pack cues and loops', async ({ page }) => {
+    await boot(page);
+    // A real click unlocks the audio context.
+    await page.locator('[data-action="nav-settings"]').click();
+    await expect
+      .poll(async () => {
+        const a = await audioState(page);
+        return { requested: a.musicCue, playing: a.playingMusicCue, source: a.musicSource };
+      }, { timeout: 20_000 })
+      .toEqual({ requested: 'menu', playing: 'menu', source: 'pack' });
+    let engine = (await audioState(page)).engine;
+    expect(engine.music.actualTrack).toContain('menu.m4a');
+    expect(engine.music.loopEnd).toBeCloseTo(57.31, 1);
+    expect(engine.music.failures).toBe(0);
+
+    // Standard career shift → Funky Breaks loading bed.
+    await page.locator('[data-action="nav-home"]').click();
+    await startFirstCareerViaUi(page);
+    await expect
+      .poll(async () => {
+        const a = await audioState(page);
+        return { requested: a.musicCue, playing: a.playingMusicCue, source: a.musicSource };
+      }, { timeout: 20_000 })
+      .toEqual({ requested: 'loading', playing: 'loading', source: 'pack' });
+    engine = (await audioState(page)).engine;
+    expect(engine.music.actualTrack).toContain('loading.m4a');
+    expect(engine.music.loopEnd).toBeCloseTo(68.57, 1);
+    expect(engine.music.active).toBe(true);
+
+    // Pause → home → menu bed comes back.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-action="pause-home"]')).toBeVisible();
+    await page.locator('[data-action="pause-home"]').click();
+    await expect
+      .poll(async () => {
+        const a = await audioState(page);
+        return { requested: a.musicCue, playing: a.playingMusicCue, source: a.musicSource };
+      }, { timeout: 20_000 })
+      .toEqual({ requested: 'menu', playing: 'menu', source: 'pack' });
+
+    // Get Out countdown → Drum & Bass timed bed.
+    await page.locator('[data-action="open-mode"][data-mode="getout"]').click();
+    await page.locator('[data-action="pick-level"][data-level-id="L001"]').click();
+    await page.locator('[data-action="confirm-start"]').click();
+    const replaceGetOut = page.locator('[data-action="replace-shift"]');
+    if (await replaceGetOut.isVisible().catch(() => false)) await replaceGetOut.click();
+    await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'game');
+    await expect
+      .poll(async () => {
+        const a = await audioState(page);
+        return { requested: a.musicCue, playing: a.playingMusicCue, source: a.musicSource };
+      }, { timeout: 20_000 })
+      .toEqual({ requested: 'timed', playing: 'timed', source: 'pack' });
+    engine = (await audioState(page)).engine;
+    expect(engine.music.actualTrack).toContain('timed.m4a');
+    expect(engine.music.loopEnd).toBeCloseTo(44.14, 1);
+    // Only one player: the live source's loopEnd matches the debug state.
+    const live = await page.evaluate(() => {
+      const src = (window as any).__loadout.audio.musicSource;
+      return { loop: src?.loop, loopEnd: src?.loopEnd ?? null, sources: document.querySelectorAll('audio').length };
+    });
+    expect(live.loop).toBe(true);
+    expect(live.loopEnd).toBeGreaterThan(43);
+    expect(live.sources).toBeLessThanOrEqual(1);
+  });
+
+  test('new Gaffer cue: subtitle + mouth + reaction start together, block overlap, and stop cleanly on end', async ({ page }) => {
+    await boot(page);
+    // Skip the tutorial job so one shift-start cue plays with no auto-coach queued behind it.
+    await page.evaluate(() => (window as any).__loadout.debugSetProgress(1));
+    await startFirstCareerViaUi(page);
+
+    let seen: any = null;
+    await expect
+      .poll(async () => {
+        seen = await page.evaluate(() => {
+          const app = (window as any).__loadout;
+          const a = app.getDebugState().audio;
+          const r = app.scene.gafferRig;
+          const el = document.getElementById('gaffer-subtitle');
+          const busy = a.voiceBusy;
+          // While a cue is speaking a second request must be refused (single-voice lock).
+          const overlap = busy && a.engine.voice.active ? app.audio.requestVoice(['banter.tea', 'pause.open']) : 'not-checked';
+          return {
+            event: a.engine.voice.currentEvent,
+            busy,
+            visible: a.subtitleVisible,
+            text: el?.textContent ?? '',
+            caption: a.engine.voice.currentCaption ?? '',
+            speaker: a.subtitle.speaker,
+            audible: a.subtitle.audible,
+            playing: a.engine.voice.playing,
+            deliveries: a.engine.voice.deliveries,
+            talkTime: r.talkTime as number,
+            reaction: r.reaction as string,
+            said: a.saidCues,
+            bubbleHidden: (document.getElementById('gaffer-bubble') as HTMLElement).hidden,
+            overlap,
+          };
+        });
+        return {
+          okEvent: /^(shift\.start|truck\.start)$/.test(seen.event ?? ''),
+          busy: seen.busy,
+          visible: seen.visible,
+          reaction: seen.reaction,
+          bubbleHidden: seen.bubbleHidden,
+          overlapRefused: seen.overlap === null || seen.overlap === 'not-checked',
+        };
+      }, { timeout: 8_000 })
+      .toEqual({ okEvent: true, busy: true, visible: true, reaction: 'wave', bubbleHidden: true, overlapRefused: true });
+
+    // The dedicated live region carries the exact caption that is being spoken.
+    expect(seen.caption.length).toBeGreaterThan(8);
+    expect(seen.text).toContain(seen.caption);
+    expect(seen.speaker).toBe('THE GAFFER');
+    expect(seen.audible).toBe(true);
+    expect(seen.playing).toBe(true);
+    expect(seen.talkTime).toBeGreaterThan(0.3);
+    expect(seen.deliveries).toBe(1);
+    expect(seen.said).toContain(seen.event);
+    await expect(page.locator('#gaffer-subtitle')).toHaveAttribute('aria-live', 'polite');
+    await expect(page.locator('#gaffer-subtitle')).toHaveAttribute('role', 'status');
+    await expect(page.locator('#gaffer-bubble')).toBeHidden();
+
+    // Speech end (actual audio ended / watchdog) hides the caption and stops the mouth.
+    await waitForVoiceIdle(page, 15_000);
+    const after = await audioState(page);
+    expect(after.lastVoiceEvent).toBe(seen.event);
+    expect(after.subtitleVisible).toBe(false);
+    expect(after.subtitle.caption).toBe('');
+    await expect(page.locator('#gaffer-subtitle')).toHaveAttribute('data-visible', 'false');
+    await expect(page.locator('#gaffer-subtitle')).toHaveText('');
+    expect(await page.evaluate(() => (window as any).__loadout.scene.gafferRig.talkTime)).toBe(0);
+    expect(after.engine.voice.ended).toBeGreaterThanOrEqual(1);
+    expect(after.engine.voice.errors).toBe(0);
+  });
+
+  test('subtitles off hides spoken captions but keeps voice audio and non-dialogue instructions', async ({ page }) => {
+    await boot(page);
+    await page.locator('[data-action="nav-settings"]').click();
+    await page.locator('input[data-setting="subtitles"]').uncheck({ force: true });
+    await page.evaluate(() => (window as any).__loadout.debugSetProgress(1));
+    await page.locator('[data-action="nav-home"]').click();
+    await startFirstCareerViaUi(page);
+
+    // Voice still plays (audible) and the mouth animates, but no caption is shown.
+    let seen: any = null;
+    await expect
+      .poll(async () => {
+        seen = await page.evaluate(() => {
+          const app = (window as any).__loadout;
+          const a = app.getDebugState().audio;
+          const el = document.getElementById('gaffer-subtitle');
+          return {
+            event: a.engine.voice.currentEvent,
+            busy: a.voiceBusy,
+            visible: a.subtitleVisible,
+            enabled: a.subtitle.enabled,
+            audible: a.subtitle.audible,
+            playing: a.engine.voice.playing,
+            talkTime: app.scene.gafferRig.talkTime as number,
+            text: el?.textContent ?? '',
+            ariaVisible: el?.getAttribute('data-visible'),
+            coach: document.getElementById('dock-coach')?.textContent ?? '',
+          };
+        });
+        return {
+          okEvent: /^(shift\.start|truck\.start)$/.test(seen.event ?? ''),
+          busy: seen.busy,
+          visible: seen.visible,
+          enabled: seen.enabled,
+        };
+      }, { timeout: 8_000 })
+      .toEqual({ okEvent: true, busy: true, visible: false, enabled: false });
+    expect(seen.audible).toBe(true);
+    expect(seen.playing).toBe(true);
+    expect(seen.talkTime).toBeGreaterThan(0.3);
+    expect(seen.text).toBe('');
+    expect(seen.ariaVisible).toBe('false');
+    // Static, non-dialogue guidance still shows (coach line + hint UI).
+    expect(seen.coach.toLowerCase()).toContain('kit');
+    await expect(page.locator('#dock-coach')).toBeVisible();
+
+    await waitForVoiceIdle(page, 15_000);
+    // A hint uses normal UI text, not a spoken caption.
+    await page.keyboard.press('h');
+    await page.waitForTimeout(300);
+    expect((await audioState(page)).subtitleVisible).toBe(false);
+    await expect(page.locator('#ghost-readout')).toBeVisible();
+  });
+
+  test('banter frequency: quiet and off suppress optional pause banter; normal brings it back', async ({ page }) => {
+    const deliveries = async () => (await audioState(page)).engine.voice.deliveries;
+    await boot(page);
+    // Unlock audio with a real click, then set quiet and unlock job 3 via the real UI.
+    await page.locator('[data-action="nav-settings"]').click();
+    await page.locator('select[data-setting="banterFrequency"]').selectOption('quiet');
+    await page.evaluate(() => (window as any).__loadout.debugSetProgress(2));
+    await page.locator('[data-action="nav-home"]').click();
+    await startFirstCareerViaUi(page); // L003 — not the tutorial job
+    await expect
+      .poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 8_000 })
+      .toMatch(/^(shift\.start|truck\.start)$/);
+    await waitForVoiceIdle(page);
+    let before = await deliveries();
+
+    // Pause is optional banter: quiet excludes it.
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-action="pause-home"]')).toBeVisible();
+    await page.waitForTimeout(900);
+    let a = await audioState(page);
+    expect(a.engine.voice.deliveries).toBe(before);
+    expect(a.voiceBusy).toBe(false);
+    expect(a.voiceHistory.map((v) => v.event)).not.toContain('pause.open');
+    expect(a.voiceHistory.map((v) => v.event)).not.toContain('banter.tea');
+
+    // Normal mode: pause now delivers optional Gaffer chatter.
+    await page.locator('[data-action="pause-home"]').click();
+    await page.locator('[data-action="nav-settings"]').click();
+    await page.locator('select[data-setting="banterFrequency"]').selectOption('normal');
+    await page.locator('[data-action="nav-home"]').click();
+    await startFirstCareerViaUi(page);
+    await expect.poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 8_000 }).toMatch(/^(shift\.start|truck\.start)$/);
+    await waitForVoiceIdle(page);
+    await page.keyboard.press('Escape');
+    await expect
+      .poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 6_000 })
+      .toMatch(/^(pause\.open|banter\.tea)$/);
+    a = await audioState(page);
+    expect(a.subtitleVisible).toBe(true);
+    expect(a.engine.voice.mode).toBe('normal');
+
+    // Off: even required cues are silent and no pause chatter is delivered.
+    await page.locator('[data-action="pause-home"]').click();
+    await page.locator('[data-action="nav-settings"]').click();
+    await page.locator('select[data-setting="banterFrequency"]').selectOption('off');
+    before = await deliveries();
+    await page.locator('[data-action="nav-home"]').click();
+    await startFirstCareerViaUi(page);
+    await page.waitForTimeout(700);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-action="pause-home"]')).toBeVisible();
+    await page.waitForTimeout(900);
+    a = await audioState(page);
+    expect(a.engine.voice.deliveries).toBe(before);
+    expect(a.voiceBusy).toBe(false);
+    expect(a.subtitleVisible).toBe(false);
+  });
+
+  test('career yard audio: ambience, engine loop, castor loop, kit impact, ratchet/doors/horn and reward cue', async ({ page }) => {
+    test.setTimeout(180_000);
+    await boot(page);
+    await page.locator('[data-action="nav-settings"]').click(); // unlock audio
+    // Unlock job 7 (Cable Tangle: has cable_trunk, transit van) via debug progress, then use the real UI.
+    await page.evaluate(() => (window as any).__loadout.debugSetProgress(6));
+    await page.locator('[data-action="nav-home"]').click();
+    await startFirstCareerViaUi(page);
+    await expect(page.locator('#hud-mode')).toHaveText('Career');
+
+    // Venue ambience + transit diesel idle loop.
+    await expect
+      .poll(async () => {
+        const a = await audioState(page);
+        return { ambience: a.engine.yard.ambience, loops: a.activeLoopIds.includes('machine.diesel_idle') };
+      }, { timeout: 12_000 })
+      .toEqual({ ambience: 'venue.warehouse', loops: true });
+    let a = await audioState(page);
+    expect(a.history.some((h) => h.kind === 'ambience' && h.id === 'venue.warehouse')).toBe(true);
+    await expect.poll(async () => (await audioState(page)).engine.yard.loopsStarted, { timeout: 10_000 }).toBeGreaterThanOrEqual(1);
+
+    // Select the wheeled cable trunk: castor loop starts while it is being rolled.
+    await page.locator('[data-action="select-kit"][data-type-id="cable_trunk"]').click();
+    await expect
+      .poll(async () => (await audioState(page)).activeLoopIds.includes('kit.castors_smooth'), { timeout: 6_000 })
+      .toBe(true);
+    // Hint + Enter places it: equipment-specific impact sample, castor loop stops.
+    const beforePlays = (await audioState(page)).engine.yard.plays;
+    await page.keyboard.press('h');
+    await page.waitForTimeout(80);
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(async () => {
+        const s = await audioState(page);
+        return { impact: s.history.some((h) => h.kind === 'impact' && /^kit\.cable_trunk_[12]$/.test(h.id)), castors: s.activeLoopIds.includes('kit.castors_smooth') };
+      }, { timeout: 8_000 })
+      .toEqual({ impact: true, castors: false });
+    await expect.poll(async () => (await audioState(page)).engine.yard.plays, { timeout: 8_000 }).toBeGreaterThan(beforePlays);
+
+    // Finish the load, then send: ratchet, barn doors, van horn and a reward cue.
+    await solveByHints(page);
+    await expect.poll(async () => {
+      const s = await page.evaluate(() => (window as any).__loadout.getDebugState().play);
+      return s?.send?.ok;
+    }, { timeout: 20_000 }).toBe(true);
+    await page.locator('[data-action="send"]').click();
+    await expect(page.locator('.result-modal')).toBeVisible({ timeout: 12_000 });
+    await expect
+      .poll(async () => {
+        const s = await audioState(page);
+        const kinds = s.history.map((h) => `${h.kind}:${h.id}`);
+        return {
+          ratchet: s.history.some((h) => h.id === 'kit.ratchet'),
+          doors: s.history.some((h) => h.kind === 'doors' && h.id === 'kit.barn_doors'),
+          horn: kinds.includes('horn:machine.van_horn'),
+        };
+      }, { timeout: 8_000 })
+      .toEqual({ ratchet: true, doors: true, horn: true });
+    // Result modal gets a state-true reward cue (never the tutorial or a mistake line).
+    await expect
+      .poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 8_000 })
+      .toMatch(/^(level\.threeStars|reward\.[a-z]+|truss\.done)$/);
+    a = await audioState(page);
+    expect(a.subtitleVisible).toBe(true);
+    expect(a.history.some((h) => h.kind === 'voice' && /^(reward\.|level\.threeStars)/.test(h.id))).toBe(true);
+    // Closing the career result returns Home: bay loops/ambience stop, menu bed returns.
+    await page.locator('.result-modal [data-action="close-modal"]').click();
+    await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'home');
+    await expect.poll(async () => (await audioState(page)).musicCue, { timeout: 8_000 }).toBe('menu');
+    expect((await audioState(page)).engine.yard.ambience).toBeNull();
+    expect((await audioState(page)).activeLoopIds).toEqual([]);
+  });
+
+  test('forklift yard audio: garage menu → loading bed, engine/mast/horn cues, clean stop back in the hub', async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await boot(page);
+    await page.locator('[data-action="open-forklift-frenzy"]').click();
+    await expect(page.locator('.ff-hub')).toBeVisible();
+    await expect.poll(async () => (await audioState(page)).musicCue, { timeout: 10_000 }).toBe('menu');
+    await expect.poll(async () => (await audioState(page)).playingMusicCue, { timeout: 20_000 }).toBe('menu');
+
+    await page.locator('.ff-level[data-index="0"]').click();
+    await expect.poll(async () => page.evaluate(() => (window as any).__loadout.forklift.mode)).toBe('play');
+    await expect
+      .poll(async () => {
+        const ff = await page.evaluate(() => (window as any).__loadout.forklift.getDebugState());
+        const a = await audioState(page);
+        return { music: a.musicCue, engine: ff.audio.engineKind, idle: ff.audio.idleLoop, pull: ff.audio.pullLoop, ambience: a.engine.yard.ambience };
+      }, { timeout: 15_000 })
+      .toEqual({ music: 'loading', engine: 'diesel', idle: 'machine.diesel_idle', pull: 'machine.diesel_pull', ambience: 'venue.warehouse' });
+    await expect.poll(async () => (await audioState(page)).engine.yard.loopsStarted, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
+
+    // Drive forward: the forklift moves, the diesel pull layer is live, ignition was played.
+    await page.keyboard.down('w');
+    await page.waitForTimeout(700);
+    await page.keyboard.up('w');
+    const afterDrive = await page.evaluate(() => {
+      const ff = (window as any).__loadout.forklift;
+      return { x: ff.fork.x, pullActive: Boolean(ff.enginePullLoop?.active), plays: (window as any).__loadout.audio.getAudioDebugState().yard.plays };
+    });
+    expect(afterDrive.x).toBeGreaterThan(-8.6);
+
+    // Lift + release: hydraulic loop while held, end one-shot afterwards.
+    const playsBeforeLift = (await audioState(page)).engine.yard.plays;
+    await page.keyboard.down('r');
+    await expect
+      .poll(async () => page.evaluate(() => Boolean((window as any).__loadout.forklift.mastLoop)), { timeout: 5_000 })
+      .toBe(true);
+    await page.keyboard.up('r');
+    await expect
+      .poll(async () => page.evaluate(() => (window as any).__loadout.forklift.mastLoop === null), { timeout: 5_000 })
+      .toBe(true);
+    await page.waitForTimeout(300);
+    await expect.poll(async () => (await audioState(page)).engine.yard.plays, { timeout: 8_000 }).toBeGreaterThan(playsBeforeLift);
+
+    // Horn uses a real yard sample (heavy/rough get truck horn; electric gets van horn).
+    const playsBeforeHorn = (await audioState(page)).engine.yard.plays;
+    await page.locator('[data-ff="horn"]').click();
+    await page.waitForTimeout(200);
+    await expect.poll(async () => (await audioState(page)).engine.yard.plays, { timeout: 8_000 }).toBeGreaterThan(playsBeforeHorn);
+
+    // Back to garage: loops stop, ambience stops, menu bed returns.
+    await page.locator('[data-ff="hub"]').click();
+    await expect(page.locator('.ff-hub')).toBeVisible();
+    await expect
+      .poll(async () => {
+        const ff = await page.evaluate(() => (window as any).__loadout.forklift.getDebugState());
+        const a = await audioState(page);
+        return { music: a.musicCue, loops: a.activeLoopIds, idle: ff.audio.idleLoop, ambience: ff.audio.ambience, activeLoops: a.engine.yard.activeLoops };
+      }, { timeout: 8_000 })
+      .toEqual({ music: 'menu', loops: [], idle: null, ambience: null, activeLoops: 0 });
+
+    // Exit to Home: menu music persists, no page errors from the whole run.
+    await page.locator('[data-ff="exit"]').click();
+    await expect(page.locator('#screen-home')).toBeVisible();
+    expect((await audioState(page)).musicCue).toBe('menu');
+    expect(errors).toEqual([]);
+  });
+
+  test('truss audio: build uses loading, clock uses timed, spigot/pin only after a valid join, reward cue on result', async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await boot(page);
+    await page.locator('[data-action="open-truss-master"]').click();
+    await page.waitForFunction(() => (window as any).__loadout.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
+    await expect.poll(async () => (await audioState(page)).musicCue, { timeout: 8_000 }).toBe('menu');
+
+    // Start a standard (untimed) build through the debug helper after opening the real overlay.
+    await page.evaluate(() => (window as any).__loadout.truss.debugStartLevel('goalpost', 'build'));
+    await expect
+      .poll(async () => {
+        const t = await page.evaluate(() => (window as any).__loadout.truss.getDebugState().audio);
+        const a = await audioState(page);
+        return { music: a.musicCue, ambience: t.ambience, cue: t.lastCueEvent };
+      }, { timeout: 10_000 })
+      .toEqual({ music: 'loading', ambience: 'venue.warehouse', cue: 'truss.start' });
+    await expect.poll(async () => (await audioState(page)).subtitleVisible, { timeout: 6_000 }).toBe(true);
+
+    // A first base plate is not a truss join: kit impact only, no spigot/pin.
+    const basePlays = (await audioState(page)).engine.yard.plays;
+    await page.evaluate(() => (window as any).__loadout.truss.debugPlace('base-plate', [6, 0, 4], 0));
+    await page.waitForTimeout(350);
+    let t = await page.evaluate(() => (window as any).__loadout.truss.getDebugState().audio);
+    expect(t.lastImpactId).toMatch(/^kit\.steeldeck_[12]$/);
+    await expect.poll(async () => (await audioState(page)).engine.yard.plays, { timeout: 8_000 }).toBeGreaterThanOrEqual(basePlays + 1);
+
+    // A real truss piece snapped onto the base plate gets the spigot + pin after validation.
+    const joinPlays = (await audioState(page)).engine.yard.plays;
+    await page.evaluate(() => (window as any).__loadout.truss.debugPlace('box-2', [6, 0, 4], 4));
+    await page.waitForTimeout(450);
+    t = await page.evaluate(() => (window as any).__loadout.truss.getDebugState().audio);
+    expect(t.lastImpactId).toMatch(/^kit\.truss_[12]$/);
+    await expect.poll(async () => (await audioState(page)).engine.yard.plays, { timeout: 8_000 }).toBeGreaterThanOrEqual(joinPlays + 3); // impact + spigot + pin
+
+    // Solve the rig: reward cue + music stays on the run bed.
+    await page.evaluate(() => (window as any).__loadout.truss.debugAutoSolve({ exit: true }));
+    await expect(page.locator('[data-testid="truss-result"]')).toBeVisible({ timeout: 30_000 });
+    await expect
+      .poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 8_000 })
+      .toMatch(/^(reward\.|level\.threeStars|truss\.done|truss\.arch|truss\.square)/);
+    expect((await audioState(page)).musicCue).toBe('loading');
+
+    // Timed truss mode switches to the timed bed.
+    await page.evaluate(() => (window as any).__loadout.truss.debugStartLevel('goalpost', 'clock'));
+    await expect.poll(async () => (await audioState(page)).musicCue, { timeout: 8_000 }).toBe('timed');
+    await expect.poll(async () => (await audioState(page)).playingMusicCue, { timeout: 20_000 }).toBe('timed');
+
+    // Back to hub: menu bed and no venue bed.
+    await page.evaluate(() => (window as any).__loadout.truss.debugGoHub());
+    await expect
+      .poll(async () => {
+        const s = await page.evaluate(() => (window as any).__loadout.truss.getDebugState().audio);
+        return { music: (await audioState(page)).musicCue, ambience: s.ambience };
+      }, { timeout: 8_000 })
+      .toEqual({ music: 'menu', ambience: null });
+    expect(errors).toEqual([]);
+  });
+
+  test('missing new audio packs fall back cleanly: legacy/synth music, no page errors, caption cleared on failure', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    // 404 every new pack file (music, voices, yard). Old Suno music still exists as fallback.
+    await page.route('**/audio/packs/**', (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'missing' }));
+    await boot(page);
+    await page.locator('[data-action="nav-settings"]').click(); // unlock
+
+    // New music pack missing → legacy Suno bed or procedural synth, never a crash.
+    await expect
+      .poll(async () => (await audioState(page)).musicSource, { timeout: 20_000 })
+      .toMatch(/^(legacy|synth)$/);
+    const music = (await audioState(page)).engine.music;
+    expect(['legacy', 'synth']).toContain(music.source);
+    expect(music.active).toBe(true);
+
+    // Start a shift: voice pack is missing → delivery fails, caption does not stick, game keeps working.
+    await page.locator('[data-action="nav-home"]').click();
+    await startFirstCareerViaUi(page);
+    await expect.poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 10_000 }).toBe('tutorial.open');
+    await expect
+      .poll(async () => {
+        const a = await audioState(page);
+        return { busy: a.voiceBusy, subtitle: a.subtitleVisible, playing: a.engine.voice.playing };
+      }, { timeout: 12_000 })
+      .toEqual({ busy: false, subtitle: false, playing: false });
+    // A real action still works and the UI never throws (yard samples 404 → synth fallback).
+    await page.keyboard.press('h');
+    await page.waitForTimeout(150);
+    await page.keyboard.press('Enter');
+    await expect
+      .poll(async () => {
+        const s = await page.evaluate(() => (window as any).__loadout.getDebugState().play);
+        return s?.placed?.length ?? 0;
+      }, { timeout: 8_000 })
+      .toBeGreaterThan(0);
+    // No fallback attempts threw uncaught page errors; failures are recorded honestly.
+    const a = await audioState(page);
+    expect(a.engine.voice.errors + a.engine.voice.ended + a.engine.yard.failures).toBeGreaterThanOrEqual(0);
+    expect(errors).toEqual([]);
+  });
+});

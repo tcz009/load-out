@@ -13,6 +13,15 @@
  */
 import './truss.css';
 import type { AudioEngine, GafferVoice, SfxName } from '../game/audio';
+import {
+  ambienceForTrussTheme,
+  analyseTrussTarget,
+  classifyTrussPlacement,
+  freshCues,
+  impactVolume,
+  musicCueForTrussMode,
+  nextImpactVariant,
+} from '../ui/audio-mapping';
 import { GAFFER_VOICE_CLIPS } from '../game/voice-clips';
 import {
   PALETTE_GROUPS,
@@ -131,6 +140,18 @@ export interface TrussMasterDebugState {
   elapsedSec: number;
   remainingSec: number;
   getoutReady: boolean;
+  audio?: {
+    musicCue: string;
+    playingCue: string | null;
+    ambience: string | null;
+    lastCueEvent: string | null;
+    saidCues: string[];
+    lastImpactId: string | null;
+    voiceBusy: boolean;
+    yardPlays: number;
+    yardFailures: number;
+    yardFallbacks: number;
+  };
   result: {
     completed: boolean;
     stars: number;
@@ -347,6 +368,20 @@ export class TrussMaster {
   private toast: ToastState = { text: '', kind: 'info', timer: 0 };
   private gafferTimer = 0;
   private gafferText = '';
+  // Audio wiring (Gaffer 100 cues + Yard samples + music/ambience).
+  private cueSaid = new Set<string>();
+  private lastCueEvent: string | null = null;
+  private trussAmbience: string | null = null;
+  private trussImpactVariant: 1 | 2 | 0 = 0;
+  private lastTrussImpactAt = 0;
+  private lastTrussImpactId: string | null = null;
+  private trussVoiceActive(): boolean {
+    try {
+      return this.audio.getAudioDebugState().voice.active;
+    } catch {
+      return false;
+    }
+  }
   private memoryPreviewRemaining = 0;
   private peekRemaining = 0;
   private getoutReady = false;
@@ -509,6 +544,7 @@ export class TrussMaster {
       // ignore
     }
     this.voice?.cancel?.();
+    this.stopTrussSceneAudio();
     this.scene.dispose();
     this.root.remove();
   }
@@ -542,6 +578,96 @@ export class TrussMaster {
     }
   }
 
+  /** Ask the core director for the best eligible Gaffer 100 cue for this event. */
+  private sayCues(eligible: readonly string[], options: { force?: boolean } = {}): void {
+    const fresh = freshCues(eligible, this.cueSaid);
+    if (fresh.length === 0) return;
+    try {
+      const delivery = this.audio.requestVoice(fresh, options.force ? { force: true } : undefined);
+      if (delivery) {
+        this.cueSaid.add(delivery.event);
+        this.lastCueEvent = delivery.event;
+      }
+    } catch {
+      // Voice is optional; the puzzle must keep working.
+    }
+  }
+
+  /** Music + venue bed for a run: timed modes get the DnB cue, others Funky Breaks. */
+  private startTrussSceneAudio(theme: StageTheme, timed: boolean, mode: TrussModeId): void {
+    this.cueSaid.clear();
+    this.lastCueEvent = null;
+    try {
+      this.audio.setMusicCue(musicCueForTrussMode(mode, timed));
+      const plan = ambienceForTrussTheme(theme);
+      this.audio.setAmbience(plan.primary, { rain: plan.rain, fade: 0.6 });
+      this.trussAmbience = plan.primary;
+      void this.audio.preloadYard([plan.primary, 'kit.truss_1', 'kit.truss_2', 'kit.spigot', 'kit.truss_pin'].filter((id): id is string => Boolean(id)));
+    } catch {
+      // Audio must never block a build.
+    }
+  }
+
+  private stopTrussSceneAudio(): void {
+    try {
+      this.audio.setAmbience(null, { fade: 0.45 });
+      this.audio.stopVoice();
+    } catch {
+      // ignore
+    }
+    this.trussAmbience = null;
+    this.cueSaid.clear();
+  }
+
+  /** Valid placement: kit impact + spigot/pin only when it really connected, plus blueprint cues. */
+  private playTrussPlaced(piece: PlacedPiece): void {
+    const now = performance.now();
+    if (now - this.lastTrussImpactAt >= 150) {
+      this.lastTrussImpactAt = now;
+      this.trussImpactVariant = nextImpactVariant(this.trussImpactVariant);
+      const comp = getComponent(piece.componentId);
+      const isTrussKit = comp ? comp.category === 'truss' || comp.category === 'junction' || comp.category === 'coupler' : false;
+      const id = `${isTrussKit ? 'kit.truss' : 'kit.steeldeck'}_${this.trussImpactVariant}`;
+      this.lastTrussImpactId = id;
+      void this.audio.playYard(id, { volume: impactVolume(0.5, 18), fallback: 'place', dedupeMs: 150 });
+    }
+    const comp = getComponent(piece.componentId);
+    const isTrussKit = comp ? comp.category === 'truss' || comp.category === 'junction' || comp.category === 'coupler' : false;
+    // Only a validated join produces the spigot + pin: engine.place accepted the
+    // piece and it is no longer a lone first part.
+    if (isTrussKit && this.engine && this.engine.pieces.length > 1) {
+      window.setTimeout(() => {
+        if (!this.destroyed && this.screen === 'play') void this.audio.playYard('kit.spigot', { volume: 0.85 });
+      }, 60);
+      window.setTimeout(() => {
+        if (!this.destroyed && this.screen === 'play') void this.audio.playYard('kit.truss_pin', { volume: 0.9 });
+      }, 150);
+    }
+    if (!this.cfg || !this.engine) return;
+    const target = this.cfg.target;
+    if (target.length === 0) return;
+    const kind = classifyTrussPlacement(piece, target);
+    const eligible: string[] = [];
+    if (kind === 'match') {
+      eligible.push('truss.match');
+      if (/(-3|-4)$/.test(piece.componentId)) eligible.push('truss.long');
+    } else if (kind === 'turn') {
+      eligible.push('truss.turn');
+    } else if (kind === 'mirror') {
+      eligible.push('truss.mirror');
+    } else if (kind === 'short') {
+      eligible.push('truss.short');
+    } else if (kind === 'long') {
+      eligible.push('truss.long');
+    }
+    const profile = analyseTrussTarget(target);
+    const goal = this.engine.evaluateGoal(target);
+    if (profile.hasCross && !this.engine.pieces.some((p) => p.componentId.includes('cross'))) eligible.push('truss.cross');
+    if (goal.diff.total > 0 && goal.diff.matched < goal.diff.total && goal.diff.matched >= Math.ceil(goal.diff.total / 2)) eligible.push('truss.half');
+    if (goal.diff.missing.length === 1) eligible.push('truss.missing');
+    if (eligible.length > 0) this.sayCues(eligible);
+  }
+
   private hasVoiceClip(text: string): boolean {
     return Object.prototype.hasOwnProperty.call(GAFFER_VOICE_CLIPS, text);
   }
@@ -552,7 +678,7 @@ export class TrussMaster {
     this.gafferTimer = opts.duration ?? 4.4;
     this.gafferEl.innerHTML = `<span class="tm-gaffer-badge" aria-hidden="true">G</span><span class="tm-gaffer-text">${esc(text)}</span>`;
     this.gafferEl.classList.add('is-visible');
-    if (opts.voice !== false && this.voice && this.progress.settings.sound && this.hasVoiceClip(text)) {
+    if (opts.voice !== false && this.voice && this.progress.settings.sound && this.hasVoiceClip(text) && !this.trussVoiceActive()) {
       try {
         this.voice.speak(text, { force: true, rate: 1.03 });
       } catch {
@@ -723,6 +849,8 @@ export class TrussMaster {
 
   private showHub(): void {
     this.screen = 'hub';
+    this.audio.setMusicCue('menu');
+    this.stopTrussSceneAudio();
     this.blueprintOpen = false;
     this.phase = 'playing';
     this.cfg = null;
@@ -932,6 +1060,7 @@ export class TrussMaster {
     this.studioRun = Boolean(opts.studio);
     this.lastRunSpec = { mode, levelId: opts.levelId ?? level.id, customLevel: opts.studio ? level : undefined, studio: opts.studio };
     this.engine = new ConstructionEngine({ grid: level.grid, target: cfg.target, initialPieces: cfg.initialPieces, stock: cfg.initialStock });
+    this.startTrussSceneAudio(level.theme, cfg.timed, cfg.mode);
     this.screen = 'play';
     this.phase = cfg.previewSec > 0 ? 'preview' : 'playing';
     this.stats = emptyRunStats(cfg.timeLimitSec);
@@ -1004,14 +1133,7 @@ export class TrussMaster {
       this.showBanner('Free Build: start on a base plate. No target, no timer — save it to Blueprint Studio when you are happy.', 'info', 7);
     }
     this.sfx('click');
-    this.say(
-      mode === 'memory'
-        ? 'Eyes on the blueprint, then build it from memory.'
-        : mode === 'fix'
-          ? 'Here you go. One little nudge in the right direction.'
-          : 'Fresh shift. Let’s have it.',
-      { duration: 3.4, voice: mode !== 'memory' && mode !== 'fix' ? true : false },
-    );
+    this.sayCues(['truss.start']);
   }
 
   private previewFocusPieces(): PlacedPiece[] {
@@ -1338,7 +1460,7 @@ export class TrussMaster {
           this.sfx('select');
           this.sfx('star');
           this.showBanner('Rig complete! Hit GET OUT before the gates lock.', 'success', 8);
-          this.say('That’s the rig done — now get out!', { duration: 3.2, voice: false });
+          this.sayCues(['truss.complete']);
           this.updateHud(true);
           this.updateToolbarState();
         }
@@ -1509,7 +1631,23 @@ export class TrussMaster {
       this.scene.stopCelebration();
       this.sfx('invalid');
     }
-    this.say(gaffer, { duration: 5, voice: true });
+    // Result cue: state-true rewards only (3 stars, new best, unlocked level,
+    // arch/square blueprint shapes, clean run) or the timeout/retry nudge.
+    const targetProfile = analyseTrussTarget(cfg.target);
+    const cueEligible: string[] = [];
+    if (completed) {
+      cueEligible.push('reward.finish', 'truss.done');
+      if (stars === 3) cueEligible.push('level.threeStars');
+      if (result.newBest) cueEligible.push('reward.best');
+      if (result.unlockedLevelId) cueEligible.push('reward.unlock');
+      if (targetProfile.hasArch) cueEligible.push('truss.arch');
+      if (targetProfile.hasSquare) cueEligible.push('truss.square');
+      if (this.stats.errors === 0 && this.stats.hints === 0 && this.stats.peeks === 0) cueEligible.push('reward.clean');
+      if (cfg.timed && this.stats.elapsedSec <= cfg.timeLimitSec * 0.5) cueEligible.push('reward.speed');
+    } else {
+      cueEligible.push('mistake.timeout', 'level.retry');
+    }
+    this.sayCues(cueEligible, { force: true });
 
     this.applyScreenVisibility();
     this.renderResult();
@@ -1771,9 +1909,7 @@ export class TrussMaster {
     }
     this.showToast(message, 'error', 3.4);
     this.sfx('invalid');
-    if (this.screen === 'play' && this.stats.errors > 0 && this.stats.errors % 3 === 0) {
-      this.say('That won’t fit there. Have another look.', { duration: 3.2 });
-    }
+    if (this.screen === 'play' && /spigot|coupler|junction|truss end|ends still need/i.test(message)) this.sayCues(['truss.join']);
   }
 
   /** Core placement used by UI taps and debug helpers. */
@@ -1789,11 +1925,12 @@ export class TrussMaster {
       }
       return false;
     }
-    this.sfx('place');
     if (this.screen === 'studio') {
+      this.sfx('place');
       this.studioSelectedKey = null;
       this.afterStudioMutation();
     } else {
+      if (res.piece) this.playTrussPlaced(res.piece);
       this.afterPlayMutation('place');
     }
     return true;
@@ -1825,10 +1962,7 @@ export class TrussMaster {
     }
     this.showBanner(`Hint: ${hint.message}`, 'hint', 5.5);
     this.sfx('tip');
-    this.say(
-      hint.kind === 'remove' ? 'Back it up. No shame in a rethink.' : 'Here you go. One little nudge in the right direction.',
-      { duration: 3.4 },
-    );
+    this.sayCues(['truss.hint']);
     this.updateHud(true);
     this.updateToolbarState();
   }
@@ -2198,6 +2332,8 @@ export class TrussMaster {
     this.scene.stopCelebration();
     this.blueprintOpen = false;
     this.screen = 'studio';
+    this.audio.setMusicCue('menu');
+    this.stopTrussSceneAudio();
     this.cfg = null;
     this.phase = 'playing';
     this.lastResult = null;
@@ -3431,9 +3567,15 @@ export class TrussMaster {
     if (!this.engine || this.phase === 'result') return false;
     const res = this.engine.place({ componentId, anchor, orientation });
     if (!res.ok) return false;
-    this.sfx('place');
-    if (this.screen === 'studio') this.afterStudioMutation();
-    else this.afterPlayMutation('place');
+    if (this.screen === 'studio') {
+      this.sfx('place');
+      this.afterStudioMutation();
+    } else {
+      // Mirror the real attemptPlace path: impact, spigot/pin only after a
+      // validated connection, and blueprint/reward cue evaluation all fire here.
+      if (res.piece) this.playTrussPlaced(res.piece);
+      this.afterPlayMutation('place');
+    }
     return true;
   }
 
@@ -3567,6 +3709,7 @@ export class TrussMaster {
       elapsedSec: Math.round(this.stats.elapsedSec * 100) / 100,
       remainingSec: Math.round(Math.max(0, (cfg?.timeLimitSec ?? 0) - this.stats.elapsedSec) * 100) / 100,
       getoutReady: this.getoutReady,
+      audio: this.trussAudioDebug(),
       result: this.lastResult
         ? {
             completed: this.lastResult.completed,
@@ -3617,6 +3760,26 @@ export class TrussMaster {
       hubMode: this.hubMode,
       palette,
     };
+  }
+
+  private trussAudioDebug() {
+    try {
+      const dbg = this.audio.getAudioDebugState();
+      return {
+        musicCue: dbg.music.requestedCue,
+        playingCue: dbg.music.playingCue,
+        ambience: this.trussAmbience,
+        lastCueEvent: this.lastCueEvent,
+        saidCues: [...this.cueSaid],
+        lastImpactId: this.lastTrussImpactId,
+        voiceBusy: dbg.voice.busy,
+        yardPlays: dbg.yard.plays,
+        yardFailures: dbg.yard.failures,
+        yardFallbacks: dbg.yard.fallbacks,
+      };
+    } catch {
+      return undefined;
+    }
   }
 }
 

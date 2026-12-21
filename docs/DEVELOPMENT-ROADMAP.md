@@ -5,6 +5,14 @@
 **Programme:** three previously planned developments delivered as one coordinated update inside the existing app.
 **State at v2.0.0 release:** all three modules implemented and integrated; 225 unit tests + 100-level validation + manifest check pass; 4/4 new v2 E2E pass in Chromium + WebKit (full 96-test gate via CI). Final exact-SHA CI and NAS deployment evidence are recorded in the release follow-up/QA report. The previous tag `v1.7.3` (commit `4c07e69`) is the proven rollback checkpoint.
 
+## v2.2 audio upgrade (current)
+
+- [x] **Audio packs read and verified** — Gaffer 100 (100 cues / 200 takes), Yard (64 effects), Night Shift (3 loops), READMEs/manifests/playback modules read; supplier `check.mjs` and `npm run audio:check` pass.
+- [x] **Actual game wiring** — 92/100 Gaffer cues and 52/64 Yard sounds live on real state-gated triggers; music menu/loading/timed policy and fallback; reasons for 8 + 12 honestly unused assets.
+- [x] **Mixer, subtitles, mouth sync, repetition/overlap/banter controls** — full preferences migrated in `loadout.save.v1`; optional subtitles; A/B takes; single voice lock; ducking −9 dB music / −6 dB loops/ambience; backgrounding.
+- [x] **Performance + regression** — 346 unit tests, 9/9 audio E2E Chromium + 9/9 WebKit, 122-test E2E inventory, audio loading/memory evidence; physical iPhone remains unverified (see [AUDIO-INTEGRATION.md](AUDIO-INTEGRATION.md)).
+- [x] **Docs/version** — v2.2.0, [AUDIO-INTEGRATION.md](AUDIO-INTEGRATION.md), [AUDIO-PERFORMANCE.md](AUDIO-PERFORMANCE.md), generated [AUDIO-PACKS.md](AUDIO-PACKS.md), audio manifest, changelog/README.
+
 ## Phase tracker
 
 - [x] **Phase 1 — Audit and baseline.** Inspected app shell (`src/ui/app.ts`), modes, Forklift Frenzy (`src/forklift/*`), `CargoState`, equipment/vehicle data, procedural renderers, audio, saves, mobile CSS, tests and tiered CI. Baseline: 80 unit tests, 92 Playwright tests, 100 career levels passing; v1.7.3 live.

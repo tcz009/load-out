@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+// Deterministic supplied-audio validation and manifest/register generation.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const readJson = (file) => JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+const sha256 = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const listFiles = (dir, exts) => {
+  const out = [];
+  const walk = (d) => {
+    for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
+      const full = path.join(d, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (!exts || exts.some((ext) => entry.name.endsWith(ext))) out.push(full);
+    }
+  };
+  walk(path.join(ROOT, dir));
+  return out.sort((a, b) => a.localeCompare(b));
+};
+const treeSha256 = (dir) => {
+  const hash = crypto.createHash('sha256');
+  for (const file of listFiles(dir)) {
+    hash.update(path.relative(path.join(ROOT, dir), file).split(path.sep).join('/'));
+    hash.update('\0');
+    hash.update(sha256(file));
+    hash.update('\n');
+  }
+  return hash.digest('hex');
+};
+
+const cues = readJson('src/game/audio-data/cues.json');
+const sounds = readJson('src/game/audio-data/sounds.json');
+const tracks = readJson('src/game/audio-data/tracks.json');
+const problems = [];
+const check = (condition, message) => { if (!condition) problems.push(message); };
+
+check(cues.length === 100, `expected 100 Gaffer cues, got ${cues.length}`);
+check(sounds.length === 64, `expected 64 Yard sounds, got ${sounds.length}`);
+check(tracks.length === 3, `expected 3 music tracks, got ${tracks.length}`);
+for (const [name, data] of [['cues', cues], ['sounds', sounds], ['tracks', tracks]]) {
+  const msg = readJson(`public/audio/packs/${name === 'cues' ? 'gaffer' : name === 'sounds' ? 'yard' : 'music'}/${name}.json`);
+  check(JSON.stringify(msg) === JSON.stringify(data), `src/game/audio-data/${name}.json differs from public/audio/packs copy`);
+}
+const cueEvents = new Set();
+let takeCount = 0;
+for (const cue of cues) {
+  check(typeof cue.event === 'string' && cue.event.length > 0, 'cue without event');
+  check(!cueEvents.has(cue.event), `duplicate cue event ${cue.event}`);
+  cueEvents.add(cue.event);
+  check(Array.isArray(cue.takes) && cue.takes.length === 2, `${cue.event} must have two takes`);
+  check(cue.takes.every((take) => typeof take.seconds === 'number' && take.seconds > 0), `${cue.event} invalid take duration`);
+  check(['tutorial', 'truck', 'mistake', 'forklift', 'truss', 'banter', 'reward', 'secret'].includes(cue.category), `${cue.event} unknown category`);
+  for (const take of cue.takes) {
+    check(take.file.startsWith('A/') || take.file.startsWith('B/'), `${cue.event} take outside A/B`);
+    check(fs.existsSync(path.join(ROOT, 'public/audio/packs/gaffer', take.file)), `missing Gaffer take ${take.file}`);
+    takeCount += 1;
+  }
+}
+const soundIds = new Set();
+for (const sound of sounds) {
+  check(typeof sound.id === 'string' && !soundIds.has(sound.id), `duplicate/invalid sound id ${sound.id}`);
+  soundIds.add(sound.id);
+  check(typeof sound.seconds === 'number' && sound.seconds > 0, `${sound.id} duration`);
+  check(typeof sound.gain === 'number' && sound.gain >= 0 && sound.gain <= 1, `${sound.id} gain`);
+  check(fs.existsSync(path.join(ROOT, 'public/audio/packs/yard', sound.file)), `missing Yard sound ${sound.file}`);
+}
+const trackIds = new Set();
+for (const track of tracks) {
+  check(!trackIds.has(track.id), `duplicate track ${track.id}`);
+  trackIds.add(track.id);
+  check(['menu', 'loading', 'timed'].includes(track.id), `unexpected track id ${track.id}`);
+  check(track.loopStart === 0 && track.loopEnd > 0, `${track.id} loop points`);
+  check(fs.existsSync(path.join(ROOT, 'public/audio/packs/music', track.file)), `missing track ${track.file}`);
+}
+const venueIds = sounds.filter((sound) => sound.id.startsWith('venue.')).map((sound) => sound.id);
+check(venueIds.length === 8, `expected 8 venue beds, got ${venueIds.length}`);
+for (const old of ['public/audio/music/doors-horn-lovely.mp3', 'public/audio/music/doors-horn-lovely-loading-mix.m4a', 'public/audio/music/saturday-morning-swagger.m4a', 'src/game/voice-clips.ts']) {
+  check(fs.existsSync(path.join(ROOT, old)), `old audio fallback missing: ${old}`);
+}
+const packSpecs = [
+  { id: 'gaffer-100', title: 'LOAD OUT / The Gaffer 100', archive: 'Gaffer-100-MP3.zip', archiveSha256: 'ac05a5f6bb61eef99af8628b5c1a4b046b374ac2e381fd49c2f1c1acad1382f7', archiveBytes: 7116619, directory: 'public/audio/packs/gaffer', manifest: 'cues.json', counts: { cues: 100, takes: takeCount, audioFiles: 200 }, license: 'Owner-supplied for LOAD OUT (20 Dec 2026); no separate licence file included.' },
+  { id: 'yard-mobile', title: 'LOAD OUT / The Yard — Sound library 01', archive: 'LOAD-OUT-Yard-Mobile.zip', archiveSha256: '7992c89a2440f823b7949ed03028c25ce3c753e72db9cb9b97ea246e3e76e50d', archiveBytes: 11260306, directory: 'public/audio/packs/yard', manifest: 'sounds.json', counts: { sounds: 64, loops: 24, oneShots: 40, venueBeds: 8, machineSounds: 24, kitSounds: 32, audioFiles: 64 }, license: 'Owner-supplied for LOAD OUT (20 Dec 2026); no separate licence file included.' },
+  { id: 'music-mobile', title: 'LOAD OUT / Night Shift — original instrumental soundtrack 01', archive: 'LOAD-OUT-Music-Mobile.zip', archiveSha256: '2fecbf3d03c812c99e6be7fe742a8029a307249956eae42ed2e44e207a9643f4', archiveBytes: 4277965, directory: 'public/audio/packs/music', manifest: 'tracks.json', counts: { tracks: 3, audioFiles: 3 }, license: 'Owner-supplied original soundtrack for LOAD OUT (20 Dec 2026); no separate licence file included.' },
+];
+const manifest = {
+  schemaVersion: 1,
+  audioManifestVersion: '1.0.0',
+  targetGameVersion: '2.2.0',
+  updated: '2026-12-20',
+  runtimeRoot: 'audio/packs/',
+  cachePolicy: 'On-demand CacheFirst runtime cache (loadout-audio-packs-v1); never precached at install. Old voice/music stay precached as fallbacks.',
+  packs: packSpecs.map((spec) => {
+    const files = listFiles(spec.directory);
+    return { id: spec.id, title: spec.title, archive: spec.archive, archiveSha256: spec.archiveSha256, archiveBytes: spec.archiveBytes, directory: spec.directory, manifest: spec.manifest, counts: spec.counts, audioCount: spec.counts.audioFiles, treeSha256: treeSha256(spec.directory), license: spec.license };
+  }),
+  fallbacks: ['public/audio/music/doors-horn-lovely.mp3', 'public/audio/music/doors-horn-lovely-loading-mix.m4a', 'public/audio/music/saturday-morning-swagger.m4a', 'public/audio/voice/* (legacy GafferVoice)'],
+};
+const manifestPath = path.join(ROOT, 'public/audio/audio-manifest.json');
+if (process.argv.includes('--write')) {
+  if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+  fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
+  fs.writeFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), renderDocs());
+  console.log(`Wrote audio manifest: 100 cues / 200 takes / 64 sounds / 3 tracks; 267 audio files.`);
+} else {
+  check(fs.existsSync(manifestPath) && fs.readFileSync(manifestPath, 'utf8') === `${JSON.stringify(manifest, null, 2)}\n`, 'public/audio/audio-manifest.json is stale — run npm run audio:generate');
+  check(fs.existsSync(path.join(ROOT, 'docs/AUDIO-PACKS.md')) && fs.readFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), 'utf8') === renderDocs(), 'docs/AUDIO-PACKS.md is stale — run npm run audio:generate');
+  if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
+  console.log(`Audio pack check passed: 100 cues / 200 takes / 64 sounds / 3 tracks; 267 audio files; manifest and register in sync.`);
+}
+function renderDocs() {
+  const lines = [];
+  lines.push('# LOAD OUT — supplied audio packs (v1.0)');
+  lines.push('');
+  lines.push('Generated by `npm run audio:generate` from the owner-supplied 20 December 2026 audio packs. This is the audio sibling of [ASSET-REGISTER.md](ASSET-REGISTER.md); the art manifest stays separate.');
+  lines.push('');
+  lines.push('| Pack | Archive SHA-256 | Runtime folder | Files | Counts | Content tree SHA-256 |');
+  lines.push('|---|---|---|---|---|---|');
+  for (const pack of manifest.packs) lines.push(`| ${pack.title} | \`${pack.archiveSha256}\` | \`${pack.directory}\` | ${pack.audioCount} | ${Object.entries(pack.counts).filter(([k]) => k !== 'audioFiles').map(([k, v]) => `${v} ${k}`).join(', ')} | \`${pack.treeSha256}\` |`);
+  lines.push('');
+  lines.push('## Runtime policy');
+  lines.push('');
+  lines.push('- All 267 files live under `public/audio/packs/` and are served from `audio/packs/` relative to the app base.');
+  lines.push('- They are **not** install-time precached; the first actual playback fetches the file into the versioned on-demand CacheFirst store (`loadout-audio-packs-v1`).');
+  lines.push('- The old Suno tracks, old voice clip set and procedural synth fallbacks stay in the build; a missing/corrupt new file never silences the game.');
+  lines.push('- `npm run audio:check` validates counts, file presence, duplicate IDs, two takes per cue, loop fields and manifest/document hashes.');
+  lines.push('');
+  lines.push('## Gaffer cues (100)');
+  lines.push('');
+  lines.push('| Event | Category | Optional | Cooldown s | Priority | Takes | Caption |');
+  lines.push('|---|---|---:|---:|---:|---|---|');
+  for (const cue of cues) lines.push(`| \`${cue.event}\` | ${cue.category} | ${cue.optional ? 'yes' : 'no'} | ${cue.cooldownSec} | ${cue.priority} | A/B | ${cue.caption.replace(/\|/g, '\\|')} |`);
+  lines.push('');
+  lines.push('## Yard sounds (64)');
+  lines.push('');
+  lines.push('| ID | File | Loop | Seconds | Gain |');
+  lines.push('|---|---|---:|---:|---:|');
+  for (const sound of sounds) lines.push(`| \`${sound.id}\` | \`${sound.file}\` | ${sound.loop ? 'yes' : 'no'} | ${sound.seconds} | ${sound.gain} |`);
+  lines.push('');
+  lines.push('## Music (3)');
+  lines.push('');
+  lines.push('| Cue | Title | Genre | BPM | Bars | LoopEnd s | File |');
+  lines.push('|---|---|---|---:|---:|---:|---|');
+  for (const track of tracks) lines.push(`| \`${track.id}\` | ${track.title} | ${track.genre} | ${track.bpm} | ${track.bars} | ${track.loopEnd} | \`${track.file}\` |`);
+  lines.push('');
+  return `${lines.join('\n')}\n`;
+}

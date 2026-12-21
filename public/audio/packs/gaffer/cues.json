@@ -1,0 +1,1802 @@
+[
+  {
+    "event": "tutorial.open",
+    "category": "tutorial",
+    "caption": "Oi, new face! Grab a flight case. You're with me.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.open.mp3",
+        "seconds": 3.66
+      },
+      {
+        "file": "B/tutorial.open.mp3",
+        "seconds": 3.82
+      }
+    ]
+  },
+  {
+    "event": "shift.start",
+    "category": "tutorial",
+    "caption": "Right, crew. Doors open in ten. Let's shift it!",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/shift.start.mp3",
+        "seconds": 3.85
+      },
+      {
+        "file": "B/shift.start.mp3",
+        "seconds": 3.95
+      }
+    ]
+  },
+  {
+    "event": "placement.rotate",
+    "category": "tutorial",
+    "caption": "Give it a quarter turn, mate.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/placement.rotate.mp3",
+        "seconds": 1.76
+      },
+      {
+        "file": "B/placement.rotate.mp3",
+        "seconds": 1.73
+      }
+    ]
+  },
+  {
+    "event": "placement.perfect",
+    "category": "truck",
+    "caption": "Lovely jubbly!",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/placement.perfect.mp3",
+        "seconds": 2.04
+      },
+      {
+        "file": "B/placement.perfect.mp3",
+        "seconds": 2.03
+      }
+    ]
+  },
+  {
+    "event": "piece.incompatible",
+    "category": "mistake",
+    "caption": "Wrong bit of kit, sunshine. Try the shorter one.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/piece.incompatible.mp3",
+        "seconds": 3.23
+      },
+      {
+        "file": "B/piece.incompatible.mp3",
+        "seconds": 3.28
+      }
+    ]
+  },
+  {
+    "event": "forklift.pickup",
+    "category": "forklift",
+    "caption": "There you go. Straight in the pockets.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/forklift.pickup.mp3",
+        "seconds": 2.46
+      },
+      {
+        "file": "B/forklift.pickup.mp3",
+        "seconds": 2.53
+      }
+    ]
+  },
+  {
+    "event": "forklift.drop",
+    "category": "forklift",
+    "caption": "Blimey! I felt that in Leyton.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/forklift.drop.mp3",
+        "seconds": 2.48
+      },
+      {
+        "file": "B/forklift.drop.mp3",
+        "seconds": 2.62
+      }
+    ]
+  },
+  {
+    "event": "truss.hint",
+    "category": "truss",
+    "caption": "Check the drawing. You've missed a corner.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.hint.mp3",
+        "seconds": 2.41
+      },
+      {
+        "file": "B/truss.hint.mp3",
+        "seconds": 2.49
+      }
+    ]
+  },
+  {
+    "event": "truss.complete",
+    "category": "truss",
+    "caption": "Spot on. That's a tidy bit of truss.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.complete.mp3",
+        "seconds": 2.99
+      },
+      {
+        "file": "B/truss.complete.mp3",
+        "seconds": 3.03
+      }
+    ]
+  },
+  {
+    "event": "shift.lastCase",
+    "category": "truck",
+    "caption": "Last case, mate. Then we're off.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/shift.lastCase.mp3",
+        "seconds": 2.1
+      },
+      {
+        "file": "B/shift.lastCase.mp3",
+        "seconds": 2.15
+      }
+    ]
+  },
+  {
+    "event": "shift.straps",
+    "category": "truck",
+    "caption": "Straps on. Let's get that wagon out.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/shift.straps.mp3",
+        "seconds": 2.61
+      },
+      {
+        "file": "B/shift.straps.mp3",
+        "seconds": 2.62
+      }
+    ]
+  },
+  {
+    "event": "pause.open",
+    "category": "banter",
+    "caption": "Right. Who's making the tea?",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/pause.open.mp3",
+        "seconds": 1.87
+      },
+      {
+        "file": "B/pause.open.mp3",
+        "seconds": 2.03
+      }
+    ]
+  },
+  {
+    "event": "level.retry",
+    "category": "mistake",
+    "caption": "Never mind, mate. We go again.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/level.retry.mp3",
+        "seconds": 2.06
+      },
+      {
+        "file": "B/level.retry.mp3",
+        "seconds": 2.1
+      }
+    ]
+  },
+  {
+    "event": "level.threeStars",
+    "category": "reward",
+    "caption": "Three stars! Client's happy. No complaints!",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "A/level.threeStars.mp3",
+        "seconds": 3.44
+      },
+      {
+        "file": "B/level.threeStars.mp3",
+        "seconds": 3.54
+      }
+    ]
+  },
+  {
+    "event": "tutorial.select",
+    "category": "tutorial",
+    "caption": "Tap the bit of kit you want, mate.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.select.mp3",
+        "seconds": 2.268
+      },
+      {
+        "file": "B/tutorial.select.mp3",
+        "seconds": 2.263
+      }
+    ]
+  },
+  {
+    "event": "tutorial.drag",
+    "category": "tutorial",
+    "caption": "Drag that case into the wagon.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.drag.mp3",
+        "seconds": 1.874
+      },
+      {
+        "file": "B/tutorial.drag.mp3",
+        "seconds": 1.977
+      }
+    ]
+  },
+  {
+    "event": "tutorial.rotate",
+    "category": "tutorial",
+    "caption": "See the arrows? Give 'em a tap to turn it.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.rotate.mp3",
+        "seconds": 2.779
+      },
+      {
+        "file": "B/tutorial.rotate.mp3",
+        "seconds": 2.701
+      }
+    ]
+  },
+  {
+    "event": "tutorial.undo",
+    "category": "tutorial",
+    "caption": "Changed your mind? Hit undo.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.undo.mp3",
+        "seconds": 2.097
+      },
+      {
+        "file": "B/tutorial.undo.mp3",
+        "seconds": 2.145
+      }
+    ]
+  },
+  {
+    "event": "tutorial.zoom",
+    "category": "tutorial",
+    "caption": "Pinch the screen for a closer look.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.zoom.mp3",
+        "seconds": 2.172
+      },
+      {
+        "file": "B/tutorial.zoom.mp3",
+        "seconds": 2.125
+      }
+    ]
+  },
+  {
+    "event": "tutorial.balance",
+    "category": "tutorial",
+    "caption": "Keep an eye on that balance bar.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.balance.mp3",
+        "seconds": 1.801
+      },
+      {
+        "file": "B/tutorial.balance.mp3",
+        "seconds": 1.872
+      }
+    ]
+  },
+  {
+    "event": "tutorial.weight",
+    "category": "tutorial",
+    "caption": "That's your weight limit up the top.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.weight.mp3",
+        "seconds": 1.805
+      },
+      {
+        "file": "B/tutorial.weight.mp3",
+        "seconds": 1.878
+      }
+    ]
+  },
+  {
+    "event": "tutorial.plan",
+    "category": "tutorial",
+    "caption": "Have a butcher's at the drawing first.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.plan.mp3",
+        "seconds": 2.168
+      },
+      {
+        "file": "B/tutorial.plan.mp3",
+        "seconds": 2.133
+      }
+    ]
+  },
+  {
+    "event": "tutorial.hint",
+    "category": "tutorial",
+    "caption": "Stuck? Tap the hint and I'll give you a hand.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.hint.mp3",
+        "seconds": 2.795
+      },
+      {
+        "file": "B/tutorial.hint.mp3",
+        "seconds": 2.764
+      }
+    ]
+  },
+  {
+    "event": "tutorial.snap",
+    "category": "tutorial",
+    "caption": "See it light up? That's your spot.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.snap.mp3",
+        "seconds": 2.363
+      },
+      {
+        "file": "B/tutorial.snap.mp3",
+        "seconds": 2.254
+      }
+    ]
+  },
+  {
+    "event": "tutorial.firstFit",
+    "category": "tutorial",
+    "caption": "There you go. Now try one on your own.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.firstFit.mp3",
+        "seconds": 2.246
+      },
+      {
+        "file": "B/tutorial.firstFit.mp3",
+        "seconds": 2.33
+      }
+    ]
+  },
+  {
+    "event": "tutorial.finish",
+    "category": "tutorial",
+    "caption": "All packed? Hit send and off you go.",
+    "optional": false,
+    "cooldownSec": 5,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/tutorial.finish.mp3",
+        "seconds": 2.597
+      },
+      {
+        "file": "B/tutorial.finish.mp3",
+        "seconds": 2.61
+      }
+    ]
+  },
+  {
+    "event": "forklift.start",
+    "category": "forklift",
+    "caption": "Right, let's see what you can do on the forks.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/forklift.start.mp3",
+        "seconds": 2.563
+      },
+      {
+        "file": "B/forklift.start.mp3",
+        "seconds": 2.489
+      }
+    ]
+  },
+  {
+    "event": "forklift.align",
+    "category": "forklift",
+    "caption": "Line those forks up with the pockets.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/forklift.align.mp3",
+        "seconds": 2.072
+      },
+      {
+        "file": "B/forklift.align.mp3",
+        "seconds": 2.131
+      }
+    ]
+  },
+  {
+    "event": "forklift.centre",
+    "category": "forklift",
+    "caption": "Little bit left. That's the middle.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/forklift.centre.mp3",
+        "seconds": 2.06
+      },
+      {
+        "file": "B/forklift.centre.mp3",
+        "seconds": 2.053
+      }
+    ]
+  },
+  {
+    "event": "forklift.clean",
+    "category": "forklift",
+    "caption": "Didn't even rattle the lids. Nice one.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/forklift.clean.mp3",
+        "seconds": 2.682
+      },
+      {
+        "file": "B/forklift.clean.mp3",
+        "seconds": 2.909
+      }
+    ]
+  },
+  {
+    "event": "forklift.miss",
+    "category": "forklift",
+    "caption": "You've picked up a lovely pallet of fresh air.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/forklift.miss.mp3",
+        "seconds": 2.84
+      },
+      {
+        "file": "B/forklift.miss.mp3",
+        "seconds": 2.714
+      }
+    ]
+  },
+  {
+    "event": "forklift.straight",
+    "category": "forklift",
+    "caption": "Straight as a die, mate.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/forklift.straight.mp3",
+        "seconds": 1.731
+      },
+      {
+        "file": "B/forklift.straight.mp3",
+        "seconds": 1.639
+      }
+    ]
+  },
+  {
+    "event": "forklift.flatbed",
+    "category": "forklift",
+    "caption": "Flatbed's waiting over in the bay.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/forklift.flatbed.mp3",
+        "seconds": 2.023
+      },
+      {
+        "file": "B/forklift.flatbed.mp3",
+        "seconds": 2.08
+      }
+    ]
+  },
+  {
+    "event": "forklift.gap",
+    "category": "forklift",
+    "caption": "That gap's tighter than my jeans after Christmas.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/forklift.gap.mp3",
+        "seconds": 2.957
+      },
+      {
+        "file": "B/forklift.gap.mp3",
+        "seconds": 3.028
+      }
+    ]
+  },
+  {
+    "event": "forklift.delivery",
+    "category": "forklift",
+    "caption": "One pallet down. Who's next?",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/forklift.delivery.mp3",
+        "seconds": 2.196
+      },
+      {
+        "file": "B/forklift.delivery.mp3",
+        "seconds": 2.164
+      }
+    ]
+  },
+  {
+    "event": "telehandler.start",
+    "category": "forklift",
+    "caption": "You've got the big telly handler today.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/telehandler.start.mp3",
+        "seconds": 2.345
+      },
+      {
+        "file": "B/telehandler.start.mp3",
+        "seconds": 2.335
+      }
+    ]
+  },
+  {
+    "event": "telehandler.reach",
+    "category": "forklift",
+    "caption": "Look at the reach on that!",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/telehandler.reach.mp3",
+        "seconds": 1.968
+      },
+      {
+        "file": "B/telehandler.reach.mp3",
+        "seconds": 2.047
+      }
+    ]
+  },
+  {
+    "event": "telehandler.target",
+    "category": "forklift",
+    "caption": "Bang on the mark. From all the way back there!",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/telehandler.target.mp3",
+        "seconds": 2.904
+      },
+      {
+        "file": "B/telehandler.target.mp3",
+        "seconds": 2.752
+      }
+    ]
+  },
+  {
+    "event": "telehandler.return",
+    "category": "forklift",
+    "caption": "Bring the boom back in, mate.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/telehandler.return.mp3",
+        "seconds": 1.466
+      },
+      {
+        "file": "B/telehandler.return.mp3",
+        "seconds": 1.488
+      }
+    ]
+  },
+  {
+    "event": "truck.start",
+    "category": "truck",
+    "caption": "Right, let's see how much fits in this Transit.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.start.mp3",
+        "seconds": 3.082
+      },
+      {
+        "file": "B/truck.start.mp3",
+        "seconds": 3.167
+      }
+    ]
+  },
+  {
+    "event": "truck.luton",
+    "category": "truck",
+    "caption": "Don't forget the little shelf over the cab.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.luton.mp3",
+        "seconds": 2.237
+      },
+      {
+        "file": "B/truck.luton.mp3",
+        "seconds": 2.236
+      }
+    ]
+  },
+  {
+    "event": "truck.artic",
+    "category": "truck",
+    "caption": "Whole artic to yourself. Spoilt, you are.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.artic.mp3",
+        "seconds": 3.047
+      },
+      {
+        "file": "B/truck.artic.mp3",
+        "seconds": 3.094
+      }
+    ]
+  },
+  {
+    "event": "truck.curtain",
+    "category": "truck",
+    "caption": "Curtain's open. There's your side entrance.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.curtain.mp3",
+        "seconds": 2.597
+      },
+      {
+        "file": "B/truck.curtain.mp3",
+        "seconds": 2.633
+      }
+    ]
+  },
+  {
+    "event": "truck.wheels",
+    "category": "truck",
+    "caption": "Mind those wheel arches. They nick a bit of space.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.wheels.mp3",
+        "seconds": 3.035
+      },
+      {
+        "file": "B/truck.wheels.mp3",
+        "seconds": 3.029
+      }
+    ]
+  },
+  {
+    "event": "truck.balance",
+    "category": "truck",
+    "caption": "She's leaning a bit. Try the other side.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.balance.mp3",
+        "seconds": 3.073
+      },
+      {
+        "file": "B/truck.balance.mp3",
+        "seconds": 3.077
+      }
+    ]
+  },
+  {
+    "event": "truck.gap",
+    "category": "truck",
+    "caption": "Room for a little cable trunk down there.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.gap.mp3",
+        "seconds": 2.291
+      },
+      {
+        "file": "B/truck.gap.mp3",
+        "seconds": 2.243
+      }
+    ]
+  },
+  {
+    "event": "truck.long",
+    "category": "truck",
+    "caption": "That long bit wants to go lengthways.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.long.mp3",
+        "seconds": 2.585
+      },
+      {
+        "file": "B/truck.long.mp3",
+        "seconds": 2.538
+      }
+    ]
+  },
+  {
+    "event": "truck.row",
+    "category": "truck",
+    "caption": "Now that's a lovely straight row.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.row.mp3",
+        "seconds": 2.448
+      },
+      {
+        "file": "B/truck.row.mp3",
+        "seconds": 2.462
+      }
+    ]
+  },
+  {
+    "event": "truck.door",
+    "category": "truck",
+    "caption": "We do need to shut the doors, mate.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.door.mp3",
+        "seconds": 2.036
+      },
+      {
+        "file": "B/truck.door.mp3",
+        "seconds": 1.999
+      }
+    ]
+  },
+  {
+    "event": "truck.space",
+    "category": "truck",
+    "caption": "You've got room for another one at the back.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.space.mp3",
+        "seconds": 2.023
+      },
+      {
+        "file": "B/truck.space.mp3",
+        "seconds": 2.178
+      }
+    ]
+  },
+  {
+    "event": "truck.dispatch",
+    "category": "truck",
+    "caption": "Shut the doors. Driver's got a long night.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truck.dispatch.mp3",
+        "seconds": 2.796
+      },
+      {
+        "file": "B/truck.dispatch.mp3",
+        "seconds": 2.832
+      }
+    ]
+  },
+  {
+    "event": "truss.start",
+    "category": "truss",
+    "caption": "Right, what are we building today?",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.start.mp3",
+        "seconds": 2.058
+      },
+      {
+        "file": "B/truss.start.mp3",
+        "seconds": 2.0
+      }
+    ]
+  },
+  {
+    "event": "truss.short",
+    "category": "truss",
+    "caption": "Try the short straight on that side.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.short.mp3",
+        "seconds": 2.107
+      },
+      {
+        "file": "B/truss.short.mp3",
+        "seconds": 2.091
+      }
+    ]
+  },
+  {
+    "event": "truss.long",
+    "category": "truss",
+    "caption": "That's the long one on the drawing.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.long.mp3",
+        "seconds": 1.803
+      },
+      {
+        "file": "B/truss.long.mp3",
+        "seconds": 1.807
+      }
+    ]
+  },
+  {
+    "event": "truss.turn",
+    "category": "truss",
+    "caption": "Spin that corner round a quarter turn.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.turn.mp3",
+        "seconds": 2.281
+      },
+      {
+        "file": "B/truss.turn.mp3",
+        "seconds": 2.333
+      }
+    ]
+  },
+  {
+    "event": "truss.mirror",
+    "category": "truss",
+    "caption": "Other way round, mate. You've built its reflection.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.mirror.mp3",
+        "seconds": 2.724
+      },
+      {
+        "file": "B/truss.mirror.mp3",
+        "seconds": 2.705
+      }
+    ]
+  },
+  {
+    "event": "truss.match",
+    "category": "truss",
+    "caption": "That's the one. Matches the plan.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.match.mp3",
+        "seconds": 2.15
+      },
+      {
+        "file": "B/truss.match.mp3",
+        "seconds": 1.997
+      }
+    ]
+  },
+  {
+    "event": "truss.square",
+    "category": "truss",
+    "caption": "Four lovely corners. There's your square.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.square.mp3",
+        "seconds": 2.842
+      },
+      {
+        "file": "B/truss.square.mp3",
+        "seconds": 2.785
+      }
+    ]
+  },
+  {
+    "event": "truss.arch",
+    "category": "truss",
+    "caption": "Look at that arch! Where's the bride?",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/truss.arch.mp3",
+        "seconds": 2.675
+      },
+      {
+        "file": "B/truss.arch.mp3",
+        "seconds": 2.435
+      }
+    ]
+  },
+  {
+    "event": "truss.cross",
+    "category": "truss",
+    "caption": "See that cross in the middle of the plan?",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.cross.mp3",
+        "seconds": 2.177
+      },
+      {
+        "file": "B/truss.cross.mp3",
+        "seconds": 2.239
+      }
+    ]
+  },
+  {
+    "event": "truss.missing",
+    "category": "truss",
+    "caption": "One piece missing. Have a look up top.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.missing.mp3",
+        "seconds": 2.837
+      },
+      {
+        "file": "B/truss.missing.mp3",
+        "seconds": 2.964
+      }
+    ]
+  },
+  {
+    "event": "truss.join",
+    "category": "truss",
+    "caption": "Those two ends still need to meet.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.join.mp3",
+        "seconds": 2.206
+      },
+      {
+        "file": "B/truss.join.mp3",
+        "seconds": 2.384
+      }
+    ]
+  },
+  {
+    "event": "truss.half",
+    "category": "truss",
+    "caption": "Halfway there. Same again on the other side.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.half.mp3",
+        "seconds": 2.77
+      },
+      {
+        "file": "B/truss.half.mp3",
+        "seconds": 2.918
+      }
+    ]
+  },
+  {
+    "event": "truss.done",
+    "category": "truss",
+    "caption": "Looks just like the drawing. Even I'm impressed.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "A/truss.done.mp3",
+        "seconds": 3.225
+      },
+      {
+        "file": "B/truss.done.mp3",
+        "seconds": 3.144
+      }
+    ]
+  },
+  {
+    "event": "mistake.retry",
+    "category": "mistake",
+    "caption": "You said you'd done this before!",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.retry.mp3",
+        "seconds": 2.07
+      },
+      {
+        "file": "B/mistake.retry.mp3",
+        "seconds": 2.05
+      }
+    ]
+  },
+  {
+    "event": "mistake.bump",
+    "category": "mistake",
+    "caption": "Careful, that's worth more than your motor!",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.bump.mp3",
+        "seconds": 2.581
+      },
+      {
+        "file": "B/mistake.bump.mp3",
+        "seconds": 2.428
+      }
+    ]
+  },
+  {
+    "event": "mistake.overhang",
+    "category": "mistake",
+    "caption": "It's hanging out the back like a diving board.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.overhang.mp3",
+        "seconds": 2.538
+      },
+      {
+        "file": "B/mistake.overhang.mp3",
+        "seconds": 2.601
+      }
+    ]
+  },
+  {
+    "event": "mistake.wrong",
+    "category": "mistake",
+    "caption": "You've got the right idea and the wrong case.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.wrong.mp3",
+        "seconds": 2.832
+      },
+      {
+        "file": "B/mistake.wrong.mp3",
+        "seconds": 2.924
+      }
+    ]
+  },
+  {
+    "event": "mistake.stack",
+    "category": "mistake",
+    "caption": "You building a tower block in there?",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.stack.mp3",
+        "seconds": 1.885
+      },
+      {
+        "file": "B/mistake.stack.mp3",
+        "seconds": 1.92
+      }
+    ]
+  },
+  {
+    "event": "mistake.full",
+    "category": "mistake",
+    "caption": "Where's that going? On the driver's lap?",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.full.mp3",
+        "seconds": 2.4
+      },
+      {
+        "file": "B/mistake.full.mp3",
+        "seconds": 2.295
+      }
+    ]
+  },
+  {
+    "event": "mistake.turn",
+    "category": "mistake",
+    "caption": "Lovely spin. We're back where we started.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.turn.mp3",
+        "seconds": 2.824
+      },
+      {
+        "file": "B/mistake.turn.mp3",
+        "seconds": 2.747
+      }
+    ]
+  },
+  {
+    "event": "mistake.timeout",
+    "category": "mistake",
+    "caption": "Time's up. Tell 'em we're stuck on the North Circular.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.timeout.mp3",
+        "seconds": 2.917
+      },
+      {
+        "file": "B/mistake.timeout.mp3",
+        "seconds": 2.951
+      }
+    ]
+  },
+  {
+    "event": "mistake.overweight",
+    "category": "mistake",
+    "caption": "Too heavy, mate. Something's got to come off.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.overweight.mp3",
+        "seconds": 2.626
+      },
+      {
+        "file": "B/mistake.overweight.mp3",
+        "seconds": 2.5
+      }
+    ]
+  },
+  {
+    "event": "mistake.blocked",
+    "category": "mistake",
+    "caption": "You've boxed yourself in there, sunshine.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.blocked.mp3",
+        "seconds": 2.227
+      },
+      {
+        "file": "B/mistake.blocked.mp3",
+        "seconds": 2.321
+      }
+    ]
+  },
+  {
+    "event": "mistake.undo",
+    "category": "mistake",
+    "caption": "We'll pretend that never happened.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.undo.mp3",
+        "seconds": 2.467
+      },
+      {
+        "file": "B/mistake.undo.mp3",
+        "seconds": 2.393
+      }
+    ]
+  },
+  {
+    "event": "mistake.close",
+    "category": "mistake",
+    "caption": "Nearly! A gnat's whisker out.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.close.mp3",
+        "seconds": 2.696
+      },
+      {
+        "file": "B/mistake.close.mp3",
+        "seconds": 2.886
+      }
+    ]
+  },
+  {
+    "event": "mistake.floor",
+    "category": "mistake",
+    "caption": "That's the floor, mate. Wagon's over there.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/mistake.floor.mp3",
+        "seconds": 2.6
+      },
+      {
+        "file": "B/mistake.floor.mp3",
+        "seconds": 2.605
+      }
+    ]
+  },
+  {
+    "event": "reward.first",
+    "category": "reward",
+    "caption": "First job in the bag. Welcome to the crew!",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "A/reward.first.mp3",
+        "seconds": 3.021
+      },
+      {
+        "file": "B/reward.first.mp3",
+        "seconds": 3.056
+      }
+    ]
+  },
+  {
+    "event": "reward.clean",
+    "category": "reward",
+    "caption": "Whole shift without a scratch. Beautiful.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "A/reward.clean.mp3",
+        "seconds": 3.054
+      },
+      {
+        "file": "B/reward.clean.mp3",
+        "seconds": 3.131
+      }
+    ]
+  },
+  {
+    "event": "reward.speed",
+    "category": "reward",
+    "caption": "Already finished? I've only just sat down!",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "A/reward.speed.mp3",
+        "seconds": 2.725
+      },
+      {
+        "file": "B/reward.speed.mp3",
+        "seconds": 2.744
+      }
+    ]
+  },
+  {
+    "event": "reward.streak",
+    "category": "reward",
+    "caption": "Three on the bounce! You're flying.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "A/reward.streak.mp3",
+        "seconds": 2.524
+      },
+      {
+        "file": "B/reward.streak.mp3",
+        "seconds": 2.648
+      }
+    ]
+  },
+  {
+    "event": "reward.unlock",
+    "category": "reward",
+    "caption": "New motor! Go on, have a look.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "A/reward.unlock.mp3",
+        "seconds": 2.042
+      },
+      {
+        "file": "B/reward.unlock.mp3",
+        "seconds": 2.022
+      }
+    ]
+  },
+  {
+    "event": "reward.perfect",
+    "category": "reward",
+    "caption": "Every inch used. That's how you pack a truck.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "A/reward.perfect.mp3",
+        "seconds": 3.113
+      },
+      {
+        "file": "B/reward.perfect.mp3",
+        "seconds": 3.098
+      }
+    ]
+  },
+  {
+    "event": "reward.best",
+    "category": "reward",
+    "caption": "New personal best! Get in there!",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "A/reward.best.mp3",
+        "seconds": 2.388
+      },
+      {
+        "file": "B/reward.best.mp3",
+        "seconds": 2.565
+      }
+    ]
+  },
+  {
+    "event": "reward.finish",
+    "category": "reward",
+    "caption": "Right, that's us done. Client's happy, no complaints!",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "A/reward.finish.mp3",
+        "seconds": 3.623
+      },
+      {
+        "file": "B/reward.finish.mp3",
+        "seconds": 3.646
+      }
+    ]
+  },
+  {
+    "event": "reward.promotion",
+    "category": "reward",
+    "caption": "Crew chief now, are we? I'll put the kettle on.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "A/reward.promotion.mp3",
+        "seconds": 2.604
+      },
+      {
+        "file": "B/reward.promotion.mp3",
+        "seconds": 2.648
+      }
+    ]
+  },
+  {
+    "event": "banter.tea",
+    "category": "banter",
+    "caption": "Milk, two sugars. Cheers, mate.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/banter.tea.mp3",
+        "seconds": 2.285
+      },
+      {
+        "file": "B/banter.tea.mp3",
+        "seconds": 2.213
+      }
+    ]
+  },
+  {
+    "event": "banter.tape",
+    "category": "banter",
+    "caption": "Who's walked off with me gaffer tape?",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/banter.tape.mp3",
+        "seconds": 2.036
+      },
+      {
+        "file": "B/banter.tape.mp3",
+        "seconds": 2.134
+      }
+    ]
+  },
+  {
+    "event": "banter.radio",
+    "category": "banter",
+    "caption": "Radio check. Anyone actually listening?",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/banter.radio.mp3",
+        "seconds": 2.446
+      },
+      {
+        "file": "B/banter.radio.mp3",
+        "seconds": 2.473
+      }
+    ]
+  },
+  {
+    "event": "banter.lunch",
+    "category": "banter",
+    "caption": "Anyone seen the bloke with the bacon rolls?",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/banter.lunch.mp3",
+        "seconds": 2.484
+      },
+      {
+        "file": "B/banter.lunch.mp3",
+        "seconds": 2.434
+      }
+    ]
+  },
+  {
+    "event": "banter.weather",
+    "category": "banter",
+    "caption": "Soon as the roof comes off, it'll rain.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/banter.weather.mp3",
+        "seconds": 2.571
+      },
+      {
+        "file": "B/banter.weather.mp3",
+        "seconds": 2.573
+      }
+    ]
+  },
+  {
+    "event": "banter.pen",
+    "category": "banter",
+    "caption": "Borrowed me pen in March. Still waiting.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/banter.pen.mp3",
+        "seconds": 2.731
+      },
+      {
+        "file": "B/banter.pen.mp3",
+        "seconds": 2.729
+      }
+    ]
+  },
+  {
+    "event": "banter.cable",
+    "category": "banter",
+    "caption": "How's that cable tied itself in a knot?",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/banter.cable.mp3",
+        "seconds": 2.595
+      },
+      {
+        "file": "B/banter.cable.mp3",
+        "seconds": 2.633
+      }
+    ]
+  },
+  {
+    "event": "banter.curry",
+    "category": "banter",
+    "caption": "Last one out picks up the curry.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/banter.curry.mp3",
+        "seconds": 1.948
+      },
+      {
+        "file": "B/banter.curry.mp3",
+        "seconds": 1.913
+      }
+    ]
+  },
+  {
+    "event": "banter.van",
+    "category": "banter",
+    "caption": "If anyone asks, that dent was there on Monday.",
+    "optional": true,
+    "cooldownSec": 90,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/banter.van.mp3",
+        "seconds": 3.001
+      },
+      {
+        "file": "B/banter.van.mp3",
+        "seconds": 3.206
+      }
+    ]
+  },
+  {
+    "event": "secret.vince",
+    "category": "secret",
+    "caption": "Vince! Get that sausage out of my loading bay!",
+    "optional": true,
+    "cooldownSec": 300,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/secret.vince.mp3",
+        "seconds": 3.074
+      },
+      {
+        "file": "B/secret.vince.mp3",
+        "seconds": 3.112
+      }
+    ]
+  },
+  {
+    "event": "secret.spurs",
+    "category": "secret",
+    "caption": "Packed tighter than the Victoria line on match day.",
+    "optional": true,
+    "cooldownSec": 300,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/secret.spurs.mp3",
+        "seconds": 2.824
+      },
+      {
+        "file": "B/secret.spurs.mp3",
+        "seconds": 2.887
+      }
+    ]
+  },
+  {
+    "event": "secret.tea",
+    "category": "secret",
+    "caption": "Third tea break? You're management material.",
+    "optional": true,
+    "cooldownSec": 300,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/secret.tea.mp3",
+        "seconds": 3.09
+      },
+      {
+        "file": "B/secret.tea.mp3",
+        "seconds": 3.145
+      }
+    ]
+  },
+  {
+    "event": "secret.midnight",
+    "category": "secret",
+    "caption": "Four in the morning. Technically, we're early.",
+    "optional": true,
+    "cooldownSec": 300,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/secret.midnight.mp3",
+        "seconds": 2.831
+      },
+      {
+        "file": "B/secret.midnight.mp3",
+        "seconds": 2.701
+      }
+    ]
+  },
+  {
+    "event": "secret.gaffer",
+    "category": "secret",
+    "caption": "Oi! Who put a little version of me in the game?",
+    "optional": true,
+    "cooldownSec": 300,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "A/secret.gaffer.mp3",
+        "seconds": 2.843
+      },
+      {
+        "file": "B/secret.gaffer.mp3",
+        "seconds": 2.85
+      }
+    ]
+  }
+]
