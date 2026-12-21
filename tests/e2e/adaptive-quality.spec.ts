@@ -192,7 +192,8 @@ test.describe('adaptive graphics quality', () => {
     expect(state.autoLevel).toBe('medium');
     expect(state.active).toBe('medium');
     expect(state.adjustments).toBe(0);
-    expect(state.sceneKey).toContain('L001');
+    // configureAuto clears the scene key until the next in-game monitor sample.
+    await expect.poll(async () => (await perf(page)).sceneKey).toContain('L001');
 
     // Present a sustained slow frame clock (~5-29 FPS) to the app loop while frames really render.
     await installFakeClock(page);

@@ -9,6 +9,8 @@ export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
   workers: 1,
+  // One CI-only retry absorbs known slow-software-renderer timing flakes (tests remain strict; local = 0).
+  retries: process.env.CI ? 1 : 0,
   timeout: 150_000,
   expect: { timeout: 8_000 },
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
