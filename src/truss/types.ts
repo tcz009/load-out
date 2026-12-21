@@ -36,7 +36,8 @@ export type PortKind =
   | 'fixture'
   | 'speaker'
   | 'led-edge'
-  | 'stage-leg';
+  | 'stage-leg'
+  | 'stage-edge';
 
 export type PortGender = 'male' | 'female' | 'either';
 

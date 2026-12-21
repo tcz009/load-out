@@ -670,6 +670,13 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       for (const x of [-0.42, 0.42]) b.box([x, 0.28, 0], [0.035, 0.56, 0.74], '#9aa7b8');
       break;
     }
+    case 'handrail': {
+      for (const x of [0, 1]) b.tube([x, 0.09, 0], [x, 0.88, 0], 0.025, '#aebbd0', 7);
+      b.tube([0, 0.9, 0], [1, 0.9, 0], 0.035, '#ffd43b', 7, true);
+      b.tube([0, 0.5, 0], [1, 0.5, 0], 0.018, '#aebbd0', 6);
+      for (const x of [0, 1]) b.box([x, 0.085, 0], [0.1, 0.03, 0.12], '#52657d');
+      break;
+    }
     case 'brace': {
       const deg = comp.id === 'brace-30' ? 30 : comp.id === 'brace-90' ? 90 : 45;
       const a = (deg * Math.PI) / 180;

@@ -260,6 +260,7 @@ const KIND_LABEL: Record<string, string> = {
   speaker: 'speaker seat',
   'led-edge': 'LED cabinet edge',
   'stage-leg': 'stage leg socket',
+  'stage-edge': 'stage edge socket',
 };
 
 /** Human-readable reason two ports cannot mate. */

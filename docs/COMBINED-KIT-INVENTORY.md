@@ -42,9 +42,9 @@ hanging below its anchor. Existing values keep working in old saves and old blue
 | light-deck-4x4 | Enabled | 2×2 depth deck block, four separate stage-leg sockets |
 | stage-leg-low | Enabled | Floor-standing support, male top into a deck socket |
 | stage-steps | Enabled | Floor-standing support unit |
-| stage-handrail | **Deferred** | Needs a deck-edge socket rule; not added to the game catalog yet |
+| stage-handrail | Enabled | Two-foot rail clips onto deck top-edge sockets; yaw |
 
-New palette groups: **PA** (5 definitions) and **Stage** (4 definitions; handrail omitted).
+New palette groups: **PA** (5 definitions) and **Stage** (5 definitions).
 New lighting fixtures join the existing Lighting group; the chain motor joins Rigging.
 
 ### Stage rules
@@ -52,6 +52,8 @@ New lighting fixtures join the existing Lighting group; the chain motor joins Ri
 Decks do not support themselves: a deck is only valid when all four underside sockets
 have a separate `stage-leg-low` beneath them. A bare deck reports missing stage legs
 instead of silently floating. The four legs are ordinary grounded supports.
+Deck top edges expose `stage-edge` sockets; the two-foot clip-on handrail only becomes
+grounded when both feet seat on those sockets (and rotate with the edge it serves).
 
 ### LED wall rule
 
@@ -94,5 +96,5 @@ cabinets are the load, not a stacking platform.
   render and validate.
 - Screenshots are in `.loadout-review/inventory-*.png` in the workspace (not in the
   shipped bundle).
-- Still not verified: physical iPhone Safari, the deferred `stage-handrail`, and
-  generated jobs that actually unload individual LED cabinets from the dolly.
+- Still not verified: physical iPhone Safari and generated jobs that actually unload
+  individual LED cabinets from the dolly.

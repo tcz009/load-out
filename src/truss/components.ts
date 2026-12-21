@@ -586,6 +586,15 @@ const JUNCTION_SPECS: JunctionSpec[] = [
     ['steel-deck-8x4', 'Steel deck · 8×4', 'Steel deck 8×4', 4, 2, 96, 'deck'],
     ['light-deck-4x4', 'Light deck · 4×4', 'Light deck 4×4', 2, 2, 42, 'deck'],
   ] as const) {
+    const edgePorts: PortDef[] = [];
+    for (let x = 0; x < width; x += 1) {
+      edgePorts.push({ id: `edge-front-${x}`, pos: [x, 0, 0], dir: [0, 1, 0], kind: 'stage-edge', gender: 'female' });
+      edgePorts.push({ id: `edge-back-${x}`, pos: [x, 0, depth - 1], dir: [0, 1, 0], kind: 'stage-edge', gender: 'female' });
+    }
+    for (let z = 0; z < depth; z += 1) {
+      edgePorts.push({ id: `edge-left-${z}`, pos: [0, 0, z], dir: [0, 1, 0], kind: 'stage-edge', gender: 'female' });
+      edgePorts.push({ id: `edge-right-${z}`, pos: [width - 1, 0, z], dir: [0, 1, 0], kind: 'stage-edge', gender: 'female' });
+    }
     COMPONENT_LIST.push({
       id, name, short, category: 'stage', shape, variant: id,
       description: 'Deck panel only, with four underside leg sockets. Separate stage legs are required before the deck is supported.',
@@ -593,6 +602,7 @@ const JUNCTION_SPECS: JunctionSpec[] = [
       ports: [
         deckSocket('socket-0', [0, 0, 0]), deckSocket('socket-1', [width - 1, 0, 0]),
         deckSocket('socket-2', [0, 0, depth - 1]), deckSocket('socket-3', [width - 1, 0, depth - 1]),
+        ...edgePorts,
       ],
       occupancy: { kind: 'block', width, depth }, tags: ['stage', 'deck', 'kit-inventory'],
     });
@@ -609,6 +619,16 @@ const JUNCTION_SPECS: JunctionSpec[] = [
     description: 'Stair module with side rails. A separate floor-standing access unit.',
     paletteGroup: 'stage', paletteOrder: order++, weightKg: 38, orientationMode: 'yaw',
     ports: [], occupancy: { kind: 'ground' }, support: true, tags: ['stage', 'steps', 'access', 'kit-inventory'],
+  });
+  COMPONENT_LIST.push({
+    id: 'stage-handrail', name: 'Clip-on stage handrail', short: 'Stage handrail', category: 'stage', shape: 'handrail', variant: 'handrail',
+    description: 'Dedicated edge-protection rail with two feet. Clips onto the top-edge sockets of a deck; rotate it along the edge it serves.',
+    paletteGroup: 'stage', paletteOrder: order++, weightKg: 11, orientationMode: 'yaw',
+    ports: [
+      { id: 'foot-left', pos: [0, 0, 0], dir: [0, -1, 0], kind: 'stage-edge', gender: 'male' },
+      { id: 'foot-right', pos: [2, 0, 0], dir: [0, -1, 0], kind: 'stage-edge', gender: 'male' },
+    ],
+    occupancy: { kind: 'fixture' }, tags: ['stage', 'handrail', 'edge', 'kit-inventory'],
   });
 }
 

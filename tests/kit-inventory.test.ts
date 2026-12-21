@@ -14,7 +14,7 @@ const enabledNewBlueprintIds = [
   'rig-chain-motor',
   'pa-flying-frame', 'pa-flown-array-box', 'pa-ground-sub', 'pa-front-fill', 'pa-stack-adapter',
   'led-cabinet-500', 'led-cabinet-1000',
-  'steel-deck-8x4', 'light-deck-4x4', 'stage-leg-low', 'stage-steps',
+  'steel-deck-8x4', 'light-deck-4x4', 'stage-leg-low', 'stage-steps', 'stage-handrail',
 ];
 
 describe('Combined Kit Inventory — checklist and legacy IDs', () => {
@@ -32,12 +32,12 @@ describe('Combined Kit Inventory — checklist and legacy IDs', () => {
     }
   });
 
-  it('adds the reviewed Blueprint definitions and leaves the one unresolved stage piece out', () => {
+  it('adds all reviewed Blueprint definitions', () => {
     const candidates = inventory.entries.filter((entry: any) => entry.inventoryArea === 'Blueprint inventory' && entry.inventoryAction === 'review-new-definition');
     expect(candidates).toHaveLength(17);
     const enabled = candidates.filter((entry: any) => getComponent(entry.id)).map((entry: any) => entry.id).sort();
     expect(enabled).toEqual([...enabledNewBlueprintIds].sort());
-    expect(getComponent('stage-handrail')).toBeUndefined();
+    expect(enabled).toHaveLength(17);
 
     for (const id of enabledNewBlueprintIds) {
       const comp = requireComponent(id);
@@ -94,6 +94,10 @@ describe('Combined Kit Inventory — real LED wall and stage rules', () => {
     const oneLeg = validateStructure(normalizedPieces([legs[0], r('steel-deck-8x4', [2, 1, 2])]), grid);
     expect(oneLeg.ok).toBe(false);
     expect(oneLeg.issues.filter((issue) => /stage leg/i.test(issue.message)).length).toBeGreaterThan(0);
+
+    const railed = validateStructure(normalizedPieces([...legs, r('steel-deck-8x4', [2, 1, 2]), r('stage-handrail', [2, 1, 2])]), grid);
+    expect(railed.issues).toEqual([]);
+    expect(railed.ok).toBe(true);
   });
 });
 
