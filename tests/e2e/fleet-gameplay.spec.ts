@@ -224,8 +224,10 @@ test.describe('Fleet v1.1 gameplay GLB integration', () => {
     expect(fallback.socket).toBeNull();
     expect(fallback.deck).toBe(1.07);
     // Gameplay still runs: lift the forks and confirm the procedural carriage moves.
+    // Poll the actual game state instead of a fixed WebKit frame budget; CI's slower
+    // WebKit can need more than 450 ms before the held-key lift is applied.
     await page.keyboard.down('r');
-    await page.waitForTimeout(450);
+    await expect.poll(async () => page.evaluate(() => (window as any).__loadout.forklift.fork.lift), { timeout: 8_000 }).toBeGreaterThan(0.05);
     await page.keyboard.up('r');
     const carried = await page.evaluate(() => {
       const ff = (window as any).__loadout.forklift;

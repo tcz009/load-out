@@ -263,11 +263,14 @@ test.describe('platform, accessibility and offline', () => {
     expect(rig.hasParts).toBe(true);
     expect(rig.headVerts).toBeGreaterThan(25_000);
 
-    const before = await page.evaluate(() => (window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_arm_right').rotation.z);
+    // The level-start wave and any automatic new-Gaffer cue reaction can still be
+    // in motion here. Wait for the arm to settle before measuring a fresh `react('wave')`;
+    // a fixed 450 ms sample used to catch the first wave on its way down in slow CI.
+    const readArm = () => page.evaluate(() => (window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_arm_right').rotation.z);
+    await expect.poll(readArm, { timeout: 15_000 }).toBeLessThan(0.5);
+    const before = await readArm();
     await page.evaluate(() => (window as any).__loadout.scene.gafferRig.react('wave'));
-    await page.waitForTimeout(450);
-    const after = await page.evaluate(() => (window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_arm_right').rotation.z);
-    expect(after).toBeGreaterThan(before);
+    await expect.poll(readArm, { timeout: 5_000 }).toBeGreaterThan(before + 0.4);
 
     const readHiVisHexes = () => page.evaluate(() => {
       const root = (window as any).__loadout.scene.gafferRig.root;

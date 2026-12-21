@@ -149,7 +149,7 @@ test.describe('v2.1 Vehicle Asset Studio', () => {
     await page.locator('[data-vs-tab="controls"]').click();
     await page.locator('[data-vs-control="lift"]').fill('1');
     await expect.poll(async () => page.evaluate(() => (window as any).__loadout.showroom.getDebugState().controls.lift)).toBeGreaterThan(0.9);
-    expect(await page.evaluate(() => (window as any).__loadout.showroom.getDebugState().metrics.carriageHeightM)).toBeGreaterThan(1.5);
+    await expect.poll(async () => page.evaluate(() => (window as any).__loadout.showroom.getDebugState().metrics.carriageHeightM), { timeout: 8_000 }).toBeGreaterThan(1.5);
 
     // Corrupt GLB -> handled fallback too (no uncaught error, procedural rig stays usable).
     await page.locator('[data-vs-tab="library"]').click();

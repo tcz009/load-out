@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { debugState, solveByHints, startFirstLevel } from './helpers';
+import { boot, debugState, solveByHints } from './helpers';
 
 /**
  * The preview pass touched framing, models, placement feedback and the Gaffer's
@@ -28,7 +28,17 @@ test.describe('Job 001 polish — full shift flow', () => {
       const errors: string[] = [];
       page.on('pageerror', (error) => errors.push(error.message));
 
-      await startFirstLevel(page);
+      // This is a layout check for the *non-dialogue* Gaffer guidance bubble.
+      // New Gaffer 100 voice cues deliberately hide the old bubble so two captions
+      // never overlap; set dialogue frequency Off before the shift so a late
+      // tutorial cue cannot clear the deliberately long-lived layout bubble.
+      await boot(page);
+      await page.evaluate(() => (window as any).__loadout.audio.setSettings({ banterFrequency: 'off' }));
+      await page.locator('[data-action="open-next"]').click();
+      await expect(page.locator('.modal-title')).toHaveText('First Day, First Deck');
+      await page.locator('[data-action="confirm-start"]').click();
+      await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'game');
+      await page.waitForTimeout(1000);
       await page.locator('.manifest-chip[data-type-id="steeldeck_4x2"]').click();
       await page.waitForTimeout(150);
       let state = await debugState(page);
