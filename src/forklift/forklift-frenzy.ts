@@ -147,6 +147,8 @@ function shortWait(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
+import type { GafferCinematic } from '../ui/gaffer-cinematic';
+
 export class ForkliftFrenzy {
   readonly root: HTMLDivElement;
   private readonly ui: HTMLDivElement;
@@ -173,6 +175,8 @@ export class ForkliftFrenzy {
   private ghost: THREE.Group | null = null;
   private gaffer: THREE.Group | null = null;
   private gafferArm: THREE.Group | null = null;
+  private gafferCinematic: GafferCinematic | null = null;
+  private gafferIntroSeen = false;
   private gafferText = '';
   private gafferTimer = 0;
   private elapsed = 0;
@@ -727,6 +731,7 @@ export class ForkliftFrenzy {
     // The telehandler is future:true with no playable level, so every reachable
     // shift uses the standard forklift opener (telehandler.* stay audited unused).
     // Moving to a new shift cuts off the previous shift’s result call.
+    if (!this.gafferIntroSeen) { this.gafferIntroSeen = true; void this.playGafferIntro(); }
     const startCue = this.sayCues(['forklift.start'], { force: true });
     if (!startCue && !this.forkliftVoiceActive() && this.audio.getSettings().banterFrequency !== 'off') {
       // Content fallback: deliver the opener as a static Gaffer line if the new cue
@@ -737,6 +742,8 @@ export class ForkliftFrenzy {
   }
 
   private clearLevel(): void {
+    this.gafferCinematic?.finish();
+    this.gafferCinematic = null;
     this.stopForkliftAudio({ withStopSound: false });
     if (this.mastLoop) {
       this.mastLoop.stop(0.05);
@@ -916,6 +923,23 @@ export class ForkliftFrenzy {
         }
       }
     });
+  }
+
+  private async playGafferIntro(): Promise<void> {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+      const { GafferCinematic } = await import('../ui/gaffer-cinematic');
+      if (this.destroyed || this.mode !== 'play' || this.gafferCinematic) return;
+      this.clearInputs();
+      const cine = new GafferCinematic(document.body, 'intro', () => {
+        if (this.gafferCinematic === cine) this.gafferCinematic = null;
+        this.clearInputs();
+        this.lastTime = performance.now();
+      });
+      this.gafferCinematic = cine;
+    } catch (error) {
+      console.warn('Gaffer intro cinematic unavailable', error);
+    }
   }
 
   private buildGaffer(): void {

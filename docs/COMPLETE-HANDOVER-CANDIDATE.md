@@ -40,12 +40,9 @@ candidate for review, not a claim that every pack is finished.
 
 ## Still missing / not claimed
 
-- **Gaffer Full Jim wide-shot cinematics** (`gaffer-cinematics.glb`: walk-in/wave and dispatch
-  wave) are not loaded. The optional blueprint/dropside banter clips and `dolly_unload`
-  (explicitly future) are not wired. Only the two primary voice events above were replaced.
-- The earlier Dropside/Forklift/Fleet behavior remains at main's state; the new cinematic
-  Gaffer animation and cab-occlusion checks from the Full Jim pack are not claimed.
-- Physical iPhone Safari is **not tested**; all iPhone-width evidence is Chromium or WebKit
+- Full Jim optional blueprint/dropside banter clips and `dolly_unload` (explicitly future) remain unwired.
+- Physical iPhone Safari requires the manual checklist in [IPHONE-ACCEPTANCE-CHECKLIST.md](IPHONE-ACCEPTANCE-CHECKLIST.md); not completed by emulation.
+- Physical iPhone Safari is **pending**; all iPhone-width evidence is Chromium or WebKit
   emulation at 390 × 844. Add-to-Home-Screen, physical safe areas and device FPS are unverified.
 - No live NAS or deployment step was performed.
 
@@ -69,3 +66,10 @@ candidate for review, not a claim that every pack is finished.
 - Previous pipe-drape, handover, kit-inventory and Truss Master browser tests passed before
   this branch; this pass did not alter their code paths. `npm run check` covers all their unit tests.
 - Show-kit palette screenshots: `.loadout-review/complete-showkit-palette.png` (1280×800, 15 loaded PNGs) and `.loadout-review/complete-showkit-phone.png` (WebKit 390×844, checked for no horizontal overflow).
+
+## Next-pass candidate
+
+- Branch `feat/complete-handover-next-pass` (review build `11d83b7` is kept untouched).
+- Version 2.4.0 handover candidate; preview on the same Wi-Fi: `http://192.168.1.167:4173/` (desktop `http://127.0.0.1:4173/`).
+- Gaffer tests: Chromium and WebKit (intro clip/duration/caption, non-blocking controls, skip/retry, real Send dispatch) passed.
+- Final regression: `npm run check` 572 unit tests / 31 files; production build; Chromium 9/9 across Show Ready, Followspot, Over the Barrier, Gaffer cinematics, dropside and pipe/drape. WebKit earlier pass for Show Ready, Followspot, telehandler and Gaffer cinematics.

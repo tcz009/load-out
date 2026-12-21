@@ -1,5 +1,6 @@
 import type { TelehandlerSideJob } from '../telehandler/side-job';
 import type { FollowspotJob } from '../followspot/followspot-job';
+import type { GafferCinematic } from './gaffer-cinematic';
 import { AudioEngine, GAFFER_CUES, type SfxName } from '../game/audio';
 import { isBanterFrequency, type AudioPreferences, type BanterFrequency } from '../game/audio-preferences';
 import {
@@ -383,6 +384,7 @@ export class LoadOutApp {
   private showroom: VehicleShowroomInstance | null = null;
   private telehandler: TelehandlerSideJob | null = null;
   private followspot: FollowspotJob | null = null;
+  private gafferCinematic: GafferCinematic | null = null;
   private overlayOpening: 'truss' | 'showroom' | 'telehandler' | 'followspot' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
@@ -3317,6 +3319,9 @@ export class LoadOutApp {
     this.logAudio('yard', 'kit.ratchet');
     // Send-off line at the doors; the reward cue is queued behind it if it starts.
     this.requestCues(['truck.dispatch']);
+    // Trigger the Jim dispatch wave on valid Strap & Send only; it is non-modal and
+    // ends before the result sheet's own buttons are shown.
+    void this.playGafferDispatchCinematic();
     this.scene.playSuccess(pieces);
     this.haptic([18, 28, 18, 40, 70]);
     const tokenPlay = this.play;
@@ -3335,6 +3340,20 @@ export class LoadOutApp {
       if (this.play !== tokenPlay) return;
       this.playSound('complete');
     }, 1560);
+  }
+
+  private async playGafferDispatchCinematic(): Promise<void> {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const token = this.play;
+    try {
+      const { GafferCinematic } = await import('./gaffer-cinematic');
+      if (this.play !== token || this.gafferCinematic) return;
+      const cine = new GafferCinematic(document.body, 'dispatch', () => { if (this.gafferCinematic === cine) this.gafferCinematic = null; });
+      this.gafferCinematic = cine;
+      if (this.play !== token) cine.finish();
+    } catch (error) {
+      console.warn('Gaffer dispatch cinematic unavailable', error);
+    }
   }
 
   private handleCompletedRun(result: import('../game/types').RunResult, session: LevelSession, level: LevelDef, mode: GameMode): void {
