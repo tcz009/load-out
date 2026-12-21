@@ -101,6 +101,9 @@ if (typeof document !== 'undefined') {
 try {
   if (!appRoot) throw new Error('Missing #app root');
   const app = new LoadOutApp(appRoot);
+  // Warm the shared handover kit templates after first paint so the three cargo
+  // carriers can draw their supplied GLBs without pulling GLTFLoader into the entry chunk.
+  void import('./truss/kit-models').then((m) => m.loadKitModels()).catch(() => undefined);
   window.__loadout = app;
   window.__loadoutReady = true;
   document.documentElement.classList.add('loadout-ready');

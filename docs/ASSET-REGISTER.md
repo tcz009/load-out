@@ -2,8 +2,8 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
-- **Manifest version:** `2.4.0` · schema v1 · target game version `2.2.0` · updated 2026-12-21
-- **Assets:** 123 total — 80 production, 1 fallback, 1 placeholder, 41 planned
+- **Manifest version:** `2.4.0` · schema v1 · target game version `2.2.0` · updated 2026-12-21T21:28:00Z
+- **Assets:** 126 total — 83 production, 1 fallback, 1 placeholder, 41 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 48 | 48 | 0 | 0 | 0 | P0:0 P1:0 P2:48 P3:0 |
+| Equipment thumbnails (`equipment`) | 51 | 51 | 0 | 0 | 0 | P0:0 P1:0 P2:51 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **123** | **80** | **1** | **1** | **41** | P0:6 P1:24 P2:81 P3:12 |
+| **Total** | **126** | **83** | **1** | **1** | **41** | P0:6 P1:24 P2:84 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -633,6 +633,9 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.touring_rack` | Touring Rack on Castors thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/touring_rack.png` |
 | `equipment.thumb.led_dolly` | LED Panel Dolly thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/led_dolly.png` |
 | `equipment.thumb.base_plate_dolly` | Base Plate Dolly thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/base_plate_dolly.png` |
+| `equipment.thumb.cargo-pipe-drape-pole-case` | Wheeled Pole Case thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/cargo-pipe-drape-pole-case.png` |
+| `equipment.thumb.cargo-pipe-drape-bag` | Zipped Drape Bag thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/cargo-pipe-drape-bag.png` |
+| `equipment.thumb.cargo-pipe-drape-base-trolley` | Two-Base Trolley thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/cargo-pipe-drape-base-trolley.png` |
 | `equipment.thumb.flight_large` | Large Flight Case thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/flight_large.png` |
 | `equipment.thumb.subwoofer` | Subwoofer thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/subwoofer.png` |
 | `equipment.thumb.pallet` | Timber Pallet thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/pallet.png` |
@@ -876,6 +879,54 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Crisp isometric thumbnail of the loaded four-plate base plate dolly: galvanised silver frame, four blue castors, stacked flat black plates, transparent background. 160×160 bundled thumbnail.
 - **Notes:** Handover 3D kit — one truck cargo object for the loaded dolly; each loose base plate maps to the existing base-plate Blueprint piece (catalog only; not in generated career manifests).
 - **Tags:** `equipment`, `thumbnail`, `base_plate_dolly`
+
+### `equipment.thumb.cargo-pipe-drape-pole-case` — Wheeled Pole Case thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `src/render/equipment-thumbs/cargo-pipe-drape-pole-case.png` (registry path `src/render/equipment-thumbs/cargo-pipe-drape-pole-case.png`; bundled by Vite from source, 8.7 KB)
+- **Purpose:** Wheeled pole case thumbnail for the Pipe & Drape carrier with two uprights and one crossbar.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 8.7 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Approved LOAD OUT Complete Pipe and Drape Kit v2 (21 Dec 2026).
+- **Creative direction:** Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.
+- **Notes:** Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay.
+- **Tags:** `equipment`, `thumbnail`, `cargo-pipe-drape-pole-case`
+
+### `equipment.thumb.cargo-pipe-drape-bag` — Zipped Drape Bag thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `src/render/equipment-thumbs/cargo-pipe-drape-bag.png` (registry path `src/render/equipment-thumbs/cargo-pipe-drape-bag.png`; bundled by Vite from source, 13.9 KB)
+- **Purpose:** Zipped drape bag thumbnail for the Pipe & Drape carrier holding one folded black drape.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 13.9 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Approved LOAD OUT Complete Pipe and Drape Kit v2 (21 Dec 2026).
+- **Creative direction:** Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.
+- **Notes:** Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay.
+- **Tags:** `equipment`, `thumbnail`, `cargo-pipe-drape-bag`
+
+### `equipment.thumb.cargo-pipe-drape-base-trolley` — Two-Base Trolley thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `src/render/equipment-thumbs/cargo-pipe-drape-base-trolley.png` (registry path `src/render/equipment-thumbs/cargo-pipe-drape-base-trolley.png`; bundled by Vite from source, 25.0 KB)
+- **Purpose:** Two-base trolley thumbnail for the Pipe & Drape carrier holding two weighted bases. Not the four-plate truss dolly.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 25.0 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Approved LOAD OUT Complete Pipe and Drape Kit v2 (21 Dec 2026).
+- **Creative direction:** Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.
+- **Notes:** Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay.
+- **Tags:** `equipment`, `thumbnail`, `cargo-pipe-drape-base-trolley`
 
 ### `equipment.thumb.flight_large` — Large Flight Case thumbnail
 

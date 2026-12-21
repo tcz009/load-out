@@ -536,6 +536,31 @@ export function ledWallStarterDesign(existingIds: string[] = [], now = 0): Desig
   });
 }
 
+/**
+ * Build one 2.00 m Pipe & Drape bay in clip/start order: both weighted bases,
+ * both uprights, the 2 m crossbar, then the hanging black drape. The drape has
+ * only a crossbar eye — no truss socket — so it stands behind the rig freely.
+ */
+export function pipeDrapeBayDesign(existingIds: string[] = [], now = 0): DesignDef {
+  const pieces: PlacedPiece[] = [
+    { componentId: 'pipe-drape-base', anchor: [10, 0, 10], orientation: 0 },
+    { componentId: 'pipe-drape-base', anchor: [14, 0, 10], orientation: 0 },
+    { componentId: 'pipe-drape-upright', anchor: [10, 0, 10], orientation: 2 },
+    { componentId: 'pipe-drape-upright', anchor: [14, 0, 10], orientation: 0 },
+    { componentId: 'pipe-drape-crossbar', anchor: [12, 4, 10], orientation: 0 },
+    { componentId: 'pipe-drape-black', anchor: [12, 4, 10], orientation: 0 },
+  ];
+  return createDesign({
+    existingIds,
+    name: 'Pipe & drape · one bay',
+    description: 'One 2.00 m pipe-and-drape bay: two weighted bases, two uprights, one 2 m crossbar and one pleated black drape. Packed cargo is three carriers, metadata only.',
+    theme: 'warehouse',
+    grid: { width: 30, depth: 20, height: 14 },
+    pieces: normalizedPieces(pieces),
+    now,
+  });
+}
+
 /** Quick stats for the Studio list. */
 export function designStats(design: DesignDef): { pieces: number; valid: boolean; widthM: number; heightM: number; weightKg: number } {
   const v = validateDesign(design);

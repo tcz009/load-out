@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { equipmentDef } from '../game/equipment';
 import type { EquipmentDef } from '../game/types';
+import { KIT_CARGO_MODEL_IDS } from '../truss/kit-bench';
 import { ModelBuilder } from './model-builder';
 
 const SKY_METAL = '#dbe5f1';
@@ -884,6 +885,19 @@ function buildFor(def: EquipmentDef, crewDetail = false): THREE.Group {
     b.box([w * 0.66, 0.055, 0.075], [0, h / 2 - 0.2, d / 2 - 0.14], silverHi, 0.02);
     b.badge('PLATES ×4', '#e9f4ff', '#18365c', 0.82, 0.27, [0, railY + 0.02, d / 2 + 0.011]);
 
+  } else if (id === 'cargo-pipe-drape-pole-case') {
+    flightCase(b, w, h, d, def.color, def.accent, { badge: 'POLES ×3', castors: true });
+  } else if (id === 'cargo-pipe-drape-bag') {
+    b.addGeometry(new THREE.CapsuleGeometry(Math.min(h, d) * 0.34, w * 0.55, 8, 16), def.color, [0, 0, 0], [0, 0, Math.PI / 2]);
+    for (const sx of [-1, 1]) b.box([0.13, h * 0.45, 0.08], [sx * w * 0.22, h * 0.25, 0], '#263140', 0.05);
+    b.badge('DRAPE', '#e4efff', '#263750', 0.72, 0.24, [0, 0.02, d / 2 + 0.005]);
+  } else if (id === 'cargo-pipe-drape-base-trolley') {
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.cylinder(0.11, 0.12, [sx * (w / 2 - 0.22), -h / 2 + 0.12, sz * (d / 2 - 0.2)], '#263a55', [0, 0, Math.PI / 2], 12);
+    b.box([w * 0.8, 0.14, d * 0.72], [0, -h / 2 + 0.37, 0], def.color, 0.05);
+    b.box([w * 0.66, 0.16, d * 0.58], [0, -h / 2 + 0.53, 0], '#222a37', 0.04);
+    for (const sx of [-1, 1]) b.box([0.07, h * 0.62, 0.07], [sx * w * 0.32, -h / 2 + 0.65, -d * 0.35], def.accent, 0.02);
+    b.box([w * 0.64, 0.12, 0.12], [0, h * 0.09, -d * 0.32], '#24334d', 0.04);
+    b.badge('2 BASES', '#e9f4ff', '#24334d', 0.82, 0.25, [0, -h / 2 + 0.5, d * 0.295]);
   } else {
     // Unknown equipment should still look like a bright labelled case rather than a grey cube.
     flightCase(b, w, h, d, def.color, def.accent, { badge: def.short.slice(0, 8).toUpperCase() });
@@ -892,7 +906,24 @@ function buildFor(def: EquipmentDef, crewDetail = false): THREE.Group {
   return b.build(`equipment-${def.id}`);
 }
 
+function handoverCargoModel(typeId: string): THREE.Group | null {
+  if (!KIT_CARGO_MODEL_IDS.includes(typeId as (typeof KIT_CARGO_MODEL_IDS)[number])) return null;
+  // The lazy Blueprint kit loader publishes its templates here. Cargo GLBs are
+  // authored in metres with a ground-centre pivot; the cargo world is in
+  // 0.5 m grid cells, so the clone is simply doubled and kept on its pivot.
+  const templates = (globalThis as any).__loadoutKitModels as Map<string, THREE.Group> | undefined;
+  const source = templates?.get(typeId);
+  if (!source) return null;
+  const copy = source.clone(true);
+  copy.scale.multiplyScalar(2);
+  copy.name = `equipment-${typeId}`;
+  copy.traverse((child) => { if ((child as THREE.Mesh).isMesh) { child.castShadow = true; child.receiveShadow = true; child.frustumCulled = false; } });
+  return copy;
+}
+
 export function buildEquipmentModel(typeId: string, detail = false): THREE.Group {
+  const handover = handoverCargoModel(typeId);
+  if (handover) { handover.userData.typeId = typeId; handover.userData.isEquipmentPrototype = true; return handover; }
   const crewDetail = detail && (previewDeckHeight(typeId) !== undefined || ['moving_head_case', 'lighting_case', 'cable_trunk', 'flight_small', 'flight_medium', 'flight_large', 'flight_wheeled'].includes(typeId));
   const key = crewDetail ? `${typeId}:crew-detail` : typeId;
   const cached = prototypes.get(key);

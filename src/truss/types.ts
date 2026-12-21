@@ -37,7 +37,10 @@ export type PortKind =
   | 'speaker'
   | 'led-edge'
   | 'stage-leg'
-  | 'stage-edge';
+  | 'stage-edge'
+  | 'pipe-drape-base'
+  | 'pipe-drape-crossbar'
+  | 'pipe-drape-hang';
 
 export type PortGender = 'male' | 'female' | 'either';
 
@@ -56,7 +59,7 @@ export type ComponentCategory =
   | 'stage'
   | 'dressing';
 
-export type PaletteGroup = 'box' | 'tri' | 'ladder' | 'rigging' | 'support' | 'lighting' | 'audio' | 'stage' | 'dressing';
+export type PaletteGroup = 'box' | 'tri' | 'ladder' | 'rigging' | 'support' | 'lighting' | 'audio' | 'stage' | 'drape' | 'dressing';
 
 export type ShapeKind =
   | 'truss'
@@ -93,7 +96,11 @@ export type ShapeKind =
   | 'short-deck-leg'
   | 'boom-mic-stand'
   | 'mojo-barrier'
-  | 'stage-hazer';
+  | 'stage-hazer'
+  | 'pipe-drape-base'
+  | 'pipe-drape-upright'
+  | 'pipe-drape-crossbar'
+  | 'pipe-drape-black';
 
 /** A socket / spigot on a component, in local grid coordinates. */
 export interface PortDef {

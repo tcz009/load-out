@@ -88,6 +88,7 @@ import {
   exportLevelJson,
   importAnyBlueprint,
   ledWallStarterDesign,
+  pipeDrapeBayDesign,
   loadDesigns,
   nextDesignId,
   saveDesigns,
@@ -2771,6 +2772,7 @@ export class TrussMaster {
           <button class="tm-linkbtn" data-action="studio-delete" data-testid="truss-studio-delete">🗑 Delete</button>
           <button class="tm-linkbtn" data-action="studio-import" data-testid="truss-studio-import">⇧ Import JSON</button>
           <button class="tm-linkbtn" data-action="studio-led-wall" data-testid="truss-studio-led-wall">▦ LED wall kit (8 cabinets)</button>
+          <button class="tm-linkbtn" data-action="studio-pipe-drape-bay" data-testid="truss-studio-pipe-drape-bay">▥ Pipe &amp; drape bay (6 pieces)</button>
           <button class="tm-linkbtn" data-action="studio-export-design" data-testid="truss-studio-export-design">⇩ Design JSON</button>
           <button class="tm-linkbtn" data-action="studio-export-level" data-testid="truss-studio-export-level">⇩ Level JSON</button>
           <button class="tm-linkbtn" data-action="studio-export-csv" data-testid="truss-studio-export-csv">⇩ Equipment CSV</button>
@@ -2857,6 +2859,21 @@ export class TrussMaster {
     this.renderStudio();
     this.updateStudioTitle();
     this.showToast('Loaded 8 led-cabinet-500 units from the LED dolly. Save to keep this wall.', 'success', 3.4);
+    this.sfx('place');
+  }
+
+  private addPipeDrapeBayStarter(): void {
+    if (this.screen !== 'studio') return;
+    const design = pipeDrapeBayDesign(this.studioDesigns.map((d) => d.id), this.nowFn().getTime());
+    this.studioDirty = true;
+    this.studioSelectedKey = null;
+    this.studioLibraryOpen = false;
+    this.loadStudioDesign(design);
+    this.renderPalette();
+    this.renderToolbar();
+    this.renderStudio();
+    this.updateStudioTitle();
+    this.showToast('Loaded one pipe & drape bay: bases, uprights, crossbar, drape. Save to keep it.', 'success', 3.4);
     this.sfx('place');
   }
 
@@ -3412,6 +3429,9 @@ export class TrussMaster {
         return;
       case 'studio-led-wall':
         this.addLedWallStarter();
+        return;
+      case 'studio-pipe-drape-bay':
+        this.addPipeDrapeBayStarter();
         return;
       case 'studio-close-import':
         this.closeImport();

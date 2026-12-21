@@ -261,6 +261,9 @@ const KIND_LABEL: Record<string, string> = {
   'led-edge': 'LED cabinet edge',
   'stage-leg': 'stage leg socket',
   'stage-edge': 'stage edge socket',
+  'pipe-drape-base': 'pipe-drape base socket',
+  'pipe-drape-crossbar': 'pipe-drape crossbar socket',
+  'pipe-drape-hang': 'drape hanger',
 };
 
 /** Human-readable reason two ports cannot mate. */

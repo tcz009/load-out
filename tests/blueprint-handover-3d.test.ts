@@ -38,7 +38,7 @@ describe('3D-kit handover: existing Blueprint kit, new bench models and dolly', 
     expect(KIT_COMPONENT_MODELS['base-plate']).toBe('base-plate');
     expect(KIT_COMPONENT_THUMBNAILS['box-corner-2way']).toBeTruthy();
     expect(KIT_COMPONENT_THUMBNAILS['box-corner-3way']).toBeTruthy();
-    expect(KIT_BENCH_ITEMS.filter((item) => item.status === 'new')).toHaveLength(7);
+    expect(KIT_BENCH_ITEMS.filter((item) => item.status === 'new')).toHaveLength(11);
     expect(KIT_BENCH_ITEMS.some((item) => item.id === 'assembled' && item.status === 'reference')).toBe(true);
 
     // Cosmetic props place freely and never add a structural / inventory rule.
@@ -106,7 +106,7 @@ describe('3D-kit handover: existing Blueprint kit, new bench models and dolly', 
   });
 
   it('treats the loaded four-plate dolly as one catalog-only truck item and the loose plate as base-plate', () => {
-    expect(EQUIPMENT).toHaveLength(48);
+    expect(EQUIPMENT).toHaveLength(51);
     const dolly = equipmentDef('base_plate_dolly');
     expect(dolly.name).toContain('Base Plate Dolly');
     expect(dolly.catalogOnly).toBe(true);

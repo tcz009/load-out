@@ -8,6 +8,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KIT_MODEL_URLS, type KitModelId } from './kit-bench';
 
 const templates = new Map<KitModelId, THREE.Group>();
+// Shared read-only lookup for the game's equipment renderer (no GLTFLoader import there).
+(globalThis as any).__loadoutKitModels = templates;
 let pending: Promise<void> | null = null;
 let ready = false;
 

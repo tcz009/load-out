@@ -656,6 +656,45 @@ const JUNCTION_SPECS: JunctionSpec[] = [
   }
 }
 
+/* ---- Pipe & Drape Kit v2: four independent bay parts -------------------- */
+{
+  COMPONENT_LIST.push({
+    id: 'pipe-drape-base', name: 'Weighted pipe-drape base', short: 'Drape base', category: 'support', shape: 'pipe-drape-base', variant: 'weighted-base',
+    description: 'Weighted pipe-and-drape base with one upright socket. Not the truss base plate and not the Heras fence foot. Two make one bay.',
+    paletteGroup: 'drape', paletteOrder: 0, weightKg: 8.5, orientationMode: 'yaw', support: true,
+    ports: [{ id: 'socket-upright', pos: [0, 0, 0], dir: [0, 1, 0], kind: 'pipe-drape-base', gender: 'female' }],
+    occupancy: { kind: 'ground' }, tags: ['pipe-drape', 'v2', 'support'],
+  });
+  COMPONENT_LIST.push({
+    id: 'pipe-drape-upright', name: 'Pipe-drape telescopic upright', short: 'Drape upright', category: 'rigging', shape: 'pipe-drape-upright', variant: 'upright',
+    description: '2 m telescopic upright. Plug its foot into a weighted pipe-drape base and its side socket takes one crossbar end. Two per bay.',
+    paletteGroup: 'drape', paletteOrder: 1, weightKg: 4.5, orientationMode: 'yaw',
+    ports: [
+      { id: 'socket-base', pos: [0, 0, 0], dir: [0, -1, 0], kind: 'pipe-drape-base', gender: 'male' },
+      { id: 'socket-crossbar', pos: [0, 4, 0], dir: [1, 0, 0], kind: 'pipe-drape-crossbar', gender: 'female' },
+    ],
+    occupancy: { kind: 'fixture' }, tags: ['pipe-drape', 'v2', 'upright'],
+  });
+  COMPONENT_LIST.push({
+    id: 'pipe-drape-crossbar', name: '2 m pipe-drape crossbar', short: '2 m crossbar', category: 'rigging', shape: 'pipe-drape-crossbar', variant: 'crossbar',
+    description: '2 m crossbar spanning two upright centres. Its two ends need the uprights and their bases; the centre eye carries the drape. One per bay.',
+    paletteGroup: 'drape', paletteOrder: 2, weightKg: 3.8, orientationMode: 'yaw',
+    ports: [
+      { id: 'socket-left', pos: [-2, 0, 0], dir: [1, 0, 0], kind: 'pipe-drape-crossbar', gender: 'male' },
+      { id: 'socket-right', pos: [2, 0, 0], dir: [-1, 0, 0], kind: 'pipe-drape-crossbar', gender: 'male' },
+      { id: 'socket-drape', pos: [0, 0, 0], dir: [0, -1, 0], kind: 'pipe-drape-hang', gender: 'female' },
+    ],
+    occupancy: { kind: 'fixture' }, tags: ['pipe-drape', 'v2', 'crossbar'],
+  });
+  COMPONENT_LIST.push({
+    id: 'pipe-drape-black', name: 'Pleated black drape', short: 'Black drape', category: 'stage', shape: 'pipe-drape-black', variant: 'drape',
+    description: 'Pleated black drape hanging from the crossbar centre eye. It is freestanding behind the truss and has no truss socket. One per bay.',
+    paletteGroup: 'drape', paletteOrder: 3, weightKg: 7.5, orientationMode: 'yaw',
+    ports: [{ id: 'socket-crossbar', pos: [0, 0, 0], dir: [0, 1, 0], kind: 'pipe-drape-hang', gender: 'male' }],
+    occupancy: { kind: 'fixture' }, tags: ['pipe-drape', 'v2', 'drape'],
+  });
+}
+
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));
 
@@ -685,6 +724,7 @@ export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: s
   { id: 'lighting', label: 'Lighting & LED', short: 'Lighting' },
   { id: 'audio', label: 'PA & speakers', short: 'PA' },
   { id: 'stage', label: 'Stage & access', short: 'Stage' },
+  { id: 'drape', label: 'Pipe & drape', short: 'Drape' },
   { id: 'dressing', label: 'Kit bench — set dressing', short: 'Kit bench' },
 ];
 

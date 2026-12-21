@@ -21,6 +21,10 @@ export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
   'boom-mic-stand': blueprintKitAsset('images/boom-mic-stand.png'),
   'mojo-front-barrier': blueprintKitAsset('images/mojo-barrier.png'),
   'stage-hazer': blueprintKitAsset('images/stage-hazer.png'),
+  'pipe-drape-base': blueprintKitAsset('images/pipe-drape-base.png'),
+  'pipe-drape-upright': blueprintKitAsset('images/pipe-drape-upright.png'),
+  'pipe-drape-crossbar': blueprintKitAsset('images/pipe-drape-crossbar.png'),
+  'pipe-drape-black': blueprintKitAsset('images/pipe-drape-black.png'),
 };
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
@@ -33,6 +37,13 @@ export const KIT_MODEL_URLS = {
   'stage-hazer': blueprintKitAsset('models/stage-hazer.glb'),
   'low-mic-deck-reference': blueprintKitAsset('models/low-mic-deck-reference.glb'),
   'base-plate-dolly': blueprintKitAsset('models/base-plate-dolly.glb'),
+  'pipe-drape-base': blueprintKitAsset('models/pipe-drape-base.glb'),
+  'pipe-drape-upright': blueprintKitAsset('models/pipe-drape-upright.glb'),
+  'pipe-drape-crossbar': blueprintKitAsset('models/pipe-drape-crossbar.glb'),
+  'pipe-drape-black': blueprintKitAsset('models/pipe-drape-black.glb'),
+  'cargo-pipe-drape-pole-case': blueprintKitAsset('models/cargo-pipe-drape-pole-case.glb'),
+  'cargo-pipe-drape-bag': blueprintKitAsset('models/cargo-pipe-drape-bag.glb'),
+  'cargo-pipe-drape-base-trolley': blueprintKitAsset('models/cargo-pipe-drape-base-trolley.glb'),
 } as const;
 
 export type KitModelId = keyof typeof KIT_MODEL_URLS;
@@ -45,7 +56,16 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'boom-mic-stand': 'boom-mic-stand',
   'mojo-front-barrier': 'mojo-front-barrier',
   'stage-hazer': 'stage-hazer',
+  'pipe-drape-base': 'pipe-drape-base',
+  'pipe-drape-upright': 'pipe-drape-upright',
+  'pipe-drape-crossbar': 'pipe-drape-crossbar',
+  'pipe-drape-black': 'pipe-drape-black',
 };
+
+/** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
+export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
+  'cargo-pipe-drape-pole-case', 'cargo-pipe-drape-bag', 'cargo-pipe-drape-base-trolley',
+];
 
 export interface KitBenchItem {
   id: string;
@@ -107,5 +127,25 @@ export const KIT_BENCH_ITEMS: readonly KitBenchItem[] = [
     id: 'hazer', name: 'Stage hazer', status: 'new',
     thumbnail: blueprintKitAsset('images/stage-hazer.png'), model: 'stage-hazer',
     note: 'Front-facing hazer with a visible nozzle; Power On emits mist from the nozzle and drifts it low.',
+  },
+  {
+    id: 'drape-base', name: 'Weighted pipe-drape base', status: 'new',
+    thumbnail: blueprintKitAsset('images/pipe-drape-base.png'), model: 'pipe-drape-base',
+    note: 'Pipe & Drape v2: one upright socket and ground support. Two bases make one bay. Not the truss base plate or a Heras fence foot.',
+  },
+  {
+    id: 'drape-upright', name: 'Pipe-drape telescopic upright', status: 'new',
+    thumbnail: blueprintKitAsset('images/pipe-drape-upright.png'), model: 'pipe-drape-upright',
+    note: 'Pipe & Drape v2: 2 m upright, foot into a weighted base; socketed for a crossbar end. Two per bay.',
+  },
+  {
+    id: 'drape-crossbar', name: '2 m pipe-drape crossbar', status: 'new',
+    thumbnail: blueprintKitAsset('images/pipe-drape-crossbar.png'), model: 'pipe-drape-crossbar',
+    note: 'Pipe & Drape v2: joins two uprights; the centre eye carries the drape. One per bay.',
+  },
+  {
+    id: 'drape-black', name: 'Pleated black drape', status: 'new',
+    thumbnail: blueprintKitAsset('images/pipe-drape-black.png'), model: 'pipe-drape-black',
+    note: 'Pipe & Drape v2: hangs from the crossbar eye only. Freestanding behind the truss, never socketed to truss. One per bay.',
   },
 ];

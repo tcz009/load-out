@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.4.0` · 123 assets (41 planned slots + 82 shipped assets that can be upgraded).
+Manifest version `2.4.0` · 126 assets (41 planned slots + 85 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `2.4.0` · 123 assets (41 planned slots + 82 shipped assets tha
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 24 | 11 | 13 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 81 | 23 | 58 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 84 | 23 | 61 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 48 | 0 | 0 | 48 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 51 | 0 | 0 | 51 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -316,7 +316,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*81 assets · 23 planned slots · 58 optional upgrades of shipped assets.*
+*84 assets · 23 planned slots · 61 optional upgrades of shipped assets.*
 
 #### `brand.studio.cockney-lockup` — Cockney Entertainment studio lockup
 
@@ -515,6 +515,33 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Manifest chip and cargo-picker thumbnail for the Base Plate Dolly — Four Loaded.
 - **Art brief:** Crisp isometric thumbnail of the loaded four-plate base plate dolly: galvanised silver frame, four blue castors, stacked flat black plates, transparent background. 160×160 bundled thumbnail.
 - **Notes:** Handover 3D kit — one truck cargo object for the loaded dolly; each loose base plate maps to the existing base-plate Blueprint piece (catalog only; not in generated career manifests).
+
+#### `equipment.thumb.cargo-pipe-drape-pole-case` — Wheeled Pole Case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/cargo-pipe-drape-pole-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/cargo-pipe-drape-pole-case.png` or add the new file at the path in the register
+- **Why:** Wheeled pole case thumbnail for the Pipe & Drape carrier with two uprights and one crossbar.
+- **Art brief:** Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.
+- **Notes:** Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay.
+
+#### `equipment.thumb.cargo-pipe-drape-bag` — Zipped Drape Bag thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/cargo-pipe-drape-bag.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/cargo-pipe-drape-bag.png` or add the new file at the path in the register
+- **Why:** Zipped drape bag thumbnail for the Pipe & Drape carrier holding one folded black drape.
+- **Art brief:** Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.
+- **Notes:** Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay.
+
+#### `equipment.thumb.cargo-pipe-drape-base-trolley` — Two-Base Trolley thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/cargo-pipe-drape-base-trolley.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/cargo-pipe-drape-base-trolley.png` or add the new file at the path in the register
+- **Why:** Two-base trolley thumbnail for the Pipe & Drape carrier holding two weighted bases. Not the four-plate truss dolly.
+- **Art brief:** Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.
+- **Notes:** Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay.
 
 #### `equipment.thumb.flight_large` — Large Flight Case thumbnail
 

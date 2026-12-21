@@ -585,6 +585,31 @@ export const EQUIPMENT: EquipmentDef[] = [
     category: 'staging', dims: [2, 2, 1], weightKg: 52, topLoadKg: 0,
     rotation: 'yaw', color: '#aebccf', accent: '#3159c4',
     blueprintKit: { componentId: 'base-plate', count: 4 }, catalogOnly: true, unlockAt: 101 },
+
+  // Pipe & Drape Kit v2 — three carriers make exactly one bay. These are
+  // packed cargo IDs (distinct from the four unpacked Blueprint part IDs),
+  // with manifest metadata only: no cargo-to-Blueprint unpacking mechanic.
+  { ...BASE, id: 'cargo-pipe-drape-pole-case', name: 'Pipe & Drape Wheeled Pole Case', short: 'Pole case ×3',
+    crewRole: 'Pole handler',
+    blurb: 'Long blue wheeled case carrying two telescopic pipe-drape uprights and one 2 m crossbar. One of three carriers for a single bay.',
+    category: 'staging', dims: [5, 1, 1], weightKg: 26, topLoadKg: 70,
+    rotation: 'yaw', color: '#536c8d', accent: '#e7f1ff',
+    blueprintContents: [{ componentId: 'pipe-drape-upright', count: 2 }, { componentId: 'pipe-drape-crossbar', count: 1 }],
+    catalogOnly: true, unlockAt: 101 },
+  { ...BASE, id: 'cargo-pipe-drape-bag', name: 'Pipe & Drape Zipped Drape Bag', short: 'Drape bag',
+    crewRole: 'Drape handler',
+    blurb: 'Soft zipped holdall with one folded pleated black drape. The third of three carriers that complete one pipe-and-drape bay.',
+    category: 'staging', dims: [2, 1, 1], weightKg: 8, topLoadKg: 35,
+    rotation: 'yaw', color: '#657587', accent: '#e4efff',
+    blueprintContents: [{ componentId: 'pipe-drape-black', count: 1 }],
+    catalogOnly: true, unlockAt: 101 },
+  { ...BASE, id: 'cargo-pipe-drape-base-trolley', name: 'Pipe & Drape Two-Base Trolley', short: 'Base trolley ×2',
+    crewRole: 'Base handler',
+    blurb: 'Wheeled handling trolley with exactly two weighted pipe-drape bases aboard. Not the four-plate truss dolly and not a Heras fence foot.',
+    category: 'staging', dims: [2, 2, 2], weightKg: 24, topLoadKg: 0,
+    rotation: 'yaw', color: '#9aafc4', accent: '#5c9adb',
+    blueprintContents: [{ componentId: 'pipe-drape-base', count: 2 }],
+    catalogOnly: true, unlockAt: 101 },
 ];
 
 export const EQUIPMENT_BY_ID: Record<string, EquipmentDef> = Object.fromEntries(EQUIPMENT.map((item) => [item.id, item]));

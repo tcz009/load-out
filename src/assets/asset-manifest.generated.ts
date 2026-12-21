@@ -12,7 +12,7 @@ export const ASSET_MANIFEST: AssetManifest = {
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-21",
+  "updated": "2026-12-21T21:28:00Z",
   "assets": [
     {
       "id": "brand.logo.wordmark",
@@ -1658,6 +1658,129 @@ export const ASSET_MANIFEST: AssetManifest = {
         "base_plate_dolly"
       ],
       "notes": "Handover 3D kit — one truck cargo object for the loaded dolly; each loose base plate maps to the existing base-plate Blueprint piece (catalog only; not in generated career manifests)."
+    },
+    {
+      "id": "equipment.thumb.cargo-pipe-drape-pole-case",
+      "displayName": "Wheeled Pole Case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/cargo-pipe-drape-pole-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wheeled pole case thumbnail for the Pipe & Drape carrier with two uprights and one crossbar.",
+      "direction": "Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Complete Pipe and Drape Kit v2 (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "cargo-pipe-drape-pole-case"
+      ],
+      "notes": "Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay."
+    },
+    {
+      "id": "equipment.thumb.cargo-pipe-drape-bag",
+      "displayName": "Zipped Drape Bag thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/cargo-pipe-drape-bag.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Zipped drape bag thumbnail for the Pipe & Drape carrier holding one folded black drape.",
+      "direction": "Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Complete Pipe and Drape Kit v2 (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "cargo-pipe-drape-bag"
+      ],
+      "notes": "Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay."
+    },
+    {
+      "id": "equipment.thumb.cargo-pipe-drape-base-trolley",
+      "displayName": "Two-Base Trolley thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/cargo-pipe-drape-base-trolley.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Two-base trolley thumbnail for the Pipe & Drape carrier holding two weighted bases. Not the four-plate truss dolly.",
+      "direction": "Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Complete Pipe and Drape Kit v2 (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "cargo-pipe-drape-base-trolley"
+      ],
+      "notes": "Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay."
     },
     {
       "id": "equipment.thumb.flight_large",
