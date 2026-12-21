@@ -618,6 +618,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     await expect.poll(async () => (await audioState(page)).engine.yard.loopsStarted, { timeout: 10_000 }).toBeGreaterThanOrEqual(2);
 
     // Drive forward: the forklift moves, the diesel pull layer is live, ignition was played.
+    const beforeDriveX = await page.evaluate(() => (window as any).__loadout.forklift.fork.x);
     await page.keyboard.down('w');
     await page.waitForTimeout(700);
     await page.keyboard.up('w');
@@ -625,7 +626,9 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       const ff = (window as any).__loadout.forklift;
       return { x: ff.fork.x, pullActive: Boolean(ff.enginePullLoop?.active), plays: (window as any).__loadout.audio.getAudioDebugState().yard.plays };
     });
-    expect(afterDrive.x).toBeGreaterThan(-8.6);
+    // Assert actual forward movement; the collision stop exactly at -8.6 is valid.
+    expect(afterDrive.x).toBeLessThan(beforeDriveX - 0.05);
+    expect(afterDrive.x).toBeGreaterThanOrEqual(-8.6);
 
     // Lift + release: hydraulic loop while held, end one-shot afterwards.
     const playsBeforeLift = (await audioState(page)).engine.yard.plays;

@@ -727,7 +727,11 @@ export class GafferRig {
     }
 
     if (this.speechActive) this.advanceSpeech(step);
-    const reaction = this.reactions.update(step);
+    // Reaction lifetime is wall-clock: at very low FPS (software Chromium CI can
+    // be ~1-2 fps) using the 0.1 s pose-clamp would make a 2.4 s wave last 20+ s
+    // and starve later gestures. Pose easing still uses the clamped `step`.
+    const reactionStep = Number.isFinite(dt) ? clamp(dt, 0, 1) : 0;
+    const reaction = this.reactions.update(reactionStep);
     this.lastBlink = this.blink.amountAt(this.time);
 
     this.applyMouth(step);
