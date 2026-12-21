@@ -846,9 +846,14 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     await expect.poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 10_000 }).toBe('tutorial.open');
     await waitForVoiceIdle(page, 20_000);
     // The tutorial coach can schedule the next cue (e.g. tutorial.select) as soon as
-    // tutorial.open ends; on slow CI that may already be showing. Interrupt any such
-    // follow-up, then assert the failed fallback cue's caption is cleared.
-    await page.evaluate(() => (window as any).__loadout.audio.stopVoice());
+    // tutorial.open ends; on slow CI that may already be showing. Disable further
+    // tutorial scheduling, interrupt any follow-up, then assert the failed fallback
+    // cue's caption/mouth is cleared without racing the next tutorial cue.
+    await page.evaluate(() => {
+      const app = (window as any).__loadout;
+      app.tutorial.active = false;
+      app.audio.stopVoice();
+    });
     await waitForVoiceIdle(page, 10_000);
     let a = await audioState(page);
     const voice = a.engine.voice as any;
