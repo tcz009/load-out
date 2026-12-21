@@ -1369,6 +1369,9 @@ export class DiagnosticsPanel {
           <dt>source / track</dt><dd data-diag-ref="aud-m-source">—</dd>
           <dt>loop start → end</dt><dd data-diag-ref="aud-m-loop">—</dd>
           <dt>position / loop count</dt><dd data-diag-ref="aud-m-position">—</dd>
+          <dt>Music PCM cache</dt><dd data-diag-ref="aud-m-pcm">—</dd>
+          <dt>Pending / fading</dt><dd data-diag-ref="aud-m-pending">—</dd>
+          <dt>Ambience / effects PCM cache</dt><dd data-diag-ref="aud-y-pcm">—</dd>
           <dt>seam mode / crossfade</dt><dd data-diag-ref="aud-m-seam">—</dd>
           <dt>loading / ducked</dt><dd data-diag-ref="aud-m-loading">—</dd>
           <dt>switches / failures</dt><dd data-diag-ref="aud-m-failures">—</dd>
@@ -1466,6 +1469,11 @@ export class DiagnosticsPanel {
     const pos = numberOrNull(music.positionSec);
     const loopCount = numberOrNull(music.loopCount);
     this.setText('aud-m-position', `${pos !== null ? `${pos.toFixed(2)} s` : 'position N/A'} · ${loopCount !== null ? `loops ${loopCount}` : 'loop count N/A'}`);
+    const pcmSize = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+      ? (v / 1048576).toFixed(2) + ' MiB' : 'N/A';
+    this.setText('aud-m-pcm', pcmSize(music.cacheBytes) + ' · tracks ' + valueText(music.cachedTracks));
+    this.setText('aud-m-pending', valueText(music.pendingTracks) + ' / ' + valueText(music.fadingSources));
+    this.setText('aud-y-pcm', pcmSize(yard.ambienceCacheBytes) + ' / ' + pcmSize(yard.effectsCacheBytes));
     this.setText('aud-m-seam', `${valueText(music.seamMode)} · ${music.seamCrossfadeMs !== undefined && music.seamCrossfadeMs !== null ? `${fmtNumber(numberOrNull(music.seamCrossfadeMs), 1)} ms` : 'N/A'}`);
     this.setText('aud-m-loading', `${valueText(music.loading)} · ducked=${valueText(music.ducked)}`);
     this.setText('aud-m-failures', `${valueText(music.switches)} / ${valueText(music.failures)}`);

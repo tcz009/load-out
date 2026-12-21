@@ -24,13 +24,12 @@ import {
 } from './audio-director';
 import {
   SEAM_BRIDGE_MS,
-  applySeamBridgeToChannels,
+  bridgeDecodedMusic,
   joinPackUrl,
   packBase,
   planMusicAttempts,
   resolveMusicCue,
   resolveMusicLoop,
-  seamBridgeFrames,
   type MusicAttempt,
   type MusicCueInput,
   type MusicCueName,
@@ -321,6 +320,11 @@ export interface MusicDebugState {
   seamMode: 'bridge' | 'none';
   /** Seam bridge window in ms (last N ms of the loop body are morphed into the head sample). */
   seamCrossfadeMs: number;
+  /** PCM cache only. The active track usually shares this storage. */
+  cacheBytes?: number;
+  cachedTracks?: number;
+  pendingTracks?: number;
+  fadingSources?: number;
   /** Effective loop period (loopEnd - loopStart); the seam bridge keeps the manifest loopEnd. */
   loopPeriodSec: number | null;
 }
@@ -604,6 +608,8 @@ export class AudioEngine {
   /** Buffer offset (seconds in the loop region) the current pass started from. */
   private musicStartOffset = 0;
   private musicBufferCache = new Map<string, AudioBuffer>();
+  private fadingMusic = new WeakSet<AudioBufferSourceNode>();
+  private fadingCount = 0;
   private musicFetching = new Map<string, Promise<AudioBuffer>>();
   /** Decoded buffers that already have the seam bridge baked in (WeakSet: no retention). */
   private seamBridgedBuffers = new WeakSet<AudioBuffer>();
@@ -1110,6 +1116,8 @@ export class AudioEngine {
     this.noiseBuffer = null;
     this.musicBufferCache.clear();
     this.musicFetching.clear();
+    this.fadingMusic = new WeakSet();
+    this.fadingCount = 0;
     this.detachContextListeners(ctx);
     this.ctx = null;
     this.unlocked = false;
@@ -1389,8 +1397,12 @@ export class AudioEngine {
     if (!ctx || this.disposed || !this.musicLoadStarted) return;
     const cue = this.musicRequestedCue;
     if (this.hiddenForVisibility) return;
-    if (this.musicPlayingCue === cue) return;
+    // Returning to the still-playing track must cancel a pending switch too.
     const serial = ++this.musicSerial;
+    if (this.musicPlayingCue === cue) {
+      this.musicLoading = false;
+      return;
+    }
     this.musicLoading = true;
     const attempts = planMusicAttempts(cue, MUSIC_TRACKS_PACK_DATA, this.baseUrl);
     let chosen: { attempt: MusicAttempt; buffer: AudioBuffer } | null = null;
@@ -1413,17 +1425,21 @@ export class AudioEngine {
       this.startSynthForCue(cue);
       return;
     }
+    // Only the winning selection may evict a cached track.
+    this.musicBufferCache.delete(chosen.attempt.url);
+    this.musicBufferCache.set(chosen.attempt.url, chosen.buffer);
+    while (this.musicBufferCache.size > this.maxMusicBuffers) {
+      const oldest = this.musicBufferCache.keys().next().value;
+      if (oldest === undefined) break;
+      this.musicBufferCache.delete(oldest);
+    }
     this.playMusicAttempt(chosen.attempt, chosen.buffer);
   }
 
   private async loadMusicBuffer(attempt: MusicAttempt, ctx: AudioContext): Promise<AudioBuffer | null> {
     const key = attempt.url;
     const cached = this.musicBufferCache.get(key);
-    if (cached) {
-      this.musicBufferCache.delete(key);
-      this.musicBufferCache.set(key, cached);
-      return cached;
-    }
+    if (cached) return cached;
     const inflight = this.musicFetching.get(key);
     if (inflight) {
       try {
@@ -1438,66 +1454,30 @@ export class AudioEngine {
         throw new Error(`HTTP ${response ? response.status : 'error'} for ${attempt.file}`);
       }
       const bytes = await response.arrayBuffer();
+      if (this.disposed || this.ctx !== ctx) throw new Error('Music context closed');
       const decoded = await ctx.decodeAudioData(bytes);
       if (!decoded || typeof decoded.duration !== 'number' || !(decoded.duration > 0)) {
         throw new Error(`Invalid decoded music buffer for ${attempt.file}`);
       }
-      return this.prepareSeamBuffer(ctx, attempt, decoded);
+      // This decode is still private. Bridge once before sharing the promise result.
+      if (attempt.loopEnd !== null && attempt.loopStart === 0) {
+        try {
+          if (bridgeDecodedMusic(decoded, attempt.loopEnd)) this.seamBridgedBuffers.add(decoded);
+        } catch {
+          // A context without readable channel views can still play the original.
+        }
+      }
+      return decoded;
     })();
     this.musicFetching.set(key, task);
     const clear = (): void => {
       if (this.musicFetching.get(key) === task) this.musicFetching.delete(key);
     };
     void task.then(clear, clear);
-    let buffer: AudioBuffer;
     try {
-      buffer = await task;
+      return await task;
     } catch {
       return null;
-    }
-    if (this.disposed) return null;
-    this.musicBufferCache.delete(key);
-    this.musicBufferCache.set(key, buffer);
-    while (this.musicBufferCache.size > this.maxMusicBuffers) {
-      const oldest = this.musicBufferCache.keys().next().value as string | undefined;
-      if (oldest === undefined) break;
-      this.musicBufferCache.delete(oldest);
-    }
-    return buffer;
-  }
-
-  /**
-   * Build the seam-bridged loop buffer for a decoded pack/legacy track.
-   * Only tracks with a manifest loopEnd (and loopStart 0) are bridged; the
-   * last SEAM_BRIDGE_MS milliseconds morph smoothly into the head sample while
-   * the head, loop period and manifest loopEnd stay untouched. Returns the
-   * original buffer if metadata is inconsistent (e.g. tiny test doubles) or
-   * the context cannot create a buffer.
-   */
-  private prepareSeamBuffer(ctx: AudioContext, attempt: MusicAttempt, buffer: AudioBuffer): AudioBuffer {
-    try {
-      if (attempt.loopEnd === null || attempt.loopStart !== 0) return buffer;
-      const sr = buffer.sampleRate || ctx.sampleRate || 44100;
-      const totalFrames = typeof buffer.length === 'number' && buffer.length > 0 ? buffer.length : Math.round(buffer.duration * sr);
-      // Real AudioBuffers satisfy duration = length / sampleRate; skip mismatched
-      // lightweight test doubles so their existing behaviour is unchanged.
-      if (Math.abs(totalFrames - Math.round(buffer.duration * sr)) > 1) return buffer;
-      const loopFrames = Math.min(totalFrames, Math.round(attempt.loopEnd * sr));
-      const bridgeFrames = seamBridgeFrames(sr, SEAM_BRIDGE_MS);
-      if (loopFrames < 8 || loopFrames < bridgeFrames * 4) return buffer;
-      if (typeof ctx.createBuffer !== 'function') return buffer;
-      const channels = Math.max(1, buffer.numberOfChannels || 1);
-      const out = ctx.createBuffer(channels, loopFrames, sr);
-      for (let c = 0; c < channels; c += 1) {
-        const sourceData = buffer.getChannelData(c);
-        if (!sourceData || typeof sourceData.length !== 'number') return buffer;
-        const bridged = applySeamBridgeToChannels(sourceData, loopFrames, bridgeFrames);
-        out.getChannelData(c).set(bridged);
-      }
-      this.seamBridgedBuffers.add(out);
-      return out;
-    } catch {
-      return buffer;
     }
   }
 
@@ -1510,7 +1490,12 @@ export class AudioEngine {
     const bus = this.musicGain;
     if (!ctx || !bus || this.disposed) return;
     const now = ctx.currentTime;
-    const loop = resolveMusicLoop(attempt, buffer.duration);
+    // Match the old trimmed buffer's duration even when the manifest ends
+    // between samples. The decoded padding stays outside the playback loop.
+    const duration = this.seamBridgedBuffers.has(buffer) && attempt.loopEnd !== null
+      ? Math.min(buffer.length, Math.round(attempt.loopEnd * buffer.sampleRate)) / buffer.sampleRate
+      : buffer.duration;
+    const loop = resolveMusicLoop(attempt, duration);
     const rawOffset = typeof options.startOffset === 'number' && Number.isFinite(options.startOffset) ? options.startOffset : 0;
     const startOffset = Math.min(loop.loopEnd - 0.01, Math.max(loop.loopStart, rawOffset));
     const fade = typeof options.fade === 'number' && Number.isFinite(options.fade) ? Math.max(0.005, options.fade) : MUSIC_FADE_SEC;
@@ -1537,6 +1522,7 @@ export class AudioEngine {
       return;
     }
     source.onended = () => {
+      if (this.fadingMusic.delete(source)) this.fadingCount -= 1;
       try {
         source.disconnect();
         fader.disconnect();
@@ -1591,8 +1577,11 @@ export class AudioEngine {
         level.setValueAtTime(current, now);
       }
       level.linearRampToValueAtTime(0, now + fade);
+      this.fadingMusic.add(src);
+      this.fadingCount += 1;
       src.stop(now + fade + 0.02);
     } catch {
+      if (this.fadingMusic.delete(src)) this.fadingCount -= 1;
       try {
         src.disconnect();
         g.disconnect();
@@ -3096,6 +3085,10 @@ export class AudioEngine {
         ? rawGains
         : { master: 0, music: 0, sfx: 0, ambience: 0, voice: 0 };
     const yard = this.yard.getDebugState();
+    let cacheBytes = 0;
+    for (const buffer of this.musicBufferCache.values()) {
+      cacheBytes += buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
+    }
     const musicActive = this.musicTimer !== null || this.musicSource !== null;
     const state = this.ctx ? String(this.ctx.state) : 'none';
     const audibleNow = !!this.ctx && state === 'running' && !this.hiddenForVisibility && !this.disposed;
@@ -3161,6 +3154,10 @@ export class AudioEngine {
         stops: this.musicStopCount,
         seamMode: this.musicKind === 'synth' ? 'none' : this.musicSeamMode,
         seamCrossfadeMs: SEAM_BRIDGE_MS,
+        cacheBytes,
+        cachedTracks: this.musicBufferCache.size,
+        pendingTracks: this.musicFetching.size,
+        fadingSources: this.fadingCount,
         loopPeriodSec,
       },
       voice,
