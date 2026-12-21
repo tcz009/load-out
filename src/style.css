@@ -1095,6 +1095,21 @@ html:has(.app.is-menu) body {
   line-height: 1.2;
 }
 
+.boss-tag {
+  display: inline-block;
+  margin-left: 3px;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #ffe29a;
+  color: #6b3a06;
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 1000;
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+  vertical-align: 1px;
+}
+
 .level-main small {
   display: block;
   margin-top: 2px;

@@ -1,5 +1,6 @@
 import { CargoState } from './board';
 import { equipmentDef, EQUIPMENT, cellVolume } from './equipment';
+import { starBalanceTarget } from './levels/chapter-bosses';
 import { nextUp, nextYaw, orientationAllowed, pieceDims } from './orientation';
 import type {
   GameMode,
@@ -642,7 +643,7 @@ export class LevelSession {
       metrics.volumePct >= this.level.perfectTarget;
     const paceMet = this.getElapsedSec() <= this.level.parTime;
     return {
-      balance: metrics.balance >= 80,
+      balance: metrics.balance >= starBalanceTarget(this.level),
       paceOrPerfect: this.mode === 'perfect' ? perfectMet : paceMet,
     };
   }
@@ -657,12 +658,13 @@ export class LevelSession {
     this.status = 'complete';
     this.selected = null;
     const metrics = this.state.metrics();
+    const balanceTarget = starBalanceTarget(this.level);
     let stars = 1;
     if (this.mode === 'perfect') {
       if (this.level.perfectTarget !== undefined && metrics.volumePct >= this.level.perfectTarget) stars = 3;
-      else if (metrics.balance >= 80) stars = 2;
+      else if (metrics.balance >= balanceTarget) stars = 2;
     } else {
-      if (metrics.balance >= 80) stars = 2;
+      if (metrics.balance >= balanceTarget) stars = 2;
       if (stars === 2 && elapsedSec <= this.level.parTime) stars = 3;
     }
     // A revealed placement keeps the job completable and unlockable, but a

@@ -41,6 +41,7 @@ import { pieceDims } from '../game/orientation';
 import { gafferLine, type GafferKey } from '../game/dialogue';
 import { EQUIPMENT, EQUIPMENT_BY_ID, equipmentDef } from '../game/equipment';
 import { CAREER_LEVELS, CAREER_CHAPTERS } from '../game/levels/career';
+import { isChapterBoss, starBalanceTarget } from '../game/levels/chapter-bosses';
 import { getDailyLevel, utcDateKey } from '../game/levels/daily';
 import { SCENIC_SHIFT } from '../game/levels/scenic-shift';
 import { LIGHTING_RIG } from '../game/levels/lighting-rig';
@@ -281,6 +282,16 @@ const MANIFEST_GROUPS: readonly { key: Exclude<ManifestGroup, 'all'>; label: str
 function manifestGroupOf(typeId: string): Exclude<ManifestGroup, 'all'> {
   const category = equipmentDef(typeId).category;
   return category === 'site' || category === 'accessories' ? 'loose' : category;
+}
+
+function bossTwistLabel(twist: LevelDef['twist']): string {
+  switch (twist) {
+    case 'surprise': return 'Surprise kit';
+    case 'tight_balance': return 'Tight balance';
+    case 'fragile_run': return 'Fragile run';
+    case 'wrong_truck': return 'Wrong truck';
+    default: return 'Chapter boss';
+  }
 }
 
 function chapterFor(level: LevelDef): { index: number; name: string } {
@@ -1285,9 +1296,10 @@ export class LoadOutApp {
         const unlocked = isLevelUnlocked(this.save, level);
         const stars = this.save.stars[level.id] ?? 0;
         const isNext = level.number === nextNumber && !CAREER_LEVELS.every((candidate) => (this.save.stars[candidate.id] ?? 0) > 0);
-        return `<button type="button" class="level-row${unlocked ? '' : ' is-locked'}${isNext ? ' is-next' : ''}" data-action="open-level" data-level="${level.id}" ${unlocked ? '' : 'data-locked="1"'}>
+        const boss = isChapterBoss(level);
+        return `<button type="button" class="level-row${unlocked ? '' : ' is-locked'}${isNext ? ' is-next' : ''}${boss ? ' is-boss' : ''}" data-action="open-level" data-level="${level.id}" ${unlocked ? '' : 'data-locked="1"'}>
           <span class="level-num">${String(level.number).padStart(3, '0')}</span>
-          <span class="level-main"><strong>${esc(level.title)}</strong><small>${esc(vehicleDef(level.vehicleId).short)} · ${esc(locationDef(level.location).short)} · ${itemsIn(level)} items</small></span>
+          <span class="level-main"><strong>${esc(level.title)}${boss ? ' <em class="boss-tag">BOSS</em>' : ''}</strong><small>${esc(vehicleDef(level.vehicleId).short)} · ${esc(locationDef(level.location).short)} · ${itemsIn(level)} items${boss ? ` · ${esc(bossTwistLabel(level.twist))}` : ''}</small></span>
           <span class="level-right">${unlocked ? starRow(stars) : '<span class="lock-mark" aria-label="Locked">🔒</span>'}</span>
         </button>`;
       }).join('');
@@ -1592,12 +1604,13 @@ export class LoadOutApp {
       : level.number > 0 && level.id.startsWith('L') ? EQUIPMENT.filter((def) => def.unlockAt === level.number) : [];
     const optional = mode === 'perfect' ? level.optionalManifest ?? [] : [];
     const isGetOut = mode === 'getout';
+    const balanceTarget = starBalanceTarget(level);
     const goalThree =
       mode === 'perfect'
         ? `Pack the bonus kit and reach ${level.perfectTarget ?? 0}% space`
         : isGetOut
-          ? `Beat ${fmtClock(level.parTime)} with an 80+ balance`
-          : `Beat the ${fmtClock(level.parTime)} par time with an 80+ balance`;
+          ? `Beat ${fmtClock(level.parTime)} with a ${balanceTarget}+ balance`
+          : `Beat the ${fmtClock(level.parTime)} par time with a ${balanceTarget}+ balance`;
     const festivalNote = festival ? `<p class="festival-note"><strong>Truck ${festival.index + 1} of ${festival.jobs.length}</strong> · ${esc(festival.name)}</p>` : '';
     const footerButtons = mode === 'festival' ? 'Load this truck' : 'Start shift';
     const primaryAction = 'confirm-start';
@@ -1609,7 +1622,7 @@ export class LoadOutApp {
     const message = level.twist ? `<div class="twist-note"><strong>GAFFER WARNING</strong><span>${esc(twist)}</span></div>` : '';
     const html = `
       ${this.closeButtonHtml()}
-      <p class="modal-kicker">${esc(meta.label)}${level.number > 0 && level.id.startsWith('L') ? ` · JOB ${String(level.number).padStart(3, '0')}` : ''}</p>
+      <p class="modal-kicker">${esc(meta.label)}${level.number > 0 && level.id.startsWith('L') ? ` · JOB ${String(level.number).padStart(3, '0')}` : ''}${isChapterBoss(level) ? ' · CHAPTER BOSS' : ''}</p>
       <h2 class="modal-title">${esc(level.title)}</h2>
       <p class="modal-client">${esc(level.client)}</p>
       ${festivalNote}
@@ -1627,7 +1640,7 @@ export class LoadOutApp {
       ${optional.length ? `<div class="brief-section-head brief-optional-head"><span>BONUS KIT</span><span>Optional · raises space utilisation</span></div>${this.manifestPreviewHtml(optional, 'Bonus kit')}` : ''}
       <div class="brief-goals">
         <span><b>★</b> Load all the kit</span>
-        <span><b>★★</b> Finish with balance 80+</span>
+        <span><b>★★</b> Finish with balance ${balanceTarget}+</span>
         <span><b>★★★</b> ${esc(goalThree)} · no placement hints</span>
       </div>
       <p class="brief-hint-note">First Hint press gives a free nudge. A second press shows a placement, marks the run Assisted, and caps it at two stars.</p>
@@ -1754,6 +1767,7 @@ export class LoadOutApp {
           <li><b>Decks travel bare.</b> Steeldeck and Alideck have no legs attached — the legs are packed separately. Flip decks flat, upside down or on edge. Steel is a lot heavier than aluminium: use steel low, Ali high.</li>
           <li><b>Truss goes by length.</b> Turn or stand each section to make the gap.</li>
           <li><b>Tidy stack.</b> Heavy low, stackers high. The TIDY % above the manifest counts how often the kit on top is no heavier than what is below — and it adds to your score.</li>
+          <li><b>Chapter bosses.</b> Every tenth job has a twist. Tight-balance bosses ask for a 90+ balance for their top rating; surprise bosses hold one item back until halfway through the load.</li>
         </ul>
       </section>
       <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the VIEW buttons on the right. Keyboard: R rotate, T tip or flip, U undo, H hint, Enter drop, [ and ] change layer.</p>
@@ -2331,7 +2345,7 @@ export class LoadOutApp {
     if (fullTarget !== undefined) targetMark.style.left = `${clamp(fullTarget, 0, 100)}%`;
     if (fullTarget === undefined) spaceMeter.removeAttribute('aria-label');
     else spaceMeter.setAttribute('aria-label', `Space used ${metrics.volumePct}%. Full-load target ${fullTarget}%.`);
-    const balanceEnough = isTetris || metrics.balance >= 80;
+    const balanceEnough = isTetris || metrics.balance >= (session ? starBalanceTarget(session.level) : 80);
     this.byId('balance-fill').classList.toggle('is-good', balanceEnough);
     this.byId('balance-fill').classList.toggle('is-bad', !balanceEnough);
     this.byId('balance-value').classList.toggle('is-bad-text', !balanceEnough);

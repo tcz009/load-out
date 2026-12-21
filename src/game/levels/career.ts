@@ -1404,7 +1404,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "perfectTarget": 38
+    "perfectTarget": 38,
+    "twist": "surprise",
+    "surprise": {
+      "typeId": "subwoofer",
+      "revealAtFraction": 0.45
+    }
   },
   {
     "id": "L011",
@@ -3018,7 +3023,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       }
     ],
-    "perfectTarget": 46
+    "perfectTarget": 46,
+    "twist": "surprise",
+    "surprise": {
+      "typeId": "steeldeck_8x2",
+      "revealAtFraction": 0.4
+    }
   },
   {
     "id": "L021",
@@ -5167,7 +5177,7 @@ export const CAREER_LEVELS: LevelDef[] = [
     ],
     "parTime": 135,
     "timeLimit": 225,
-    "balanceMin": 35,
+    "balanceMin": 65,
     "solution": [
       {
         "typeId": "line_array_dolly",
@@ -5292,7 +5302,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "perfectTarget": 52
+    "perfectTarget": 52,
+    "twist": "tight_balance"
   },
   {
     "id": "L031",
@@ -7760,7 +7771,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "perfectTarget": 54
+    "perfectTarget": 54,
+    "twist": "surprise",
+    "surprise": {
+      "typeId": "subwoofer",
+      "revealAtFraction": 0.45
+    }
   },
   {
     "id": "L041",
@@ -10958,7 +10974,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "perfectTarget": 61
+    "perfectTarget": 61,
+    "twist": "fragile_run"
   },
   {
     "id": "L051",
@@ -14247,7 +14264,7 @@ export const CAREER_LEVELS: LevelDef[] = [
     ],
     "parTime": 300,
     "timeLimit": 495,
-    "balanceMin": 45,
+    "balanceMin": 65,
     "solution": [
       {
         "typeId": "ratchet_strap",
@@ -14560,7 +14577,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "perfectTarget": 65
+    "perfectTarget": 65,
+    "twist": "tight_balance"
   },
   {
     "id": "L061",
@@ -19866,7 +19884,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "perfectTarget": 68
+    "perfectTarget": 68,
+    "twist": "surprise",
+    "surprise": {
+      "typeId": "equipment_crate",
+      "revealAtFraction": 0.5
+    }
   },
   {
     "id": "L071",
@@ -26444,7 +26467,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "perfectTarget": 70
+    "perfectTarget": 70,
+    "twist": "fragile_run"
   },
   {
     "id": "L081",
@@ -32629,7 +32653,7 @@ export const CAREER_LEVELS: LevelDef[] = [
     ],
     "parTime": 585,
     "timeLimit": 965,
-    "balanceMin": 55,
+    "balanceMin": 65,
     "solution": [
       {
         "typeId": "pedestrian_barrier",
@@ -33258,7 +33282,8 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 1
       }
     ],
-    "perfectTarget": 78
+    "perfectTarget": 78,
+    "twist": "tight_balance"
   },
   {
     "id": "L091",
@@ -40218,7 +40243,12 @@ export const CAREER_LEVELS: LevelDef[] = [
         "count": 2
       }
     ],
-    "perfectTarget": 82
+    "perfectTarget": 82,
+    "twist": "surprise",
+    "surprise": {
+      "typeId": "lighting_case",
+      "revealAtFraction": 0.55
+    }
   }
 ];
 
