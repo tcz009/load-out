@@ -137,5 +137,12 @@ test('3.5T Dropside: loading board opens before the first lift, stays down and c
   expect(s.dropsides[0]).toMatchObject({ phase: 'up', progress: 0, target: 'up', outerM: 1.34 });
   expect(s.mode).toBe('result');
   await page.screenshot({ path: test.info().outputPath('dropside-closed-result.png') });
+
+  // Shift 02 is another 3.5T Dropside job reached via Next Shift: it must open too.
+  await page.locator('.ff-win [data-ff="next"]').click();
+  await page.waitForFunction(() => (window as any).__loadout.forklift.levelIndex === 1, undefined, { timeout: 30_000 });
+  await expect.poll(async () => (await state()).levelId).toBe('FF002');
+  await expect.poll(async () => (await state()).dropsides[0].phase, { timeout: 30_000, intervals: [100, 200, 300] }).toBe('down');
+  expect((await state()).dropsides[0]).toMatchObject({ side: 'left', target: 'down', progress: 1 });
   expect(errors).toEqual([]);
 });
