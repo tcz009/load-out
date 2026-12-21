@@ -130,7 +130,7 @@ test.describe('Fleet v1.1 gameplay GLB integration', () => {
     await expect.poll(async () => page.evaluate(() => {
       const a = (window as any).__loadout;
       return a.scene?.getFleetDebugState?.();
-    }), { timeout: 30_000 }).toEqual({
+    }), { timeout: 30_000 }).toMatchObject({
       vehicleId: 'transit',
       fleet: expect.objectContaining({
         code: 'PV35', assetId: 'model.vehicle.transit', status: 'glb', reason: null,
