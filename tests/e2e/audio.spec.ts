@@ -212,15 +212,19 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     await page.evaluate(() => (window as any).__loadout.debugSetProgress(1));
     await startFirstCareerViaUi(page);
 
-    // Slow software Chromium can take long enough to return from the level start
-    // that the automatic shift.start cue has already finished. Restart a real
-    // shift.start cue through the same engine/UI path so the transient subtitle,
-    // mouth, wave and single-voice-lock states can be observed deterministically.
-    await page.evaluate(() => {
+    // The Transit can greet the player with either opener. A slow renderer may
+    // have finished speaking by now. Replay the actual recorded opener because
+    // a direct engine request bypasses the app's saidCues bookkeeping.
+    const opening = await audioState(page);
+    const opener = opening.lastVoiceEvent;
+    expect(['shift.start', 'truck.start']).toContain(opener);
+    expect(opening.saidCues).toContain(opener);
+    const restarted = await page.evaluate((event) => {
       const app = (window as any).__loadout;
       app.audio.stopVoice();
-      app.audio.requestVoice(['shift.start'], { force: true });
-    });
+      return app.audio.requestVoice([event], { force: true })?.event ?? null;
+    }, opener);
+    expect(restarted).toBe(opener);
 
     let seen: any = null;
     await expect
@@ -251,7 +255,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
           };
         });
         return {
-          okEvent: /^(shift\.start|truck\.start)$/.test(seen.event ?? ''),
+          okEvent: seen.event === opener,
           busy: seen.busy,
           visible: seen.visible,
           reaction: seen.reaction,
@@ -268,7 +272,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     expect(seen.audible).toBe(true);
     expect(seen.playing).toBe(true);
     expect(seen.talkTime).toBeGreaterThan(0.3);
-    // The automatic shift.start plus our explicit deterministic restart may both count.
+    // The automatic opener plus our explicit deterministic restart may both count.
     expect(seen.deliveries).toBeGreaterThanOrEqual(1);
     expect(seen.said).toContain(seen.event);
     await expect(page.locator('#gaffer-subtitle')).toHaveAttribute('aria-live', 'polite');
