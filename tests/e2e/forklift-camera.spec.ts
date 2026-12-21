@@ -61,17 +61,16 @@ test('Forklift Frenzy: drag the scene to orbit freely, steer without the view sw
     ff.fork.heading += 1.1;
     ff.fork.x += 1.2;
   });
-  await page.waitForTimeout(900);
   s = await state();
   expect(s.cameraMode).toBe('orbit');
   expect(s.cameraOrbit.yaw).toBeCloseTo(orbit.yaw, 6);
-  const movedOffset = await page.evaluate(() => {
+  // Wait for the eased camera to catch up with the moved forklift. The offset
+  // must converge to the same vector: the orbit did not swing with the heading.
+  await expect.poll(async () => page.evaluate((expected) => {
     const ff = (window as any).__loadout.forklift;
-    return ff.camera.position.clone().sub(new (ff.camera.position.constructor)(ff.fork.x, 1.1, ff.fork.z)).toArray() as number[];
-  });
-  // The camera eases toward the moving forklift; allow a little smoothing lag
-  // under slow CI frames while still proving the orbit direction did not swing.
-  for (let i = 0; i < 3; i += 1) expect(Math.abs(movedOffset[i] - orbit.offset[i])).toBeLessThan(0.35);
+    const offset = ff.camera.position.clone().sub(new (ff.camera.position.constructor)(ff.fork.x, 1.1, ff.fork.z)).toArray() as number[];
+    return Math.max(...offset.map((value, index) => Math.abs(value - expected[index]!)));
+  }, orbit.offset), { timeout: 30_000, intervals: [100, 200, 400] }).toBeLessThan(0.12);
 
   await page.screenshot({ path: test.info().outputPath('forklift-orbit-camera.png') });
   await page.locator('[data-ff="camera"]').click();
