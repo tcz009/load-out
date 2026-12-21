@@ -8,9 +8,16 @@ import {
   loadFleetGlb,
   type FleetCode,
 } from './fleet-glb';
+import {
+  FLEET_GROUND_Y,
+  buildCareerFitReport,
+  fitCareerGlb,
+  type CareerFitPlan,
+  type FleetFitReport,
+} from './fleet-fit';
 import type { VehicleDef } from '../game/types';
 
-export const GROUND_Y = -1.1;
+export const GROUND_Y = FLEET_GROUND_Y;
 const DARK = '#23263b';
 const TYRE = '#1a1b2a';
 const METAL = '#d7e0ec';
@@ -231,6 +238,8 @@ export class VehicleRig {
   private fleetLoadToken = 0;
   private fleetDisposed = false;
   private fleetScaleY = 1;
+  private fleetFitPlan: CareerFitPlan | null = null;
+  private fleetFitReport: FleetFitReport | null = null;
   private fleetWheelRoll = 0;
   private fleetWallsLeft: string[] = [];
   private fleetWallsRight: string[] = [];
@@ -421,7 +430,17 @@ export class VehicleRig {
       vehicleId: this.vehicle.id,
       grid: [this.W, this.H, this.D],
       fleet: this.getFleetState(),
+      fit: this.getFitReport(),
     };
+  }
+
+  /**
+   * Machine-readable bay-fit / alignment report for the active supplied GLB,
+   * or null while the procedural rig is on screen. Measured from the fitted
+   * scene at activation (closed-door rest pose) and safe to call any time.
+   */
+  getFitReport(): FleetFitReport | null {
+    return this.fleetFitReport ? (JSON.parse(JSON.stringify(this.fleetFitReport)) as FleetFitReport) : null;
   }
 
   /** Loaded fleet model (or null while procedural / after fallback / dispose). */
@@ -471,37 +490,15 @@ export class VehicleRig {
    * Fit the enclosed GLB to the fixed game bay. Source cabs face +Z, so the
    * model is rotated 180° about Y; the deck zone then spans the bay footprint
    * and the roof underside sits at the bay ceiling. Playable dimensions are
-   * never touched.
+   * never touched. Below the deck the "suspension fit" re-maps source height
+   * so wheel bottoms land on GROUND_Y instead of sinking below the road; see
+   * `fitCareerGlb` in render/fleet-fit.ts.
    */
   private activateFleetModel(glb: FleetGlb): void {
     const code = this.fleetCode;
-    const deckSize = FLEET_MODELS[code].deckSize;
-    const deckNode = glb.node('Deck0');
-    const roofNode = glb.node('Roof');
-    if (!deckSize || !deckNode || !roofNode) {
-      throw new Error(`Fleet ${code} is missing enclosed deck nodes`);
-    }
-    glb.root.updateMatrixWorld(true);
-    const deck = deckNode.getWorldPosition(new THREE.Vector3());
-    const roofBounds = new THREE.Box3().setFromObject(roofNode);
-    const interiorHeight = roofBounds.min.y - deck.y;
-    if (!(interiorHeight > 0.05) || !(deckSize[0] > 0.05) || !(deckSize[1] > 0.05)) {
-      throw new Error(`Fleet ${code} has invalid enclosed dimensions`);
-    }
-    const sx = this.W / deckSize[0];
-    const sy = this.H / interiorHeight;
-    const sz = this.D / deckSize[1];
-    glb.root.position.set(0, 0, 0);
-    glb.root.rotation.set(0, Math.PI, 0);
-    glb.root.scale.set(sx, sy, sz);
-    // Rotate 180° about Y then translate so the deck centre lands on the bay
-    // floor centre: deck front-left = (0,0,0), rear doors at +Z.
-    glb.root.position.set(
-      this.W / 2 + sx * deck.x,
-      -sy * deck.y,
-      this.D / 2 + sz * deck.z,
-    );
-    glb.root.updateMatrixWorld(true);
+    const plan = fitCareerGlb(glb, this.vehicle);
+    const report = buildCareerFitReport(this.vehicle, glb, plan);
+    const sy = plan.transform.scale[1];
     glb.setShadows(true, true);
     glb.setPaint(this.livery.primary);
 
@@ -517,6 +514,7 @@ export class VehicleRig {
     this.fleetHasTailLift = Boolean(glb.node('LiftHinge') && glb.node('TailLift'));
     this.fleetScaleY = sy;
     this.fleetGlb = glb;
+    this.fleetFitPlan = plan;
     this.root.add(glb.root);
 
     // Hide every procedural visual root exactly once. From here on the
@@ -529,6 +527,24 @@ export class VehicleRig {
     this.fleetState.status = 'glb';
     this.fleetState.reason = null;
     this.fleetState.hiddenProcedural = hidden;
+    // Measure the open-door cutaway at a fixed fully-open pose so the report
+    // does not depend on whether this GLB first loaded on Home (closed doors)
+    // or straight into a level. The pre-activation pose is restored afterwards.
+    const restoreOpen = this.doorOpen;
+    const restoreTarget = this.doorTarget;
+    this.doorOpen = 1;
+    this.doorTarget = 1;
+    this.applyFleetPose();
+    if (report.doorClearance) {
+      const leaves = [...glb.nodes.keys()].filter((name) => /^Door-1$|^Door1$|^Slat\d+$/.test(name));
+      const openHidden = leaves.length > 0 && leaves.every((name) => glb.node(name)!.visible === false);
+      report.doorClearance.openHidden = openHidden;
+      report.checks.push({ name: 'open_doors_hidden', ok: openHidden, tolerance: 0, actual: openHidden ? 0 : 1 });
+      report.ok = report.checks.every((item) => item.ok);
+    }
+    this.fleetFitReport = report;
+    this.doorOpen = restoreOpen;
+    this.doorTarget = restoreTarget;
     this.applyFleetPose();
   }
 
@@ -735,5 +751,7 @@ export class VehicleRig {
     this.fleetWallsRight = [];
     this.fleetSlats = [];
     this.fleetHasTailLift = false;
+    this.fleetFitPlan = null;
+    this.fleetFitReport = null;
   }
 }

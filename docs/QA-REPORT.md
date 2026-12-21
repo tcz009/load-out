@@ -1,11 +1,27 @@
-# QA report — LOAD OUT v2.2.0 (with v2.0 history)
+# QA report — LOAD OUT v2.3.0 (with v2.0–v2.2 history)
+
+**Current release:** **v2.3.0**. Date: 21 December 2026. Build and gate evidence are recorded below and in [V2.3-FINAL-POLISH.md](V2.3-FINAL-POLISH.md).
+
+## v2.3.0 final polish — current release
+
+**Scope:** audio correctness/fallbacks/loop seams/mix; Gaffer audio-driven viseme lip sync, blink/idle/reactions and subtitle visual audit; Fleet career bay fit, flatbed/SF44 overhang and cargo-boundary verification; frame-time-aware Auto quality + controlled benchmarks; hidden device diagnostics panel; docs/version.
+
+**Delivered:**
+- **Audio:** movement-only castors; real banter scheduling with pressure valve (3-min chatty simulation: 10 cues, max gap 33 s, no back-to-back); **100-cue audit = 90 triggered / 10 unused with reasons** ([cue-audit.md](previews/audio-v2.3/cue-audit.md)); voice legacy→text fallback chain; default procedural fallbacks for all 56 non-venue Yard sounds; visibility/pagehide/statechange interruption + resume; measured 8 ms loop seam bridge; 30 Hz high-pass + 0.95-ceiling soft limiter; analyser RMS playback state and audition APIs.
+- **Gaffer:** 14-viseme caption scheduler with ARPAbet lexicon for 338 caption words + coarticulation, driven by real audio clock/analyser amplitude; irregular seeded blinks, breathing/idle/gaze/brows, priority reaction queue; closure guarantees. 16 overlay subtitle screenshots at 390/320 widths; early auto-hide bug fixed.
+- **Fleet:** career wheel-contact delta exactly 0 (was −0.57 to −1.87 m); all six flatbed decks cover the full grid; SF44 step aligns to cargo-cell boundary; 11/11 fit rows `ok:true`; collision constants unchanged; async SF44 cargo re-seat fixed with red→green E2E.
+- **Performance:** replaced startup-contaminated Auto (which often fell to Low) with a warm-up/outlier-aware, hysteretic monitor with 8 s recovery and medium touch ceiling. Paired Metal benchmark evidence in [POLISH-PERFORMANCE.md](POLISH-PERFORMANCE.md); physical-device FPS unverified.
+- **Diagnostics:** hidden `?diag=1` / seven-tap panel, lazy chunk excluded from precache; live FPS/frame graph, audio status, 100-line A/B audition, 64 SFX, music loop/seam test, 25-vehicle inspection, 10/20/30-min soak controls, JSON/Markdown/text export. WebKit E2E 6/6; normal mode loads no diagnostics requests/DOM. See [DEVICE-DIAGNOSTICS.md](DEVICE-DIAGNOSTICS.md).
+
+**Verification:** see the release evidence table below; final counts and exact CI/deploy status are filled after the clean gate.
+
 
 **Date:** 20 December 2026
 **Build under test:** 2.0.0 (`VERSION`, `package.json`, `dist/version.json` all 2.0.0)
 **Host:** Apple Silicon Mac; Node 24; headless Chromium + Playwright WebKit; production preview.
 **Verdict:** Integrated v2.0 implementation is complete and locally tested; full release CI is the final gate. No functional blocker was found in the independent mobile gameplay audit. Physical-iPhone Safari, real-device FPS/thermal and a vehicle-GLB replacement remain explicitly unverified.
 
-## v2.2.0 audio integration — current release
+## v2.2.0 audio integration — historical release
 
 **Build:** 2.2.0 (`VERSION`, `package.json`, `package-lock.json`, `dist/version.json`). **Date:** 20 December 2026.
 **Verdict:** audio integration is complete and browser-verified in Chromium + WebKit. No functional blocker found in the tested flows. Physical-iPhone Safari, real device interrupts/battery/thermal and subjective listening remain **unverified**.

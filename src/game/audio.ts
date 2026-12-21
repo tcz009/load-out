@@ -23,11 +23,14 @@ import {
   type GafferDirector,
 } from './audio-director';
 import {
+  SEAM_BRIDGE_MS,
+  applySeamBridgeToChannels,
   joinPackUrl,
   packBase,
   planMusicAttempts,
   resolveMusicCue,
   resolveMusicLoop,
+  seamBridgeFrames,
   type MusicAttempt,
   type MusicCueInput,
   type MusicCueName,
@@ -37,19 +40,29 @@ import {
 import {
   DEFAULT_MAX_YARD_BUFFERS,
   YardController,
+  clampYardRate,
+  clampYardVolume,
   type AmbienceOptions,
   type StopAllYardOptions,
   type YardDebugState,
+  type YardFallbackLoop,
   type YardLoopHandle,
   type YardLoopOptions,
   type YardPlayOptions,
   type YardSoundRow,
 } from './audio-yard';
+import {
+  DEFAULT_YARD_FALLBACKS,
+  defaultYardFallback,
+  resolveGafferFallbackClip,
+  type YardSynthLoopKind,
+} from './audio-fallbacks';
 
 export * from './audio-settings';
 export * from './audio-director';
 export * from './audio-music';
 export * from './audio-yard';
+export * from './audio-fallbacks';
 export { DEFAULT_AUDIO_PREFERENCES };
 export type { AudioPreferences, BanterFrequency };
 
@@ -136,6 +149,82 @@ export interface VoiceDelivery {
   optional: boolean;
   /** False when voice playback is disabled and this is a text-only subtitle. */
   audible: boolean;
+  /** True for `auditionGaffer()` deliveries; auditions never advance the director. */
+  audition: boolean;
+  /**
+   * Updated in place if the new take fails: 'legacy-voice' when an old local
+   * clip is playing instead, 'text-only' for a caption hold with no audio.
+   */
+  fallback: VoiceFallbackKind;
+  /** Legacy line text when fallback === 'legacy-voice'. */
+  fallbackClip: string | null;
+}
+
+export type VoiceFallbackKind = 'none' | 'legacy-voice' | 'text-only';
+
+/** Live playback clock + envelope for audio-driven lipsync (`getVoicePlaybackState()`). */
+export interface VoicePlaybackState {
+  event: string | null;
+  caption: string;
+  /** Seconds, clamped 0..duration: audio.currentTime when audible, monotonic clock for text-only. */
+  currentTime: number;
+  /** Seconds: actual media duration when known, else the manifest take seconds. */
+  duration: number;
+  /** True while any cue is active (audible audio or text-only caption hold). */
+  playing: boolean;
+  /** True only while an HTMLAudioElement is driving the cue. */
+  audible: boolean;
+  /**
+   * 0..1 smoothed speech envelope for lipsync. 1.0 is roughly loud speech.
+   * With `source: 'analyser'` this is derived from the real RMS of the playing
+   * voice (attack immediate, release 0.25 per call); with `source: 'timed'` it
+   * is a deterministic caption-timed fallback, not measured audio.
+   */
+  amplitude: number;
+  /** 0..1 raw linear RMS of the latest analyser window (0 unless source === 'analyser'). */
+  rms: number;
+  source: 'analyser' | 'timed' | 'none';
+  /** Monotonic delivery token; pair with `event` to detect a stale cue. */
+  token: number;
+  audition: boolean;
+  fallback: VoiceFallbackKind;
+}
+
+/** Read-only director schedule snapshot for the wiring scheduler. Seconds, monotonic clock. */
+export interface BanterScheduleState {
+  mode: BanterFrequency;
+  now: number;
+  busyUntil: number;
+  /** Monotonic second from which the next optional joke may start (0 before the first optional). */
+  nextJokeAt: number;
+  previousEvent: string;
+  /** Event -> monotonic second when it last started. */
+  lastPlayedAt: Record<string, number>;
+  /** True when now >= nextJokeAt (per-cue cooldown / same-optional rules still apply). */
+  optionalAllowedNow: boolean;
+}
+
+export interface InterruptionDebugState {
+  active: boolean;
+  reason: 'none' | 'visibility' | 'pagehide' | 'context-state';
+  hidden: boolean;
+  waitingForGesture: boolean;
+  stateChanges: number;
+  suspends: number;
+  resumes: number;
+  resumeAttempts: number;
+  resumeFailures: number;
+  lastError: string | null;
+  lastStateAt: number | null;
+}
+
+export interface MasterChainDebugState {
+  limiter: boolean;
+  ceiling: number;
+  knee: number;
+  highpassHz: number | null;
+  curvePoints: number;
+  routedTo: 'limiter' | 'direct';
 }
 
 /**
@@ -165,6 +254,8 @@ export interface VoiceCounters {
   ended: number;
   interrupted: number;
   errors: number;
+  fallbacks: number;
+  auditions: number;
 }
 
 export interface VoiceDebugState {
@@ -189,6 +280,18 @@ export interface VoiceDebugState {
   voiceEnabled: boolean;
   subtitles: boolean;
   lastError: string | null;
+  /** Current fallback in use for the active cue ('none' normally). */
+  fallback: VoiceFallbackKind;
+  fallbackClip: string | null;
+  fallbacks: number;
+  audition: boolean;
+  auditions: number;
+  /** Director schedule readout (monotonic seconds; same clock as performance.now()/1000). */
+  nextJokeAt: number;
+  previousEvent: string;
+  lastPlayedAt: Record<string, number>;
+  /** Most recent fallback that actually ran (persists after the cue ends). */
+  lastFallback: { event: string; kind: VoiceFallbackKind; clip: string | null } | null;
 }
 
 export interface MusicDebugState {
@@ -206,6 +309,20 @@ export interface MusicDebugState {
   ducked: boolean;
   switches: number;
   failures: number;
+  /** Current playback position in seconds inside the loop region (wraps to loopStart). */
+  positionSec: number;
+  /** Completed loop wraps since the last start/seek (0 during the first pass). */
+  loopCount: number;
+  /** Number of seekMusic() restarts. */
+  seeks: number;
+  /** Number of stopMusic() calls. */
+  stops: number;
+  /** Seam mitigation applied to the decoded loop buffer. */
+  seamMode: 'bridge' | 'none';
+  /** Seam bridge window in ms (last N ms of the loop body are morphed into the head sample). */
+  seamCrossfadeMs: number;
+  /** Effective loop period (loopEnd - loopStart); the seam bridge keeps the manifest loopEnd. */
+  loopPeriodSec: number | null;
 }
 
 export interface AudioDebugState {
@@ -214,13 +331,23 @@ export interface AudioDebugState {
   contextState: string | null;
   disposed: boolean;
   settings: AudioPreferences;
-  /** Effective gains including master, muteAll and the current speech duck. */
+  /**
+   * Effective gains including master, muteAll, the current speech duck and the
+   * hidden-visibility mute (all zero while the page is hidden / suspended).
+   */
   gains: EffectiveGains;
+  /** Preferences-only effective gains: master × bus × (muteAll ? 0 : 1), no duck/visibility mute. */
   gainsBase: EffectiveGains;
   muted: boolean;
   speaking: boolean;
   /** True while the legacy GafferVoice path holds the speech duck. */
   voiceActive: boolean;
+  /** True when an AudioContext exists and is not running (suspended/interrupted/blocked). */
+  interrupted: boolean;
+  /** True when the last resume/unlock attempt was rejected or left the context suspended. */
+  resumeBlocked: boolean;
+  interruption: InterruptionDebugState;
+  master: MasterChainDebugState;
   active: {
     music: boolean;
     voice: boolean;
@@ -252,6 +379,12 @@ export interface AudioDebugState {
     yardFailures: number;
     yardFallbacks: number;
     sfxSynth: number;
+    voiceFallbacks: number;
+    voiceAuditions: number;
+    musicSeeks: number;
+    musicStops: number;
+    stateChanges: number;
+    resumeBlocks: number;
   };
 }
 
@@ -275,6 +408,8 @@ export interface AudioEngineOptions {
   /** Install `window.__loadoutAudioDebug` (default true in a browser). */
   installDebugGlobal?: boolean;
   debugGlobalKey?: string;
+  /** Install engine-owned visibility/pagehide/pageshow listeners in browsers (default true). */
+  autoLifecycle?: boolean;
 }
 
 const MUSIC_TRACKS_PACK_DATA: readonly MusicTrackRow[] = MUSIC_TRACKS_PACK;
@@ -313,26 +448,105 @@ const STEP_SECONDS = 60 / BPM / 4;
 
 type VoiceEndReason = 'ended' | 'error' | 'interrupted';
 
+// ---------------------------------------------------------------------------
+// Master output chain: safe soft limiter + DC/rumble high-pass
+// ---------------------------------------------------------------------------
+
+/**
+ * Soft-knee WaveShaper limiter constants (linear sample units).
+ * Below the knee (0.65) the curve is exactly y = x (unity); above it the
+ * curve smoothly saturates to 0.95. WaveShaperNode clamps its input to
+ * [-1, 1], so even a summed worst case of 5 full-scale buses (all sliders at
+ * 1.0: music + sfx one-shot + loop + ambience + voice) maps to <= 0.95 and
+ * can never clip at the destination. 0.95 linear = -0.45 dBFS.
+ */
+export const MASTER_LIMIT = 0.95;
+export const MASTER_KNEE = 0.65;
+export const MASTER_HIGHPASS_HZ = 30;
+export const LIMITER_CURVE_POINTS = 4097;
+
+/** Pure soft-knee limiter transfer function (odd, monotonic, identity below the knee). */
+export function softLimitSample(x: number): number {
+  if (!Number.isFinite(x) || x === 0) return 0;
+  const sign = x < 0 ? -1 : 1;
+  const a = Math.abs(x);
+  if (a <= MASTER_KNEE) return x;
+  if (a >= 1) return sign * MASTER_LIMIT;
+  const p = (1 - MASTER_KNEE) / (MASTER_LIMIT - MASTER_KNEE);
+  const u = (a - MASTER_KNEE) / (1 - MASTER_KNEE);
+  return sign * (MASTER_KNEE + (MASTER_LIMIT - MASTER_KNEE) * (1 - Math.pow(1 - u, p)));
+}
+
+/** Build the WaveShaperNode curve (4097 points over input -1..1). */
+export function buildLimiterCurve(points = LIMITER_CURVE_POINTS): Float32Array<ArrayBuffer> {
+  const n = Math.max(257, Math.floor(points) | 1);
+  const curve = new Float32Array(n);
+  for (let i = 0; i < n; i += 1) curve[i] = softLimitSample(-1 + (2 * i) / (n - 1));
+  return curve;
+}
+
+/** Synth loop length for the procedural music fallback (8 bars of 16th notes at 116 BPM). */
+const SYNTH_LOOP_SECONDS = PROGRESSION.length * 16 * STEP_SECONDS;
+
+/** Synth loop lengths for procedural Yard loop fallbacks (seconds). */
+const YARD_SYNTH_LOOP_SECONDS: Record<YardSynthLoopKind, number> = {
+  'engine-diesel': 1.0,
+  'engine-electric': 0.8,
+  hydraulic: 1.0,
+  castor: 0.6,
+  chain: 0.75,
+};
+
+/** Raw linear RMS -> 0..1 lipsync amplitude scale (speech RMS ~0.1-0.3 at normal voice gain). */
+export const VOICE_AMPLITUDE_GAIN = 3;
+
+/**
+ * Deterministic caption-timed envelope fallback (NOT measured audio). Used for
+ * text-only cues or when no live AnalyserNode samples are available (e.g. a
+ * browser without MediaElementAudioSourceNode). Syllable-ish 0..1 shape with
+ * short fade-in/out so mouths still move plausibly with the caption.
+ */
+export function timedSpeechEnvelope(currentTime: number, duration: number): number {
+  if (!(duration > 0)) return 0;
+  const t = Math.min(duration, Math.max(0, currentTime));
+  const fadeIn = Math.min(1, t / 0.08);
+  const fadeOut = Math.min(1, Math.max(0, (duration - t) / 0.12));
+  const syllable = 0.55 + 0.45 * Math.abs(Math.sin(t * 9.5 + Math.sin(t * 2.3) * 0.8));
+  const phrase = 0.72 + 0.28 * Math.sin(t * 3.1 + 0.6);
+  return clamp01(0.25 + 0.55 * syllable * phrase) * fadeIn * fadeOut;
+}
+
 /**
  * LOAD OUT audio director and mixer.
  *
- * Buses: master -> { music, sfx -> loop, ambience }; voice is a local
- * HTMLAudioElement whose volume is the effective voice bus gain. All new
- * assets are loaded lazily from `public/audio/packs/`; the old procedural
- * synth and suno soundtrack remain as fallbacks.
+ * Bus graph: { music, sfx -> loop, ambience } -> masterGain -> 30 Hz high-pass
+ * -> soft-knee WaveShaper limiter (ceiling 0.95) -> destination. The single
+ * voice HTMLAudioElement is routed through MediaElementAudioSourceNode ->
+ * voiceGain (voiceVolume) -> AnalyserNode -> masterGain when the browser
+ * supports it (falling back to element.volume = effective voice gain and a
+ * caption-timed amp envelope otherwise). All new assets are loaded lazily from
+ * `public/audio/packs/`; the old procedural synth, suno soundtrack and old
+ * Gaffer clips remain as fallbacks. v2.3 adds graceful fallback chains,
+ * audition/seek diagnostics, loop seam bridging, voice playback state and
+ * interruption/resume status.
  */
 export class AudioEngine {
   private readonly baseUrl: string;
   private readonly gafferBase: string;
+  private readonly legacyVoiceBase: string;
   private readonly clock: () => number;
   private readonly random: () => number;
   private readonly useYardSamplesForLegacy: boolean;
   private readonly maxMusicBuffers: number;
+  private readonly autoLifecycle: boolean;
   private readonly yard: YardController;
   private readonly director: GafferDirector;
 
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private masterHighpass: BiquadFilterNode | null = null;
+  private masterLimiter: WaveShaperNode | null = null;
+  private limiterCurve: Float32Array<ArrayBuffer> | null = null;
   private musicGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
   private loopGain: GainNode | null = null;
@@ -345,6 +559,25 @@ export class AudioEngine {
   private hiddenForVisibility = false;
   private disposed = false;
   private speechHolders = new Set<'legacy' | 'voice'>();
+
+  // Lifecycle / interruption state
+  private lifecycleBound = false;
+  private boundVisibility: (() => void) | null = null;
+  private boundPageHide: (() => void) | null = null;
+  private boundPageShow: (() => void) | null = null;
+  private boundStateChange: (() => void) | null = null;
+  private contextListenerAttached = false;
+  private interruptionReason: 'none' | 'visibility' | 'pagehide' | 'context-state' = 'none';
+  private resumeBlocked = false;
+  private interruptionStats = {
+    stateChanges: 0,
+    suspends: 0,
+    resumes: 0,
+    resumeAttempts: 0,
+    resumeFailures: 0,
+    lastError: null as string | null,
+    lastStateAt: null as number | null,
+  };
 
   // Music state
   private musicRequestedCue: MusicCueName = DEFAULT_MUSIC_CUE;
@@ -361,8 +594,19 @@ export class AudioEngine {
   private musicSerial = 0;
   private musicSwitchCount = 0;
   private musicFailureCount = 0;
+  private musicSeekCount = 0;
+  private musicStopCount = 0;
+  private musicSeamMode: 'bridge' | 'none' = 'none';
+  private musicCurrentAttempt: MusicAttempt | null = null;
+  private musicCurrentBuffer: AudioBuffer | null = null;
+  /** Context time at which the current source (or synth run) started. */
+  private musicStartedAt = 0;
+  /** Buffer offset (seconds in the loop region) the current pass started from. */
+  private musicStartOffset = 0;
   private musicBufferCache = new Map<string, AudioBuffer>();
   private musicFetching = new Map<string, Promise<AudioBuffer>>();
+  /** Decoded buffers that already have the seam bridge baked in (WeakSet: no retention). */
+  private seamBridgedBuffers = new WeakSet<AudioBuffer>();
 
   // Synth state
   private nextStepTime = 0;
@@ -372,18 +616,36 @@ export class AudioEngine {
   private speechListener: SpeechListener | null = null;
   private voiceAudio: HTMLAudioElement | null = null;
   private voiceCleanup: (() => void) | null = null;
+  // Voice is routed through WebAudio when available: element -> voiceGain (voiceVolume)
+  // -> analyser (pass-through tap) -> masterGain -> highpass -> limiter -> destination.
+  private voiceMediaSource: MediaElementAudioSourceNode | null = null;
+  private voiceGain: GainNode | null = null;
+  private voiceAnalyser: AnalyserNode | null = null;
+  private voiceAnalyserData: Float32Array<ArrayBuffer> | null = null;
+  private voiceAnalyserByte: Uint8Array<ArrayBuffer> | null = null;
+  private voiceAnalyserFloat = false;
+  private voiceRouted = false;
+  private voiceSmoothedAmplitude = 0;
+  private voiceAnalyserSeen = false;
   private voiceToken = 0;
   private voicePlaying = false;
   private voiceTextOnly = false;
+  private voiceAudition = false;
+  private voiceFallback: VoiceFallbackKind = 'none';
+  private voiceFallbackClip: string | null = null;
+  private voiceFallbackAttempted = false;
+  private voiceStartedAtClock = 0;
   private voiceCurrent: VoiceDelivery | null = null;
   private voiceTimer: ReturnType<typeof setTimeout> | null = null;
   private voiceWatchdog: ReturnType<typeof setTimeout> | null = null;
   private voiceLastError: string | null = null;
   private lastVoiceEvent: string | null = null;
-  private voiceCounters: VoiceCounters = { deliveries: 0, ended: 0, interrupted: 0, errors: 0 };
+  private lastVoiceFallback: { event: string; kind: VoiceFallbackKind; clip: string | null } | null = null;
+  private voiceCounters: VoiceCounters = { deliveries: 0, ended: 0, interrupted: 0, errors: 0, fallbacks: 0, auditions: 0 };
 
   // Yard state
   private desiredAmbience: { id: string; options: AmbienceOptions } | null = null;
+  private synthLoopFallbacks = new Set<YardFallbackLoop>();
 
   // Legacy sfx + debug
   private legacySfxMap: Partial<Record<SfxName, readonly string[]>> = cloneDefaultLegacyMap();
@@ -398,7 +660,13 @@ export class AudioEngine {
     const fallbackBase = 'http://localhost/';
     this.baseUrl = options.baseUrl ?? (hasDocument ? document.baseURI : fallbackBase);
     this.gafferBase = packBase(this.baseUrl, 'gaffer');
+    try {
+      this.legacyVoiceBase = new URL('audio/voice/', this.baseUrl).href;
+    } catch {
+      this.legacyVoiceBase = `${this.baseUrl}audio/voice/`;
+    }
     const yardBase = packBase(this.baseUrl, 'yard');
+    this.autoLifecycle = options.autoLifecycle !== false;
     this.clock =
       options.clock ??
       (() =>
@@ -428,6 +696,7 @@ export class AudioEngine {
     if (options.installDebugGlobal !== false && typeof window !== 'undefined') {
       this.installDebugGlobal(options.debugGlobalKey ?? '__loadoutAudioDebug');
     }
+    this.bindLifecycle();
   }
 
   // -------------------------------------------------------------------------
@@ -440,6 +709,155 @@ export class AudioEngine {
 
   get context(): AudioContext | null {
     return this.ctx;
+  }
+
+  /** Engine-owned visibility/pagehide/pageshow listeners (idempotent with app handlers). */
+  private bindLifecycle(): void {
+    if (!this.autoLifecycle || this.lifecycleBound) return;
+    if (typeof document === 'undefined' || typeof window === 'undefined') return;
+    try {
+      this.boundVisibility = () => {
+        if (document.hidden) void this.suspendForVisibility('visibility');
+        else void this.resumeForVisibility('visibility');
+      };
+      this.boundPageHide = () => {
+        void this.suspendForVisibility('pagehide');
+      };
+      this.boundPageShow = () => {
+        void this.resumeForVisibility('pageshow');
+      };
+      document.addEventListener('visibilitychange', this.boundVisibility);
+      window.addEventListener('pagehide', this.boundPageHide);
+      window.addEventListener('pageshow', this.boundPageShow);
+      this.lifecycleBound = true;
+    } catch {
+      // ignore
+    }
+  }
+
+  private unbindLifecycle(): void {
+    if (!this.lifecycleBound) return;
+    this.lifecycleBound = false;
+    try {
+      if (this.boundVisibility && typeof document !== 'undefined') document.removeEventListener('visibilitychange', this.boundVisibility);
+      if (this.boundPageHide && typeof window !== 'undefined') window.removeEventListener('pagehide', this.boundPageHide);
+      if (this.boundPageShow && typeof window !== 'undefined') window.removeEventListener('pageshow', this.boundPageShow);
+    } catch {
+      // ignore
+    }
+    this.boundVisibility = null;
+    this.boundPageHide = null;
+    this.boundPageShow = null;
+  }
+
+  private attachContextListeners(ctx: AudioContext): void {
+    try {
+      const target = ctx as unknown as { addEventListener?: (type: string, cb: () => void) => void };
+      if (typeof target.addEventListener === 'function') {
+        this.boundStateChange = () => this.onContextStateChange();
+        target.addEventListener('statechange', this.boundStateChange);
+        this.contextListenerAttached = true;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  private detachContextListeners(ctx: AudioContext | null): void {
+    if (!this.contextListenerAttached || !ctx || !this.boundStateChange) return;
+    try {
+      const target = ctx as unknown as { removeEventListener?: (type: string, cb: () => void) => void };
+      target.removeEventListener?.('statechange', this.boundStateChange);
+    } catch {
+      // ignore
+    }
+    this.contextListenerAttached = false;
+    this.boundStateChange = null;
+  }
+
+  /**
+   * AudioContext `statechange` handler. Tracks OS/browser interruptions
+   * (e.g. a phone call moving the context to 'interrupted'), interrupts voice
+   * so no silent HTMLAudio cue keeps the lock/duck, and tries to resume when
+   * the context returns or is suspended externally while visible.
+   */
+  private onContextStateChange(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const state = String(ctx.state);
+    this.interruptionStats.stateChanges += 1;
+    this.interruptionStats.lastStateAt = this.clock();
+    if (state === 'running') {
+      this.unlocked = !this.hiddenForVisibility && !this.disposed;
+      this.resumeBlocked = false;
+      this.interruptionReason = 'none';
+      if (this.unlocked) this.onResumed();
+      return;
+    }
+    this.unlocked = false;
+    if (this.disposed || this.hiddenForVisibility) return;
+    // External interruption while visible: release voice/caption/duck, then try to recover.
+    this.interruptionReason = 'context-state';
+    if (this.voicePlaying) this.finishVoice(this.voiceToken, 'interrupted');
+    this.applyGains();
+    void this.attemptResume('context-state');
+  }
+
+  private async attemptResume(reason: 'visibility' | 'pageshow' | 'context-state' | 'gesture'): Promise<boolean> {
+    const ctx = this.ctx;
+    if (!ctx || this.disposed || this.hiddenForVisibility) return false;
+    let state = '';
+    try {
+      state = String(ctx.state);
+    } catch {
+      state = 'unknown';
+    }
+    if (state === 'running') {
+      this.unlocked = true;
+      this.resumeBlocked = false;
+      this.interruptionReason = 'none';
+      return true;
+    }
+    if (state === 'closed') return false;
+    this.interruptionStats.resumeAttempts += 1;
+    // A browser may leave resume() pending until the next user gesture; don't
+    // wait forever — mark resumeBlocked and let unlock() (pointerdown) retry.
+    let resumeTimer: ReturnType<typeof setTimeout> | null = null;
+    try {
+      const timeout = new Promise<void>((resolve) => {
+        resumeTimer = setTimeout(resolve, 1500);
+        const maybeUnref = resumeTimer as unknown as { unref?: () => void };
+        if (maybeUnref && typeof maybeUnref.unref === 'function') maybeUnref.unref();
+      });
+      await Promise.race([ctx.resume().then(() => undefined), timeout]);
+      state = String(ctx.state);
+      if (state === 'running') {
+        this.unlocked = true;
+        this.resumeBlocked = false;
+        this.interruptionReason = 'none';
+        return true;
+      }
+      this.unlocked = false;
+      this.resumeBlocked = true;
+      this.interruptionStats.resumeFailures += 1;
+      this.interruptionStats.lastError = `${reason}: context still ${state} after resume()`;
+      return false;
+    } catch (error) {
+      this.unlocked = false;
+      this.resumeBlocked = true;
+      this.interruptionStats.resumeFailures += 1;
+      const message = error instanceof Error ? error.message : String(error);
+      this.interruptionStats.lastError = `${reason}: ${message}`;
+      return false;
+    } finally {
+      if (resumeTimer !== null) clearTimeout(resumeTimer);
+    }
+  }
+
+  private onResumed(): void {
+    if (this.hiddenForVisibility || this.disposed || !this.ctx) return;
+    if (this.musicPlayingCue !== this.musicRequestedCue && !this.musicLoading) void this.selectMusic();
+    if (this.desiredAmbience) this.yard.setAmbience(this.desiredAmbience.id, this.desiredAmbience.options);
   }
 
   /** Call from a real user gesture. Safe to call repeatedly; creates the single AudioContext once. */
@@ -460,13 +878,47 @@ export class AudioEngine {
       }
       try {
         this.ctx = ctx;
+        this.attachContextListeners(ctx);
         this.masterGain = ctx.createGain();
         this.musicGain = ctx.createGain();
         this.sfxGain = ctx.createGain();
         this.loopGain = ctx.createGain();
         this.ambienceGain = ctx.createGain();
         this.synthGain = ctx.createGain();
-        this.masterGain.connect(ctx.destination);
+        // Master chain: buses -> masterGain -> 30 Hz high-pass -> soft limiter -> destination.
+        // If the optional nodes are unavailable, fall back to masterGain -> destination.
+        let masterOut: AudioNode = ctx.destination;
+        this.masterHighpass = null;
+        this.masterLimiter = null;
+        this.limiterCurve = null;
+        try {
+          if (typeof ctx.createBiquadFilter === 'function' && typeof ctx.createWaveShaper === 'function') {
+            const highpass = ctx.createBiquadFilter();
+            highpass.type = 'highpass';
+            highpass.frequency.value = MASTER_HIGHPASS_HZ;
+            highpass.Q.value = 0.7;
+            const shaper = ctx.createWaveShaper();
+            const curve = buildLimiterCurve();
+            shaper.curve = curve;
+            try {
+              shaper.oversample = '2x';
+            } catch {
+              // optional
+            }
+            highpass.connect(shaper);
+            shaper.connect(ctx.destination);
+            this.masterHighpass = highpass;
+            this.masterLimiter = shaper;
+            this.limiterCurve = curve;
+            masterOut = highpass;
+          }
+        } catch {
+          this.masterHighpass = null;
+          this.masterLimiter = null;
+          this.limiterCurve = null;
+          masterOut = ctx.destination;
+        }
+        this.masterGain.connect(masterOut);
         this.musicGain.connect(this.masterGain);
         this.sfxGain.connect(this.masterGain);
         this.loopGain.connect(this.sfxGain);
@@ -474,8 +926,10 @@ export class AudioEngine {
         this.synthGain.connect(this.musicGain);
         this.applyGains(true);
         this.noiseBuffer = this.makeNoiseBuffer();
+        if (this.voiceAudio) this.attachVoiceGraph(this.voiceAudio);
       } catch {
         try {
+          this.detachContextListeners(ctx);
           if (ctx.state !== 'closed' && typeof ctx.close === 'function') {
             const closed = ctx.close();
             if (closed && typeof (closed as Promise<void>).catch === 'function') void (closed as Promise<void>).catch(() => undefined);
@@ -485,6 +939,9 @@ export class AudioEngine {
         }
         this.ctx = null;
         this.masterGain = null;
+        this.masterHighpass = null;
+        this.masterLimiter = null;
+        this.limiterCurve = null;
         this.musicGain = null;
         this.sfxGain = null;
         this.loopGain = null;
@@ -495,55 +952,53 @@ export class AudioEngine {
       this.musicLoadStarted = true;
       void this.selectMusic();
     }
-    try {
-      if (this.ctx.state !== 'running') await this.ctx.resume();
-      this.unlocked = this.ctx.state === 'running';
-    } catch {
-      this.unlocked = false;
-    }
-    if (this.unlocked && !this.hiddenForVisibility) {
-      if (this.musicPlayingCue !== this.musicRequestedCue && !this.musicLoading) void this.selectMusic();
-      if (this.desiredAmbience) this.yard.setAmbience(this.desiredAmbience.id, this.desiredAmbience.options);
-    }
+    const resumed = await this.attemptResume('gesture');
+    if (resumed) this.onResumed();
   }
 
   /**
-   * Stop audio while the page is hidden. All Web Audio (music, loops, ambience,
-   * one-shots) is paused by suspending the shared context; the new voice player
-   * is an HTMLAudioElement, so it is interrupted explicitly (listener gets null).
+   * Stop audio while the page is hidden. The shared context is suspended
+   * (freezing music, loops, ambience and one-shot tails); the master bus is
+   * also forced to 0 immediately so no sound can leak if suspend is slow or
+   * refused; the HTMLAudio voice is interrupted explicitly (listener gets
+   * null) because it is not governed by context.suspend().
    */
-  async suspendForVisibility(): Promise<void> {
+  async suspendForVisibility(reason: 'visibility' | 'pagehide' = 'visibility'): Promise<void> {
+    if (this.disposed) return;
     this.hiddenForVisibility = true;
+    this.interruptionReason = reason;
+    this.interruptionStats.suspends += 1;
     if (this.voicePlaying) this.finishVoice(this.voiceToken, 'interrupted');
     this.unlocked = false;
-    if (!this.ctx) return;
+    this.applyGains();
+    const ctx = this.ctx;
+    if (!ctx) return;
     try {
-      if (this.ctx.state === 'running') await this.ctx.suspend();
-    } catch {
-      // A browser may already have suspended it; no further action needed.
+      if (String(ctx.state) === 'running') await ctx.suspend();
+    } catch (error) {
+      this.interruptionStats.lastError = error instanceof Error ? error.message : String(error);
+      // The master bus is already ramped to 0 by applyGains(), so audio is still stopped.
     }
   }
 
   /** Resume after the page returns; music/loops continue from where they were paused. */
-  async resumeForVisibility(): Promise<void> {
+  async resumeForVisibility(reason: 'visibility' | 'pageshow' = 'visibility'): Promise<void> {
     if (!this.hiddenForVisibility) return;
     this.hiddenForVisibility = false;
+    this.interruptionStats.resumes += 1;
     if (!this.ctx || this.disposed) return;
-    try {
-      if (this.ctx.state !== 'running') await this.ctx.resume();
-      this.unlocked = this.ctx.state === 'running';
-    } catch {
-      this.unlocked = false;
-    }
-    if (!this.unlocked) return;
-    if (this.musicPlayingCue !== this.musicRequestedCue && !this.musicLoading) void this.selectMusic();
-    if (this.desiredAmbience) this.yard.setAmbience(this.desiredAmbience.id, this.desiredAmbience.options);
+    // Immediate restore (cancels the visibility mute target scheduled while hidden);
+    // the context may still be suspended, so this only takes audible effect on resume.
+    this.applyGains(true);
+    const resumed = await this.attemptResume(reason);
+    if (resumed) this.onResumed();
   }
 
   /** Release every source, buffer and node. Idempotent; the engine is unusable afterwards. */
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.unbindLifecycle();
     try {
       if (this.voicePlaying) this.finishVoice(this.voiceToken, 'interrupted');
     } catch {
@@ -569,11 +1024,21 @@ export class AudioEngine {
     this.musicActualTrack = null;
     this.musicLoopStart = null;
     this.musicLoopEnd = null;
+    this.musicCurrentAttempt = null;
+    this.musicCurrentBuffer = null;
     try {
       this.yard.dispose();
     } catch {
       // ignore
     }
+    for (const loop of [...this.synthLoopFallbacks]) {
+      try {
+        loop.stop(0.02);
+      } catch {
+        // ignore
+      }
+    }
+    this.synthLoopFallbacks.clear();
     if (this.voiceTimer !== null) {
       clearTimeout(this.voiceTimer);
       this.voiceTimer = null;
@@ -600,9 +1065,33 @@ export class AudioEngine {
       }
     }
     this.voicePlaying = false;
+    this.voiceTextOnly = false;
+    this.voiceAudition = false;
     this.voiceCurrent = null;
     this.speechHolders.clear();
-    for (const node of [this.musicGain, this.sfxGain, this.loopGain, this.ambienceGain, this.synthGain, this.masterGain]) {
+    for (const node of [this.voiceMediaSource, this.voiceGain, this.voiceAnalyser]) {
+      try {
+        node?.disconnect();
+      } catch {
+        // ignore
+      }
+    }
+    this.voiceGain = null;
+    this.voiceAnalyser = null;
+    this.voiceAnalyserData = null;
+    this.voiceAnalyserByte = null;
+    this.voiceMediaSource = null;
+    this.voiceRouted = false;
+    for (const node of [
+      this.musicGain,
+      this.sfxGain,
+      this.loopGain,
+      this.ambienceGain,
+      this.synthGain,
+      this.masterGain,
+      this.masterHighpass,
+      this.masterLimiter,
+    ]) {
       try {
         node?.disconnect();
       } catch {
@@ -610,6 +1099,9 @@ export class AudioEngine {
       }
     }
     this.masterGain = null;
+    this.masterHighpass = null;
+    this.masterLimiter = null;
+    this.limiterCurve = null;
     this.musicGain = null;
     this.sfxGain = null;
     this.loopGain = null;
@@ -618,8 +1110,11 @@ export class AudioEngine {
     this.noiseBuffer = null;
     this.musicBufferCache.clear();
     this.musicFetching.clear();
+    this.detachContextListeners(ctx);
     this.ctx = null;
     this.unlocked = false;
+    this.hiddenForVisibility = false;
+    this.resumeBlocked = false;
     this.desiredAmbience = null;
     const key = this.debugGlobalKey;
     const fn = this.debugGlobalFn;
@@ -652,10 +1147,14 @@ export class AudioEngine {
   /** Merge a full AudioPreferences (or a legacy 3-volume object) onto the current settings. */
   setSettings(settings: Partial<AudioPreferences> | AudioSettings): void {
     if (!settings || typeof settings !== 'object') return;
-    const wasVoiceEnabled = this.settings.voiceEnabled;
+    const previous = this.settings;
     this.settings = mergeAudioPreferences(this.settings, settings as Partial<AudioPreferences>);
-    if (wasVoiceEnabled && !this.settings.voiceEnabled && this.voicePlaying && !this.voiceTextOnly) {
-      this.stopVoice();
+    // Off / voice disabled are hard gates for normal deliveries: stop a cue in flight.
+    // Auditions bypass the gates, so they are not cut off here.
+    if (!this.voiceAudition && this.voicePlaying) {
+      const voiceOff = previous.voiceEnabled && !this.settings.voiceEnabled;
+      const banterOff = previous.banterFrequency !== 'off' && this.settings.banterFrequency === 'off';
+      if (voiceOff || banterOff) this.stopVoice();
     }
     this.applyGains();
   }
@@ -692,7 +1191,9 @@ export class AudioEngine {
     const t = ctx.currentTime;
     const prefs = this.settings;
     const speaking = this.speechHolders.size > 0;
-    const master = clamp01(prefs.masterVolume) * (prefs.muteAll ? 0 : 1);
+    // While hidden the master bus is forced to 0 in addition to context.suspend(),
+    // so even a slow/refused suspend cannot leak audio out of the page.
+    const master = clamp01(prefs.masterVolume) * (prefs.muteAll ? 0 : 1) * (this.hiddenForVisibility ? 0 : 1);
     const set = (node: GainNode | null, target: number, tcDown: number, tcUp: number): void => {
       if (!node) return;
       try {
@@ -716,13 +1217,16 @@ export class AudioEngine {
     set(this.sfxGain, clamp01(prefs.sfxVolume), 0.02, 0.04);
     set(this.loopGain, speaking ? SPEECH_LOOP_DUCK : 1, 0.06, 0.18);
     set(this.ambienceGain, clamp01(prefs.ambienceVolume) * (speaking ? SPEECH_LOOP_DUCK : 1), 0.06, 0.18);
+    // Voice bus gain (only used when the voice element is routed through WebAudio;
+    // element.volume carries the full effective gain in the direct fallback path).
+    if (this.voiceGain) set(this.voiceGain, clamp01(prefs.voiceVolume), 0.02, 0.04);
     this.applyVoiceVolume();
   }
 
   private applyVoiceVolume(): void {
     if (!this.voiceAudio) return;
     try {
-      this.voiceAudio.volume = clamp01(computeEffectiveGains(this.settings).voice);
+      this.voiceAudio.volume = this.voiceRouted ? 1 : clamp01(computeEffectiveGains(this.settings).voice);
     } catch {
       // ignore
     }
@@ -770,6 +1274,114 @@ export class AudioEngine {
 
   getMusicCue(): MusicCueName {
     return this.musicRequestedCue;
+  }
+
+  /**
+   * Fade out and stop the current pack/legacy/synth music. `requestedCue` is
+   * left unchanged, so a later `setMusicCue(cue)` (even with the same name) or
+   * `seekMusic()`-checked flow can restart it. In-flight decodes are invalidated.
+   */
+  stopMusic(fadeSec = 0.35): void {
+    if (this.disposed) return;
+    this.musicSerial += 1;
+    this.musicLoading = false;
+    const fade = Number.isFinite(fadeSec) ? Math.min(5, Math.max(0, fadeSec)) : 0.35;
+    const ctx = this.ctx;
+    if (ctx) {
+      try {
+        const now = ctx.currentTime;
+        this.fadeOutCurrentMusic(now, fade);
+        this.stopSynthMusic(Math.max(0.02, fade));
+      } catch {
+        // ignore
+      }
+    } else {
+      this.stopSynthMusic(0);
+    }
+    this.musicSource = null;
+    this.musicSourceGain = null;
+    this.musicPlayingCue = null;
+    this.musicKind = null;
+    this.musicActualTrack = null;
+    this.musicLoopStart = null;
+    this.musicLoopEnd = null;
+    this.musicCurrentAttempt = null;
+    this.musicCurrentBuffer = null;
+    this.musicSeamMode = 'none';
+    this.musicStartedAt = 0;
+    this.musicStartOffset = 0;
+    this.musicStopCount += 1;
+  }
+
+  /**
+   * Diagnostics / loop-seam support: restart the current cue at `positionSec`
+   * (seconds inside the buffered loop, clamped to [loopStart, loopEnd - 0.02],
+   * default 0) without refetching or re-decoding. Uses a 30 ms fade between the
+   * old and new source; resets loopCount to 0. Returns false when no music is
+   * live, while a cue is loading, while hidden, or after dispose().
+   */
+  seekMusic(positionSec = 0): boolean {
+    if (this.disposed || !this.ctx || this.hiddenForVisibility) return false;
+    const ctx = this.ctx;
+    try {
+      if (this.musicKind === 'synth') {
+        if (this.musicTimer === null) return false;
+        const target = this.clampMusicSeek(positionSec, 0, SYNTH_LOOP_SECONDS);
+        this.stopSynthMusic(0.02);
+        this.startSynthMusic(target);
+        this.musicSeekCount += 1;
+        return true;
+      }
+      if (!this.musicCurrentAttempt || !this.musicCurrentBuffer || !this.musicSource) return false;
+      const loopStart = this.musicLoopStart ?? 0;
+      const loopEnd = this.musicLoopEnd ?? (this.musicCurrentBuffer.duration || 0);
+      if (!(loopEnd > loopStart)) return false;
+      const target = this.clampMusicSeek(positionSec, loopStart, loopEnd);
+      this.playMusicAttempt(this.musicCurrentAttempt, this.musicCurrentBuffer, {
+        startOffset: target,
+        fade: 0.03,
+        countAsSwitch: false,
+      });
+      this.musicSeekCount += 1;
+      return this.musicKind !== null;
+    } catch {
+      return false;
+    }
+  }
+
+  private clampMusicSeek(positionSec: number, loopStart: number, loopEnd: number): number {
+    const upper = Math.max(loopStart, loopEnd - 0.02);
+    if (!Number.isFinite(positionSec)) return loopStart;
+    return Math.min(upper, Math.max(loopStart, positionSec));
+  }
+
+  /**
+   * Current loop position (seconds inside [loopStart, loopEnd]) and the number
+   * of completed wraps since the last start/seek. For the synth fallback the
+   * loop length is 8 bars at 116 BPM; for buffer cues it is loopEnd-loopStart.
+   */
+  private musicPositionInfo(): { positionSec: number; loopCount: number } {
+    const ctx = this.ctx;
+    if (!ctx || this.disposed) return { positionSec: 0, loopCount: 0 };
+    const now = ctx.currentTime;
+    if (this.musicKind === 'synth') {
+      if (this.musicTimer === null) return { positionSec: 0, loopCount: 0 };
+      const elapsed = Math.max(0, now - this.musicStartedAt);
+      const total = SYNTH_LOOP_SECONDS;
+      const absolute = this.musicStartOffset + elapsed;
+      if (absolute < total) return { positionSec: absolute, loopCount: 0 };
+      return { positionSec: absolute % total, loopCount: Math.floor(absolute / total) };
+    }
+    if (!this.musicSource) return { positionSec: 0, loopCount: 0 };
+    const loopStart = this.musicLoopStart ?? 0;
+    const loopEnd = this.musicLoopEnd ?? 0;
+    if (!(loopEnd > loopStart)) return { positionSec: 0, loopCount: 0 };
+    const elapsed = Math.max(0, now - this.musicStartedAt);
+    const absolute = this.musicStartOffset + elapsed;
+    if (absolute < loopEnd) return { positionSec: Math.max(loopStart, absolute), loopCount: 0 };
+    const length = loopEnd - loopStart;
+    const after = absolute - loopEnd;
+    return { positionSec: loopStart + (after % length), loopCount: 1 + Math.floor(after / length) };
   }
 
   private async selectMusic(): Promise<void> {
@@ -826,11 +1438,11 @@ export class AudioEngine {
         throw new Error(`HTTP ${response ? response.status : 'error'} for ${attempt.file}`);
       }
       const bytes = await response.arrayBuffer();
-      const buffer = await ctx.decodeAudioData(bytes);
-      if (!buffer || typeof buffer.duration !== 'number' || !(buffer.duration > 0)) {
+      const decoded = await ctx.decodeAudioData(bytes);
+      if (!decoded || typeof decoded.duration !== 'number' || !(decoded.duration > 0)) {
         throw new Error(`Invalid decoded music buffer for ${attempt.file}`);
       }
-      return buffer;
+      return this.prepareSeamBuffer(ctx, attempt, decoded);
     })();
     this.musicFetching.set(key, task);
     const clear = (): void => {
@@ -854,12 +1466,55 @@ export class AudioEngine {
     return buffer;
   }
 
-  private playMusicAttempt(attempt: MusicAttempt, buffer: AudioBuffer): void {
+  /**
+   * Build the seam-bridged loop buffer for a decoded pack/legacy track.
+   * Only tracks with a manifest loopEnd (and loopStart 0) are bridged; the
+   * last SEAM_BRIDGE_MS milliseconds morph smoothly into the head sample while
+   * the head, loop period and manifest loopEnd stay untouched. Returns the
+   * original buffer if metadata is inconsistent (e.g. tiny test doubles) or
+   * the context cannot create a buffer.
+   */
+  private prepareSeamBuffer(ctx: AudioContext, attempt: MusicAttempt, buffer: AudioBuffer): AudioBuffer {
+    try {
+      if (attempt.loopEnd === null || attempt.loopStart !== 0) return buffer;
+      const sr = buffer.sampleRate || ctx.sampleRate || 44100;
+      const totalFrames = typeof buffer.length === 'number' && buffer.length > 0 ? buffer.length : Math.round(buffer.duration * sr);
+      // Real AudioBuffers satisfy duration = length / sampleRate; skip mismatched
+      // lightweight test doubles so their existing behaviour is unchanged.
+      if (Math.abs(totalFrames - Math.round(buffer.duration * sr)) > 1) return buffer;
+      const loopFrames = Math.min(totalFrames, Math.round(attempt.loopEnd * sr));
+      const bridgeFrames = seamBridgeFrames(sr, SEAM_BRIDGE_MS);
+      if (loopFrames < 8 || loopFrames < bridgeFrames * 4) return buffer;
+      if (typeof ctx.createBuffer !== 'function') return buffer;
+      const channels = Math.max(1, buffer.numberOfChannels || 1);
+      const out = ctx.createBuffer(channels, loopFrames, sr);
+      for (let c = 0; c < channels; c += 1) {
+        const sourceData = buffer.getChannelData(c);
+        if (!sourceData || typeof sourceData.length !== 'number') return buffer;
+        const bridged = applySeamBridgeToChannels(sourceData, loopFrames, bridgeFrames);
+        out.getChannelData(c).set(bridged);
+      }
+      this.seamBridgedBuffers.add(out);
+      return out;
+    } catch {
+      return buffer;
+    }
+  }
+
+  private playMusicAttempt(
+    attempt: MusicAttempt,
+    buffer: AudioBuffer,
+    options: { startOffset?: number; fade?: number; countAsSwitch?: boolean } = {},
+  ): void {
     const ctx = this.ctx;
     const bus = this.musicGain;
     if (!ctx || !bus || this.disposed) return;
     const now = ctx.currentTime;
     const loop = resolveMusicLoop(attempt, buffer.duration);
+    const rawOffset = typeof options.startOffset === 'number' && Number.isFinite(options.startOffset) ? options.startOffset : 0;
+    const startOffset = Math.min(loop.loopEnd - 0.01, Math.max(loop.loopStart, rawOffset));
+    const fade = typeof options.fade === 'number' && Number.isFinite(options.fade) ? Math.max(0.005, options.fade) : MUSIC_FADE_SEC;
+    const countAsSwitch = options.countAsSwitch !== false;
     let source: AudioBufferSourceNode;
     let fader: GainNode;
     try {
@@ -876,7 +1531,7 @@ export class AudioEngine {
       source.connect(fader);
       fader.connect(bus);
       fader.gain.setValueAtTime(0, now);
-      fader.gain.linearRampToValueAtTime(1, now + MUSIC_FADE_SEC);
+      fader.gain.linearRampToValueAtTime(1, now + fade);
     } catch {
       this.startSynthForCue(attempt.logicalCue);
       return;
@@ -890,7 +1545,9 @@ export class AudioEngine {
       }
     };
     try {
-      source.start(now);
+      // Starting at a later offset inside the loop region: pass offset to start().
+      if (startOffset > 0) source.start(now, startOffset);
+      else source.start(now);
     } catch {
       try {
         source.disconnect();
@@ -902,7 +1559,7 @@ export class AudioEngine {
       return;
     }
     this.stopSynthMusic();
-    this.fadeOutCurrentMusic(now, MUSIC_FADE_SEC);
+    this.fadeOutCurrentMusic(now, fade);
     this.musicSource = source;
     this.musicSourceGain = fader;
     this.musicPlayingCue = attempt.logicalCue;
@@ -910,7 +1567,12 @@ export class AudioEngine {
     this.musicActualTrack = attempt.file;
     this.musicLoopStart = loop.loopStart;
     this.musicLoopEnd = loop.loopEnd;
-    this.musicSwitchCount += 1;
+    this.musicCurrentAttempt = attempt;
+    this.musicCurrentBuffer = buffer;
+    this.musicSeamMode = this.seamBridgedBuffers.has(buffer) ? 'bridge' : 'none';
+    this.musicStartedAt = now;
+    this.musicStartOffset = startOffset;
+    if (countAsSwitch) this.musicSwitchCount += 1;
   }
 
   /** Fade out and stop the current buffer source (never the synth). */
@@ -955,19 +1617,38 @@ export class AudioEngine {
     this.musicActualTrack = null;
     this.musicLoopStart = null;
     this.musicLoopEnd = null;
+    this.musicCurrentAttempt = null;
+    this.musicCurrentBuffer = null;
+    this.musicSeamMode = 'none';
     this.musicSwitchCount += 1;
   }
 
-  private startSynthMusic(): void {
+  /**
+   * Start/reschedule the procedural 116 BPM synth. With `fromOffsetSec` the
+   * playhead resumes at that position in the 8-bar loop (used by seekMusic);
+   * otherwise it starts from step 0 with the usual 120 ms scheduling lead.
+   */
+  private startSynthMusic(fromOffsetSec?: number): void {
     if (!this.ctx || !this.musicGain || !this.synthGain || this.musicTimer !== null) return;
+    const ctx = this.ctx;
     try {
-      this.synthGain.gain.cancelScheduledValues(this.ctx.currentTime);
-      this.synthGain.gain.setValueAtTime(SYNTH_TRIM, this.ctx.currentTime);
+      this.synthGain.gain.cancelScheduledValues(ctx.currentTime);
+      this.synthGain.gain.setValueAtTime(SYNTH_TRIM, ctx.currentTime);
     } catch {
       // ignore
     }
-    this.nextStepTime = this.ctx.currentTime + 0.12;
-    this.step = 0;
+    const totalSteps = PROGRESSION.length * 16;
+    if (typeof fromOffsetSec === 'number' && Number.isFinite(fromOffsetSec) && fromOffsetSec > 0) {
+      const offset = ((fromOffsetSec % SYNTH_LOOP_SECONDS) + SYNTH_LOOP_SECONDS) % SYNTH_LOOP_SECONDS;
+      this.step = Math.floor(offset / STEP_SECONDS) % totalSteps;
+      this.nextStepTime = ctx.currentTime + 0.02;
+      this.musicStartOffset = offset;
+    } else {
+      this.step = 0;
+      this.nextStepTime = ctx.currentTime + 0.12;
+      this.musicStartOffset = 0;
+    }
+    this.musicStartedAt = this.nextStepTime;
     this.musicTimer = globalThis.setInterval(() => this.scheduler(), 55);
     const maybeTimer = this.musicTimer as unknown as { unref?: () => void };
     if (maybeTimer && typeof maybeTimer.unref === 'function') maybeTimer.unref();
@@ -1168,6 +1849,26 @@ export class AudioEngine {
   }
 
   /**
+   * Read-only director schedule snapshot for the wiring scheduler.
+   * `nextJokeAt`, `busyUntil` and `lastPlayedAt` values are monotonic seconds on
+   * the same clock as `performance.now() / 1000` (the engine clock option in
+   * tests). `optionalAllowedNow` only means `now >= nextJokeAt`; per-cue
+   * cooldowns and the no-same-optional rule are still applied by requestVoice.
+   */
+  getBanterSchedule(): BanterScheduleState {
+    const now = this.clock();
+    return {
+      mode: this.settings.banterFrequency,
+      now,
+      busyUntil: this.director.busyUntil,
+      nextJokeAt: this.director.nextJokeAt,
+      previousEvent: this.director.previousEvent,
+      lastPlayedAt: Object.fromEntries(this.director.lastPlayedAt),
+      optionalAllowedNow: now >= this.director.nextJokeAt,
+    };
+  }
+
+  /**
    * Ask the director whether one of the currently-eligible cues should play.
    * The wiring layer owns gameplay gating: pass only cue ids that match the
    * actual state (and for hints, only when the HUD/controls justify them), and
@@ -1200,6 +1901,15 @@ export class AudioEngine {
    * On an audible start, music is ducked ~9 dB and yard loops/ambience ~6 dB
    * until the real `ended` event, error, interruption, or visibility hide. The
    * returned delivery is also sent synchronously to `setSpeechListener`.
+   *
+   * Failure fallback (v2.3): if the new MP3 take fails (fetch/decode/play
+   * error, error event or playback watchdog), the same delivery stays live and
+   * the engine tries an old local bundled clip (exact caption → event →
+   * category, see audio-fallbacks.ts) through the same voice bus/duck; if that
+   * is unavailable or also fails, the caption is held text-only for its
+   * remaining seconds while subtitles are on. Only then does the listener get
+   * its single `null`. `delivery.fallback` is updated to 'legacy-voice' or
+   * 'text-only' so callers/tests can see what actually happened.
    */
   requestVoice(eligibleEvents: readonly string[], options: VoiceRequestOptions = {}): VoiceDelivery | null {
     if (this.disposed || this.hiddenForVisibility) return null;
@@ -1227,6 +1937,9 @@ export class AudioEngine {
       category: choice.category,
       optional: choice.optional,
       audible,
+      audition: false,
+      fallback: 'none',
+      fallbackClip: null,
     };
     this.lastVoiceEvent = choice.event;
     this.voiceCounters.deliveries += 1;
@@ -1235,7 +1948,45 @@ export class AudioEngine {
     return delivery;
   }
 
-  /** Interrupt the current cue; the speech listener receives null and the lock is released. */
+  /**
+   * Deterministic diagnostics audition: play a specific take of a specific
+   * cue through the real voice element / voice bus / analyser / limiter,
+   * firing the speech listener and the speech duck. It bypasses the director
+   * (cooldowns, busy, nextJoke, takes/previous, lastPlayedAt are NOT touched),
+   * family-friendly filtering, banter mode and the voiceEnabled/subtitles
+   * gates. It interrupts any current cue first (listener gets null for it).
+   * Returns null for an unknown cue, a take other than 0/1, or while hidden /
+   * disposed. Stop it with `stopVoice()` (alias `cancelVoice()`).
+   */
+  auditionGaffer(event: string, take: 0 | 1 = 0): VoiceDelivery | null {
+    if (this.disposed || this.hiddenForVisibility) return null;
+    if (take !== 0 && take !== 1) return null;
+    const cue = GAFFER_CUE_BY_EVENT.get(event);
+    if (!cue) return null;
+    const takeRow = cue.takes[take];
+    if (!takeRow) return null;
+    if (this.voicePlaying) this.stopVoice();
+    const delivery: VoiceDelivery = {
+      event: cue.event,
+      caption: cue.caption,
+      seconds: takeRow.seconds,
+      take,
+      file: takeRow.file,
+      url: joinPackUrl(this.gafferBase, takeRow.file),
+      category: cue.category,
+      optional: cue.optional,
+      audible: true,
+      audition: true,
+      fallback: 'none',
+      fallbackClip: null,
+    };
+    this.lastVoiceEvent = cue.event;
+    this.voiceCounters.auditions += 1;
+    this.beginVoiceAudio(delivery);
+    return delivery;
+  }
+
+  /** Interrupt the current cue (normal or audition); listener receives null and the lock is released. */
   stopVoice(): void {
     if (!this.voicePlaying) return;
     this.finishVoice(this.voiceToken, 'interrupted');
@@ -1244,6 +1995,95 @@ export class AudioEngine {
   /** Alias for stopVoice. */
   cancelVoice(): void {
     this.stopVoice();
+  }
+
+  // ----- Voice audio graph, amplitude and playback clock --------------------
+
+  /**
+   * Route the single voice HTMLAudioElement through WebAudio when possible:
+   * element -> MediaElementAudioSourceNode -> voiceGain (voiceVolume) ->
+   * AnalyserNode (pass-through) -> masterGain -> highpass -> limiter.
+   * Once routed, the element's own volume is pinned to 1 and the effective
+   * voice gain lives on voiceGain/master (debug gains unchanged).
+   * If createMediaElementSource/analyser is unavailable or throws, the element
+   * keeps playing directly (volume = effective voice gain) and amplitude uses
+   * the caption-timed fallback.
+   */
+  private attachVoiceGraph(audio: HTMLAudioElement): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.masterGain || this.voiceRouted) return;
+    const candidate = ctx as unknown as {
+      createMediaElementSource?: (el: HTMLMediaElement) => MediaElementAudioSourceNode;
+      createAnalyser?: () => AnalyserNode;
+    };
+    if (typeof candidate.createMediaElementSource !== 'function') return;
+    let source: MediaElementAudioSourceNode | null = null;
+    let gain: GainNode | null = null;
+    let analyser: AnalyserNode | null = null;
+    try {
+      source = candidate.createMediaElementSource(audio);
+      gain = ctx.createGain();
+      source.connect(gain);
+      try {
+        if (typeof candidate.createAnalyser === 'function') {
+          analyser = candidate.createAnalyser();
+          analyser.fftSize = 1024;
+          analyser.smoothingTimeConstant = 0.15;
+          gain.connect(analyser);
+          analyser.connect(this.masterGain);
+          this.voiceAnalyser = analyser;
+          const fft = analyser.fftSize || 1024;
+          if (typeof analyser.getFloatTimeDomainData === 'function') {
+            this.voiceAnalyserData = new Float32Array(fft);
+            this.voiceAnalyserByte = null;
+            this.voiceAnalyserFloat = true;
+          } else if (typeof analyser.getByteTimeDomainData === 'function') {
+            this.voiceAnalyserByte = new Uint8Array(fft);
+            this.voiceAnalyserData = null;
+            this.voiceAnalyserFloat = false;
+          } else {
+            analyser = null;
+            this.voiceAnalyser = null;
+          }
+        }
+      } catch {
+        analyser = null;
+        this.voiceAnalyser = null;
+        this.voiceAnalyserData = null;
+        this.voiceAnalyserByte = null;
+      }
+      if (!analyser) gain.connect(this.masterGain);
+      this.voiceMediaSource = source;
+      this.voiceGain = gain;
+      this.voiceRouted = true;
+      try {
+        audio.volume = 1;
+      } catch {
+        // ignore
+      }
+      try {
+        gain.gain.value = clamp01(this.settings.voiceVolume);
+      } catch {
+        // ignore
+      }
+      this.voiceSmoothedAmplitude = 0;
+      this.voiceAnalyserSeen = false;
+    } catch {
+      // Keep the element on its direct output path.
+      try {
+        source?.disconnect();
+        gain?.disconnect();
+        analyser?.disconnect();
+      } catch {
+        // ignore
+      }
+      this.voiceMediaSource = null;
+      this.voiceGain = null;
+      this.voiceAnalyser = null;
+      this.voiceAnalyserData = null;
+      this.voiceAnalyserByte = null;
+      this.voiceRouted = false;
+    }
   }
 
   private ensureVoiceAudio(): HTMLAudioElement {
@@ -1257,7 +2097,184 @@ export class AudioEngine {
       // ignore
     }
     this.voiceAudio = audio;
+    this.attachVoiceGraph(audio);
     return audio;
+  }
+
+  /** Raw linear RMS (0..1) of the analyser window, or null when unavailable. */
+  private readVoiceRms(): number | null {
+    const analyser = this.voiceAnalyser;
+    if (!analyser || this.voiceTextOnly) return null;
+    try {
+      let rms = 0;
+      if (this.voiceAnalyserFloat && this.voiceAnalyserData && typeof analyser.getFloatTimeDomainData === 'function') {
+        analyser.getFloatTimeDomainData(this.voiceAnalyserData);
+        let sum = 0;
+        for (let i = 0; i < this.voiceAnalyserData.length; i += 1) {
+          const v = this.voiceAnalyserData[i];
+          sum += v * v;
+        }
+        rms = Math.sqrt(sum / Math.max(1, this.voiceAnalyserData.length));
+      } else if (this.voiceAnalyserByte && typeof analyser.getByteTimeDomainData === 'function') {
+        analyser.getByteTimeDomainData(this.voiceAnalyserByte);
+        let sum = 0;
+        for (let i = 0; i < this.voiceAnalyserByte.length; i += 1) {
+          const v = (this.voiceAnalyserByte[i] - 128) / 128;
+          sum += v * v;
+        }
+        rms = Math.sqrt(sum / Math.max(1, this.voiceAnalyserByte.length));
+      } else {
+        return null;
+      }
+      if (!Number.isFinite(rms)) return null;
+      if (rms > 0.0005) this.voiceAnalyserSeen = true;
+      return Math.min(1, Math.max(0, rms));
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Live voice playback clock + lipsync envelope. Sync, never null.
+   * - currentTime/duration in seconds. Audible cues use the HTMLAudioElement
+   *   clock (duration = actual media duration when finite); text-only holds use
+   *   the monotonic engine clock with the manifest take seconds.
+   * - `amplitude` 0..1 smoothed envelope: real analyser RMS × 3 while
+   *   `source === 'analyser'`; deterministic caption-timed fallback while
+   *   `source === 'timed'`; 0 when idle (`source === 'none'`).
+   * - `rms` is the raw unsmoothed linear RMS 0..1 (0 unless analyser).
+   * - `token` increments on every new delivery (including auditions) and is
+   *   stable for the whole cue; pair with `event` to detect stale cues.
+   * Text-only/caption fallback cues report `playing:true, audible:false`.
+   */
+  getVoicePlaybackState(): VoicePlaybackState {
+    const token = this.voiceToken;
+    const current = this.voiceCurrent;
+    if (!this.voicePlaying || !current) {
+      this.voiceSmoothedAmplitude = 0;
+      return {
+        event: null,
+        caption: '',
+        currentTime: 0,
+        duration: 0,
+        playing: false,
+        audible: false,
+        amplitude: 0,
+        rms: 0,
+        source: 'none',
+        token,
+        audition: false,
+        fallback: 'none',
+      };
+    }
+    const audible = !this.voiceTextOnly && !!this.voiceAudio;
+    let currentTime: number;
+    let duration: number;
+    const clockElapsed = Math.max(0, this.clock() - this.voiceStartedAtClock);
+    if (audible && this.voiceAudio) {
+      let mediaDuration = NaN;
+      let mediaTime = NaN;
+      try {
+        mediaDuration = this.voiceAudio.duration;
+        mediaTime = this.voiceAudio.currentTime;
+      } catch {
+        // ignore
+      }
+      duration = Number.isFinite(mediaDuration) && mediaDuration > 0 ? mediaDuration : current.seconds;
+      currentTime =
+        Number.isFinite(mediaTime) && mediaTime >= 0
+          ? Math.min(duration, Math.max(0, mediaTime))
+          : Math.min(duration, clockElapsed);
+    } else {
+      duration = current.seconds;
+      currentTime = Math.min(duration, clockElapsed);
+    }
+    let rms = 0;
+    let source: 'analyser' | 'timed' | 'none' = 'none';
+    let target = 0;
+    const raw = audible ? this.readVoiceRms() : null;
+    if (raw !== null && (this.voiceAnalyserSeen || clockElapsed < 0.35)) {
+      rms = raw;
+      target = clamp01(raw * VOICE_AMPLITUDE_GAIN);
+      source = 'analyser';
+    } else {
+      target = timedSpeechEnvelope(currentTime, duration);
+      source = 'timed';
+    }
+    // Fast attack, slower release; per-call so callers should poll at rAF/60 Hz.
+    const previous = this.voiceSmoothedAmplitude;
+    const smoothed = target >= previous ? previous + (target - previous) * 0.65 : previous + (target - previous) * 0.25;
+    this.voiceSmoothedAmplitude = clamp01(smoothed);
+    return {
+      event: current.event,
+      caption: current.caption,
+      currentTime,
+      duration,
+      playing: true,
+      audible,
+      amplitude: this.voiceSmoothedAmplitude,
+      rms: source === 'analyser' ? rms : 0,
+      source,
+      token,
+      audition: this.voiceAudition,
+      fallback: this.voiceFallback,
+    };
+  }
+
+  private armVoiceWatchdog(token: number, seconds: number): void {
+    if (this.voiceWatchdog !== null) clearTimeout(this.voiceWatchdog);
+    const delay = Math.max(1500, seconds * 1000);
+    this.voiceWatchdog = setTimeout(() => {
+      if (token === this.voiceToken && this.voicePlaying) this.onVoiceWatchdog(token);
+    }, delay);
+  }
+
+  /**
+   * Watchdog: a missed `ended` event must not leave the voice lock/duck stuck,
+   * but a slow/loaded main thread must not turn a normal cue into a fallback.
+   * - element already ended / at its duration -> natural end (one null, no fallback)
+   * - element still progressing -> extend the watchdog
+   * - element paused/stuck before the end -> real error -> fallback chain
+   */
+  private onVoiceWatchdog(token: number): void {
+    if (token !== this.voiceToken || !this.voicePlaying) return;
+    if (this.voiceTextOnly) {
+      this.finishVoice(token, 'ended');
+      return;
+    }
+    const audio = this.voiceAudio;
+    const cue = this.voiceCurrent;
+    if (!audio) {
+      this.voiceLastError = 'playback end event timed out';
+      this.onVoiceAudioError(token, this.voiceLastError);
+      return;
+    }
+    let ended = false;
+    let paused = true;
+    let ct = 0;
+    let dur = Number.NaN;
+    try {
+      ended = audio.ended === true;
+      paused = audio.paused;
+      ct = audio.currentTime;
+      dur = audio.duration;
+    } catch {
+      // ignore
+    }
+    const finiteDur = Number.isFinite(dur) && dur > 0;
+    if (ended || (finiteDur && ct >= dur - 0.05)) {
+      this.finishVoice(token, 'ended');
+      return;
+    }
+    if (!paused && Number.isFinite(ct) && (!finiteDur || ct < dur - 0.05)) {
+      // Still playing but the end event has not arrived yet (jank / slow clock): extend.
+      const expectedEnd = finiteDur ? dur : cue?.seconds ?? ct + 4;
+      const remaining = Math.max(0.5, expectedEnd - ct) + 4;
+      this.armVoiceWatchdog(token, Math.min(120, remaining));
+      return;
+    }
+    this.voiceLastError = 'playback end event timed out';
+    this.onVoiceAudioError(token, this.voiceLastError);
   }
 
   private attachVoiceAudio(audio: HTMLAudioElement, token: number): void {
@@ -1266,8 +2283,8 @@ export class AudioEngine {
     } catch {
       // ignore
     }
-    const onEnded = (): void => this.finishVoice(token, 'ended');
-    const onError = (): void => this.finishVoice(token, 'error');
+    const onEnded = (): void => this.onVoiceAudioEnded(token);
+    const onError = (): void => this.onVoiceAudioError(token, 'audio element error');
     audio.addEventListener('ended', onEnded);
     audio.addEventListener('error', onError);
     this.voiceCleanup = () => {
@@ -1280,12 +2297,132 @@ export class AudioEngine {
     };
   }
 
+  private onVoiceAudioEnded(token: number): void {
+    if (token !== this.voiceToken || !this.voicePlaying) return;
+    this.finishVoice(token, 'ended');
+  }
+
+  private audioElapsedSeconds(cue: VoiceDelivery): number {
+    try {
+      const mediaTime = this.voiceAudio?.currentTime;
+      if (typeof mediaTime === 'number' && Number.isFinite(mediaTime) && mediaTime > 0) {
+        return Math.min(cue.seconds, mediaTime);
+      }
+    } catch {
+      // ignore
+    }
+    return Math.min(cue.seconds, Math.max(0, this.clock() - this.voiceStartedAtClock));
+  }
+
+  /**
+   * A voice audio attempt failed (error event, rejected play(), missing
+   * element or watchdog). Fallback chain: old local bundled clip (exact →
+   * event → category) through the same element/token → text-only caption hold
+   * for the remaining seconds if subtitles are on → error end. The listener
+   * gets no null between the failed attempt and its fallback.
+   */
+  private onVoiceAudioError(token: number, message: string): void {
+    if (token !== this.voiceToken || !this.voicePlaying) return;
+    this.voiceLastError = message;
+    if (this.voiceTextOnly) {
+      this.finishVoice(token, 'error');
+      return;
+    }
+    this.voiceCounters.errors += 1;
+    if (!this.voiceFallbackAttempted) {
+      this.voiceFallbackAttempted = true;
+      const cue = this.voiceCurrent;
+      const fallback = cue ? resolveGafferFallbackClip({ event: cue.event, category: cue.category, caption: cue.caption }) : null;
+      if (fallback) {
+        this.startVoiceFallbackAudio(token, fallback);
+        return;
+      }
+    }
+    if ((this.settings.subtitles || this.voiceAudition) && this.voiceCurrent) {
+      this.startVoiceTextFallback(token);
+      return;
+    }
+    this.finishVoice(token, 'error');
+  }
+
+  /** Play an old bundled local Gaffer clip in place of the failed new take. */
+  private startVoiceFallbackAudio(token: number, fallback: { text: string; clip: string }): void {
+    const cue = this.voiceCurrent;
+    if (token !== this.voiceToken || !this.voicePlaying || !cue) return;
+    this.voiceFallback = 'legacy-voice';
+    this.voiceFallbackClip = fallback.text;
+    cue.fallback = 'legacy-voice';
+    cue.fallbackClip = fallback.text;
+    this.voiceCounters.fallbacks += 1;
+    const audio = this.voiceAudio;
+    if (!audio) {
+      this.startVoiceTextFallback(token);
+      return;
+    }
+    if (this.voiceWatchdog !== null) {
+      clearTimeout(this.voiceWatchdog);
+      this.voiceWatchdog = null;
+    }
+    try {
+      audio.src = joinPackUrl(this.legacyVoiceBase, fallback.clip);
+      this.applyVoiceVolume();
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // ignore
+      }
+      const result = audio.play();
+      if (result && typeof (result as Promise<void>).catch === 'function') {
+        void (result as Promise<void>).catch(() => this.onVoiceAudioError(token, 'legacy fallback play() rejected'));
+      }
+      this.armVoiceWatchdog(token, (cue.seconds || 4) + 8);
+    } catch {
+      this.onVoiceAudioError(token, 'legacy fallback could not start');
+    }
+  }
+
+  /** Hold the caption text-only for the rest of the cue (duck released, no audio). */
+  private startVoiceTextFallback(token: number): void {
+    const cue = this.voiceCurrent;
+    if (token !== this.voiceToken || !this.voicePlaying || !cue) return;
+    this.voiceFallback = 'text-only';
+    this.voiceFallbackClip = null;
+    cue.fallback = 'text-only';
+    cue.fallbackClip = null;
+    this.voiceCounters.fallbacks += 1;
+    this.voiceTextOnly = true;
+    this.speechHolders.delete('voice');
+    if (this.voiceWatchdog !== null) {
+      clearTimeout(this.voiceWatchdog);
+      this.voiceWatchdog = null;
+    }
+    try {
+      this.voiceAudio?.pause();
+    } catch {
+      // ignore
+    }
+    this.applyGains();
+    const elapsed = this.audioElapsedSeconds(cue);
+    const remaining = Math.max(0.35, cue.seconds - elapsed);
+    if (this.voiceTimer !== null) clearTimeout(this.voiceTimer);
+    this.voiceTimer = setTimeout(() => this.finishVoice(token, 'ended'), remaining * 1000);
+  }
+
   private beginVoiceAudio(delivery: VoiceDelivery): void {
     const token = ++this.voiceToken;
     this.voicePlaying = true;
     this.voiceTextOnly = false;
+    this.voiceAudition = delivery.audition === true;
     this.voiceCurrent = delivery;
+    this.voiceFallback = 'none';
+    this.voiceFallbackClip = null;
+    this.voiceFallbackAttempted = false;
+    delivery.fallback = 'none';
+    delivery.fallbackClip = null;
     this.voiceLastError = null;
+    this.voiceSmoothedAmplitude = 0;
+    this.voiceAnalyserSeen = false;
+    this.voiceStartedAtClock = this.clock();
     this.speechHolders.add('voice');
     this.fireSpeech(delivery);
     this.applyGains();
@@ -1301,24 +2438,12 @@ export class AudioEngine {
       }
       const result = audio.play();
       if (result && typeof (result as Promise<void>).catch === 'function') {
-        void (result as Promise<void>).catch(() => {
-          this.voiceLastError = 'play() rejected';
-          this.finishVoice(token, 'error');
-        });
+        void (result as Promise<void>).catch(() => this.onVoiceAudioError(token, 'play() rejected'));
       }
-      if (this.voiceWatchdog !== null) clearTimeout(this.voiceWatchdog);
-      this.voiceWatchdog = setTimeout(
-        () => {
-          if (token === this.voiceToken && this.voicePlaying) {
-            this.voiceLastError = 'playback end event timed out';
-            this.finishVoice(token, 'error');
-          }
-        },
-        Math.max(1500, (delivery.seconds + 4) * 1000),
-      );
+      this.armVoiceWatchdog(token, delivery.seconds + 4);
     } catch {
       this.voiceLastError = 'audio playback could not start';
-      this.finishVoice(token, 'error');
+      this.onVoiceAudioError(token, this.voiceLastError);
     }
   }
 
@@ -1326,7 +2451,16 @@ export class AudioEngine {
     const token = ++this.voiceToken;
     this.voicePlaying = true;
     this.voiceTextOnly = true;
+    this.voiceAudition = false;
     this.voiceCurrent = delivery;
+    this.voiceFallback = 'none';
+    this.voiceFallbackClip = null;
+    this.voiceFallbackAttempted = false;
+    delivery.fallback = 'none';
+    delivery.fallbackClip = null;
+    this.voiceLastError = null;
+    this.voiceSmoothedAmplitude = 0;
+    this.voiceStartedAtClock = this.clock();
     this.fireSpeech(delivery);
     if (this.voiceTimer !== null) clearTimeout(this.voiceTimer);
     this.voiceTimer = setTimeout(() => this.finishVoice(token, 'ended'), Math.max(200, delivery.seconds * 1000));
@@ -1335,9 +2469,18 @@ export class AudioEngine {
   private finishVoice(token: number, reason: VoiceEndReason): void {
     if (token !== this.voiceToken || !this.voicePlaying) return;
     const wasTextOnly = this.voiceTextOnly;
+    const wasAudition = this.voiceAudition;
+    const endedFallback = this.voiceFallback;
+    const endedFallbackClip = this.voiceFallbackClip;
+    const endedCue = this.voiceCurrent;
     this.voicePlaying = false;
     this.voiceTextOnly = false;
+    this.voiceAudition = false;
     this.voiceCurrent = null;
+    this.voiceFallback = 'none';
+    this.voiceFallbackClip = null;
+    this.voiceFallbackAttempted = false;
+    this.voiceSmoothedAmplitude = 0;
     if (this.voiceTimer !== null) {
       clearTimeout(this.voiceTimer);
       this.voiceTimer = null;
@@ -1353,8 +2496,11 @@ export class AudioEngine {
     }
     this.voiceCleanup = null;
     if (reason === 'ended') this.voiceCounters.ended += 1;
-    else if (reason === 'error') this.voiceCounters.errors += 1;
-    else this.voiceCounters.interrupted += 1;
+    else if (reason === 'interrupted') this.voiceCounters.interrupted += 1;
+    // 'error' paths already incremented voiceCounters.errors in onVoiceAudioError.
+    if (endedFallback !== 'none' && endedCue) {
+      this.lastVoiceFallback = { event: endedCue.event, kind: endedFallback, clip: endedFallbackClip };
+    }
     if (!wasTextOnly) {
       this.speechHolders.delete('voice');
       if (this.voiceAudio) {
@@ -1370,6 +2516,7 @@ export class AudioEngine {
         }
       }
     }
+    void wasAudition;
     this.applyGains();
     this.fireSpeech(null);
   }
@@ -1396,6 +2543,15 @@ export class AudioEngine {
       voiceEnabled: this.settings.voiceEnabled,
       subtitles: this.settings.subtitles,
       lastError: this.voiceLastError,
+      fallback: this.voiceFallback,
+      fallbackClip: this.voiceFallbackClip,
+      fallbacks: this.voiceCounters.fallbacks,
+      audition: this.voiceAudition,
+      auditions: this.voiceCounters.auditions,
+      nextJokeAt: this.director.nextJokeAt,
+      previousEvent: this.director.previousEvent,
+      lastPlayedAt: Object.fromEntries(this.director.lastPlayedAt),
+      lastFallback: this.lastVoiceFallback ? { ...this.lastVoiceFallback } : null,
     };
   }
 
@@ -1413,15 +2569,48 @@ export class AudioEngine {
     return this.yard.preload(ids);
   }
 
-  /** One-shot yard sample. Resolves true when the sample started, false on fallback/unavailable. */
+  /** Per-id yard state for diagnostics: 'unknown' | 'idle' | 'pending' | 'cached' | 'failed'. */
+  getYardSoundStatus(id: string): 'unknown' | 'idle' | 'pending' | 'cached' | 'failed' {
+    return this.yard.getSoundStatus(id);
+  }
+
+  /**
+   * Diagnostics audition for any of the 64 yard sounds: a single one-shot of
+   * that sample (loop rows play through once). No dedupe, no default synth
+   * fallback — it returns false and records the failure honestly if the sample
+   * is missing/corrupt. For loop rows use startYardLoop()/stopAllYard().
+   */
+  auditionYard(id: string, options: { volume?: number; rate?: number } = {}): Promise<boolean> {
+    if (this.disposed || !this.ctx || this.hiddenForVisibility) return Promise.resolve(false);
+    return this.yard.play(id, { volume: options.volume, rate: options.rate, fallback: null });
+  }
+
+  /**
+   * One-shot yard sample. Resolves true when the sample started, false on
+   * fallback/unavailable. When the caller omits `fallback`, the engine's
+   * DEFAULT_YARD_FALLBACKS map supplies a sensible synth SFX (or callback);
+   * pass `fallback: null` to disable that default.
+   */
   playYard(id: string, options: YardPlayOptions = {}): Promise<boolean> {
     if (this.disposed || !this.ctx || this.hiddenForVisibility) {
       return Promise.resolve(false);
     }
-    return this.yard.play(id, options);
+    const opts: YardPlayOptions = { ...options };
+    if (opts.fallback === undefined) {
+      const key = this.yard.resolve(id)?.id ?? id;
+      const plan = defaultYardFallback(key);
+      if (plan?.sfx) opts.fallback = plan.sfx;
+    }
+    return this.yard.play(id, opts);
   }
 
-  /** Start a looping yard sample (machinery / castors / chain). Remember to stop it on exit. */
+  /**
+   * Start a looping yard sample (machinery / castors / chain). Remember to
+   * stop it on exit. When the caller gives no explicit `fallback`, the engine
+   * supplies a procedural synth loop for the mapped engine/mast/lift/castor/
+   * chain sounds (handle stays active/ready=true and setRate/setVolume/stop
+   * work); explicit caller fallbacks keep the old one-shot synth behaviour.
+   */
   startYardLoop(id: string, options: YardLoopOptions = {}): YardLoopHandle {
     if (this.disposed) {
       return {
@@ -1433,7 +2622,191 @@ export class AudioEngine {
         stop: () => undefined,
       };
     }
-    return this.yard.startLoop(id, options);
+    const opts: YardLoopOptions = { ...options };
+    if (opts.fallback === undefined && opts.fallbackLoop === undefined) {
+      opts.fallbackLoop = (yardId, volume, rate) => {
+        const plan = defaultYardFallback(yardId);
+        if (!plan?.synthLoop) return null;
+        return this.startYardSynthLoop(plan.synthLoop, volume, rate);
+      };
+    }
+    return this.yard.startLoop(id, opts);
+  }
+
+  /**
+   * Procedural fallback loop for a failed Yard loop (engine hum, hydraulic,
+   * castor, chain). Routed through the ducked loop bus so speech duck, sfx
+   * volume, master and mute all apply. Not a sample: honest debug records it
+   * as `lastFallback.kind = 'synth-loop'`.
+   */
+  private startYardSynthLoop(kind: YardSynthLoopKind, volume: number, rate: number): YardFallbackLoop | null {
+    const ctx = this.ctx;
+    const bus = this.loopGain;
+    if (!ctx || !bus || this.disposed) return null;
+    const engine = this;
+    try {
+      const now = ctx.currentTime;
+      const mix = ctx.createGain();
+      const filter = ctx.createBiquadFilter();
+      const out = ctx.createGain();
+      out.gain.setValueAtTime(0, now);
+      // Level targets are deliberately modest: the loop bus adds sfxVolume and
+      // the master chain adds master/limiter, matching typical Yard loop gains.
+      let level = 0.06;
+      const oscillators: { osc: OscillatorNode; base: number }[] = [];
+      const noises: { src: AudioBufferSourceNode; baseRate: number }[] = [];
+      const addOsc = (type: OscillatorType, hz: number, gain: number): void => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(hz, now);
+        g.gain.setValueAtTime(gain, now);
+        osc.connect(g);
+        g.connect(mix);
+        osc.start(now);
+        oscillators.push({ osc, base: hz });
+      };
+      const addNoise = (type: BiquadFilterType, hz: number, q: number, gain: number, playbackRate = 1): void => {
+        if (!this.noiseBuffer) return;
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        src.loop = true;
+        try {
+          src.playbackRate.value = playbackRate;
+        } catch {
+          // ignore
+        }
+        const f = ctx.createBiquadFilter();
+        f.type = type;
+        f.frequency.setValueAtTime(hz, now);
+        f.Q.setValueAtTime(q, now);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(gain, now);
+        src.connect(f);
+        f.connect(g);
+        g.connect(mix);
+        src.start(now);
+        noises.push({ src, baseRate: playbackRate });
+      };
+      let filterType: BiquadFilterType = 'lowpass';
+      let filterHz = 400;
+      switch (kind) {
+        case 'engine-diesel':
+          level = 0.075;
+          addOsc('sawtooth', 52, 0.045);
+          addOsc('triangle', 104, 0.02);
+          addNoise('lowpass', 180, 0.7, 0.03);
+          filterType = 'lowpass';
+          filterHz = 240;
+          break;
+        case 'engine-electric':
+          level = 0.05;
+          addOsc('triangle', 180, 0.03);
+          addOsc('sine', 360, 0.014);
+          filterType = 'lowpass';
+          filterHz = 950;
+          break;
+        case 'hydraulic':
+          level = 0.06;
+          addOsc('sawtooth', 68, 0.032);
+          addOsc('triangle', 144, 0.018);
+          addNoise('bandpass', 900, 1.2, 0.016);
+          filterType = 'lowpass';
+          filterHz = 620;
+          break;
+        case 'castor':
+          level = 0.055;
+          addOsc('triangle', 92, 0.012);
+          addNoise('lowpass', 650, 0.7, 0.055, 0.9);
+          filterType = 'lowpass';
+          filterHz = 900;
+          break;
+        case 'chain':
+          level = 0.045;
+          addOsc('square', 210, 0.008);
+          addNoise('bandpass', 1900, 2.4, 0.05, 1.1);
+          filterType = 'bandpass';
+          filterHz = 1900;
+          break;
+        default:
+          return null;
+      }
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(filterHz, now);
+      filter.Q.setValueAtTime(0.8, now);
+      mix.connect(filter);
+      filter.connect(out);
+      out.connect(bus);
+      const clampedVolume = clampYardVolume(volume);
+      const clampedRate = clampYardRate(rate);
+      const target = level * clampedVolume;
+      out.gain.linearRampToValueAtTime(target, now + 0.09);
+      let stopped = false;
+      let currentVolume = clampedVolume;
+      let currentRate = clampedRate;
+      const handle: YardFallbackLoop = {
+        target: kind,
+        setRate(next: number): void {
+          currentRate = clampYardRate(next);
+          const c = ctx.currentTime;
+          for (const entry of oscillators) {
+            try {
+              entry.osc.frequency.setTargetAtTime(entry.base * currentRate, c, 0.055);
+            } catch {
+              // ignore
+            }
+          }
+          for (const entry of noises) {
+            try {
+              entry.src.playbackRate.setTargetAtTime(entry.baseRate * currentRate, c, 0.055);
+            } catch {
+              // ignore
+            }
+          }
+        },
+        setVolume(next: number): void {
+          currentVolume = clampYardVolume(next);
+          try {
+            out.gain.setTargetAtTime(level * currentVolume, ctx.currentTime, 0.06);
+          } catch {
+            // ignore
+          }
+        },
+        stop(fade?: number): void {
+          if (stopped) return;
+          stopped = true;
+          engine.synthLoopFallbacks.delete(handle);
+          const f = Number.isFinite(fade) ? Math.max(0.01, Math.min(2, fade as number)) : 0.12;
+          const t = ctx.currentTime;
+          try {
+            out.gain.cancelScheduledValues(t);
+            out.gain.setTargetAtTime(0, t, Math.max(0.01, f / 4));
+            for (const entry of oscillators) entry.osc.stop(t + f + 0.03);
+            for (const entry of noises) entry.src.stop(t + f + 0.03);
+          } catch {
+            // ignore
+          }
+          const cleanup = globalThis.setTimeout(() => {
+            try {
+              for (const entry of oscillators) entry.osc.disconnect();
+              for (const entry of noises) entry.src.disconnect();
+              mix.disconnect();
+              filter.disconnect();
+              out.disconnect();
+            } catch {
+              // ignore
+            }
+          }, Math.max(60, (f + 0.25) * 1000));
+          const maybeUnref = cleanup as unknown as { unref?: () => void };
+          if (maybeUnref && typeof maybeUnref.unref === 'function') maybeUnref.unref();
+        },
+      };
+      void currentRate;
+      this.synthLoopFallbacks.add(handle);
+      return handle;
+    } catch {
+      return null;
+    }
   }
 
   /**
@@ -1458,6 +2831,14 @@ export class AudioEngine {
   stopAllYard(options: StopAllYardOptions = {}): void {
     this.desiredAmbience = null;
     this.yard.stopAll(options);
+    for (const loop of [...this.synthLoopFallbacks]) {
+      try {
+        loop.stop(options.fade ?? 0.12);
+      } catch {
+        // ignore
+      }
+    }
+    this.synthLoopFallbacks.clear();
   }
 
   releaseYardBuffer(id: string): void {
@@ -1684,20 +3065,53 @@ export class AudioEngine {
     }
   }
 
+  /** Interruption / resume status summary (also embedded in getAudioDebugState()). */
+  getInterruptionDebugState(): InterruptionDebugState {
+    const state = this.ctx ? String(this.ctx.state) : 'none';
+    const interrupted = this.hiddenForVisibility || (!!this.ctx && state !== 'running' && state !== 'closed');
+    return {
+      active: interrupted,
+      reason: this.interruptionReason,
+      hidden: this.hiddenForVisibility,
+      waitingForGesture: this.resumeBlocked,
+      stateChanges: this.interruptionStats.stateChanges,
+      suspends: this.interruptionStats.suspends,
+      resumes: this.interruptionStats.resumes,
+      resumeAttempts: this.interruptionStats.resumeAttempts,
+      resumeFailures: this.interruptionStats.resumeFailures,
+      lastError: this.interruptionStats.lastError,
+      lastStateAt: this.interruptionStats.lastStateAt,
+    };
+  }
+
   /** Truthful runtime snapshot for browser tests and the debug overlay. */
   getAudioDebugState(): AudioDebugState {
     const now = this.clock();
     const speaking = this.speechHolders.size > 0;
     const gainsBase = computeEffectiveGains(this.settings, { speech: false });
-    const gains = computeEffectiveGains(this.settings, { speech: speaking });
+    const rawGains = computeEffectiveGains(this.settings, { speech: speaking });
+    const visibilityFactor = this.hiddenForVisibility ? 0 : 1;
+    const gains: EffectiveGains =
+      visibilityFactor === 1
+        ? rawGains
+        : { master: 0, music: 0, sfx: 0, ambience: 0, voice: 0 };
     const yard = this.yard.getDebugState();
     const musicActive = this.musicTimer !== null || this.musicSource !== null;
-    const audibleNow =
-      !!this.ctx && this.ctx.state === 'running' && !this.hiddenForVisibility && !this.disposed;
+    const state = this.ctx ? String(this.ctx.state) : 'none';
+    const audibleNow = !!this.ctx && state === 'running' && !this.hiddenForVisibility && !this.disposed;
+    const interrupted = this.hiddenForVisibility || (!!this.ctx && state !== 'running' && state !== 'closed');
+    const voice = this.getVoiceState();
+    const position = this.musicPositionInfo();
+    const loopPeriodSec =
+      this.musicLoopStart !== null && this.musicLoopEnd !== null
+        ? Math.max(0, this.musicLoopEnd - this.musicLoopStart)
+        : this.musicKind === 'synth'
+          ? SYNTH_LOOP_SECONDS
+          : null;
     return {
       unlocked: this.unlocked,
       hidden: this.hiddenForVisibility,
-      contextState: this.ctx ? this.ctx.state : null,
+      contextState: this.ctx ? state : null,
       disposed: this.disposed,
       settings: { ...this.settings },
       gains,
@@ -1705,6 +3119,17 @@ export class AudioEngine {
       muted: this.settings.muteAll,
       speaking,
       voiceActive: this.speechHolders.has('legacy'),
+      interrupted,
+      resumeBlocked: this.resumeBlocked,
+      interruption: this.getInterruptionDebugState(),
+      master: {
+        limiter: this.masterLimiter !== null,
+        ceiling: MASTER_LIMIT,
+        knee: MASTER_KNEE,
+        highpassHz: this.masterHighpass ? MASTER_HIGHPASS_HZ : null,
+        curvePoints: this.limiterCurve ? this.limiterCurve.length : 0,
+        routedTo: this.masterLimiter ? 'limiter' : 'direct',
+      },
       active: {
         music: musicActive,
         voice: this.voicePlaying,
@@ -1730,28 +3155,15 @@ export class AudioEngine {
         ducked: speaking && this.musicGain !== null,
         switches: this.musicSwitchCount,
         failures: this.musicFailureCount,
+        positionSec: position.positionSec,
+        loopCount: position.loopCount,
+        seeks: this.musicSeekCount,
+        stops: this.musicStopCount,
+        seamMode: this.musicKind === 'synth' ? 'none' : this.musicSeamMode,
+        seamCrossfadeMs: SEAM_BRIDGE_MS,
+        loopPeriodSec,
       },
-      voice: {
-        active: this.voicePlaying,
-        busy: this.voicePlaying || now < this.director.busyUntil,
-        playing: this.voicePlaying,
-        currentEvent: this.voiceCurrent?.event ?? null,
-        currentCaption: this.voiceCurrent?.caption ?? null,
-        currentTake: this.voiceCurrent?.take ?? null,
-        currentFile: this.voiceCurrent?.file ?? null,
-        textOnly: this.voiceTextOnly,
-        deliveries: this.voiceCounters.deliveries,
-        ended: this.voiceCounters.ended,
-        interrupted: this.voiceCounters.interrupted,
-        errors: this.voiceCounters.errors,
-        mode: this.settings.banterFrequency,
-        lastEvent: this.lastVoiceEvent,
-        busyUntil: this.director.busyUntil,
-        familyFriendly: this.settings.familyFriendly,
-        voiceEnabled: this.settings.voiceEnabled,
-        subtitles: this.settings.subtitles,
-        lastError: this.voiceLastError,
-      },
+      voice,
       yard,
       counters: {
         musicSwitches: this.musicSwitchCount,
@@ -1764,6 +3176,12 @@ export class AudioEngine {
         yardFailures: yard.failures,
         yardFallbacks: yard.fallbacks,
         sfxSynth: this.synthSfxCount,
+        voiceFallbacks: this.voiceCounters.fallbacks,
+        voiceAuditions: this.voiceCounters.auditions,
+        musicSeeks: this.musicSeekCount,
+        musicStops: this.musicStopCount,
+        stateChanges: this.interruptionStats.stateChanges,
+        resumeBlocks: this.interruptionStats.resumeFailures,
       },
     };
   }

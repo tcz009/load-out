@@ -4,7 +4,13 @@ import type { LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game/types';
 import { equipmentDef } from '../game/equipment';
 import { orientationQuaternion, pieceDims } from '../game/orientation';
 import { locationDef } from '../game/locations';
-import { GafferRig, type GafferReaction } from './gaffer-model';
+import {
+  GafferRig,
+  type GafferDebugState,
+  type GafferReaction,
+  type GafferSpeechClock,
+  type GafferSpeechStopReason,
+} from './gaffer-model';
 import { buildEquipmentModel, instantiateEquipment, previewDeckHeight } from './equipment-models';
 import { EnvironmentRig } from './environment-models';
 import { GHOST_BAD_MATERIAL, GHOST_BAD_OUTLINE, GHOST_OK_MATERIAL, GHOST_OK_OUTLINE } from './materials';
@@ -703,13 +709,17 @@ export class SceneController {
   private positionGaffer(): void {
     if (!this.gaffer || !this.vehicleRig) return;
     const { W, D } = this.vehicleRig;
+    // The Gaffer model's origin is at its boots (the rig bob adds ~0.02 around
+    // this); GROUND_Y is the vehicle/floor datum and would sink him 1.1 units
+    // whenever the rig does not tick (reduced motion), so keep him on y = 0.
+    const gafferY = 0;
     if (this.focusMode === 'hero') {
       // Job 001: the Gaffer tucks in at the right-rear corner, clear of the bed
       // and the camera-tool column, so the truck stays the hero.
-      this.gaffer.root.position.set(W + 0.85, GROUND_Y, D * 0.82);
+      this.gaffer.root.position.set(W + 0.85, gafferY, D * 0.82);
       this.gaffer.root.scale.setScalar(0.78);
     } else {
-      this.gaffer.root.position.set(W + 1.5, GROUND_Y, D * 0.45);
+      this.gaffer.root.position.set(W + 1.5, gafferY, D * 0.45);
       this.gaffer.root.scale.setScalar(0.95);
     }
     this.gaffer.root.rotation.y = this.azimuth;
@@ -906,6 +916,9 @@ export class SceneController {
     }
     if (this.reducedMotion) {
       // Doors and the tail lift are functional; keep them responding but freeze decorative motion.
+      // Speech is frozen too: close the mouth so a cue delivered just before (or
+      // while) reduced motion is on can never leave it hanging open.
+      this.gaffer?.stopSpeech('reduced-motion');
       this.vehicleRig?.update(dt);
       if (this.ghostVisible && this.ghostGroup) {
         GHOST_OK_MATERIAL.opacity = 0.47;
@@ -913,6 +926,7 @@ export class SceneController {
       }
       return;
     }
+    if (this.gaffer && !this.gafferRoot.visible) this.gaffer.stopSpeech('hidden');
     this.tickCelebration(dt);
     this.activeEnvironment?.update(dt, time);
     this.vehicleRig?.update(dt);
@@ -943,7 +957,17 @@ export class SceneController {
     return {
       vehicleId: this.vehicleRig?.vehicle.id ?? null,
       fleet: this.vehicleRig ? this.vehicleRig.getFleetState() : null,
+      fit: this.vehicleRig?.getFitReport() ?? null,
     };
+  }
+
+  /**
+   * Machine-readable bay-fit / alignment report for the active career vehicle
+   * (0 rows before a vehicle rig exists, 1 row once its GLB has activated).
+   */
+  getFleetFitReport() {
+    const row = this.vehicleRig?.getFitReport() ?? null;
+    return { scope: 'career' as const, rows: row ? [row] : [] };
   }
 
   /** Dispose the fleet model and detach the current vehicle rig. */
@@ -963,19 +987,39 @@ export class SceneController {
 
   /* ----- Audio hooks: voice cue delivery drives mouth + gesture ------------- */
 
-  /** Start the Gaffer's mouth moving for the delivered cue length (seconds). */
-  gafferSay(duration: number): void {
-    this.gaffer?.say(Math.max(0.2, Math.min(12, duration)));
+  /**
+   * Start Gaffer speech. With a caption, the mouth follows the caption's viseme
+   * plan at the voice playback position (optional clock, e.g.
+   * `() => audio.getVoicePlaybackState()`); with no caption it keeps the legacy
+   * duration-based talk so old callers remain compatible.
+   */
+  gafferSay(duration: number, caption?: string, clock?: GafferSpeechClock | null): void {
+    const safe = Math.max(0.2, Math.min(12, Number.isFinite(duration) ? duration : 1.2));
+    if (typeof caption === 'string' && caption.trim().length > 0) {
+      this.gaffer?.startSpeech(caption, safe, clock ?? null);
+    } else {
+      this.gaffer?.say(safe);
+    }
   }
 
-  /** Stop mouth movement on speech end, failure or interruption. */
-  gafferStopSay(): void {
-    this.gaffer?.stopSay();
+  /** Explicit caption-first alias for clarity at call sites. */
+  gafferSpeak(caption: string, duration: number, clock?: GafferSpeechClock | null): void {
+    this.gafferSay(duration, caption, clock);
+  }
+
+  /** Stop mouth movement on speech end, failure, interruption or hiding. */
+  gafferStopSay(reason: GafferSpeechStopReason = 'ended'): void {
+    this.gaffer?.stopSpeech(reason);
   }
 
   /** Choose a reaction (cheer, wave, point, nod, shrug) for the cue category. */
   gafferReact(reaction: GafferReaction, duration = 1.5): void {
     this.gaffer?.react(reaction, duration);
+  }
+
+  /** Honest Gaffer state for diagnostics/tests: speech (viseme, amplitude, mouth) + animation. */
+  getGafferDebugState(): GafferDebugState | null {
+    return this.gaffer?.getDebugState() ?? null;
   }
 
   worldPositionOfGafferHead(target = new THREE.Vector3()): THREE.Vector3 | null {

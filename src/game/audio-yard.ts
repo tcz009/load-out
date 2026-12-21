@@ -41,11 +41,35 @@ export interface YardPlayOptions {
   dedupeMs?: number;
 }
 
+/**
+ * A controllable procedural loop supplied by the engine when a dedicated Yard
+ * loop cannot be loaded (e.g. engine hum, hydraulic, castor or chain).
+ */
+export interface YardFallbackLoop {
+  /** Short debug label, e.g. the synth-loop kind. */
+  target?: string;
+  setRate(rate: number): void;
+  setVolume(volume: number): void;
+  stop(fade?: number): void;
+}
+
+export type YardFallbackLoopFactory = (id: string, volume: number, rate: number) => YardFallbackLoop | null;
+
 export interface YardLoopOptions {
   volume?: number;
   rate?: number;
   fadeIn?: number;
+  /**
+   * Explicit caller fallback (old synth one-shot or callback). When provided,
+   * it wins over the engine's default synth-loop fallback.
+   */
   fallback?: YardFallback;
+  /**
+   * Engine-level default: when no explicit `fallback` is given and the sample
+   * fails, adopt this controllable loop instead (keeps `ready=true`/`active`,
+   * honours setRate/setVolume/stop and the speech duck).
+   */
+  fallbackLoop?: YardFallbackLoopFactory;
 }
 
 export interface YardLoopHandle {
@@ -76,6 +100,14 @@ export interface StopAllYardOptions {
   release?: boolean;
 }
 
+export interface YardFallbackRecord {
+  /** Yard sound id (canonical when known). */
+  id: string;
+  kind: 'sfx' | 'callback' | 'synth-loop';
+  /** Synth SFX name, synth-loop kind, or null for an opaque callback. */
+  target: string | null;
+}
+
 export interface YardDebugState {
   decoded: number;
   pending: number;
@@ -92,6 +124,13 @@ export interface YardDebugState {
   failed: number;
   maxBuffers: number;
   ambienceRequested: string | null;
+  /** Per-id views for diagnostics (all 64 ids can be probed via getSoundStatus). */
+  loadedIds: string[];
+  pendingIds: string[];
+  failedIds: string[];
+  activeLoopIds: string[];
+  /** The most recent fallback that actually ran, with its honest kind/target. */
+  lastFallback: YardFallbackRecord | null;
 }
 
 export interface YardHost {
@@ -208,7 +247,7 @@ interface LoopRuntime {
 interface LoopEntry {
   requestedId: string;
   row: YardSoundRow | null;
-  runtime: LoopRuntime | null;
+  runtime: LoopRuntime | YardFallbackLoop | null;
   handle: YardLoopHandle | null;
   stopped: boolean;
   failed: boolean;
@@ -262,6 +301,7 @@ export class YardController {
   private fallbacks = 0;
   private loopsStarted = 0;
   private lastError: string | null = null;
+  private lastFallback: YardFallbackRecord | null = null;
 
   constructor(
     host: YardHost,
@@ -410,6 +450,28 @@ export class YardController {
     }
   }
 
+  /** Record and run a caller-provided fallback (string SfxName or callback). */
+  private useFallback(id: string, fallback: YardFallback): void {
+    if (!fallback) return;
+    this.fallbacks += 1;
+    if (typeof fallback === 'string') {
+      this.lastFallback = { id, kind: 'sfx', target: fallback };
+    } else {
+      this.lastFallback = { id, kind: 'callback', target: null };
+    }
+    this.invokeFallback(fallback);
+  }
+
+  /** Per-id state for the diagnostics panel. */
+  getSoundStatus(id: string): 'unknown' | 'idle' | 'pending' | 'cached' | 'failed' {
+    const row = findYardRow(this.manifest, id);
+    if (!row) return 'unknown';
+    if (this.decoded.has(row.id)) return 'cached';
+    if (this.pending.has(row.id)) return 'pending';
+    if (this.failed.has(row.id)) return 'failed';
+    return 'idle';
+  }
+
   // ----- One-shots ----------------------------------------------------------
 
   async play(id: string, options: YardPlayOptions = {}): Promise<boolean> {
@@ -418,10 +480,7 @@ export class YardController {
     if (!row) {
       this.failures += 1;
       this.lastError = `Unknown sound: ${id}`;
-      if (options.fallback) {
-        this.fallbacks += 1;
-        this.invokeFallback(options.fallback);
-      }
+      if (options.fallback) this.useFallback(id, options.fallback);
       return false;
     }
     const ctx = this.host.getContext();
@@ -441,8 +500,7 @@ export class YardController {
       if (this.disposed || epoch !== this.epoch) return false;
       this.failures += 1;
       this.lastError = `${row.id}: ${errorText(error)}`;
-      this.fallbacks += 1;
-      this.invokeFallback(options.fallback);
+      this.useFallback(row.id, options.fallback);
       return false;
     }
     if (this.disposed || epoch !== this.epoch || this.host.isHidden()) return false;
@@ -507,8 +565,7 @@ export class YardController {
     } catch (error) {
       this.failures += 1;
       this.lastError = `${row.id}: ${errorText(error)}`;
-      this.fallbacks += 1;
-      this.invokeFallback(options.fallback);
+      this.useFallback(row.id, options.fallback);
       return false;
     }
   }
@@ -711,27 +768,60 @@ export class YardController {
     return handle;
   }
 
+  /**
+   * A loop sample could not be loaded/started. Try, in order: the caller's
+   * explicit `fallback` (old one-shot synth/callback) or, when the caller gave
+   * none, the engine's controllable synth-loop fallback. Otherwise settle false.
+   * Returns true when a synthetic loop was adopted and the handle stays active.
+   */
+  private handleLoopFailure(
+    entry: LoopEntry,
+    options: YardLoopOptions,
+    settle: (value: boolean) => void,
+    message: string,
+    allowFallback: boolean,
+  ): boolean {
+    this.failures += 1;
+    this.lastError = message;
+    const id = entry.row?.id ?? entry.requestedId;
+    if (allowFallback) {
+      if (options.fallback) {
+        this.useFallback(id, options.fallback);
+      } else if (options.fallbackLoop && entry.row) {
+        let control: YardFallbackLoop | null = null;
+        try {
+          control = options.fallbackLoop(entry.row.id, entry.volume, entry.rate);
+        } catch {
+          control = null;
+        }
+        if (control) {
+          entry.runtime = control;
+          entry.failed = false;
+          entry.stopped = false;
+          this.fallbacks += 1;
+          this.lastFallback = { id: entry.row.id, kind: 'synth-loop', target: control.target ?? 'synth-loop' };
+          this.loopsStarted += 1;
+          settle(true);
+          return true;
+        }
+      }
+    }
+    entry.failed = true;
+    entry.stopped = true;
+    this.loops.delete(entry);
+    settle(false);
+    return false;
+  }
+
   private async runLoop(entry: LoopEntry, options: YardLoopOptions, settle: (value: boolean) => void): Promise<void> {
     const row = entry.row;
-    const fail = (message: string, fallback: YardFallback, invokeFallback: boolean): void => {
-      entry.failed = true;
-      entry.stopped = true;
-      this.loops.delete(entry);
-      this.failures += 1;
-      this.lastError = message;
-      if (invokeFallback && fallback) {
-        this.fallbacks += 1;
-        this.invokeFallback(fallback);
-      }
-      settle(false);
-    };
     if (!row) {
-      fail(`Unknown sound: ${entry.requestedId}`, options.fallback, true);
+      this.handleLoopFailure(entry, options, settle, `Unknown sound: ${entry.requestedId}`, true);
       return;
     }
     const ctx = this.host.getContext();
     if (!ctx || this.host.isHidden()) {
-      fail(`Sound unavailable: ${row.id}`, options.fallback, false);
+      this.handleLoopFailure(entry, options, settle, `Sound unavailable: ${row.id}`, false);
       return;
     }
     const epoch = this.epoch;
@@ -744,7 +834,7 @@ export class YardController {
         settle(false);
         return;
       }
-      fail(`${row.id}: ${errorText(error)}`, options.fallback, true);
+      this.handleLoopFailure(entry, options, settle, `${row.id}: ${errorText(error)}`, true);
       return;
     }
     if (entry.stopped || epoch !== this.epoch || this.disposed) {
@@ -754,7 +844,7 @@ export class YardController {
     }
     const bus = this.host.getLoopBus();
     if (!bus) {
-      fail(`No loop bus for ${row.id}`, options.fallback, false);
+      this.handleLoopFailure(entry, options, settle, `No loop bus for ${row.id}`, false);
       return;
     }
     try {
@@ -781,7 +871,7 @@ export class YardController {
       },
     );
     if (!runtime) {
-      fail(`Could not start loop ${row.id}`, options.fallback, true);
+      this.handleLoopFailure(entry, options, settle, `Could not start loop ${row.id}`, true);
       return;
     }
     entry.runtime = runtime;
@@ -971,6 +1061,11 @@ export class YardController {
       failed: this.failed.size,
       maxBuffers: this.maxBuffers,
       ambienceRequested: this.bedRequestedId,
+      loadedIds: [...this.decoded.keys()],
+      pendingIds: [...this.pending.keys()],
+      failedIds: [...this.failed],
+      activeLoopIds: [...this.loops].map((entry) => entry.row?.id ?? entry.requestedId),
+      lastFallback: this.lastFallback ? { ...this.lastFallback } : null,
     };
   }
 }

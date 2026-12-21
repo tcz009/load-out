@@ -20,6 +20,13 @@ export interface SubtitleShowOptions {
   seconds?: number;
   /** False when the cue is delivered as text-only (voice disabled / muted). */
   audible?: boolean;
+  /**
+   * True while the speech listener still reports this exact cue as active.
+   * Used by the fallback auto-hide so a slow/stalled first frame or a long audio
+   * start never clears a caption that is still being spoken. The listener's
+   * `null` delivery remains the authoritative end.
+   */
+  stillActive?: () => boolean;
 }
 
 export interface SubtitleState {
@@ -42,6 +49,7 @@ export class SubtitleLayer {
   private current: SubtitleShowOptions | null = null;
   private until = 0;
   private hideTimer = 0;
+  private shownAt = 0;
 
   constructor(host: HTMLElement) {
     this.el = document.createElement('div');
@@ -66,7 +74,7 @@ export class SubtitleLayer {
       return;
     }
     // Re-enabling mid-cue: bring the active caption back if it is still running.
-    if (this.current && performance.now() < this.until) this.render(this.current);
+    if (this.current && (performance.now() < this.until || this.current.stillActive?.())) this.render(this.current);
   }
 
   isEnabled(): boolean {
@@ -78,10 +86,28 @@ export class SubtitleLayer {
     this.current = { ...options };
     this.clearTimer();
     const seconds = Math.max(0.4, Number.isFinite(options.seconds) ? (options.seconds as number) : 2.4);
-    this.until = performance.now() + seconds * 1000 + 900;
-    // Fallback only: the engine's speech listener hides this the moment audio ends.
-    this.hideTimer = window.setTimeout(() => this.hide(), seconds * 1000 + 1000);
+    this.shownAt = performance.now();
+    this.until = this.shownAt + seconds * 1000 + 900;
+    this.armFallbackHide(seconds * 1000 + 1000, seconds);
     if (this.enabled) this.render(options);
+  }
+
+  /**
+   * Safety net only: the engine's speech listener hides the caption the moment
+   * audio ends / errors / is interrupted. If playback runs long (slow audio
+   * start, first-frame hitch, backgrounded context), do not cut a caption that
+   * is still the live cue; re-check after a second, with a hard 25 s+ cap.
+   */
+  private armFallbackHide(delayMs: number, seconds: number): void {
+    this.hideTimer = window.setTimeout(() => {
+      this.hideTimer = 0;
+      const options = this.current;
+      if (options?.stillActive?.() && performance.now() - this.shownAt < (seconds + 25) * 1000) {
+        this.armFallbackHide(1000, seconds);
+        return;
+      }
+      this.hide();
+    }, Math.max(250, delayMs));
   }
 
   private render(options: SubtitleShowOptions): void {

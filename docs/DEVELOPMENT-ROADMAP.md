@@ -5,7 +5,17 @@
 **Programme:** three previously planned developments delivered as one coordinated update inside the existing app.
 **State at v2.0.0 release:** all three modules implemented and integrated; 225 unit tests + 100-level validation + manifest check pass; 4/4 new v2 E2E pass in Chromium + WebKit (full 96-test gate via CI). Final exact-SHA CI and NAS deployment evidence are recorded in the release follow-up/QA report. The previous tag `v1.7.3` (commit `4c07e69`) is the proven rollback checkpoint.
 
-## v2.2 audio upgrade (current)
+## v2.3 final polish (current)
+
+- [x] **Audio:** movement-only castors; real banter scheduling + repetition pressure valve; 100-cue audit **90 triggered / 10 unused**; voice & Yard fallbacks; interruption/background/resume; 8 ms seam bridge; limiter/high-pass; analyser voice clock.
+- [x] **Gaffer:** caption→viseme lip sync (14 visemes, ARPAbet lexicon, coarticulation), audio-clock/amplitude drive, blink/idle/reaction queue, 16 subtitle overlay screenshots.
+- [x] **Fleet:** career grounded-wheel bay fit; flatbed/SF44 grid alignment and collision proofs; FF010 async cargo re-seat; 11/11 fit rows ok.
+- [x] **Performance:** frame-time adaptive Auto quality (warm-up/outlier/hysteresis/recovery/backoff); paired controlled Metal benchmarks; see [POLISH-PERFORMANCE.md](POLISH-PERFORMANCE.md).
+- [x] **Diagnostics:** hidden lazy device panel (`?diag=1`/7 taps): telemetry, audio/audition, loop test, vehicle inspection, 10/20/30m soak, report export; [DEVICE-DIAGNOSTICS.md](DEVICE-DIAGNOSTICS.md).
+- [x] **Review fixes:** adaptive ceiling/recovery + sustained-long-frame; banter starvation; audit truthfulness; SF44 async cargo; docs/version 2.3.0.
+- [ ] **Final gate:** full unit/E2E, CI, tag/deploy (recorded in release evidence).
+
+## v2.2 audio upgrade (historical)
 
 - [x] **Audio packs read and verified** — Gaffer 100 (100 cues / 200 takes), Yard (64 effects), Night Shift (3 loops), READMEs/manifests/playback modules read; supplier `check.mjs` and `npm run audio:check` pass.
 - [x] **Actual game wiring** — 92/100 Gaffer cues and 52/64 Yard sounds live on real state-gated triggers; music menu/loading/timed policy and fallback; reasons for 8 + 12 honestly unused assets.

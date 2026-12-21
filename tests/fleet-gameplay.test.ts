@@ -17,6 +17,7 @@ import {
   buildForklift,
   type FleetGameplayState,
 } from '../src/forklift/forklift-rigs';
+import { probeDeckSurfaceY } from '../src/render/fleet-fit';
 import {
   FLATBEDS,
   FORKLIFT_LEVELS,
@@ -512,7 +513,7 @@ describe('forklift machine fleet GLB', () => {
 describe('flatbed fleet GLB', () => {
   const IDS = ['dropside35', 'flatbed75', 'rigid18', 'rigid26', 'artic44', 'stepframe'] as const;
 
-  it('loads all six by raw shipped orientation, translating the deck centre to BED_TOP', async () => {
+  it('loads all six, fits the deck to the cargo grid at BED_TOP and grounds the wheels', async () => {
     stubFleetFetch();
     for (const id of IDS) {
       const spec = FLATBEDS[id]!;
@@ -536,34 +537,60 @@ describe('flatbed fleet GLB', () => {
       const glb = rig.fleetModel!;
       glb.root.updateMatrixWorld(true);
       expect(glb.root.rotation.y).toBe(0);
-      expect(glb.root.scale.toArray()).toEqual([1, 1, 1]);
+      // v2.3 fit: the supplied deck is scaled onto the cargo grid (no longer raw
+      // 1:1 translation), so the root carries the recorded fit transform.
+      const fit = rig.getFitReport()!;
+      expect(fit.measured).toBe(true);
+      expect(fit.ok, `${id} fit checks: ${JSON.stringify(fit.checks.filter((c) => !c.ok))}`).toBe(true);
+      expect(fit.code).toBe(code);
+      expect(fit.grid).toEqual([spec.grid[0] * 0.5, spec.grid[1] * 0.5, spec.grid[2] * 0.5]);
+      expect(fit.transform!.scale).toEqual([glb.root.scale.x, glb.root.scale.y, glb.root.scale.z]);
+      expect(fit.bounds).not.toBeNull();
       const deck0 = worldOf(glb.node('Deck0')!);
       if (id === 'stepframe') {
+        const upper = fit.upperDeck!;
+        expect(upper).not.toBeNull();
         const deck1 = worldOf(glb.node('Deck1')!);
+        // The low main deck covers local z [-5, 3]; the step lands exactly on the
+        // cargo-cell boundary at z = 3.0 (grid row 16), the raised deck covers front rows.
+        expect(upper.startZ).toBeCloseTo(3.0, 3);
+        expect(upper.endZ).toBeGreaterThanOrEqual((spec.grid[2] * 0.5) / 2 - 1e-6);
         expect(deck1.x).toBeCloseTo(0, 4);
         expect(deck1.y).toBeCloseTo(BED_TOP, 4);
-        expect(deck1.z).toBeCloseTo(0, 3);
-        // The raised front deck keeps its 0.341 step in front of the main deck.
-        expect(deck0.y - deck1.y).toBeCloseTo(0.341, 3);
-        expect(deck0.z).toBeGreaterThan(deck1.z + 5.5);
-        expect(deck0.y).toBeCloseTo(1.411, 3);
+        expect(deck1.z).toBeCloseTo(-1.0, 3);
+        expect(deck0.y).toBeCloseTo(upper.y, 3);
+        expect(upper.y).toBeCloseTo(1.476, 3);
+        expect(deck0.z).toBeGreaterThan(upper.startZ);
+        expect(deck0.z).toBeLessThan(upper.endZ);
+        expect(rig.deckSurfaceY(-4.5, 0.5)).toBe(BED_TOP);
         expect(rig.deckSurfaceY(0, 0.5)).toBe(BED_TOP);
-        expect(rig.deckSurfaceY(2, 1)).toBe(BED_TOP);
-        expect(rig.deckSurfaceY(6.4, 0.5)).toBeCloseTo(deck0.y, 3);
-        expect(rig.deckSurfaceY(4.75, 0.5)).toBe(BED_TOP);
+        expect(rig.deckSurfaceY(2.75, 0.5)).toBe(BED_TOP);
+        expect(rig.deckSurfaceY(3.25, 0.5)).toBeCloseTo(upper.y, 3);
+        expect(rig.deckSurfaceY(4.75, 0.5)).toBeCloseTo(upper.y, 3);
       } else {
         expect(deck0.x).toBeCloseTo(0, 4);
         expect(deck0.y).toBeCloseTo(BED_TOP, 4);
         expect(deck0.z).toBeCloseTo(0, 3);
+        expect(fit.upperDeck).toBeNull();
         expect(rig.deckSurfaceY(0, 0.5)).toBe(BED_TOP);
         expect(rig.deckSurfaceY(2, 1)).toBe(BED_TOP);
       }
-      // Cab (source +Z) stays at +Z and the load bed runs from the deck centre.
+      // Grounded wheels and a silhouette contained by the existing blocking envelope.
       const bounds = new THREE.Box3().setFromObject(glb.root);
-      // Deck top is pinned to BED_TOP; source deck heights differ, so wheel
-      // bottoms sit within ~0.18 of the ground plane.
-      expect(bounds.min.y).toBeGreaterThan(-0.25);
-      expect(bounds.min.y).toBeLessThan(0.25);
+      expect(bounds.min.y).toBeCloseTo(0, 2);
+      expect(fit.wheelContactDelta).toBeLessThanOrEqual(0.02);
+      expect(fit.wheelContact.length).toBeGreaterThan(0);
+      for (const contact of fit.wheelContact) expect(contact.bottomY, `${id} ${contact.tag}`).toBeCloseTo(0, 2);
+      const halfW = (spec.grid[0] * 0.5) / 2;
+      const halfL = (spec.grid[2] * 0.5) / 2;
+      expect(bounds.min.x).toBeGreaterThanOrEqual(-halfW - 0.58 - 0.02);
+      expect(bounds.max.x).toBeLessThanOrEqual(halfW + 0.58 + 0.02);
+      expect(bounds.min.z).toBeGreaterThanOrEqual(-halfL - 0.55 - 0.02);
+      expect(bounds.max.z).toBeLessThanOrEqual(halfL + 3.15 + 0.02);
+      // The whole cargo grid is supported at BED_TOP (or the SF44 raised deck).
+      expect(fit.cargoSupport.shortfall).toEqual([0, 0, 0, 0]);
+      expect(fit.cargoSupport.edgeSupported).toBe(true);
+      expect(fit.cargoSupport.x).toEqual([-halfW, halfW]);
       // The cab stays at +Z (the furthest point is the cab roof/bonnet, beyond the deck).
       expect(bounds.max.z).toBeGreaterThan(4);
       expect(rig.root.position.x).toBe(0);
@@ -595,15 +622,22 @@ describe('flatbed fleet GLB', () => {
     }
   }, 60000);
 
-  it('keeps the SF44 step-frame cargo of the real FF010 shift on the aligned main deck', async () => {
+  it('keeps the SF44 FF010 cargo aligned: main deck for rear rows, raised front deck on the step', async () => {
     stubFleetFetch();
     const rig = buildFlatbed(FLATBEDS.stepframe);
     await rig.loadFleetModel();
     expect(rig.fleet.status).toBe('glb');
+    const fit = rig.getFitReport()!;
+    expect(fit.ok).toBe(true);
+    const upper = fit.upperDeck!;
+    expect(upper.startZ).toBeCloseTo(3.0, 3);
+    const glb = rig.fleetModel!;
     const level = FORKLIFT_LEVELS[9]!;
     const truck = level.trucks[0]!;
     const state = new CargoState(FLATBEDS[truck.flatbedId]);
     let count = 0;
+    let lowCount = 0;
+    let upperCount = 0;
     for (const entry of truck.cargo) {
       const load = FORKLIFT_LOADS[entry.loadId]!;
       for (let i = 0; i < entry.count; i += 1) {
@@ -611,17 +645,32 @@ describe('flatbed fleet GLB', () => {
         expect(place, `${entry.loadId} #${i}`).not.toBeNull();
         state.place({ uid: `u${count}`, typeId: load.equipmentType, pos: place!.pos, up: place!.up, yaw: place!.yaw });
         const dims = state.dimsOf(load.equipmentType, place!.up, place!.yaw);
+        const x0 = (place!.pos[0] - state.W / 2) * 0.5;
         const z0 = (place!.pos[2] - state.D / 2) * 0.5;
         const z1 = z0 + dims[2] * 0.5;
         const centre = (z0 + z1) / 2;
-        // The whole FF010 auto-placement sits on the low main deck, so nothing floats over the step.
-        expect(centre, `${entry.loadId} #${i}`).toBeGreaterThan(-4.7);
-        expect(z1, `${entry.loadId} #${i}`).toBeLessThan(4.745);
-        expect(rig.deckSurfaceY(centre, dims[2] * 0.5)).toBe(BED_TOP);
+        // Auto-placements are cargo-cell aligned, so none straddles the step at z = 3.0.
+        expect(z0 < upper.startZ && z1 > upper.startZ, `${entry.loadId} #${i} straddles step`).toBe(false);
+        const surface = rig.deckSurfaceY(centre, dims[2] * 0.5);
+        // The measured deck probe under the footprint centre agrees with the lookup.
+        expect(probeDeckSurfaceY(glb, x0 + (dims[0] * 0.5) / 2, centre)).toBeCloseTo(surface, 2);
+        if (z0 >= upper.startZ) {
+          expect(surface).toBeCloseTo(upper.y, 3);
+          upperCount += 1;
+        } else {
+          expect(surface).toBe(BED_TOP);
+          lowCount += 1;
+        }
         count += 1;
       }
     }
+    // FF010: 9 pieces sit on the low main deck; the front-row deck-legs bundle
+    // (local z [4.0, 4.5]) lands on the raised front deck.
     expect(count).toBe(10);
+    expect(lowCount).toBe(9);
+    expect(upperCount).toBe(1);
+    expect(fit.cargoPlacement!.pieces).toBe(10);
+    expect(fit.cargoPlacement!.supportedPieces).toBe(10);
     rig.dispose();
   }, 30000);
 

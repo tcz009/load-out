@@ -3,7 +3,24 @@ import { CargoState } from '../game/board';
 import { equipmentDef } from '../game/equipment';
 import { orientationQuaternion } from '../game/orientation';
 import { AudioEngine, GafferVoice } from '../game/audio';
-import { ambienceForForkliftEnvironment, banterCueForIndex, engineKindForForklift, freshCues, hornForForkliftKind, impactSoundForEquipment, impactVolume, nextImpactVariant, ONCE_PER_RUN_CUES, type ForkliftEngine, forkliftCompletionCues } from '../ui/audio-mapping';
+import {
+  ambienceForForkliftEnvironment,
+  banterGapMs,
+  banterPoolForContext,
+  engineKindForForklift,
+  firstBanterDelayMs,
+  forkliftCompletionCues,
+  freshCues,
+  hornForForkliftKind,
+  impactSoundForEquipment,
+  impactVolume,
+  nextImpactVariant,
+  ONCE_PER_RUN_CUES,
+  recentOptionalEvents,
+  yardFallback,
+  type ForkliftEngine,
+  type OptionalHistoryEntry,
+} from '../ui/audio-mapping';
 import {
   CELL,
   BED_TOP,
@@ -90,6 +107,7 @@ export interface ForkliftOptions {
 }
 
 type YardLoop = ReturnType<AudioEngine['startYardLoop']>;
+type VoiceDelivery = NonNullable<ReturnType<AudioEngine['requestVoice']>>;
 
 interface CargoEntity {
   uid: string;
@@ -189,7 +207,8 @@ export class ForkliftFrenzy {
   private cueSaid = new Set<string>();
   private lastCueEvent: string | null = null;
   private nextBanterAt = 20;
-  private banterIndex = 0;
+  private recentOptional: OptionalHistoryEntry[] = [];
+  private lastBanterPool: string[] = [];
   private impactVariant: 1 | 2 | 0 = 0;
   private lastImpactAt = 0;
   private lastImpactId: string | null = null;
@@ -263,10 +282,24 @@ export class ForkliftFrenzy {
       fork: { ...this.fork },
       fleet: {
         forklift,
-        flatbeds: this.trucks.map((truck) => ({ id: truck.spec.id, ...truck.rig.fleet })),
+        flatbeds: this.trucks.map((truck) => ({ id: truck.spec.id, ...truck.rig.fleet, fit: truck.rig.getFitReport() })),
+        fit: this.trucks.map((truck) => truck.rig.getFitReport()),
       },
       audio: this.forkliftAudioDebug(),
     };
+  }
+
+  /**
+   * Machine-readable flatbed fit / alignment report for every truck in the
+   * active shift. Empty before a shift is built; rows are measured from the
+   * loaded GLBs and cover deck surfaces, wheel contact, silhouette containment
+   * and cargo support.
+   */
+  getFleetFitReport() {
+    const rows = this.trucks
+      .map((truck) => truck.rig.getFitReport())
+      .filter((row): row is NonNullable<typeof row> => row !== null);
+    return { scope: 'forklift' as const, levelId: this.level.id, rows };
   }
 
   private forkliftAudioDebug() {
@@ -282,6 +315,13 @@ export class ForkliftFrenzy {
         lastCueEvent: this.lastCueEvent,
         saidCues: [...this.cueSaid],
         voiceBusy: dbg.voice.busy,
+        banter: {
+          mode: this.audio.getSettings().banterFrequency,
+          nextBanterAt: +this.nextBanterAt.toFixed(2),
+          elapsed: +this.elapsed.toFixed(2),
+          recentOptional: recentOptionalEvents(this.recentOptional, Date.now()),
+          lastPool: [...this.lastBanterPool],
+        },
         yard: dbg.yard,
       };
     } catch {
@@ -585,7 +625,14 @@ export class ForkliftFrenzy {
     this.camLook.set(this.fork.x + Math.sin(this.fork.heading) * 2.3, 1.2, this.fork.z + Math.cos(this.fork.heading) * 2.3);
     this.resize();
     this.startForkliftAudio();
-    this.sayCues([this.spec.kind === 'telehandler' ? 'telehandler.start' : 'forklift.start']);
+    // The telehandler is future:true with no playable level, so every reachable
+    // shift uses the standard forklift opener (telehandler.* stay audited unused).
+    const startCue = this.sayCues(['forklift.start']);
+    if (!startCue && !this.forkliftVoiceActive() && this.audio.getSettings().banterFrequency !== 'off') {
+      // Content fallback: deliver the opener as a static Gaffer line if the new cue
+      // could not be started (invalid id / busy engine) instead of a silent start.
+      this.say('Right, crew. Load it, stack it, strap it, send it.', 'welcome');
+    }
     this.updateHud();
   }
 
@@ -638,7 +685,10 @@ export class ForkliftFrenzy {
       rig.root.position.set(x, 0, 0);
       this.scene.add(rig.root);
       this.trucks.push({ spec, rig, state: new CargoState(spec), x, z: 0 });
-      void rig.loadFleetModel();
+      // SF44's raised front deck only exists once its GLB fit is active. Cargo
+      // released while the GLB is still in flight was seated from the
+      // procedural flat deck (BED_TOP); re-seat it when the fitted model lands.
+      void rig.loadFleetModel().then(() => this.reseatTruckCargo(rig));
     });
     this.spawnCargo();
     this.rig = buildForklift(this.spec);
@@ -867,6 +917,10 @@ export class ForkliftFrenzy {
     }
     text('ff-toast', this.toastTimer > 0 ? this.toastText : '');
     text('ff-gaffer-text', this.gafferTimer > 0 ? this.gafferText : '');
+    // New voice cues use the app-level subtitle layer; keep the legacy in-canvas
+    // caption slot only while it actually holds static guidance (no empty bar).
+    const captionBar = document.getElementById('ff-caption');
+    if (captionBar) captionBar.style.display = this.gafferTimer > 0 && this.gafferText ? '' : 'none';
     text('ff-prompt', this.promptText());
     text('ff-primary', this.carry ? (this.carriedTargetTruck >= 0 ? 'RELEASE' : 'RELEASE AT FLATBED') : 'PICK UP');
     const send = document.getElementById('ff-send') as HTMLButtonElement | null;
@@ -936,7 +990,7 @@ export class ForkliftFrenzy {
       if (Math.abs(fk.speed) > 1.6 && this.hitCooldown <= 0) {
         this.damage = Math.min(100, this.damage + (this.carry ? 8 : 3));
         this.hitCooldown = 0.9;
-        void this.audio.playYard('machine.tyre_squeak', { volume: 0.85 });
+        void this.audio.playYard('machine.tyre_squeak', { volume: 0.85, fallback: yardFallback('machine.tyre_squeak') });
         if (this.carry) this.playCargoImpact(this.carry.typeId, 0.9);
         this.toast(this.carry ? 'Whoa! Mind the load — that’s a bump.' : 'Easy, sunshine! Watch the truck.');
         this.sayCues(this.carry ? ['mistake.bump', 'forklift.drop'] : ['mistake.bump']);
@@ -1000,6 +1054,27 @@ export class ForkliftFrenzy {
     const fk = this.fork;
     cargo.group.position.set(fk.shift * 0.3, 0.35 + fk.lift * this.rig.liftTravel + 0.18, this.spec.wheelbase / 2 + 0.63 + this.spec.forkLength * 0.45);
     cargo.group.rotation.set(-fk.tilt * 0.24, 0, 0);
+  }
+
+  /**
+   * Re-seat cargo already placed on a flatbed after its asynchronous GLB fit
+   * activates. `deckSurfaceY()` returns BED_TOP while a truck is still
+   * procedural/loading, so an SF44 front-row piece placed before the GLB
+   * arrives would otherwise stay at the low-deck height. Runs on every GLB
+   * activation; for flat-deck trucks the computed Y is unchanged.
+   */
+  private reseatTruckCargo(rig: FlatbedRig): void {
+    const truckIndex = this.trucks.findIndex((candidate) => candidate.rig === rig);
+    if (truckIndex < 0 || rig.fleet.status !== 'glb') return;
+    const truck = this.trucks[truckIndex]!;
+    for (const cargo of this.cargos) {
+      if (cargo.truck !== truckIndex || cargo.state !== 'loaded') continue;
+      const piece = truck.state.pieces.find((candidate) => candidate.uid === cargo.uid);
+      if (!piece) continue;
+      const dims = truck.state.dimsOf(cargo.typeId, piece.up, piece.yaw);
+      const deckY = rig.deckSurfaceY(cargo.group.position.z - truck.z, dims[2] * CELL);
+      cargo.group.position.y = deckY + (piece.pos[1] + dims[1] / 2) * CELL;
+    }
   }
 
   private nearestYardCargo(): CargoEntity | null {
@@ -1337,8 +1412,10 @@ export class ForkliftFrenzy {
     this.cueSaid.clear();
     this.lastCueEvent = null;
     this.engineKind = engineKindForForklift(this.spec.kind);
-    this.banterIndex = 0;
-    this.nextBanterAt = 22;
+    // First optional slot is paced by mode; later slots follow the real gap after
+    // the last optional ends (normal ~35 s, chatty ~12 s) plus the director clock.
+    this.nextBanterAt = firstBanterDelayMs(this.audio.getSettings().banterFrequency) / 1000;
+    this.lastBanterPool = [];
     this.beepAt = 0;
     this.hydraulicsHeld = false;
     this.straightTime = 0;
@@ -1351,7 +1428,7 @@ export class ForkliftFrenzy {
     if (this.engineKind === 'electric') preload.push('machine.electric_drive');
     else preload.push('machine.diesel_idle', 'machine.diesel_pull');
     void this.audio.preloadYard(preload.filter((id): id is string => Boolean(id)));
-    void this.audio.playYard('machine.ignition', { volume: 0.8 });
+    void this.audio.playYard('machine.ignition', { volume: 0.8, fallback: yardFallback('machine.ignition') });
     if (this.engineKind === 'electric') {
       this.engineIdleLoop = this.audio.startYardLoop('machine.electric_drive', { volume: 0.6, rate: 0.72, fadeIn: 0.3 });
     } else {
@@ -1371,7 +1448,7 @@ export class ForkliftFrenzy {
     this.mastLoop?.stop(0.06);
     this.mastLoop = null;
     this.hydraulicsHeld = false;
-    if (options.withStopSound && hadEngine) void this.audio.playYard('machine.engine_stop', { volume: 0.9 });
+    if (options.withStopSound && hadEngine) void this.audio.playYard('machine.engine_stop', { volume: 0.9, fallback: yardFallback('machine.engine_stop') });
     this.audio.setAmbience(null, { fade: 0.4 });
     this.ambienceId = null;
     if (options.release) this.audio.stopAllYard({ fade: 0.12, release: true });
@@ -1408,7 +1485,7 @@ export class ForkliftFrenzy {
       this.beepAt += dt;
       if (this.beepAt >= 0.85) {
         this.beepAt = 0;
-        void this.audio.playYard('machine.reverse_beep', { volume: 0.95 });
+        void this.audio.playYard('machine.reverse_beep', { volume: 0.95, fallback: yardFallback('machine.reverse_beep') });
       }
     } else {
       this.beepAt = 0;
@@ -1438,32 +1515,89 @@ export class ForkliftFrenzy {
       this.mastLoop?.stop(0.08);
       this.mastLoop = null;
       if (this.hydraulicDir === 'down') {
-        void this.audio.playYard('machine.mast_down', { volume: 0.85 });
-        if (this.fork.lift <= 0.02) void this.audio.playYard('machine.lift_stop', { volume: 0.85 });
+        void this.audio.playYard('machine.mast_down', { volume: 0.85, fallback: yardFallback('machine.mast_down') });
+        if (this.fork.lift <= 0.02) void this.audio.playYard('machine.lift_stop', { volume: 0.85, fallback: yardFallback('machine.lift_stop') });
       } else {
-        void this.audio.playYard('machine.hydraulic_release', { volume: this.hydraulicDir === 'up' ? 0.85 : 0.65 });
+        void this.audio.playYard('machine.hydraulic_release', {
+          volume: this.hydraulicDir === 'up' ? 0.85 : 0.65,
+          fallback: yardFallback('machine.hydraulic_release'),
+        });
       }
     }
-    // Optional banter every ~22 s; the director enforces frequency + joke gap.
-    if (this.elapsed >= this.nextBanterAt && !this.forkliftVoiceActive()) {
-      this.nextBanterAt = this.elapsed + 22;
-      const id = banterCueForIndex(this.banterIndex);
-      this.banterIndex += 1;
-      this.sayCues([id]);
+    // Optional banter: not a fixed tick. Due after the real mode gap since the
+    // last optional ended and never before the director's nextJokeAt; the pool
+    // is context-gated and skips recently delivered optional lines.
+    this.tickForkliftBanter();
+  }
+
+  private tickForkliftBanter(): void {
+    const mode = this.audio.getSettings().banterFrequency;
+    if (mode !== 'normal' && mode !== 'chatty') return;
+    if (this.elapsed < this.nextBanterAt || this.forkliftVoiceActive()) return;
+    // Respect the shared director clock (a career pause banter may still be cooling down).
+    const nextJoke = this.banterDirectorNextJoke();
+    if (nextJoke !== null) {
+      const remaining = nextJoke - performance.now() / 1000;
+      if (remaining > 0) {
+        this.nextBanterAt = Math.max(this.nextBanterAt, this.elapsed + remaining + 0.06);
+        return;
+      }
+    }
+    const env = this.level.environment;
+    const locationId =
+      env === 'sunny_warehouse' || env === 'exhibition' ? 'warehouse' : env === 'stadium' ? 'stadium' : env === 'festival_field' ? 'festival' : 'london_street';
+    const pool = banterPoolForContext({
+      locationId,
+      weather: 'clear',
+      timeOfDay: env === 'night_floodlights' ? 'night' : 'day',
+      hour: new Date().getHours(),
+      manifestTypes: this.cargos.map((cargo) => cargo.typeId),
+      recent: recentOptionalEvents(this.recentOptional, Date.now()),
+    });
+    this.lastBanterPool = pool;
+    if (pool.length === 0) {
+      this.nextBanterAt = this.elapsed + 8;
+      return;
+    }
+    const delivery = this.sayCues(pool);
+    if (delivery) {
+      // Director sets nextJokeAt = start + seconds + 0.35 guard + mode gap.
+      this.nextBanterAt = this.elapsed + delivery.seconds + 0.35 + banterGapMs(mode) / 1000 + 0.45;
+    } else {
+      this.nextBanterAt = this.elapsed + 2.5;
     }
   }
 
-  private sayCues(eligible: string[], options: { force?: boolean } = {}): void {
+  private banterDirectorNextJoke(): number | null {
+    try {
+      const engine = this.audio as unknown as { getBanterSchedule?: () => { nextJokeAt: number } };
+      const s = typeof engine.getBanterSchedule === 'function' ? engine.getBanterSchedule() : null;
+      if (s && Number.isFinite(s.nextJokeAt)) return s.nextJokeAt;
+      const voice = this.audio.getAudioDebugState().voice as unknown as { nextJokeAt?: number };
+      if (typeof voice.nextJokeAt === 'number' && Number.isFinite(voice.nextJokeAt)) return voice.nextJokeAt;
+    } catch {
+      // optional diagnostic
+    }
+    return null;
+  }
+
+  private sayCues(eligible: string[], options: { force?: boolean } = {}): VoiceDelivery | null {
     const fresh = freshCues(eligible, this.cueSaid);
-    if (fresh.length === 0) return;
+    if (fresh.length === 0) return null;
     try {
       const delivery = this.audio.requestVoice(fresh, options.force ? { force: true } : undefined);
       if (delivery) {
         this.cueSaid.add(delivery.event);
         this.lastCueEvent = delivery.event;
+        if (delivery.optional) {
+          this.recentOptional.push({ event: delivery.event, at: Date.now() });
+          if (this.recentOptional.length > 24) this.recentOptional.shift();
+        }
       }
+      return delivery;
     } catch {
       // Voice is optional; the game must keep running.
+      return null;
     }
   }
 

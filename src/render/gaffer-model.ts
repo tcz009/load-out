@@ -3,8 +3,107 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CREW_KITS, type CrewKitDef } from '../game/progression';
 import { assetUrl } from '../assets';
 import { ModelBuilder } from './model-builder';
+import {
+  LEGACY_TALK_CAPTION,
+  REST_MOUTH_TARGET,
+  modulateTargetByAmplitude,
+  normaliseAmplitudeSource,
+  planSpeech,
+  sampleSpeech,
+  speechClockFromVoicePlayback,
+  type GafferMouthTarget,
+  type GafferSpeechClock,
+  type GafferSpeechClockSample,
+  type GafferViseme,
+  type GafferVoicePlaybackLike,
+  type SpeechSample,
+  type VisemePlan,
+} from './gaffer-speech';
+import {
+  BLINK_CLOSED_SCALE,
+  BlinkScheduler,
+  DEFAULT_GAFFER_SEED,
+  ReactionController,
+  type BlinkEvent,
+  type GafferReactionName,
+  type ReactionQueueItem,
+} from './gaffer-animation';
 
-export type GafferReaction = 'idle' | 'wave' | 'cheer' | 'point' | 'nod' | 'shrug';
+export type GafferReaction = GafferReactionName;
+export type {
+  GafferMouthTarget,
+  GafferSpeechClock,
+  GafferSpeechClockSample,
+  GafferViseme,
+  GafferVoicePlaybackLike,
+};
+export { speechClockFromVoicePlayback };
+
+/** Kept for compatibility with existing imports: `'idle' | 'wave' | 'cheer' | 'point' | 'nod' | 'shrug'`. */
+export type GafferSpeechStopReason = 'ended' | 'error' | 'interrupted' | 'hidden' | 'manual' | 'reduced-motion';
+
+export interface GafferRigOptions {
+  /** Seed for the deterministic blink/gaze schedule. Defaults to DEFAULT_GAFFER_SEED. */
+  seed?: number;
+  /**
+   * Advance caption-less legacy talk by wall-clock gaps after a paused rAF
+   * (hidden tab / throttled background), so stale talk closes on return.
+   * Tests that simulate time with `dt` can switch this off for exact control.
+   */
+  wallClock?: boolean;
+}
+
+export interface GafferSpeechState {
+  active: boolean;
+  caption: string;
+  source: 'caption' | 'legacy' | 'none';
+  /** Seconds since the cue started, from the playback clock (or the internal fallback). */
+  elapsed: number;
+  duration: number;
+  remaining: number;
+  viseme: GafferViseme;
+  /** Scheduler target after amplitude modulation: what the mouth is easing toward. */
+  target: GafferMouthTarget;
+  /** Raw scheduler target before amplitude modulation. */
+  plannedTarget: GafferMouthTarget;
+  /** Current smoothed articulation plus the real mouth mesh height (scale.y). */
+  mouth: GafferMouthTarget & { height: number };
+  closure: boolean;
+  /** Measured/normalised envelope from the clock, or null when none was supplied. */
+  amplitude: number | null;
+  amplitudeSource: 'analyser' | 'timed' | 'external' | 'none';
+  /** Amplitude factor applied to mouth opening (1 = none). */
+  drive: number;
+  clock: 'external' | 'internal' | 'none';
+  segments: number;
+  lastStop: GafferSpeechStopReason | null;
+}
+
+export interface GafferAnimationState {
+  time: number;
+  reaction: GafferReaction;
+  reactionRemaining: number;
+  reactionQueue: readonly ReactionQueueItem[];
+  reactionGeneration: number;
+  /** 0..1 eyelid closure from the irregular blink schedule. */
+  blink: number;
+  nextBlinks: readonly BlinkEvent[];
+  browRaise: number;
+  browTilt: number;
+  headPitch: number;
+  headYaw: number;
+  headRoll: number;
+  eyeSquint: number;
+  gazeYaw: number;
+  gazePitch: number;
+  breathing: number;
+  seed: number;
+}
+
+export interface GafferDebugState {
+  speech: GafferSpeechState;
+  animation: GafferAnimationState;
+}
 
 const SKIN = '#f0ac7f';
 const SKIN_DARK = '#d98c61';
@@ -133,6 +232,45 @@ function recolourGafferTemplate(root: THREE.Object3D, kit: CrewKitDef): void {
   });
 }
 
+/** Smooth exponential follow used for expression offsets (no sudden snaps). */
+function damp(current: number, target: number, step: number, rate: number): number {
+  if (step <= 0) return current;
+  return current + (target - current) * (1 - Math.exp(-rate * step));
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+interface GafferBases {
+  headY: number;
+  browLeftY: number;
+  browRightY: number;
+  browLeftZ: number;
+  browRightZ: number;
+  mouthY: number;
+  armLeftY: number;
+  armRightY: number;
+  bodyY: number;
+}
+
+interface ExpressionState {
+  armLeft: number;
+  armRight: number;
+  armLift: number;
+  browRaise: number;
+  browTilt: number;
+  headPitch: number;
+  headYaw: number;
+  headRoll: number;
+  eyeSquint: number;
+  gazeYaw: number;
+  gazePitch: number;
+  bodyLean: number;
+  nod: number;
+  cheer: number;
+}
+
 export class GafferRig {
   readonly root = new THREE.Group();
   body = new THREE.Group();
@@ -146,14 +284,70 @@ export class GafferRig {
   private browLeft!: THREE.Mesh;
   private browRight!: THREE.Mesh;
 
-  private reaction: GafferReaction = 'idle';
-  private reactionTime = 0;
-  private reactionDuration = 0;
-  private talkTime = 0;
+  // --- expression / idle ----------------------------------------------------
+  private readonly reactions = new ReactionController();
+  private readonly blink: BlinkScheduler;
+  private readonly seed: number;
+  private readonly useWallClock: boolean;
+  private readonly expr: ExpressionState = {
+    armLeft: -0.16,
+    armRight: 0.16,
+    armLift: 0,
+    browRaise: 0,
+    browTilt: 0,
+    headPitch: 0,
+    headYaw: 0,
+    headRoll: 0,
+    eyeSquint: 0,
+    gazeYaw: 0,
+    gazePitch: 0,
+    bodyLean: 0,
+    nod: 0,
+    cheer: 0,
+  };
+  private bases: GafferBases = {
+    headY: 2.97,
+    browLeftY: 0.235,
+    browRightY: 0.235,
+    browLeftZ: 0.06,
+    browRightZ: -0.06,
+    mouthY: -0.3,
+    armLeftY: 2.13,
+    armRightY: 2.13,
+    bodyY: 0,
+  };
+  private lastBlink = 0;
   private baseY = 0;
   private time = 0;
 
-  constructor(kit: CrewKitDef) {
+  // --- speech ---------------------------------------------------------------
+  private plan: VisemePlan | null = null;
+  private speechClock: GafferSpeechClock | null = null;
+  private speechClockKind: 'external' | 'internal' | 'none' = 'none';
+  private speechActive = false;
+  private speechCaption = '';
+  private speechSource: 'caption' | 'legacy' | 'none' = 'none';
+  private speechDuration = 0;
+  private speechElapsed = 0;
+  private speechViseme: GafferViseme = 'rest';
+  private speechTarget: GafferMouthTarget = { ...REST_MOUTH_TARGET };
+  private speechRawTarget: GafferMouthTarget = { ...REST_MOUTH_TARGET };
+  private speechClosure = true;
+  private speechAmplitude: number | null = null;
+  private speechAmplitudeSource: 'analyser' | 'timed' | 'external' | 'none' = 'none';
+  private speechDrive = 1;
+  private speechSegments = 0;
+  private lastStopReason: GafferSpeechStopReason | null = null;
+  private lastUpdateWall = -1;
+  private mouthOpen = 0;
+  private mouthWide = 0;
+  private mouthRound = 0;
+  private mouthTeeth = 0;
+
+  constructor(kit: CrewKitDef, options: GafferRigOptions = {}) {
+    this.seed = Number.isFinite(options.seed) ? Number(options.seed) : DEFAULT_GAFFER_SEED;
+    this.useWallClock = options.wallClock !== false;
+    this.blink = new BlinkScheduler(this.seed);
     this.root.name = 'gaffer';
     if (gafferTemplate) {
       this.installTemplate(gafferTemplate, kit);
@@ -265,6 +459,8 @@ export class GafferRig {
         object.receiveShadow = true;
       }
     });
+    this.captureBases();
+    this.snapMouthShut();
 
     // Leave first paint to the procedural rig. If this rig was replaced before
     // download completes (for example, switching crew kit), only upgrade the
@@ -280,6 +476,20 @@ export class GafferRig {
         this.armRight.rotation.z = armRight;
       });
     }));
+  }
+
+  private captureBases(): void {
+    this.bases = {
+      headY: this.head.position.y,
+      browLeftY: this.browLeft.position.y,
+      browRightY: this.browRight.position.y,
+      browLeftZ: this.browLeft.rotation.z,
+      browRightZ: this.browRight.rotation.z,
+      mouthY: this.mouth.position.y,
+      armLeftY: this.armLeft.position.y,
+      armRightY: this.armRight.position.y,
+      bodyY: this.body.position.y,
+    };
   }
 
   private installTemplate(source: THREE.Group, kit: CrewKitDef): void {
@@ -311,6 +521,8 @@ export class GafferRig {
     this.teeth = template.getObjectByName('teeth') as THREE.Mesh;
     this.browLeft = template.getObjectByName('brow_left') as THREE.Mesh;
     this.browRight = template.getObjectByName('brow_right') as THREE.Mesh;
+    this.captureBases();
+    this.snapMouthShut();
   }
 
   private buildArm(arm: THREE.Group, side: -1 | 1, kit: CrewKitDef): void {
@@ -334,83 +546,476 @@ export class GafferRig {
     }
   }
 
+  // -------------------------------------------------------------------------
+  // Speech API
+  // -------------------------------------------------------------------------
+
+  /**
+   * Start audio-driven lip sync for a caption.
+   * @param caption  Spoken caption (the delivered Gaffer line).
+   * @param duration Cue length in seconds (the manifest take length).
+   * @param clock    Optional playback clock, e.g.
+   *                 `() => audio.getVoicePlaybackState()` (or mapped through
+   *                 `speechClockFromVoicePlayback` to reject stale tokens).
+   *                 Without a clock the rig advances its own elapsed time from
+   *                 `update(dt, time)`.
+   */
+  startSpeech(caption: string, duration: number, clock: GafferSpeechClock | null = null): void {
+    const safeDuration = Number.isFinite(duration) ? clamp(duration, 0.15, 30) : 1.2;
+    const text = typeof caption === 'string' ? caption.replace(/\s+/g, ' ').trim() : '';
+    const source: 'caption' | 'legacy' = text.length > 0 ? 'caption' : 'legacy';
+    const plan = planSpeech(source === 'caption' ? text : LEGACY_TALK_CAPTION, safeDuration);
+    this.plan = plan;
+    this.speechActive = true;
+    this.speechCaption = source === 'caption' ? text : '';
+    this.speechSource = source;
+    this.speechDuration = safeDuration;
+    this.speechElapsed = 0;
+    this.speechClock = typeof clock === 'function' ? clock : null;
+    this.speechClockKind = this.speechClock ? 'external' : 'internal';
+    this.speechViseme = 'rest';
+    this.speechTarget = { ...REST_MOUTH_TARGET };
+    this.speechRawTarget = { ...REST_MOUTH_TARGET };
+    this.speechClosure = false;
+    this.speechAmplitude = null;
+    this.speechAmplitudeSource = 'none';
+    this.speechDrive = 1;
+    this.speechSegments = plan.segments.length;
+    this.lastStopReason = null;
+    this.lastUpdateWall = -1;
+  }
+
+  /**
+   * Legacy entry point: talk for `duration` seconds without a caption.
+   * A caption-driven cue owns the mouth while it is active, so legacy calls
+   * never overwrite real word timing; they only extend caption-less talk.
+   */
   say(duration = 1.2): void {
-    this.talkTime = Math.max(this.talkTime, duration);
+    const safe = Number.isFinite(duration) ? clamp(duration, 0.15, 30) : 1.2;
+    if (this.speechActive) {
+      if (this.speechSource === 'caption') return;
+      if (safe > this.talkTime) this.startSpeech('', safe, null);
+      return;
+    }
+    this.startSpeech('', safe, null);
   }
 
-  /** Stop mouth movement immediately (speech ended, failed or was interrupted). */
+  /** Stop mouth movement immediately (speech ended, failed, interrupted or hidden). */
   stopSay(): void {
-    this.talkTime = 0;
-    this.teeth.visible = false;
-    this.mouth.scale.set(1.12, 0.24, 0.46);
+    this.stopSpeech('ended');
   }
 
+  /** Hard stop: closes the mouth synchronously and clears the plan/clock. Safe to call repeatedly. */
+  stopSpeech(reason: GafferSpeechStopReason = 'manual'): void {
+    this.speechActive = false;
+    this.plan = null;
+    this.speechClock = null;
+    this.speechClockKind = 'none';
+    this.speechCaption = '';
+    this.speechSource = 'none';
+    this.speechDuration = 0;
+    this.speechElapsed = 0;
+    this.speechViseme = 'rest';
+    this.speechTarget = { ...REST_MOUTH_TARGET };
+    this.speechRawTarget = { ...REST_MOUTH_TARGET };
+    this.speechClosure = true;
+    this.speechAmplitude = null;
+    this.speechAmplitudeSource = 'none';
+    this.speechDrive = 1;
+    this.speechSegments = 0;
+    this.lastStopReason = reason;
+    this.lastUpdateWall = -1;
+    this.snapMouthShut();
+  }
+
+  /** Seconds of speech left on the current cue (0 when silent). Preserved for QA hooks. */
+  get talkTime(): number {
+    if (!this.speechActive) return 0;
+    return Math.max(0, this.speechDuration - this.speechElapsed);
+  }
+
+  /** Current reaction name (kept readable for existing QA hooks). */
+  get reaction(): GafferReaction {
+    return this.reactions.currentReaction;
+  }
+
+  /** Queue a performance gesture. Higher-priority gestures preempt; small ones wait their turn. */
   react(reaction: GafferReaction, duration = 1.4): void {
-    this.reaction = reaction;
-    this.reactionDuration = duration;
-    this.reactionTime = duration;
+    this.reactions.react(reaction, duration);
+  }
+
+  /** Debug: current viseme, amplitude, mouth target/smoothing and clock source. */
+  getSpeechState(): GafferSpeechState {
+    return {
+      active: this.speechActive,
+      caption: this.speechCaption,
+      source: this.speechSource,
+      elapsed: this.speechElapsed,
+      duration: this.speechDuration,
+      remaining: this.talkTime,
+      viseme: this.speechViseme,
+      target: { ...this.speechTarget },
+      plannedTarget: { ...this.speechRawTarget },
+      mouth: {
+        open: this.mouthOpen,
+        wide: this.mouthWide,
+        round: this.mouthRound,
+        teeth: this.mouthTeeth,
+        height: this.mouth ? this.mouth.scale.y : 0,
+      },
+      closure: this.speechClosure,
+      amplitude: this.speechAmplitude,
+      amplitudeSource: this.speechAmplitudeSource,
+      drive: this.speechDrive,
+      clock: this.speechClockKind,
+      segments: this.speechSegments,
+      lastStop: this.lastStopReason,
+    };
+  }
+
+  /** Debug: current reaction, queue, blink and smoothed expression offsets. */
+  getAnimationState(): GafferAnimationState {
+    const snap = this.reactions.snapshot();
+    const now = this.time;
+    const nextBlinks = this.blink
+      .getEvents()
+      .filter((event) => event.at + event.duration >= now)
+      .slice(0, 4)
+      .map((event) => ({ ...event }));
+    return {
+      time: now,
+      reaction: snap.current,
+      reactionRemaining: snap.remaining,
+      reactionQueue: snap.queued,
+      reactionGeneration: snap.generation,
+      blink: this.lastBlink,
+      nextBlinks,
+      browRaise: this.expr.browRaise,
+      browTilt: this.expr.browTilt,
+      headPitch: this.expr.headPitch,
+      headYaw: this.expr.headYaw,
+      headRoll: this.expr.headRoll,
+      eyeSquint: this.expr.eyeSquint,
+      gazeYaw: this.expr.gazeYaw,
+      gazePitch: this.expr.gazePitch,
+      breathing: 0.5 + 0.5 * Math.sin(now * 1.55),
+      seed: this.seed,
+    };
+  }
+
+  /** Combined debug state for diagnostics panels and tests. */
+  getDebugState(): GafferDebugState {
+    return { speech: this.getSpeechState(), animation: this.getAnimationState() };
   }
 
   setFacing(yaw: number): void {
     this.root.rotation.y = yaw;
   }
 
+  // -------------------------------------------------------------------------
+  // Per-frame update
+  // -------------------------------------------------------------------------
+
   update(dt: number, time: number): void {
-    this.time = time;
-    this.talkTime = Math.max(0, this.talkTime - dt);
-    if (this.reactionTime > 0) {
-      this.reactionTime = Math.max(0, this.reactionTime - dt);
-      if (this.reactionTime === 0) this.reaction = 'idle';
+    const step = Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0;
+    this.time = Number.isFinite(time) ? time : this.time;
+
+    if (typeof document !== 'undefined' && document.hidden && this.speechActive) {
+      // Defensive: rAF is normally paused while hidden, but if a frame slips
+      // through, the mouth must not stay open.
+      this.stopSpeech('hidden');
     }
 
-    const bob = Math.sin(time * 2.25) * 0.018;
-    this.root.position.y = this.baseY + bob;
-    this.body.rotation.z = Math.sin(time * 1.15) * 0.012;
+    if (this.speechActive) this.advanceSpeech(step);
+    const reaction = this.reactions.update(step);
+    this.lastBlink = this.blink.amountAt(this.time);
 
-    const happy = this.reaction === 'cheer' || this.reaction === 'wave' || this.reaction === 'nod';
-    this.head.rotation.z = Math.sin(time * 0.8) * 0.018 + (happy ? 0.02 : 0);
-    this.head.rotation.y = Math.sin(time * 0.52) * 0.06;
-    this.head.rotation.x = this.talkTime > 0 ? Math.sin(time * 9) * 0.018 : Math.sin(time * 1.6) * 0.012;
-    this.head.position.y = 2.97 + Math.sin(time * 2.25) * 0.006;
+    this.applyMouth(step);
+    this.applyPerformance(step, this.time, reaction, this.lastBlink);
+  }
 
-    const talkOpen = this.talkTime > 0 ? 0.36 + Math.abs(Math.sin(time * 16)) * 0.65 : 0.24;
-    this.mouth.scale.set(1.12, talkOpen, 0.46);
-    this.teeth.visible = this.talkTime > 0 ? Math.sin(time * 16) > 0.1 : false;
-    this.teeth.scale.y = this.talkTime > 0 ? 1 : 0.001;
+  /** Advance the speech clock/plan. Ends the cue (and snaps the mouth shut) when done. */
+  private advanceSpeech(step: number): void {
+    const plan = this.plan;
+    if (!this.speechActive || !plan) return;
 
-    // A quick blink every four seconds.
-    const blink = time % 4.2 > 4.06 ? 0.14 : 1;
-    this.eyeLeft.scale.y = blink;
-    this.eyeRight.scale.y = blink;
-    const surprise = this.reaction === 'shrug' ? 0.55 : 0;
-    this.browLeft.position.y = 0.235 + 0.03 * Math.sin(time * 1.6) + surprise;
-    this.browRight.position.y = this.browLeft.position.y;
+    if (this.speechClock) {
+      let clockSample: GafferSpeechClockSample | null = null;
+      try {
+        clockSample = this.speechClock();
+      } catch {
+        this.stopSpeech('error');
+        return;
+      }
+      if (!clockSample || clockSample.playing === false) {
+        this.stopSpeech('ended');
+        return;
+      }
+      const rawTime = clockSample.time ?? clockSample.currentTime;
+      if (typeof rawTime !== 'number' || !Number.isFinite(rawTime)) {
+        this.stopSpeech('error');
+        return;
+      }
+      // Trust the real media duration when the engine knows it (take can differ slightly).
+      if (
+        typeof clockSample.duration === 'number' &&
+        Number.isFinite(clockSample.duration) &&
+        clockSample.duration > 0.05 &&
+        Math.abs(clockSample.duration - this.speechDuration) > 0.05
+      ) {
+        this.rescaleSpeech(clockSample.duration);
+      }
+      this.speechElapsed = clamp(rawTime, 0, this.speechDuration);
+      if (this.speechElapsed >= this.speechDuration - 0.001) {
+        this.stopSpeech('ended');
+        return;
+      }
+      const rawAmplitude = clockSample.amplitude;
+      if (typeof rawAmplitude === 'number' && Number.isFinite(rawAmplitude)) {
+        this.speechAmplitude = clamp(rawAmplitude, 0, 1);
+        this.speechAmplitudeSource = normaliseAmplitudeSource(clockSample.amplitudeSource ?? clockSample.source);
+      } else {
+        this.speechAmplitude = null;
+        this.speechAmplitudeSource = 'none';
+      }
+      this.speechDrive = this.speechAmplitude === null ? 1 : 0.72 + 0.28 * this.speechAmplitude;
+      this.applySpeechSample(sampleSpeech(plan, this.speechElapsed));
+      return;
+    }
 
-    let targetLeft = -0.16;
-    let targetRight = 0.16;
+    // Internal fallback clock: advance with dt. After a paused/throttled rAF gap
+    // (hidden tab or background throttling) advance by the wall gap instead so
+    // stale caption-less talk closes on return rather than resuming.
+    let advance = step;
+    if (this.useWallClock) {
+      const now = this.wallNow();
+      if (this.lastUpdateWall > 0) {
+        const gap = (now - this.lastUpdateWall) / 1000;
+        if (gap > step * 1.5 + 0.02) advance = Math.min(gap, Math.max(step, this.speechDuration));
+      }
+      this.lastUpdateWall = now;
+    }
+    this.speechElapsed += advance;
+    if (this.speechElapsed >= this.speechDuration - 1e-6) {
+      this.stopSpeech('ended');
+      return;
+    }
+    this.speechAmplitude = null;
+    this.speechAmplitudeSource = 'none';
+    this.speechDrive = 1;
+    this.applySpeechSample(sampleSpeech(plan, this.speechElapsed));
+  }
+
+  private applySpeechSample(sample: SpeechSample): void {
+    this.speechViseme = sample.viseme;
+    this.speechClosure = sample.closure;
+    this.speechRawTarget = { ...sample.target };
+    this.speechTarget = modulateTargetByAmplitude(sample.target, this.speechAmplitude);
+  }
+
+  /** Re-time the current plan when the media reports a slightly different duration. */
+  private rescaleSpeech(duration: number): void {
+    if (!this.plan) return;
+    const safe = clamp(duration, 0.1, 60);
+    const text = this.speechSource === 'caption' ? this.speechCaption : LEGACY_TALK_CAPTION;
+    this.plan = planSpeech(text, safe);
+    this.speechDuration = safe;
+    this.speechSegments = this.plan.segments.length;
+  }
+
+  private wallNow(): number {
+    return typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now();
+  }
+
+  /** Ease mouth parameters toward the current articulation target and apply them. */
+  private applyMouth(step: number): void {
+    const target = this.speechActive ? this.speechTarget : REST_MOUTH_TARGET;
+    const openRate = target.open > this.mouthOpen ? 24 : 15;
+    this.mouthOpen = damp(this.mouthOpen, target.open, step, openRate);
+    this.mouthWide = damp(this.mouthWide, target.wide, step, 18);
+    this.mouthRound = damp(this.mouthRound, target.round, step, 18);
+    this.mouthTeeth = damp(this.mouthTeeth, target.teeth, step, 18);
+    this.applyMouthTransform();
+  }
+
+  private applyMouthTransform(): void {
+    if (!this.mouth || !this.teeth) return;
+    const open = this.mouthOpen;
+    const wide = this.mouthWide;
+    const round = this.mouthRound;
+    // Width/height/depth from the neutral [1.12, 0.24, 0.46] (both rigs share it).
+    this.mouth.scale.set(
+      1.12 + 0.16 * wide - 0.27 * round,
+      0.24 + 0.66 * open,
+      0.46 + 0.09 * round - 0.03 * wide,
+    );
+    this.mouth.position.y = this.bases.mouthY - 0.028 * open;
+    const showTeeth = this.mouthTeeth > 0.14 && open > 0.08;
+    this.teeth.visible = showTeeth;
+    if (showTeeth) {
+      this.teeth.scale.set(0.84 + 0.16 * wide, 0.7 + 0.3 * this.mouthTeeth, 1);
+    }
+  }
+
+  /** Immediately shut the mouth (end / error / interruption / hidden). */
+  private snapMouthShut(): void {
+    this.mouthOpen = 0;
+    this.mouthWide = 0;
+    this.mouthRound = 0;
+    this.mouthTeeth = 0;
+    if (this.teeth) this.teeth.visible = false;
+    if (this.mouth) {
+      this.mouth.scale.set(1.12, 0.24, 0.46);
+      this.mouth.position.y = this.bases.mouthY;
+    }
+  }
+
+  /**
+   * Idle life, breathing, blinks, saccades, brows and reaction poses.
+   * All reaction/brow/head offsets ease toward their targets, so a reaction
+   * change (or queue promotion) blends instead of snapping.
+   */
+  private applyPerformance(step: number, time: number, reaction: GafferReaction, blink: number): void {
+    const speaking = this.speechActive;
+    const energy = speaking ? this.mouthOpen : 0;
+    const breath = 0.5 + 0.5 * Math.sin(time * 1.55);
+
+    // --- arm / reaction targets --------------------------------------------
+    let targetArmLeft = -0.16;
+    let targetArmRight = 0.16;
     let swingLeft = 0;
     let swingRight = 0;
-    if (this.reaction === 'wave') {
-      targetRight = 2.44;
+    let targetArmLift = 0;
+
+    // --- head / face targets (slow idle drift + speech + reaction) ---------
+    let targetHeadPitch = 0.012 * Math.sin(time * 1.6 + 0.4) + 0.008 * Math.sin(time * 0.71 + 1.1);
+    let targetHeadYaw = 0.06 * Math.sin(time * 0.52) + 0.016 * Math.sin(time * 0.97 + 2.2);
+    let targetHeadRoll = 0.018 * Math.sin(time * 0.8) + 0.009 * Math.sin(time * 0.53 + 0.7);
+    let targetBrowRaise = 0.012 * Math.sin(time * 1.6 + 0.5);
+    let targetBrowTilt = 0;
+    let targetSquint = 0;
+    let targetGazeYaw = 0.1 * Math.sin(time * 0.37) + 0.045 * Math.sin(time * 0.83 + 1.7);
+    let targetGazePitch = 0.035 * Math.sin(time * 0.53 + 2.1);
+    let targetLean = 0;
+    let targetNod = 0;
+    let targetCheer = 0;
+
+    if (speaking) {
+      targetHeadPitch += Math.sin(time * 7.3) * 0.016 * energy;
+      targetBrowRaise += 0.014 + 0.026 * energy;
+      targetBrowTilt += 0.012 * energy;
+      targetGazePitch -= 0.01 * energy;
+    }
+
+    if (reaction === 'wave') {
+      targetArmRight = 2.44;
       swingRight = Math.sin(time * 12) * 0.24;
-    } else if (this.reaction === 'cheer') {
-      targetLeft = -2.5;
-      targetRight = 2.5;
+      targetHeadRoll += 0.03;
+      targetHeadPitch -= 0.02;
+      targetBrowRaise += 0.045;
+      targetBrowTilt += 0.035;
+      targetSquint = 0.12;
+      targetGazeYaw += 0.05;
+      targetArmLift = 0.03;
+    } else if (reaction === 'cheer') {
+      targetArmLeft = -2.5;
+      targetArmRight = 2.5;
       swingLeft = Math.sin(time * 10) * 0.13;
       swingRight = -swingLeft;
-    } else if (this.reaction === 'point') {
-      targetRight = 1.45;
-    } else if (this.reaction === 'nod') {
-      this.head.rotation.x += Math.sin(time * 11) * 0.06;
-    } else if (this.reaction === 'shrug') {
-      targetLeft = -0.72;
-      targetRight = 0.72;
+      targetHeadPitch -= 0.055;
+      targetHeadRoll += 0.015 + Math.sin(time * 5) * 0.02;
+      targetBrowRaise += 0.08;
+      targetBrowTilt += 0.04;
+      targetSquint = 0.2;
+      targetGazePitch -= 0.05;
+      targetArmLift = 0.035;
+      targetCheer = 1;
+    } else if (reaction === 'point') {
+      targetArmRight = 1.45;
+      targetHeadYaw -= 0.05;
+      targetHeadPitch -= 0.02;
+      targetBrowRaise += 0.035;
+      targetBrowTilt += 0.02;
+      targetGazeYaw -= 0.07;
+      targetGazePitch -= 0.01;
+    } else if (reaction === 'nod') {
+      targetHeadPitch += 0.015;
+      targetBrowRaise += 0.025;
+      targetBrowTilt += 0.015;
+      targetSquint = 0.05;
+      targetGazePitch += 0.01;
+      targetNod = 1;
+    } else if (reaction === 'shrug') {
+      targetArmLeft = -0.72;
+      targetArmRight = 0.72;
+      targetArmLift = 0.075;
+      targetBrowRaise += 0.11;
+      targetBrowTilt += 0.07;
+      targetHeadRoll += 0.035;
+      targetHeadPitch += 0.015;
+      targetGazeYaw += 0.02;
+      targetGazePitch -= 0.02;
     }
-    const lerp = 1 - Math.exp(-dt * 13);
-    this.armLeft.rotation.z += (targetLeft + swingLeft - this.armLeft.rotation.z) * lerp;
-    this.armRight.rotation.z += (targetRight + swingRight - this.armRight.rotation.z) * lerp;
-    this.armLeft.rotation.x = Math.sin(time * 1.3) * 0.03;
-    this.armRight.rotation.x = this.armLeft.rotation.x;
+
+    // --- ease everything toward its target (no abrupt snap) -----------------
+    const e = this.expr;
+    const kHead = 1 - Math.exp(-step * 10);
+    e.headPitch += (targetHeadPitch - e.headPitch) * kHead;
+    e.headYaw += (targetHeadYaw - e.headYaw) * kHead;
+    e.headRoll += (targetHeadRoll - e.headRoll) * kHead;
+    const kBrow = 1 - Math.exp(-step * 9);
+    e.browRaise += (targetBrowRaise - e.browRaise) * kBrow;
+    e.browTilt += (targetBrowTilt - e.browTilt) * kBrow;
+    e.eyeSquint += (targetSquint - e.eyeSquint) * (1 - Math.exp(-step * 9));
+    const kGaze = 1 - Math.exp(-step * 6);
+    e.gazeYaw += (targetGazeYaw - e.gazeYaw) * kGaze;
+    e.gazePitch += (targetGazePitch - e.gazePitch) * kGaze;
+    e.bodyLean += (targetLean - e.bodyLean) * (1 - Math.exp(-step * 9));
+    e.nod += (targetNod - e.nod) * (1 - Math.exp(-step * 14));
+    e.cheer += (targetCheer - e.cheer) * (1 - Math.exp(-step * 12));
+    e.armLift += (targetArmLift - e.armLift) * (1 - Math.exp(-step * 11));
+    const kArm = 1 - Math.exp(-step * 13);
+    e.armLeft += (targetArmLeft + swingLeft - e.armLeft) * kArm;
+    e.armRight += (targetArmRight + swingRight - e.armRight) * kArm;
+
+    // --- body / root --------------------------------------------------------
+    const idleBob = Math.sin(time * 2.25) * 0.012 + Math.sin(time * 1.55) * 0.007;
+    const cheerBounce = e.cheer * Math.abs(Math.sin(time * 8.5)) * 0.05;
+    this.root.position.y = this.baseY + idleBob + cheerBounce;
+    this.body.rotation.z = Math.sin(time * 1.15) * 0.012 + e.bodyLean;
+    this.body.rotation.x = breath * 0.006;
+    this.body.position.y = this.bases.bodyY + breath * 0.006;
+
+    // --- head ---------------------------------------------------------------
+    const nodOsc = e.nod * Math.sin(time * 11) * 0.06;
+    this.head.position.y = this.bases.headY + Math.sin(time * 2.25) * 0.006 + breath * 0.004;
+    this.head.rotation.x = e.headPitch + nodOsc;
+    this.head.rotation.y = e.headYaw;
+    this.head.rotation.z = e.headRoll;
+
+    // --- brows --------------------------------------------------------------
+    this.browLeft.position.y = this.bases.browLeftY + e.browRaise;
+    this.browRight.position.y = this.bases.browRightY + e.browRaise;
+    this.browLeft.rotation.z = this.bases.browLeftZ + e.browTilt;
+    this.browRight.rotation.z = this.bases.browRightZ - e.browTilt;
+
+    // --- eyes: irregular blink * expression squint, plus slow saccade drift --
+    const eyelid = Math.max(0.06, (1 - (1 - BLINK_CLOSED_SCALE) * blink) * (1 - e.eyeSquint));
+    this.eyeLeft.scale.y = eyelid;
+    this.eyeRight.scale.y = eyelid;
+    this.eyeLeft.rotation.y = e.gazeYaw;
+    this.eyeRight.rotation.y = e.gazeYaw;
+    this.eyeLeft.rotation.x = e.gazePitch;
+    this.eyeRight.rotation.x = e.gazePitch;
+
+    // --- arms ---------------------------------------------------------------
+    this.armLeft.rotation.z = e.armLeft;
+    this.armRight.rotation.z = e.armRight;
+    const armIdleX = Math.sin(time * 1.3) * 0.03 + breath * 0.012;
+    this.armLeft.rotation.x = armIdleX;
+    this.armRight.rotation.x = armIdleX;
+    this.armLeft.position.y = this.bases.armLeftY + e.armLift;
+    this.armRight.position.y = this.bases.armRightY + e.armLift;
   }
 
   getHeadWorld(target = new THREE.Vector3()): THREE.Vector3 {

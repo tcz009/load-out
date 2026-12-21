@@ -1,0 +1,1201 @@
+{
+  "label": "paired",
+  "at": "2026-12-21T09:08:21.953Z",
+  "finishedAt": "2026-12-21T09:10:37.373Z",
+  "durationMs": 135416,
+  "targetOrder": [
+    "before",
+    "after"
+  ],
+  "method": {
+    "browser": "headless Chromium via Playwright",
+    "gpu": "ANGLE Metal (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+    "viewport": "390x844 mobile, isMobile+hasTouch, deviceScaleFactor 2",
+    "warmupMs": 3000,
+    "steadySeconds": 8,
+    "repeats": 0,
+    "soakSeconds": 60,
+    "soakRepeats": 1,
+    "soakWindowMs": 5000,
+    "requestedQuality": "auto",
+    "order": "paired/interleaved: target order alternates per scene and repeat (AB first, then the reverse, ...)",
+    "sampling": "One requestAnimationFrame observer per run after warm-up. The first interval (from observer start to first frame) is dropped. Loading, asset decode, first-render shader compilation and the warm-up window are excluded. Fresh browser context per run.",
+    "metricDefinitions": {
+      "avgFps": "1000 / arithmetic mean of rAF frame intervals",
+      "avgFrameMs": "arithmetic mean of rAF frame intervals",
+      "medianMs": "median frame interval",
+      "p95Ms": "nearest-rank p95 frame interval",
+      "p99Ms": "nearest-rank p99 frame interval",
+      "low1Fps": "1000 / nearest-rank p99 frame interval (1% low FPS)",
+      "worst1PctMeanFps": "1000 / mean of the slowest max(1, ceil(1% of frames)) intervals",
+      "heapMB": "performance.memory.usedJSHeapSize (Chromium JS heap; not RSS, not a phone measurement)",
+      "drawCalls": "renderer.info.render.calls read immediately after the sample window",
+      "triangles": "renderer.info.render.triangles read immediately after the sample window",
+      "load": "os.loadavg() 1/5/15-minute values, sampled before/after each run and at target start/end",
+      "quality": "active quality + renderer pixel ratio captured at run start and run end; adaptive state is null on builds without getPerformanceDebugState()"
+    },
+    "notes": "Warm-up and loading/shader compilation are excluded. A repeat is a fresh context. Frame stats cover one continuous rAF sample. Quality/DPR state is recorded at both ends of each run so a quality change during measurement is visible. Summary means match .qa/polish-bench.mjs; summary.median and summary.p95 are across-repeat statistics. No physical iPhone is measured."
+  },
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpuModel": "Apple M1",
+    "cpuCount": 8,
+    "totalMemMB": 8192,
+    "loadavgStart": [
+      6.4,
+      9.27,
+      12.51
+    ],
+    "loadavgEnd": [
+      6.72,
+      9.56,
+      12.25
+    ]
+  },
+  "targets": {
+    "before": {
+      "label": "before",
+      "at": "2026-12-21T09:08:21.953Z",
+      "finishedAt": "2026-12-21T09:10:37.373Z",
+      "durationMs": 135416,
+      "version": "v2.2.0",
+      "base": "http://127.0.0.1:4180",
+      "method": {
+        "browser": "headless Chromium via Playwright",
+        "gpu": "ANGLE Metal (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+        "viewport": "390x844 mobile, isMobile+hasTouch, deviceScaleFactor 2",
+        "warmupMs": 3000,
+        "steadySeconds": 8,
+        "repeats": 0,
+        "soakSeconds": 60,
+        "soakRepeats": 1,
+        "soakWindowMs": 5000,
+        "requestedQuality": "auto",
+        "order": "paired/interleaved: target order alternates per scene and repeat (AB first, then the reverse, ...)",
+        "sampling": "One requestAnimationFrame observer per run after warm-up. The first interval (from observer start to first frame) is dropped. Loading, asset decode, first-render shader compilation and the warm-up window are excluded. Fresh browser context per run.",
+        "metricDefinitions": {
+          "avgFps": "1000 / arithmetic mean of rAF frame intervals",
+          "avgFrameMs": "arithmetic mean of rAF frame intervals",
+          "medianMs": "median frame interval",
+          "p95Ms": "nearest-rank p95 frame interval",
+          "p99Ms": "nearest-rank p99 frame interval",
+          "low1Fps": "1000 / nearest-rank p99 frame interval (1% low FPS)",
+          "worst1PctMeanFps": "1000 / mean of the slowest max(1, ceil(1% of frames)) intervals",
+          "heapMB": "performance.memory.usedJSHeapSize (Chromium JS heap; not RSS, not a phone measurement)",
+          "drawCalls": "renderer.info.render.calls read immediately after the sample window",
+          "triangles": "renderer.info.render.triangles read immediately after the sample window",
+          "load": "os.loadavg() 1/5/15-minute values, sampled before/after each run and at target start/end",
+          "quality": "active quality + renderer pixel ratio captured at run start and run end; adaptive state is null on builds without getPerformanceDebugState()"
+        },
+        "notes": "Warm-up and loading/shader compilation are excluded. A repeat is a fresh context. Frame stats cover one continuous rAF sample. Quality/DPR state is recorded at both ends of each run so a quality change during measurement is visible. Summary means match .qa/polish-bench.mjs; summary.median and summary.p95 are across-repeat statistics. No physical iPhone is measured."
+      },
+      "environment": {
+        "node": "v24.22.1",
+        "platform": "darwin",
+        "arch": "arm64",
+        "cpuModel": "Apple M1",
+        "cpuCount": 8,
+        "totalMemMB": 8192,
+        "loadavgStart": [
+          6.4,
+          9.27,
+          12.51
+        ],
+        "loadavgEnd": [
+          6.72,
+          9.56,
+          12.25
+        ],
+        "target": null
+      },
+      "load": {
+        "before": [
+          6.4,
+          9.27,
+          12.51
+        ],
+        "after": [
+          6.72,
+          9.56,
+          12.25
+        ],
+        "perRun": [
+          {
+            "scene": "soak",
+            "repeat": 1,
+            "order": 0,
+            "before": [
+              6.4,
+              9.27,
+              12.51
+            ],
+            "after": [
+              12.05,
+              10.95,
+              12.92
+            ]
+          }
+        ]
+      },
+      "gpuRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "scenes": {},
+      "soak": {
+        "scene": "career",
+        "seconds": 60,
+        "warmupMs": 3000,
+        "windowMs": 5000,
+        "repeats": 1,
+        "runs": [
+          {
+            "run": 1,
+            "order": 0,
+            "pairOrder": "1/2",
+            "windows": [
+              {
+                "atSec": 5,
+                "frames": 300,
+                "elapsedMs": 5005,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.3,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              },
+              {
+                "atSec": 10,
+                "frames": 300,
+                "elapsedMs": 5007.7,
+                "avgFps": 60,
+                "avgFrameMs": 16.66,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.7,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.5,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              },
+              {
+                "atSec": 15,
+                "frames": 300,
+                "elapsedMs": 5001.5,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.7,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.5,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              },
+              {
+                "atSec": 20,
+                "frames": 300,
+                "elapsedMs": 5005.8,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.7,
+                "maxMs": 17.7,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.5,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              },
+              {
+                "atSec": 25,
+                "frames": 300,
+                "elapsedMs": 5010.1,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.7,
+                "maxMs": 17.7,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.5,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              },
+              {
+                "atSec": 30,
+                "frames": 300,
+                "elapsedMs": 5004.2,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.4,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              },
+              {
+                "atSec": 35,
+                "frames": 300,
+                "elapsedMs": 5000.5,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.7,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.5,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              },
+              {
+                "atSec": 40,
+                "frames": 300,
+                "elapsedMs": 5006,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.8,
+                "maxMs": 17.8,
+                "low1Fps": 56.2,
+                "worst1PctMeanFps": 56.2,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              },
+              {
+                "atSec": 45,
+                "frames": 300,
+                "elapsedMs": 5002.1,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.4,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              },
+              {
+                "atSec": 50,
+                "frames": 301,
+                "elapsedMs": 5016.6,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.3,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              },
+              {
+                "atSec": 55,
+                "frames": 300,
+                "elapsedMs": 5007.2,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.4,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              },
+              {
+                "atSec": 60,
+                "frames": 300,
+                "elapsedMs": 5010.4,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.4,
+                "heapMB": 35.6,
+                "calls": 52,
+                "triangles": 158596,
+                "geometries": 78,
+                "textures": 13,
+                "rendererPixelRatio": 1,
+                "quality": null,
+                "autoLevel": null,
+                "adaptiveAdjustments": null
+              }
+            ],
+            "summary": {
+              "windows": 12,
+              "durationSec": 60,
+              "fps": {
+                "first": 60,
+                "last": 60,
+                "min": 60,
+                "max": 60,
+                "mean": 60,
+                "median": 60
+              },
+              "low1Fps": {
+                "first": 56.5,
+                "last": 56.5,
+                "min": 56.2,
+                "max": 56.5,
+                "mean": 56.48
+              },
+              "worst1PctMeanFps": {
+                "first": 56.3,
+                "last": 56.4,
+                "min": 56.2,
+                "max": 56.5,
+                "mean": 56.41
+              },
+              "heapMB": {
+                "first": 35.6,
+                "last": 35.6,
+                "min": 35.6,
+                "max": 35.6,
+                "growthMB": 0,
+                "peakDeltaFromFirstMB": 0,
+                "slopeMBPerMin": 0,
+                "values": [
+                  35.6,
+                  35.6,
+                  35.6,
+                  35.6,
+                  35.6,
+                  35.6,
+                  35.6,
+                  35.6,
+                  35.6,
+                  35.6,
+                  35.6,
+                  35.6
+                ]
+              },
+              "calls": {
+                "first": 52,
+                "last": 52,
+                "min": 52,
+                "max": 52
+              },
+              "triangles": {
+                "first": 158596,
+                "last": 158596,
+                "min": 158596,
+                "max": 158596
+              },
+              "geometries": {
+                "first": 78,
+                "last": 78,
+                "min": 78,
+                "max": 78
+              },
+              "textures": {
+                "first": 13,
+                "last": 13,
+                "min": 13,
+                "max": 13
+              },
+              "maxMs": {
+                "max": 17.8,
+                "p95": 17.8
+              },
+              "qualityLevels": [],
+              "adaptiveAdjustments": null
+            },
+            "load": {
+              "before": [
+                6.4,
+                9.27,
+                12.51
+              ],
+              "after": [
+                12.05,
+                10.95,
+                12.92
+              ]
+            }
+          }
+        ],
+        "summary": {
+          "windows": 12,
+          "durationSec": 60,
+          "fps": {
+            "first": 60,
+            "last": 60,
+            "min": 60,
+            "max": 60,
+            "mean": 60,
+            "median": 60
+          },
+          "low1Fps": {
+            "first": 56.5,
+            "last": 56.5,
+            "min": 56.2,
+            "max": 56.5,
+            "mean": 56.48
+          },
+          "worst1PctMeanFps": {
+            "first": 56.3,
+            "last": 56.4,
+            "min": 56.2,
+            "max": 56.5,
+            "mean": 56.41
+          },
+          "heapMB": {
+            "first": 35.6,
+            "last": 35.6,
+            "min": 35.6,
+            "max": 35.6,
+            "growthMB": 0,
+            "peakDeltaFromFirstMB": 0,
+            "slopeMBPerMin": 0,
+            "values": [
+              35.6,
+              35.6,
+              35.6,
+              35.6,
+              35.6,
+              35.6,
+              35.6,
+              35.6,
+              35.6,
+              35.6,
+              35.6,
+              35.6
+            ]
+          },
+          "calls": {
+            "first": 52,
+            "last": 52,
+            "min": 52,
+            "max": 52
+          },
+          "triangles": {
+            "first": 158596,
+            "last": 158596,
+            "min": 158596,
+            "max": 158596
+          },
+          "geometries": {
+            "first": 78,
+            "last": 78,
+            "min": 78,
+            "max": 78
+          },
+          "textures": {
+            "first": 13,
+            "last": 13,
+            "min": 13,
+            "max": 13
+          },
+          "maxMs": {
+            "max": 17.8,
+            "p95": 17.8
+          },
+          "qualityLevels": [],
+          "adaptiveAdjustments": null
+        }
+      },
+      "errors": []
+    },
+    "after": {
+      "label": "after",
+      "at": "2026-12-21T09:08:21.953Z",
+      "finishedAt": "2026-12-21T09:10:37.373Z",
+      "durationMs": 135416,
+      "version": "v2.3.0",
+      "base": "http://127.0.0.1:4190",
+      "method": {
+        "browser": "headless Chromium via Playwright",
+        "gpu": "ANGLE Metal (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+        "viewport": "390x844 mobile, isMobile+hasTouch, deviceScaleFactor 2",
+        "warmupMs": 3000,
+        "steadySeconds": 8,
+        "repeats": 0,
+        "soakSeconds": 60,
+        "soakRepeats": 1,
+        "soakWindowMs": 5000,
+        "requestedQuality": "auto",
+        "order": "paired/interleaved: target order alternates per scene and repeat (AB first, then the reverse, ...)",
+        "sampling": "One requestAnimationFrame observer per run after warm-up. The first interval (from observer start to first frame) is dropped. Loading, asset decode, first-render shader compilation and the warm-up window are excluded. Fresh browser context per run.",
+        "metricDefinitions": {
+          "avgFps": "1000 / arithmetic mean of rAF frame intervals",
+          "avgFrameMs": "arithmetic mean of rAF frame intervals",
+          "medianMs": "median frame interval",
+          "p95Ms": "nearest-rank p95 frame interval",
+          "p99Ms": "nearest-rank p99 frame interval",
+          "low1Fps": "1000 / nearest-rank p99 frame interval (1% low FPS)",
+          "worst1PctMeanFps": "1000 / mean of the slowest max(1, ceil(1% of frames)) intervals",
+          "heapMB": "performance.memory.usedJSHeapSize (Chromium JS heap; not RSS, not a phone measurement)",
+          "drawCalls": "renderer.info.render.calls read immediately after the sample window",
+          "triangles": "renderer.info.render.triangles read immediately after the sample window",
+          "load": "os.loadavg() 1/5/15-minute values, sampled before/after each run and at target start/end",
+          "quality": "active quality + renderer pixel ratio captured at run start and run end; adaptive state is null on builds without getPerformanceDebugState()"
+        },
+        "notes": "Warm-up and loading/shader compilation are excluded. A repeat is a fresh context. Frame stats cover one continuous rAF sample. Quality/DPR state is recorded at both ends of each run so a quality change during measurement is visible. Summary means match .qa/polish-bench.mjs; summary.median and summary.p95 are across-repeat statistics. No physical iPhone is measured."
+      },
+      "environment": {
+        "node": "v24.22.1",
+        "platform": "darwin",
+        "arch": "arm64",
+        "cpuModel": "Apple M1",
+        "cpuCount": 8,
+        "totalMemMB": 8192,
+        "loadavgStart": [
+          6.4,
+          9.27,
+          12.51
+        ],
+        "loadavgEnd": [
+          6.72,
+          9.56,
+          12.25
+        ],
+        "target": null
+      },
+      "load": {
+        "before": [
+          6.4,
+          9.27,
+          12.51
+        ],
+        "after": [
+          6.72,
+          9.56,
+          12.25
+        ],
+        "perRun": [
+          {
+            "scene": "soak",
+            "repeat": 1,
+            "order": 1,
+            "before": [
+              12.05,
+              10.95,
+              12.92
+            ],
+            "after": [
+              6.72,
+              9.56,
+              12.25
+            ]
+          }
+        ]
+      },
+      "gpuRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "scenes": {},
+      "soak": {
+        "scene": "career",
+        "seconds": 60,
+        "warmupMs": 3000,
+        "windowMs": 5000,
+        "repeats": 1,
+        "runs": [
+          {
+            "run": 1,
+            "order": 1,
+            "pairOrder": "2/2",
+            "windows": [
+              {
+                "atSec": 5,
+                "frames": 300,
+                "elapsedMs": 5005.9,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.7,
+                "maxMs": 17.7,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.5,
+                "heapMB": 98.2,
+                "calls": 99,
+                "triangles": 317144,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              },
+              {
+                "atSec": 10,
+                "frames": 300,
+                "elapsedMs": 5008.5,
+                "avgFps": 60,
+                "avgFrameMs": 16.66,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.3,
+                "heapMB": 98.2,
+                "calls": 99,
+                "triangles": 317144,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              },
+              {
+                "atSec": 15,
+                "frames": 300,
+                "elapsedMs": 5008.3,
+                "avgFps": 60,
+                "avgFrameMs": 16.66,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.7,
+                "maxMs": 17.7,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.5,
+                "heapMB": 98.2,
+                "calls": 101,
+                "triangles": 317168,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              },
+              {
+                "atSec": 20,
+                "frames": 300,
+                "elapsedMs": 5010.8,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.4,
+                "heapMB": 98.2,
+                "calls": 99,
+                "triangles": 317144,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              },
+              {
+                "atSec": 25,
+                "frames": 300,
+                "elapsedMs": 5007.7,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.4,
+                "heapMB": 98.2,
+                "calls": 99,
+                "triangles": 317144,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              },
+              {
+                "atSec": 30,
+                "frames": 300,
+                "elapsedMs": 5007.6,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.8,
+                "maxMs": 17.8,
+                "low1Fps": 56.2,
+                "worst1PctMeanFps": 56.2,
+                "heapMB": 98.2,
+                "calls": 99,
+                "triangles": 317144,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              },
+              {
+                "atSec": 35,
+                "frames": 300,
+                "elapsedMs": 5003.3,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.7,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.5,
+                "heapMB": 98.2,
+                "calls": 99,
+                "triangles": 317144,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              },
+              {
+                "atSec": 40,
+                "frames": 300,
+                "elapsedMs": 5006.7,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.3,
+                "heapMB": 98.2,
+                "calls": 99,
+                "triangles": 317144,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              },
+              {
+                "atSec": 45,
+                "frames": 300,
+                "elapsedMs": 5005.9,
+                "avgFps": 60,
+                "avgFrameMs": 16.66,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.4,
+                "heapMB": 98.2,
+                "calls": 99,
+                "triangles": 317144,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              },
+              {
+                "atSec": 50,
+                "frames": 300,
+                "elapsedMs": 5011.1,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.4,
+                "heapMB": 98.2,
+                "calls": 99,
+                "triangles": 317144,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              },
+              {
+                "atSec": 55,
+                "frames": 300,
+                "elapsedMs": 5010.5,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.7,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.4,
+                "heapMB": 98.2,
+                "calls": 99,
+                "triangles": 317144,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              },
+              {
+                "atSec": 60,
+                "frames": 300,
+                "elapsedMs": 5010.1,
+                "avgFps": 60,
+                "avgFrameMs": 16.67,
+                "medianMs": 16.7,
+                "p95Ms": 17.6,
+                "p99Ms": 17.7,
+                "maxMs": 17.8,
+                "low1Fps": 56.5,
+                "worst1PctMeanFps": 56.3,
+                "heapMB": 98.2,
+                "calls": 99,
+                "triangles": 317144,
+                "geometries": 78,
+                "textures": 15,
+                "rendererPixelRatio": 1.5,
+                "quality": "medium",
+                "autoLevel": "medium",
+                "adaptiveAdjustments": 0
+              }
+            ],
+            "summary": {
+              "windows": 12,
+              "durationSec": 60,
+              "fps": {
+                "first": 60,
+                "last": 60,
+                "min": 60,
+                "max": 60,
+                "mean": 60,
+                "median": 60
+              },
+              "low1Fps": {
+                "first": 56.5,
+                "last": 56.5,
+                "min": 56.2,
+                "max": 56.5,
+                "mean": 56.48
+              },
+              "worst1PctMeanFps": {
+                "first": 56.5,
+                "last": 56.3,
+                "min": 56.2,
+                "max": 56.5,
+                "mean": 56.38
+              },
+              "heapMB": {
+                "first": 98.2,
+                "last": 98.2,
+                "min": 98.2,
+                "max": 98.2,
+                "growthMB": 0,
+                "peakDeltaFromFirstMB": 0,
+                "slopeMBPerMin": 0,
+                "values": [
+                  98.2,
+                  98.2,
+                  98.2,
+                  98.2,
+                  98.2,
+                  98.2,
+                  98.2,
+                  98.2,
+                  98.2,
+                  98.2,
+                  98.2,
+                  98.2
+                ]
+              },
+              "calls": {
+                "first": 99,
+                "last": 99,
+                "min": 99,
+                "max": 101
+              },
+              "triangles": {
+                "first": 317144,
+                "last": 317144,
+                "min": 317144,
+                "max": 317168
+              },
+              "geometries": {
+                "first": 78,
+                "last": 78,
+                "min": 78,
+                "max": 78
+              },
+              "textures": {
+                "first": 15,
+                "last": 15,
+                "min": 15,
+                "max": 15
+              },
+              "maxMs": {
+                "max": 17.8,
+                "p95": 17.8
+              },
+              "qualityLevels": [
+                "medium"
+              ],
+              "adaptiveAdjustments": 0
+            },
+            "load": {
+              "before": [
+                12.05,
+                10.95,
+                12.92
+              ],
+              "after": [
+                6.72,
+                9.56,
+                12.25
+              ]
+            }
+          }
+        ],
+        "summary": {
+          "windows": 12,
+          "durationSec": 60,
+          "fps": {
+            "first": 60,
+            "last": 60,
+            "min": 60,
+            "max": 60,
+            "mean": 60,
+            "median": 60
+          },
+          "low1Fps": {
+            "first": 56.5,
+            "last": 56.5,
+            "min": 56.2,
+            "max": 56.5,
+            "mean": 56.48
+          },
+          "worst1PctMeanFps": {
+            "first": 56.5,
+            "last": 56.3,
+            "min": 56.2,
+            "max": 56.5,
+            "mean": 56.38
+          },
+          "heapMB": {
+            "first": 98.2,
+            "last": 98.2,
+            "min": 98.2,
+            "max": 98.2,
+            "growthMB": 0,
+            "peakDeltaFromFirstMB": 0,
+            "slopeMBPerMin": 0,
+            "values": [
+              98.2,
+              98.2,
+              98.2,
+              98.2,
+              98.2,
+              98.2,
+              98.2,
+              98.2,
+              98.2,
+              98.2,
+              98.2,
+              98.2
+            ]
+          },
+          "calls": {
+            "first": 99,
+            "last": 99,
+            "min": 99,
+            "max": 101
+          },
+          "triangles": {
+            "first": 317144,
+            "last": 317144,
+            "min": 317144,
+            "max": 317168
+          },
+          "geometries": {
+            "first": 78,
+            "last": 78,
+            "min": 78,
+            "max": 78
+          },
+          "textures": {
+            "first": 15,
+            "last": 15,
+            "min": 15,
+            "max": 15
+          },
+          "maxMs": {
+            "max": 17.8,
+            "p95": 17.8
+          },
+          "qualityLevels": [
+            "medium"
+          ],
+          "adaptiveAdjustments": 0
+        }
+      },
+      "errors": []
+    }
+  },
+  "comparison": {
+    "perScene": {},
+    "soak": {
+      "before": {
+        "fpsMean": 60,
+        "low1FpsMean": 56.48,
+        "heapFirst": 35.6,
+        "heapLast": 35.6,
+        "heapGrowthMB": 0,
+        "heapSlopeMBPerMin": 0,
+        "calls": {
+          "first": 52,
+          "last": 52,
+          "min": 52,
+          "max": 52
+        },
+        "geometries": {
+          "first": 78,
+          "last": 78,
+          "min": 78,
+          "max": 78
+        },
+        "textures": {
+          "first": 13,
+          "last": 13,
+          "min": 13,
+          "max": 13
+        }
+      },
+      "after": {
+        "fpsMean": 60,
+        "low1FpsMean": 56.48,
+        "heapFirst": 98.2,
+        "heapLast": 98.2,
+        "heapGrowthMB": 0,
+        "heapSlopeMBPerMin": 0,
+        "calls": {
+          "first": 99,
+          "last": 99,
+          "min": 99,
+          "max": 101
+        },
+        "geometries": {
+          "first": 78,
+          "last": 78,
+          "min": 78,
+          "max": 78
+        },
+        "textures": {
+          "first": 15,
+          "last": 15,
+          "min": 15,
+          "max": 15
+        }
+      },
+      "delta_after": {
+        "heapGrowthMB": 0,
+        "heapSlopeMBPerMin": 0
+      }
+    }
+  },
+  "errors": []
+}

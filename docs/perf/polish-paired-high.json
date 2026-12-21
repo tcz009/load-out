@@ -1,0 +1,4856 @@
+{
+  "label": "paired",
+  "mergedFromBursts": [
+    ".qa/high-bursts/high-r1-ab.json",
+    ".qa/high-bursts/high-r2-ba.json"
+  ],
+  "excludedBursts": [],
+  "at": "2026-12-21T09:04:24.199Z",
+  "finishedAt": "2026-12-21T09:08:18.907Z",
+  "durationMs": 231285,
+  "targetOrder": [
+    "before",
+    "after"
+  ],
+  "method": {
+    "browser": "headless Chromium via Playwright",
+    "gpu": "ANGLE Metal (--use-angle=metal --enable-gpu --ignore-gpu-blocklist)",
+    "viewport": "390x844 mobile, isMobile+hasTouch, deviceScaleFactor 2",
+    "warmupMs": 3000,
+    "steadySeconds": 8,
+    "repeats": 2,
+    "soakSeconds": 0,
+    "soakRepeats": 1,
+    "soakWindowMs": 5000,
+    "requestedQuality": "high",
+    "order": "paired/interleaved single-repeat bursts (AB, BA); each burst is an independent fresh-context capture; see burstOrder on every run",
+    "sampling": "One requestAnimationFrame observer per run after warm-up. The first interval (from observer start to first frame) is dropped. Loading, asset decode, first-render shader compilation and the warm-up window are excluded. Fresh browser context per run.",
+    "metricDefinitions": {
+      "avgFps": "1000 / arithmetic mean of rAF frame intervals",
+      "avgFrameMs": "arithmetic mean of rAF frame intervals",
+      "medianMs": "median frame interval",
+      "p95Ms": "nearest-rank p95 frame interval",
+      "p99Ms": "nearest-rank p99 frame interval",
+      "low1Fps": "1000 / nearest-rank p99 frame interval (1% low FPS)",
+      "worst1PctMeanFps": "1000 / mean of the slowest max(1, ceil(1% of frames)) intervals",
+      "heapMB": "performance.memory.usedJSHeapSize (Chromium JS heap; not RSS, not a phone measurement)",
+      "drawCalls": "renderer.info.render.calls read immediately after the sample window",
+      "triangles": "renderer.info.render.triangles read immediately after the sample window",
+      "load": "os.loadavg() 1/5/15-minute values, sampled before/after each run and at target start/end",
+      "quality": "active quality + renderer pixel ratio captured at run start and run end; adaptive state is null on builds without getPerformanceDebugState()"
+    },
+    "notes": "Warm-up and loading/shader compilation are excluded. A repeat is a fresh context. Frame stats cover one continuous rAF sample. Quality/DPR state is recorded at both ends of each run so a quality change during measurement is visible. Summary means match .qa/polish-bench.mjs; summary.median and summary.p95 are across-repeat statistics. No physical iPhone is measured."
+  },
+  "environment": {
+    "node": "v24.22.1",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpuModel": "Apple M1",
+    "cpuCount": 8,
+    "totalMemMB": 8192,
+    "loadavgStart": [
+      10.39,
+      12.92,
+      14.57
+    ],
+    "loadavgEnd": [
+      7.76,
+      10.72,
+      13.46
+    ]
+  },
+  "targets": {
+    "before": {
+      "label": "before",
+      "base": "http://127.0.0.1:4180",
+      "version": "v2.2.0",
+      "gpuRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "environment": {
+        "node": "v24.22.1",
+        "platform": "darwin",
+        "arch": "arm64",
+        "cpuModel": "Apple M1",
+        "cpuCount": 8,
+        "totalMemMB": 8192,
+        "loadavgStart": [
+          10.39,
+          12.92,
+          14.57
+        ],
+        "loadavgEnd": [
+          7.76,
+          10.72,
+          13.46
+        ],
+        "target": {
+          "devicePixelRatio": 2,
+          "screen": {
+            "width": 390,
+            "height": 844
+          },
+          "hardwareConcurrency": 8,
+          "deviceMemory": 8,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/148.0.7778.96 Safari/537.36"
+        }
+      },
+      "load": {
+        "before": [
+          9.72,
+          12.74,
+          14.5
+        ],
+        "after": [
+          6.79,
+          9.4,
+          12.57
+        ],
+        "perRun": [
+          {
+            "scene": "career",
+            "repeat": 1,
+            "order": 0,
+            "before": [
+              9.72,
+              12.74,
+              14.5
+            ],
+            "atStart": [
+              9.1,
+              12.56,
+              14.42
+            ],
+            "atEnd": [
+              8.4,
+              12.29,
+              14.31
+            ]
+          },
+          {
+            "scene": "forklift",
+            "repeat": 1,
+            "order": 0,
+            "before": [
+              7.73,
+              12.02,
+              14.18
+            ],
+            "atStart": [
+              7.21,
+              11.77,
+              14.07
+            ],
+            "atEnd": [
+              6.88,
+              11.63,
+              14.01
+            ]
+          },
+          {
+            "scene": "showroom",
+            "repeat": 1,
+            "order": 0,
+            "before": [
+              6.22,
+              11.25,
+              13.83
+            ],
+            "atStart": [
+              5.88,
+              11.1,
+              13.76
+            ],
+            "atEnd": [
+              5.51,
+              10.85,
+              13.64
+            ]
+          },
+          {
+            "scene": "truss",
+            "repeat": 1,
+            "order": 0,
+            "before": [
+              5.17,
+              10.51,
+              13.47
+            ],
+            "atStart": [
+              4.91,
+              10.37,
+              13.4
+            ],
+            "atEnd": [
+              7.8,
+              10.88,
+              13.56
+            ]
+          },
+          {
+            "scene": "career",
+            "repeat": 1,
+            "order": 1,
+            "before": [
+              6.74,
+              10.3,
+              13.25
+            ],
+            "atStart": [
+              7.23,
+              10.29,
+              13.21
+            ],
+            "atEnd": [
+              7.21,
+              10.23,
+              13.17
+            ]
+          },
+          {
+            "scene": "forklift",
+            "repeat": 1,
+            "order": 1,
+            "before": [
+              7.7,
+              10.19,
+              13.1
+            ],
+            "atStart": [
+              7.65,
+              10.13,
+              13.07
+            ],
+            "atEnd": [
+              7.17,
+              9.95,
+              12.97
+            ]
+          },
+          {
+            "scene": "showroom",
+            "repeat": 1,
+            "order": 1,
+            "before": [
+              7.28,
+              9.84,
+              12.87
+            ],
+            "atStart": [
+              7.1,
+              9.75,
+              12.83
+            ],
+            "atEnd": [
+              7.01,
+              9.65,
+              12.75
+            ]
+          },
+          {
+            "scene": "truss",
+            "repeat": 1,
+            "order": 1,
+            "before": [
+              7.12,
+              9.55,
+              12.66
+            ],
+            "atStart": [
+              7.03,
+              9.49,
+              12.62
+            ],
+            "atEnd": [
+              6.79,
+              9.4,
+              12.57
+            ]
+          }
+        ],
+        "perBurst": [
+          {
+            "file": ".qa/high-bursts/high-r1-ab.json",
+            "before": [
+              9.72,
+              12.74,
+              14.5
+            ],
+            "after": [
+              7.76,
+              10.72,
+              13.46
+            ]
+          },
+          {
+            "file": ".qa/high-bursts/high-r2-ba.json",
+            "before": [
+              7.54,
+              10.62,
+              13.41
+            ],
+            "after": [
+              6.79,
+              9.4,
+              12.57
+            ]
+          }
+        ]
+      },
+      "scenes": {
+        "career": {
+          "runs": [
+            {
+              "repeat": 1,
+              "order": 0,
+              "pairOrder": "1/2",
+              "startedAt": "2026-12-21T09:04:24.525Z",
+              "durationMs": 17315,
+              "frames": 480,
+              "elapsedMs": 8004.4,
+              "avgFps": 60,
+              "avgFrameMs": 16.66,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "heapMB": 40.1,
+              "renderer": {
+                "calls": 99,
+                "triangles": 317144,
+                "points": 0,
+                "lines": 21,
+                "geometries": 78,
+                "textures": 15,
+                "programs": 10,
+                "pixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                },
+                "overlay": null,
+                "fleet": {
+                  "status": "glb",
+                  "model": null
+                },
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle"
+                  ],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                },
+                "overlay": null,
+                "fleet": {
+                  "status": "glb",
+                  "model": null
+                },
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle"
+                  ],
+                  "voiceBusy": true
+                }
+              },
+              "load": {
+                "before": [
+                  9.72,
+                  12.74,
+                  14.5
+                ],
+                "atStart": [
+                  9.1,
+                  12.56,
+                  14.42
+                ],
+                "atEnd": [
+                  8.4,
+                  12.29,
+                  14.31
+                ]
+              },
+              "burst": 1,
+              "burstFile": ".qa/high-bursts/high-r1-ab.json",
+              "burstOrder": "AB",
+              "originalRepeat": 1
+            },
+            {
+              "repeat": 2,
+              "order": 1,
+              "pairOrder": "2/2",
+              "startedAt": "2026-12-21T09:06:39.364Z",
+              "durationMs": 13308,
+              "frames": 480,
+              "elapsedMs": 8011.9,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 18.3,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.1,
+              "heapMB": 40.1,
+              "renderer": {
+                "calls": 99,
+                "triangles": 317144,
+                "points": 0,
+                "lines": 21,
+                "geometries": 78,
+                "textures": 15,
+                "programs": 10,
+                "pixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                },
+                "overlay": null,
+                "fleet": {
+                  "status": "glb",
+                  "model": null
+                },
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle"
+                  ],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                },
+                "overlay": null,
+                "fleet": {
+                  "status": "glb",
+                  "model": null
+                },
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle"
+                  ],
+                  "voiceBusy": true
+                }
+              },
+              "load": {
+                "before": [
+                  6.74,
+                  10.3,
+                  13.25
+                ],
+                "atStart": [
+                  7.23,
+                  10.29,
+                  13.21
+                ],
+                "atEnd": [
+                  7.21,
+                  10.23,
+                  13.17
+                ]
+              },
+              "burst": 2,
+              "burstFile": ".qa/high-bursts/high-r2-ba.json",
+              "burstOrder": "BA",
+              "originalRepeat": 1
+            }
+          ],
+          "summary": {
+            "runs": 2,
+            "avgFps": 60,
+            "low1Fps": 56.5,
+            "worst1PctMeanFps": 56.25,
+            "avgFrameMs": 16.66,
+            "p95Ms": 17.7,
+            "p99Ms": 17.7,
+            "heapMB": 40.1,
+            "drawCalls": 99,
+            "triangles": 317144,
+            "stats": {
+              "avgFps": {
+                "mean": 60,
+                "median": 60,
+                "p95": 60,
+                "min": 60,
+                "max": 60
+              },
+              "low1Fps": {
+                "mean": 56.5,
+                "median": 56.5,
+                "p95": 56.5,
+                "min": 56.5,
+                "max": 56.5
+              },
+              "worst1PctMeanFps": {
+                "mean": 56.25,
+                "median": 56.25,
+                "p95": 56.4,
+                "min": 56.1,
+                "max": 56.4
+              },
+              "avgFrameMs": {
+                "mean": 16.66,
+                "median": 16.66,
+                "p95": 16.67,
+                "min": 16.66,
+                "max": 16.67
+              },
+              "medianMs": {
+                "mean": 16.7,
+                "median": 16.7,
+                "p95": 16.7,
+                "min": 16.7,
+                "max": 16.7
+              },
+              "p95Ms": {
+                "mean": 17.7,
+                "median": 17.7,
+                "p95": 17.7,
+                "min": 17.7,
+                "max": 17.7
+              },
+              "p99Ms": {
+                "mean": 17.7,
+                "median": 17.7,
+                "p95": 17.7,
+                "min": 17.7,
+                "max": 17.7
+              },
+              "maxMs": {
+                "mean": 18.05,
+                "median": 18.05,
+                "p95": 18.3,
+                "min": 17.8,
+                "max": 18.3
+              },
+              "heapMB": {
+                "mean": 40.1,
+                "median": 40.1,
+                "p95": 40.1,
+                "min": 40.1,
+                "max": 40.1
+              },
+              "drawCalls": {
+                "mean": 99,
+                "median": 99,
+                "p95": 99,
+                "min": 99,
+                "max": 99
+              },
+              "triangles": {
+                "mean": 317144,
+                "median": 317144,
+                "p95": 317144,
+                "min": 317144,
+                "max": 317144
+              },
+              "geometries": {
+                "mean": 78,
+                "median": 78,
+                "p95": 78,
+                "min": 78,
+                "max": 78
+              },
+              "textures": {
+                "mean": 15,
+                "median": 15,
+                "p95": 15,
+                "min": 15,
+                "max": 15
+              }
+            },
+            "median": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.25,
+              "avgFrameMs": 16.66,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 18.05,
+              "heapMB": 40.1,
+              "drawCalls": 99,
+              "triangles": 317144,
+              "geometries": 78,
+              "textures": 15
+            },
+            "p95": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 18.3,
+              "heapMB": 40.1,
+              "drawCalls": 99,
+              "triangles": 317144,
+              "geometries": 78,
+              "textures": 15
+            },
+            "quality": {
+              "settings": [
+                "high"
+              ],
+              "activeAtEnd": [],
+              "activeAtStart": [],
+              "rendererPixelRatios": [
+                2
+              ],
+              "devicePixelRatio": [
+                2
+              ],
+              "adaptiveAdjustmentsAtEnd": [
+                null,
+                null
+              ],
+              "adaptiveHistory": [],
+              "lastEvaluation": [
+                null,
+                null
+              ]
+            },
+            "load": {
+              "maxLoad1": 9.1,
+              "meanLoad1": 8.16
+            },
+            "worstRun": {
+              "run": 1,
+              "avgFps": 60,
+              "maxMs": 17.8,
+              "low1Fps": 56.5
+            }
+          }
+        },
+        "forklift": {
+          "runs": [
+            {
+              "repeat": 1,
+              "order": 0,
+              "pairOrder": "1/2",
+              "startedAt": "2026-12-21T09:04:54.247Z",
+              "durationMs": 14430,
+              "frames": 480,
+              "elapsedMs": 8008.4,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "heapMB": 37.8,
+              "renderer": {
+                "calls": 170,
+                "triangles": 65794,
+                "points": 0,
+                "lines": 0,
+                "geometries": 279,
+                "textures": 4,
+                "programs": 6,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "mode": "play",
+                  "fleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "mode": "play",
+                  "fleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  7.73,
+                  12.02,
+                  14.18
+                ],
+                "atStart": [
+                  7.21,
+                  11.77,
+                  14.07
+                ],
+                "atEnd": [
+                  6.88,
+                  11.63,
+                  14.01
+                ]
+              },
+              "burst": 1,
+              "burstFile": ".qa/high-bursts/high-r1-ab.json",
+              "burstOrder": "AB",
+              "originalRepeat": 1
+            },
+            {
+              "repeat": 2,
+              "order": 1,
+              "pairOrder": "2/2",
+              "startedAt": "2026-12-21T09:07:08.916Z",
+              "durationMs": 13209,
+              "frames": 480,
+              "elapsedMs": 8001.7,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.2,
+              "heapMB": 40.1,
+              "renderer": {
+                "calls": 170,
+                "triangles": 65794,
+                "points": 0,
+                "lines": 0,
+                "geometries": 279,
+                "textures": 4,
+                "programs": 6,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "mode": "play",
+                  "fleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "mode": "play",
+                  "fleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  7.7,
+                  10.19,
+                  13.1
+                ],
+                "atStart": [
+                  7.65,
+                  10.13,
+                  13.07
+                ],
+                "atEnd": [
+                  7.17,
+                  9.95,
+                  12.97
+                ]
+              },
+              "burst": 2,
+              "burstFile": ".qa/high-bursts/high-r2-ba.json",
+              "burstOrder": "BA",
+              "originalRepeat": 1
+            }
+          ],
+          "summary": {
+            "runs": 2,
+            "avgFps": 60,
+            "low1Fps": 56.5,
+            "worst1PctMeanFps": 56.3,
+            "avgFrameMs": 16.67,
+            "p95Ms": 17.7,
+            "p99Ms": 17.7,
+            "heapMB": 38.95,
+            "drawCalls": 170,
+            "triangles": 65794,
+            "stats": {
+              "avgFps": {
+                "mean": 60,
+                "median": 60,
+                "p95": 60,
+                "min": 60,
+                "max": 60
+              },
+              "low1Fps": {
+                "mean": 56.5,
+                "median": 56.5,
+                "p95": 56.5,
+                "min": 56.5,
+                "max": 56.5
+              },
+              "worst1PctMeanFps": {
+                "mean": 56.3,
+                "median": 56.3,
+                "p95": 56.4,
+                "min": 56.2,
+                "max": 56.4
+              },
+              "avgFrameMs": {
+                "mean": 16.67,
+                "median": 16.67,
+                "p95": 16.67,
+                "min": 16.67,
+                "max": 16.67
+              },
+              "medianMs": {
+                "mean": 16.7,
+                "median": 16.7,
+                "p95": 16.7,
+                "min": 16.7,
+                "max": 16.7
+              },
+              "p95Ms": {
+                "mean": 17.7,
+                "median": 17.7,
+                "p95": 17.7,
+                "min": 17.7,
+                "max": 17.7
+              },
+              "p99Ms": {
+                "mean": 17.7,
+                "median": 17.7,
+                "p95": 17.7,
+                "min": 17.7,
+                "max": 17.7
+              },
+              "maxMs": {
+                "mean": 17.8,
+                "median": 17.8,
+                "p95": 17.8,
+                "min": 17.8,
+                "max": 17.8
+              },
+              "heapMB": {
+                "mean": 38.95,
+                "median": 38.95,
+                "p95": 40.1,
+                "min": 37.8,
+                "max": 40.1
+              },
+              "drawCalls": {
+                "mean": 170,
+                "median": 170,
+                "p95": 170,
+                "min": 170,
+                "max": 170
+              },
+              "triangles": {
+                "mean": 65794,
+                "median": 65794,
+                "p95": 65794,
+                "min": 65794,
+                "max": 65794
+              },
+              "geometries": {
+                "mean": 279,
+                "median": 279,
+                "p95": 279,
+                "min": 279,
+                "max": 279
+              },
+              "textures": {
+                "mean": 4,
+                "median": 4,
+                "p95": 4,
+                "min": 4,
+                "max": 4
+              }
+            },
+            "median": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.3,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "heapMB": 38.95,
+              "drawCalls": 170,
+              "triangles": 65794,
+              "geometries": 279,
+              "textures": 4
+            },
+            "p95": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "heapMB": 40.1,
+              "drawCalls": 170,
+              "triangles": 65794,
+              "geometries": 279,
+              "textures": 4
+            },
+            "quality": {
+              "settings": [
+                "high"
+              ],
+              "activeAtEnd": [],
+              "activeAtStart": [],
+              "rendererPixelRatios": [
+                1.5
+              ],
+              "devicePixelRatio": [
+                2
+              ],
+              "adaptiveAdjustmentsAtEnd": [
+                null,
+                null
+              ],
+              "adaptiveHistory": [],
+              "lastEvaluation": [
+                null,
+                null
+              ]
+            },
+            "load": {
+              "maxLoad1": 7.65,
+              "meanLoad1": 7.43
+            },
+            "worstRun": {
+              "run": 1,
+              "avgFps": 60,
+              "maxMs": 17.8,
+              "low1Fps": 56.5
+            }
+          }
+        },
+        "showroom": {
+          "runs": [
+            {
+              "repeat": 1,
+              "order": 0,
+              "pairOrder": "1/2",
+              "startedAt": "2026-12-21T09:05:21.065Z",
+              "durationMs": 16394,
+              "frames": 480,
+              "elapsedMs": 8001.5,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.6,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.3,
+              "heapMB": 51,
+              "renderer": {
+                "calls": 134,
+                "triangles": 21026,
+                "points": 0,
+                "lines": 0,
+                "geometries": 393,
+                "textures": 7,
+                "programs": 23,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "ready": true,
+                  "vehicleId": "counterbalance",
+                  "fleetStatus": "glb",
+                  "compareSecondId": "tele-14m",
+                  "compareFleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "menu",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "ready": true,
+                  "vehicleId": "counterbalance",
+                  "fleetStatus": "glb",
+                  "compareSecondId": "tele-14m",
+                  "compareFleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "menu",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  6.22,
+                  11.25,
+                  13.83
+                ],
+                "atStart": [
+                  5.88,
+                  11.1,
+                  13.76
+                ],
+                "atEnd": [
+                  5.51,
+                  10.85,
+                  13.64
+                ]
+              },
+              "burst": 1,
+              "burstFile": ".qa/high-bursts/high-r1-ab.json",
+              "burstOrder": "AB",
+              "originalRepeat": 1
+            },
+            {
+              "repeat": 2,
+              "order": 1,
+              "pairOrder": "2/2",
+              "startedAt": "2026-12-21T09:07:38.859Z",
+              "durationMs": 13683,
+              "frames": 480,
+              "elapsedMs": 8006,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.6,
+              "p99Ms": 17.7,
+              "maxMs": 17.7,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.5,
+              "heapMB": 40.1,
+              "renderer": {
+                "calls": 134,
+                "triangles": 21026,
+                "points": 0,
+                "lines": 0,
+                "geometries": 393,
+                "textures": 7,
+                "programs": 23,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "ready": true,
+                  "vehicleId": "counterbalance",
+                  "fleetStatus": "glb",
+                  "compareSecondId": "tele-14m",
+                  "compareFleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "menu",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "ready": true,
+                  "vehicleId": "counterbalance",
+                  "fleetStatus": "glb",
+                  "compareSecondId": "tele-14m",
+                  "compareFleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "menu",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  7.28,
+                  9.84,
+                  12.87
+                ],
+                "atStart": [
+                  7.1,
+                  9.75,
+                  12.83
+                ],
+                "atEnd": [
+                  7.01,
+                  9.65,
+                  12.75
+                ]
+              },
+              "burst": 2,
+              "burstFile": ".qa/high-bursts/high-r2-ba.json",
+              "burstOrder": "BA",
+              "originalRepeat": 1
+            }
+          ],
+          "summary": {
+            "runs": 2,
+            "avgFps": 60,
+            "low1Fps": 56.5,
+            "worst1PctMeanFps": 56.4,
+            "avgFrameMs": 16.67,
+            "p95Ms": 17.6,
+            "p99Ms": 17.7,
+            "heapMB": 45.55,
+            "drawCalls": 134,
+            "triangles": 21026,
+            "stats": {
+              "avgFps": {
+                "mean": 60,
+                "median": 60,
+                "p95": 60,
+                "min": 60,
+                "max": 60
+              },
+              "low1Fps": {
+                "mean": 56.5,
+                "median": 56.5,
+                "p95": 56.5,
+                "min": 56.5,
+                "max": 56.5
+              },
+              "worst1PctMeanFps": {
+                "mean": 56.4,
+                "median": 56.4,
+                "p95": 56.5,
+                "min": 56.3,
+                "max": 56.5
+              },
+              "avgFrameMs": {
+                "mean": 16.67,
+                "median": 16.67,
+                "p95": 16.67,
+                "min": 16.67,
+                "max": 16.67
+              },
+              "medianMs": {
+                "mean": 16.7,
+                "median": 16.7,
+                "p95": 16.7,
+                "min": 16.7,
+                "max": 16.7
+              },
+              "p95Ms": {
+                "mean": 17.6,
+                "median": 17.6,
+                "p95": 17.6,
+                "min": 17.6,
+                "max": 17.6
+              },
+              "p99Ms": {
+                "mean": 17.7,
+                "median": 17.7,
+                "p95": 17.7,
+                "min": 17.7,
+                "max": 17.7
+              },
+              "maxMs": {
+                "mean": 17.75,
+                "median": 17.75,
+                "p95": 17.8,
+                "min": 17.7,
+                "max": 17.8
+              },
+              "heapMB": {
+                "mean": 45.55,
+                "median": 45.55,
+                "p95": 51,
+                "min": 40.1,
+                "max": 51
+              },
+              "drawCalls": {
+                "mean": 134,
+                "median": 134,
+                "p95": 134,
+                "min": 134,
+                "max": 134
+              },
+              "triangles": {
+                "mean": 21026,
+                "median": 21026,
+                "p95": 21026,
+                "min": 21026,
+                "max": 21026
+              },
+              "geometries": {
+                "mean": 393,
+                "median": 393,
+                "p95": 393,
+                "min": 393,
+                "max": 393
+              },
+              "textures": {
+                "mean": 7,
+                "median": 7,
+                "p95": 7,
+                "min": 7,
+                "max": 7
+              }
+            },
+            "median": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.6,
+              "p99Ms": 17.7,
+              "maxMs": 17.75,
+              "heapMB": 45.55,
+              "drawCalls": 134,
+              "triangles": 21026,
+              "geometries": 393,
+              "textures": 7
+            },
+            "p95": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.5,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.6,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "heapMB": 51,
+              "drawCalls": 134,
+              "triangles": 21026,
+              "geometries": 393,
+              "textures": 7
+            },
+            "quality": {
+              "settings": [
+                "high"
+              ],
+              "activeAtEnd": [],
+              "activeAtStart": [],
+              "rendererPixelRatios": [
+                1.5
+              ],
+              "devicePixelRatio": [
+                2
+              ],
+              "adaptiveAdjustmentsAtEnd": [
+                null,
+                null
+              ],
+              "adaptiveHistory": [],
+              "lastEvaluation": [
+                null,
+                null
+              ]
+            },
+            "load": {
+              "maxLoad1": 7.1,
+              "meanLoad1": 6.49
+            },
+            "worstRun": {
+              "run": 1,
+              "avgFps": 60,
+              "maxMs": 17.8,
+              "low1Fps": 56.5
+            }
+          }
+        },
+        "truss": {
+          "runs": [
+            {
+              "repeat": 1,
+              "order": 0,
+              "pairOrder": "1/2",
+              "startedAt": "2026-12-21T09:05:50.628Z",
+              "durationMs": 13402,
+              "frames": 480,
+              "elapsedMs": 8004.3,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "heapMB": 37.8,
+              "renderer": {
+                "calls": 16,
+                "triangles": 2536,
+                "points": 0,
+                "lines": 194,
+                "geometries": 12,
+                "textures": 3,
+                "programs": 5,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "screen": "play",
+                  "levelId": "goalpost",
+                  "mode": "build"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "screen": "play",
+                  "levelId": "goalpost",
+                  "mode": "build"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  5.17,
+                  10.51,
+                  13.47
+                ],
+                "atStart": [
+                  4.91,
+                  10.37,
+                  13.4
+                ],
+                "atEnd": [
+                  7.8,
+                  10.88,
+                  13.56
+                ]
+              },
+              "burst": 1,
+              "burstFile": ".qa/high-bursts/high-r1-ab.json",
+              "burstOrder": "AB",
+              "originalRepeat": 1
+            },
+            {
+              "repeat": 2,
+              "order": 1,
+              "pairOrder": "2/2",
+              "startedAt": "2026-12-21T09:08:06.521Z",
+              "durationMs": 12378,
+              "frames": 480,
+              "elapsedMs": 8006.9,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.6,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "heapMB": 37.8,
+              "renderer": {
+                "calls": 16,
+                "triangles": 2536,
+                "points": 0,
+                "lines": 194,
+                "geometries": 12,
+                "textures": 3,
+                "programs": 5,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "screen": "play",
+                  "levelId": "goalpost",
+                  "mode": "build"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": null,
+                "activeQuality": null,
+                "autoLevel": null,
+                "ceiling": null,
+                "phase": null,
+                "adaptive": null,
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "screen": "play",
+                  "levelId": "goalpost",
+                  "mode": "build"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  7.12,
+                  9.55,
+                  12.66
+                ],
+                "atStart": [
+                  7.03,
+                  9.49,
+                  12.62
+                ],
+                "atEnd": [
+                  6.79,
+                  9.4,
+                  12.57
+                ]
+              },
+              "burst": 2,
+              "burstFile": ".qa/high-bursts/high-r2-ba.json",
+              "burstOrder": "BA",
+              "originalRepeat": 1
+            }
+          ],
+          "summary": {
+            "runs": 2,
+            "avgFps": 60,
+            "low1Fps": 56.5,
+            "worst1PctMeanFps": 56.4,
+            "avgFrameMs": 16.67,
+            "p95Ms": 17.65,
+            "p99Ms": 17.7,
+            "heapMB": 37.8,
+            "drawCalls": 16,
+            "triangles": 2536,
+            "stats": {
+              "avgFps": {
+                "mean": 60,
+                "median": 60,
+                "p95": 60,
+                "min": 60,
+                "max": 60
+              },
+              "low1Fps": {
+                "mean": 56.5,
+                "median": 56.5,
+                "p95": 56.5,
+                "min": 56.5,
+                "max": 56.5
+              },
+              "worst1PctMeanFps": {
+                "mean": 56.4,
+                "median": 56.4,
+                "p95": 56.4,
+                "min": 56.4,
+                "max": 56.4
+              },
+              "avgFrameMs": {
+                "mean": 16.67,
+                "median": 16.67,
+                "p95": 16.67,
+                "min": 16.67,
+                "max": 16.67
+              },
+              "medianMs": {
+                "mean": 16.7,
+                "median": 16.7,
+                "p95": 16.7,
+                "min": 16.7,
+                "max": 16.7
+              },
+              "p95Ms": {
+                "mean": 17.65,
+                "median": 17.65,
+                "p95": 17.7,
+                "min": 17.6,
+                "max": 17.7
+              },
+              "p99Ms": {
+                "mean": 17.7,
+                "median": 17.7,
+                "p95": 17.7,
+                "min": 17.7,
+                "max": 17.7
+              },
+              "maxMs": {
+                "mean": 17.8,
+                "median": 17.8,
+                "p95": 17.8,
+                "min": 17.8,
+                "max": 17.8
+              },
+              "heapMB": {
+                "mean": 37.8,
+                "median": 37.8,
+                "p95": 37.8,
+                "min": 37.8,
+                "max": 37.8
+              },
+              "drawCalls": {
+                "mean": 16,
+                "median": 16,
+                "p95": 16,
+                "min": 16,
+                "max": 16
+              },
+              "triangles": {
+                "mean": 2536,
+                "median": 2536,
+                "p95": 2536,
+                "min": 2536,
+                "max": 2536
+              },
+              "geometries": {
+                "mean": 12,
+                "median": 12,
+                "p95": 12,
+                "min": 12,
+                "max": 12
+              },
+              "textures": {
+                "mean": 3,
+                "median": 3,
+                "p95": 3,
+                "min": 3,
+                "max": 3
+              }
+            },
+            "median": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.65,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "heapMB": 37.8,
+              "drawCalls": 16,
+              "triangles": 2536,
+              "geometries": 12,
+              "textures": 3
+            },
+            "p95": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "heapMB": 37.8,
+              "drawCalls": 16,
+              "triangles": 2536,
+              "geometries": 12,
+              "textures": 3
+            },
+            "quality": {
+              "settings": [
+                "high"
+              ],
+              "activeAtEnd": [],
+              "activeAtStart": [],
+              "rendererPixelRatios": [
+                1.5
+              ],
+              "devicePixelRatio": [
+                2
+              ],
+              "adaptiveAdjustmentsAtEnd": [
+                null,
+                null
+              ],
+              "adaptiveHistory": [],
+              "lastEvaluation": [
+                null,
+                null
+              ]
+            },
+            "load": {
+              "maxLoad1": 7.03,
+              "meanLoad1": 5.97
+            },
+            "worstRun": {
+              "run": 1,
+              "avgFps": 60,
+              "maxMs": 17.8,
+              "low1Fps": 56.5
+            }
+          }
+        }
+      },
+      "soak": null,
+      "soakRuns": [],
+      "errors": []
+    },
+    "after": {
+      "label": "after",
+      "base": "http://127.0.0.1:4190",
+      "version": "v2.3.0",
+      "gpuRenderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
+      "environment": {
+        "node": "v24.22.1",
+        "platform": "darwin",
+        "arch": "arm64",
+        "cpuModel": "Apple M1",
+        "cpuCount": 8,
+        "totalMemMB": 8192,
+        "loadavgStart": [
+          10.39,
+          12.92,
+          14.57
+        ],
+        "loadavgEnd": [
+          7.76,
+          10.72,
+          13.46
+        ],
+        "target": {
+          "devicePixelRatio": 2,
+          "screen": {
+            "width": 390,
+            "height": 844
+          },
+          "hardwareConcurrency": 8,
+          "deviceMemory": 8,
+          "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/148.0.7778.96 Safari/537.36"
+        }
+      },
+      "load": {
+        "before": [
+          9.72,
+          12.74,
+          14.5
+        ],
+        "after": [
+          6.79,
+          9.4,
+          12.57
+        ],
+        "perRun": [
+          {
+            "scene": "career",
+            "repeat": 1,
+            "order": 1,
+            "before": [
+              8.4,
+              12.29,
+              14.31
+            ],
+            "atStart": [
+              7.96,
+              12.14,
+              14.24
+            ],
+            "atEnd": [
+              7.73,
+              12.02,
+              14.18
+            ]
+          },
+          {
+            "scene": "forklift",
+            "repeat": 1,
+            "order": 1,
+            "before": [
+              6.88,
+              11.63,
+              14.01
+            ],
+            "atStart": [
+              6.81,
+              11.53,
+              13.96
+            ],
+            "atEnd": [
+              6.22,
+              11.25,
+              13.83
+            ]
+          },
+          {
+            "scene": "showroom",
+            "repeat": 1,
+            "order": 1,
+            "before": [
+              5.51,
+              10.85,
+              13.64
+            ],
+            "atStart": [
+              5.46,
+              10.75,
+              13.59
+            ],
+            "atEnd": [
+              5.17,
+              10.51,
+              13.47
+            ]
+          },
+          {
+            "scene": "truss",
+            "repeat": 1,
+            "order": 1,
+            "before": [
+              7.8,
+              10.88,
+              13.56
+            ],
+            "atStart": [
+              7.58,
+              10.78,
+              13.51
+            ],
+            "atEnd": [
+              7.76,
+              10.72,
+              13.46
+            ]
+          },
+          {
+            "scene": "career",
+            "repeat": 1,
+            "order": 0,
+            "before": [
+              7.54,
+              10.62,
+              13.41
+            ],
+            "atStart": [
+              7.16,
+              10.44,
+              13.31
+            ],
+            "atEnd": [
+              6.74,
+              10.3,
+              13.25
+            ]
+          },
+          {
+            "scene": "forklift",
+            "repeat": 1,
+            "order": 0,
+            "before": [
+              7.21,
+              10.23,
+              13.17
+            ],
+            "atStart": [
+              7.77,
+              10.24,
+              13.14
+            ],
+            "atEnd": [
+              7.7,
+              10.19,
+              13.1
+            ]
+          },
+          {
+            "scene": "showroom",
+            "repeat": 1,
+            "order": 0,
+            "before": [
+              7.17,
+              9.95,
+              12.97
+            ],
+            "atStart": [
+              7.39,
+              9.9,
+              12.91
+            ],
+            "atEnd": [
+              7.28,
+              9.84,
+              12.87
+            ]
+          },
+          {
+            "scene": "truss",
+            "repeat": 1,
+            "order": 0,
+            "before": [
+              7.01,
+              9.65,
+              12.75
+            ],
+            "atStart": [
+              7.41,
+              9.69,
+              12.75
+            ],
+            "atEnd": [
+              7.12,
+              9.55,
+              12.66
+            ]
+          }
+        ],
+        "perBurst": [
+          {
+            "file": ".qa/high-bursts/high-r1-ab.json",
+            "before": [
+              9.72,
+              12.74,
+              14.5
+            ],
+            "after": [
+              7.76,
+              10.72,
+              13.46
+            ]
+          },
+          {
+            "file": ".qa/high-bursts/high-r2-ba.json",
+            "before": [
+              7.54,
+              10.62,
+              13.41
+            ],
+            "after": [
+              6.79,
+              9.4,
+              12.57
+            ]
+          }
+        ]
+      },
+      "scenes": {
+        "career": {
+          "runs": [
+            {
+              "repeat": 1,
+              "order": 1,
+              "pairOrder": "2/2",
+              "startedAt": "2026-12-21T09:04:41.855Z",
+              "durationMs": 12384,
+              "frames": 480,
+              "elapsedMs": 8012.1,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.8,
+              "maxMs": 17.9,
+              "low1Fps": 56.2,
+              "worst1PctMeanFps": 56.1,
+              "heapMB": 98.2,
+              "renderer": {
+                "calls": 99,
+                "triangles": 317144,
+                "points": 0,
+                "lines": 21,
+                "geometries": 78,
+                "textures": 15,
+                "programs": 10,
+                "pixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "game:career:L001",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                },
+                "overlay": null,
+                "fleet": {
+                  "status": "glb",
+                  "model": null
+                },
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle"
+                  ],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "game:career:L001",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                },
+                "overlay": null,
+                "fleet": {
+                  "status": "glb",
+                  "model": null
+                },
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle"
+                  ],
+                  "voiceBusy": true
+                }
+              },
+              "load": {
+                "before": [
+                  8.4,
+                  12.29,
+                  14.31
+                ],
+                "atStart": [
+                  7.96,
+                  12.14,
+                  14.24
+                ],
+                "atEnd": [
+                  7.73,
+                  12.02,
+                  14.18
+                ]
+              },
+              "burst": 1,
+              "burstFile": ".qa/high-bursts/high-r1-ab.json",
+              "burstOrder": "AB",
+              "originalRepeat": 1
+            },
+            {
+              "repeat": 2,
+              "order": 0,
+              "pairOrder": "1/2",
+              "startedAt": "2026-12-21T09:06:21.659Z",
+              "durationMs": 17673,
+              "frames": 480,
+              "elapsedMs": 8002.1,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.8,
+              "maxMs": 17.8,
+              "low1Fps": 56.2,
+              "worst1PctMeanFps": 56.2,
+              "heapMB": 73.1,
+              "renderer": {
+                "calls": 99,
+                "triangles": 317144,
+                "points": 0,
+                "lines": 21,
+                "geometries": 78,
+                "textures": 15,
+                "programs": 10,
+                "pixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "game:career:L001",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                },
+                "overlay": null,
+                "fleet": {
+                  "status": "glb",
+                  "model": null
+                },
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle"
+                  ],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "game:career:L001",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 2,
+                "canvas": {
+                  "width": 780,
+                  "height": 1082
+                },
+                "overlay": null,
+                "fleet": {
+                  "status": "glb",
+                  "model": null
+                },
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle"
+                  ],
+                  "voiceBusy": true
+                }
+              },
+              "load": {
+                "before": [
+                  7.54,
+                  10.62,
+                  13.41
+                ],
+                "atStart": [
+                  7.16,
+                  10.44,
+                  13.31
+                ],
+                "atEnd": [
+                  6.74,
+                  10.3,
+                  13.25
+                ]
+              },
+              "burst": 2,
+              "burstFile": ".qa/high-bursts/high-r2-ba.json",
+              "burstOrder": "BA",
+              "originalRepeat": 1
+            }
+          ],
+          "summary": {
+            "runs": 2,
+            "avgFps": 60,
+            "low1Fps": 56.2,
+            "worst1PctMeanFps": 56.15,
+            "avgFrameMs": 16.67,
+            "p95Ms": 17.7,
+            "p99Ms": 17.8,
+            "heapMB": 85.65,
+            "drawCalls": 99,
+            "triangles": 317144,
+            "stats": {
+              "avgFps": {
+                "mean": 60,
+                "median": 60,
+                "p95": 60,
+                "min": 60,
+                "max": 60
+              },
+              "low1Fps": {
+                "mean": 56.2,
+                "median": 56.2,
+                "p95": 56.2,
+                "min": 56.2,
+                "max": 56.2
+              },
+              "worst1PctMeanFps": {
+                "mean": 56.15,
+                "median": 56.15,
+                "p95": 56.2,
+                "min": 56.1,
+                "max": 56.2
+              },
+              "avgFrameMs": {
+                "mean": 16.67,
+                "median": 16.67,
+                "p95": 16.67,
+                "min": 16.67,
+                "max": 16.67
+              },
+              "medianMs": {
+                "mean": 16.7,
+                "median": 16.7,
+                "p95": 16.7,
+                "min": 16.7,
+                "max": 16.7
+              },
+              "p95Ms": {
+                "mean": 17.7,
+                "median": 17.7,
+                "p95": 17.7,
+                "min": 17.7,
+                "max": 17.7
+              },
+              "p99Ms": {
+                "mean": 17.8,
+                "median": 17.8,
+                "p95": 17.8,
+                "min": 17.8,
+                "max": 17.8
+              },
+              "maxMs": {
+                "mean": 17.85,
+                "median": 17.85,
+                "p95": 17.9,
+                "min": 17.8,
+                "max": 17.9
+              },
+              "heapMB": {
+                "mean": 85.65,
+                "median": 85.65,
+                "p95": 98.2,
+                "min": 73.1,
+                "max": 98.2
+              },
+              "drawCalls": {
+                "mean": 99,
+                "median": 99,
+                "p95": 99,
+                "min": 99,
+                "max": 99
+              },
+              "triangles": {
+                "mean": 317144,
+                "median": 317144,
+                "p95": 317144,
+                "min": 317144,
+                "max": 317144
+              },
+              "geometries": {
+                "mean": 78,
+                "median": 78,
+                "p95": 78,
+                "min": 78,
+                "max": 78
+              },
+              "textures": {
+                "mean": 15,
+                "median": 15,
+                "p95": 15,
+                "min": 15,
+                "max": 15
+              }
+            },
+            "median": {
+              "avgFps": 60,
+              "low1Fps": 56.2,
+              "worst1PctMeanFps": 56.15,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.8,
+              "maxMs": 17.85,
+              "heapMB": 85.65,
+              "drawCalls": 99,
+              "triangles": 317144,
+              "geometries": 78,
+              "textures": 15
+            },
+            "p95": {
+              "avgFps": 60,
+              "low1Fps": 56.2,
+              "worst1PctMeanFps": 56.2,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.8,
+              "maxMs": 17.9,
+              "heapMB": 98.2,
+              "drawCalls": 99,
+              "triangles": 317144,
+              "geometries": 78,
+              "textures": 15
+            },
+            "quality": {
+              "settings": [
+                "high"
+              ],
+              "activeAtEnd": [
+                "high"
+              ],
+              "activeAtStart": [
+                "high"
+              ],
+              "rendererPixelRatios": [
+                2
+              ],
+              "devicePixelRatio": [
+                2
+              ],
+              "adaptiveAdjustmentsAtEnd": [
+                0,
+                0
+              ],
+              "adaptiveHistory": [],
+              "lastEvaluation": [
+                null,
+                null
+              ]
+            },
+            "load": {
+              "maxLoad1": 7.96,
+              "meanLoad1": 7.56
+            },
+            "worstRun": {
+              "run": 1,
+              "avgFps": 60,
+              "maxMs": 17.9,
+              "low1Fps": 56.2
+            }
+          }
+        },
+        "forklift": {
+          "runs": [
+            {
+              "repeat": 1,
+              "order": 1,
+              "pairOrder": "2/2",
+              "startedAt": "2026-12-21T09:05:08.681Z",
+              "durationMs": 12378,
+              "frames": 480,
+              "elapsedMs": 8002.3,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "heapMB": 64.8,
+              "renderer": {
+                "calls": 172,
+                "triangles": 66086,
+                "points": 0,
+                "lines": 0,
+                "geometries": 279,
+                "textures": 4,
+                "programs": 6,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "mode": "play",
+                  "fleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle",
+                    "machine.diesel_pull"
+                  ],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "mode": "play",
+                  "fleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle",
+                    "machine.diesel_pull"
+                  ],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  6.88,
+                  11.63,
+                  14.01
+                ],
+                "atStart": [
+                  6.81,
+                  11.53,
+                  13.96
+                ],
+                "atEnd": [
+                  6.22,
+                  11.25,
+                  13.83
+                ]
+              },
+              "burst": 1,
+              "burstFile": ".qa/high-bursts/high-r1-ab.json",
+              "burstOrder": "AB",
+              "originalRepeat": 1
+            },
+            {
+              "repeat": 2,
+              "order": 0,
+              "pairOrder": "1/2",
+              "startedAt": "2026-12-21T09:06:52.738Z",
+              "durationMs": 16132,
+              "frames": 480,
+              "elapsedMs": 8005.2,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.6,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "heapMB": 64.8,
+              "renderer": {
+                "calls": 172,
+                "triangles": 66086,
+                "points": 0,
+                "lines": 0,
+                "geometries": 279,
+                "textures": 4,
+                "programs": 6,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "mode": "play",
+                  "fleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle",
+                    "machine.diesel_pull"
+                  ],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "mode": "play",
+                  "fleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [
+                    "machine.diesel_idle",
+                    "machine.diesel_pull"
+                  ],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  7.21,
+                  10.23,
+                  13.17
+                ],
+                "atStart": [
+                  7.77,
+                  10.24,
+                  13.14
+                ],
+                "atEnd": [
+                  7.7,
+                  10.19,
+                  13.1
+                ]
+              },
+              "burst": 2,
+              "burstFile": ".qa/high-bursts/high-r2-ba.json",
+              "burstOrder": "BA",
+              "originalRepeat": 1
+            }
+          ],
+          "summary": {
+            "runs": 2,
+            "avgFps": 60,
+            "low1Fps": 56.5,
+            "worst1PctMeanFps": 56.4,
+            "avgFrameMs": 16.67,
+            "p95Ms": 17.65,
+            "p99Ms": 17.7,
+            "heapMB": 64.8,
+            "drawCalls": 172,
+            "triangles": 66086,
+            "stats": {
+              "avgFps": {
+                "mean": 60,
+                "median": 60,
+                "p95": 60,
+                "min": 60,
+                "max": 60
+              },
+              "low1Fps": {
+                "mean": 56.5,
+                "median": 56.5,
+                "p95": 56.5,
+                "min": 56.5,
+                "max": 56.5
+              },
+              "worst1PctMeanFps": {
+                "mean": 56.4,
+                "median": 56.4,
+                "p95": 56.4,
+                "min": 56.4,
+                "max": 56.4
+              },
+              "avgFrameMs": {
+                "mean": 16.67,
+                "median": 16.67,
+                "p95": 16.67,
+                "min": 16.67,
+                "max": 16.67
+              },
+              "medianMs": {
+                "mean": 16.7,
+                "median": 16.7,
+                "p95": 16.7,
+                "min": 16.7,
+                "max": 16.7
+              },
+              "p95Ms": {
+                "mean": 17.65,
+                "median": 17.65,
+                "p95": 17.7,
+                "min": 17.6,
+                "max": 17.7
+              },
+              "p99Ms": {
+                "mean": 17.7,
+                "median": 17.7,
+                "p95": 17.7,
+                "min": 17.7,
+                "max": 17.7
+              },
+              "maxMs": {
+                "mean": 17.8,
+                "median": 17.8,
+                "p95": 17.8,
+                "min": 17.8,
+                "max": 17.8
+              },
+              "heapMB": {
+                "mean": 64.8,
+                "median": 64.8,
+                "p95": 64.8,
+                "min": 64.8,
+                "max": 64.8
+              },
+              "drawCalls": {
+                "mean": 172,
+                "median": 172,
+                "p95": 172,
+                "min": 172,
+                "max": 172
+              },
+              "triangles": {
+                "mean": 66086,
+                "median": 66086,
+                "p95": 66086,
+                "min": 66086,
+                "max": 66086
+              },
+              "geometries": {
+                "mean": 279,
+                "median": 279,
+                "p95": 279,
+                "min": 279,
+                "max": 279
+              },
+              "textures": {
+                "mean": 4,
+                "median": 4,
+                "p95": 4,
+                "min": 4,
+                "max": 4
+              }
+            },
+            "median": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.65,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "heapMB": 64.8,
+              "drawCalls": 172,
+              "triangles": 66086,
+              "geometries": 279,
+              "textures": 4
+            },
+            "p95": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "heapMB": 64.8,
+              "drawCalls": 172,
+              "triangles": 66086,
+              "geometries": 279,
+              "textures": 4
+            },
+            "quality": {
+              "settings": [
+                "high"
+              ],
+              "activeAtEnd": [
+                "high"
+              ],
+              "activeAtStart": [
+                "high"
+              ],
+              "rendererPixelRatios": [
+                1.5
+              ],
+              "devicePixelRatio": [
+                2
+              ],
+              "adaptiveAdjustmentsAtEnd": [
+                0,
+                0
+              ],
+              "adaptiveHistory": [],
+              "lastEvaluation": [
+                null,
+                null
+              ]
+            },
+            "load": {
+              "maxLoad1": 7.77,
+              "meanLoad1": 7.29
+            },
+            "worstRun": {
+              "run": 1,
+              "avgFps": 60,
+              "maxMs": 17.8,
+              "low1Fps": 56.5
+            }
+          }
+        },
+        "showroom": {
+          "runs": [
+            {
+              "repeat": 1,
+              "order": 1,
+              "pairOrder": "2/2",
+              "startedAt": "2026-12-21T09:05:37.463Z",
+              "durationMs": 13161,
+              "frames": 480,
+              "elapsedMs": 8002.5,
+              "avgFps": 60,
+              "avgFrameMs": 16.66,
+              "medianMs": 16.7,
+              "p95Ms": 17.6,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "heapMB": 64.8,
+              "renderer": {
+                "calls": 134,
+                "triangles": 21026,
+                "points": 0,
+                "lines": 0,
+                "geometries": 393,
+                "textures": 7,
+                "programs": 23,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "ready": true,
+                  "vehicleId": "counterbalance",
+                  "fleetStatus": "glb",
+                  "compareSecondId": "tele-14m",
+                  "compareFleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "menu",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "ready": true,
+                  "vehicleId": "counterbalance",
+                  "fleetStatus": "glb",
+                  "compareSecondId": "tele-14m",
+                  "compareFleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "menu",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  5.51,
+                  10.85,
+                  13.64
+                ],
+                "atStart": [
+                  5.46,
+                  10.75,
+                  13.59
+                ],
+                "atEnd": [
+                  5.17,
+                  10.51,
+                  13.47
+                ]
+              },
+              "burst": 1,
+              "burstFile": ".qa/high-bursts/high-r1-ab.json",
+              "burstOrder": "AB",
+              "originalRepeat": 1
+            },
+            {
+              "repeat": 2,
+              "order": 0,
+              "pairOrder": "1/2",
+              "startedAt": "2026-12-21T09:07:22.143Z",
+              "durationMs": 16648,
+              "frames": 480,
+              "elapsedMs": 8007.3,
+              "avgFps": 60,
+              "avgFrameMs": 16.66,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "heapMB": 64.8,
+              "renderer": {
+                "calls": 134,
+                "triangles": 21026,
+                "points": 0,
+                "lines": 0,
+                "geometries": 393,
+                "textures": 7,
+                "programs": 23,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "ready": true,
+                  "vehicleId": "counterbalance",
+                  "fleetStatus": "glb",
+                  "compareSecondId": "tele-14m",
+                  "compareFleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "menu",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "ready": true,
+                  "vehicleId": "counterbalance",
+                  "fleetStatus": "glb",
+                  "compareSecondId": "tele-14m",
+                  "compareFleetStatus": "glb"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "menu",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  7.17,
+                  9.95,
+                  12.97
+                ],
+                "atStart": [
+                  7.39,
+                  9.9,
+                  12.91
+                ],
+                "atEnd": [
+                  7.28,
+                  9.84,
+                  12.87
+                ]
+              },
+              "burst": 2,
+              "burstFile": ".qa/high-bursts/high-r2-ba.json",
+              "burstOrder": "BA",
+              "originalRepeat": 1
+            }
+          ],
+          "summary": {
+            "runs": 2,
+            "avgFps": 60,
+            "low1Fps": 56.5,
+            "worst1PctMeanFps": 56.4,
+            "avgFrameMs": 16.66,
+            "p95Ms": 17.65,
+            "p99Ms": 17.7,
+            "heapMB": 64.8,
+            "drawCalls": 134,
+            "triangles": 21026,
+            "stats": {
+              "avgFps": {
+                "mean": 60,
+                "median": 60,
+                "p95": 60,
+                "min": 60,
+                "max": 60
+              },
+              "low1Fps": {
+                "mean": 56.5,
+                "median": 56.5,
+                "p95": 56.5,
+                "min": 56.5,
+                "max": 56.5
+              },
+              "worst1PctMeanFps": {
+                "mean": 56.4,
+                "median": 56.4,
+                "p95": 56.4,
+                "min": 56.4,
+                "max": 56.4
+              },
+              "avgFrameMs": {
+                "mean": 16.66,
+                "median": 16.66,
+                "p95": 16.66,
+                "min": 16.66,
+                "max": 16.66
+              },
+              "medianMs": {
+                "mean": 16.7,
+                "median": 16.7,
+                "p95": 16.7,
+                "min": 16.7,
+                "max": 16.7
+              },
+              "p95Ms": {
+                "mean": 17.65,
+                "median": 17.65,
+                "p95": 17.7,
+                "min": 17.6,
+                "max": 17.7
+              },
+              "p99Ms": {
+                "mean": 17.7,
+                "median": 17.7,
+                "p95": 17.7,
+                "min": 17.7,
+                "max": 17.7
+              },
+              "maxMs": {
+                "mean": 17.8,
+                "median": 17.8,
+                "p95": 17.8,
+                "min": 17.8,
+                "max": 17.8
+              },
+              "heapMB": {
+                "mean": 64.8,
+                "median": 64.8,
+                "p95": 64.8,
+                "min": 64.8,
+                "max": 64.8
+              },
+              "drawCalls": {
+                "mean": 134,
+                "median": 134,
+                "p95": 134,
+                "min": 134,
+                "max": 134
+              },
+              "triangles": {
+                "mean": 21026,
+                "median": 21026,
+                "p95": 21026,
+                "min": 21026,
+                "max": 21026
+              },
+              "geometries": {
+                "mean": 393,
+                "median": 393,
+                "p95": 393,
+                "min": 393,
+                "max": 393
+              },
+              "textures": {
+                "mean": 7,
+                "median": 7,
+                "p95": 7,
+                "min": 7,
+                "max": 7
+              }
+            },
+            "median": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "avgFrameMs": 16.66,
+              "medianMs": 16.7,
+              "p95Ms": 17.65,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "heapMB": 64.8,
+              "drawCalls": 134,
+              "triangles": 21026,
+              "geometries": 393,
+              "textures": 7
+            },
+            "p95": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.4,
+              "avgFrameMs": 16.66,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "heapMB": 64.8,
+              "drawCalls": 134,
+              "triangles": 21026,
+              "geometries": 393,
+              "textures": 7
+            },
+            "quality": {
+              "settings": [
+                "high"
+              ],
+              "activeAtEnd": [
+                "high"
+              ],
+              "activeAtStart": [
+                "high"
+              ],
+              "rendererPixelRatios": [
+                1.5
+              ],
+              "devicePixelRatio": [
+                2
+              ],
+              "adaptiveAdjustmentsAtEnd": [
+                0,
+                0
+              ],
+              "adaptiveHistory": [],
+              "lastEvaluation": [
+                null,
+                null
+              ]
+            },
+            "load": {
+              "maxLoad1": 7.39,
+              "meanLoad1": 6.42
+            },
+            "worstRun": {
+              "run": 1,
+              "avgFps": 60,
+              "maxMs": 17.8,
+              "low1Fps": 56.5
+            }
+          }
+        },
+        "truss": {
+          "runs": [
+            {
+              "repeat": 1,
+              "order": 1,
+              "pairOrder": "2/2",
+              "startedAt": "2026-12-21T09:06:04.134Z",
+              "durationMs": 13428,
+              "frames": 480,
+              "elapsedMs": 8006.5,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.2,
+              "heapMB": 104,
+              "renderer": {
+                "calls": 16,
+                "triangles": 2536,
+                "points": 0,
+                "lines": 194,
+                "geometries": 12,
+                "textures": 3,
+                "programs": 5,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "screen": "play",
+                  "levelId": "goalpost",
+                  "mode": "build"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "screen": "play",
+                  "levelId": "goalpost",
+                  "mode": "build"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  7.8,
+                  10.88,
+                  13.56
+                ],
+                "atStart": [
+                  7.58,
+                  10.78,
+                  13.51
+                ],
+                "atEnd": [
+                  7.76,
+                  10.72,
+                  13.46
+                ]
+              },
+              "burst": 1,
+              "burstFile": ".qa/high-bursts/high-r1-ab.json",
+              "burstOrder": "AB",
+              "originalRepeat": 1
+            },
+            {
+              "repeat": 2,
+              "order": 0,
+              "pairOrder": "1/2",
+              "startedAt": "2026-12-21T09:07:52.605Z",
+              "durationMs": 13896,
+              "frames": 480,
+              "elapsedMs": 8010,
+              "avgFps": 60,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.3,
+              "heapMB": 117.3,
+              "renderer": {
+                "calls": 16,
+                "triangles": 2536,
+                "points": 0,
+                "lines": 194,
+                "geometries": 12,
+                "textures": 3,
+                "programs": 5,
+                "pixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                }
+              },
+              "quality": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "screen": "play",
+                  "levelId": "goalpost",
+                  "mode": "build"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "qualityAtStart": {
+                "settingsQuality": "high",
+                "resolvedQuality": "high",
+                "activeQuality": "high",
+                "autoLevel": "medium",
+                "ceiling": "medium",
+                "phase": "manual",
+                "adaptive": {
+                  "adjustments": 0,
+                  "history": [],
+                  "lastChange": null,
+                  "lastEvaluation": null,
+                  "ignored": {
+                    "hidden": 0,
+                    "paused": 0,
+                    "warmup": 0,
+                    "cooldown": 0,
+                    "outliers": 0,
+                    "longFrames": 0,
+                    "invalid": 0
+                  },
+                  "window": {
+                    "frames": 0,
+                    "elapsedMs": 0,
+                    "avgFps": null,
+                    "p95Ms": null,
+                    "slowFrameRatio": null,
+                    "ewmaFps": null
+                  },
+                  "recovery": {
+                    "accumulatedMs": 0,
+                    "holdMs": 8000,
+                    "lastUpgradeAtMs": null
+                  },
+                  "cooldownRemainingMs": 0,
+                  "sceneKey": "",
+                  "tuning": {
+                    "windowMs": 1500,
+                    "warmupMs": 2000,
+                    "cooldownMs": 4500,
+                    "downgradeFps": 52,
+                    "downgradeP95Ms": 25,
+                    "recoverFps": 58,
+                    "recoverP95Ms": 20,
+                    "recoverHoldMs": 8000,
+                    "maxRecoverHoldMs": 24000,
+                    "recoverBackoff": 1.5,
+                    "probeWindowMs": 20000,
+                    "longFrameMs": 200,
+                    "longFrameStreak": 2,
+                    "longFrameRatio": 0.25,
+                    "longFrameHistory": 8,
+                    "longFrameMinHistory": 4,
+                    "stallGapMs": 500,
+                    "ewmaAlpha": 0.1,
+                    "slowFrameMs": 25,
+                    "historyLimit": 24
+                  }
+                },
+                "devicePixelRatio": 2,
+                "rendererPixelRatio": 1.5,
+                "canvas": {
+                  "width": 585,
+                  "height": 1266
+                },
+                "overlay": {
+                  "screen": "play",
+                  "levelId": "goalpost",
+                  "mode": "build"
+                },
+                "fleet": null,
+                "audio": {
+                  "playingMusicCue": "loading",
+                  "musicSource": "pack",
+                  "activeLoopIds": [],
+                  "voiceBusy": false
+                }
+              },
+              "load": {
+                "before": [
+                  7.01,
+                  9.65,
+                  12.75
+                ],
+                "atStart": [
+                  7.41,
+                  9.69,
+                  12.75
+                ],
+                "atEnd": [
+                  7.12,
+                  9.55,
+                  12.66
+                ]
+              },
+              "burst": 2,
+              "burstFile": ".qa/high-bursts/high-r2-ba.json",
+              "burstOrder": "BA",
+              "originalRepeat": 1
+            }
+          ],
+          "summary": {
+            "runs": 2,
+            "avgFps": 60,
+            "low1Fps": 56.5,
+            "worst1PctMeanFps": 56.25,
+            "avgFrameMs": 16.67,
+            "p95Ms": 17.7,
+            "p99Ms": 17.7,
+            "heapMB": 110.65,
+            "drawCalls": 16,
+            "triangles": 2536,
+            "stats": {
+              "avgFps": {
+                "mean": 60,
+                "median": 60,
+                "p95": 60,
+                "min": 60,
+                "max": 60
+              },
+              "low1Fps": {
+                "mean": 56.5,
+                "median": 56.5,
+                "p95": 56.5,
+                "min": 56.5,
+                "max": 56.5
+              },
+              "worst1PctMeanFps": {
+                "mean": 56.25,
+                "median": 56.25,
+                "p95": 56.3,
+                "min": 56.2,
+                "max": 56.3
+              },
+              "avgFrameMs": {
+                "mean": 16.67,
+                "median": 16.67,
+                "p95": 16.67,
+                "min": 16.67,
+                "max": 16.67
+              },
+              "medianMs": {
+                "mean": 16.7,
+                "median": 16.7,
+                "p95": 16.7,
+                "min": 16.7,
+                "max": 16.7
+              },
+              "p95Ms": {
+                "mean": 17.7,
+                "median": 17.7,
+                "p95": 17.7,
+                "min": 17.7,
+                "max": 17.7
+              },
+              "p99Ms": {
+                "mean": 17.7,
+                "median": 17.7,
+                "p95": 17.7,
+                "min": 17.7,
+                "max": 17.7
+              },
+              "maxMs": {
+                "mean": 17.8,
+                "median": 17.8,
+                "p95": 17.8,
+                "min": 17.8,
+                "max": 17.8
+              },
+              "heapMB": {
+                "mean": 110.65,
+                "median": 110.65,
+                "p95": 117.3,
+                "min": 104,
+                "max": 117.3
+              },
+              "drawCalls": {
+                "mean": 16,
+                "median": 16,
+                "p95": 16,
+                "min": 16,
+                "max": 16
+              },
+              "triangles": {
+                "mean": 2536,
+                "median": 2536,
+                "p95": 2536,
+                "min": 2536,
+                "max": 2536
+              },
+              "geometries": {
+                "mean": 12,
+                "median": 12,
+                "p95": 12,
+                "min": 12,
+                "max": 12
+              },
+              "textures": {
+                "mean": 3,
+                "median": 3,
+                "p95": 3,
+                "min": 3,
+                "max": 3
+              }
+            },
+            "median": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.25,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "heapMB": 110.65,
+              "drawCalls": 16,
+              "triangles": 2536,
+              "geometries": 12,
+              "textures": 3
+            },
+            "p95": {
+              "avgFps": 60,
+              "low1Fps": 56.5,
+              "worst1PctMeanFps": 56.3,
+              "avgFrameMs": 16.67,
+              "medianMs": 16.7,
+              "p95Ms": 17.7,
+              "p99Ms": 17.7,
+              "maxMs": 17.8,
+              "heapMB": 117.3,
+              "drawCalls": 16,
+              "triangles": 2536,
+              "geometries": 12,
+              "textures": 3
+            },
+            "quality": {
+              "settings": [
+                "high"
+              ],
+              "activeAtEnd": [
+                "high"
+              ],
+              "activeAtStart": [
+                "high"
+              ],
+              "rendererPixelRatios": [
+                1.5
+              ],
+              "devicePixelRatio": [
+                2
+              ],
+              "adaptiveAdjustmentsAtEnd": [
+                0,
+                0
+              ],
+              "adaptiveHistory": [],
+              "lastEvaluation": [
+                null,
+                null
+              ]
+            },
+            "load": {
+              "maxLoad1": 7.58,
+              "meanLoad1": 7.5
+            },
+            "worstRun": {
+              "run": 1,
+              "avgFps": 60,
+              "maxMs": 17.8,
+              "low1Fps": 56.5
+            }
+          }
+        }
+      },
+      "soak": null,
+      "soakRuns": [],
+      "errors": []
+    }
+  },
+  "comparison": {
+    "perScene": {
+      "career": {
+        "before": {
+          "avgFpsMean": 60,
+          "avgFpsMedian": 60,
+          "avgFpsP95": 60,
+          "low1FpsMean": 56.5,
+          "low1FpsMedian": 56.5,
+          "low1FpsP95": 56.5,
+          "worst1PctMeanFpsMean": 56.25,
+          "worst1PctMeanFpsMedian": 56.25,
+          "avgFrameMsMean": 16.66,
+          "avgFrameMsMedian": 16.66,
+          "p95MsMean": 17.7,
+          "p95MsMedian": 17.7,
+          "p99MsMean": 17.7,
+          "p99MsMedian": 17.7,
+          "heapMBMean": 40.1,
+          "drawCallsMean": 99,
+          "drawCallsMedian": 99,
+          "trianglesMedian": 317144,
+          "activeAtEnd": [],
+          "activeAtStart": [],
+          "rendererPixelRatios": [
+            2
+          ],
+          "adaptiveAdjustments": [
+            null,
+            null
+          ],
+          "worstRun": {
+            "run": 1,
+            "avgFps": 60,
+            "maxMs": 17.8,
+            "low1Fps": 56.5
+          },
+          "maxLoad1": 9.1
+        },
+        "after": {
+          "avgFpsMean": 60,
+          "avgFpsMedian": 60,
+          "avgFpsP95": 60,
+          "low1FpsMean": 56.2,
+          "low1FpsMedian": 56.2,
+          "low1FpsP95": 56.2,
+          "worst1PctMeanFpsMean": 56.15,
+          "worst1PctMeanFpsMedian": 56.15,
+          "avgFrameMsMean": 16.67,
+          "avgFrameMsMedian": 16.67,
+          "p95MsMean": 17.7,
+          "p95MsMedian": 17.7,
+          "p99MsMean": 17.8,
+          "p99MsMedian": 17.8,
+          "heapMBMean": 85.65,
+          "drawCallsMean": 99,
+          "drawCallsMedian": 99,
+          "trianglesMedian": 317144,
+          "activeAtEnd": [
+            "high"
+          ],
+          "activeAtStart": [
+            "high"
+          ],
+          "rendererPixelRatios": [
+            2
+          ],
+          "adaptiveAdjustments": [
+            0,
+            0
+          ],
+          "worstRun": {
+            "run": 1,
+            "avgFps": 60,
+            "maxMs": 17.9,
+            "low1Fps": 56.2
+          },
+          "maxLoad1": 7.96
+        },
+        "delta_after": {
+          "avgFpsMean": 0,
+          "avgFpsMedian": 0,
+          "low1FpsMean": -0.3,
+          "low1FpsMedian": -0.3,
+          "worst1PctMeanFpsMean": -0.1,
+          "avgFrameMsMean": 0.01,
+          "avgFrameMsMedian": 0.01,
+          "p95MsMean": 0,
+          "p99MsMean": 0.1,
+          "heapMBMean": 45.55,
+          "drawCallsMean": 0
+        }
+      },
+      "forklift": {
+        "before": {
+          "avgFpsMean": 60,
+          "avgFpsMedian": 60,
+          "avgFpsP95": 60,
+          "low1FpsMean": 56.5,
+          "low1FpsMedian": 56.5,
+          "low1FpsP95": 56.5,
+          "worst1PctMeanFpsMean": 56.3,
+          "worst1PctMeanFpsMedian": 56.3,
+          "avgFrameMsMean": 16.67,
+          "avgFrameMsMedian": 16.67,
+          "p95MsMean": 17.7,
+          "p95MsMedian": 17.7,
+          "p99MsMean": 17.7,
+          "p99MsMedian": 17.7,
+          "heapMBMean": 38.95,
+          "drawCallsMean": 170,
+          "drawCallsMedian": 170,
+          "trianglesMedian": 65794,
+          "activeAtEnd": [],
+          "activeAtStart": [],
+          "rendererPixelRatios": [
+            1.5
+          ],
+          "adaptiveAdjustments": [
+            null,
+            null
+          ],
+          "worstRun": {
+            "run": 1,
+            "avgFps": 60,
+            "maxMs": 17.8,
+            "low1Fps": 56.5
+          },
+          "maxLoad1": 7.65
+        },
+        "after": {
+          "avgFpsMean": 60,
+          "avgFpsMedian": 60,
+          "avgFpsP95": 60,
+          "low1FpsMean": 56.5,
+          "low1FpsMedian": 56.5,
+          "low1FpsP95": 56.5,
+          "worst1PctMeanFpsMean": 56.4,
+          "worst1PctMeanFpsMedian": 56.4,
+          "avgFrameMsMean": 16.67,
+          "avgFrameMsMedian": 16.67,
+          "p95MsMean": 17.65,
+          "p95MsMedian": 17.65,
+          "p99MsMean": 17.7,
+          "p99MsMedian": 17.7,
+          "heapMBMean": 64.8,
+          "drawCallsMean": 172,
+          "drawCallsMedian": 172,
+          "trianglesMedian": 66086,
+          "activeAtEnd": [
+            "high"
+          ],
+          "activeAtStart": [
+            "high"
+          ],
+          "rendererPixelRatios": [
+            1.5
+          ],
+          "adaptiveAdjustments": [
+            0,
+            0
+          ],
+          "worstRun": {
+            "run": 1,
+            "avgFps": 60,
+            "maxMs": 17.8,
+            "low1Fps": 56.5
+          },
+          "maxLoad1": 7.77
+        },
+        "delta_after": {
+          "avgFpsMean": 0,
+          "avgFpsMedian": 0,
+          "low1FpsMean": 0,
+          "low1FpsMedian": 0,
+          "worst1PctMeanFpsMean": 0.1,
+          "avgFrameMsMean": 0,
+          "avgFrameMsMedian": 0,
+          "p95MsMean": -0.05,
+          "p99MsMean": 0,
+          "heapMBMean": 25.85,
+          "drawCallsMean": 2
+        }
+      },
+      "showroom": {
+        "before": {
+          "avgFpsMean": 60,
+          "avgFpsMedian": 60,
+          "avgFpsP95": 60,
+          "low1FpsMean": 56.5,
+          "low1FpsMedian": 56.5,
+          "low1FpsP95": 56.5,
+          "worst1PctMeanFpsMean": 56.4,
+          "worst1PctMeanFpsMedian": 56.4,
+          "avgFrameMsMean": 16.67,
+          "avgFrameMsMedian": 16.67,
+          "p95MsMean": 17.6,
+          "p95MsMedian": 17.6,
+          "p99MsMean": 17.7,
+          "p99MsMedian": 17.7,
+          "heapMBMean": 45.55,
+          "drawCallsMean": 134,
+          "drawCallsMedian": 134,
+          "trianglesMedian": 21026,
+          "activeAtEnd": [],
+          "activeAtStart": [],
+          "rendererPixelRatios": [
+            1.5
+          ],
+          "adaptiveAdjustments": [
+            null,
+            null
+          ],
+          "worstRun": {
+            "run": 1,
+            "avgFps": 60,
+            "maxMs": 17.8,
+            "low1Fps": 56.5
+          },
+          "maxLoad1": 7.1
+        },
+        "after": {
+          "avgFpsMean": 60,
+          "avgFpsMedian": 60,
+          "avgFpsP95": 60,
+          "low1FpsMean": 56.5,
+          "low1FpsMedian": 56.5,
+          "low1FpsP95": 56.5,
+          "worst1PctMeanFpsMean": 56.4,
+          "worst1PctMeanFpsMedian": 56.4,
+          "avgFrameMsMean": 16.66,
+          "avgFrameMsMedian": 16.66,
+          "p95MsMean": 17.65,
+          "p95MsMedian": 17.65,
+          "p99MsMean": 17.7,
+          "p99MsMedian": 17.7,
+          "heapMBMean": 64.8,
+          "drawCallsMean": 134,
+          "drawCallsMedian": 134,
+          "trianglesMedian": 21026,
+          "activeAtEnd": [
+            "high"
+          ],
+          "activeAtStart": [
+            "high"
+          ],
+          "rendererPixelRatios": [
+            1.5
+          ],
+          "adaptiveAdjustments": [
+            0,
+            0
+          ],
+          "worstRun": {
+            "run": 1,
+            "avgFps": 60,
+            "maxMs": 17.8,
+            "low1Fps": 56.5
+          },
+          "maxLoad1": 7.39
+        },
+        "delta_after": {
+          "avgFpsMean": 0,
+          "avgFpsMedian": 0,
+          "low1FpsMean": 0,
+          "low1FpsMedian": 0,
+          "worst1PctMeanFpsMean": 0,
+          "avgFrameMsMean": -0.01,
+          "avgFrameMsMedian": -0.01,
+          "p95MsMean": 0.05,
+          "p99MsMean": 0,
+          "heapMBMean": 19.25,
+          "drawCallsMean": 0
+        }
+      },
+      "truss": {
+        "before": {
+          "avgFpsMean": 60,
+          "avgFpsMedian": 60,
+          "avgFpsP95": 60,
+          "low1FpsMean": 56.5,
+          "low1FpsMedian": 56.5,
+          "low1FpsP95": 56.5,
+          "worst1PctMeanFpsMean": 56.4,
+          "worst1PctMeanFpsMedian": 56.4,
+          "avgFrameMsMean": 16.67,
+          "avgFrameMsMedian": 16.67,
+          "p95MsMean": 17.65,
+          "p95MsMedian": 17.65,
+          "p99MsMean": 17.7,
+          "p99MsMedian": 17.7,
+          "heapMBMean": 37.8,
+          "drawCallsMean": 16,
+          "drawCallsMedian": 16,
+          "trianglesMedian": 2536,
+          "activeAtEnd": [],
+          "activeAtStart": [],
+          "rendererPixelRatios": [
+            1.5
+          ],
+          "adaptiveAdjustments": [
+            null,
+            null
+          ],
+          "worstRun": {
+            "run": 1,
+            "avgFps": 60,
+            "maxMs": 17.8,
+            "low1Fps": 56.5
+          },
+          "maxLoad1": 7.03
+        },
+        "after": {
+          "avgFpsMean": 60,
+          "avgFpsMedian": 60,
+          "avgFpsP95": 60,
+          "low1FpsMean": 56.5,
+          "low1FpsMedian": 56.5,
+          "low1FpsP95": 56.5,
+          "worst1PctMeanFpsMean": 56.25,
+          "worst1PctMeanFpsMedian": 56.25,
+          "avgFrameMsMean": 16.67,
+          "avgFrameMsMedian": 16.67,
+          "p95MsMean": 17.7,
+          "p95MsMedian": 17.7,
+          "p99MsMean": 17.7,
+          "p99MsMedian": 17.7,
+          "heapMBMean": 110.65,
+          "drawCallsMean": 16,
+          "drawCallsMedian": 16,
+          "trianglesMedian": 2536,
+          "activeAtEnd": [
+            "high"
+          ],
+          "activeAtStart": [
+            "high"
+          ],
+          "rendererPixelRatios": [
+            1.5
+          ],
+          "adaptiveAdjustments": [
+            0,
+            0
+          ],
+          "worstRun": {
+            "run": 1,
+            "avgFps": 60,
+            "maxMs": 17.8,
+            "low1Fps": 56.5
+          },
+          "maxLoad1": 7.58
+        },
+        "delta_after": {
+          "avgFpsMean": 0,
+          "avgFpsMedian": 0,
+          "low1FpsMean": 0,
+          "low1FpsMedian": 0,
+          "worst1PctMeanFpsMean": -0.15,
+          "avgFrameMsMean": 0,
+          "avgFrameMsMedian": 0,
+          "p95MsMean": 0.05,
+          "p99MsMean": 0,
+          "heapMBMean": 72.85,
+          "drawCallsMean": 0
+        }
+      }
+    },
+    "soak": null
+  },
+  "errors": []
+}

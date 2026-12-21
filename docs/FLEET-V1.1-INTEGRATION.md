@@ -2,6 +2,8 @@
 
 **Status:** implemented and verified on Chromium + WebKit as v2.1.0; included as the checkpoint `9ec3786` in the v2.2.0 audio release branch. **Not a real-device FPS or 60 FPS proof.**
 
+**v2.3 update:** the career bay-fit / wheel-grounding and SF44 overhang gaps recorded below are resolved by the v2.3 fit work — see [FLEET-FIT-V2.3-ADDENDUM.md](FLEET-FIT-V2.3-ADDENDUM.md) for measured before/after rows, screenshots and collision proofs. This page remains the v2.1 Fleet integration history.
+
 ## What is wired
 
 All **23 supplied GLBs** are used. 16 planned slots + 7 showroom candidates are mapped explicitly (never by filename); see `src/render/fleet-glb.ts` (`FLEET_MODELS`, `SHOWROOM_FLEET_MODEL`, `CAREER_FLEET_MODEL`, `FORKLIFT_FLEET_MODEL`, `FLATBED_FLEET_MODEL`) and `public/assets/asset-manifest.json`.

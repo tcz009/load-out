@@ -1,9 +1,9 @@
 {
   "name": "load-out",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
-  "description": "LOAD OUT – Event Crew Simulator. A Cockney Entertainment game.",
+  "description": "LOAD OUT \u2013 Event Crew Simulator. A Cockney Entertainment game.",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "tsc --noEmit && vite build",

@@ -3341,7 +3341,10 @@ p {
 .audio-subtitle-layer {
   position: fixed;
   left: 50%;
-  top: calc(env(safe-area-inset-top, 0px) + 10px);
+  top: auto;
+  /* Menu screens: just above the bottom navigation, never over the brand bar,
+     page headings or a nav button. */
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 78px);
   z-index: 1700;
   display: flex;
   flex-direction: column;
@@ -3359,7 +3362,7 @@ p {
   box-shadow: 0 8px 26px rgba(2, 8, 30, 0.42);
   opacity: 0;
   visibility: hidden;
-  transform: translate(-50%, -6px);
+  transform: translate(-50%, 6px);
   transition: opacity 140ms ease, transform 140ms ease;
 }
 
@@ -3369,8 +3372,58 @@ p {
   transform: translate(-50%, 0);
 }
 
+/*
+ * In-game: sit over the lower canvas, 10 px above the dock (dock height comes
+ * from --dock-h, set in layoutStage). Shifting the centre 22 px left keeps the
+ * caption clear of the right-hand camera controls at 320 px wide.
+ */
 .app[data-screen='game'] .audio-subtitle-layer {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dock-h, 240px) + 10px);
+  left: calc(50% - 22px);
+  max-width: calc(100vw - 76px);
+}
+
+/* Landscape phones: the dock is on the left, so use the top strip under the HUD. */
+.app.layout-landscape[data-screen='game'] .audio-subtitle-layer {
   top: calc(env(safe-area-inset-top, 0px) + 68px);
+  bottom: auto;
+  left: 50%;
+  max-width: min(58vw, 520px);
+}
+
+/* Forklift Frenzy: use the existing Gaffer caption slot above the controls. */
+.app.overlay-forklift .audio-subtitle-layer {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 300px);
+}
+
+@media (max-height: 680px) {
+  .app.overlay-forklift .audio-subtitle-layer {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 267px);
+  }
+}
+
+/* Truss Master: inside the free canvas area, below the HUD chips and left of
+   the vertical toolbar (8 px gutter, 66 px reserved on the right). */
+.app.overlay-truss .audio-subtitle-layer {
+  top: calc(env(safe-area-inset-top, 0px) + 88px);
+  bottom: auto;
+  left: 8px;
+  right: 66px;
+  width: auto;
+  max-width: none;
+  transform: translateY(-6px);
+}
+
+.app.overlay-truss .audio-subtitle-layer[data-visible='true'] {
+  transform: translateY(0);
+}
+
+/* Vehicle Asset Studio: below the top bar and vehicle header card, over the stage. */
+.app.overlay-showroom .audio-subtitle-layer {
+  top: calc(env(safe-area-inset-top, 0px) + 124px);
+  bottom: auto;
 }
 
 .audio-subtitle-speaker {

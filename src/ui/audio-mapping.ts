@@ -12,6 +12,7 @@
  * policy pure means it can be unit-tested without a browser.
  */
 import type { GameMode } from '../game/types';
+import type { SfxName } from '../game/audio';
 import type { TrussModeId } from '../truss/modes';
 
 /* -------------------------------------------------------------------------- */
@@ -322,6 +323,44 @@ export function engineKindForForklift(kind: string): ForkliftEngine {
 }
 
 /* -------------------------------------------------------------------------- */
+/* Synth fallback mapping for dedicated Yard calls                            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * When a dedicated Yard sample is missing or corrupt, the wiring passes the
+ * matching procedural synth one-shot as `fallback`. Mapped loops fall back to
+ * one synth burst (forklift engine/mast loops use a WebAudio synth instead).
+ * Legacy `play(SfxName)` has its own mapping in the core engine.
+ */
+export const YARD_FALLBACK_SFX: Readonly<Partial<Record<string, SfxName>>> = {
+  'machine.tail_lift': 'tailLift',
+  'machine.lift_stop': 'drop',
+  'machine.mast_down': 'drop',
+  'machine.mast_up': 'tip',
+  'machine.hydraulic_release': 'tip',
+  'machine.reverse_beep': 'tick',
+  'machine.tyre_squeak': 'invalid',
+  'machine.forks_in': 'pickup',
+  'machine.forks_out': 'place',
+  'machine.engine_stop': 'drop',
+  'machine.air_brake': 'tip',
+  'machine.ignition': 'select',
+  'kit.butterfly_latch': 'click',
+  'kit.velcro': 'tip',
+  'kit.spigot': 'tip',
+  'kit.truss_pin': 'click',
+  'kit.roller_shutter': 'doors',
+  'kit.barn_doors': 'doors',
+  'kit.sliding_door': 'doors',
+  'kit.curtain_slide': 'doors',
+  'kit.castors_smooth': 'wheels',
+};
+
+export function yardFallback(id: string): SfxName | null {
+  return YARD_FALLBACK_SFX[id] ?? null;
+}
+
+/* -------------------------------------------------------------------------- */
 /* Truss helpers                                                              */
 /* -------------------------------------------------------------------------- */
 
@@ -427,7 +466,6 @@ export const ONCE_PER_RUN_CUES: ReadonlySet<string> = new Set([
   'tutorial.undo',
   'tutorial.zoom',
   'tutorial.balance',
-  'tutorial.weight',
   'tutorial.plan',
   'tutorial.hint',
   'tutorial.snap',
@@ -441,9 +479,6 @@ export const ONCE_PER_RUN_CUES: ReadonlySet<string> = new Set([
   'truck.start',
   'truck.luton',
   'truck.artic',
-  'truck.curtain',
-  'truck.wheels',
-  'truck.overhang',
   'truck.long',
   'truck.row',
   'truck.door',
@@ -460,10 +495,6 @@ export const ONCE_PER_RUN_CUES: ReadonlySet<string> = new Set([
   'reward.finish',
   'reward.promotion',
   'forklift.start',
-  'telehandler.start',
-  'telehandler.reach',
-  'telehandler.target',
-  'telehandler.return',
   'truss.start',
   'truss.complete',
   'truss.short',
@@ -511,18 +542,142 @@ export function secretCueForContext(ctx: {
   return eligible;
 }
 
+/**
+ * Banter cues that work in any shift. Context-only lines (lunch, weather,
+ * cables, curry) are added by `banterPoolForContext` below.
+ */
+export const ALWAYS_BANTER: readonly string[] = ['banter.tea', 'banter.tape', 'banter.radio', 'banter.pen', 'banter.van'];
+
 /** Banter cue IDs that are only jokes (never tied to a specific world state). */
 export const GENERAL_BANTER: readonly string[] = [
-  'banter.tea',
-  'banter.tape',
-  'banter.radio',
+  ...ALWAYS_BANTER,
   'banter.lunch',
   'banter.weather',
-  'banter.pen',
   'banter.cable',
   'banter.curry',
-  'banter.van',
 ];
+
+/* -------------------------------------------------------------------------- */
+/* Banter scheduling + recent-history repetition guard                        */
+/* -------------------------------------------------------------------------- */
+
+/** Director optional gap after an optional line ends (matches audio-director). */
+export const BANTER_NORMAL_GAP_MS = 35_000;
+export const BANTER_CHATTY_GAP_MS = 12_000;
+/** Extra slack over the director's 0.35 s take guard + 0.1 s tick granularity. */
+export const BANTER_GAP_SAFETY_MS = 450;
+/** A pause/banter line is treated as "recent" for this long (or the last N lines). */
+export const BANTER_RECENT_WINDOW_MS = 5 * 60_000;
+export const BANTER_RECENT_LIMIT = 6;
+/**
+ * When every context-valid line is in the recent history, relax the guard to
+ * exclude only the newest 1–2 lines instead of starving the Gaffer until the
+ * 5-minute window ages out. The director still enforces each cue's 90 s
+ * cooldown, priority and the "no same optional twice" rule.
+ */
+export const BANTER_RELAX_EXCLUDE = 2;
+/** First optional slot in a fresh shift (core's joke clock starts at 0, so we pace it). */
+export const BANTER_FIRST_NORMAL_MS = 20_000;
+export const BANTER_FIRST_CHATTY_MS = 8_000;
+
+export function banterGapMs(mode: string): number {
+  return mode === 'chatty' ? BANTER_CHATTY_GAP_MS : BANTER_NORMAL_GAP_MS;
+}
+
+export function firstBanterDelayMs(mode: string): number {
+  return mode === 'chatty' ? BANTER_FIRST_CHATTY_MS : BANTER_FIRST_NORMAL_MS;
+}
+
+/** When the next optional attempt may start, given when the last optional ended. */
+export function banterAttemptAt(lastOptionalEndedAtMs: number, mode: string): number {
+  if (!Number.isFinite(lastOptionalEndedAtMs) || lastOptionalEndedAtMs <= 0) return 0;
+  return lastOptionalEndedAtMs + banterGapMs(mode) + BANTER_GAP_SAFETY_MS;
+}
+
+export interface OptionalHistoryEntry {
+  event: string;
+  at: number;
+}
+
+/** Recent optional (banter/pause/secret) events, newest last, within a window/count. */
+export function recentOptionalEvents(
+  history: readonly OptionalHistoryEntry[],
+  now: number,
+  windowMs = BANTER_RECENT_WINDOW_MS,
+  limit = BANTER_RECENT_LIMIT,
+): string[] {
+  const fresh = history.filter((entry) => entry.at <= now && now - entry.at <= windowMs);
+  return fresh.slice(Math.max(0, fresh.length - limit)).map((entry) => entry.event);
+}
+
+/** Drop optional cues that were delivered recently so pause/banter never repeats back-to-back. */
+export function filterRecentOptional(eligible: readonly string[], recent: readonly string[]): string[] {
+  const seen = new Set(recent);
+  return [...new Set(eligible)].filter((event) => !seen.has(event));
+}
+
+export interface BanterContext {
+  locationId: string;
+  weather?: string;
+  timeOfDay?: string;
+  /** Local clock hour 0..23. */
+  hour: number;
+  /** Manifest/cargo equipment ids present in this shift. */
+  manifestTypes: readonly string[];
+  /** Recently delivered optional events (from `recentOptionalEvents`). */
+  recent: readonly string[];
+}
+
+const OUTDOOR_LOCATIONS: ReadonlySet<string> = new Set(['festival', 'muddy_field', 'stadium', 'london_street', 'night_shift']);
+const CABLE_KIT: ReadonlySet<string> = new Set(['cable_trunk', 'cable_ramp', 'pa_speaker', 'subwoofer', 'line_array_dolly', 'scaffold_tubes']);
+
+/**
+ * Build the context-gated banter pool for one attempt and drop anything said
+ * recently. The core director still applies per-cue cooldowns, priority, the
+ * 35 s / 12 s joke gap and the "no same optional twice" rule on top.
+ */
+export function banterPoolForContext(ctx: BanterContext): string[] {
+  const pool: string[] = [...ALWAYS_BANTER];
+  const hour = ((Math.floor(ctx.hour) % 24) + 24) % 24;
+  if (hour >= 11 && hour < 15) pool.push('banter.lunch');
+  if (ctx.weather === 'rain' || ctx.weather === 'snow' || OUTDOOR_LOCATIONS.has(ctx.locationId) || ctx.timeOfDay === 'dusk' || ctx.timeOfDay === 'night') {
+    pool.push('banter.weather');
+  }
+  if (ctx.manifestTypes.some((typeId) => CABLE_KIT.has(typeId))) pool.push('banter.cable');
+  if (hour >= 18 || hour < 5 || ctx.timeOfDay === 'night' || ctx.timeOfDay === 'dusk') pool.push('banter.curry');
+  const unique = pool.filter((event, index) => pool.indexOf(event) === index);
+  const recent = ctx.recent;
+  const fresh = unique.filter((event) => !recent.includes(event));
+  if (fresh.length > 0) return fresh;
+  // Repetition guard pressure valve: the recent window (up to 6 lines / 5 min)
+  // must never empty the pool. Keep only the newest 1–2 lines out and let the
+  // director's cooldown + no-same-optional rules do the heavy lifting. A small
+  // indoor daytime pool has 5 lines, so without this it would go silent for
+  // roughly four minutes after five cues.
+  const newest = recent.slice(-BANTER_RELAX_EXCLUDE);
+  const relaxed = unique.filter((event) => !newest.includes(event));
+  return relaxed.length > 0 ? relaxed : unique;
+}
+
+/**
+ * Next banter attempt time (ms) from the real director state: after the last
+ * optional ends + mode gap, or the director's own `nextJokeAt`, whichever is
+ * later. `firstAttemptAt` is the start-of-shift pacing time.
+ */
+export function nextBanterAttemptMs(input: {
+  now: number;
+  firstAttemptAt: number;
+  lastOptionalEndedAt: number;
+  mode: string;
+  directorNextJokeAtMs?: number | null;
+}): number {
+  let at = input.firstAttemptAt;
+  if (input.lastOptionalEndedAt > 0) at = Math.max(at, banterAttemptAt(input.lastOptionalEndedAt, input.mode));
+  if (typeof input.directorNextJokeAtMs === 'number' && Number.isFinite(input.directorNextJokeAtMs)) {
+    at = Math.max(at, input.directorNextJokeAtMs + 40);
+  }
+  return at;
+}
 
 /** Word-of-the-day style cycle so banter does not ask for the same prop every time. */
 export function banterCueForIndex(index: number): string {
@@ -559,23 +714,19 @@ const CHEER_EVENTS = new Set([
   'tutorial.firstFit',
   'forklift.clean',
   'forklift.delivery',
-  'forklift.target',
-  'telehandler.target',
 ]);
 
-const WAVE_EVENTS = new Set(['tutorial.open', 'shift.start', 'truck.start', 'truck.luton', 'truck.artic', 'forklift.start', 'telehandler.start', 'truss.start']);
+const WAVE_EVENTS = new Set(['tutorial.open', 'shift.start', 'truck.start', 'truck.luton', 'truck.artic', 'forklift.start', 'truss.start']);
 
 const SHRUG_EVENTS = new Set([
   'level.retry',
   'mistake.retry',
   'mistake.bump',
-  'mistake.overhang',
   'mistake.wrong',
   'mistake.stack',
   'mistake.full',
   'mistake.turn',
   'mistake.timeout',
-  'mistake.overweight',
   'mistake.blocked',
   'mistake.undo',
   'mistake.close',
@@ -584,7 +735,6 @@ const SHRUG_EVENTS = new Set([
   'tutorial.undo',
   'forklift.miss',
   'forklift.drop',
-  'telehandler.return',
 ]);
 
 const NOD_EVENTS = new Set([
@@ -632,13 +782,49 @@ export interface BanterOption {
 
 export const BANTER_OPTIONS: readonly BanterOption[] = [
   { value: 'off', label: 'Off', hint: 'No Gaffer dialogue at all. Tutorial, reward and banter voice lines are silent.' },
-  { value: 'quiet', label: 'Quiet', hint: 'Only scripted, useful lines. No jokes or optional banter.' },
-  { value: 'normal', label: 'Normal', hint: 'A joke about every 35 seconds, when there’s room for one.' },
-  { value: 'chatty', label: 'Chatty', hint: 'A joke about every 12 seconds. The Gaffer never stops.' },
+  { value: 'quiet', label: 'Quiet', hint: 'Only scripted, useful lines. No jokes, pause banter or optional chatter.' },
+  { value: 'normal', label: 'Normal', hint: 'A joke about 35 seconds after the last optional line ends, when the load suits one.' },
+  { value: 'chatty', label: 'Chatty', hint: 'A joke about 12 seconds after the last optional line ends. The Gaffer never stops.' },
 ];
 
 export function isBanterOption(value: string): value is BanterOption['value'] {
   return value === 'off' || value === 'quiet' || value === 'normal' || value === 'chatty';
+}
+
+/* -------------------------------------------------------------------------- */
+/* Reachability helpers for easily-starved cues (v2.3 review fix)             */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * `mistake.close` ("Nearly! A gnat's whisker out.") fires when Send is refused
+ * for balance and the load is within this many points below the level's
+ * `balanceMin`. The old fixed `balance >= 70` only overlapped the two bonus
+ * levels (balanceMin 75); a relative window is reachable on every level
+ * (balanceMin values are 25/35/45/55/60/65/75, all wider than the margin).
+ */
+export const BALANCE_CLOSE_MARGIN = 8;
+
+export function isNearBalanceMiss(balance: number, balanceMin: number): boolean {
+  if (!Number.isFinite(balance) || !Number.isFinite(balanceMin)) return false;
+  return balance < balanceMin && balance >= balanceMin - BALANCE_CLOSE_MARGIN;
+}
+
+/**
+ * `secret.spurs` ("Packed tighter than the Victoria line on match day.") is a
+ * priority-1 optional secret, so offering it beside tier-4 reward cues starved
+ * it completely. It now gets its own exclusive tight-load slot when the
+ * required kit is complete and the load is at least this full - before the
+ * result sheet - and only when family-friendly is off (the core also filters
+ * secret cues by the setting). 70% is measured-reachable: the fullest required
+ * solutions hit 70-73% on 8 career levels (and 29 levels reach it with the
+ * bonus kit, up to 82%); the old 85% threshold could never be met.
+ */
+export const TIGHT_LOAD_PCT = 70;
+
+export function tightLoadSecretCue(volumePct: number, familyFriendly: boolean): string[] {
+  if (familyFriendly) return [];
+  if (!Number.isFinite(volumePct) || volumePct < TIGHT_LOAD_PCT) return [];
+  return ['secret.spurs'];
 }
 
 /* -------------------------------------------------------------------------- */

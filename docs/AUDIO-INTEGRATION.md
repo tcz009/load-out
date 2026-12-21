@@ -1,107 +1,117 @@
-# LOAD OUT v2.2.0 — audio integration report
+# LOAD OUT v2.3 — audio & Gaffer integration report
 
-**Status:** delivered and browser-verified on Chromium + WebKit; **physical iPhone Safari, battery/thermal/sustained play are not verified**.
-**Release:** v2.2.0, on top of the committed v2.1.0 Fleet v1.1 vehicle work.
-**Sources:** owner-supplied `Gaffer-100-MP3.zip`, `LOAD-OUT-Yard-Mobile.zip` and `LOAD-OUT-Music-Mobile.zip` (20 December 2026). Hashes, counts and per-file lists: [AUDIO-PACKS.md](AUDIO-PACKS.md) and `public/audio/audio-manifest.json`.
-**Honest scope:** these are original synthesised/stylised audio assets, not field recordings; vehicle and rig behaviour remains entertainment-only.
+**Status:** delivered and browser-verified on Chromium + WebKit; **physical iPhone Safari, listening judgement, battery/thermal and sustained real-device play are not verified**.
+**Release:** v2.3.0 final polish on top of v2.2.0 audio and v2.1.0 Fleet v1.1.
+**Sources:** owner-supplied `Gaffer-100-MP3.zip`, `LOAD-OUT-Yard-Mobile.zip`, `LOAD-OUT-Music-Mobile.zip` (20 December 2026). Hashes/counts: [AUDIO-PACKS.md](AUDIO-PACKS.md), `public/audio/audio-manifest.json`.
 
 ## 1. What is integrated
 
 | Pack | Delivered | Wired to the game | Honest unused |
 |---|---|---|---|
-| The Gaffer 100 (2 performances per line) | 100 cues / 200 MP3 takes / 7.4 MB | **92 / 100 cues** wired to real state-gated triggers (reviewer-found priority ties fixed: shape-specific truss, forklift.clean and mistake.retry are now selected by exclusive state-true pools) | **8**: `truck.curtain` (no curtain-side career truck), `truck.wheels` (load bed has no wheel arches), `mistake.overhang` (no overhang rule), `telehandler.start/reach/target/return` (telehandler is still `future: true`, no playable level), `secret.vince` (no Vince/loading-bay context) |
-| The Yard — Sound library 01 | 64 sounds (24 loops, 40 one-shots) / 11 MB | **52 / 64** wired to real events | **12**: `machine.artic_pull` (career artic is parked; idle plays), `machine.boom_extend`, `machine.boom_retract`, `machine.crane_slew`, `machine.winch`, `machine.stabiliser` (telehandler/crane mechanics not playable); `kit.castors_rough`, `kit.cable_reel`, `kit.pallet_jack`, `kit.chain_run`, `kit.strap_pull` (ratchet covers securing), `kit.tape_rip` |
+| The Gaffer 100 (2 performances per line) | 100 cues / 200 MP3 takes / 7.4 MB | **90 / 100 cues** reachable via state-gated triggers (fully audited; see below) | **10**: `truck.curtain`, `truck.wheels`, `mistake.overhang`, `telehandler.start/reach/target/return`, `secret.vince`, **`tutorial.weight`**, **`mistake.overweight`** |
+| The Yard — Sound library 01 | 64 sounds (24 loops, 40 one-shots) / 11 MB | **52 / 64** wired to real events | **12**: `machine.artic_pull`, `machine.boom_extend`, `machine.boom_retract`, `machine.crane_slew`, `machine.winch`, `machine.stabiliser` (no playable telehandler/crane; artic parked); `kit.castors_rough`, `kit.cable_reel`, `kit.pallet_jack`, `kit.chain_run`, `kit.strap_pull` (ratchet covers securing), `kit.tape_rip` |
 | Night Shift soundtrack (mobile AAC) | 3 stereo loops / 4.1 MB | **3 / 3** cues: `menu`, `loading`, `timed` | none |
 
-All 267 audio files (200 Gaffer takes, 64 Yard sounds, 3 music tracks) are copied under `public/audio/packs/`; the asset manifest/register validates every file. Old Gaffer clips (`public/audio/voice/`), old Suno tracks and the procedural synth remain in the build as fallbacks. **No old track/file was deleted.**
+All 267 audio files are under `public/audio/packs/`; pack manifest and register validate every file. Old Gaffer clips, old Suno tracks and the procedural synth remain in the build as fallbacks. No old file was deleted.
 
-### Gaffer dialogue — how it works
+### 1.1 The 100-cue audit
 
-- `src/game/audio-director.ts` implements the supplied `banter.mjs` rules: per-cue `cooldownSec`, priority ranking, optional/required classification, no same optional twice in a row, A/B take alternation, secret five-minute cooldown, optional gap **35 s normal / 12 s chatty**, quiet excludes optional, off disables all; `force` exists only for urgent cues and still respects off/quiet.
-- `AudioEngine.requestVoice(eligible, {mode, force, familyFriendly})` is the single voice gate. It returns a `VoiceDelivery` only if the current cue set/state allows it; the **actual audio `ended`/error/interruption event** releases the voice lock, so two lines cannot overlap. `voiceEnabled=false` + subtitles on gives text-only captions; both off returns null without consuming director state.
-- `src/ui/audio-mapping.ts` contains the state-gated eligibility lists: tutorial coach chain, shift starts by mode/truck, placement/undo/zoom/balance/weight/plan/hint prompts, truck tips, 14/15 mistakes, truss feedback (all 15), forklift feedback (11/15), all rewards, pause/general banter, contextual secrets. See comments beside each array for the guard. **No trigger fires on an unsupported state**; e.g. `truck.start` only for the Transit, `truss.arch` only on an arch blueprint, placement hints only when that orientation would be legal.
-- Optional **subtitles**: one app-level `aria-live="polite"` overlay (`src/ui/subtitles.ts`, `#gaffer-subtitle`) above career, Forklift and Truss overlays. With subtitles off, spoken captions are hidden while essential non-dialogue guidance/toasts remain. Default is on.
-- **Mouth + expression sync**: `setSpeechListener` drives `SceneController.gafferSay(seconds)` / `gafferReact(name)` on delivery, and `stopSay()` on end/error/interrupt. Reactions are selected from the cue category/event (cheer, nod, point, shrug, wave). Forklift/Truss have no 3D Gaffer model, so they get captions/ducking but no 3D lip motion.
-- **One duck holder**, never two: music lowers by **−9 dB** and Yard loops/ambience by **−6 dB** during audible speech; one-shots and voice itself are not ducked. The legacy `GafferVoice` path goes through the same holder.
+Every manifest event is accounted for in [`src/ui/cue-audit.ts`](../src/ui/cue-audit.ts) and the readable table [`docs/previews/audio-v2.3/cue-audit.md`](previews/audio-v2.3/cue-audit.md): **90 triggered, 10 unused**. The audit test no longer accepts a mere event literal — it checks the reachability conditions for the newly wired rows and source arbitration:
 
-### Yard effects — how they are wired
+- `tutorial.weight` and `mistake.overweight` were previously miscounted. Measured across all 124 career/nightmare/festival levels, the maximum allowed kit (required + optional) is **53.3% of payload** (L001 = 64 kg vs 900 kg). No over-payload state exists, so both are honestly unused.
+- `mistake.close` used a fixed `balance >= 70` gate while the largest level `balanceMin` is 65. It now uses `isNearBalanceMiss(balance, balanceMin)` — within **8 points below** the level floor, a real window on every level.
+- `secret.spurs` was starved by tier-4 reward lines and its old 85% gate was unreachable (measured maximum 82% with bonus kit). It now has an **exclusive tight-load slot**: required kit complete + volume ≥70%, offered alone before ready/reward cues; reachable on 8 required-only and 29 with-bonus levels. Family-friendly still filters `secret.*`.
+- Remaining unused reasons: no curtain-side career truck; load bed has no wheel arches; no overhang rule; telehandler has no playable level; no Vince/loading-bay story beat.
 
-- **Venue ambience (all 8 beds)**: `warehouse→venue.warehouse`, `london_street→venue.london_street`, `exhibition→venue.loading_bay`, `arena→venue.arena`, `stadium→venue.arena`, `festival→venue.festival`, `backstage→venue.backstage`, `night_shift→venue.night_yard`, `muddy_field→venue.festival` (rain), `christmas→venue.backstage` (rain); `venue.rain_on_roof` is the quiet second layer for those rainy locations or rainy weather. Forklift environments and Truss themes also map to a bed. Outgoing bed fades ~1 s.
-- **Machinery**: Forklift diesel/electric idle + pull layers, electric drive, mast up/down, hydraulic release, lift stop, forks in/out on real pickup/release, reverse beep every 0.85 s only while reversing, horn, tyre squeak/air brake, stabilisers where applicable; career engine idle/pull for the vehicle, tail-lift loop + lift stop, door mechanisms (barn/sliding/roller-shutter/curtain), horns, air brake, wheel motion. Loop `setRate` follows speed gently; loops stop on pause, hub, exit and scene teardown.
-- **Equipment impacts (strength × type)**: type-specific families for `flight_case`, `steeldeck`, `truss`, `barrier`, `pallet`, `rubber_ramp`, `speaker`, `cable_trunk`, two variants alternating `_1/_2`, volume scaled by drop strength/weight/fragility, 150 ms duplicate-contact ignore. Castor loops (`kit.castors_smooth`) run while a wheeled case is selected/handled and stop on placement; `kit.ratchet` on securing, `kit.butterfly_latch` on closing, `kit.spigot` + `kit.truss_pin` only after a validated Truss connection; doors, velcro and curtain cues by truck.
-- **Lazy on demand**: only the current venue, machine and actually played clips are fetched/decoded. Yard LRU is capped at 24 buffers; `releaseYardBuffer`/`stopAllYard({release:true})` free them. **Fallback scope:** legacy `play(SfxName)` calls try a mapped Yard sample then fall back to the synth only on failure; dedicated Yard one-shots/loops without a synth equivalent (e.g. engine loops, lift_stop, air_brake, latches) stay silent if their file is missing. New Gaffer takes have no per-line legacy clip mapping — the old voice pack still serves static `say()` lines; a failed new take clears its caption without speaking an old unrelated line. Releasing Yard buffers on scene exit also clears the failed-load set so a transient failure retries next scene (fixed after review). See `docs/AUDIO-PERFORMANCE.md` for the measured request count (7 unique files / ~4.4 MB on cold Home → first career opening, instead of all 267 files / 23 MB).
+### 1.2 Gaffer dialogue and scheduling
 
-### Music — primary and fallback
+- `src/game/audio-director.ts` implements the supplied `banter.mjs` rules: per-cue cooldowns, priority, optional/required classification, no same optional twice, A/B take alternation, 5-minute secret cooldown, optional gap 35 s normal / 12 s chatty, quiet excludes optional, off disables all dialogue; `force` still respects off/quiet.
+- `AudioEngine.requestVoice()` is the single voice gate. The **actual `ended`/error/interruption event** releases the lock: no overlapping dialogue. `voiceEnabled=false` + subtitles on gives text-only deliveries; both off returns null without consuming director state.
+- **Scheduling is no longer a 16 s tick.** First optional slot is paced at 20 s normal / 8 s chatty. After an optional ends, the next attempt is due at the real mode gap (+0.45 s safety), and never before the director's `nextJokeAt`. The pool is context-gated (lunch 11–14, weather outdoor/rain/dusk/night, cable when cable/PA kit, curry evening/night), minus recent optional history (5 min / last 6).
+- **Pressure valve:** if context + recent history would empty the pool (e.g. only five always-available lines in an indoor day shift), the wiring relaxes to excluding only the **newest two** lines; the director still enforces per-cue cooldown and no-same-optional. A 3-minute chatty warehouse simulation now yields **10 cues, max gap 33 s, zero back-to-back**, with normal mode averaging ~38 s gaps.
+- Optional **subtitles** (`#gaffer-subtitle`, aria-live polite) and overlay placement are documented in [previews/audio-v2.3/README.md](previews/audio-v2.3/README.md). A late-starting audio element no longer lets the safety timer clear a live caption (`stillActive` guard); listener null is authoritative.
+- **Viseme lip sync (v2.3):** see section 1.5.
+
+### 1.3 Yard effects and fallbacks
+
+- **Venue ambience (all 8 beds):** `warehouse`, `london_street`, `exhibition→loading_bay`, `arena`, `stadium→arena`, `festival`, `backstage`, `night_shift→night_yard`; `muddy_field→festival` + rain; `christmas→backstage` + rain; `venue.rain_on_roof` second layer. Forklift/Truss map to a bed. Outgoing bed fades ~1 s.
+- **Machinery:** diesel/electric idle + pull, electric drive, mast/hydraulic/lift stop, forks in/out on real pickup/release, reverse beep only while reversing, horn, tyre squeak, air brake, stabilisers where applicable; career engine, tail-lift, door mechanisms, horns, air brake, wheel motion. Loop rate follows movement gently; loops stop on pause/hub/exit/teardown.
+- **Impacts:** type families for flight case, steeldeck, truss, barrier, pallet, rubber ramp, speaker, cable trunk; `_1/_2` alternation, strength/weight/fragility scaling, 150 ms de-dupe. **Castor loop only rolls during actual movement (v2.3):** a real ghost-cell change by pointer drag or arrow key starts it; pointer speed drives rate; 220 ms of stillness, release, placement, cancel, pause or exit stops it. Selection alone never starts a loop.
+- **Fallback scope (v2.3, broader):** voice failure follows exact legacy caption → event override → category legacy clip → text-only caption hold → error. Yard has `DEFAULT_YARD_FALLBACKS` for **all 56 non-venue sounds**: one-shots use existing synth SFX; loops without explicit callbacks adopt a controllable synth loop on the ducked loop bus. Callers may pass an explicit fallback or `fallback: null` to disable. Ambience beds are silent on failure and record it. Releasing Yard buffers on scene exit clears the failed set so a transient failure retries next scene.
+- **Lazy on demand:** only current venue/machine/played clips are fetched; Yard LRU 24 buffers. See [AUDIO-PERFORMANCE.md](AUDIO-PERFORMANCE.md) for the v2.2 cold-load measurement (7 unique files / ~4.4 MB on Home → first career opening vs 23 MB total).
+
+### 1.4 Music and loop seams
 
 | Game context | Cue | Track | BPM / genre |
 |---|---|---|---|
-| Home, settings, menus, Vehicle Asset Studio, Truss hub/studio, Forklift garage/hub | `menu` | `menu.m4a` — Tea Break Shuffle | 134 UK garage |
-| Standard loading challenges (career, non-timed Truss build) | `loading` | `loading.m4a` — Castor Groove | 112 funky breaks |
-| Timed challenges (Against the Clock, Get Out, timed Truss modes, time-pressured modes) | `timed` | `timed.m4a` — Last Wagon Out | 174 drum & bass |
+| Home, menus, showroom, Truss hub/studio, Forklift garage/hub | `menu` | Tea Break Shuffle | 134 UK garage |
+| Standard loading challenges | `loading` | Castor Groove | 112 funky breaks |
+| Timed challenges | `timed` | Last Wagon Out | 174 drum & bass |
 
-- Primary = supplied AAC files with manifest `loopEnd` trim (57.313 / 68.571 / 44.138 s) for seamless whole-bar loops. One logical player; the outgoing and incoming source crossfade for ~0.48 s, then the old source stops and disconnects (never two logical players; guards prevent stale decode winning).
-- Fallback chain: **pack cue → recorded legacy Suno track (old loading mix/lovely theme) → procedural synth**. Missing/corrupt new music never breaks the game or leaves silence. Old `saturday-morning-swagger` stays in the build as a legacy asset but is no longer the primary menu/garage cue.
-- Only the current cue is fetched/decoded; LRU keeps at most 3 decoded track buffers by default. Track switching is request-token guarded so a late decode cannot overwrite the latest scene cue.
+- Primary = supplied AAC, manifest `loopEnd` trim (57.313 / 68.571 / 44.138 s), one logical player with ~0.48 s source crossfade; fallback pack → old Suno (loading mix/theme) → procedural synth. Decode is lazy and token-guarded; old `saturday-morning-swagger` stays on disk but is not primary.
+- **Loop-seam measurement (v2.3):** decoded with macOS CoreAudio at 44.1 kHz stereo. Raw wrap jump `|x[0] − x[loopEnd−1]|`: menu **0.0374 (−28.5 dBFS)**, loading **0.0074 (−42.7 dBFS)**, timed **0.0223 (−33.0 dBFS)** — below each track's p99.9 adjacent-sample difference (0.29–0.33), so not a hard digital click, but menu/timed have a slope break and the last 10 ms are ~9–15 dB quieter than the downbeat.
+- **Mitigation:** an **8 ms seam bridge** (cosine-weighted tail morph ending on the head's first sample) is baked into decoded buffers with a manifest loopEnd. Boundary jump becomes **0**. Head, body, loop period and manifest `loopEnd` are unchanged; tail RMS is largely retained; max adjacent step inside bridge = 0.0196 / 0.0234 / 0.0427 (6.7% / 7.1% / 13.6% of p99.9). `seamMode:'bridge'`, `seamCrossfadeMs:8` in debug. **Real listening remains unverified.** Old mp3 fallback has no manifest end and loops whole buffer.
+- Diagnostics can `seekMusic(loopEnd−0.35)` and read `positionSec`/`loopCount` to verify a wrap without refetching; `stopMusic()` + same-cue `setMusicCue()` restarts from cache.
+
+### 1.5 Gaffer animation and lip sync (v2.3)
+
+- **Caption→viseme scheduler** (`src/render/gaffer-speech.ts`): 14 visemes (`rest M F T S L R W U O A AH E H`) built from a CMUdict-derived **ARPAbet lexicon for all 338 unique caption words** plus manual Cockney/proper-name entries and a grapheme fallback. Spaces become short gaps, punctuation longer closures, p/b/m closures (min 45 ms), with 55 ms anticipation / 35 ms carry-over coarticulation and time-indexed sampling (no drift).
+- **Audio-driven clock:** `getVoicePlaybackState()` supplies `currentTime`, `duration`, `playing`, `source` and real analyser RMS (voice routed through `MediaElementAudioSourceNode → AnalyserNode → master chain`). Mouth opening is scaled gently by amplitude (`0.72 + 0.28·a`); closures stay shut. If the analyser is unavailable/zero, the engine's caption-timed envelope is used and labelled `amplitudeSource:'timed'`; real RMS is labelled `'analyser'`. This is a caption heuristic, **not forced alignment** to recordings.
+- **Closure guarantees:** closure at end, clock loss/error, `stopSpeech`, hidden/reduced-motion branch, or app listener null; `talkTime=0`, mouth open 0, scale.y 0.24, teeth hidden. Legacy `say(duration)` / `talkTime` / `reaction` getters remain compatible.
+- **Idle and reactions:** seeded irregular blink gaps (1.7–2.4 s 14%, 2.6–5.0 s typical, 5.0–6.7 s 14%, ~16% double blinks), breathing/head/gaze/brow micro-motion; reaction priority `cheer > wave > point > shrug > nod > idle`, same-reaction refresh, higher pre-empts, lower queues (max 2, TTL 2.5 s) with eased arms/brows/eyes/shoulder/cheer bounce.
+- **Subtitles visually audited:** 16 screenshots at 390×844 and 320×568 across Home, settings, career, crew, game, showroom, Forklift and Truss. All inside viewport, no clipping/overflow, no protected-chrome overlap (one trivial empty legacy badge on Truss). See [previews/audio-v2.3/README.md](previews/audio-v2.3/README.md) and `_layout-report.json`. Also fixed Gaffer y under reduced motion (was `GROUND_Y=-1.1`; now 0) and caption auto-hide guard.
 
 ## 2. Settings and persistence
 
-`loadout.save.v1` is unchanged; `normaliseSave()` expands old saves with defaults and clamps new values. Settings -> Sound now exposes exactly:
+`loadout.save.v1` is unchanged; `normaliseSave()` expands old saves and clamps new values. Settings → Sound:
 
 | Setting | Type/default | Behaviour |
 |---|---|---|
-| Master volume | 0–100, **1.0** | multiplies every bus |
-| Music volume | **0.34** | menu/loading/timed score |
-| Machinery & effects volume | **0.75** (`sfxVolume`, legacy-compatible key) | Yard one-shots/loops and synth SFX |
-| Environmental volume | **0.65** (`ambienceVolume`) | venue/rain beds |
-| Gaffer voice volume | **0.85** | new pack voice and legacy voice fallback |
-| Banter frequency | `off / quiet / normal / chatty`, default **normal** | optional-line gating; normal 35 s / chatty 12 s; off suppresses dialogue |
-| Subtitles | default **on** | spoken captions only; UI instructions remain |
-| Mute all | default **off** | silences all buses while preserving every slider value |
+| Master volume | 0–100, 1.0 | multiplies every bus |
+| Music volume | 0.34 | score |
+| Machinery & effects (`sfxVolume`) | 0.75 | Yard one-shots/loops and synth SFX |
+| Environmental (`ambienceVolume`) | 0.65 | venue/rain beds |
+| Gaffer voice | 0.85 | pack voice and legacy fallback |
+| Banter frequency | off / quiet / normal / chatty, normal | optional gating; off = no Gaffer dialogue at all (hint/director/legacy agree) |
+| Subtitles | on | spoken captions only |
+| Mute all | off | silences all buses, preserves sliders |
 
-Existing Voiceovers, Family-friendly, Haptics, Reduce motion and Graphics controls are retained. All changes persist immediately. Family-friendly hides the five `secret` cues; no explicit mature flags exist in the pack. `masterVolume × busVolume`, mute-all and the −9/−6 dB ducks are computed in one pure settings module (unit-tested).
+Existing Voiceovers, Family-friendly, Haptics, Reduce motion and Graphics controls remain. Family-friendly hides the five `secret.*` cues. All settings persist immediately.
 
-## 3. Lifecycle, interruption and performance
+## 3. Mixing, interruption, background and resume
 
-- **One shared unlocked AudioContext**, created only on the first real gesture. Before any gesture: no AudioContext, no pack requests. Unlock is idempotent; all pack/synth/voice paths route through the game's buses (no second context, no external speech service).
-- **Backgrounding:** `visibilitychange`/`pageshow` suspend the context (freezing any in-flight one-shot tails, music and loops) and interrupt voice; on return the context resumes and music/ambience/loops return without duplicates. Lock-screen behaviour is verified in Chromium/WebKit emulation. Real phone interruption/phone-call/headphone routing is **unverified**.
-- **Scene handover:** music/policy and ambience switch on screen/mode changes; outgoing music crossfades, venue bed fades ~1 s; pause/hub/exit stop loops and release scene buffers. Repeated open/close cycles and stale async load guards are unit-tested. `AudioEngine.dispose()`/`stopAllYard()` free all sources, gains and buffers.
-- **PWA/cache:** the 23 MB audio packs are **excluded from install-time precache** (precache remains 215 entries / ~13.16 MB). A versioned on-demand CacheFirst runtime cache (`loadout-audio-packs-v1`, path `/audio/packs/**`) stores only what is actually played. Old voice/music stay precached as fallbacks. No preload of all 200 takes or the whole score.
-- **Bundle:** main JS grows from ~1.50 MB to ~1.65 MB raw (audio manifests/mapping/director/yard controller); showroom/truss lazy chunks unchanged except Truss ~+3 KB. No new runtime dependencies.
-- **Memory:** in the headless Chromium cold-to-first-shift run, JS heap was flat at **35.6 MB** before and after the shift, decoded Yard buffers = 2, active loops back to **0** and ambience `null` after returning Home. These are headless-memory figures, not iPhone budgets.
+- **Master chain (v2.3):** bus gains → masterGain (master × mute × hidden-mute) → **30 Hz high-pass** (Q 0.7) → **WaveShaper soft-knee limiter** (knee 0.65, ceiling **0.95 linear**, 2× oversampling, 4097-point odd monotonic curve) → destination. Quiet ≤0.65 signals are unity; worst-case all five buses at full scale reaches exactly 0.95. This is DC/rumble control + clip protection, **not** a subjective phone-tuning EQ; no listening claim.
+- **Ducking:** music −9 dB, loop/ambience −6 dB during audible speech via one shared holder; one-shots and voice itself not ducked; legacy `GafferVoice` shares the holder. Voice is routed through Web Audio when available for analyser + master chain; direct-path fallback and legacy `GafferVoice` bypass the high-pass/limiter (documented limit; they still obey master/voice volume and mute).
+- **One shared AudioContext**, created on first real gesture; before gesture no context / no pack requests. All pack/synth/voice paths use its buses.
+- **Backgrounding/interruption (v2.3):** engine installs idempotent `visibilitychange`/`pagehide`/`pageshow` and `ctx.statechange` handling; hidden suspends context and forces master to 0; voice is interrupted; `statechange` from an OS interruption interrupts voice. Resume attempts only when visible; blocked resume sets `resumeBlocked` / `waitingForGesture` and is cleared on next real unlock gesture. Debug exposes `interrupted`, `resumeBlocked`, `interruption:{active,reason,stateChanges,suspends,resumes,resumeFailures,lastError,...}`. Verified in Chromium/WebKit emulation including refused-suspend path; **real iPhone calls/route changes remain unverified**.
+- **Scene handover:** music/ambience switch, crossfades, loops stop/release, `dispose()` frees nodes; repeated open/close and stale-load guards unit-tested.
+- **PWA/cache:** 23 MB audio excluded from install precache (215 entries/~13.16 MB); versioned CacheFirst runtime cache `loadout-audio-packs-v1` only stores played files. Diagnostics lazy chunk also excluded from precache (`**/diagnostics-*`).
+- **Memory/performance:** see [POLISH-PERFORMANCE.md](POLISH-PERFORMANCE.md) and [AUDIO-PERFORMANCE.md](AUDIO-PERFORMANCE.md). Headless numbers are not phone budgets.
 
-Detailed methods, raw values and limitations: [AUDIO-PERFORMANCE.md](AUDIO-PERFORMANCE.md).
+## 4. Verification summary (v2.3)
 
-## 4. Verification summary
+- `npm run check`: **533 unit tests / 23 files**, 100-level validation, audio manifest 267 files, assets 120. Audio/gaffer-specific suites: audio-core **81**, audio-v23 **8**, audio-wiring **37** (incl. audit reachability + banter simulation), gaffer-lip-sync **61**, plus existing audio tests. Exact final run recorded in [QA-REPORT.md](QA-REPORT.md).
+- Audio E2E (`tests/e2e/audio.spec.ts`): **13 tests**, covering mixer/mute, music policy, Gaffer caption+mouth+reaction, subtitles off, banter quiet/normal/off + scheduler, castor movement-only, career/Forklift/Truss audio, missing/corrupt fallbacks, invalid-cue content fallback, UI lifecycle/visibility. Final quiet-window pass and full 156-test gate recorded in QA.
+- Browser evidence: real Chromium + WebKit probes for analyser RMS, fallback chain, `seekMusic` wrap/loop count, suspend/resume, missing-pack voice fallback; Gaffer 18/18 live/posed visual checks; two Gaffer audio tests 2/2 both browsers; diagnostics WebKit 6/6; Fleet fit Chromium 3/3; adaptive chromium 4/4 (final quiet-window rerun for WebKit).
+- Audition APIs exercised by diagnostics: all 100 cues A/B selectable, all 64 SFX, 3 music tracks, 2-wrap loop test.
+- **Not independently listening-tested; not physical-device tested.**
 
-- **`npm run check`: PASS** — version 2.2.0; typecheck; **350/350 unit tests in 18 files**; 100 levels / 2,635 placements replay; **audio:check** (100 cues / 200 takes / 64 sounds / 3 tracks / 267 files); assets:check (120 assets, 3 generated files).
-  - New `tests/audio-core.test.ts`: 62 tests (manifest/file integrity, director cooldown/priority/optional/alternation/no-overlap, gain math incl. mute/master/duck, loop trim, lazy music fallback plan, mocked-WebAudio engine: music, voice lock, Yard one-shots/loops/ambience, visibility/resume, stale load, dispose, legacy fallback).
-  - New `tests/audio-wiring.test.ts`: 23 tests (mode→music policy, all 10 locations mapped to real beds, rain layer, equipment→impact families, strength scaling, vehicle engines/horns/doors, truss arch/square/cross classification, banter eligibility/secrets, reaction selection, save migration/clamping).
-  - Existing save/voice/asset/fleet/showroom/truss suites continue to pass unchanged.
-- **Audio E2E, Chromium: 9/9 passed (5.7 min)** — full mixer persistence + mute, menu→loading→timed→menu loops, Gaffer subtitle+mouth+reaction and overlap lock, subtitles-off text/voice behaviour, banter quiet/off/normal, career yard audio, Forklift yard audio, Truss spigot/pin + reward, missing-pack fallbacks.
-- **Audio E2E, WebKit: 9/9 passed (1.6 min)** — after replacing immediate async Yard counter reads with bounded polling (the only WebKit-only race).
-- **Legacy music specs updated and passing:** `shift-music.spec.ts` both Chromium/WebKit, platform Night Shift/lock/synth fallback in Chromium and WebKit, `forklift-frenzy.spec.ts` Chromium. (The full 122-test Chromium+WebKit gate is the release CI gate.)
-- **Real Chromium audio smoke:** menu pack started after first click; loading switch in career; tutorial.open played via new Gaffer pack with duck; `venue.warehouse` + `machine.diesel_idle` decoded; gain returns; hide suspends; visible resumes. No pageerrors/console errors in the measured run.
-- **Supplier check:** `node /tmp/loadout-audio-v1/gaffer/check.mjs` → `100 cues, 200 paths, cooldowns, priority, modes and alternation passed`.
+## 5. Honest limits / not claimed
 
-## 4a. Independent review and fixes
-
-An independent reviewer (no Critical/blocker) flagged: unreachable cues under priority ties, banter-Off hint/legacy mismatch, overclaimed fallback scope, and a transient Yard failure staying poisoned. Fixes on this branch: exclusive result/retry cue helpers + tests; Off hint now says no Gaffer dialogue at all and legacy voice paths respect it; docs corrected to the real fallback scope; `stopAllYard({release:true})` on leaving a shift clears failed loads so they retry. Optional notes kept honest: subtitle overlap offset not visually audited, scheduler quantises attempts to the tick, castor loop runs while a wheeled item is selected (not only while moving), and 34 pre-existing untracked duplicate “ 2” files remain outside git (CI builds from the clean repo). None is a release blocker.
-
-## 5. Remaining gaps / what is not claimed
-
-1. **Unused supplied assets:** the 20 cues/sounds listed at the top (8 cues, 12 sounds) have no truthful gameplay trigger today. Telehandler/crane-only sounds await playable mechanics; curtain-side trucks, overhang rule, wheel-arch/load-bay collision, and a Vince story beat do not exist in current gameplay. They remain in the packs for a future mechanic, not faked.
-2. **Not device-verified:** physical iPhone Safari, iOS silent switch, phone-call/route-change interruptions, headphone routing, haptics timing, battery/thermal and long-session audio memory are unverified. All browser results are Chromium/WebKit emulation on this Mac. No claim of 60 FPS on physical hardware or "battery safe" is made.
-3. **AAC seamless loop:** loopEnd trims encoder padding and the game loops by manifest values; first/second repeat seam quality and any Safari gap were checked logically/emulated, not auditioned on a real iPhone. PCM masters are not shipped in the mobile build (the supplied mobile edition is AAC); if a target browser seams audibly, add the supplied WAV loop master.
-4. **Audio quality not subjectively judged:** files were integrity/duration checked and player state verified; no listening panel or phone-speaker/headphone tuning was done. Source gains are starting values and may need phone tuning.
-5. **Mouth animation** is driven for the exact cue duration via the speaker's start/end listener plus 0.35 s reaction decay; mouth shapes are not phoneme/lip-sync aligned to individual words. Expressions are category-based, not generated per sentence.
-6. **Family-friendly** in the supplied pack has no explicit content rating; the five `secret.*` lines are hidden in family-friendly mode by category. Other cheeky banter remains (consistent with the prior game tone).
-7. **No paid/external voice** is used at runtime. Integration does not call any speech service; all dialogue is local MP3 playback.
-8. **Fleet v2.1 carry-over remains: physical iPhone and full real-device FPS/thermal checks unverified; vehicle GLB performance baseline is not a 60 FPS proof.** The audio release does not invalidate the Fleet checkpoint; both are included on this branch.
+1. **Unused assets:** 10 cues + 12 sounds listed above have no truthful trigger today; they stay in the packs for future mechanics, not faked. Audit known.
+2. **No physical iPhone evidence:** Safari on a real phone, silent switch, phone-call/route interruption, headphone routing, haptics timing, thermal/battery, real 10/20/30-min soak completion, audio memory on device remain unverified. All results are headless Chromium/WebKit + Metal on the build Mac. No 60 FPS/phone-battery claim.
+3. **Listening/phone clarity unverified:** seam mitigation is measured DSP (boundary jump 0, p99.9 context) but not auditioned; gains are starting values; no phone-speaker EQ was added or tuned. Master limiter only guarantees ceiling; legacy direct-voice path bypasses it.
+4. **Lip sync is a caption-driven viseme schedule**, with ARPAbet lexicon and coarticulation, driven by real audio clock and real RMS when available — not forced alignment to the actual spoken word timings. CMUdict is US pronunciation; Cockney spellings may use manual/grapheme fallback.
+5. **Family-friendly** has no explicit content rating; five `secret.*` lines are hidden by category. Other cheeky banter remains.
+6. **AAC loop source:** mobile AAC only; if a target browser still seams audibly, ship the supplied WAV master. Old mp3 fallback has no seam bridge.
+7. **No external speech service** at runtime; all voice is local MP3/M4A.
+8. **Fleet v2.3** real-device FPS/thermal still unverified; see [FLEET-FIT-V2.3-ADDENDUM.md](FLEET-FIT-V2.3-ADDENDUM.md).
 
 ## 6. Evidence locations
 
-- `docs/AUDIO-PACKS.md` — generated pack register (every cue, sound, track; hashes/counts); `public/audio/audio-manifest.json`.
-- `docs/AUDIO-PERFORMANCE.md` — audio loading/latency/memory measurements.
-- `docs/audio-packs/{gaffer,yard,music}-README.md` — supplied handover READMEs retained.
-- `.qa/audio-*.log`, `.qa/audio-perf-lead.json`, `.qa/audio-check-lead.log` — logs from this run.
-- Code: `src/game/audio.ts`, `audio-director.ts`, `audio-music.ts`, `audio-yard.ts`, `audio-settings.ts`, `audio-preferences.ts`, `audio-data/*.json`; wiring: `src/ui/audio-mapping.ts`, `src/ui/subtitles.ts`, `src/ui/app.ts`, `src/truss/truss-master.ts`, `src/forklift/forklift-frenzy.ts`, `src/render/gaffer-model.ts`, `src/render/scene-controller.ts`.
+- [AUDIO-PACKS.md](AUDIO-PACKS.md), `public/audio/audio-manifest.json` — pack register/hashes.
+- [AUDIO-PERFORMANCE.md](AUDIO-PERFORMANCE.md) — v2.2 loading/latency/memory; [POLISH-PERFORMANCE.md](POLISH-PERFORMANCE.md) — v2.3 paired benchmarks.
+- [previews/audio-v2.3/README.md](previews/audio-v2.3/README.md), `cue-audit.md`, `_layout-report.json`, 16 overlay screenshots.
+- [DEVICE-DIAGNOSTICS.md](DEVICE-DIAGNOSTICS.md) — audition/loop/soak/report panel.
+- Code: `src/game/audio.ts`, `audio-director.ts`, `audio-music.ts`, `audio-yard.ts`, `audio-fallbacks.ts`, `audio-settings.ts`, `audio-preferences.ts`; wiring `src/ui/audio-mapping.ts`, `cue-audit.ts`, `subtitles.ts`, `app.ts`, `truss-master.ts`, `forklift-frenzy.ts`; animation `src/render/gaffer-model.ts`, `gaffer-speech.ts`, `gaffer-speech-lexicon.ts`, `gaffer-animation.ts`, `scene-controller.ts`.
+- `.qa/gaffer-lip-sync-report.md`, `.qa/gaffer-visual-report.json`, `.qa/gaffer-frames/`, `.qa/audio-*.log`; `docs/perf/`.

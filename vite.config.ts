@@ -47,7 +47,9 @@ export default defineConfig({
         // Keep them out of install-time precache; fetch them through the versioned
         // runtime cache below. Before a vehicle is cached, offline use keeps the
         // procedural rig fallback. Gaffer's smaller bundled GLB stays precached.
-        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'audio/packs/**'],
+        // The developer diagnostics panel is a lazy, opt-in chunk (?diag=1) and must
+        // not be install-time precached: normal players never fetch or execute it.
+        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'audio/packs/**', '**/diagnostics-*'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => /\/assets\/models\/(vehicles|forklifts|flatbeds|telehandlers)\/[^/]+\.glb$/.test(url.pathname),

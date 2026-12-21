@@ -258,7 +258,7 @@ describe('showroom catalog', () => {
   });
 
   it('is honest about provenance: supplied GLB slots + procedural-only slots, v2.2.0', () => {
-    expect(SHOWROOM_VERSION).toBe('2.2.0');
+    expect(SHOWROOM_VERSION).toBe('2.3.0');
     expect(SHOWROOM_ASSET_REVISION).toMatch(/showroom/);
     for (const vehicle of SHOWROOM_VEHICLES) {
       expect(vehicle.version).toBe(SHOWROOM_VERSION);
@@ -531,7 +531,7 @@ describe('model statistics helpers', () => {
     expect(byLabel['Attachments'].a).toBe('5 interchangeable');
     expect(byLabel['Group'].a).toBe('Forklifts');
     expect(byLabel['Payload class'].b).toBe('5,000 kg');
-    expect(byLabel['Model version'].a).toBe('v2.2.0');
+    expect(byLabel['Model version'].a).toBe('v2.3.0');
     expect(byLabel['Model status'].a).toMatch(/gameplay/i);
     // Without active-source info the Active model row falls back to catalog truth.
     expect(byLabel['Active model'].a).toBe('Fleet v1.1 GLB F25 + fallback');

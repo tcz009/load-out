@@ -1,17 +1,31 @@
 import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
+  ALWAYS_BANTER,
   BANTER_OPTIONS,
+  BANTER_CHATTY_GAP_MS,
+  BANTER_NORMAL_GAP_MS,
+  BALANCE_CLOSE_MARGIN,
   GENERAL_BANTER,
   ONCE_PER_RUN_CUES,
+  TIGHT_LOAD_PCT,
+  YARD_FALLBACK_SFX,
   ambienceForForkliftEnvironment,
   ambienceForLocation,
   ambienceForTrussTheme,
   analyseTrussTarget,
+  banterAttemptAt,
   banterCueForIndex,
+  banterGapMs,
+  banterPoolForContext,
   classifyTrussPlacement,
   doorOneShotForVehicle,
   doorSoundForVehicle,
   engineKindForForklift,
+  filterRecentOptional,
+  firstBanterDelayMs,
   freshCues,
   hornForForkliftKind,
   hornForVehicle,
@@ -20,23 +34,41 @@ import {
   impactVolume,
   isBanterOption,
   isLongKit,
+  isNearBalanceMiss,
   isOptionalCueEvent,
   isWheeledKit,
   longestFilledRow,
   musicCueForForklift,
   musicCueForMode,
   musicCueForTrussMode,
+  nextBanterAttemptMs,
   nextImpactVariant,
   pauseCueForCount,
   reactionForCue,
+  recentOptionalEvents,
   secretCueForContext,
+  tightLoadSecretCue,
   truckIdleForVehicle,
   truckPullForVehicle,
   trussCompletionCue,
   forkliftCompletionCues,
   retryCueForFailures,
+  yardFallback,
 } from '../src/ui/audio-mapping';
 import { normaliseSave, createDefaultSave } from '../src/game/save';
+import { GAFFER_CUES, createGafferDirector } from '../src/game/audio';
+import { CAREER_LEVELS } from '../src/game/levels/career';
+import { NIGHTMARE_LEVELS } from '../src/game/levels/nightmare';
+import { SCENIC_SHIFT } from '../src/game/levels/scenic-shift';
+import { LIGHTING_RIG } from '../src/game/levels/lighting-rig';
+import { FESTIVAL_SCENARIOS, scenarioJobs } from '../src/game/levels/festival';
+import { equipmentDef } from '../src/game/equipment';
+import { vehicleDef } from '../src/game/vehicles';
+import { CargoState } from '../src/game/board';
+import { CUE_AUDIT, TRIGGERED_CUE_EVENTS, UNUSED_CUE_EVENTS } from '../src/ui/cue-audit';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const WIRING_FILES = ['src/ui/app.ts', 'src/ui/audio-mapping.ts', 'src/forklift/forklift-frenzy.ts', 'src/truss/truss-master.ts'];
 
 const target = (componentId: string, anchor: [number, number, number], orientation = 0) => ({ componentId, anchor, orientation });
 
@@ -345,5 +377,346 @@ describe('result and retry cue arbitration', () => {
     const off = BANTER_OPTIONS.find((option) => option.value === 'off')!;
     expect(off.hint).toMatch(/No Gaffer dialogue at all/i);
     expect(off.hint).toMatch(/silent/i);
+  });
+});
+
+describe('Gaffer 100 cue audit — every event accounted for', () => {
+  const manifestEvents = GAFFER_CUES.map((cue) => cue.event);
+  const sources = WIRING_FILES.map((file) => ({ file, text: fs.readFileSync(path.join(ROOT, file), 'utf8') }));
+
+  it('has exactly one audit row per manifest event and no extra rows', () => {
+    expect(GAFFER_CUES).toHaveLength(100);
+    expect(manifestEvents).toHaveLength(100);
+    const auditEvents = Object.keys(CUE_AUDIT);
+    expect(auditEvents).toHaveLength(100);
+    expect([...auditEvents].sort()).toEqual([...manifestEvents].sort());
+    for (const event of manifestEvents) {
+      const row = CUE_AUDIT[event]!;
+      expect(row.status, event).toMatch(/^(triggered|unused)$/);
+      if (row.status === 'triggered') expect(row.trigger?.length ?? 0, event).toBeGreaterThan(20);
+      else expect(row.reason?.length ?? 0, event).toBeGreaterThan(20);
+    }
+    expect(Object.keys(UNUSED_CUE_EVENTS)).toHaveLength(10);
+    expect(Object.keys(TRIGGERED_CUE_EVENTS)).toHaveLength(90);
+  });
+
+  it('maps every triggered cue to a real trigger literal in the wiring sources', () => {
+    for (const [event, row] of Object.entries(CUE_AUDIT)) {
+      if (row.status !== 'triggered') continue;
+      const found = sources.filter(({ text }) => text.includes(`'${event}'`) || text.includes(`"${event}"`)).map(({ file }) => file);
+      expect(found.length, `trigger literal for ${event}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('keeps unused cues out of the wiring, with a reasoned unused list', () => {
+    const expectedUnused = [
+      'telehandler.start',
+      'telehandler.reach',
+      'telehandler.target',
+      'telehandler.return',
+      'truck.curtain',
+      'truck.wheels',
+      'mistake.overhang',
+      'mistake.overweight',
+      'tutorial.weight',
+      'secret.vince',
+    ].sort();
+    expect(Object.keys(UNUSED_CUE_EVENTS).sort()).toEqual(expectedUnused);
+    for (const [event, reason] of Object.entries(UNUSED_CUE_EVENTS)) {
+      // None of these may masquerade as a live cue literal in the wiring.
+      const found = sources.filter(({ text }) => text.includes(`'${event}'`) || text.includes(`"${event}"`)).map(({ file }) => file);
+      expect(found, `unused ${event} should not be wired in ${found.join(', ')}`).toEqual([]);
+      expect(reason).not.toMatch(/todo|tbd|unknown/i);
+    }
+  });
+});
+
+describe('banter scheduling and repetition guard (v2.3)', () => {
+  it('schedules around the real mode gap after the last optional ends, not a fixed tick', () => {
+    expect(BANTER_NORMAL_GAP_MS).toBe(35_000);
+    expect(BANTER_CHATTY_GAP_MS).toBe(12_000);
+    expect(banterGapMs('normal')).toBe(35_000);
+    expect(banterGapMs('chatty')).toBe(12_000);
+    expect(firstBanterDelayMs('normal')).toBe(20_000);
+    expect(firstBanterDelayMs('chatty')).toBe(8_000);
+    // End + gap + safety (0.45 s covers the director's 0.35 s take guard).
+    expect(banterAttemptAt(10_000, 'normal')).toBe(45_450);
+    expect(banterAttemptAt(10_000, 'chatty')).toBe(22_450);
+    expect(banterAttemptAt(0, 'normal')).toBe(0);
+    // First attempt is paced, not before the shift has settled.
+    expect(nextBanterAttemptMs({ now: 5_000, firstAttemptAt: 20_000, lastOptionalEndedAt: 0, mode: 'normal' })).toBe(20_000);
+    // Director's nextJokeAt wins when it is later than our end+gap estimate.
+    expect(
+      nextBanterAttemptMs({ now: 20_000, firstAttemptAt: 20_000, lastOptionalEndedAt: 10_000, mode: 'normal', directorNextJokeAtMs: 46_200 }),
+    ).toBe(46_240);
+    expect(
+      nextBanterAttemptMs({ now: 20_000, firstAttemptAt: 20_000, lastOptionalEndedAt: 10_000, mode: 'chatty', directorNextJokeAtMs: 0 }),
+    ).toBe(22_450);
+  });
+
+  it('prunes recent optional history by time window and count', () => {
+    const now = 500_000;
+    const history = [
+      { event: 'banter.radio', at: now - 400_000 }, // too old
+      { event: 'banter.tea', at: now - 3_000 },
+      { event: 'pause.open', at: now - 2_000 },
+      { event: 'secret.gaffer', at: now - 1_000 },
+    ];
+    expect(recentOptionalEvents(history, now)).toEqual(['banter.tea', 'pause.open', 'secret.gaffer']);
+    expect(recentOptionalEvents(history, now, 5 * 60_000, 2)).toEqual(['pause.open', 'secret.gaffer']);
+    expect(recentOptionalEvents([], now)).toEqual([]);
+    // filterRecentOptional drops exactly the recent events, deduping the pool.
+    expect(filterRecentOptional(['pause.open', 'banter.tea', 'banter.tea', 'banter.radio'], ['pause.open'])).toEqual(['banter.tea', 'banter.radio']);
+    expect(filterRecentOptional(['pause.open', 'banter.tea', 'secret.tea'], ['pause.open', 'banter.tea'])).toEqual(['secret.tea']);
+    expect(filterRecentOptional(['pause.open'], ['pause.open'])).toEqual([]);
+  });
+
+  it('gates the banter pool on context and drops recent lines', () => {
+    const base = {
+      locationId: 'warehouse',
+      weather: 'clear',
+      timeOfDay: 'day',
+      hour: 10,
+      manifestTypes: ['flight_small'],
+      recent: [] as string[],
+    };
+    const day = banterPoolForContext(base);
+    expect(day).toEqual(expect.arrayContaining([...ALWAYS_BANTER]));
+    expect(day).not.toContain('banter.lunch');
+    expect(day).not.toContain('banter.weather');
+    expect(day).not.toContain('banter.cable');
+    expect(day).not.toContain('banter.curry');
+    expect(new Set(day).size).toBe(day.length);
+
+    expect(banterPoolForContext({ ...base, hour: 12 })).toContain('banter.lunch');
+    expect(banterPoolForContext({ ...base, hour: 15 })).not.toContain('banter.lunch');
+    expect(banterPoolForContext({ ...base, weather: 'rain' })).toContain('banter.weather');
+    expect(banterPoolForContext({ ...base, locationId: 'festival' })).toContain('banter.weather');
+    expect(banterPoolForContext({ ...base, manifestTypes: ['cable_trunk', 'flight_small'] })).toContain('banter.cable');
+    expect(banterPoolForContext({ ...base, hour: 21 })).toContain('banter.curry');
+    expect(banterPoolForContext({ ...base, timeOfDay: 'night' })).toContain('banter.curry');
+
+    const withRecent = banterPoolForContext({ ...base, hour: 12, recent: ['banter.tea', 'banter.tape', 'banter.lunch'] });
+    expect(withRecent).not.toContain('banter.tea');
+    expect(withRecent).not.toContain('banter.tape');
+    expect(withRecent).not.toContain('banter.lunch');
+    expect(withRecent).toContain('banter.radio');
+    // All 9 general banter lines can still be reached across contexts (lunch and
+    // curry never share a clock hour), and a full recent set leaves nothing to repeat.
+    const midday = banterPoolForContext({ ...base, hour: 12, locationId: 'festival', weather: 'rain', manifestTypes: ['cable_trunk'], recent: [] });
+    const evening = banterPoolForContext({ ...base, hour: 21, locationId: 'festival', manifestTypes: ['cable_trunk'], recent: [] });
+    expect([...new Set([...midday, ...evening])].sort()).toEqual([...GENERAL_BANTER].sort());
+    // Strong recent-history pressure must never starve the pool: when every
+    // context-valid line is recent, relax to excluding only the newest 2.
+    const allRecent = banterPoolForContext({ ...base, hour: 12, locationId: 'festival', manifestTypes: ['cable_trunk'], recent: [...GENERAL_BANTER] });
+    expect(allRecent.length).toBeGreaterThan(0);
+    expect(allRecent).not.toContain(GENERAL_BANTER[GENERAL_BANTER.length - 1]);
+    expect(allRecent).not.toContain(GENERAL_BANTER[GENERAL_BANTER.length - 2]);
+    expect(allRecent).toContain('banter.radio');
+    // Small indoor/day pool (5 ALWAYS lines): after all 5 were said, the relaxed
+    // pool is the 3 oldest lines, not an empty list / 4-minute silence.
+    const tinyPoolRecent = banterPoolForContext({ ...base, recent: [...ALWAYS_BANTER] });
+    expect(tinyPoolRecent).toEqual(ALWAYS_BANTER.slice(0, ALWAYS_BANTER.length - 2));
+  });
+
+  it('describes the actual mode gaps in the settings hints', () => {
+    expect(BANTER_OPTIONS.find((option) => option.value === 'normal')!.hint).toMatch(/35 seconds after/i);
+    expect(BANTER_OPTIONS.find((option) => option.value === 'chatty')!.hint).toMatch(/12 seconds after/i);
+    expect(BANTER_OPTIONS.find((option) => option.value === 'quiet')!.hint).toMatch(/No jokes/i);
+    expect(BANTER_OPTIONS.find((option) => option.value === 'off')!.hint).toMatch(/No Gaffer dialogue at all/i);
+  });
+});
+
+describe('synth fallback map for dedicated Yard calls (v2.3)', () => {
+  it('maps engine/tail/lift/door/latch calls to meaningful SfxName fallbacks', () => {
+    expect(yardFallback('machine.tail_lift')).toBe('tailLift');
+    expect(yardFallback('machine.lift_stop')).toBe('drop');
+    expect(yardFallback('machine.mast_down')).toBe('drop');
+    expect(yardFallback('machine.hydraulic_release')).toBe('tip');
+    expect(yardFallback('machine.air_brake')).toBe('tip');
+    expect(yardFallback('machine.tyre_squeak')).toBe('invalid');
+    expect(yardFallback('machine.reverse_beep')).toBe('tick');
+    expect(yardFallback('machine.forks_in')).toBe('pickup');
+    expect(yardFallback('machine.forks_out')).toBe('place');
+    expect(yardFallback('kit.butterfly_latch')).toBe('click');
+    expect(yardFallback('kit.truss_pin')).toBe('click');
+    expect(yardFallback('kit.spigot')).toBe('tip');
+    expect(yardFallback('kit.velcro')).toBe('tip');
+    expect(yardFallback('kit.roller_shutter')).toBe('doors');
+    expect(yardFallback('does.not.exist')).toBeNull();
+  });
+
+  it('only references real SfxName synth fallbacks', () => {
+    const valid = new Set([
+      'click', 'select', 'place', 'invalid', 'rotate', 'tip', 'undo', 'pickup', 'strap', 'horn', 'doors', 'tailLift', 'wheels', 'complete', 'star', 'rankUp', 'tick', 'drop',
+    ]);
+    for (const [id, sfx] of Object.entries(YARD_FALLBACK_SFX)) {
+      expect(valid.has(sfx as string), `${id} -> ${sfx}`).toBe(true);
+    }
+    expect(Object.keys(YARD_FALLBACK_SFX).length).toBeGreaterThanOrEqual(18);
+  });
+});
+
+describe('banter scheduler simulation — multi-minute chatty/normal play never starves (v2.3 review fix)', () => {
+  type Sim = { starts: { event: string; at: number; seconds: number }[]; attempts: number; gaps: number[] };
+
+  /** Mirrors the app tick: first slot paced by mode, then end + gap + safety; refused attempts retry after 2.5 s. */
+  function simulate(minutes: number, mode: 'chatty' | 'normal'): Sim {
+    const director = createGafferDirector(GAFFER_CUES, () => 0.37);
+    const history: { event: string; at: number }[] = [];
+    const starts: { event: string; at: number; seconds: number }[] = [];
+    let t = firstBanterDelayMs(mode);
+    let attempts = 0;
+    while (t < minutes * 60_000 && attempts < 600) {
+      attempts += 1;
+      const pool = banterPoolForContext({
+        locationId: 'warehouse',
+        weather: 'clear',
+        timeOfDay: 'day',
+        hour: 10,
+        manifestTypes: ['flight_small'],
+        recent: recentOptionalEvents(history, t),
+      });
+      const choice = director.choose(pool, t / 1000, mode);
+      if (choice) {
+        starts.push({ event: choice.event, at: t, seconds: choice.seconds });
+        history.push({ event: choice.event, at: t });
+        t = t + choice.seconds * 1000 + banterGapMs(mode) + 450;
+      } else {
+        t += 2500;
+      }
+    }
+    const gaps = starts.slice(1).map((s, i) => s.at - starts[i]!.at);
+    return { starts, attempts, gaps };
+  }
+
+  it('3 min chatty in a plain indoor/day warehouse keeps talking: no 4-minute silence, no back-to-back', () => {
+    const sim = simulate(3, 'chatty');
+    expect(sim.starts.length).toBeGreaterThanOrEqual(9);
+    // Only 5 always-lines fit indoors at 10:00; wrapping waits for the director's
+    // 90 s per-cue cooldown (one ~33 s wrap per 5 cues, everything else ~15 s).
+    // Before the fix the 6th cue never came for ~4 minutes.
+    expect(Math.max(...sim.gaps)).toBeLessThanOrEqual(36_000);
+    expect(Math.min(...sim.gaps)).toBeGreaterThanOrEqual(13_000);
+    for (let i = 1; i < sim.starts.length; i += 1) {
+      expect(sim.starts[i]!.event, `back-to-back at cue ${i}`).not.toBe(sim.starts[i - 1]!.event);
+    }
+    for (let i = 0; i < sim.starts.length; i += 1) {
+      for (let j = i + 1; j < sim.starts.length; j += 1) {
+        if (sim.starts[i]!.event !== sim.starts[j]!.event) continue;
+        expect(sim.starts[j]!.at - sim.starts[i]!.at, `${sim.starts[i]!.event} repeated inside 90 s`).toBeGreaterThanOrEqual(90_000);
+      }
+    }
+    // The 6th+ cues exist (the old guard emptied the pool after 5) and all come from the real banter list.
+    expect(sim.starts.slice(5).length).toBeGreaterThanOrEqual(4);
+    for (const start of sim.starts) expect(GENERAL_BANTER).toContain(start.event);
+  });
+
+  it('normal mode 3 min never starves and keeps the ~35 s gap', () => {
+    const sim = simulate(3, 'normal');
+    expect(sim.starts.length).toBeGreaterThanOrEqual(4);
+    expect(sim.starts.length).toBeLessThanOrEqual(6);
+    expect(Math.max(...sim.gaps)).toBeLessThanOrEqual(42_000);
+    expect(Math.min(...sim.gaps)).toBeGreaterThanOrEqual(34_000);
+    for (let i = 1; i < sim.starts.length; i += 1) expect(sim.starts[i]!.event).not.toBe(sim.starts[i - 1]!.event);
+  });
+});
+
+describe('cue reachability + arbitration audit (v2.3 review fix)', () => {
+  const allLevels = [
+    ...CAREER_LEVELS,
+    ...NIGHTMARE_LEVELS,
+    SCENIC_SHIFT,
+    LIGHTING_RIG,
+    ...FESTIVAL_SCENARIOS.flatMap((scenario) => scenarioJobs(scenario)),
+  ];
+  const source = (file: string): string => fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+  it('over-payload rows are unused: no level can exceed its vehicle payload', () => {
+    const rows = allLevels.map((level) => {
+      const allowed = [...level.manifest, ...(level.optionalManifest ?? [])];
+      const totalKg = allowed.reduce((sum, entry) => sum + equipmentDef(entry.typeId).weightKg * entry.count, 0);
+      const payload = vehicleDef(level.vehicleId).payloadKg;
+      return { id: level.id, pct: (totalKg / payload) * 100 };
+    });
+    expect(rows.filter((row) => row.pct > 100).map((row) => row.id)).toEqual([]);
+    expect(Math.max(...rows.map((row) => row.pct))).toBeLessThan(60); // measured max 53.3%
+    // The audit must tell the truth: these two rows are intentionally unused, with reasons.
+    expect(CUE_AUDIT['mistake.overweight']!.status).toBe('unused');
+    expect(CUE_AUDIT['tutorial.weight']!.status).toBe('unused');
+    expect(CUE_AUDIT['mistake.overweight']!.reason).toMatch(/payload/i);
+    expect(CUE_AUDIT['tutorial.weight']!.reason).toMatch(/L001|tutorial/i);
+    // The tutorial job itself: tiny kit on a 900 kg Transit.
+    const l001 = CAREER_LEVELS[0]!;
+    const kg = l001.manifest.reduce((sum, entry) => sum + equipmentDef(entry.typeId).weightKg * entry.count, 0);
+    expect(kg).toBeLessThan(100);
+    expect(vehicleDef(l001.vehicleId).payloadKg).toBe(900);
+    // And the wiring must not carry literals for them any more.
+    expect(source('src/ui/app.ts')).not.toContain("'mistake.overweight'");
+    expect(source('src/ui/app.ts')).not.toContain("'tutorial.weight'");
+  });
+
+  it('mistake.close is reachable: the relative near-miss window sits below every real balanceMin', () => {
+    expect(BALANCE_CLOSE_MARGIN).toBe(8);
+    expect(isNearBalanceMiss(60, 65)).toBe(true);
+    expect(isNearBalanceMiss(64.9, 65)).toBe(true);
+    expect(isNearBalanceMiss(65, 65)).toBe(false); // at/above the floor is not a balance refusal
+    expect(isNearBalanceMiss(57, 65)).toBe(true); // exactly at the margin
+    expect(isNearBalanceMiss(56.9, 65)).toBe(false); // too far off -> generic truck.balance line
+    expect(isNearBalanceMiss(Number.NaN, 65)).toBe(false);
+    const mins = allLevels.map((level) => level.balanceMin);
+    expect(Math.min(...mins)).toBeGreaterThan(BALANCE_CLOSE_MARGIN); // window is non-empty on every level
+    expect(mins.filter((value) => value < 70).length).toBeGreaterThan(100); // old fixed >=70 only reached 2 bonus levels
+    expect(mins.filter((value) => value >= 70).length).toBeLessThanOrEqual(2);
+    // e.g. the most common floor (65) now has a real 57..65 near-miss window.
+    expect(mins.filter((value) => value === 65).length).toBeGreaterThan(0);
+    expect(CUE_AUDIT['mistake.close']!.status).toBe('triggered');
+    expect(source('src/ui/app.ts')).toContain('isNearBalanceMiss(');
+    expect(source('src/ui/audio-mapping.ts')).toContain('BALANCE_CLOSE_MARGIN');
+  });
+
+  it('secret.spurs is measured-reachable at 70% volume and offered exclusively (not buried under reward.finish)', () => {
+    // Measure the real achievable utilisation from the stored solutions.
+    let maxRequired = 0;
+    let reachRequired = 0;
+    let maxOptional = 0;
+    let reachOptional = 0;
+    for (const level of CAREER_LEVELS) {
+      const req = new CargoState(vehicleDef(level.vehicleId));
+      level.solution.forEach((piece, i) => req.place({ ...piece, uid: `r${i}` }));
+      const rv = req.metrics().volumePct;
+      maxRequired = Math.max(maxRequired, rv);
+      if (rv >= TIGHT_LOAD_PCT) reachRequired += 1;
+      const all = new CargoState(vehicleDef(level.vehicleId));
+      [...level.solution, ...(level.optionalSolution ?? [])].forEach((piece, i) => all.place({ ...piece, uid: `o${i}` }));
+      const av = all.metrics().volumePct;
+      maxOptional = Math.max(maxOptional, av);
+      if (av >= TIGHT_LOAD_PCT) reachOptional += 1;
+    }
+    expect(TIGHT_LOAD_PCT).toBe(70);
+    expect(maxRequired).toBeGreaterThanOrEqual(TIGHT_LOAD_PCT); // 73% measured
+    expect(reachRequired).toBeGreaterThan(0); // 8 career levels required-only
+    expect(maxOptional).toBeGreaterThan(maxRequired); // 82% with bonus kit
+    expect(reachOptional).toBeGreaterThanOrEqual(29);
+    expect(TIGHT_LOAD_PCT).toBeLessThan(85); // the old 85% gate was unreachable
+    // Bonus-kit / perfect load reaches the old 85%? no: the maximum is 82%.
+    expect(maxOptional).toBeLessThan(85);
+
+    // Pure gate: exclusive single-cue list, never a reward list; family-friendly always filters.
+    expect(tightLoadSecretCue(70, false)).toEqual(['secret.spurs']);
+    expect(tightLoadSecretCue(82, false)).toEqual(['secret.spurs']);
+    expect(tightLoadSecretCue(69.9, false)).toEqual([]);
+    expect(tightLoadSecretCue(90, true)).toEqual([]);
+    expect(CUE_AUDIT['secret.spurs']!.status).toBe('triggered');
+    expect(CUE_AUDIT['secret.spurs']!.trigger).toMatch(/exclusive/i);
+
+    // Arbitration audit: app offers it alone at the tight-load moment and no longer
+    // pushes it into the result pool beside tier-4 reward cues.
+    const app = source('src/ui/app.ts');
+    expect(app).toContain('tightLoadSecretCue(');
+    expect(app).not.toMatch(/cueEligible\.push\(['"]secret\.spurs['"]\)/);
+    expect(app).not.toMatch(/result\.volumePct[^\n]*secret\.spurs|secret\.spurs[^\n]*result\.volumePct/);
+    // The literal lives only in the mapping helper, so the wiring cannot bypass the exclusive gate.
+    expect(app).not.toContain("'secret.spurs'");
   });
 });

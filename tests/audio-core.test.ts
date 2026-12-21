@@ -24,11 +24,14 @@ import {
   findYardRow,
   isSecretOrMatureCue,
   mergeAudioPreferences,
+  measureSeam,
   normalizeAudioPreferences,
   packBase,
   planMusicAttempts,
   resolveMusicCue,
   resolveMusicLoop,
+  seamBridgeFrames,
+  softLimitSample,
   validateGafferCues,
   validateMusicTracks,
   validateYardManifest,
@@ -124,9 +127,11 @@ class FakeSource extends FakeNode {
   stopped = false;
   startAt: number | null = null;
   stopAt: number | null = null;
-  start(when = 0): void {
+  startOffset = 0;
+  start(when = 0, offset = 0): void {
     this.started = true;
     this.startAt = when;
+    this.startOffset = offset;
   }
   stop(when = 0): void {
     if (this.stopped) return;
@@ -164,16 +169,50 @@ class FakeBuffer {
   length: number;
   sampleRate: number;
   numberOfChannels: number;
-  constructor(duration: number, length = Math.max(1, Math.round(duration)), sampleRate = 44100, channels = 1) {
+  private channelData: Float32Array[];
+  constructor(
+    duration: number,
+    length = Math.max(1, Math.round(duration)),
+    sampleRate = 44100,
+    channels = 1,
+    seed?: Float32Array[],
+  ) {
     this.duration = duration;
     this.length = length;
     this.sampleRate = sampleRate;
     this.numberOfChannels = channels;
+    this.channelData = Array.from({ length: channels }, (_, c) => seed?.[c] ?? new Float32Array(length));
   }
-  getChannelData(_channel: number): Float32Array {
-    return new Float32Array(this.length);
+  getChannelData(channel: number): Float32Array {
+    return this.channelData[channel] ?? this.channelData[0];
   }
 }
+
+class FakeWaveShaper extends FakeNode {
+  curve: Float32Array | null = null;
+  oversample = 'none';
+}
+
+class FakeAnalyser extends FakeNode {
+  fftSize = 1024;
+  smoothingTimeConstant = 0;
+  rms = 0.15;
+  getFloatTimeDomainData(array: Float32Array): void {
+    array.fill(this.rms);
+  }
+  getByteTimeDomainData(array: Uint8Array): void {
+    const v = Math.max(0, Math.min(255, Math.round(128 + this.rms * 128)));
+    array.fill(v);
+  }
+}
+
+class FakeMediaSource extends FakeNode {
+  constructor(public readonly element: FakeAudio) {
+    super();
+  }
+}
+
+type FakeCtxState = 'suspended' | 'running' | 'closed' | 'interrupted';
 
 interface FakeContextConfig {
   decodeHandler?: (bytes: ArrayBuffer) => Promise<FakeBuffer>;
@@ -182,7 +221,9 @@ interface FakeContextConfig {
 
 class FakeAudioContext {
   static nextConfig: FakeContextConfig = {};
-  state: 'suspended' | 'running' | 'closed' = 'suspended';
+  /** When false (default), voice routing/analyser APIs throw so the direct HTMLAudio path is tested. */
+  static mediaRouting = false;
+  state: FakeCtxState = 'suspended';
   currentTime = 0;
   sampleRate = 44100;
   destination = new FakeNode();
@@ -190,26 +231,56 @@ class FakeAudioContext {
   sources: FakeSource[] = [];
   oscillators: FakeOscillator[] = [];
   filters: FakeFilter[] = [];
+  waveShapers: FakeWaveShaper[] = [];
+  mediaSources: FakeMediaSource[] = [];
+  analysers: FakeAnalyser[] = [];
   decodeHandler: (bytes: ArrayBuffer) => Promise<FakeBuffer>;
   closeCalls = 0;
   suspendCalls = 0;
   resumeCalls = 0;
+  resumeBehavior: 'ok' | 'reject' | 'staySuspended' = 'ok';
+  suspendBehavior: 'ok' | 'reject' = 'ok';
+  private stateListeners = new Set<() => void>();
 
   constructor() {
     FakeAudioContext.nextConfig.onCreated?.(this);
     this.decodeHandler = FakeAudioContext.nextConfig.decodeHandler ?? (async () => new FakeBuffer(4));
   }
+  addEventListener(type: string, fn: () => void): void {
+    if (type === 'statechange') this.stateListeners.add(fn);
+  }
+  removeEventListener(type: string, fn: () => void): void {
+    if (type === 'statechange') this.stateListeners.delete(fn);
+  }
+  private dispatchStateChange(): void {
+    for (const fn of [...this.stateListeners]) fn();
+  }
+  /** Test helper: force a context state (e.g. 'interrupted') and fire statechange. */
+  setState(state: FakeCtxState): void {
+    this.state = state;
+    this.dispatchStateChange();
+  }
   async resume(): Promise<void> {
     this.resumeCalls += 1;
-    if (this.state !== 'closed') this.state = 'running';
+    if (this.resumeBehavior === 'reject') throw new Error('resume blocked until gesture');
+    if (this.resumeBehavior === 'staySuspended') return;
+    if (this.state !== 'closed' && this.state !== 'running') {
+      this.state = 'running';
+      this.dispatchStateChange();
+    }
   }
   async suspend(): Promise<void> {
     this.suspendCalls += 1;
-    if (this.state !== 'closed') this.state = 'suspended';
+    if (this.suspendBehavior === 'reject') throw new Error('suspend refused');
+    if (this.state === 'running') {
+      this.state = 'suspended';
+      this.dispatchStateChange();
+    }
   }
   async close(): Promise<void> {
     this.closeCalls += 1;
     this.state = 'closed';
+    this.dispatchStateChange();
   }
   createGain(): FakeGain {
     const node = new FakeGain();
@@ -231,6 +302,23 @@ class FakeAudioContext {
     this.filters.push(node);
     return node;
   }
+  createWaveShaper(): FakeWaveShaper {
+    const node = new FakeWaveShaper();
+    this.waveShapers.push(node);
+    return node;
+  }
+  createMediaElementSource(element: FakeAudio): FakeMediaSource {
+    if (!FakeAudioContext.mediaRouting) throw new Error('media routing disabled in this test');
+    const node = new FakeMediaSource(element);
+    this.mediaSources.push(node);
+    return node;
+  }
+  createAnalyser(): FakeAnalyser {
+    if (!FakeAudioContext.mediaRouting) throw new Error('analyser disabled in this test');
+    const node = new FakeAnalyser();
+    this.analysers.push(node);
+    return node;
+  }
   createBuffer(channels: number, length: number, sampleRate: number): FakeBuffer {
     return new FakeBuffer(length / sampleRate, length, sampleRate, channels);
   }
@@ -249,7 +337,9 @@ class FakeAudio {
   preload = '';
   volume = 1;
   paused = true;
+  ended = false;
   currentTime = 0;
+  duration = Number.NaN;
   private listeners = new Map<string, Set<() => void>>();
 
   constructor() {
@@ -268,6 +358,7 @@ class FakeAudio {
   }
   play(): Promise<void> {
     this.paused = false;
+    this.ended = false;
     if (FakeAudio.playMode === 'reject') return Promise.reject(new Error('autoplay blocked'));
     return Promise.resolve();
   }
@@ -285,6 +376,7 @@ class FakeAudio {
   }
   end(): void {
     this.paused = true;
+    this.ended = true;
     this.dispatch('ended');
   }
   fail(): void {
@@ -311,6 +403,10 @@ interface FileSpec {
   throwFetch?: boolean;
   failDecode?: boolean;
   deferred?: Deferred;
+  /** When set, the decoded buffer is metadata-consistent (length = duration * sampleRate). */
+  sampleRate?: number;
+  /** Optional sample filler for consistent buffers (seam tests). */
+  fill?: (data: Float32Array) => void;
 }
 
 function defaultDurationFor(url: string): number {
@@ -368,7 +464,14 @@ function createHarness(specs: Record<string, FileSpec> = {}, options: Partial<Au
       const spec = matchSpec(url, specs);
       if (spec?.failDecode) throw new Error('decode failed');
       if (spec?.deferred) await spec.deferred.promise;
-      return new FakeBuffer(spec?.duration ?? defaultDurationFor(url));
+      const duration = spec?.duration ?? defaultDurationFor(url);
+      if (spec?.sampleRate !== undefined) {
+        const length = Math.max(1, Math.round(duration * spec.sampleRate));
+        const data = new Float32Array(length);
+        spec.fill?.(data);
+        return new FakeBuffer(duration, length, spec.sampleRate, 1, [data]);
+      }
+      return new FakeBuffer(duration);
     },
     onCreated: (ctx) => {
       createdCtx = ctx;
@@ -430,6 +533,7 @@ afterEach(() => {
   delete (globalThis as unknown as Record<string, unknown>).__loadoutAudioDebug;
   FakeAudio.playMode = 'resolve';
   FakeAudioContext.nextConfig = {};
+  FakeAudioContext.mediaRouting = false;
   vi.useRealTimers();
 });
 
@@ -1202,7 +1306,7 @@ describe('AudioEngine voice playback', () => {
     h.engine.stopVoice();
   });
 
-  it('fires the end callback on audio error / rejected play and releases the duck', async () => {
+  it('falls back to a legacy bundled clip when the new take errors, keeping the same delivery and duck', async () => {
     const h = createHarness();
     await h.start();
     const events: (VoiceDelivery | null)[] = [];
@@ -1213,28 +1317,167 @@ describe('AudioEngine voice playback', () => {
     expect(h.audio?.paused).toBe(false);
     h.audio?.fail();
     let dbg = h.engine.getAudioDebugState();
-    expect(events.map((entry) => (entry ? entry.event : null))).toEqual(['tutorial.open', null]);
-    expect(dbg.voice.playing).toBe(false);
+    // No null between the failure and the fallback: the caption stays live.
+    expect(events).toHaveLength(1);
+    expect(events[0]).toBe(d);
+    expect(d?.fallback).toBe('legacy-voice');
+    expect(d?.fallbackClip).toContain('Right, crew. Load it, stack it, strap it, send it.');
+    expect(h.audio?.src).toBe('https://game.test/audio/voice/e0cbbb749112.m4a');
+    expect(h.audio?.paused).toBe(false);
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.voice.playing).toBe(true);
     expect(dbg.voice.errors).toBe(1);
+    expect(dbg.voice.fallbacks).toBe(1);
+    expect(dbg.voice.fallback).toBe('legacy-voice');
+    expect(dbg.voice.fallbackClip).toBe(d?.fallbackClip);
     expect(dbg.voice.ended).toBe(0);
+    expect(dbg.speaking).toBe(true);
+    expect(dbg.gains.music).toBeCloseTo(0.34 * SPEECH_MUSIC_DUCK, 6);
+    expect(dbg.music.ducked).toBe(true);
+
+    // The fallback clip ends normally -> one null, duck released, counters honest.
+    h.audio?.end();
+    expect(events).toHaveLength(2);
+    expect(events[1]).toBeNull();
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.voice.playing).toBe(false);
+    expect(dbg.voice.ended).toBe(1);
+    expect(dbg.voice.errors).toBe(1);
+    expect(dbg.voice.fallbacks).toBe(1);
+    expect(dbg.voice.fallback).toBe('none');
+    expect(dbg.voice.lastFallback).toEqual({ event: 'tutorial.open', kind: 'legacy-voice', clip: d?.fallbackClip });
     expect(dbg.speaking).toBe(false);
     expect(dbg.gains.music).toBeCloseTo(0.34, 6);
+    expect(h.audio?.paused).toBe(true);
+  });
 
-    // Jump past busy; the next attempt has play() rejected by the browser (autoplay blocked).
+  it('holds the caption text-only for the remaining seconds when the legacy fallback also fails', async () => {
+    const h = createHarness();
+    await h.start();
+    const events: (VoiceDelivery | null)[] = [];
+    h.engine.setSpeechListener((delivery) => events.push(delivery));
+    vi.useFakeTimers();
+    const d = h.engine.requestVoice(['tutorial.open']);
+    expect(d).not.toBeNull();
+    h.audio?.fail(); // new take fails -> legacy category clip
+    expect(events).toHaveLength(1);
+    h.audio?.fail(); // legacy clip also fails -> text-only hold
+    let dbg = h.engine.getAudioDebugState();
+    expect(events).toHaveLength(1);
+    expect(d?.fallback).toBe('text-only');
+    expect(dbg.voice.playing).toBe(true);
+    expect(dbg.voice.textOnly).toBe(true);
+    expect(dbg.voice.fallback).toBe('text-only');
+    expect(dbg.voice.errors).toBe(2);
+    expect(dbg.voice.fallbacks).toBe(2);
+    expect(dbg.speaking).toBe(false); // no audio -> duck released
+    expect(dbg.music.ducked).toBe(false);
+    expect(dbg.gains.music).toBeCloseTo(0.34, 6);
+    expect(h.audio?.paused).toBe(true);
+    // The caption is held for the remainder of the manifest duration.
+    vi.advanceTimersByTime(Math.ceil((d?.seconds ?? 3) * 1000) + 50);
+    dbg = h.engine.getAudioDebugState();
+    expect(events).toHaveLength(2);
+    expect(events[1]).toBeNull();
+    expect(dbg.voice.playing).toBe(false);
+    expect(dbg.voice.ended).toBe(1);
+    expect(dbg.voice.lastFallback).toEqual({ event: 'tutorial.open', kind: 'text-only', clip: null });
+    vi.useRealTimers();
+  });
+
+  it('with subtitles off a double failure ends with error/no caption; rejected play() follows the same chain', async () => {
+    const h = createHarness();
+    await h.start();
+    h.engine.setSettings({ subtitles: false });
+    const events: (VoiceDelivery | null)[] = [];
+    h.engine.setSpeechListener((delivery) => events.push(delivery));
+    const d = h.engine.requestVoice(['tutorial.open']);
+    expect(d).not.toBeNull();
+    h.audio?.fail(); // new take fails -> legacy clip attempted even with subtitles off
+    expect(events).toHaveLength(1);
+    expect(h.audio?.src).toBe('https://game.test/audio/voice/e0cbbb749112.m4a');
+    h.audio?.fail(); // legacy clip fails, subtitles off -> error end
+    let dbg = h.engine.getAudioDebugState();
+    expect(events.map((entry) => (entry ? entry.event : null))).toEqual(['tutorial.open', null]);
+    expect(dbg.voice.playing).toBe(false);
+    expect(dbg.voice.errors).toBe(2);
+    expect(dbg.voice.fallbacks).toBe(1);
+    expect(dbg.voice.ended).toBe(0);
+    expect(dbg.speaking).toBe(false);
+
+    // Rejected play(): both attempts reject -> text-only hold when subtitles are back on.
+    h.engine.setSettings({ subtitles: true });
     h.setClock(dbg.voice.busyUntil + 0.1);
     FakeAudio.playMode = 'reject';
+    vi.useFakeTimers();
     const rejected = h.engine.requestVoice(['shift.start']);
     expect(rejected).not.toBeNull();
     await flush(12);
     dbg = h.engine.getAudioDebugState();
-    expect(events.map((entry) => (entry ? entry.event : null))).toEqual(['tutorial.open', null, 'shift.start', null]);
-    expect(dbg.voice.playing).toBe(false);
-    expect(dbg.voice.errors).toBe(2);
-    expect(dbg.voice.lastError).toContain('play() rejected');
+    expect(rejected?.fallback).toBe('text-only');
+    expect(dbg.voice.errors).toBe(4);
+    expect(dbg.voice.fallbacks).toBe(3);
+    expect(dbg.voice.lastError).toContain('legacy fallback play() rejected');
+    expect(dbg.voice.playing).toBe(true);
+    expect(dbg.voice.textOnly).toBe(true);
     expect(dbg.speaking).toBe(false);
     expect(dbg.gains.music).toBeCloseTo(0.34, 6);
-    // The failed cue still counts as delivered so it cannot immediately retry.
-    expect(h.engine.requestVoice(['shift.start'])).toBeNull();
+    expect(events[events.length - 1]?.event).toBe('shift.start');
+    vi.advanceTimersByTime(5000);
+    expect(events[events.length - 1]).toBeNull();
+    expect(h.engine.getAudioDebugState().voice.playing).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it('watchdog treats a near-end element as a natural end (no false fallback) and errors only when truly stuck', async () => {
+    const h = createHarness();
+    await h.start();
+    const events: (VoiceDelivery | null)[] = [];
+    h.engine.setSpeechListener((delivery) => events.push(delivery));
+    vi.useFakeTimers();
+    const d = h.engine.requestVoice(['tutorial.open']);
+    expect(d).not.toBeNull();
+    // Simulate jank: the element sits at its duration and the ended event is still queued.
+    h.audio!.currentTime = 3.66;
+    h.audio!.duration = 3.66;
+    h.audio!.paused = false;
+    vi.advanceTimersByTime(9000);
+    let dbg = h.engine.getAudioDebugState();
+    expect(events).toHaveLength(2);
+    expect(events[1]).toBeNull();
+    expect(dbg.voice.ended).toBe(1);
+    expect(dbg.voice.errors).toBe(0);
+    expect(dbg.voice.fallbacks).toBe(0);
+    expect(dbg.voice.fallback).toBe('none');
+    expect(dbg.speaking).toBe(false);
+
+    // A truly stuck element (paused mid-cue, not ended) -> error -> legacy clip fallback.
+    h.setClock(dbg.voice.busyUntil + 0.1);
+    h.audio!.currentTime = 1;
+    h.audio!.duration = 3.66;
+    h.audio!.paused = true;
+    const stuck = h.engine.requestVoice(['shift.start']);
+    expect(stuck).not.toBeNull();
+    h.audio!.currentTime = 1; // FakeAudio.play() set paused=false; force the stuck state
+    h.audio!.duration = 3.66;
+    h.audio!.paused = true;
+    vi.advanceTimersByTime(12000);
+    dbg = h.engine.getAudioDebugState();
+    expect(events).toHaveLength(3); // delivery only; no null while the legacy clip plays
+    expect(stuck?.fallback).toBe('legacy-voice');
+    expect(dbg.voice.errors).toBe(1);
+    expect(dbg.voice.fallbacks).toBe(1);
+    expect(dbg.voice.lastError).toContain('timed out');
+    expect(h.audio?.src).toBe('https://game.test/audio/voice/e0cbbb749112.m4a');
+    expect(dbg.voice.playing).toBe(true);
+    expect(dbg.speaking).toBe(true);
+    h.audio?.end();
+    expect(events).toHaveLength(4);
+    expect(events[3]).toBeNull();
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.voice.ended).toBe(2);
+    expect(dbg.speaking).toBe(false);
+    vi.useRealTimers();
   });
 
   it('interrupts cleanly with stopVoice and supports force-interrupt + force rules', async () => {
@@ -2081,6 +2324,722 @@ describe('AudioEngine visibility, interruption and dispose', () => {
     expect(state?.settings.masterVolume).toBe(1);
     engine.dispose();
     expect((globalThis as unknown as Record<string, unknown>).__loadoutAudioDebug).toBeUndefined();
+  });
+});
+
+// ===========================================================================
+// 12. v2.3 — interruption, lifecycle, music diagnostics, limiter, audition
+// ===========================================================================
+
+describe('AudioEngine v2.3 interruption and lifecycle', () => {
+  it('releases voice on a context statechange interruption and recovers on gesture', async () => {
+    const h = createHarness();
+    await h.start();
+    const loop = h.engine.startYardLoop('machine.diesel_idle');
+    expect(await loop.ready).toBe(true);
+    const events: (VoiceDelivery | null)[] = [];
+    h.engine.setSpeechListener((delivery) => events.push(delivery));
+    const d = h.engine.requestVoice(['tutorial.open']);
+    expect(d).not.toBeNull();
+    h.ctx.resumeBehavior = 'reject'; // e.g. OS interruption: resume needs a user gesture
+    h.ctx.setState('interrupted');
+    await flush();
+    let dbg = h.engine.getAudioDebugState();
+    expect(dbg.contextState).toBe('interrupted');
+    expect(dbg.interrupted).toBe(true);
+    expect(dbg.resumeBlocked).toBe(true);
+    expect(dbg.unlocked).toBe(false);
+    expect(dbg.interruption).toMatchObject({
+      active: true,
+      reason: 'context-state',
+      hidden: false,
+      waitingForGesture: true,
+      stateChanges: 2, // 1 from the initial resume() statechange + 1 interruption
+      resumeAttempts: 2, // 1 from unlock() + 1 automatic attempt after the interruption
+      resumeFailures: 1,
+    });
+    expect(dbg.interruption.lastError).toContain('context-state');
+    // Voice was interrupted so no silent HTMLAudio cue keeps the lock or duck.
+    expect(events.map((entry) => (entry ? entry.event : null))).toEqual(['tutorial.open', null]);
+    expect(dbg.voice.playing).toBe(false);
+    expect(dbg.voice.interrupted).toBe(1);
+    expect(dbg.speaking).toBe(false);
+    expect(dbg.gains.music).toBeCloseTo(0.34, 6);
+    expect(dbg.audible.music).toBe(false);
+    // Music/loop sources stay registered for clean recovery, no duplicates.
+    expect(dbg.music.active).toBe(true);
+    expect(dbg.yard.activeLoops).toBe(1);
+
+    // A user gesture (unlock) resumes and clears interrupted/resumeBlocked.
+    h.ctx.resumeBehavior = 'ok';
+    await h.engine.unlock();
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.contextState).toBe('running');
+    expect(dbg.interrupted).toBe(false);
+    expect(dbg.resumeBlocked).toBe(false);
+    expect(dbg.unlocked).toBe(true);
+    expect(dbg.interruption.active).toBe(false);
+    expect(dbg.interruption.reason).toBe('none');
+    expect(dbg.interruption.stateChanges).toBe(3);
+    expect(dbg.audible.music).toBe(true);
+    expect(dbg.yard.activeLoops).toBe(1);
+    expect(h.ctx.sources.filter((source) => source.started && !source.stopped && source.loop)).toHaveLength(2); // music + one loop
+    h.engine.stopAllYard();
+  });
+
+  it('marks resumeBlocked when visibility resume is rejected, then recovers on the next gesture', async () => {
+    const h = createHarness();
+    await h.start();
+    const loop = h.engine.startYardLoop('machine.diesel_idle');
+    expect(await loop.ready).toBe(true);
+    const requestsBefore = h.requests.length;
+    const sourcesBefore = h.ctx.sources.filter((source) => source.started && !source.stopped && source.loop).length;
+    h.ctx.resumeBehavior = 'reject';
+    await h.engine.suspendForVisibility();
+    await h.engine.resumeForVisibility();
+    let dbg = h.engine.getAudioDebugState();
+    expect(dbg.hidden).toBe(false);
+    expect(dbg.contextState).toBe('suspended');
+    expect(dbg.unlocked).toBe(false);
+    expect(dbg.interrupted).toBe(true);
+    expect(dbg.resumeBlocked).toBe(true);
+    expect(dbg.interruption).toMatchObject({ active: true, reason: 'visibility', waitingForGesture: true, resumeAttempts: 2, resumeFailures: 1, stateChanges: 2 });
+    expect(dbg.interruption.lastError).toContain('visibility');
+    expect(dbg.audible.music).toBe(false);
+    expect(dbg.music.active).toBe(true);
+    expect(dbg.yard.activeLoops).toBe(1);
+    expect(h.ctx.sources.filter((source) => source.started && !source.stopped && source.loop)).toHaveLength(sourcesBefore);
+    expect(h.requests.length).toBe(requestsBefore); // no duplicate fetches while blocked
+
+    h.ctx.resumeBehavior = 'ok';
+    await h.engine.unlock();
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.contextState).toBe('running');
+    expect(dbg.unlocked).toBe(true);
+    expect(dbg.interrupted).toBe(false);
+    expect(dbg.resumeBlocked).toBe(false);
+    expect(dbg.interruption.reason).toBe('none');
+    expect(dbg.audible.music).toBe(true);
+    expect(dbg.yard.activeLoops).toBe(1);
+    expect(h.ctx.sources.filter((source) => source.started && !source.stopped && source.loop)).toHaveLength(sourcesBefore);
+    expect(h.requests.length).toBe(requestsBefore);
+    h.engine.stopAllYard();
+  });
+
+  it('forces the master bus to 0 while hidden even if context.suspend() is refused', async () => {
+    const h = createHarness();
+    await h.start();
+    const loop = h.engine.startYardLoop('machine.diesel_idle');
+    expect(await loop.ready).toBe(true);
+    const events: (VoiceDelivery | null)[] = [];
+    h.engine.setSpeechListener((delivery) => events.push(delivery));
+    expect(h.engine.requestVoice(['tutorial.open'])).not.toBeNull();
+    h.ctx.suspendBehavior = 'reject';
+    await h.engine.suspendForVisibility();
+    let dbg = h.engine.getAudioDebugState();
+    expect(dbg.hidden).toBe(true);
+    expect(h.ctx.state).toBe('running'); // suspend was refused
+    expect(dbg.interrupted).toBe(true);
+    expect(dbg.interruption.lastError).toContain('suspend refused');
+    // Master is ramped to 0 and the debug effective gains report silence => no audio leaks.
+    expect(h.ctx.gains[0].gain.value).toBe(0);
+    expect(dbg.gains).toEqual({ master: 0, music: 0, sfx: 0, ambience: 0, voice: 0 });
+    expect(dbg.gainsBase.master).toBe(1);
+    expect(dbg.audible).toEqual({ music: false, voice: false, yardLoops: 0, ambience: false });
+    expect(events.map((entry) => (entry ? entry.event : null))).toEqual(['tutorial.open', null]);
+    expect(dbg.voice.playing).toBe(false);
+    expect(dbg.speaking).toBe(false);
+
+    await h.engine.resumeForVisibility();
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.hidden).toBe(false);
+    expect(h.ctx.state).toBe('running');
+    expect(h.ctx.gains[0].gain.value).toBe(1);
+    expect(dbg.gains.master).toBe(1);
+    expect(dbg.interrupted).toBe(false);
+    expect(dbg.unlocked).toBe(true);
+    expect(dbg.audible.music).toBe(true);
+    expect(dbg.yard.activeLoops).toBe(1);
+    h.engine.stopAllYard();
+  });
+
+  it('installs its own visibilitychange / pagehide / pageshow handlers in a browser-like global', async () => {
+    const doc = new EventTarget() as EventTarget & { hidden: boolean; baseURI?: string };
+    doc.hidden = false;
+    doc.baseURI = 'https://game.test/';
+    const win = new EventTarget();
+    (globalThis as unknown as Record<string, unknown>).document = doc;
+    (globalThis as unknown as Record<string, unknown>).window = win;
+    const h = createHarness();
+    await h.start();
+    const events: (VoiceDelivery | null)[] = [];
+    h.engine.setSpeechListener((delivery) => events.push(delivery));
+    expect(h.engine.requestVoice(['tutorial.open'])).not.toBeNull();
+    const loop = h.engine.startYardLoop('machine.diesel_idle');
+    expect(await loop.ready).toBe(true);
+
+    doc.hidden = true;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    await flush();
+    let dbg = h.engine.getAudioDebugState();
+    expect(dbg.hidden).toBe(true);
+    expect(h.ctx.state).toBe('suspended');
+    expect(dbg.interruption.reason).toBe('visibility');
+    expect(dbg.interruption.suspends).toBe(1);
+    expect(events.map((entry) => (entry ? entry.event : null))).toEqual(['tutorial.open', null]);
+
+    win.dispatchEvent(new Event('pagehide'));
+    await flush();
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.hidden).toBe(true);
+    expect(dbg.interruption.reason).toBe('pagehide');
+    expect(dbg.interruption.suspends).toBe(2);
+
+    doc.hidden = false;
+    win.dispatchEvent(new Event('pageshow'));
+    await flush();
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.hidden).toBe(false);
+    expect(h.ctx.state).toBe('running');
+    expect(dbg.unlocked).toBe(true);
+    expect(dbg.interrupted).toBe(false);
+    expect(dbg.interruption.reason).toBe('none');
+    expect(dbg.music.active).toBe(true);
+    expect(dbg.yard.activeLoops).toBe(1);
+    expect(events).toHaveLength(2); // no extra voice callbacks on resume
+    // Subsequent visibility cycles still leave exactly one music source + one loop.
+    doc.hidden = true;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    await flush();
+    doc.hidden = false;
+    doc.dispatchEvent(new Event('visibilitychange'));
+    await flush();
+    dbg = h.engine.getAudioDebugState();
+    expect(h.ctx.state).toBe('running');
+    expect(h.ctx.sources.filter((source) => source.started && !source.stopped && source.loop)).toHaveLength(2);
+    expect(dbg.yard.activeLoops).toBe(1);
+    h.engine.stopAllYard();
+  });
+});
+
+describe('AudioEngine v2.3 music diagnostics and loop seam', () => {
+  it('reports positionSec and loopCount from the context clock and wraps at loopEnd', async () => {
+    const h = createHarness();
+    await h.start();
+    let dbg = h.engine.getAudioDebugState();
+    const loopEnd = dbg.music.loopEnd ?? 0;
+    expect(dbg.music.positionSec).toBe(0);
+    expect(dbg.music.loopCount).toBe(0);
+    expect(dbg.music.seamMode).toBe('none'); // legacy test double has inconsistent metadata -> no bridge
+    expect(dbg.music.loopPeriodSec).toBeCloseTo(loopEnd, 6);
+
+    h.ctx.currentTime = 10;
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.music.positionSec).toBeCloseTo(10, 6);
+    expect(dbg.music.loopCount).toBe(0);
+    h.ctx.currentTime = loopEnd + 3.25;
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.music.positionSec).toBeCloseTo(3.25, 4);
+    expect(dbg.music.loopCount).toBe(1);
+    h.ctx.currentTime = loopEnd * 2 + 1.5;
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.music.positionSec).toBeCloseTo(1.5, 4);
+    expect(dbg.music.loopCount).toBe(2);
+  });
+
+  it('seekMusic restarts near the boundary without refetching and resets loopCount', async () => {
+    const h = createHarness();
+    await h.start();
+    h.ctx.currentTime = 20;
+    const before = h.engine.getAudioDebugState();
+    const loopEnd = before.music.loopEnd ?? 0;
+    const oldSource = h.ctx.sources.filter((source) => source.started && !source.stopped && source.loop)[0];
+    const requestsBefore = h.requests.length;
+    expect(h.engine.seekMusic(loopEnd - 0.25)).toBe(true);
+    let dbg = h.engine.getAudioDebugState();
+    expect(dbg.music.seeks).toBe(1);
+    expect(dbg.music.loopCount).toBe(0);
+    expect(dbg.music.positionSec).toBeCloseTo(loopEnd - 0.25, 4);
+    expect(h.requests.length).toBe(requestsBefore); // no refetch / re-decode
+    const newSource = h.ctx.sources[h.ctx.sources.length - 1];
+    expect(newSource).not.toBe(oldSource);
+    expect(oldSource.stopped).toBe(true);
+    expect(newSource.started).toBe(true);
+    expect(newSource.startAt).toBe(20);
+    expect(newSource.startOffset).toBeCloseTo(loopEnd - 0.25, 4);
+    expect(newSource.loop).toBe(true);
+    expect(h.ctx.sources.filter((source) => source.started && !source.stopped && source.loop)).toHaveLength(1);
+    // 0.3 s after seeking from loopEnd-0.25: wrapped 0.05 s into the loop, loopCount 1.
+    h.ctx.currentTime = 20.3;
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.music.positionSec).toBeCloseTo(0.05, 3);
+    expect(dbg.music.loopCount).toBe(1);
+    // Clamping: negative -> 0, huge -> loopEnd - 0.02.
+    expect(h.engine.seekMusic(-50)).toBe(true);
+    expect(h.engine.getAudioDebugState().music.positionSec).toBe(0);
+    expect(h.engine.seekMusic(1e9)).toBe(true);
+    expect(h.engine.getAudioDebugState().music.positionSec).toBeCloseTo(loopEnd - 0.02, 4);
+  });
+
+  it('stopMusic fades out, clears position state, keeps requestedCue, and setMusicCue restarts', async () => {
+    const h = createHarness();
+    await h.start();
+    h.ctx.currentTime = 30;
+    const requestsBefore = h.requests.length;
+    const source = h.ctx.sources.filter((s) => s.started && !s.stopped && s.loop)[0];
+    h.engine.stopMusic(0.2);
+    let dbg = h.engine.getAudioDebugState();
+    expect(dbg.music.active).toBe(false);
+    expect(dbg.music.playingCue).toBeNull();
+    expect(dbg.music.source).toBeNull();
+    expect(dbg.music.positionSec).toBe(0);
+    expect(dbg.music.loopCount).toBe(0);
+    expect(dbg.music.stops).toBe(1);
+    expect(dbg.music.requestedCue).toBe('menu'); // unchanged
+    expect(dbg.audible.music).toBe(false);
+    expect(source.stopped).toBe(true);
+    expect(source.stopAt).toBeCloseTo(30 + 0.2 + 0.02, 5);
+    expect(h.engine.seekMusic(5)).toBe(false);
+
+    // Same-name setMusicCue restarts from the cached buffer without refetching.
+    h.engine.setMusicCue('menu');
+    await flush();
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.music.requestedCue).toBe('menu');
+    expect(dbg.music.playingCue).toBe('menu');
+    expect(dbg.music.source).toBe('pack');
+    expect(dbg.music.active).toBe(true);
+    expect(dbg.music.loopCount).toBe(0);
+    expect(h.requests.length).toBe(requestsBefore);
+    expect(h.engine.seekMusic(5)).toBe(true);
+  });
+
+  it('bakes an 8 ms seam bridge into consistent decoded loops without changing the loop period or head', async () => {
+    const sr = 1000;
+    const duration = 60;
+    const loopFrames = Math.round(57.31342403628118 * sr); // 57313
+    const seamRegion = 40;
+    const fill = (data: Float32Array): void => {
+      for (let i = 0; i < data.length; i += 1) data[i] = 0.16 * Math.sin(i * 0.031);
+      for (let i = loopFrames - seamRegion; i < data.length; i += 1) data[i] += 0.09; // audible tail step at the seam
+    };
+    const original = new Float32Array(loopFrames);
+    fill(original); // note: fill also offsets indices after loopFrames, irrelevant; reproduce region below
+    const h = createHarness({ 'packs/music/menu.m4a': { duration, sampleRate: sr, fill } });
+    await h.start();
+    const dbg = h.engine.getAudioDebugState();
+    expect(dbg.music.source).toBe('pack');
+    expect(dbg.music.seamMode).toBe('bridge');
+    expect(dbg.music.seamCrossfadeMs).toBe(8);
+    expect(dbg.music.loopStart).toBe(0);
+    expect(dbg.music.loopEnd).toBeCloseTo(57.313, 3);
+    expect(dbg.music.loopPeriodSec).toBeCloseTo(dbg.music.loopEnd ?? 0, 6);
+    const source = h.ctx.sources.find((s) => s.started && !s.stopped && s.loop);
+    expect(source).toBeDefined();
+    const buffer = source?.buffer;
+    expect(buffer?.length).toBe(loopFrames); // trailing 2.687 s padding trimmed at manifest loopEnd
+    const data = buffer!.getChannelData(0);
+    // Before bridging the synthetic seam had a real step; after it the boundary jump is exactly 0.
+    const before = measureSeam(original, loopFrames, seamBridgeFrames(sr));
+    const after = measureSeam(data, loopFrames, seamBridgeFrames(sr));
+    expect(before.seamJump).toBeGreaterThan(0.05);
+    expect(after.seamJump).toBe(0);
+    expect(after.maxAdjacentInBridge).toBeLessThan(before.seamJump);
+    expect(after.maxAdjacentInBridge).toBeLessThanOrEqual(after.maxAdjacentFull);
+    expect(after.tailLastSample).toBe(after.headFirstSample);
+    // Head and body are byte-identical; only the last 8 ms window was morphed.
+    const bridge = seamBridgeFrames(sr);
+    expect(data[0]).toBe(original[0]);
+    expect(data[1]).toBe(original[1]);
+    expect(data[100]).toBe(original[100]);
+    expect(data[loopFrames - bridge - 1]).toBe(original[loopFrames - bridge - 1]);
+    expect(data[loopFrames - 2]).not.toBe(original[loopFrames - 2]);
+    expect(source?.loopStart).toBe(0);
+    expect(source?.loopEnd).toBeCloseTo(57.313, 3);
+  });
+});
+
+describe('AudioEngine v2.3 master chain, audition and playback state', () => {
+  it('routes master through a 30 Hz high-pass and a 0.95-ceiling soft limiter, even at max sliders', async () => {
+    const h = createHarness();
+    await h.start();
+    const ctx = h.ctx;
+    let dbg = h.engine.getAudioDebugState();
+    expect(dbg.master).toEqual({
+      limiter: true,
+      ceiling: 0.95,
+      knee: 0.65,
+      highpassHz: 30,
+      curvePoints: 4097,
+      routedTo: 'limiter',
+    });
+    const master = ctx.gains[0];
+    const highpass = ctx.filters.find((filter) => filter.type === 'highpass');
+    expect(highpass).toBeDefined();
+    expect(highpass?.frequency.value).toBe(30);
+    expect(ctx.waveShapers).toHaveLength(1);
+    expect(master.outputs[0]).toBe(highpass);
+    expect(highpass?.outputs[0]).toBe(ctx.waveShapers[0]);
+    expect(ctx.waveShapers[0].curve?.length).toBe(4097);
+    expect(ctx.waveShapers[0].oversample).toBe('2x');
+    expect(ctx.waveShapers[0].curve?.[0]).toBeCloseTo(-0.95, 5);
+    expect(ctx.waveShapers[0].curve?.[2048]).toBe(0);
+    expect(ctx.waveShapers[0].curve?.[4096]).toBeCloseTo(0.95, 5);
+    expect(ctx.waveShapers[0].outputs[0]).toBe(ctx.destination);
+
+    // All sliders at 1.0: effective gains are all 1; the limiter still bounds a 5-bus worst-case sum to 0.95.
+    h.engine.setSettings({ masterVolume: 1, musicVolume: 1, sfxVolume: 1, ambienceVolume: 1, voiceVolume: 1, muteAll: false });
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.gains).toEqual({ master: 1, music: 1, sfx: 1, ambience: 1, voice: 1 });
+    expect(master.gain.value).toBe(1);
+    expect(h.ctx.gains[1].gain.value).toBe(1);
+    expect(h.ctx.gains[2].gain.value).toBe(1);
+    expect(h.ctx.gains[4].gain.value).toBe(1);
+    let worstPeak = 0;
+    for (let t = 0; t < 1; t += 1 / 44100) {
+      const sum = 5 * Math.sin(2 * Math.PI * 440 * t); // music + sfx + loop + ambience + voice, all full scale in phase
+      const shaped = softLimitSample(Math.max(-1, Math.min(1, sum)));
+      worstPeak = Math.max(worstPeak, Math.abs(shaped));
+    }
+    expect(worstPeak).toBeLessThanOrEqual(0.95);
+    expect(worstPeak).toBeCloseTo(0.95, 3);
+    expect(20 * Math.log10(worstPeak)).toBeLessThanOrEqual(-0.44);
+  });
+
+  it('auditionGaffer plays a specific take even with director/banter/voice gates off and leaves the schedule untouched', async () => {
+    const h = createHarness();
+    await h.start();
+    h.engine.setSettings({ banterFrequency: 'off', voiceEnabled: false, subtitles: false, familyFriendly: true });
+    const events: (VoiceDelivery | null)[] = [];
+    h.engine.setSpeechListener((delivery) => events.push(delivery));
+
+    const d = h.engine.auditionGaffer('secret.tea', 1);
+    expect(d).toMatchObject({
+      event: 'secret.tea',
+      take: 1,
+      file: 'B/secret.tea.mp3',
+      url: 'https://game.test/audio/packs/gaffer/B/secret.tea.mp3',
+      audible: true,
+      audition: true,
+      fallback: 'none',
+    });
+    expect(d?.caption).toBe(cue('secret.tea').caption);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toBe(d);
+    expect(h.audio?.src).toBe('https://game.test/audio/packs/gaffer/B/secret.tea.mp3');
+    expect(h.audio?.paused).toBe(false);
+    let dbg = h.engine.getAudioDebugState();
+    expect(dbg.voice.audition).toBe(true);
+    expect(dbg.voice.auditions).toBe(1);
+    expect(dbg.voice.deliveries).toBe(0);
+    expect(dbg.voice.currentEvent).toBe('secret.tea');
+    expect(dbg.voice.currentTake).toBe(1);
+    expect(dbg.voice.fallbacks).toBe(0);
+    expect(dbg.speaking).toBe(true);
+    expect(dbg.music.ducked).toBe(true);
+    // Director state is untouched by auditions.
+    expect(h.engine.getBanterSchedule()).toMatchObject({ previousEvent: '', lastPlayedAt: {}, nextJokeAt: 0, busyUntil: 0 });
+    // Unknown cue / invalid take -> null, no audio start.
+    expect(h.engine.auditionGaffer('not.a.cue', 0)).toBeNull();
+    expect(h.engine.auditionGaffer('secret.tea', 2 as never)).toBeNull();
+
+    h.engine.stopVoice();
+    expect(events.map((entry) => (entry ? entry.event : null))).toEqual(['secret.tea', null]);
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.voice.playing).toBe(false);
+    expect(dbg.voice.audition).toBe(false);
+    expect(dbg.speaking).toBe(false);
+    expect(dbg.gains.music).toBeCloseTo(0.34, 6);
+    // Normal deliveries still respect mode off / voiceEnabled false.
+    expect(h.engine.requestVoice(['tutorial.open'])).toBeNull();
+    expect(dbg.voice.fallbacks).toBe(0);
+
+    // Audition interrupts a normal cue first (listener gets null for it).
+    h.engine.setSettings({ banterFrequency: 'normal', voiceEnabled: true, subtitles: true });
+    h.setClock(200);
+    const normal = h.engine.requestVoice(['tutorial.open']);
+    expect(normal?.event).toBe('tutorial.open');
+    const aud = h.engine.auditionGaffer('banter.radio', 0);
+    expect(aud).not.toBeNull();
+    expect(events.map((entry) => (entry ? `${entry.audition ? 'aud:' : ''}${entry.event}` : null))).toEqual([
+      'aud:secret.tea',
+      null,
+      'tutorial.open',
+      null,
+      'aud:banter.radio',
+    ]);
+    expect(h.engine.getBanterSchedule().lastPlayedAt).toEqual({ 'tutorial.open': 200 });
+    h.engine.stopVoice();
+    expect(h.engine.getAudioDebugState().voice.auditions).toBe(2);
+  });
+
+  it('auditionYard / getYardSoundStatus cover all ids and never use default synth fallbacks', async () => {
+    const h = createHarness({ 'machine/van_horn.mp3': { failFetch: true } });
+    await h.start();
+    expect(h.engine.getYardSoundIds()).toHaveLength(64);
+    expect(h.engine.getYardSoundStatus('kit.ratchet')).toBe('idle');
+    expect(h.engine.getYardSoundStatus('not.a.sound')).toBe('unknown');
+    expect(await h.engine.auditionYard('kit.ratchet')).toBe(true);
+    expect(h.engine.getYardSoundStatus('kit.ratchet')).toBe('cached');
+    let dbg = h.engine.getAudioDebugState();
+    expect(dbg.yard.loadedIds).toContain('kit.ratchet');
+    expect(dbg.yard.plays).toBe(1);
+    // Audition of a missing sample records the failure honestly and does NOT run the default synth fallback.
+    expect(await h.engine.auditionYard('machine.van_horn')).toBe(false);
+    expect(h.engine.getYardSoundStatus('machine.van_horn')).toBe('failed');
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.yard.failures).toBe(1);
+    expect(dbg.yard.fallbacks).toBe(0);
+    expect(dbg.yard.lastFallback).toBeNull();
+    expect(dbg.yard.failedIds).toContain('machine.van_horn');
+    expect(dbg.counters.sfxSynth).toBe(0);
+
+    const loop = h.engine.startYardLoop('kit.cable_reel');
+    expect(await loop.ready).toBe(true);
+    expect(h.engine.getAudioDebugState().yard.activeLoopIds).toEqual(['kit.cable_reel']);
+    loop.stop();
+    expect(h.engine.getAudioDebugState().yard.activeLoopIds).toEqual([]);
+  });
+
+  it('defaults one-shot yard fallbacks to synth sfx and loops to controllable synth loops, recorded honestly', async () => {
+    const h = createHarness({ 'machine/van_horn.mp3': { failFetch: true }, 'machine/diesel_idle.wav': { failFetch: true } });
+    await h.start();
+    const ctx = h.ctx;
+    const synthBefore = h.engine.getAudioDebugState().counters.sfxSynth;
+    // No explicit fallback passed: engine default 'horn' synth runs once.
+    expect(await h.engine.playYard('machine.van_horn')).toBe(false);
+    let dbg = h.engine.getAudioDebugState();
+    expect(dbg.counters.sfxSynth).toBe(synthBefore + 1);
+    expect(dbg.yard.failures).toBe(1);
+    expect(dbg.yard.fallbacks).toBe(1);
+    expect(dbg.yard.lastFallback).toEqual({ id: 'machine.van_horn', kind: 'sfx', target: 'horn' });
+    expect(dbg.yard.failedIds).toContain('machine.van_horn');
+    expect(h.engine.getYardSoundStatus('machine.van_horn')).toBe('failed');
+    // fallback:null explicitly disables the default.
+    expect(await h.engine.playYard('machine.van_horn', { fallback: null })).toBe(false);
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.yard.fallbacks).toBe(1);
+    expect(dbg.yard.failures).toBe(2);
+
+    // Failed loop with no explicit fallback -> controllable procedural synth loop on the ducked loop bus.
+    const ocsBefore = ctx.oscillators.length;
+    const handle = h.engine.startYardLoop('machine.diesel_idle', { volume: 0.8, rate: 1 });
+    expect(handle.active).toBe(true);
+    expect(await handle.ready).toBe(true);
+    expect(handle.active).toBe(true);
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.yard.activeLoops).toBe(1);
+    expect(dbg.yard.loopsStarted).toBe(1);
+    expect(dbg.yard.failures).toBe(3);
+    expect(dbg.yard.fallbacks).toBe(2);
+    expect(dbg.yard.lastFallback).toEqual({ id: 'machine.diesel_idle', kind: 'synth-loop', target: 'engine-diesel' });
+    expect(ctx.oscillators.length).toBeGreaterThan(ocsBefore);
+    const loopBus = ctx.gains[3];
+    const outGain = ctx.gains.find((gain) => gain.outputs.includes(loopBus));
+    expect(outGain).toBeDefined();
+    expect(outGain?.gain.value).toBeCloseTo(0.075 * 0.8, 5);
+    // setVolume / setRate reach the synth loop; the loop bus still carries the speech duck.
+    handle.setVolume(0.5);
+    expect(outGain?.gain.value).toBeCloseTo(0.075 * 0.5, 5);
+    handle.setRate(1.2);
+    expect(ctx.oscillators.some((osc) => Math.abs(osc.frequency.value - 52 * 1.2) < 0.01)).toBe(true);
+    h.engine.setVoiceActive(true);
+    expect(loopBus.gain.value).toBeCloseTo(SPEECH_LOOP_DUCK, 6);
+    h.engine.setVoiceActive(false);
+    expect(loopBus.gain.value).toBeCloseTo(1, 6);
+    handle.stop(0.05);
+    expect(handle.active).toBe(false);
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.yard.activeLoops).toBe(0);
+    expect(ctx.oscillators.some((osc) => osc.stopped)).toBe(true);
+    expect(outGain?.gain.value).toBe(0);
+  });
+
+  it('keeps ambience beds silent on failure (no synthetic bed) and records the failure', async () => {
+    const h = createHarness({ 'venue/warehouse.wav': { failFetch: true } });
+    await h.start();
+    h.engine.setAmbience('venue.warehouse');
+    await flush();
+    const dbg = h.engine.getAudioDebugState();
+    expect(dbg.yard.ambience).toBeNull();
+    expect(dbg.yard.failures).toBe(1);
+    expect(dbg.yard.fallbacks).toBe(0);
+    expect(dbg.yard.lastFallback).toBeNull();
+    expect(dbg.yard.lastError).toContain('venue.warehouse');
+    expect(h.engine.getYardSoundStatus('venue.warehouse')).toBe('failed');
+  });
+
+  it('getVoicePlaybackState: real analyser RMS when routed, timed fallback otherwise, text-only and idle shapes', async () => {
+    FakeAudioContext.mediaRouting = true;
+    const h = createHarness();
+    await h.start();
+    const ctx = h.ctx;
+    const events: (VoiceDelivery | null)[] = [];
+    h.engine.setSpeechListener((delivery) => events.push(delivery));
+    const d = h.engine.requestVoice(['tutorial.open']);
+    expect(d).not.toBeNull();
+    // Voice is routed through: element -> media source -> voiceGain -> analyser -> master.
+    expect(ctx.mediaSources).toHaveLength(1);
+    expect(ctx.mediaSources[0].element).toBe(h.audio);
+    expect(ctx.analysers).toHaveLength(1);
+    expect(h.audio?.volume).toBe(1);
+    const voiceGain = ctx.gains.find((gain) => gain.outputs.includes(ctx.analysers[0]));
+    expect(voiceGain).toBeDefined();
+    expect(voiceGain?.gain.value).toBeCloseTo(0.85, 5);
+    expect(ctx.analysers[0].outputs[0]).toBe(ctx.gains[0]); // analyser pass-through -> master
+    expect(voiceGain?.outputs[0]).toBe(ctx.analysers[0]);
+
+    ctx.analysers[0].rms = 0.2;
+    h.audio!.currentTime = 1.25;
+    h.audio!.duration = 3.5;
+    const s1 = h.engine.getVoicePlaybackState();
+    expect(s1).toMatchObject({
+      event: 'tutorial.open',
+      caption: d?.caption,
+      currentTime: 1.25,
+      duration: 3.5,
+      playing: true,
+      audible: true,
+      source: 'analyser',
+      audition: false,
+      fallback: 'none',
+    });
+    expect(s1.rms).toBeCloseTo(0.2, 6);
+    expect(s1.amplitude).toBeCloseTo(0.6 * 0.65, 5); // first sample: 0 -> 0.6 with fast attack 0.65
+    const s2 = h.engine.getVoicePlaybackState();
+    expect(s2.rms).toBeCloseTo(0.2, 6);
+    expect(s2.amplitude).toBeGreaterThan(s1.amplitude);
+    expect(s2.amplitude).toBeLessThanOrEqual(0.6);
+    expect(s2.token).toBe(s1.token);
+    expect(s2.currentTime).toBe(1.25);
+    // Silence from the analyser decays the envelope.
+    ctx.analysers[0].rms = 0;
+    const s3 = h.engine.getVoicePlaybackState();
+    expect(s3.source).toBe('analyser');
+    expect(s3.rms).toBe(0);
+    expect(s3.amplitude).toBeLessThan(s2.amplitude);
+
+    // Real ended event -> idle state (same token, event null, amplitude 0).
+    h.audio!.end();
+    const idle = h.engine.getVoicePlaybackState();
+    expect(idle).toEqual({
+      event: null,
+      caption: '',
+      currentTime: 0,
+      duration: 0,
+      playing: false,
+      audible: false,
+      amplitude: 0,
+      rms: 0,
+      source: 'none',
+      token: s1.token,
+      audition: false,
+      fallback: 'none',
+    });
+
+    // Text-only: clock-driven, no analyser, timed envelope, audible:false, new token.
+    h.engine.setSettings({ voiceEnabled: false, subtitles: true });
+    h.setClock(110);
+    const t = h.engine.requestVoice(['tutorial.open']);
+    expect(t?.audible).toBe(false);
+    const start = h.engine.getVoicePlaybackState();
+    expect(start).toMatchObject({ event: 'tutorial.open', playing: true, audible: false, source: 'timed', rms: 0, audition: false });
+    expect(start.token).toBe(s1.token + 1);
+    expect(start.currentTime).toBe(0);
+    expect(start.duration).toBeCloseTo(t?.seconds ?? -1, 6); // take B (3.82 s) — takes alternate
+    h.setClock(110.8);
+    let mid = h.engine.getVoicePlaybackState();
+    expect(mid.currentTime).toBeCloseTo(0.8, 6);
+    for (let i = 0; i < 4; i += 1) mid = h.engine.getVoicePlaybackState();
+    expect(mid.source).toBe('timed');
+    expect(mid.amplitude).toBeGreaterThan(0.1);
+    expect(mid.amplitude).toBeLessThanOrEqual(1);
+    h.engine.stopVoice();
+    expect(h.engine.getVoicePlaybackState().playing).toBe(false);
+
+    // Direct HTMLAudio path (no MediaElementSource/analyser available): timed envelope while audible.
+    FakeAudioContext.mediaRouting = false;
+    const direct = createHarness();
+    await direct.start();
+    direct.engine.requestVoice(['tutorial.open']);
+    expect(direct.ctx.mediaSources).toHaveLength(0);
+    expect(direct.audio?.volume).toBeCloseTo(0.85, 5);
+    direct.audio!.currentTime = 0.9;
+    direct.setClock(direct.clock + 0.9);
+    let state = direct.engine.getVoicePlaybackState();
+    for (let i = 0; i < 3; i += 1) state = direct.engine.getVoicePlaybackState();
+    expect(state).toMatchObject({ event: 'tutorial.open', playing: true, audible: true, source: 'timed', rms: 0 });
+    expect(state.currentTime).toBeCloseTo(0.9, 6);
+    expect(state.amplitude).toBeGreaterThan(0.05);
+    direct.engine.stopVoice();
+  });
+
+  it('exposes the director schedule for wiring and keeps it accurate across deliveries and auditions', async () => {
+    const h = createHarness();
+    await h.start();
+    let sched = h.engine.getBanterSchedule();
+    expect(sched).toMatchObject({ mode: 'normal', now: 100, busyUntil: 0, nextJokeAt: 0, previousEvent: '', lastPlayedAt: {}, optionalAllowedNow: true });
+    const tea = cue('banter.tea');
+    const d = h.engine.requestVoice(['banter.tea'], { mode: 'chatty' });
+    expect(d?.event).toBe('banter.tea');
+    h.engine.stopVoice();
+    const busyUntil = 100 + tea.takes[0].seconds + 0.35;
+    sched = h.engine.getBanterSchedule();
+    expect(sched.busyUntil).toBeCloseTo(busyUntil, 6);
+    expect(sched.nextJokeAt).toBeCloseTo(busyUntil + 12, 6);
+    expect(sched.previousEvent).toBe('banter.tea');
+    expect(sched.lastPlayedAt).toEqual({ 'banter.tea': 100 });
+    expect(sched.optionalAllowedNow).toBe(false);
+    let voice = h.engine.getAudioDebugState().voice;
+    expect(voice.nextJokeAt).toBeCloseTo(busyUntil + 12, 6);
+    expect(voice.previousEvent).toBe('banter.tea');
+    expect(voice.lastPlayedAt).toEqual({ 'banter.tea': 100 });
+
+    h.setClock(busyUntil + 12 + 0.01);
+    sched = h.engine.getBanterSchedule();
+    expect(sched.optionalAllowedNow).toBe(true);
+    expect(sched.now).toBeCloseTo(busyUntil + 12 + 0.01, 6);
+
+    // Auditions never advance the schedule.
+    h.engine.auditionGaffer('banter.radio', 0);
+    h.engine.stopVoice();
+    sched = h.engine.getBanterSchedule();
+    expect(sched.lastPlayedAt).toEqual({ 'banter.tea': 100 });
+    expect(sched.previousEvent).toBe('banter.tea');
+    expect(sched.nextJokeAt).toBeCloseTo(busyUntil + 12, 6);
+    expect(h.engine.getAudioDebugState().voice.auditions).toBe(1);
+  });
+
+  it('keeps voice fallbacks gated by voiceEnabled / banter off for normal deliveries', async () => {
+    const h = createHarness({ 'packs/gaffer/**': { failFetch: true } });
+    await h.start();
+    h.engine.setSettings({ voiceEnabled: false, subtitles: true });
+    const audioBefore = FakeAudio.instances.length;
+    const events: (VoiceDelivery | null)[] = [];
+    h.engine.setSpeechListener((delivery) => events.push(delivery));
+    const d = h.engine.requestVoice(['tutorial.open']);
+    expect(d?.audible).toBe(false);
+    expect(d?.fallback).toBe('none');
+    expect(FakeAudio.instances.length).toBe(audioBefore); // no audio attempt, no legacy audio fallback
+    expect(h.engine.getAudioDebugState().voice.fallbacks).toBe(0);
+    h.engine.stopVoice();
+    h.setClock(200);
+    h.engine.setSettings({ voiceEnabled: true, banterFrequency: 'off' });
+    expect(h.engine.requestVoice(['tutorial.open'])).toBeNull();
+    let dbg = h.engine.getAudioDebugState();
+    expect(dbg.voice.fallbacks).toBe(0);
+    expect(dbg.voice.errors).toBe(0);
+    // Turning voice off mid-cue interrupts instead of falling back.
+    h.engine.setSettings({ banterFrequency: 'normal' });
+    h.setClock(300);
+    const live = h.engine.requestVoice(['tutorial.open']);
+    expect(live).not.toBeNull();
+    h.engine.setSettings({ voiceEnabled: false });
+    dbg = h.engine.getAudioDebugState();
+    expect(dbg.voice.playing).toBe(false);
+    expect(dbg.voice.interrupted).toBeGreaterThanOrEqual(1);
+    expect(dbg.voice.fallbacks).toBe(0);
+    expect(events[events.length - 1]).toBeNull();
   });
 });
 

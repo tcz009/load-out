@@ -1,5 +1,41 @@
 # Changelog
 
+## 2.3.0 — Final audio, Gaffer, Fleet and performance polish
+
+Focused polish release on top of v2.2.0. Saves, artwork, Fleet vehicle integration and all existing modes remain unchanged.
+
+### Audio
+- **Castors only roll during actual movement:** selection alone no longer starts the loop; a real ghost-cell change by drag or arrow key starts it, pointer speed drives rate, and 220 ms of stillness / release / placement / cancel / pause / exit stops it.
+- **Banter scheduling fixed:** no 16 s tick. First slot is paced per mode (20 s normal / 8 s chatty), later attempts are due after the real gap since the previous optional line ended (35 s / 12 s + safety) and never before the director's `nextJokeAt`. Context-gated pools (lunch, weather, cable, curry) with recent-history repetition guard and a pressure valve so chatty/normal never starve; a 3-minute chatty simulation now produces 10 cues with a maximum 33 s gap and no back-to-back repeats.
+- **100-cue audit:** every manifest event is accounted for — **90 triggered, 10 unused with concrete reasons**. Newly unused: `tutorial.weight`, `mistake.overweight` (no level's total kit exceeds payload). `mistake.close` now uses a relative near-floor window; `secret.spurs` gets an exclusive tight-load slot at ≥70% volume. Audit table: [docs/previews/audio-v2.3/cue-audit.md](docs/previews/audio-v2.3/cue-audit.md).
+- **Graceful fallbacks:** voice failure → exact legacy caption → event override → category legacy clip → text-only caption hold → error; Yard one-shots and loops get default procedural fallbacks (all 56 non-venue sounds); ambience beds stay honestly silent on failure. Missing/corrupt pack tests cover fallbacks with zero page errors.
+- **Interruption / background / resume:** engine-level visibility/pagehide/pageshow/context-state handling, hidden master mute, resumable single context, blocked-resume flag cleared on gesture, counters and debug state.
+- **Music loop seams:** measured all three AAC loop boundaries; added an 8 ms seam bridge that makes boundary jump exactly zero, preserves the loop period and manifest `loopEnd`, keeps head/body untouched and retains tail energy. `seekMusic`/`loopCount`/`positionSec` enable loop testing. Real listening remains unverified.
+- **Mix / phone clarity:** master chain now high-pass 30 Hz → soft-knee WaveShaper limiter (ceiling 0.95 linear, 2× oversample). Peak simulation with all sliders at 1.0 stays at 0.95. Voice is routed through Web Audio when available for real RMS amplitude and shared master processing. Legacy direct-voice fallback bypasses that chain and is documented.
+- Yard wiring: 52/64 sounds wired (12 have no playable mechanic); all non-venue sounds have graceful fallbacks.
+
+### Gaffer
+- **Audio-driven lip sync:** 14 visemes (ARPAbet lexicon for all 338 unique caption words + grapheme fallback), coarticulation, closure-aware mouth targets, sampled against the real audio clock (`getVoicePlaybackState().currentTime`) and analyser RMS when available; synthetic timed envelope when not. Honest `amplitudeSource` reporting. Caption heuristic — not forced alignment.
+- **Idle and reactions:** seeded irregular blinks with occasional doubles, breathing/head/gaze/brow micro-motion; reaction priority queue (cheer > wave > point > shrug > nod) with eased arms/brows; mouth closes on end/error/interruption/hide/reduced-motion.
+- **Subtitles visually audited across overlays:** 16 screenshots at 390×844 and 320×568 for Home, settings, career, crew, game, showroom, Forklift and Truss. Fixed early auto-hide when a still-active caption starts slowly; fixed Gaffer y position under reduced motion. See [docs/previews/audio-v2.3/README.md](docs/previews/audio-v2.3/README.md).
+
+### Fleet
+- **Career bay fit:** wheels now sit exactly on the ground (contact delta 0, previously −0.57 to −1.87 m) while the deck, walls, doors and roof fit are unchanged; below-deck band re-mapped and pivots re-seated.
+- **Flatbeds/SF44:** all six decks cover their full cargo grid at BED_TOP; cab-only Z compression respects the existing blocking envelope; SF44's two-level step lands on a cargo-cell boundary (low rows 0–15 at 1.07 m, raised rows 16–19 at 1.476 m). FF010's 10 auto-placements all supported.
+- **Boundaries/collision/cargo verified** in browser: 11 measured fit rows `ok:true`, collision boundary unchanged. Async edge fixed: FF010 cargo placed before the GLB arrives is re-seated onto the raised deck. See [FLEET-FIT-V2.3-ADDENDUM.md](docs/FLEET-FIT-V2.3-ADDENDUM.md).
+
+### Performance and adaptive quality
+- Legacy Auto had already downgraded to Low during startup/shader compilation. New `AdaptiveQualityMonitor` ignores warm-up/paused/hidden frames and one-off >200 ms outliers, uses a 1.5 s window (avg <52 FPS or p95 >25 ms), 4.5 s cooldown, 8 s recovery hold, recovery backoff and a medium coarse-pointer ceiling. Manual quality is never overridden. See [POLISH-PERFORMANCE.md](docs/POLISH-PERFORMANCE.md) for the controlled before/after captures and limitations.
+
+### Developer diagnostics
+- Hidden **Device Diagnostics** panel: `?diag=1` (or seven taps on the version pill; session-scoped), lazy-loaded and excluded from precache so normal players never fetch it. Telemetry FPS/frame-time graphs, audio status, all 100 Gaffer lines A/B audition, all 64 SFX, music loop/seam test, 25-vehicle inspection, automated 10/20/30-minute soak tests and JSON/Markdown/text report export. See [DEVICE-DIAGNOSTICS.md](docs/DEVICE-DIAGNOSTICS.md).
+
+### Verification
+- `npm run check`: **533 unit tests / 23 files**, 100-level validation, audio manifest (267 files), asset register.
+- Playwright inventory: **156 tests / 20 files** (Chromium + WebKit), including new audio/gaffer/fleet/adaptive/diagnostics coverage.
+- Independent review findings addressed: adaptive ceiling/recovery and sustained-long-frame bugs; banter starvation; cue-audit reachability; SF44 async cargo height; diagnostics/Fleet checks passed with no blocker.
+- Physical iPhone Safari, real phone-call/route interruption, actual 10/20/30-min device soaks, listening checks and real-device 60 FPS/thermal/battery remain unverified. All performance numbers are headless Chromium + Metal on the build Mac.
+
 ## 2.2.0 — The Gaffer 100, Yard sound library and Night Shift soundtrack
 
 Audio integration release on top of v2.1.0 Fleet vehicle work. Existing gameplay, saves, physics and vehicle integration are preserved.

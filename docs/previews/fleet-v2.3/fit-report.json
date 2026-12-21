@@ -1,0 +1,5703 @@
+{
+ "generatedAt": "2026-12-21T07:50:27Z",
+ "commit": "uncommitted worktree (v2.3 fleet fit)",
+ "measured": [
+  {
+   "kind": "career",
+   "id": "transit",
+   "code": "PV35",
+   "label": "Transit Panel Van",
+   "measured": true,
+   "ok": true,
+   "grid": [
+    4,
+    4,
+    5
+   ],
+   "bay": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     4,
+     5
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.884,
+     -1.1,
+     -3.532
+    ],
+    "max": [
+     4.884,
+     4.743,
+     5.327
+    ]
+   },
+   "envelope": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     4,
+     5
+    ]
+   },
+   "transform": {
+    "scale": [
+     2.176278563656148,
+     2.3966446989642423,
+     1.4204545454545454
+    ],
+    "position": [
+     2,
+     -2.1330137820781756,
+     -0.24289772727272707
+    ],
+    "rotationY": 3.141592653589793
+   },
+   "deckY": 0,
+   "deckActualY": 0,
+   "groundY": -1.1,
+   "upperDeck": null,
+   "wheelContactDelta": 0,
+   "wheelContact": [
+    {
+     "tag": "FrontL",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "FrontR",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0L",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0R",
+     "bottomY": -1.1,
+     "delta": 0
+    }
+   ],
+   "doorClearance": {
+    "closedMinZ": 5.121,
+    "closedMaxZ": 5.327,
+    "beyondGridZ": 0.327,
+    "openHidden": true
+   },
+   "cargoSupport": {
+    "x": [
+     0,
+     4
+    ],
+    "z": [
+     0,
+     5
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 8,
+    "pieces": 55,
+    "x": [
+     0,
+     4
+    ],
+    "y": [
+     0,
+     4
+    ],
+    "z": [
+     0,
+     5
+    ],
+    "supportedPieces": 55
+   },
+   "overhang": {
+    "front": 3.532,
+    "rear": 0.327,
+    "side": 0.884,
+    "belowGround": 0
+   },
+   "checks": [
+    {
+     "name": "deck_y_at_bay_floor",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "roof_underside_at_bay_ceiling",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "wheel_contact_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "body_above_road",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "walls_align_to_bay",
+     "ok": true,
+     "tolerance": 0.3,
+     "actual": 0.247
+    },
+    {
+     "name": "cargo_support_covers_bay",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "cargo_floor_probe_y",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "closed_doors_clear_cargo_bay",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "closed_doors_within_bay_overhang",
+     "ok": true,
+     "tolerance": 0.6,
+     "actual": 0.327
+    },
+    {
+     "name": "shipped_cargo_inside_bay",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "open_doors_hidden",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    }
+   ],
+   "notes": [
+    "below-deck source Y compressed by 0.5157022 so source ground maps to GROUND_Y and the deck stays at 0",
+    "roof underside stays on the bay ceiling; Roof is hidden during loading (cutaway)"
+   ]
+  },
+  {
+   "kind": "career",
+   "id": "luton",
+   "code": "LU35",
+   "label": "3.5 Tonne Luton Van",
+   "measured": true,
+   "ok": true,
+   "grid": [
+    4,
+    4,
+    7
+   ],
+   "bay": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     4,
+     7
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.679,
+     -1.1,
+     -4.945
+    ],
+    "max": [
+     4.679,
+     4.195,
+     10.129
+    ]
+   },
+   "envelope": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     4,
+     7
+    ]
+   },
+   "transform": {
+    "scale": [
+     2.0222446916076846,
+     1.870907391023043,
+     1.9886363636363635
+    ],
+    "position": [
+     2,
+     -1.6651075780105082,
+     -0.340056818181818
+    ],
+    "rotationY": 3.141592653589793
+   },
+   "deckY": 0,
+   "deckActualY": 0,
+   "groundY": -1.1,
+   "upperDeck": null,
+   "wheelContactDelta": 0,
+   "wheelContact": [
+    {
+     "tag": "FrontL",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "FrontR",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0L",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0R",
+     "bottomY": -1.1,
+     "delta": 0
+    }
+   ],
+   "doorClearance": {
+    "closedMinZ": 7.17,
+    "closedMaxZ": 7.457,
+    "beyondGridZ": 0.457,
+    "openHidden": true
+   },
+   "cargoSupport": {
+    "x": [
+     0,
+     4
+    ],
+    "z": [
+     0,
+     7
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 12,
+    "pieces": 100,
+    "x": [
+     0,
+     4
+    ],
+    "y": [
+     0,
+     4
+    ],
+    "z": [
+     0,
+     7
+    ],
+    "supportedPieces": 100
+   },
+   "overhang": {
+    "front": 4.945,
+    "rear": 3.129,
+    "side": 0.679,
+    "belowGround": 0
+   },
+   "checks": [
+    {
+     "name": "deck_y_at_bay_floor",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "roof_underside_at_bay_ceiling",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "wheel_contact_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "body_above_road",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "walls_align_to_bay",
+     "ok": true,
+     "tolerance": 0.3,
+     "actual": 0.191
+    },
+    {
+     "name": "cargo_support_covers_bay",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "cargo_floor_probe_y",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "closed_doors_clear_cargo_bay",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "closed_doors_within_bay_overhang",
+     "ok": true,
+     "tolerance": 0.6,
+     "actual": 0.457
+    },
+    {
+     "name": "shipped_cargo_inside_bay",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "open_doors_hidden",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    }
+   ],
+   "notes": [
+    "below-deck source Y compressed by 0.660618 so source ground maps to GROUND_Y and the deck stays at 0",
+    "roof underside stays on the bay ceiling; Roof is hidden during loading (cutaway)"
+   ]
+  },
+  {
+   "kind": "career",
+   "id": "rigid7_5",
+   "code": "BX75",
+   "label": "7.5 Tonne Rigid Truck",
+   "measured": true,
+   "ok": true,
+   "grid": [
+    4,
+    5,
+    9
+   ],
+   "bay": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     5,
+     9
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.591,
+     -1.1,
+     -5.156
+    ],
+    "max": [
+     4.591,
+     5.207,
+     12.263
+    ]
+   },
+   "envelope": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     5,
+     9
+    ]
+   },
+   "transform": {
+    "scale": [
+     1.7406440382941688,
+     1.993620415525886,
+     2.0737327188940093
+    ],
+    "position": [
+     2,
+     -2.2188995224803114,
+     -0.3546082949308751
+    ],
+    "rotationY": 3.141592653589793
+   },
+   "deckY": 0,
+   "deckActualY": 0,
+   "groundY": -1.1,
+   "upperDeck": null,
+   "wheelContactDelta": 0,
+   "wheelContact": [
+    {
+     "tag": "FrontL",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "FrontR",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0L",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0R",
+     "bottomY": -1.1,
+     "delta": 0
+    }
+   ],
+   "doorClearance": {
+    "closedMinZ": 9.117,
+    "closedMaxZ": 9.256,
+    "beyondGridZ": 0.256,
+    "openHidden": true
+   },
+   "cargoSupport": {
+    "x": [
+     0,
+     4
+    ],
+    "z": [
+     0,
+     9
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 20,
+    "pieces": 273,
+    "x": [
+     0,
+     4
+    ],
+    "y": [
+     0,
+     5
+    ],
+    "z": [
+     0,
+     9
+    ],
+    "supportedPieces": 273
+   },
+   "overhang": {
+    "front": 5.156,
+    "rear": 3.263,
+    "side": 0.591,
+    "belowGround": 0
+   },
+   "checks": [
+    {
+     "name": "deck_y_at_bay_floor",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "roof_underside_at_bay_ceiling",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "wheel_contact_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "body_above_road",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "walls_align_to_bay",
+     "ok": true,
+     "tolerance": 0.3,
+     "actual": 0.164
+    },
+    {
+     "name": "cargo_support_covers_bay",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "cargo_floor_probe_y",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "closed_doors_clear_cargo_bay",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "closed_doors_within_bay_overhang",
+     "ok": true,
+     "tolerance": 0.6,
+     "actual": 0.256
+    },
+    {
+     "name": "shipped_cargo_inside_bay",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "open_doors_hidden",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    }
+   ],
+   "notes": [
+    "below-deck source Y compressed by 0.49574120000000005 so source ground maps to GROUND_Y and the deck stays at 0",
+    "roof underside stays on the bay ceiling; Roof is hidden during loading (cutaway)"
+   ]
+  },
+  {
+   "kind": "career",
+   "id": "rigid18",
+   "code": "BX18",
+   "label": "18 Tonne Rigid Truck",
+   "measured": true,
+   "ok": true,
+   "grid": [
+    5,
+    5,
+    11
+   ],
+   "bay": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     5,
+     5,
+     11
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.739,
+     -1.1,
+     -4.321
+    ],
+    "max": [
+     5.739,
+     5.207,
+     13.734
+    ]
+   },
+   "envelope": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     5,
+     5,
+     11
+    ]
+   },
+   "transform": {
+    "scale": [
+     2.175805047867711,
+     1.9936204155258859,
+     1.7377567140600316
+    ],
+    "position": [
+     2.5,
+     -2.3524720903205454,
+     -0.2971563981042653
+    ],
+    "rotationY": 3.141592653589793
+   },
+   "deckY": 0,
+   "deckActualY": 0,
+   "groundY": -1.1,
+   "upperDeck": null,
+   "wheelContactDelta": 0,
+   "wheelContact": [
+    {
+     "tag": "FrontL",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "FrontR",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0L",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0R",
+     "bottomY": -1.1,
+     "delta": 0
+    }
+   ],
+   "doorClearance": {
+    "closedMinZ": 11.149,
+    "closedMaxZ": 11.4,
+    "beyondGridZ": 0.4,
+    "openHidden": true
+   },
+   "cargoSupport": {
+    "x": [
+     0,
+     5
+    ],
+    "z": [
+     0,
+     11
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 20,
+    "pieces": 420,
+    "x": [
+     0,
+     5
+    ],
+    "y": [
+     0,
+     5
+    ],
+    "z": [
+     0,
+     11
+    ],
+    "supportedPieces": 420
+   },
+   "overhang": {
+    "front": 4.321,
+    "rear": 2.734,
+    "side": 0.739,
+    "belowGround": 0
+   },
+   "checks": [
+    {
+     "name": "deck_y_at_bay_floor",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "roof_underside_at_bay_ceiling",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "wheel_contact_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "body_above_road",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "walls_align_to_bay",
+     "ok": true,
+     "tolerance": 0.3,
+     "actual": 0.206
+    },
+    {
+     "name": "cargo_support_covers_bay",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "cargo_floor_probe_y",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "closed_doors_clear_cargo_bay",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "closed_doors_within_bay_overhang",
+     "ok": true,
+     "tolerance": 0.6,
+     "actual": 0.4
+    },
+    {
+     "name": "shipped_cargo_inside_bay",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "open_doors_hidden",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    }
+   ],
+   "notes": [
+    "below-deck source Y compressed by 0.4675932 so source ground maps to GROUND_Y and the deck stays at 0",
+    "roof underside stays on the bay ceiling; Roof is hidden during loading (cutaway)"
+   ]
+  },
+  {
+   "kind": "career",
+   "id": "artic44",
+   "code": "AB44",
+   "label": "44 Tonne Articulated Lorry",
+   "measured": true,
+   "ok": true,
+   "grid": [
+    5,
+    6,
+    15
+   ],
+   "bay": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     5,
+     6,
+     15
+    ]
+   },
+   "bounds": {
+    "min": [
+     -0.739,
+     -1.1,
+     -4.473
+    ],
+    "max": [
+     5.739,
+     6.328,
+     15.279
+    ]
+   },
+   "envelope": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     5,
+     6,
+     15
+    ]
+   },
+   "transform": {
+    "scale": [
+     2.175805047867711,
+     2.392344498631064,
+     1.2126111560226356
+    ],
+    "position": [
+     2.5,
+     -2.9665071783025194,
+     -1.6649151172190795
+    ],
+    "rotationY": 3.141592653589793
+   },
+   "deckY": 0,
+   "deckActualY": 0,
+   "groundY": -1.1,
+   "upperDeck": null,
+   "wheelContactDelta": 0,
+   "wheelContact": [
+    {
+     "tag": "FrontL",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "FrontR",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0L",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0R",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive1L",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Drive1R",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer0L",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer0R",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer1L",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer1R",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer2L",
+     "bottomY": -1.1,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer2R",
+     "bottomY": -1.1,
+     "delta": 0
+    }
+   ],
+   "doorClearance": {
+    "closedMinZ": 15.104,
+    "closedMaxZ": 15.279,
+    "beyondGridZ": 0.279,
+    "openHidden": true
+   },
+   "cargoSupport": {
+    "x": [
+     0,
+     5
+    ],
+    "z": [
+     0,
+     15
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 40,
+    "pieces": 1787,
+    "x": [
+     0,
+     5
+    ],
+    "y": [
+     0,
+     6
+    ],
+    "z": [
+     0,
+     15
+    ],
+    "supportedPieces": 1787
+   },
+   "overhang": {
+    "front": 4.473,
+    "rear": 0.279,
+    "side": 0.739,
+    "belowGround": 0
+   },
+   "checks": [
+    {
+     "name": "deck_y_at_bay_floor",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "roof_underside_at_bay_ceiling",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "wheel_contact_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "body_above_road",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "walls_align_to_bay",
+     "ok": true,
+     "tolerance": 0.3,
+     "actual": 0.206
+    },
+    {
+     "name": "cargo_support_covers_bay",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "cargo_floor_probe_y",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "closed_doors_clear_cargo_bay",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "closed_doors_within_bay_overhang",
+     "ok": true,
+     "tolerance": 0.6,
+     "actual": 0.279
+    },
+    {
+     "name": "shipped_cargo_inside_bay",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "open_doors_hidden",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    }
+   ],
+   "notes": [
+    "below-deck source Y compressed by 0.3708065 so source ground maps to GROUND_Y and the deck stays at 0",
+    "roof underside stays on the bay ceiling; Roof is hidden during loading (cutaway)"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-dropside35",
+   "code": "DS35",
+   "label": "3.5T Dropside",
+   "measured": true,
+   "ok": true,
+   "grid": [
+    2.5,
+    2,
+    5
+   ],
+   "bay": {
+    "min": [
+     -1.25,
+     0,
+     -2.5
+    ],
+    "max": [
+     1.25,
+     3.0700000000000003,
+     2.5
+    ]
+   },
+   "bounds": {
+    "min": [
+     -1.598,
+     0,
+     -2.672
+    ],
+    "max": [
+     1.598,
+     3.408,
+     5.65
+    ]
+   },
+   "envelope": {
+    "min": [
+     -1.83,
+     0,
+     -3.05
+    ],
+    "max": [
+     1.83,
+     6,
+     5.65
+    ]
+   },
+   "transform": {
+    "scale": [
+     1.20598166907863,
+     1.202247191011236,
+     1.3513513513513513
+    ],
+    "position": [
+     0,
+     0,
+     2.6094594594594596
+    ],
+    "rotationY": 0
+   },
+   "deckY": 1.07,
+   "deckActualY": 1.07,
+   "groundY": 0,
+   "upperDeck": null,
+   "wheelContactDelta": 0,
+   "wheelContact": [
+    {
+     "tag": "FrontL",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "FrontR",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0R",
+     "bottomY": 0,
+     "delta": 0
+    }
+   ],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.25,
+     1.25
+    ],
+    "z": [
+     -2.5,
+     2.5
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 2,
+    "pieces": 5,
+    "x": [
+     -0.75,
+     0.25
+    ],
+    "y": [
+     0,
+     2
+    ],
+    "z": [
+     -0.5,
+     0.5
+    ],
+    "supportedPieces": 5
+   },
+   "overhang": {
+    "front": 3.15,
+    "rear": 0.172,
+    "side": 0.348,
+    "belowGround": 0
+   },
+   "checks": [
+    {
+     "name": "deck_y_at_bed_top",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "wheel_contact_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "cargo_support_covers_grid",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "deck_probes_match_surface",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_x_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_rear_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_front_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "no_geometry_below_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "shipped_cargo_placements_supported",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    }
+   ],
+   "notes": [
+    "deck top pinned at BED_TOP 1.07 m; physical deck scaled to cover the 2.5 m \u00d7 5 m cargo grid",
+    "cab/front ahead of z=2.5 compressed along Z by 0.9726684999999999 to stay inside the forklift blocking envelope (+3.15 m)"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-flatbed75",
+   "code": "FB75",
+   "label": "7.5T Flatbed",
+   "measured": true,
+   "ok": true,
+   "grid": [
+    3,
+    2,
+    6.5
+   ],
+   "bay": {
+    "min": [
+     -1.5,
+     0,
+     -3.25
+    ],
+    "max": [
+     1.5,
+     3.0700000000000003,
+     3.25
+    ]
+   },
+   "bounds": {
+    "min": [
+     -1.866,
+     0,
+     -3.433
+    ],
+    "max": [
+     1.866,
+     3.139,
+     6.4
+    ]
+   },
+   "envelope": {
+    "min": [
+     -2.08,
+     0,
+     -3.8
+    ],
+    "max": [
+     2.08,
+     6,
+     6.4
+    ]
+   },
+   "transform": {
+    "scale": [
+     1.253656498119515,
+     0.9613656783468105,
+     1.4380530973451329
+    ],
+    "position": [
+     0,
+     0,
+     3.3664823008849556
+    ],
+    "rotationY": 0
+   },
+   "deckY": 1.07,
+   "deckActualY": 1.07,
+   "groundY": 0,
+   "upperDeck": null,
+   "wheelContactDelta": 0,
+   "wheelContact": [
+    {
+     "tag": "FrontL",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "FrontR",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0R",
+     "bottomY": 0,
+     "delta": 0
+    }
+   ],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.5,
+     1.5
+    ],
+    "z": [
+     -3.25,
+     3.25
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 3,
+    "pieces": 10,
+    "x": [
+     -1,
+     1
+    ],
+    "y": [
+     0,
+     2
+    ],
+    "z": [
+     -1.75,
+     1.25
+    ],
+    "supportedPieces": 10
+   },
+   "overhang": {
+    "front": 3.15,
+    "rear": 0.183,
+    "side": 0.366,
+    "belowGround": 0
+   },
+   "checks": [
+    {
+     "name": "deck_y_at_bed_top",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "wheel_contact_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "cargo_support_covers_grid",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "deck_probes_match_surface",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_x_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_rear_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_front_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "no_geometry_below_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "shipped_cargo_placements_supported",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    }
+   ],
+   "notes": [
+    "deck top pinned at BED_TOP 1.07 m; physical deck scaled to cover the 3 m \u00d7 6.5 m cargo grid",
+    "cab/front ahead of z=3.25 compressed along Z by 0.9140253 to stay inside the forklift blocking envelope (+3.15 m)"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-rigid18",
+   "code": "FB18",
+   "label": "18T Rigid Flatbed",
+   "measured": true,
+   "ok": true,
+   "grid": [
+    3,
+    2.5,
+    7.5
+   ],
+   "bay": {
+    "min": [
+     -1.5,
+     0,
+     -3.75
+    ],
+    "max": [
+     1.5,
+     3.5700000000000003,
+     3.75
+    ]
+   },
+   "bounds": {
+    "min": [
+     -1.866,
+     0,
+     -3.896
+    ],
+    "max": [
+     1.866,
+     2.961,
+     6.511
+    ]
+   },
+   "envelope": {
+    "min": [
+     -2.08,
+     0,
+     -4.3
+    ],
+    "max": [
+     2.08,
+     6,
+     6.9
+    ]
+   },
+   "transform": {
+    "scale": [
+     1.253656498119515,
+     0.9067796610169493,
+     1.1520737327188941
+    ],
+    "position": [
+     0,
+     0,
+     3.8433179723502304
+    ],
+    "rotationY": 0
+   },
+   "deckY": 1.07,
+   "deckActualY": 1.07,
+   "groundY": 0,
+   "upperDeck": null,
+   "wheelContactDelta": 0,
+   "wheelContact": [
+    {
+     "tag": "FrontL",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "FrontR",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0R",
+     "bottomY": 0,
+     "delta": 0
+    }
+   ],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.5,
+     1.5
+    ],
+    "z": [
+     -3.75,
+     3.75
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 3,
+    "pieces": 15,
+    "x": [
+     -1,
+     1
+    ],
+    "y": [
+     0,
+     2
+    ],
+    "z": [
+     -1.75,
+     2.25
+    ],
+    "supportedPieces": 15
+   },
+   "overhang": {
+    "front": 2.761,
+    "rear": 0.146,
+    "side": 0.366,
+    "belowGround": 0
+   },
+   "checks": [
+    {
+     "name": "deck_y_at_bed_top",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "wheel_contact_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "cargo_support_covers_grid",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "deck_probes_match_surface",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_x_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_rear_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_front_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "no_geometry_below_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "shipped_cargo_placements_supported",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    }
+   ],
+   "notes": [
+    "deck top pinned at BED_TOP 1.07 m; physical deck scaled to cover the 3 m \u00d7 7.5 m cargo grid",
+    "scaled cab already sits inside the forklift blocking envelope; no cab compression needed"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-rigid26",
+   "code": "FB26",
+   "label": "26T Rigid Flatbed",
+   "measured": true,
+   "ok": true,
+   "grid": [
+    3.5,
+    2.5,
+    8.5
+   ],
+   "bay": {
+    "min": [
+     -1.75,
+     0,
+     -4.25
+    ],
+    "max": [
+     1.75,
+     3.5700000000000003,
+     4.25
+    ]
+   },
+   "bounds": {
+    "min": [
+     -2.177,
+     0,
+     -4.381
+    ],
+    "max": [
+     2.177,
+     2.961,
+     6.722
+    ]
+   },
+   "envelope": {
+    "min": [
+     -2.33,
+     0,
+     -4.8
+    ],
+    "max": [
+     2.33,
+     6,
+     7.4
+    ]
+   },
+   "transform": {
+    "scale": [
+     1.462599247806101,
+     0.9067796610169493,
+     1.0315533980582523
+    ],
+    "position": [
+     0,
+     0,
+     4.333555825242718
+    ],
+    "rotationY": 0
+   },
+   "deckY": 1.07,
+   "deckActualY": 1.07,
+   "groundY": 0,
+   "upperDeck": null,
+   "wheelContactDelta": 0,
+   "wheelContact": [
+    {
+     "tag": "FrontL",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "FrontR",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0R",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive1L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive1R",
+     "bottomY": 0,
+     "delta": 0
+    }
+   ],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.75,
+     1.75
+    ],
+    "z": [
+     -4.25,
+     4.25
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 1,
+    "pieces": 4,
+    "x": [
+     -0.75,
+     0.75
+    ],
+    "y": [
+     0,
+     1
+    ],
+    "z": [
+     -2.25,
+     1.75
+    ],
+    "supportedPieces": 4
+   },
+   "overhang": {
+    "front": 2.472,
+    "rear": 0.131,
+    "side": 0.427,
+    "belowGround": 0
+   },
+   "checks": [
+    {
+     "name": "deck_y_at_bed_top",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "wheel_contact_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "cargo_support_covers_grid",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "deck_probes_match_surface",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_x_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_rear_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_front_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "no_geometry_below_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "shipped_cargo_placements_supported",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    }
+   ],
+   "notes": [
+    "deck top pinned at BED_TOP 1.07 m; physical deck scaled to cover the 3.5 m \u00d7 8.5 m cargo grid",
+    "scaled cab already sits inside the forklift blocking envelope; no cab compression needed"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-artic44",
+   "code": "AF44",
+   "label": "44T Articulated Flatbed",
+   "measured": true,
+   "ok": true,
+   "grid": [
+    3.5,
+    3,
+    10
+   ],
+   "bay": {
+    "min": [
+     -1.75,
+     0,
+     -5
+    ],
+    "max": [
+     1.75,
+     4.07,
+     5
+    ]
+   },
+   "bounds": {
+    "min": [
+     -2.177,
+     0,
+     -5.101
+    ],
+    "max": [
+     2.177,
+     3.352,
+     7.867
+    ]
+   },
+   "envelope": {
+    "min": [
+     -2.33,
+     0,
+     -5.55
+    ],
+    "max": [
+     2.33,
+     6,
+     8.15
+    ]
+   },
+   "transform": {
+    "scale": [
+     1.462599247806101,
+     0.8629032258064516,
+     0.7968127490039841
+    ],
+    "position": [
+     0,
+     0,
+     6.022310756972112
+    ],
+    "rotationY": 0
+   },
+   "deckY": 1.07,
+   "deckActualY": 1.07,
+   "groundY": 0,
+   "upperDeck": null,
+   "wheelContactDelta": 0,
+   "wheelContact": [
+    {
+     "tag": "FrontL",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "FrontR",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0R",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive1L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive1R",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer0L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer0R",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer1L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer1R",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer2L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer2R",
+     "bottomY": 0,
+     "delta": 0
+    }
+   ],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.75,
+     1.75
+    ],
+    "z": [
+     -5,
+     5
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 1,
+    "pieces": 8,
+    "x": [
+     -1.25,
+     1.25
+    ],
+    "y": [
+     0,
+     2.5
+    ],
+    "z": [
+     -2.5,
+     4.5
+    ],
+    "supportedPieces": 8
+   },
+   "overhang": {
+    "front": 2.867,
+    "rear": 0.101,
+    "side": 0.427,
+    "belowGround": 0
+   },
+   "checks": [
+    {
+     "name": "deck_y_at_bed_top",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "wheel_contact_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "cargo_support_covers_grid",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "deck_probes_match_surface",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_x_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_rear_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_front_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "no_geometry_below_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "shipped_cargo_placements_supported",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    }
+   ],
+   "notes": [
+    "deck top pinned at BED_TOP 1.07 m; physical deck scaled to cover the 3.5 m \u00d7 10 m cargo grid",
+    "scaled cab already sits inside the forklift blocking envelope; no cab compression needed"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-stepframe",
+   "code": "SF44",
+   "label": "Step-Frame Trailer",
+   "measured": true,
+   "ok": true,
+   "grid": [
+    3.5,
+    3,
+    10
+   ],
+   "bay": {
+    "min": [
+     -1.75,
+     0,
+     -5
+    ],
+    "max": [
+     1.75,
+     4.07,
+     5
+    ]
+   },
+   "bounds": {
+    "min": [
+     -2.177,
+     0,
+     -5.105
+    ],
+    "max": [
+     2.177,
+     4.624,
+     8.15
+    ]
+   },
+   "envelope": {
+    "min": [
+     -2.33,
+     0,
+     -5.55
+    ],
+    "max": [
+     2.33,
+     6,
+     8.15
+    ]
+   },
+   "transform": {
+    "scale": [
+     1.462599247806101,
+     1.1902113459399333,
+     0.827300930713547
+    ],
+    "position": [
+     0,
+     0,
+     6.444053774560498
+    ],
+    "rotationY": 0
+   },
+   "deckY": 1.07,
+   "deckActualY": 1.07,
+   "groundY": 0,
+   "upperDeck": {
+    "y": 1.476,
+    "startZ": 3,
+    "endZ": 5.383
+   },
+   "wheelContactDelta": 0,
+   "wheelContact": [
+    {
+     "tag": "FrontL",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "FrontR",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive0R",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive1L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Drive1R",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer0L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer0R",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer1L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer1R",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer2L",
+     "bottomY": 0,
+     "delta": 0
+    },
+    {
+     "tag": "Trailer2R",
+     "bottomY": 0,
+     "delta": 0
+    }
+   ],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.75,
+     1.75
+    ],
+    "z": [
+     -5,
+     5.383
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 1,
+    "pieces": 10,
+    "x": [
+     -1.25,
+     1.25
+    ],
+    "y": [
+     0,
+     2.5
+    ],
+    "z": [
+     -2.5,
+     4.5
+    ],
+    "supportedPieces": 10
+   },
+   "overhang": {
+    "front": 3.15,
+    "rear": 0.105,
+    "side": 0.427,
+    "belowGround": 0
+   },
+   "checks": [
+    {
+     "name": "deck_y_at_bed_top",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "wheel_contact_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "cargo_support_covers_grid",
+     "ok": true,
+     "tolerance": 0.01,
+     "actual": 0
+    },
+    {
+     "name": "deck_probes_match_surface",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_x_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_rear_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "silhouette_inside_front_envelope",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "no_geometry_below_ground",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "sf44_upper_deck_top",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "sf44_step_on_cell_boundary",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "sf44_low_deck_reaches_step",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "sf44_upper_deck_covers_front_cells",
+     "ok": true,
+     "tolerance": 0.02,
+     "actual": 0
+    },
+    {
+     "name": "shipped_cargo_placements_supported",
+     "ok": true,
+     "tolerance": 0,
+     "actual": 0
+    }
+   ],
+   "notes": [
+    "two-level deck: low main deck at 1.07 m covers local z [-5, 3], raised deck at 1.476 m covers z [3, 5.383]; step lands on cargo-cell boundary z=3.0",
+    "placement surface uses the footprint centre when a manual footprint straddles the step; shipped FF010 auto-placements never straddle",
+    "step riser band is centred on z=3; a probe exactly on the edge reads 1.4913348129156303 m (riser lip sits slightly above the raised deck)"
+   ]
+  }
+ ],
+ "plan": [
+  {
+   "kind": "career",
+   "id": "transit",
+   "code": "PV35",
+   "label": "Transit Panel Van",
+   "measured": false,
+   "ok": true,
+   "grid": [
+    4,
+    4,
+    5
+   ],
+   "bay": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     4,
+     5
+    ]
+   },
+   "bounds": null,
+   "envelope": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     4,
+     5
+    ]
+   },
+   "transform": null,
+   "deckY": 0,
+   "deckActualY": null,
+   "groundY": -1.1,
+   "upperDeck": null,
+   "wheelContactDelta": null,
+   "wheelContact": [],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     0,
+     4
+    ],
+    "z": [
+     0,
+     5
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 8,
+    "pieces": 55,
+    "x": [
+     0,
+     4
+    ],
+    "y": [
+     0,
+     4
+    ],
+    "z": [
+     0,
+     5
+    ],
+    "supportedPieces": 55
+   },
+   "overhang": null,
+   "checks": [],
+   "notes": [
+    "design target: deck fills bay footprint at Y=0, roof underside at bay ceiling H, wheels on GROUND_Y via below-deck suspension compression"
+   ]
+  },
+  {
+   "kind": "career",
+   "id": "luton",
+   "code": "LU35",
+   "label": "3.5 Tonne Luton Van",
+   "measured": false,
+   "ok": true,
+   "grid": [
+    4,
+    4,
+    7
+   ],
+   "bay": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     4,
+     7
+    ]
+   },
+   "bounds": null,
+   "envelope": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     4,
+     7
+    ]
+   },
+   "transform": null,
+   "deckY": 0,
+   "deckActualY": null,
+   "groundY": -1.1,
+   "upperDeck": null,
+   "wheelContactDelta": null,
+   "wheelContact": [],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     0,
+     4
+    ],
+    "z": [
+     0,
+     7
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 12,
+    "pieces": 100,
+    "x": [
+     0,
+     4
+    ],
+    "y": [
+     0,
+     4
+    ],
+    "z": [
+     0,
+     7
+    ],
+    "supportedPieces": 100
+   },
+   "overhang": null,
+   "checks": [],
+   "notes": [
+    "design target: deck fills bay footprint at Y=0, roof underside at bay ceiling H, wheels on GROUND_Y via below-deck suspension compression"
+   ]
+  },
+  {
+   "kind": "career",
+   "id": "rigid7_5",
+   "code": "BX75",
+   "label": "7.5 Tonne Rigid Truck",
+   "measured": false,
+   "ok": true,
+   "grid": [
+    4,
+    5,
+    9
+   ],
+   "bay": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     5,
+     9
+    ]
+   },
+   "bounds": null,
+   "envelope": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     4,
+     5,
+     9
+    ]
+   },
+   "transform": null,
+   "deckY": 0,
+   "deckActualY": null,
+   "groundY": -1.1,
+   "upperDeck": null,
+   "wheelContactDelta": null,
+   "wheelContact": [],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     0,
+     4
+    ],
+    "z": [
+     0,
+     9
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 20,
+    "pieces": 273,
+    "x": [
+     0,
+     4
+    ],
+    "y": [
+     0,
+     5
+    ],
+    "z": [
+     0,
+     9
+    ],
+    "supportedPieces": 273
+   },
+   "overhang": null,
+   "checks": [],
+   "notes": [
+    "design target: deck fills bay footprint at Y=0, roof underside at bay ceiling H, wheels on GROUND_Y via below-deck suspension compression"
+   ]
+  },
+  {
+   "kind": "career",
+   "id": "rigid18",
+   "code": "BX18",
+   "label": "18 Tonne Rigid Truck",
+   "measured": false,
+   "ok": true,
+   "grid": [
+    5,
+    5,
+    11
+   ],
+   "bay": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     5,
+     5,
+     11
+    ]
+   },
+   "bounds": null,
+   "envelope": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     5,
+     5,
+     11
+    ]
+   },
+   "transform": null,
+   "deckY": 0,
+   "deckActualY": null,
+   "groundY": -1.1,
+   "upperDeck": null,
+   "wheelContactDelta": null,
+   "wheelContact": [],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     0,
+     5
+    ],
+    "z": [
+     0,
+     11
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 20,
+    "pieces": 420,
+    "x": [
+     0,
+     5
+    ],
+    "y": [
+     0,
+     5
+    ],
+    "z": [
+     0,
+     11
+    ],
+    "supportedPieces": 420
+   },
+   "overhang": null,
+   "checks": [],
+   "notes": [
+    "design target: deck fills bay footprint at Y=0, roof underside at bay ceiling H, wheels on GROUND_Y via below-deck suspension compression"
+   ]
+  },
+  {
+   "kind": "career",
+   "id": "artic44",
+   "code": "AB44",
+   "label": "44 Tonne Articulated Lorry",
+   "measured": false,
+   "ok": true,
+   "grid": [
+    5,
+    6,
+    15
+   ],
+   "bay": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     5,
+     6,
+     15
+    ]
+   },
+   "bounds": null,
+   "envelope": {
+    "min": [
+     0,
+     0,
+     0
+    ],
+    "max": [
+     5,
+     6,
+     15
+    ]
+   },
+   "transform": null,
+   "deckY": 0,
+   "deckActualY": null,
+   "groundY": -1.1,
+   "upperDeck": null,
+   "wheelContactDelta": null,
+   "wheelContact": [],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     0,
+     5
+    ],
+    "z": [
+     0,
+     15
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 40,
+    "pieces": 1787,
+    "x": [
+     0,
+     5
+    ],
+    "y": [
+     0,
+     6
+    ],
+    "z": [
+     0,
+     15
+    ],
+    "supportedPieces": 1787
+   },
+   "overhang": null,
+   "checks": [],
+   "notes": [
+    "design target: deck fills bay footprint at Y=0, roof underside at bay ceiling H, wheels on GROUND_Y via below-deck suspension compression"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-dropside35",
+   "code": "DS35",
+   "label": "3.5T Dropside",
+   "measured": false,
+   "ok": true,
+   "grid": [
+    2.5,
+    2,
+    5
+   ],
+   "bay": {
+    "min": [
+     -1.25,
+     0,
+     -2.5
+    ],
+    "max": [
+     1.25,
+     3.0700000000000003,
+     2.5
+    ]
+   },
+   "bounds": null,
+   "envelope": {
+    "min": [
+     -1.83,
+     0,
+     -3.05
+    ],
+    "max": [
+     1.83,
+     6,
+     5.65
+    ]
+   },
+   "transform": null,
+   "deckY": 1.07,
+   "deckActualY": null,
+   "groundY": 0,
+   "upperDeck": null,
+   "wheelContactDelta": null,
+   "wheelContact": [],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.25,
+     1.25
+    ],
+    "z": [
+     -2.5,
+     2.5
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 2,
+    "pieces": 5,
+    "x": [
+     -0.75,
+     0.25
+    ],
+    "y": [
+     0,
+     2
+    ],
+    "z": [
+     -0.5,
+     0.5
+    ],
+    "supportedPieces": 5
+   },
+   "overhang": null,
+   "checks": [],
+   "notes": [
+    "design target: physical deck covers cargo grid at BED_TOP, wheels on y=0, silhouette inside the existing forklift blocking envelope"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-flatbed75",
+   "code": "FB75",
+   "label": "7.5T Flatbed",
+   "measured": false,
+   "ok": true,
+   "grid": [
+    3,
+    2,
+    6.5
+   ],
+   "bay": {
+    "min": [
+     -1.5,
+     0,
+     -3.25
+    ],
+    "max": [
+     1.5,
+     3.0700000000000003,
+     3.25
+    ]
+   },
+   "bounds": null,
+   "envelope": {
+    "min": [
+     -2.08,
+     0,
+     -3.8
+    ],
+    "max": [
+     2.08,
+     6,
+     6.4
+    ]
+   },
+   "transform": null,
+   "deckY": 1.07,
+   "deckActualY": null,
+   "groundY": 0,
+   "upperDeck": null,
+   "wheelContactDelta": null,
+   "wheelContact": [],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.5,
+     1.5
+    ],
+    "z": [
+     -3.25,
+     3.25
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 3,
+    "pieces": 10,
+    "x": [
+     -1,
+     1
+    ],
+    "y": [
+     0,
+     2
+    ],
+    "z": [
+     -1.75,
+     1.25
+    ],
+    "supportedPieces": 10
+   },
+   "overhang": null,
+   "checks": [],
+   "notes": [
+    "design target: physical deck covers cargo grid at BED_TOP, wheels on y=0, silhouette inside the existing forklift blocking envelope"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-rigid18",
+   "code": "FB18",
+   "label": "18T Rigid Flatbed",
+   "measured": false,
+   "ok": true,
+   "grid": [
+    3,
+    2.5,
+    7.5
+   ],
+   "bay": {
+    "min": [
+     -1.5,
+     0,
+     -3.75
+    ],
+    "max": [
+     1.5,
+     3.5700000000000003,
+     3.75
+    ]
+   },
+   "bounds": null,
+   "envelope": {
+    "min": [
+     -2.08,
+     0,
+     -4.3
+    ],
+    "max": [
+     2.08,
+     6,
+     6.9
+    ]
+   },
+   "transform": null,
+   "deckY": 1.07,
+   "deckActualY": null,
+   "groundY": 0,
+   "upperDeck": null,
+   "wheelContactDelta": null,
+   "wheelContact": [],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.5,
+     1.5
+    ],
+    "z": [
+     -3.75,
+     3.75
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 3,
+    "pieces": 15,
+    "x": [
+     -1,
+     1
+    ],
+    "y": [
+     0,
+     2
+    ],
+    "z": [
+     -1.75,
+     2.25
+    ],
+    "supportedPieces": 15
+   },
+   "overhang": null,
+   "checks": [],
+   "notes": [
+    "design target: physical deck covers cargo grid at BED_TOP, wheels on y=0, silhouette inside the existing forklift blocking envelope"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-rigid26",
+   "code": "FB26",
+   "label": "26T Rigid Flatbed",
+   "measured": false,
+   "ok": true,
+   "grid": [
+    3.5,
+    2.5,
+    8.5
+   ],
+   "bay": {
+    "min": [
+     -1.75,
+     0,
+     -4.25
+    ],
+    "max": [
+     1.75,
+     3.5700000000000003,
+     4.25
+    ]
+   },
+   "bounds": null,
+   "envelope": {
+    "min": [
+     -2.33,
+     0,
+     -4.8
+    ],
+    "max": [
+     2.33,
+     6,
+     7.4
+    ]
+   },
+   "transform": null,
+   "deckY": 1.07,
+   "deckActualY": null,
+   "groundY": 0,
+   "upperDeck": null,
+   "wheelContactDelta": null,
+   "wheelContact": [],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.75,
+     1.75
+    ],
+    "z": [
+     -4.25,
+     4.25
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 1,
+    "pieces": 4,
+    "x": [
+     -0.75,
+     0.75
+    ],
+    "y": [
+     0,
+     1
+    ],
+    "z": [
+     -2.25,
+     1.75
+    ],
+    "supportedPieces": 4
+   },
+   "overhang": null,
+   "checks": [],
+   "notes": [
+    "design target: physical deck covers cargo grid at BED_TOP, wheels on y=0, silhouette inside the existing forklift blocking envelope"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-artic44",
+   "code": "AF44",
+   "label": "44T Articulated Flatbed",
+   "measured": false,
+   "ok": true,
+   "grid": [
+    3.5,
+    3,
+    10
+   ],
+   "bay": {
+    "min": [
+     -1.75,
+     0,
+     -5
+    ],
+    "max": [
+     1.75,
+     4.07,
+     5
+    ]
+   },
+   "bounds": null,
+   "envelope": {
+    "min": [
+     -2.33,
+     0,
+     -5.55
+    ],
+    "max": [
+     2.33,
+     6,
+     8.15
+    ]
+   },
+   "transform": null,
+   "deckY": 1.07,
+   "deckActualY": null,
+   "groundY": 0,
+   "upperDeck": null,
+   "wheelContactDelta": null,
+   "wheelContact": [],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.75,
+     1.75
+    ],
+    "z": [
+     -5,
+     5
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 1,
+    "pieces": 8,
+    "x": [
+     -1.25,
+     1.25
+    ],
+    "y": [
+     0,
+     2.5
+    ],
+    "z": [
+     -2.5,
+     4.5
+    ],
+    "supportedPieces": 8
+   },
+   "overhang": null,
+   "checks": [],
+   "notes": [
+    "design target: physical deck covers cargo grid at BED_TOP, wheels on y=0, silhouette inside the existing forklift blocking envelope"
+   ]
+  },
+  {
+   "kind": "flatbed",
+   "id": "forklift-stepframe",
+   "code": "SF44",
+   "label": "Step-Frame Trailer",
+   "measured": false,
+   "ok": true,
+   "grid": [
+    3.5,
+    3,
+    10
+   ],
+   "bay": {
+    "min": [
+     -1.75,
+     0,
+     -5
+    ],
+    "max": [
+     1.75,
+     4.07,
+     5
+    ]
+   },
+   "bounds": null,
+   "envelope": {
+    "min": [
+     -2.33,
+     0,
+     -5.55
+    ],
+    "max": [
+     2.33,
+     6,
+     8.15
+    ]
+   },
+   "transform": null,
+   "deckY": 1.07,
+   "deckActualY": null,
+   "groundY": 0,
+   "upperDeck": {
+    "y": 1.476,
+    "startZ": 3,
+    "endZ": 5.383
+   },
+   "wheelContactDelta": null,
+   "wheelContact": [],
+   "doorClearance": null,
+   "cargoSupport": {
+    "x": [
+     -1.75,
+     1.75
+    ],
+    "z": [
+     -5,
+     5.383
+    ],
+    "edgeSupported": true,
+    "shortfall": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "cargoPlacement": {
+    "levels": 1,
+    "pieces": 10,
+    "x": [
+     -1.25,
+     1.25
+    ],
+    "y": [
+     0,
+     2.5
+    ],
+    "z": [
+     -2.5,
+     4.5
+    ],
+    "supportedPieces": 10
+   },
+   "overhang": null,
+   "checks": [],
+   "notes": [
+    "design target: physical deck covers cargo grid at BED_TOP, wheels on y=0, silhouette inside the existing forklift blocking envelope"
+   ]
+  }
+ ],
+ "browser": {
+  "career": [
+   {
+    "kind": "career",
+    "id": "transit",
+    "code": "PV35",
+    "label": "Transit Panel Van",
+    "measured": true,
+    "ok": true,
+    "grid": [
+     4,
+     4,
+     5
+    ],
+    "bay": {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      4,
+      4,
+      5
+     ]
+    },
+    "bounds": {
+     "min": [
+      -0.884,
+      -1.1,
+      -3.532
+     ],
+     "max": [
+      4.884,
+      4.743,
+      5.327
+     ]
+    },
+    "envelope": {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      4,
+      4,
+      5
+     ]
+    },
+    "transform": {
+     "scale": [
+      2.176278563656148,
+      2.3966446989642423,
+      1.4204545454545454
+     ],
+     "position": [
+      2,
+      -2.1330137820781756,
+      -0.24289772727272707
+     ],
+     "rotationY": 3.141592653589793
+    },
+    "deckY": 0,
+    "deckActualY": 0,
+    "groundY": -1.1,
+    "upperDeck": null,
+    "wheelContactDelta": 0,
+    "wheelContact": [
+     {
+      "tag": "FrontL",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "FrontR",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0L",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0R",
+      "bottomY": -1.1,
+      "delta": 0
+     }
+    ],
+    "doorClearance": {
+     "closedMinZ": 5.121,
+     "closedMaxZ": 5.327,
+     "beyondGridZ": 0.327,
+     "openHidden": true
+    },
+    "cargoSupport": {
+     "x": [
+      0,
+      4
+     ],
+     "z": [
+      0,
+      5
+     ],
+     "edgeSupported": true,
+     "shortfall": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "cargoPlacement": {
+     "levels": 8,
+     "pieces": 55,
+     "x": [
+      0,
+      4
+     ],
+     "y": [
+      0,
+      4
+     ],
+     "z": [
+      0,
+      5
+     ],
+     "supportedPieces": 55
+    },
+    "overhang": {
+     "front": 3.532,
+     "rear": 0.327,
+     "side": 0.884,
+     "belowGround": 0
+    },
+    "checks": [
+     {
+      "name": "deck_y_at_bay_floor",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "roof_underside_at_bay_ceiling",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "wheel_contact_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "body_above_road",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "walls_align_to_bay",
+      "ok": true,
+      "tolerance": 0.3,
+      "actual": 0.247
+     },
+     {
+      "name": "cargo_support_covers_bay",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "cargo_floor_probe_y",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "closed_doors_clear_cargo_bay",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "closed_doors_within_bay_overhang",
+      "ok": true,
+      "tolerance": 0.6,
+      "actual": 0.327
+     },
+     {
+      "name": "shipped_cargo_inside_bay",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "open_doors_hidden",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     }
+    ],
+    "notes": [
+     "below-deck source Y compressed by 0.5157022 so source ground maps to GROUND_Y and the deck stays at 0",
+     "roof underside stays on the bay ceiling; Roof is hidden during loading (cutaway)"
+    ]
+   },
+   {
+    "kind": "career",
+    "id": "luton",
+    "code": "LU35",
+    "label": "3.5 Tonne Luton Van",
+    "measured": true,
+    "ok": true,
+    "grid": [
+     4,
+     4,
+     7
+    ],
+    "bay": {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      4,
+      4,
+      7
+     ]
+    },
+    "bounds": {
+     "min": [
+      -0.679,
+      -1.1,
+      -4.945
+     ],
+     "max": [
+      4.679,
+      4.195,
+      10.129
+     ]
+    },
+    "envelope": {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      4,
+      4,
+      7
+     ]
+    },
+    "transform": {
+     "scale": [
+      2.0222446916076846,
+      1.870907391023043,
+      1.9886363636363635
+     ],
+     "position": [
+      2,
+      -1.6651075780105082,
+      -0.340056818181818
+     ],
+     "rotationY": 3.141592653589793
+    },
+    "deckY": 0,
+    "deckActualY": 0,
+    "groundY": -1.1,
+    "upperDeck": null,
+    "wheelContactDelta": 0,
+    "wheelContact": [
+     {
+      "tag": "FrontL",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "FrontR",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0L",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0R",
+      "bottomY": -1.1,
+      "delta": 0
+     }
+    ],
+    "doorClearance": {
+     "closedMinZ": 7.17,
+     "closedMaxZ": 7.457,
+     "beyondGridZ": 0.457,
+     "openHidden": true
+    },
+    "cargoSupport": {
+     "x": [
+      0,
+      4
+     ],
+     "z": [
+      0,
+      7
+     ],
+     "edgeSupported": true,
+     "shortfall": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "cargoPlacement": {
+     "levels": 12,
+     "pieces": 100,
+     "x": [
+      0,
+      4
+     ],
+     "y": [
+      0,
+      4
+     ],
+     "z": [
+      0,
+      7
+     ],
+     "supportedPieces": 100
+    },
+    "overhang": {
+     "front": 4.945,
+     "rear": 3.129,
+     "side": 0.679,
+     "belowGround": 0
+    },
+    "checks": [
+     {
+      "name": "deck_y_at_bay_floor",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "roof_underside_at_bay_ceiling",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "wheel_contact_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "body_above_road",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "walls_align_to_bay",
+      "ok": true,
+      "tolerance": 0.3,
+      "actual": 0.191
+     },
+     {
+      "name": "cargo_support_covers_bay",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "cargo_floor_probe_y",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "closed_doors_clear_cargo_bay",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "closed_doors_within_bay_overhang",
+      "ok": true,
+      "tolerance": 0.6,
+      "actual": 0.457
+     },
+     {
+      "name": "shipped_cargo_inside_bay",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "open_doors_hidden",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     }
+    ],
+    "notes": [
+     "below-deck source Y compressed by 0.660618 so source ground maps to GROUND_Y and the deck stays at 0",
+     "roof underside stays on the bay ceiling; Roof is hidden during loading (cutaway)"
+    ]
+   },
+   {
+    "kind": "career",
+    "id": "rigid7_5",
+    "code": "BX75",
+    "label": "7.5 Tonne Rigid Truck",
+    "measured": true,
+    "ok": true,
+    "grid": [
+     4,
+     5,
+     9
+    ],
+    "bay": {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      4,
+      5,
+      9
+     ]
+    },
+    "bounds": {
+     "min": [
+      -0.591,
+      -1.1,
+      -5.156
+     ],
+     "max": [
+      4.591,
+      5.207,
+      12.263
+     ]
+    },
+    "envelope": {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      4,
+      5,
+      9
+     ]
+    },
+    "transform": {
+     "scale": [
+      1.7406440382941688,
+      1.993620415525886,
+      2.0737327188940093
+     ],
+     "position": [
+      2,
+      -2.2188995224803114,
+      -0.3546082949308751
+     ],
+     "rotationY": 3.141592653589793
+    },
+    "deckY": 0,
+    "deckActualY": 0,
+    "groundY": -1.1,
+    "upperDeck": null,
+    "wheelContactDelta": 0,
+    "wheelContact": [
+     {
+      "tag": "FrontL",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "FrontR",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0L",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0R",
+      "bottomY": -1.1,
+      "delta": 0
+     }
+    ],
+    "doorClearance": {
+     "closedMinZ": 9.117,
+     "closedMaxZ": 9.256,
+     "beyondGridZ": 0.256,
+     "openHidden": true
+    },
+    "cargoSupport": {
+     "x": [
+      0,
+      4
+     ],
+     "z": [
+      0,
+      9
+     ],
+     "edgeSupported": true,
+     "shortfall": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "cargoPlacement": {
+     "levels": 20,
+     "pieces": 273,
+     "x": [
+      0,
+      4
+     ],
+     "y": [
+      0,
+      5
+     ],
+     "z": [
+      0,
+      9
+     ],
+     "supportedPieces": 273
+    },
+    "overhang": {
+     "front": 5.156,
+     "rear": 3.263,
+     "side": 0.591,
+     "belowGround": 0
+    },
+    "checks": [
+     {
+      "name": "deck_y_at_bay_floor",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "roof_underside_at_bay_ceiling",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "wheel_contact_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "body_above_road",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "walls_align_to_bay",
+      "ok": true,
+      "tolerance": 0.3,
+      "actual": 0.164
+     },
+     {
+      "name": "cargo_support_covers_bay",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "cargo_floor_probe_y",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "closed_doors_clear_cargo_bay",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "closed_doors_within_bay_overhang",
+      "ok": true,
+      "tolerance": 0.6,
+      "actual": 0.256
+     },
+     {
+      "name": "shipped_cargo_inside_bay",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "open_doors_hidden",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     }
+    ],
+    "notes": [
+     "below-deck source Y compressed by 0.49574120000000005 so source ground maps to GROUND_Y and the deck stays at 0",
+     "roof underside stays on the bay ceiling; Roof is hidden during loading (cutaway)"
+    ]
+   },
+   {
+    "kind": "career",
+    "id": "rigid18",
+    "code": "BX18",
+    "label": "18 Tonne Rigid Truck",
+    "measured": true,
+    "ok": true,
+    "grid": [
+     5,
+     5,
+     11
+    ],
+    "bay": {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      5,
+      5,
+      11
+     ]
+    },
+    "bounds": {
+     "min": [
+      -0.739,
+      -1.1,
+      -4.321
+     ],
+     "max": [
+      5.739,
+      5.207,
+      13.734
+     ]
+    },
+    "envelope": {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      5,
+      5,
+      11
+     ]
+    },
+    "transform": {
+     "scale": [
+      2.175805047867711,
+      1.9936204155258859,
+      1.7377567140600316
+     ],
+     "position": [
+      2.5,
+      -2.3524720903205454,
+      -0.2971563981042653
+     ],
+     "rotationY": 3.141592653589793
+    },
+    "deckY": 0,
+    "deckActualY": 0,
+    "groundY": -1.1,
+    "upperDeck": null,
+    "wheelContactDelta": 0,
+    "wheelContact": [
+     {
+      "tag": "FrontL",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "FrontR",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0L",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0R",
+      "bottomY": -1.1,
+      "delta": 0
+     }
+    ],
+    "doorClearance": {
+     "closedMinZ": 11.149,
+     "closedMaxZ": 11.4,
+     "beyondGridZ": 0.4,
+     "openHidden": true
+    },
+    "cargoSupport": {
+     "x": [
+      0,
+      5
+     ],
+     "z": [
+      0,
+      11
+     ],
+     "edgeSupported": true,
+     "shortfall": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "cargoPlacement": {
+     "levels": 20,
+     "pieces": 420,
+     "x": [
+      0,
+      5
+     ],
+     "y": [
+      0,
+      5
+     ],
+     "z": [
+      0,
+      11
+     ],
+     "supportedPieces": 420
+    },
+    "overhang": {
+     "front": 4.321,
+     "rear": 2.734,
+     "side": 0.739,
+     "belowGround": 0
+    },
+    "checks": [
+     {
+      "name": "deck_y_at_bay_floor",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "roof_underside_at_bay_ceiling",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "wheel_contact_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "body_above_road",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "walls_align_to_bay",
+      "ok": true,
+      "tolerance": 0.3,
+      "actual": 0.206
+     },
+     {
+      "name": "cargo_support_covers_bay",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "cargo_floor_probe_y",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "closed_doors_clear_cargo_bay",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "closed_doors_within_bay_overhang",
+      "ok": true,
+      "tolerance": 0.6,
+      "actual": 0.4
+     },
+     {
+      "name": "shipped_cargo_inside_bay",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "open_doors_hidden",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     }
+    ],
+    "notes": [
+     "below-deck source Y compressed by 0.4675932 so source ground maps to GROUND_Y and the deck stays at 0",
+     "roof underside stays on the bay ceiling; Roof is hidden during loading (cutaway)"
+    ]
+   },
+   {
+    "kind": "career",
+    "id": "artic44",
+    "code": "AB44",
+    "label": "44 Tonne Articulated Lorry",
+    "measured": true,
+    "ok": true,
+    "grid": [
+     5,
+     6,
+     15
+    ],
+    "bay": {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      5,
+      6,
+      15
+     ]
+    },
+    "bounds": {
+     "min": [
+      -0.739,
+      -1.1,
+      -4.473
+     ],
+     "max": [
+      5.739,
+      6.328,
+      15.279
+     ]
+    },
+    "envelope": {
+     "min": [
+      0,
+      0,
+      0
+     ],
+     "max": [
+      5,
+      6,
+      15
+     ]
+    },
+    "transform": {
+     "scale": [
+      2.175805047867711,
+      2.392344498631064,
+      1.2126111560226356
+     ],
+     "position": [
+      2.5,
+      -2.9665071783025194,
+      -1.6649151172190795
+     ],
+     "rotationY": 3.141592653589793
+    },
+    "deckY": 0,
+    "deckActualY": 0,
+    "groundY": -1.1,
+    "upperDeck": null,
+    "wheelContactDelta": 0,
+    "wheelContact": [
+     {
+      "tag": "FrontL",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "FrontR",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0L",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0R",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive1L",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Drive1R",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer0L",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer0R",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer1L",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer1R",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer2L",
+      "bottomY": -1.1,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer2R",
+      "bottomY": -1.1,
+      "delta": 0
+     }
+    ],
+    "doorClearance": {
+     "closedMinZ": 15.104,
+     "closedMaxZ": 15.279,
+     "beyondGridZ": 0.279,
+     "openHidden": true
+    },
+    "cargoSupport": {
+     "x": [
+      0,
+      5
+     ],
+     "z": [
+      0,
+      15
+     ],
+     "edgeSupported": true,
+     "shortfall": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "cargoPlacement": {
+     "levels": 40,
+     "pieces": 1787,
+     "x": [
+      0,
+      5
+     ],
+     "y": [
+      0,
+      6
+     ],
+     "z": [
+      0,
+      15
+     ],
+     "supportedPieces": 1787
+    },
+    "overhang": {
+     "front": 4.473,
+     "rear": 0.279,
+     "side": 0.739,
+     "belowGround": 0
+    },
+    "checks": [
+     {
+      "name": "deck_y_at_bay_floor",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "roof_underside_at_bay_ceiling",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "wheel_contact_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "body_above_road",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "walls_align_to_bay",
+      "ok": true,
+      "tolerance": 0.3,
+      "actual": 0.206
+     },
+     {
+      "name": "cargo_support_covers_bay",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "cargo_floor_probe_y",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "closed_doors_clear_cargo_bay",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "closed_doors_within_bay_overhang",
+      "ok": true,
+      "tolerance": 0.6,
+      "actual": 0.279
+     },
+     {
+      "name": "shipped_cargo_inside_bay",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "open_doors_hidden",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     }
+    ],
+    "notes": [
+     "below-deck source Y compressed by 0.3708065 so source ground maps to GROUND_Y and the deck stays at 0",
+     "roof underside stays on the bay ceiling; Roof is hidden during loading (cutaway)"
+    ]
+   }
+  ],
+  "flatbeds": [
+   {
+    "kind": "flatbed",
+    "id": "forklift-dropside35",
+    "code": "DS35",
+    "label": "3.5T Dropside",
+    "measured": true,
+    "ok": true,
+    "grid": [
+     2.5,
+     2,
+     5
+    ],
+    "bay": {
+     "min": [
+      -1.25,
+      0,
+      -2.5
+     ],
+     "max": [
+      1.25,
+      3.0700000000000003,
+      2.5
+     ]
+    },
+    "bounds": {
+     "min": [
+      -1.598,
+      0,
+      -2.672
+     ],
+     "max": [
+      1.598,
+      3.408,
+      5.65
+     ]
+    },
+    "envelope": {
+     "min": [
+      -1.83,
+      0,
+      -3.05
+     ],
+     "max": [
+      1.83,
+      6,
+      5.65
+     ]
+    },
+    "transform": {
+     "scale": [
+      1.20598166907863,
+      1.202247191011236,
+      1.3513513513513513
+     ],
+     "position": [
+      0,
+      0,
+      2.6094594594594596
+     ],
+     "rotationY": 0
+    },
+    "deckY": 1.07,
+    "deckActualY": 1.07,
+    "groundY": 0,
+    "upperDeck": null,
+    "wheelContactDelta": 0,
+    "wheelContact": [
+     {
+      "tag": "FrontL",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "FrontR",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0R",
+      "bottomY": 0,
+      "delta": 0
+     }
+    ],
+    "doorClearance": null,
+    "cargoSupport": {
+     "x": [
+      -1.25,
+      1.25
+     ],
+     "z": [
+      -2.5,
+      2.5
+     ],
+     "edgeSupported": true,
+     "shortfall": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "cargoPlacement": {
+     "levels": 2,
+     "pieces": 5,
+     "x": [
+      -0.75,
+      0.25
+     ],
+     "y": [
+      0,
+      2
+     ],
+     "z": [
+      -0.5,
+      0.5
+     ],
+     "supportedPieces": 5
+    },
+    "overhang": {
+     "front": 3.15,
+     "rear": 0.172,
+     "side": 0.348,
+     "belowGround": 0
+    },
+    "checks": [
+     {
+      "name": "deck_y_at_bed_top",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "wheel_contact_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "cargo_support_covers_grid",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "deck_probes_match_surface",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_x_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_rear_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_front_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "no_geometry_below_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "shipped_cargo_placements_supported",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     }
+    ],
+    "notes": [
+     "deck top pinned at BED_TOP 1.07 m; physical deck scaled to cover the 2.5 m \u00d7 5 m cargo grid",
+     "cab/front ahead of z=2.5 compressed along Z by 0.9726684999999999 to stay inside the forklift blocking envelope (+3.15 m)"
+    ]
+   },
+   {
+    "kind": "flatbed",
+    "id": "forklift-flatbed75",
+    "code": "FB75",
+    "label": "7.5T Flatbed",
+    "measured": true,
+    "ok": true,
+    "grid": [
+     3,
+     2,
+     6.5
+    ],
+    "bay": {
+     "min": [
+      -1.5,
+      0,
+      -3.25
+     ],
+     "max": [
+      1.5,
+      3.0700000000000003,
+      3.25
+     ]
+    },
+    "bounds": {
+     "min": [
+      -1.866,
+      0,
+      -3.433
+     ],
+     "max": [
+      1.866,
+      3.139,
+      6.4
+     ]
+    },
+    "envelope": {
+     "min": [
+      -2.08,
+      0,
+      -3.8
+     ],
+     "max": [
+      2.08,
+      6,
+      6.4
+     ]
+    },
+    "transform": {
+     "scale": [
+      1.253656498119515,
+      0.9613656783468105,
+      1.4380530973451329
+     ],
+     "position": [
+      0,
+      0,
+      3.3664823008849556
+     ],
+     "rotationY": 0
+    },
+    "deckY": 1.07,
+    "deckActualY": 1.07,
+    "groundY": 0,
+    "upperDeck": null,
+    "wheelContactDelta": 0,
+    "wheelContact": [
+     {
+      "tag": "FrontL",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "FrontR",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0R",
+      "bottomY": 0,
+      "delta": 0
+     }
+    ],
+    "doorClearance": null,
+    "cargoSupport": {
+     "x": [
+      -1.5,
+      1.5
+     ],
+     "z": [
+      -3.25,
+      3.25
+     ],
+     "edgeSupported": true,
+     "shortfall": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "cargoPlacement": {
+     "levels": 3,
+     "pieces": 10,
+     "x": [
+      -1,
+      1
+     ],
+     "y": [
+      0,
+      2
+     ],
+     "z": [
+      -1.75,
+      1.25
+     ],
+     "supportedPieces": 10
+    },
+    "overhang": {
+     "front": 3.15,
+     "rear": 0.183,
+     "side": 0.366,
+     "belowGround": 0
+    },
+    "checks": [
+     {
+      "name": "deck_y_at_bed_top",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "wheel_contact_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "cargo_support_covers_grid",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "deck_probes_match_surface",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_x_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_rear_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_front_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "no_geometry_below_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "shipped_cargo_placements_supported",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     }
+    ],
+    "notes": [
+     "deck top pinned at BED_TOP 1.07 m; physical deck scaled to cover the 3 m \u00d7 6.5 m cargo grid",
+     "cab/front ahead of z=3.25 compressed along Z by 0.9140253 to stay inside the forklift blocking envelope (+3.15 m)"
+    ]
+   },
+   {
+    "kind": "flatbed",
+    "id": "forklift-rigid18",
+    "code": "FB18",
+    "label": "18T Rigid Flatbed",
+    "measured": true,
+    "ok": true,
+    "grid": [
+     3,
+     2.5,
+     7.5
+    ],
+    "bay": {
+     "min": [
+      -1.5,
+      0,
+      -3.75
+     ],
+     "max": [
+      1.5,
+      3.5700000000000003,
+      3.75
+     ]
+    },
+    "bounds": {
+     "min": [
+      -1.866,
+      0,
+      -3.896
+     ],
+     "max": [
+      1.866,
+      2.961,
+      6.511
+     ]
+    },
+    "envelope": {
+     "min": [
+      -2.08,
+      0,
+      -4.3
+     ],
+     "max": [
+      2.08,
+      6,
+      6.9
+     ]
+    },
+    "transform": {
+     "scale": [
+      1.253656498119515,
+      0.9067796610169493,
+      1.1520737327188941
+     ],
+     "position": [
+      0,
+      0,
+      3.8433179723502304
+     ],
+     "rotationY": 0
+    },
+    "deckY": 1.07,
+    "deckActualY": 1.07,
+    "groundY": 0,
+    "upperDeck": null,
+    "wheelContactDelta": 0,
+    "wheelContact": [
+     {
+      "tag": "FrontL",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "FrontR",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0R",
+      "bottomY": 0,
+      "delta": 0
+     }
+    ],
+    "doorClearance": null,
+    "cargoSupport": {
+     "x": [
+      -1.5,
+      1.5
+     ],
+     "z": [
+      -3.75,
+      3.75
+     ],
+     "edgeSupported": true,
+     "shortfall": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "cargoPlacement": {
+     "levels": 3,
+     "pieces": 15,
+     "x": [
+      -1,
+      1
+     ],
+     "y": [
+      0,
+      2
+     ],
+     "z": [
+      -1.75,
+      2.25
+     ],
+     "supportedPieces": 15
+    },
+    "overhang": {
+     "front": 2.761,
+     "rear": 0.146,
+     "side": 0.366,
+     "belowGround": 0
+    },
+    "checks": [
+     {
+      "name": "deck_y_at_bed_top",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "wheel_contact_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "cargo_support_covers_grid",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "deck_probes_match_surface",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_x_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_rear_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_front_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "no_geometry_below_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "shipped_cargo_placements_supported",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     }
+    ],
+    "notes": [
+     "deck top pinned at BED_TOP 1.07 m; physical deck scaled to cover the 3 m \u00d7 7.5 m cargo grid",
+     "scaled cab already sits inside the forklift blocking envelope; no cab compression needed"
+    ]
+   },
+   {
+    "kind": "flatbed",
+    "id": "forklift-rigid26",
+    "code": "FB26",
+    "label": "26T Rigid Flatbed",
+    "measured": true,
+    "ok": true,
+    "grid": [
+     3.5,
+     2.5,
+     8.5
+    ],
+    "bay": {
+     "min": [
+      -1.75,
+      0,
+      -4.25
+     ],
+     "max": [
+      1.75,
+      3.5700000000000003,
+      4.25
+     ]
+    },
+    "bounds": {
+     "min": [
+      -2.177,
+      0,
+      -4.381
+     ],
+     "max": [
+      2.177,
+      2.961,
+      6.722
+     ]
+    },
+    "envelope": {
+     "min": [
+      -2.33,
+      0,
+      -4.8
+     ],
+     "max": [
+      2.33,
+      6,
+      7.4
+     ]
+    },
+    "transform": {
+     "scale": [
+      1.462599247806101,
+      0.9067796610169493,
+      1.0315533980582523
+     ],
+     "position": [
+      0,
+      0,
+      4.333555825242718
+     ],
+     "rotationY": 0
+    },
+    "deckY": 1.07,
+    "deckActualY": 1.07,
+    "groundY": 0,
+    "upperDeck": null,
+    "wheelContactDelta": 0,
+    "wheelContact": [
+     {
+      "tag": "FrontL",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "FrontR",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0R",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive1L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive1R",
+      "bottomY": 0,
+      "delta": 0
+     }
+    ],
+    "doorClearance": null,
+    "cargoSupport": {
+     "x": [
+      -1.75,
+      1.75
+     ],
+     "z": [
+      -4.25,
+      4.25
+     ],
+     "edgeSupported": true,
+     "shortfall": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "cargoPlacement": {
+     "levels": 1,
+     "pieces": 4,
+     "x": [
+      -0.75,
+      0.75
+     ],
+     "y": [
+      0,
+      1
+     ],
+     "z": [
+      -2.25,
+      1.75
+     ],
+     "supportedPieces": 4
+    },
+    "overhang": {
+     "front": 2.472,
+     "rear": 0.131,
+     "side": 0.427,
+     "belowGround": 0
+    },
+    "checks": [
+     {
+      "name": "deck_y_at_bed_top",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "wheel_contact_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "cargo_support_covers_grid",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "deck_probes_match_surface",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_x_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_rear_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_front_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "no_geometry_below_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "shipped_cargo_placements_supported",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     }
+    ],
+    "notes": [
+     "deck top pinned at BED_TOP 1.07 m; physical deck scaled to cover the 3.5 m \u00d7 8.5 m cargo grid",
+     "scaled cab already sits inside the forklift blocking envelope; no cab compression needed"
+    ]
+   },
+   {
+    "kind": "flatbed",
+    "id": "forklift-artic44",
+    "code": "AF44",
+    "label": "44T Articulated Flatbed",
+    "measured": true,
+    "ok": true,
+    "grid": [
+     3.5,
+     3,
+     10
+    ],
+    "bay": {
+     "min": [
+      -1.75,
+      0,
+      -5
+     ],
+     "max": [
+      1.75,
+      4.07,
+      5
+     ]
+    },
+    "bounds": {
+     "min": [
+      -2.177,
+      0,
+      -5.101
+     ],
+     "max": [
+      2.177,
+      3.352,
+      7.867
+     ]
+    },
+    "envelope": {
+     "min": [
+      -2.33,
+      0,
+      -5.55
+     ],
+     "max": [
+      2.33,
+      6,
+      8.15
+     ]
+    },
+    "transform": {
+     "scale": [
+      1.462599247806101,
+      0.8629032258064516,
+      0.7968127490039841
+     ],
+     "position": [
+      0,
+      0,
+      6.022310756972112
+     ],
+     "rotationY": 0
+    },
+    "deckY": 1.07,
+    "deckActualY": 1.07,
+    "groundY": 0,
+    "upperDeck": null,
+    "wheelContactDelta": 0,
+    "wheelContact": [
+     {
+      "tag": "FrontL",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "FrontR",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0R",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive1L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive1R",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer0L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer0R",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer1L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer1R",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer2L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer2R",
+      "bottomY": 0,
+      "delta": 0
+     }
+    ],
+    "doorClearance": null,
+    "cargoSupport": {
+     "x": [
+      -1.75,
+      1.75
+     ],
+     "z": [
+      -5,
+      5
+     ],
+     "edgeSupported": true,
+     "shortfall": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "cargoPlacement": {
+     "levels": 1,
+     "pieces": 8,
+     "x": [
+      -1.25,
+      1.25
+     ],
+     "y": [
+      0,
+      2.5
+     ],
+     "z": [
+      -2.5,
+      4.5
+     ],
+     "supportedPieces": 8
+    },
+    "overhang": {
+     "front": 2.867,
+     "rear": 0.101,
+     "side": 0.427,
+     "belowGround": 0
+    },
+    "checks": [
+     {
+      "name": "deck_y_at_bed_top",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "wheel_contact_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "cargo_support_covers_grid",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "deck_probes_match_surface",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_x_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_rear_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_front_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "no_geometry_below_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "shipped_cargo_placements_supported",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     }
+    ],
+    "notes": [
+     "deck top pinned at BED_TOP 1.07 m; physical deck scaled to cover the 3.5 m \u00d7 10 m cargo grid",
+     "scaled cab already sits inside the forklift blocking envelope; no cab compression needed"
+    ]
+   },
+   {
+    "kind": "flatbed",
+    "id": "forklift-stepframe",
+    "code": "SF44",
+    "label": "Step-Frame Trailer",
+    "measured": true,
+    "ok": true,
+    "grid": [
+     3.5,
+     3,
+     10
+    ],
+    "bay": {
+     "min": [
+      -1.75,
+      0,
+      -5
+     ],
+     "max": [
+      1.75,
+      4.07,
+      5
+     ]
+    },
+    "bounds": {
+     "min": [
+      -2.177,
+      0,
+      -5.105
+     ],
+     "max": [
+      2.177,
+      4.624,
+      8.15
+     ]
+    },
+    "envelope": {
+     "min": [
+      -2.33,
+      0,
+      -5.55
+     ],
+     "max": [
+      2.33,
+      6,
+      8.15
+     ]
+    },
+    "transform": {
+     "scale": [
+      1.462599247806101,
+      1.1902113459399333,
+      0.827300930713547
+     ],
+     "position": [
+      0,
+      0,
+      6.444053774560498
+     ],
+     "rotationY": 0
+    },
+    "deckY": 1.07,
+    "deckActualY": 1.07,
+    "groundY": 0,
+    "upperDeck": {
+     "y": 1.476,
+     "startZ": 3,
+     "endZ": 5.383
+    },
+    "wheelContactDelta": 0,
+    "wheelContact": [
+     {
+      "tag": "FrontL",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "FrontR",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive0R",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive1L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Drive1R",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer0L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer0R",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer1L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer1R",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer2L",
+      "bottomY": 0,
+      "delta": 0
+     },
+     {
+      "tag": "Trailer2R",
+      "bottomY": 0,
+      "delta": 0
+     }
+    ],
+    "doorClearance": null,
+    "cargoSupport": {
+     "x": [
+      -1.75,
+      1.75
+     ],
+     "z": [
+      -5,
+      5.383
+     ],
+     "edgeSupported": true,
+     "shortfall": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "cargoPlacement": {
+     "levels": 1,
+     "pieces": 10,
+     "x": [
+      -1.25,
+      1.25
+     ],
+     "y": [
+      0,
+      2.5
+     ],
+     "z": [
+      -2.5,
+      4.5
+     ],
+     "supportedPieces": 10
+    },
+    "overhang": {
+     "front": 3.15,
+     "rear": 0.105,
+     "side": 0.427,
+     "belowGround": 0
+    },
+    "checks": [
+     {
+      "name": "deck_y_at_bed_top",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "wheel_contact_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "cargo_support_covers_grid",
+      "ok": true,
+      "tolerance": 0.01,
+      "actual": 0
+     },
+     {
+      "name": "deck_probes_match_surface",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_x_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_rear_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "silhouette_inside_front_envelope",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "no_geometry_below_ground",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "sf44_upper_deck_top",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "sf44_step_on_cell_boundary",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "sf44_low_deck_reaches_step",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "sf44_upper_deck_covers_front_cells",
+      "ok": true,
+      "tolerance": 0.02,
+      "actual": 0
+     },
+     {
+      "name": "shipped_cargo_placements_supported",
+      "ok": true,
+      "tolerance": 0,
+      "actual": 0
+     }
+    ],
+    "notes": [
+     "two-level deck: low main deck at 1.07 m covers local z [-5, 3], raised deck at 1.476 m covers z [3, 5.383]; step lands on cargo-cell boundary z=3.0",
+     "placement surface uses the footprint centre when a manual footprint straddles the step; shipped FF010 auto-placements never straddle",
+     "step riser band is centred on z=3; a probe exactly on the edge reads 1.4913348129156303 m (riser lip sits slightly above the raised deck)"
+    ]
+   }
+  ],
+  "careerErrors": [],
+  "flatbedErrors": [],
+  "ff010": {
+   "placed": [
+    {
+     "loadId": "steeldeck_8x4",
+     "y": 1.32,
+     "z": 0,
+     "surface": 1.07
+    },
+    {
+     "loadId": "steeldeck_8x4",
+     "y": 1.32,
+     "z": -1,
+     "surface": 1.07
+    },
+    {
+     "loadId": "steeldeck_4x4",
+     "y": 1.32,
+     "z": 1.5,
+     "surface": 1.07
+    },
+    {
+     "loadId": "steeldeck_4x4",
+     "y": 1.82,
+     "z": 0,
+     "surface": 1.07
+    },
+    {
+     "loadId": "long_truss",
+     "y": 2.07,
+     "z": 0.75,
+     "surface": 1.07
+    },
+    {
+     "loadId": "long_truss",
+     "y": 2.57,
+     "z": -0.75,
+     "surface": 1.07
+    },
+    {
+     "loadId": "flight_case",
+     "y": 1.57,
+     "z": 1,
+     "surface": 1.07
+    },
+    {
+     "loadId": "flight_case",
+     "y": 1.57,
+     "z": -2,
+     "surface": 1.07
+    },
+    {
+     "loadId": "deck_legs",
+     "y": 1.976,
+     "z": 4.25,
+     "surface": 1.476
+    },
+    {
+     "loadId": "deck_legs",
+     "y": 1.57,
+     "z": 0.75,
+     "surface": 1.07
+    }
+   ],
+   "metrics": {
+    "totalWeightKg": 320,
+    "centre": {
+     "x": 3.4625,
+     "z": 10.0125
+    },
+    "balance": 99,
+    "occupiedCells": 44,
+    "volumePct": 5,
+    "itemCount": 10,
+    "loadedWeightPct": 1,
+    "stackSense": 100,
+    "valid": true,
+    "overCapacity": false,
+    "failure": null
+   }
+  }
+ }
+}

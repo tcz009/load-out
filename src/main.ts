@@ -10,12 +10,103 @@ declare global {
 
 const appRoot = document.getElementById('app');
 
+// ---------------------------------------------------------------------------
+// Developer diagnostics — strictly hidden / off by default.
+//
+// The panel lives in its own lazy chunk (src/dev/diagnostics-panel.ts) and is
+// imported ONLY when one of these opt-ins is present:
+//   • ?diag=1            opens the panel for this page load
+//   • ?diag=1&soak=<2..120>  opens it and starts a short debug soak
+//   • 7 taps on the version pill within 2.5 s → sets a tab-only session flag
+//                        (sessionStorage 'loadout.diag' = '1') and opens it
+// Normal players see no extra DOM, no dev tools and never fetch that chunk.
+// ---------------------------------------------------------------------------
+
+let diagBooted = false;
+let diagImportFailed = false;
+
+interface DiagnosticsRequest {
+  enabled: boolean;
+  soakSeconds: number | null;
+}
+
+function readDiagnosticsRequest(): DiagnosticsRequest {
+  try {
+    const params = new URLSearchParams(location.search);
+    const flag = params.get('diag');
+    let enabled = false;
+    if (flag !== null) {
+      enabled = flag === '1';
+    } else {
+      try {
+        enabled = sessionStorage.getItem('loadout.diag') === '1';
+      } catch {
+        enabled = false;
+      }
+    }
+    let soakSeconds: number | null = null;
+    if (enabled) {
+      const raw = params.get('soak');
+      if (raw !== null && /^\d{1,3}$/.test(raw)) {
+        const value = Number(raw);
+        if (Number.isInteger(value) && value >= 2 && value <= 120) soakSeconds = value;
+      }
+    }
+    return { enabled, soakSeconds };
+  } catch {
+    return { enabled: false, soakSeconds: null };
+  }
+}
+
+function enableDiagnostics(autoSoakSeconds: number | null = null): void {
+  if (diagBooted || diagImportFailed || !window.__loadout) return;
+  diagBooted = true;
+  void import('./dev/diagnostics-panel')
+    .then(({ mountDiagnostics }) => {
+      mountDiagnostics({ autoOpen: true, autoSoakSeconds });
+    })
+    .catch((error) => {
+      // Never break the game because an optional dev tool failed to load.
+      diagBooted = false;
+      diagImportFailed = true;
+      console.warn('LOAD OUT diagnostics could not load', error);
+    });
+}
+
+// 7-tap version gesture: hidden, lazy, opt-in only. The tiny listener below is
+// the only code normal players execute; the panel chunk is fetched on the 7th tap.
+if (typeof document !== 'undefined') {
+  let versionTaps: number[] = [];
+  document.addEventListener(
+    'click',
+    (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target || !target.closest('#version-pill')) return;
+      const now = Date.now();
+      versionTaps = versionTaps.filter((at) => now - at < 2500);
+      versionTaps.push(now);
+      if (versionTaps.length < 7) return;
+      versionTaps = [];
+      try {
+        sessionStorage.setItem('loadout.diag', '1');
+      } catch {
+        // sessionStorage may be blocked; the panel still opens for this page
+      }
+      enableDiagnostics();
+    },
+    true,
+  );
+}
+
 try {
   if (!appRoot) throw new Error('Missing #app root');
   const app = new LoadOutApp(appRoot);
   window.__loadout = app;
   window.__loadoutReady = true;
   document.documentElement.classList.add('loadout-ready');
+  // Only after the game is ready: honour the opt-in and lazy-load the dev panel.
+  const request = readDiagnosticsRequest();
+  if (request.enabled) enableDiagnostics(request.soakSeconds);
 } catch (error) {
   console.error('LOAD OUT failed to start', error);
   const message =

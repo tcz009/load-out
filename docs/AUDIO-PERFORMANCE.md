@@ -1,5 +1,8 @@
 # LOAD OUT v2.2.0 — audio performance and loading evidence
 
+
+> **v2.3 note:** this page retains the v2.2 loading/latency/memory measurements. The v2.3 audio changes (seam bridge, analyser route, limiter, fallbacks, adaptive quality) and the controlled steady-state benchmark are in [POLISH-PERFORMANCE.md](POLISH-PERFORMANCE.md) and [V2.3-FINAL-POLISH.md](V2.3-FINAL-POLISH.md). Headless numbers remain not-phone claims.
+
 **Method:** headless Chromium (Playwright, 390×844 mobile emulation, `isMobile`/`hasTouch`, one fresh browser context), built production preview on `http://127.0.0.1:4173`, 20 Dec 2026. AudioContext created only after the first real user click. This is emulated Chrome on this Mac — **not an iPhone, not a battery/thermal test**.
 
 Raw: `.qa/audio-perf-lead.json`, `.qa/audio-perf-lead.log`. Script: `.qa/audio-perf-lead.mjs`.

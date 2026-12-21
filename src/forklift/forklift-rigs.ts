@@ -9,10 +9,19 @@ import {
   loadFleetGlb,
   type FleetCode,
 } from '../render/fleet-glb';
+import {
+  FLEET_BED_TOP,
+  FLEET_CELL,
+  buildFlatbedFitReport,
+  fitFlatbedGlb,
+  flatbedDeckSurfaceY,
+  type FlatbedFitPlan,
+  type FleetFitReport,
+} from '../render/fleet-fit';
 import type { FlatbedSpec, ForkliftSpec, ForkliftLoadDef } from './forklift-data';
 
-export const CELL = 0.5;
-export const BED_TOP = 1.07;
+export const CELL = FLEET_CELL;
+export const BED_TOP = FLEET_BED_TOP;
 
 /** Probe height of the procedural fork blade top (mast pivot + carriage - fork half thickness). */
 const PROCEDURAL_FORK_TOP = 0.12 + 0.34 - 0.18 + 0.075 / 2;
@@ -20,8 +29,6 @@ const PROCEDURAL_FORK_TOP = 0.12 + 0.34 - 0.18 + 0.075 / 2;
 const GLB_FORK_TOP_REST = 0.16 + 0.29 - 0.34 + 0.065;
 /** Extra travel added to the GLB carriage so its fork top follows the procedural contact curve. */
 const FORK_LIFT_OFFSET = PROCEDURAL_FORK_TOP - GLB_FORK_TOP_REST;
-/** source/fleet.json SF44 zone Deck0 (the raised front deck) spans 2.70 m. */
-const SF44_UPPER_ZONE_LENGTH = 2.7;
 
 export type FleetGameplayStatus = 'loading' | 'glb' | 'fallback' | 'procedural';
 
@@ -436,6 +443,8 @@ export interface FlatbedRig {
    * on its upper step (visual placement only, CargoState is unchanged).
    */
   deckSurfaceY(localZ: number, depth: number): number;
+  /** Machine-readable flatbed fit / alignment report, or null while procedural. */
+  getFitReport(): FleetFitReport | null;
   dispose(): void;
 }
 
@@ -544,7 +553,8 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
   let fleetDisposed = false;
   let fleetBeacons: THREE.MeshStandardMaterial[] = [];
   let fleetRoll = 0;
-  let upperDeck: { startZ: number; topY: number } | null = null;
+  let fleetFitPlan: FlatbedFitPlan | null = null;
+  let fleetFitReport: FleetFitReport | null = null;
 
   const rig: FlatbedRig = {
     root,
@@ -559,6 +569,7 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
     setWheelRoll,
     setBeaconGlow,
     deckSurfaceY,
+    getFitReport,
     dispose,
   };
 
@@ -569,43 +580,27 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
   }
 
   /**
-   * Pure translation, no flip and no scale: source cabs already face +Z. The
-   * supplied deck zone centre is moved to the existing deck centre at BED_TOP.
-   * SF44 is handled by deck: the long rear low deck (Deck1) carries the game
-   * grid and is aligned to BED_TOP; the short front upper deck (Deck0) keeps
-   * its 0.341 step and is recorded for cargo that lands on it.
+   * Fit the flatbed GLB to the existing cargo grid and forklift blocking
+   * envelope (see fitFlatbedGlb in render/fleet-fit.ts): the physical deck top
+   * covers the grid at BED_TOP, source ground (wheel bottoms) lands on y = 0,
+   * and any cab nose that would poke past the +3.15 m blocking allowance is
+   * compressed ahead of the loading surface. SF44 keeps both decks: the low
+   * Deck1 carries the rear 80% of the grid and the raised Deck0 the front 20%,
+   * with the step exactly on the cargo-cell boundary at local z = +3.0 m.
    */
   function activateFleet(glb: FleetGlb): void {
     const code = fleetCode;
     if (!code) throw new Error('No fleet mapping for this lorry');
     if (FLEET_MODELS[code].family !== 'flatbed') throw new Error(`Fleet ${code} is not a flatbed model`);
-    const deck = glb.node('Deck0');
-    if (!deck) throw new Error(`Fleet ${code} is missing Deck0`);
-    glb.root.position.set(0, 0, 0);
-    glb.root.rotation.set(0, 0, 0);
-    glb.root.scale.set(1, 1, 1);
-    glb.root.updateMatrixWorld(true);
-    upperDeck = null;
-    if (code === 'SF44') {
-      const lower = glb.node('Deck1');
-      if (!lower) throw new Error('Fleet SF44 is missing its main Deck1');
-      const lowerWorld = lower.getWorldPosition(new THREE.Vector3());
-      glb.root.position.set(0, BED_TOP - lowerWorld.y, -lowerWorld.z);
-      glb.root.updateMatrixWorld(true);
-      const upper = deck.getWorldPosition(new THREE.Vector3());
-      // source/fleet.json SF44 zones: Deck0 length 2.70, Deck1 length 9.49.
-      upperDeck = { startZ: upper.z - SF44_UPPER_ZONE_LENGTH / 2, topY: upper.y };
-    } else {
-      const deckWorld = deck.getWorldPosition(new THREE.Vector3());
-      glb.root.position.set(0, BED_TOP - deckWorld.y, -deckWorld.z);
-      glb.root.updateMatrixWorld(true);
-    }
+    const plan = fitFlatbedGlb(glb, spec);
     glb.setShadows(true, true);
     glb.setPaint(spec.cabColor);
     fleetBeacons = beaconMaterials(glb.root);
     root.add(glb.root);
     fleetGlb = glb;
     rig.fleetModel = glb;
+    fleetFitPlan = plan;
+    fleetFitReport = buildFlatbedFitReport(spec, glb, plan);
     fleetState.hiddenProcedural = hideProcedural(proceduralNodes);
     fleetState.status = 'glb';
     fleetState.reason = null;
@@ -659,12 +654,12 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
   }
 
   function deckSurfaceY(localZ: number, depth: number): number {
-    if (!fleetGlb || !upperDeck) return BED_TOP;
-    const z0 = localZ - depth / 2;
-    const z1 = localZ + depth / 2;
-    if (z0 >= upperDeck.startZ) return upperDeck.topY;
-    if (z1 <= upperDeck.startZ) return BED_TOP;
-    return localZ > upperDeck.startZ ? upperDeck.topY : BED_TOP;
+    if (!fleetGlb || !fleetFitPlan) return BED_TOP;
+    return flatbedDeckSurfaceY(fleetFitPlan.upperDeck, localZ, depth, BED_TOP);
+  }
+
+  function getFitReport(): FleetFitReport | null {
+    return fleetFitReport ? (JSON.parse(JSON.stringify(fleetFitReport)) as FleetFitReport) : null;
   }
 
   function dispose(): void {
@@ -677,7 +672,8 @@ export function buildFlatbed(spec: FlatbedSpec): FlatbedRig {
       rig.fleetModel = null;
     }
     fleetBeacons = [];
-    upperDeck = null;
+    fleetFitPlan = null;
+    fleetFitReport = null;
   }
 
   return rig;

@@ -1,0 +1,374 @@
+[
+  {
+    "screen": "settings",
+    "width": 390,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "rect": {
+      "x": 33,
+      "y": 719,
+      "w": 324,
+      "h": 53
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13.65px",
+    "lineHeight": "17.745px",
+    "text": "Right, let's see how much fits in this Transit.",
+    "event": "truck.start",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/390-settings.png"
+  },
+  {
+    "screen": "home",
+    "width": 390,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "rect": {
+      "x": 21,
+      "y": 713,
+      "w": 349,
+      "h": 53
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13.65px",
+    "lineHeight": "17.745px",
+    "text": "Oi, new face! Grab a flight case. You're with me.",
+    "event": "tutorial.open",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/390-home.png"
+  },
+  {
+    "screen": "career",
+    "width": 390,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "rect": {
+      "x": 27,
+      "y": 713,
+      "w": 335,
+      "h": 53
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13.65px",
+    "lineHeight": "17.745px",
+    "text": "Every inch used. That's how you pack a truck.",
+    "event": "reward.perfect",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/390-career.png"
+  },
+  {
+    "screen": "crew",
+    "width": 390,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "rect": {
+      "x": 41,
+      "y": 713,
+      "w": 308,
+      "h": 53
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13.65px",
+    "lineHeight": "17.745px",
+    "text": "First job in the bag. Welcome to the crew!",
+    "event": "reward.first",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/390-crew.png"
+  },
+  {
+    "screen": "game",
+    "width": 390,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "rect": {
+      "x": 16,
+      "y": 525,
+      "w": 314,
+      "h": 70
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13.65px",
+    "lineHeight": "17.745px",
+    "text": "Right, crew. Doors open in ten. Let's shift it!",
+    "event": "shift.start",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/390-game.png"
+  },
+  {
+    "screen": "showroom",
+    "width": 390,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "rect": {
+      "x": 69,
+      "y": 125,
+      "w": 252,
+      "h": 53
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13.65px",
+    "lineHeight": "17.745px",
+    "text": "That's the one. Matches the plan.",
+    "event": "truss.match",
+    "overlap": {},
+    "file": "docs/previews/audio-v2.3/390-showroom.png"
+  },
+  {
+    "screen": "forklift",
+    "width": 390,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "rect": {
+      "x": 31,
+      "y": 491,
+      "w": 328,
+      "h": 53
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13.65px",
+    "lineHeight": "17.745px",
+    "text": "Right, let's see what you can do on the forks.",
+    "event": "forklift.start",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/390-forklift.png"
+  },
+  {
+    "screen": "truss",
+    "width": 390,
+    "viewport": {
+      "w": 390,
+      "h": 844
+    },
+    "rect": {
+      "x": 8,
+      "y": 84,
+      "w": 316,
+      "h": 53
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13.65px",
+    "lineHeight": "17.745px",
+    "text": "Right, what are we building today?",
+    "event": "truss.start",
+    "overlap": {
+      "#tm-gaffer": 322
+    },
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/390-truss.png"
+  },
+  {
+    "screen": "settings",
+    "width": 320,
+    "viewport": {
+      "w": 320,
+      "h": 568
+    },
+    "rect": {
+      "x": 13,
+      "y": 421,
+      "w": 294,
+      "h": 69
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13px",
+    "lineHeight": "16.9px",
+    "text": "Right, let's see how much fits in this Transit.",
+    "event": "truck.start",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/320-settings.png"
+  },
+  {
+    "screen": "home",
+    "width": 320,
+    "viewport": {
+      "w": 320,
+      "h": 568
+    },
+    "rect": {
+      "x": 13,
+      "y": 421,
+      "w": 294,
+      "h": 69
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13px",
+    "lineHeight": "16.9px",
+    "text": "Oi, new face! Grab a flight case. You're with me.",
+    "event": "tutorial.open",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/320-home.png"
+  },
+  {
+    "screen": "career",
+    "width": 320,
+    "viewport": {
+      "w": 320,
+      "h": 568
+    },
+    "rect": {
+      "x": 13,
+      "y": 421,
+      "w": 294,
+      "h": 69
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13px",
+    "lineHeight": "16.9px",
+    "text": "Every inch used. That's how you pack a truck.",
+    "event": "reward.perfect",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/320-career.png"
+  },
+  {
+    "screen": "crew",
+    "width": 320,
+    "viewport": {
+      "w": 320,
+      "h": 568
+    },
+    "rect": {
+      "x": 13,
+      "y": 421,
+      "w": 294,
+      "h": 69
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13px",
+    "lineHeight": "16.9px",
+    "text": "First job in the bag. Welcome to the crew!",
+    "event": "reward.first",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/320-crew.png"
+  },
+  {
+    "screen": "game",
+    "width": 320,
+    "viewport": {
+      "w": 320,
+      "h": 568
+    },
+    "rect": {
+      "x": 16,
+      "y": 252,
+      "w": 244,
+      "h": 69
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13px",
+    "lineHeight": "16.9px",
+    "text": "Right, crew. Doors open in ten. Let's shift it!",
+    "event": "shift.start",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/320-game.png"
+  },
+  {
+    "screen": "showroom",
+    "width": 320,
+    "viewport": {
+      "w": 320,
+      "h": 568
+    },
+    "rect": {
+      "x": 39,
+      "y": 124,
+      "w": 242,
+      "h": 52
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13px",
+    "lineHeight": "16.9px",
+    "text": "That's the one. Matches the plan.",
+    "event": "truss.match",
+    "overlap": {},
+    "file": "docs/previews/audio-v2.3/320-showroom.png"
+  },
+  {
+    "screen": "forklift",
+    "width": 320,
+    "viewport": {
+      "w": 320,
+      "h": 568
+    },
+    "rect": {
+      "x": 13,
+      "y": 232,
+      "w": 294,
+      "h": 69
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13px",
+    "lineHeight": "16.9px",
+    "text": "Right, let's see what you can do on the forks.",
+    "event": "forklift.start",
+    "overlap": {},
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/320-forklift.png"
+  },
+  {
+    "screen": "truss",
+    "width": 320,
+    "viewport": {
+      "w": 320,
+      "h": 568
+    },
+    "rect": {
+      "x": 8,
+      "y": 88,
+      "w": 246,
+      "h": 69
+    },
+    "within": true,
+    "overflowX": false,
+    "overflowY": false,
+    "fontSize": "13px",
+    "lineHeight": "16.9px",
+    "text": "Right, what are we building today?",
+    "event": "truss.start",
+    "overlap": {
+      "#tm-gaffer": 322
+    },
+    "file": "/Users/theyid/Documents/deepseek-harness/default-workspace/load-out/docs/previews/audio-v2.3/320-truss.png"
+  }
+]

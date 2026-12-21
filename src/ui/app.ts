@@ -1,6 +1,40 @@
-import { AudioEngine, GafferVoice, type SfxName } from '../game/audio';
+import { AudioEngine, GAFFER_CUES, GafferVoice, type SfxName } from '../game/audio';
 import { isBanterFrequency, type AudioPreferences, type BanterFrequency } from '../game/audio-preferences';
-import { BANTER_OPTIONS, ONCE_PER_RUN_CUES, ambienceForLocation, banterCueForIndex, clamp01, doorOneShotForVehicle, doorSoundForVehicle, freshCues, hornForVehicle, impactSoundForEquipment, impactVolume, isLongKit, isOptionalCueEvent, isWheeledKit, longestFilledRow, musicCueForMode, nextImpactVariant, reactionForCue, retryCueForFailures, secretCueForContext, truckIdleForVehicle, type GafferReactionName } from './audio-mapping';
+import {
+  BANTER_OPTIONS,
+  ONCE_PER_RUN_CUES,
+  ambienceForLocation,
+  banterAttemptAt,
+  banterGapMs,
+  banterPoolForContext,
+  clamp01,
+  doorOneShotForVehicle,
+  doorSoundForVehicle,
+  filterRecentOptional,
+  firstBanterDelayMs,
+  freshCues,
+  hornForVehicle,
+  impactSoundForEquipment,
+  impactVolume,
+  isLongKit,
+  isNearBalanceMiss,
+  isOptionalCueEvent,
+  isWheeledKit,
+  longestFilledRow,
+  musicCueForMode,
+  nextBanterAttemptMs,
+  nextImpactVariant,
+  pauseCueForCount,
+  reactionForCue,
+  recentOptionalEvents,
+  retryCueForFailures,
+  secretCueForContext,
+  tightLoadSecretCue,
+  truckIdleForVehicle,
+  yardFallback,
+  type GafferReactionName,
+  type OptionalHistoryEntry,
+} from './audio-mapping';
 import { SubtitleLayer } from './subtitles';
 import { pieceAtCursor } from '../game/board';
 import { pieceDims } from '../game/orientation';
@@ -48,10 +82,12 @@ import {
 } from '../game/save';
 import { LevelSession, totalManifestItems, type GhostInfo, type ManifestRow } from '../game/session';
 import { readShift, writeShift } from '../game/shift-storage';
+import { AdaptiveQualityMonitor } from '../game/adaptive-quality';
 import { TetrisSession } from '../game/tetris';
 import type { GameMode, LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game/types';
 import { VEHICLES, VEHICLE_BY_ID, vehicleDef } from '../game/vehicles';
 import { SceneController, QUALITY_PROFILES, type GhostSpec, type QualityLevel } from '../render/scene-controller';
+import { speechClockFromVoicePlayback, type GafferVoicePlaybackLike } from '../render/gaffer-model';
 import { renderEquipmentThumbnails, type ThumbnailMap } from '../render/thumbnails';
 import { assetUrl } from '../assets';
 import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone } from '../forklift/forklift-frenzy';
@@ -197,6 +233,9 @@ const WALLET_ICON = '<span class="wallet-icon" aria-hidden="true">★</span>';
 type VoiceDelivery = NonNullable<ReturnType<AudioEngine['requestVoice']>>;
 type YardLoopHandle = ReturnType<AudioEngine['startYardLoop']>;
 
+/** Manifest captions, used only for the text fallback when a new cue cannot be delivered. */
+const CUE_CAPTIONS: ReadonlyMap<string, string> = new Map(GAFFER_CUES.map((cue) => [cue.event, cue.caption]));
+
 function esc(value: unknown): string {
   return String(value)
     .replaceAll('&', '&amp;')
@@ -258,10 +297,11 @@ export class LoadOutApp {
   /** Cues waiting for the current voice line / result moment to finish. */
   private pendingCues: { events: string[]; attempts: number } | null = null;
   private lastCueRequest: { event: string; caption: string; at: number } | null = null;
+  private lastCueFallback: { event: string; caption: string; at: number } | null = null;
+  private lastCueRejection: { event: string; at: number; busy: boolean } | null = null;
   private voiceHistory: { event: string; caption: string; at: number; seconds: number }[] = [];
   private pauseCount = 0;
   private teaCount = 0;
-  private banterCount = 0;
   private runMistakes = 0;
   private runStreak = 0;
   private failuresThisLevel = 0;
@@ -271,7 +311,15 @@ export class LoadOutApp {
   private tutorialIdleAt = 0;
   private pendingRetryCue: string[] = [];
   private nextBanterAt = 0;
-  private banterIndex = 0;
+  /** Recent optional deliveries (banter/pause/secret) for repetition prevention. */
+  private optionalHistory: OptionalHistoryEntry[] = [];
+  private optionalInFlight: string | null = null;
+  private lastOptionalEndedAt = 0;
+  private lastBanterPool: string[] = [];
+  private lastBanterAttemptAt = 0;
+  private castorMoveAt = 0;
+  private castorSpeed = 0;
+  private castorLastPointer: { x: number; y: number; t: number } | null = null;
   private rotateStreak = 0;
   private lastPlacementAt = 0;
   private lastImpactAt = 0;
@@ -307,8 +355,7 @@ export class LoadOutApp {
 
   private isTetrisMode = false;
   private autoQuality: QualityLevel = 'high';
-  private qualityMonitorTime = 0;
-  private qualityMonitorFrames = 0;
+  private readonly adaptiveQuality = new AdaptiveQualityMonitor();
 
   private rafHandle = 0;
   private lastFrame = 0;
@@ -369,6 +416,7 @@ export class LoadOutApp {
     });
     this.scene = new SceneController(this.byId<HTMLCanvasElement>('game-canvas'));
     this.autoQuality = window.matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
+    this.adaptiveQuality.configureAuto(this.autoQuality, performance.now());
     this.applyAudioAndMotion();
     this.applyQualityFromSettings();
     this.bindEvents();
@@ -617,8 +665,20 @@ export class LoadOutApp {
   private onVoiceDelivery(delivery: VoiceDelivery | null): void {
     this.voiceDelivery = delivery;
     if (!delivery) {
+      const endedOptional = this.optionalInFlight;
+      this.optionalInFlight = null;
       this.subtitles.hide();
       this.scene.gafferStopSay();
+      if (endedOptional) {
+        // Optional banter/pause ended: the next optional attempt waits the real
+        // mode gap (normal 35 s / chatty 12 s) after this end, not a fixed tick.
+        const now = performance.now();
+        this.lastOptionalEndedAt = now;
+        const mode = this.save.settings.banterFrequency;
+        if (mode === 'normal' || mode === 'chatty') {
+          this.nextBanterAt = Math.max(this.nextBanterAt, banterAttemptAt(now, mode));
+        }
+      }
       this.flushPendingCues();
       return;
     }
@@ -632,36 +692,106 @@ export class LoadOutApp {
       event: delivery.event,
       seconds: delivery.seconds,
       audible: delivery.audible,
+      // Fallback auto-hide only; the listener null below is the real end signal.
+      stillActive: () => this.voiceDelivery === delivery,
     });
-    this.scene.gafferSay(delivery.seconds);
+    // Caption drives the viseme lip sync. When the engine exposes a live playback
+    // clock (currentTime + analyser RMS) the rig follows the real voice position and
+    // amplitude; the helper rejects a stale event/token, and a null/closed read closes
+    // the mouth. Without the accessor the rig falls back to its own elapsed clock.
+    const readPlayback = (this.audio as unknown as { getVoicePlaybackState?: () => GafferVoicePlaybackLike | null }).getVoicePlaybackState;
+    const clock =
+      typeof readPlayback === 'function'
+        ? speechClockFromVoicePlayback(() => readPlayback.call(this.audio) as GafferVoicePlaybackLike, { event: delivery.event })
+        : null;
+    this.scene.gafferSay(delivery.seconds, delivery.caption, clock);
     const reaction: GafferReactionName = reactionForCue(delivery.event, delivery.category);
     this.scene.gafferReact(reaction, Math.max(1.2, Math.min(2.4, delivery.seconds * 0.65)));
     this.lastCueRequest = { event: delivery.event, caption: delivery.caption, at: performance.now() };
     this.voiceHistory.push({ event: delivery.event, caption: delivery.caption, at: Date.now(), seconds: delivery.seconds });
     if (this.voiceHistory.length > 12) this.voiceHistory.shift();
     this.logAudio('voice', delivery.event);
+    if (delivery.optional) {
+      this.optionalInFlight = delivery.event;
+      this.optionalHistory.push({ event: delivery.event, at: Date.now() });
+      if (this.optionalHistory.length > 40) this.optionalHistory.shift();
+      const mode = this.save.settings.banterFrequency;
+      if (mode === 'normal' || mode === 'chatty') {
+        // The director sets nextJokeAt = start + seconds + 0.35 s guard + gap.
+        this.nextBanterAt = Math.max(
+          this.nextBanterAt,
+          performance.now() + (delivery.seconds + 0.35) * 1000 + banterGapMs(mode) + 450,
+        );
+      }
+    }
   }
 
   /**
    * Ask the core director for the best eligible cue for this game event.
    * `eligible` must contain only cues that are true for the current state.
    */
-  private requestCues(events: readonly string[], options: { force?: boolean; queueIfBusy?: boolean } = {}): VoiceDelivery | null {
-    const eligible = freshCues(events, this.saidCues);
-    if (eligible.length === 0) return null;
+  private knowsCue(event: string): boolean {
+    try {
+      return typeof this.audio.hasVoiceCue === 'function' ? this.audio.hasVoiceCue(event) : CUE_CAPTIONS.has(event);
+    } catch {
+      return CUE_CAPTIONS.has(event);
+    }
+  }
+
+  /** Last-resort non-voice content fallback when a new cue is invalid or cannot start. */
+  private showCueFallback(event: string | undefined, seconds = 4.2): void {
+    if (!event) return;
+    const caption = CUE_CAPTIONS.get(event);
+    if (!caption) return;
+    if (this.screen !== 'game') return;
+    if (this.save.settings.banterFrequency === 'off') return;
+    if (!this.save.settings.voiceEnabled && !this.save.settings.subtitles) return;
+    this.lastCueFallback = { event, caption, at: Date.now() };
+    this.logAudio('cue-fallback', event);
+    this.showBubble(caption, Math.round(seconds * 1000));
+  }
+
+  private requestCues(
+    events: readonly string[],
+    options: { force?: boolean; queueIfBusy?: boolean; contentFallback?: boolean } = {},
+  ): VoiceDelivery | null {
+    const raw = [...new Set(events)];
+    // Never pass an unknown cue id to the engine: drop it and record it for QA.
+    const known = raw.filter((event) => this.knowsCue(event));
+    for (const event of raw) if (!known.includes(event)) this.logAudio('cue-invalid', event);
+    const eligible = freshCues(known, this.saidCues);
+    if (eligible.length === 0) {
+      if (options.contentFallback && raw.length > 0 && known.length === 0) this.showCueFallback(raw[0]);
+      return null;
+    }
     // Never let the legacy clip pack and a new pack cue speak over each other.
     this.voice.cancel();
-    const delivery = this.audio.requestVoice(eligible, options.force ? { force: true } : undefined);
+    let delivery: VoiceDelivery | null = null;
+    let threw = false;
+    try {
+      delivery = this.audio.requestVoice(eligible, options.force ? { force: true } : undefined);
+    } catch (error) {
+      threw = true;
+      this.logAudio('cue-error', eligible[0] ?? 'unknown');
+      console.warn('Gaffer cue request failed; using the content fallback.', error);
+    }
     if (delivery) {
       this.saidCues.add(delivery.event);
+      this.lastCueRejection = null;
       return delivery;
     }
-    if (options.queueIfBusy) {
-      const busy = Boolean(this.audio.getAudioDebugState().voice.busy);
-      if (busy) {
-        this.pendingCues = { events: [...eligible], attempts: 0 };
-        this.schedulePendingCueFlush();
-      }
+    const busy = Boolean(this.audio.getAudioDebugState().voice.busy);
+    this.lastCueRejection = { event: eligible[0] ?? 'unknown', at: Date.now(), busy };
+    if (options.queueIfBusy && busy) {
+      this.pendingCues = { events: [...eligible], attempts: 0 };
+      this.schedulePendingCueFlush();
+      return null;
+    }
+    // A required cue that could not even be attempted (invalid id / API error /
+    // empty manifest) falls back to its caption as plain guidance. Normal
+    // busy/cooldown/quiet/off outcomes do not duplicate dialogue.
+    if (options.contentFallback && (threw || (!busy && !this.voiceDelivery && !options.force))) {
+      this.showCueFallback(eligible[0]);
     }
     return null;
   }
@@ -686,7 +816,12 @@ export class LoadOutApp {
       this.pendingCues = null;
       return;
     }
-    const delivery = this.audio.requestVoice(eligible);
+    let delivery: VoiceDelivery | null = null;
+    try {
+      delivery = this.audio.requestVoice(eligible);
+    } catch {
+      this.logAudio('cue-error', eligible[0] ?? 'unknown');
+    }
     if (delivery) {
       this.saidCues.add(delivery.event);
       this.pendingCues = null;
@@ -713,6 +848,11 @@ export class LoadOutApp {
 
   private applyQualityFromSettings(): void {
     const quality = this.resolvedQuality();
+    // Keep the adaptive monitor's manual/auto mode in sync even outside gameplay.
+    // Deliberately no ceiling argument: after Auto steps down, `autoQuality` is the
+    // current level, not a new ceiling (only configureAuto / an explicit Auto pick
+    // sets the ceiling). Passing it here would make recovery impossible.
+    this.adaptiveQuality.setSetting(this.save.settings.quality, performance.now());
     this.scene.setQuality(quality, window.devicePixelRatio || 1);
     this.scene.setAutoOrbit(this.screen !== 'game');
   }
@@ -732,16 +872,43 @@ export class LoadOutApp {
     if (!this.castorLoop) return;
     this.castorLoop.stop(fade);
     this.castorLoop = null;
+    this.castorSpeed = 0;
   }
 
-  /** Castor loop runs while a wheeled case/cable kit is selected and rolling across the bed. */
-  private syncCastorLoop(): void {
-    const selected = this.play instanceof LevelSession ? this.play.selected : null;
-    const shouldRoll = Boolean(selected && this.play?.status === 'playing' && isWheeledKit(selected.typeId));
-    if (shouldRoll && !this.castorLoop) {
-      this.castorLoop = this.audio.startYardLoop('kit.castors_smooth', { volume: 0.85, fadeIn: 0.06, fallback: 'wheels' });
-    } else if (!shouldRoll) {
-      this.stopCastorLoop();
+  /**
+   * Castors roll only while a wheeled case is actually moving across the bed
+   * (pointer drag or arrow-key ghost move). Merely selecting a wheeled case does
+   * NOT start the loop; call this only when the ghost anchor really changed.
+   */
+  private rollWheeledKit(speedPxPerMs = 0.5): void {
+    if (this.screen !== 'game' || this.modalKind) return;
+    const play = this.play;
+    if (!(play instanceof LevelSession) || play.status !== 'playing' || !play.selected || !isWheeledKit(play.selected.typeId)) return;
+    this.castorMoveAt = performance.now();
+    this.castorSpeed = Math.max(0, Math.min(1.4, Number.isFinite(speedPxPerMs) ? speedPxPerMs : 0.4));
+    if (!this.castorLoop) {
+      this.castorLoop = this.audio.startYardLoop('kit.castors_smooth', {
+        volume: 0.85,
+        fadeIn: 0.05,
+        rate: 0.8,
+      });
+      this.logAudio('loop', 'kit.castors_smooth');
+    }
+    // Gentle speed tracking while rolling (clamped by the core's 0.65..1.5 range).
+    this.castorLoop?.setRate(0.72 + Math.min(0.62, this.castorSpeed * 0.45));
+  }
+
+  /** Per-frame: stop the roll as soon as the pointer has been still for 220 ms. */
+  private tickCastorLoop(): void {
+    if (!this.castorLoop) return;
+    if (performance.now() - this.castorMoveAt > 220) this.stopCastorLoop(0.08);
+  }
+
+  /** Selection/placement changed: a loop must never survive a non-wheeled or empty hand. */
+  private settleCastorLoop(): void {
+    const play = this.play;
+    if (!(play instanceof LevelSession) || play.status !== 'playing' || !play.selected || !isWheeledKit(play.selected.typeId)) {
+      this.stopCastorLoop(0.07);
     }
   }
 
@@ -765,19 +932,22 @@ export class LoadOutApp {
     if (vehicle.hasTailLift) {
       this.later(() => {
         if (this.play?.status !== 'playing' || this.modalKind === 'pause') return;
-        this.tailLiftLoop = this.audio.startYardLoop('machine.tail_lift', { volume: 0.85, fadeIn: 0.08, fallback: 'tailLift' });
+        // No explicit fallback: the core substitutes its procedural synth loop if the sample fails.
+        this.tailLiftLoop = this.audio.startYardLoop('machine.tail_lift', { volume: 0.85, fadeIn: 0.08 });
       }, 180);
       this.later(() => {
         if (!this.tailLiftLoop) return;
         this.tailLiftLoop.stop(0.12);
         this.tailLiftLoop = null;
-        void this.audio.playYard('machine.lift_stop', { volume: 0.85 });
+        void this.audio.playYard('machine.lift_stop', { volume: 0.85, fallback: yardFallback('machine.lift_stop') });
       }, 2350);
     }
     if (vehicle.cabStyle === 'rigid' || vehicle.cabStyle === 'artic') {
       // Air brakes release as the wagon settles on the bay.
       this.later(() => {
-        if (this.play?.status === 'playing' && this.modalKind !== 'pause') void this.audio.playYard('machine.air_brake', { volume: 0.7 });
+        if (this.play?.status === 'playing' && this.modalKind !== 'pause') {
+          void this.audio.playYard('machine.air_brake', { volume: 0.7, fallback: yardFallback('machine.air_brake') });
+        }
       }, 1250);
     }
   }
@@ -798,7 +968,8 @@ export class LoadOutApp {
     if (!level || !this.play || this.play.status !== 'playing') return;
     if (this.ambienceLocation !== level.location) this.startAmbience(level.location, locationDef(level.location).weather);
     this.startTruckAudio(level.vehicleId);
-    this.syncCastorLoop();
+    // Returning from pause/background: no drag is in flight, so no castor loop starts.
+    this.stopCastorLoop(0.05);
   }
 
   /** Equipment impact: `_1`/`_2` alternation, strength-scaled volume, 150 ms duplicate guard. */
@@ -825,13 +996,14 @@ export class LoadOutApp {
   private playDoorClose(vehicleId: string): void {
     const kind = doorSoundForVehicle(vehicleId);
     if (kind === 'roller') {
-      const loop = this.audio.startYardLoop('kit.roller_shutter', { volume: 0.9, fadeIn: 0.04, fallback: 'doors' });
+      // No explicit fallback so the core's synth loop can substitute the shutter.
+      const loop = this.audio.startYardLoop('kit.roller_shutter', { volume: 0.9, fadeIn: 0.04 });
       this.doorShutterLoop = loop;
       this.later(() => {
         loop.stop(0.16);
         if (this.doorShutterLoop === loop) this.doorShutterLoop = null;
       }, 1050);
-      this.later(() => void this.audio.playYard('kit.butterfly_latch', { volume: 0.9 }), 1000);
+      this.later(() => void this.audio.playYard('kit.butterfly_latch', { volume: 0.9, fallback: yardFallback('kit.butterfly_latch') }), 1000);
       return;
     }
     const oneShot = doorOneShotForVehicle(vehicleId);
@@ -841,10 +1013,10 @@ export class LoadOutApp {
     }
     else this.playSound('doors');
     if (kind === 'curtain') {
-      this.later(() => void this.audio.playYard('kit.velcro', { volume: 0.75 }), 720);
-      this.later(() => void this.audio.playYard('kit.butterfly_latch', { volume: 0.85 }), 980);
+      this.later(() => void this.audio.playYard('kit.velcro', { volume: 0.75, fallback: yardFallback('kit.velcro') }), 720);
+      this.later(() => void this.audio.playYard('kit.butterfly_latch', { volume: 0.85, fallback: yardFallback('kit.butterfly_latch') }), 980);
     } else {
-      this.later(() => void this.audio.playYard('kit.butterfly_latch', { volume: 0.85 }), 440);
+      this.later(() => void this.audio.playYard('kit.butterfly_latch', { volume: 0.85, fallback: yardFallback('kit.butterfly_latch') }), 440);
     }
   }
 
@@ -1601,8 +1773,10 @@ export class LoadOutApp {
     this.stopWorldAudio();
     this.pauseCount += 1;
     this.teaCount += 1;
-    const pauseEligible = ['pause.open', 'banter.tea'];
-    if (this.teaCount >= 3) pauseEligible.push('secret.tea');
+    // Pause chatter is optional: drop lines delivered recently so the Gaffer does
+    // not repeat pause.open / banter.tea back-to-back; the 3rd pause leaves secret.tea.
+    const recent = recentOptionalEvents(this.optionalHistory, Date.now());
+    const pauseEligible = filterRecentOptional(pauseCueForCount(this.pauseCount, this.teaCount), recent);
     this.requestCues(pauseEligible);
     this.showModal(`
       ${this.closeButtonHtml()}
@@ -1772,7 +1946,7 @@ export class LoadOutApp {
       readyOnce: false,
     };
     if (level.id !== this.lastFailedLevelId) this.failuresThisLevel = 0;
-    this.nextBanterAt = performance.now() + 16000;
+    this.nextBanterAt = performance.now() + firstBanterDelayMs(this.save.settings.banterFrequency);
     this.scene.showLevel(level, activeLivery(this.save), activeCrewKit(this.save));
     this.enterGameShell(level);
     this.updateHudStatic();
@@ -1791,7 +1965,7 @@ export class LoadOutApp {
     this.pendingRetryCue = [];
     if (this.tutorial.active) {
       // Tutorial-only line: state-gated on the real first-shift tutorial (career L001, no stars).
-      this.requestCues(['tutorial.open']);
+      this.requestCues(['tutorial.open'], { contentFallback: true });
       return;
     }
     // A retry gets its retry line instead of the generic shift greeting so the
@@ -1799,11 +1973,11 @@ export class LoadOutApp {
     // first attempt still gets the vehicle-specific opener (truck.start only Transit).
     const opening = retryCues.length ? [...retryCues] : ['shift.start'];
     if (retryCues.length === 0 && level.vehicleId === 'transit') opening.push('truck.start');
-    this.requestCues(opening);
+    this.requestCues(opening, { contentFallback: true });
     const truckCue = level.vehicleId === 'luton' ? 'truck.luton' : level.vehicleId === 'artic44' ? 'truck.artic' : null;
     if (truckCue) {
       this.later(() => {
-        if (this.screen === 'game' && this.play?.status === 'playing' && !this.modalKind) this.requestCues([truckCue], { queueIfBusy: true });
+        if (this.screen === 'game' && this.play?.status === 'playing' && !this.modalKind) this.requestCues([truckCue], { queueIfBusy: true, contentFallback: true });
       }, 4300);
     }
     if (mode === 'career' && level.twist === 'wrong_truck') {
@@ -1853,13 +2027,13 @@ export class LoadOutApp {
     this.primaryPointerId = null;
     this.activePointers.clear();
     this.tutorial = { active: false, selectedOnce: false, placedOnce: false, readyOnce: false };
-    this.nextBanterAt = performance.now() + 16000;
+    this.nextBanterAt = performance.now() + firstBanterDelayMs(this.save.settings.banterFrequency);
     this.scene.showLevel(session.level, activeLivery(this.save), activeCrewKit(this.save));
     this.enterGameShell(session.level);
     this.updateHudStatic();
     this.startAmbience(session.level.location, locationDef(session.level.location).weather);
     this.startTruckAudio(session.level.vehicleId);
-    if (!restored) this.requestCues(['shift.start']);
+    if (!restored) this.requestCues(['shift.start'], { contentFallback: true });
     this.afterStateChange({ resetChips: true });
   }
 
@@ -1887,6 +2061,11 @@ export class LoadOutApp {
     );
     for (const el of this.inertShell) el.inert = true;
     this.appEl.classList.add('has-overlay');
+    // Subtitle placement differs per overlay: expose which one is on top.
+    this.appEl.classList.remove('overlay-forklift', 'overlay-truss', 'overlay-showroom');
+    if (root?.matches('.ff-root')) this.appEl.classList.add('overlay-forklift');
+    else if (root?.matches('.tm-root')) this.appEl.classList.add('overlay-truss');
+    else if (root?.matches('.vs-root')) this.appEl.classList.add('overlay-showroom');
     this.overlayReturnAction = returnAction;
     if (!root) return;
     root.setAttribute('role', 'dialog');
@@ -1899,7 +2078,7 @@ export class LoadOutApp {
   private deactivateOverlay(): void {
     for (const el of this.inertShell) el.inert = false;
     this.inertShell = [];
-    this.appEl.classList.remove('has-overlay');
+    this.appEl.classList.remove('has-overlay', 'overlay-forklift', 'overlay-truss', 'overlay-showroom');
     const action = this.overlayReturnAction;
     this.overlayReturnAction = null;
     if (!action) return;
@@ -2268,7 +2447,7 @@ export class LoadOutApp {
       this.renderDock(options.resetChips ?? false);
       this.syncGhostFromSession();
       this.updateHudClock(true);
-      this.syncCastorLoop();
+      this.settleCastorLoop();
       if (play.status === 'complete' && play.result && !this.tetrisFinishScheduled) {
         this.scheduleTetrisResult(play as TetrisSession);
       }
@@ -2290,9 +2469,18 @@ export class LoadOutApp {
     this.scene.syncPieces(play.state.pieces);
     this.renderDock(options.resetChips ?? false);
     this.syncGhostFromSession();
-    this.syncCastorLoop();
+    this.settleCastorLoop();
     this.updateHudClock(true);
 
+    // Tight-load secret: exclusive moment as soon as the required kit is complete
+    // and the load is packed tight (>= TIGHT_LOAD_PCT). Offering it beside the
+    // tier-4 reward cues starved it, and the old 85% gate was unreachable
+    // (measured max is 82% with bonus kit, 73% required-only).
+    if (session.status === 'playing' && session.moves > 0 && session.requiredComplete()) {
+      const tightMetrics = session.metrics();
+      const tightSecret = tightLoadSecretCue(tightMetrics.volumePct, this.save.settings.familyFriendly);
+      if (tightSecret.length > 0 && this.requestCues(tightSecret)) this.logAudio('tight-load', `vol=${tightMetrics.volumePct}`);
+    }
     if (session.status === 'playing' && session.requiredComplete() && !this.readyAnnounced) {
       this.readyAnnounced = true;
       if (this.tutorial.active) this.requestCues(['tutorial.finish']);
@@ -2514,7 +2702,14 @@ export class LoadOutApp {
         const value = dataset.quality as QualitySetting;
         if (['auto', 'high', 'medium', 'low'].includes(value)) {
           this.save.settings.quality = value;
-          if (value === 'auto') this.autoQuality = window.matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
+          if (value === 'auto') {
+            // Picking Auto (again) is an explicit reset to the device-appropriate ceiling.
+            this.autoQuality = window.matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
+            this.adaptiveQuality.configureAuto(this.autoQuality, performance.now());
+          } else {
+            // Manual high/medium/low suspends adaptive changes until Auto is selected again.
+            this.adaptiveQuality.setSetting(value, performance.now());
+          }
           this.persist();
           this.applyQualityFromSettings();
           this.renderSettingsScreen();
@@ -2589,6 +2784,7 @@ export class LoadOutApp {
     this.teaCount = 0;
     this.applyAudioAndMotion();
     this.autoQuality = window.matchMedia('(pointer: coarse)').matches ? 'medium' : 'high';
+    this.adaptiveQuality.configureAuto(this.autoQuality, performance.now());
     this.applyQualityFromSettings();
     this.closeModalInternal();
     this.goHome();
@@ -2719,14 +2915,18 @@ export class LoadOutApp {
     this.focusPlayfield();
   }
 
-  private placementFromPointer(clientX: number, clientY: number): void {
+  /** Move the ghost to the cell under the pointer. Returns true only if the ghost cell changed. */
+  private placementFromPointer(clientX: number, clientY: number): boolean {
     const play = this.play;
-    if (!play || !play.selected || play.status !== 'playing') return;
+    if (!play || !play.selected || play.status !== 'playing') return false;
     const hit = this.scene.pick(clientX, clientY);
-    if (!hit) return;
+    if (!hit) return false;
     const anchor = pieceAtCursor(play.state, hit, play.selected.typeId, play.selected.up, play.selected.yaw);
+    const prev = play.selected.pos;
+    const changed = !prev || prev[0] !== anchor.pos[0] || prev[1] !== anchor.pos[1] || prev[2] !== anchor.pos[2];
     play.moveGhost(anchor.pos);
     this.syncGhostFromSession();
+    return changed;
   }
 
   private attemptPlaceSelected(): boolean {
@@ -2809,11 +3009,9 @@ export class LoadOutApp {
     if (!(play instanceof LevelSession)) return;
     const r = reason.toLowerCase();
     const eligible: string[] = [];
-    const tutorial = this.tutorial.active;
-    if (r.includes('over its payload') || r.includes('over the payload') || r.includes('payload')) {
-      eligible.push('mistake.overweight');
-      if (tutorial) eligible.push('tutorial.weight');
-    }
+    // No level's allowed kit can exceed its vehicle payload (max 53% of payload
+    // across all 124 levels), so the board's over-payload rejection can never
+    // occur: mistake.overweight / tutorial.weight are audited as unused.
     if (r.includes('not fit') || r.includes('does not fit')) {
       const help = this.rotationHelp(play);
       if (help.any) eligible.push(help.long ? 'truck.long' : 'placement.rotate');
@@ -2824,7 +3022,10 @@ export class LoadOutApp {
     if (r.includes('already occupied') && play.metrics().volumePct >= 70) eligible.push('mistake.full');
     if (r.includes('wheels-up') || r.includes('on its side') || r.includes('is fragile')) eligible.push('mistake.wrong');
     if (r.includes('off balance')) {
-      eligible.push(play.metrics().balance >= 70 ? 'mistake.close' : 'truck.balance');
+      // Near miss: balance is below the level's floor but within 8 points of it
+      // (the old fixed >=70 threshold was unreachable on normal levels).
+      const balance = play.metrics().balance;
+      eligible.push(isNearBalanceMiss(balance, play.level.balanceMin) ? 'mistake.close' : 'truck.balance');
     }
     if (r.includes('not safe') || r.includes('not ready')) eligible.push('mistake.blocked');
     if (eligible.length > 0) this.requestCues(eligible);
@@ -2944,7 +3145,6 @@ export class LoadOutApp {
     if (mode === 'perfect' && level.perfectTarget !== undefined && (result.volumePct ?? 0) >= level.perfectTarget) cueEligible.push('reward.perfect');
     if (previousBest > 0 && result.score > previousBest) cueEligible.push('reward.best');
     if (rankUp) cueEligible.push('reward.promotion');
-    if ((result.volumePct ?? 0) >= 85) cueEligible.push('secret.spurs');
     this.clearPendingCues();
     this.resultCueEvents = cueEligible;
 
@@ -3220,8 +3420,12 @@ export class LoadOutApp {
       if (key === 'arrowright') dx = 1;
       if (key === 'arrowup') dz = 1;
       if (key === 'arrowdown') dz = -1;
-      this.play.moveGhost([clamp(pos[0] + dx, 0, this.play.state.W - 1), pos[1], clamp(pos[2] + dz, 0, this.play.state.D - 1)]);
+      const next: Vec3 = [clamp(pos[0] + dx, 0, this.play.state.W - 1), pos[1], clamp(pos[2] + dz, 0, this.play.state.D - 1)];
+      const changed = next[0] !== pos[0] || next[2] !== pos[2];
+      this.play.moveGhost(next);
       this.syncGhostFromSession();
+      // Arrow-key nudges roll a wheeled case too (same actual-movement rule as a drag).
+      if (changed) this.rollWheeledKit(0.4);
     } else if (key === 'c') {
       event.preventDefault();
       this.scene.resetCamera();
@@ -3295,6 +3499,7 @@ export class LoadOutApp {
     this.orbitMoved = false;
     if (this.play.selected) {
       this.gesture = 'item';
+      this.castorLastPointer = { x: event.clientX, y: event.clientY, t: performance.now() };
       this.placementFromPointer(event.clientX, event.clientY);
     } else {
       this.gesture = 'orbit';
@@ -3318,8 +3523,22 @@ export class LoadOutApp {
     if (event.pointerId !== this.primaryPointerId) return;
     if (this.gesture === 'item') {
       const rect = this.byId('game-canvas').getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) return;
-      this.placementFromPointer(event.clientX, event.clientY);
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) {
+        // Dragged off the canvas: the case is no longer rolling across the bed.
+        this.stopCastorLoop(0.06);
+        this.castorLastPointer = null;
+        return;
+      }
+      const now = performance.now();
+      const moved = this.placementFromPointer(event.clientX, event.clientY);
+      if (moved) {
+        // Only a real change of ghost cell rolls the castors; gentle rate follows pointer speed.
+        const prev = this.castorLastPointer;
+        const dist = prev ? Math.hypot(event.clientX - prev.x, event.clientY - prev.y) : 5;
+        const dtMs = prev ? Math.max(8, now - prev.t) : 16;
+        this.rollWheeledKit(dist / dtMs);
+      }
+      this.castorLastPointer = { x: event.clientX, y: event.clientY, t: now };
       return;
     }
     if (this.gesture === 'orbit') {
@@ -3354,6 +3573,11 @@ export class LoadOutApp {
     const gesture = this.gesture;
     this.gesture = null;
     this.primaryPointerId = null;
+    if (gesture === 'item') {
+      // Release/cancel always ends the roll, whether it lands, misses or is cancelled.
+      this.stopCastorLoop(0.07);
+      this.castorLastPointer = null;
+    }
     if (cancelled || !this.play || this.play.status !== 'playing') return;
     if (gesture === 'item') {
       const rect = this.byId('game-canvas').getBoundingClientRect();
@@ -3488,6 +3712,8 @@ export class LoadOutApp {
       wrap.style.left = '0px';
       wrap.style.right = '0px';
       wrap.style.bottom = `${dock.offsetHeight}px`;
+      // Lets the dialogue subtitle sit just above the (variable-height) dock.
+      this.appEl.style.setProperty('--dock-h', `${dock.offsetHeight}px`);
     }
     const width = Math.max(1, wrap.clientWidth);
     const height = Math.max(1, wrap.clientHeight);
@@ -3519,11 +3745,14 @@ export class LoadOutApp {
       }
       this.scene.update(dt, this.timeSec);
       this.scene.render();
+      if (play && this.screen === 'game') this.tickCastorLoop();
       if (this.bubbleHideAt > 0 && performance.now() > this.bubbleHideAt) {
         this.bubbleHideAt = 0;
         if (!this.modalKind) this.hideBubble();
       }
-      this.monitorPerformance(rawDt);
+      // Feed the monitor the same rAF timestamp that produced rawDt, so its
+      // warm-up/cooldown clock and frame deltas share one time base.
+      this.monitorPerformance(rawDt, now);
       this.rafHandle = window.requestAnimationFrame(frame);
     };
     this.rafHandle = window.requestAnimationFrame(frame);
@@ -3566,24 +3795,82 @@ export class LoadOutApp {
     if (play.moves > 0 && play.metrics().balance < 80) this.requestCues(['tutorial.balance']);
   }
 
-  /** Periodic optional banter; the core director applies banter frequency + joke gap. */
+  /** Core director schedule (monotonic seconds) if the engine exposes it. */
+  private banterSchedule(): { nextJokeAtMs: number; previousEvent: string; busyUntilMs: number } | null {
+    try {
+      const engine = this.audio as unknown as {
+        getBanterSchedule?: () => { nextJokeAt: number; previousEvent?: string; busyUntil?: number };
+      };
+      const s = typeof engine.getBanterSchedule === 'function' ? engine.getBanterSchedule() : null;
+      if (s && Number.isFinite(s.nextJokeAt)) {
+        return { nextJokeAtMs: s.nextJokeAt * 1000, previousEvent: s.previousEvent ?? '', busyUntilMs: (s.busyUntil ?? 0) * 1000 };
+      }
+      const voice = this.audio.getAudioDebugState().voice as unknown as Record<string, unknown>;
+      if (typeof voice.nextJokeAt === 'number' && Number.isFinite(voice.nextJokeAt)) {
+        return {
+          nextJokeAtMs: (voice.nextJokeAt as number) * 1000,
+          previousEvent: typeof voice.previousEvent === 'string' ? voice.previousEvent : '',
+          busyUntilMs: typeof voice.busyUntil === 'number' ? voice.busyUntil * 1000 : 0,
+        };
+      }
+    } catch {
+      // schedule exposure is optional; the wiring still tracks end + gap itself
+    }
+    return null;
+  }
+
+  /**
+   * Optional banter attempt. Not a fixed tick: it becomes due at the real mode
+   * gap after the last optional ended (normal 35 s / chatty 12 s) and never
+   * before the core director's `nextJokeAt`. The pool is context-gated and
+   * drops anything in the recent optional history; the director still applies
+   * cooldowns, priority and no-same-optional-twice.
+   */
   private tickBanter(): void {
+    const mode = this.save.settings.banterFrequency;
+    if (mode !== 'normal' && mode !== 'chatty') return;
     if (this.screen !== 'game' || !this.play || this.play.status !== 'playing' || this.tutorial.active || this.modalKind || this.voiceDelivery) return;
-    const now = performance.now();
-    if (now < this.nextBanterAt) return;
-    this.nextBanterAt = now + 16000;
     const level = this.playLevel;
     if (!level) return;
-    const eligible: string[] = [banterCueForIndex(this.banterIndex)];
-    this.banterIndex += 1;
+    const now = performance.now();
+    const schedule = this.banterSchedule();
+    const due = nextBanterAttemptMs({
+      now,
+      firstAttemptAt: this.nextBanterAt,
+      lastOptionalEndedAt: this.lastOptionalEndedAt,
+      mode,
+      directorNextJokeAtMs: schedule?.nextJokeAtMs ?? null,
+    });
+    if (now < due) {
+      if (due > this.nextBanterAt) this.nextBanterAt = due;
+      return;
+    }
+    const recent = recentOptionalEvents(this.optionalHistory, Date.now());
     const loc = locationDef(level.location);
-    const hour = new Date().getHours();
-    if (loc.weather === 'rain') eligible.push('banter.weather');
-    if (level.manifest.some((entry) => entry.typeId === 'cable_trunk' || entry.typeId === 'cable_ramp')) eligible.push('banter.cable');
-    if (hour >= 11 && hour < 15) eligible.push('banter.lunch');
-    if (hour >= 18 || hour < 5 || loc.timeOfDay === 'night') eligible.push('banter.curry');
-    if (this.banterIndex % 3 === 0) eligible.push('banter.radio');
-    this.requestCues(eligible);
+    const pool = banterPoolForContext({
+      locationId: level.location,
+      weather: loc.weather,
+      timeOfDay: loc.timeOfDay,
+      hour: new Date().getHours(),
+      manifestTypes: level.manifest.map((entry) => entry.typeId),
+      recent,
+    });
+    this.lastBanterAttemptAt = now;
+    this.lastBanterPool = pool;
+    if (pool.length === 0) {
+      // Everything context-true is in the recent history: wait, never repeat.
+      this.nextBanterAt = now + 8_000;
+      return;
+    }
+    const delivery = this.requestCues(pool);
+    if (delivery) {
+      this.logAudio('banter-attempt', delivery.event);
+      return;
+    }
+    // Refused (core joke gap / cooldowns / busy): align the next attempt to the
+    // director's real schedule instead of retrying every tick.
+    const next = this.banterSchedule();
+    this.nextBanterAt = next && next.nextJokeAtMs > now ? next.nextJokeAtMs + 60 : now + 2_500;
   }
 
   private handleTimeout(): void {
@@ -3605,19 +3892,37 @@ export class LoadOutApp {
     }, 520);
   }
 
-  private monitorPerformance(rawDt: number): void {
-    if (document.hidden || this.save.settings.quality !== 'auto' || this.autoQuality === 'low' || rawDt <= 0) return;
-    this.qualityMonitorTime += rawDt;
-    this.qualityMonitorFrames += 1;
-    if (this.qualityMonitorTime < 2.4) return;
-    const fps = this.qualityMonitorFrames / this.qualityMonitorTime;
-    this.qualityMonitorTime = 0;
-    this.qualityMonitorFrames = 0;
-    if (fps >= 50) return;
-    if (fps < 45) {
-      this.autoQuality = this.autoQuality === 'high' ? 'medium' : 'low';
-      this.applyQualityFromSettings();
+  /** Scene identity for the adaptive-quality monitor (menus and each career level differ). */
+  private adaptiveSceneKey(): string {
+    if (this.screen !== 'game') return `menu:${this.screen}`;
+    if (this.isTetrisMode) return `game:tetris:${this.playMode ?? 'mode'}`;
+    return `game:${this.playMode ?? 'mode'}:${this.playLevel?.id ?? 'none'}`;
+  }
+
+  /**
+   * Adaptive Auto quality. The policy (frame-time windows, hysteresis, cooldown,
+   * warm-up and recovery backoff) lives in src/game/adaptive-quality.ts; this
+   * method only feeds it raw rAF deltas and applies the returned level change.
+   * Manual high/medium/low settings never enter the automatic path.
+   */
+  private monitorPerformance(rawDt: number, nowMs: number = performance.now()): void {
+    const play = this.play;
+    if (this.screen !== 'game' || !play) {
+      this.adaptiveQuality.suspend(nowMs);
+      return;
     }
+    const paused = play.paused || play.status !== 'playing' || this.modalKind !== null;
+    const adjustment = this.adaptiveQuality.sample({
+      nowMs,
+      dtMs: rawDt * 1000,
+      hidden: document.hidden,
+      paused,
+      setting: this.save.settings.quality,
+      sceneKey: this.adaptiveSceneKey(),
+    });
+    if (!adjustment) return;
+    this.autoQuality = this.adaptiveQuality.level;
+    this.applyQualityFromSettings();
   }
 
   private async promptInstall(): Promise<void> {
@@ -3642,9 +3947,12 @@ export class LoadOutApp {
     const play = this.play;
     const audioDebug = this.audio.getAudioDebugState();
     const subtitle = this.subtitles.getState();
-    const activeLoopIds = [this.truckIdleLoop?.id, this.tailLiftLoop?.id, this.castorLoop?.id, this.doorShutterLoop?.id].filter(
+    const ownLoopIds = [this.truckIdleLoop?.id, this.tailLiftLoop?.id, this.castorLoop?.id, this.doorShutterLoop?.id].filter(
       (id): id is string => Boolean(id),
     );
+    const yardLoopIds = (audioDebug.yard as unknown as { activeLoopIds?: string[] }).activeLoopIds;
+    const activeLoopIds = [...new Set([...ownLoopIds, ...(Array.isArray(yardLoopIds) ? yardLoopIds : [])])];
+    const schedule = this.banterSchedule();
     return {
       screen: this.screen,
       modalKind: this.modalKind,
@@ -3660,6 +3968,7 @@ export class LoadOutApp {
       stars: totalStars(this.save),
       unlockedLevel: unlockedLevelNumber(this.save),
       fleet: this.scene.getFleetDebugState(),
+      performance: this.getPerformanceDebugState(),
       audio: {
         musicCue: audioDebug.music.requestedCue,
         playingMusicCue: audioDebug.music.playingCue,
@@ -3671,12 +3980,53 @@ export class LoadOutApp {
         subtitleVisible: subtitle.visible,
         subtitle,
         activeLoopIds,
+        castor: {
+          active: Boolean(this.castorLoop),
+          moving: Boolean(this.castorLoop) && performance.now() - this.castorMoveAt <= 260,
+          speed: +this.castorSpeed.toFixed(2),
+        },
+        banter: {
+          mode: this.save.settings.banterFrequency,
+          nextBanterAt: Math.round(this.nextBanterAt),
+          msUntilNextBanter: Math.round(this.nextBanterAt - performance.now()),
+          directorNextJokeAtMs: schedule ? Math.round(schedule.nextJokeAtMs) : null,
+          msUntilDirectorJoke: schedule ? Math.round(schedule.nextJokeAtMs - performance.now()) : null,
+          lastOptionalEndedAt: Math.round(this.lastOptionalEndedAt),
+          recentOptional: recentOptionalEvents(this.optionalHistory, Date.now()),
+          lastPool: [...this.lastBanterPool],
+          lastAttemptAt: Math.round(this.lastBanterAttemptAt),
+        },
+        lastCueFallback: this.lastCueFallback,
+        lastCueRejection: this.lastCueRejection,
         saidCues: [...this.saidCues],
         pendingCues: this.pendingCues ? [...this.pendingCues.events] : [],
         history: this.audioLog.slice(-30),
         voiceHistory: this.voiceHistory.slice(-8),
         engine: audioDebug,
       },
+    };
+  }
+
+  /** Adaptive-quality + DPR diagnostics for the benchmark harness, QA and manual inspection. */
+  getPerformanceDebugState() {
+    // Use the monitor's own clock (last sampled frame / suspend time) so phase and
+    // cooldown remain consistent with the samples the policy actually consumed.
+    const snapshot = this.adaptiveQuality.snapshot();
+    const quality = this.resolvedQuality();
+    const renderer = this.scene.renderer;
+    return {
+      ...snapshot,
+      setting: this.save.settings.quality,
+      active: quality,
+      resolvedQuality: quality,
+      sceneQuality: this.scene.currentQuality,
+      devicePixelRatio: window.devicePixelRatio || 1,
+      rendererPixelRatio: +renderer.getPixelRatio().toFixed(3),
+      pixelRatioCap: QUALITY_PROFILES[quality].pixelRatioCap,
+      shadows: QUALITY_PROFILES[quality].shadows,
+      shadowMapSize: QUALITY_PROFILES[quality].shadowMapSize,
+      pointerCoarse: window.matchMedia('(pointer: coarse)').matches,
+      canvas: { width: renderer.domElement.width, height: renderer.domElement.height },
     };
   }
 

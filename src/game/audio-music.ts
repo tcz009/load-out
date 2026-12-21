@@ -233,3 +233,116 @@ export function validateMusicTracks(tracks: readonly MusicTrackRow[]): string[] 
   }
   return issues;
 }
+
+// ---------------------------------------------------------------------------
+// Loop seam mitigation
+// ---------------------------------------------------------------------------
+
+/**
+ * Seam "bridge" window in milliseconds.
+ *
+ * Measured on the supplied AAC loops (CoreAudio decode, 44.1 kHz stereo):
+ * the raw loop jump |x[0] - x[loopEnd-1]| is 0.037 / 0.007 / 0.022 for
+ * menu / loading / timed (-28.5 / -42.7 / -33.0 dBFS). That is below each
+ * track's 99.9th-percentile adjacent-sample difference (0.29-0.33), so it is
+ * not a hard digital click, but menu/timed have a visible slope break and the
+ * last 10 ms are 9-15 dB quieter than the downbeat.
+ *
+ * Rather than shortening the loop period (an overlap crossfade) or fading the
+ * downbeat in (a dip), the last 8 ms of the loop body are morphed into the
+ * first sample of the head: the tail texture is weighted out with a cosine
+ * window while a smooth ramp moves from the tail's starting sample to the
+ * head's first sample. The head, the loop period and the manifest loopEnd are
+ * left untouched; the boundary jump becomes exactly zero. Pure DSP lives in
+ * `applySeamBridgeToChannels` (unit-tested). Real listening remains unverified.
+ */
+export const SEAM_BRIDGE_MS = 8;
+
+export function seamBridgeFrames(sampleRate: number, ms = SEAM_BRIDGE_MS): number {
+  if (!Number.isFinite(sampleRate) || sampleRate <= 0) return 0;
+  return Math.max(2, Math.round((sampleRate * ms) / 1000));
+}
+
+/**
+ * Build a seam-bridged copy of one channel for a loop region [0, loopFrames).
+ * The returned array has exactly `min(input.length, loopFrames)` samples:
+ * everything is copied unchanged except the last `bridgeFrames` samples,
+ * which blend the original tail out while ramping to input[0]; the final
+ * sample is set to input[0], so a wrap to sample 0 is continuous (jump = 0).
+ */
+export function applySeamBridgeToChannels(
+  input: Float32Array,
+  loopFrames: number,
+  bridgeFrames: number,
+): Float32Array {
+  const frames = Math.min(input.length, Math.max(0, Math.floor(loopFrames)));
+  const out = new Float32Array(frames);
+  if (frames <= 0) return out;
+  out.set(input.subarray(0, frames));
+  // Require a real window and enough loop body; never bridge a tiny buffer.
+  const x = Math.min(Math.floor(bridgeFrames), Math.floor(frames / 4));
+  if (x < 2 || frames < 8) return out;
+  const start = frames - x;
+  const a = input[start];
+  const b = input[0];
+  for (let i = 0; i < x; i += 1) {
+    const s = i / (x - 1);
+    const w = Math.cos((s * Math.PI) / 2);
+    const target = a + (b - a) * s;
+    out[start + i] = input[start + i] * w + target * (1 - w);
+  }
+  out[frames - 1] = b;
+  return out;
+}
+
+export interface SeamMeasurement {
+  loopFrames: number;
+  bridgeFrames: number;
+  /** |x[0] - x[loopFrames - 1]|: the sample step if the loop wraps here. */
+  seamJump: number;
+  seamJumpDbfs: number;
+  /** Largest adjacent-sample step inside the bridged tail window. */
+  maxAdjacentInBridge: number;
+  /** Largest adjacent-sample step anywhere in the loop region. */
+  maxAdjacentFull: number;
+  headFirstSample: number;
+  tailLastSample: number;
+}
+
+export function measureSeam(input: Float32Array, loopFrames: number, bridgeFrames = 0): SeamMeasurement {
+  const frames = Math.min(input.length, Math.max(0, Math.floor(loopFrames)));
+  if (frames < 2) {
+    return {
+      loopFrames: frames,
+      bridgeFrames: 0,
+      seamJump: 0,
+      seamJumpDbfs: -240,
+      maxAdjacentInBridge: 0,
+      maxAdjacentFull: 0,
+      headFirstSample: frames ? input[0] : 0,
+      tailLastSample: frames ? input[frames - 1] : 0,
+    };
+  }
+  const seamJump = Math.abs(input[0] - input[frames - 1]);
+  let maxFull = 0;
+  for (let i = 1; i < frames; i += 1) {
+    const d = Math.abs(input[i] - input[i - 1]);
+    if (d > maxFull) maxFull = d;
+  }
+  const x = Math.min(Math.max(0, Math.floor(bridgeFrames)), frames - 1);
+  let maxBridge = 0;
+  for (let i = Math.max(1, frames - x); i < frames; i += 1) {
+    const d = Math.abs(input[i] - input[i - 1]);
+    if (d > maxBridge) maxBridge = d;
+  }
+  return {
+    loopFrames: frames,
+    bridgeFrames: x,
+    seamJump,
+    seamJumpDbfs: 20 * Math.log10(Math.max(seamJump, 1e-12)),
+    maxAdjacentInBridge: maxBridge,
+    maxAdjacentFull: maxFull,
+    headFirstSample: input[0],
+    tailLastSample: input[frames - 1],
+  };
+}

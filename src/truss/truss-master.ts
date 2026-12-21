@@ -13,7 +13,7 @@
  */
 import './truss.css';
 import type { AudioEngine, GafferVoice, SfxName } from '../game/audio';
-import { ambienceForTrussTheme, analyseTrussTarget, classifyTrussPlacement, freshCues, impactVolume, musicCueForTrussMode, nextImpactVariant, trussCompletionCue } from '../ui/audio-mapping';
+import { ambienceForTrussTheme, analyseTrussTarget, classifyTrussPlacement, freshCues, impactVolume, musicCueForTrussMode, nextImpactVariant, trussCompletionCue, yardFallback } from '../ui/audio-mapping';
 import { GAFFER_VOICE_CLIPS } from '../game/voice-clips';
 import {
   PALETTE_GROUPS,
@@ -571,17 +571,27 @@ export class TrussMaster {
   }
 
   /** Ask the core director for the best eligible Gaffer 100 cue for this event. */
-  private sayCues(eligible: readonly string[], options: { force?: boolean } = {}): void {
-    const fresh = freshCues(eligible, this.cueSaid);
-    if (fresh.length === 0) return;
+  private sayCues(eligible: readonly string[], options: { force?: boolean } = {}): ReturnType<AudioEngine['requestVoice']> {
+    // Never hand an unknown cue id to the engine; ignore it and keep the rest.
+    const known = eligible.filter((event) => {
+      try {
+        return this.audio.hasVoiceCue(event);
+      } catch {
+        return true;
+      }
+    });
+    const fresh = freshCues(known, this.cueSaid);
+    if (fresh.length === 0) return null;
     try {
       const delivery = this.audio.requestVoice(fresh, options.force ? { force: true } : undefined);
       if (delivery) {
         this.cueSaid.add(delivery.event);
         this.lastCueEvent = delivery.event;
       }
+      return delivery;
     } catch {
       // Voice is optional; the puzzle must keep working.
+      return null;
     }
   }
 
@@ -629,10 +639,10 @@ export class TrussMaster {
     // piece and it is no longer a lone first part.
     if (isTrussKit && this.engine && this.engine.pieces.length > 1) {
       window.setTimeout(() => {
-        if (!this.destroyed && this.screen === 'play') void this.audio.playYard('kit.spigot', { volume: 0.85 });
+        if (!this.destroyed && this.screen === 'play') void this.audio.playYard('kit.spigot', { volume: 0.85, fallback: yardFallback('kit.spigot') });
       }, 60);
       window.setTimeout(() => {
-        if (!this.destroyed && this.screen === 'play') void this.audio.playYard('kit.truss_pin', { volume: 0.9 });
+        if (!this.destroyed && this.screen === 'play') void this.audio.playYard('kit.truss_pin', { volume: 0.9, fallback: yardFallback('kit.truss_pin') });
       }, 150);
     }
     if (!this.cfg || !this.engine) return;
@@ -1125,7 +1135,12 @@ export class TrussMaster {
       this.showBanner('Free Build: start on a base plate. No target, no timer — save it to Blueprint Studio when you are happy.', 'info', 7);
     }
     this.sfx('click');
-    this.sayCues(['truss.start']);
+    const startCue = this.sayCues(['truss.start']);
+    if (!startCue && !this.trussVoiceActive() && this.audio.getSettings().banterFrequency !== 'off') {
+      // Content fallback: if the new cue cannot be delivered, keep the Gaffer's
+      // opening guidance as a static line instead of leaving the shift silent.
+      this.say('Fresh shift. Let’s have it.', { duration: 3.4, voice: false });
+    }
   }
 
   private previewFocusPieces(): PlacedPiece[] {
