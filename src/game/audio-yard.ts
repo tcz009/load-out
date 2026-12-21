@@ -109,6 +109,8 @@ export interface YardFallbackRecord {
 }
 
 export interface YardDebugState {
+  ambienceCacheBytes?: number;
+  effectsCacheBytes?: number;
   decoded: number;
   pending: number;
   activeLoops: number;
@@ -1045,7 +1047,16 @@ export class YardController {
   }
 
   getDebugState(): YardDebugState {
+    let ambienceCacheBytes = 0;
+    let effectsCacheBytes = 0;
+    for (const [id, { buffer }] of this.decoded) {
+      const bytes = buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT;
+      if (id.startsWith('venue.')) ambienceCacheBytes += bytes;
+      else effectsCacheBytes += bytes;
+    }
     return {
+      ambienceCacheBytes,
+      effectsCacheBytes,
       decoded: this.decoded.size,
       pending: this.pending.size,
       activeLoops: this.loops.size,

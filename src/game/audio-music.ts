@@ -279,9 +279,15 @@ export function applySeamBridgeToChannels(
   const out = new Float32Array(frames);
   if (frames <= 0) return out;
   out.set(input.subarray(0, frames));
+  bridgeChannelInPlace(out, frames, bridgeFrames);
+  return out;
+}
+
+/** Only use on a private channel before the buffer is published to any source. */
+function bridgeChannelInPlace(input: Float32Array, frames: number, bridgeFrames: number): void {
   // Require a real window and enough loop body; never bridge a tiny buffer.
   const x = Math.min(Math.floor(bridgeFrames), Math.floor(frames / 4));
-  if (x < 2 || frames < 8) return out;
+  if (x < 2 || frames < 8) return;
   const start = frames - x;
   const a = input[start];
   const b = input[0];
@@ -289,10 +295,27 @@ export function applySeamBridgeToChannels(
     const s = i / (x - 1);
     const w = Math.cos((s * Math.PI) / 2);
     const target = a + (b - a) * s;
-    out[start + i] = input[start + i] * w + target * (1 - w);
+    input[start + i] = input[start + i] * w + target * (1 - w);
   }
-  out[frames - 1] = b;
-  return out;
+  input[frames - 1] = b;
+}
+
+/** Validate all channel views before writing. Leave any AAC padding past loopEnd alone. */
+export function bridgeDecodedMusic(buffer: AudioBuffer, loopEnd: number): boolean {
+  const { sampleRate, length, duration, numberOfChannels } = buffer;
+  if (!(sampleRate > 0 && length > 0 && numberOfChannels > 0 && loopEnd > 0)) return false;
+  if (Math.abs(length - Math.round(duration * sampleRate)) > 1) return false;
+  const frames = Math.min(length, Math.round(loopEnd * sampleRate));
+  const windowFrames = seamBridgeFrames(sampleRate);
+  if (frames < 4 * windowFrames) return false;
+  const channels: Float32Array[] = [];
+  for (let c = 0; c < numberOfChannels; c++) {
+    const channel = buffer.getChannelData(c);
+    if (channel.length < frames) return false;
+    channels.push(channel);
+  }
+  for (const channel of channels) bridgeChannelInPlace(channel, frames, windowFrames);
+  return true;
 }
 
 export interface SeamMeasurement {
