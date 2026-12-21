@@ -59,4 +59,4 @@ candidate for review, not a claim that every pack is finished.
   and `box-2` uses the refreshed handover picture.
 - Previous pipe-drape, handover, kit-inventory and Truss Master browser tests passed before
   this branch; this pass did not alter their code paths. `npm run check` covers all their unit tests.
-- Show-kit palette screenshot: `.loadout-review/complete-showkit-palette.png` (15 loaded PNGs).
+- Show-kit palette screenshots: `.loadout-review/complete-showkit-palette.png` (1280×800, 15 loaded PNGs) and `.loadout-review/complete-showkit-phone.png` (WebKit 390×844, checked for no horizontal overflow).

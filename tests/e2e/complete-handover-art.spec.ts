@@ -31,6 +31,8 @@ test('Complete handover art: 15 show-kit thumbnails load and a placed followspot
   });
   await expect.poll(async () => page.locator('[data-testid="truss-parts"] .tm-part-glyph.has-thumbnail img').evaluateAll((imgs) => imgs.every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
   expect(await page.locator('[data-testid="truss-parts"] .tm-part-glyph.has-thumbnail img').count()).toBe(15);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && innerWidth === 390)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath('complete-showkit-phone.png') });
 
   expect(await page.evaluate(() => (window as any).__loadout.truss.debugStudioAdd('light-followspot', [15, 0, 10], 0))).toBe(true);
   await expect.poll(async () => page.evaluate(() => (window as any).__loadout.truss.getDebugState().placed.some((p: any) => p.componentId === 'light-followspot'))).toBe(true);
