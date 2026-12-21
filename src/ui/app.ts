@@ -1,3 +1,4 @@
+import { assetUrl } from '../assets';
 import { AudioEngine, GAFFER_CUES, GafferVoice, type SfxName } from '../game/audio';
 import { isBanterFrequency, type AudioPreferences, type BanterFrequency } from '../game/audio-preferences';
 import {
@@ -1209,7 +1210,12 @@ export class LoadOutApp {
     const location = locationDef(nextLevel.location);
     screen.innerHTML = `
       <div class="home-hero">
-        <h1 class="hero-logo-art"><img src="./crew/logo.webp" alt="Load Out – Event Crew Simulator" width="960" height="320" decoding="async" /></h1>
+        <h1 class="hero-logo-art">
+          <picture>
+            <source type="image/webp" srcset="./crew/logo.webp" />
+            <img src="${assetUrl('brand.logo.wordmark')}" alt="Load Out – Event Crew Simulator" width="960" height="320" decoding="async" />
+          </picture>
+        </h1>
         <p class="hero-tagline">LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
       </div>
       <div class="home-scene-gap" aria-hidden="true"></div>
