@@ -9,6 +9,7 @@ import type {
   PlacedPiece,
   RunResult,
   UpAxis,
+  VehicleDef,
   Vec3,
   Yaw,
 } from './types';
@@ -66,7 +67,10 @@ export interface ManifestRow {
 }
 
 interface UndoSnapshot {
+  /** Legacy single-vehicle snapshot. Kept for old saved shifts. */
   pieces: PlacedPiece[];
+  /** All vehicles in fleet order. Present on snapshots written by split-load sessions. */
+  vehiclePieces?: PlacedPiece[][];
   moves: number;
 }
 
@@ -75,6 +79,8 @@ export interface LevelCheckpoint {
   version: 1;
   elapsedMs: number;
   pieces: PlacedPiece[];
+  vehiclePieces?: PlacedPiece[][];
+  activeVehicle?: number;
   history: UndoSnapshot[];
   moves: number;
   hints: number;
@@ -106,8 +112,7 @@ function copyPieces(pieces: readonly PlacedPiece[]): PlacedPiece[] {
 export class LevelSession {
   readonly mode: GameMode;
   readonly level: LevelDef;
-  readonly vehicle = vehicleDef('transit');
-  readonly state: CargoState;
+  readonly vehicleIds: readonly string[];
   readonly includeOptional: boolean;
   readonly timeLimitSec: number | null;
   readonly dateKey?: string;
@@ -124,6 +129,10 @@ export class LevelSession {
   readonly optionalCounts: Record<string, number>;
   readonly allowedCounts: Record<string, number>;
   readonly requiredTotal: number;
+
+  private readonly fleetVehicles: readonly string[];
+  private readonly vehicleStates: CargoState[];
+  private activeVehicleIndex = 0;
 
   private history: UndoSnapshot[] = [];
   private uidCounter = 0;
@@ -145,8 +154,11 @@ export class LevelSession {
     this.dateKey = options.dateKey;
     this.stageIndex = options.stageIndex;
     this.stageTotal = options.stageTotal;
-    this.vehicle = vehicleDef(this.level.vehicleId);
-    this.state = new CargoState(this.vehicle);
+    this.fleetVehicles = this.level.vehicleIds?.length === 2
+      ? [this.level.vehicleIds[0], this.level.vehicleIds[1]]
+      : [this.level.vehicleId];
+    this.vehicleIds = this.fleetVehicles;
+    this.vehicleStates = this.fleetVehicles.map((id) => new CargoState(vehicleDef(id)));
     this.requiredCounts = countsFromManifest(this.level.manifest);
     this.optionalCounts = countsFromManifest(this.includeOptional ? (this.level.optionalManifest ?? []) : []);
     this.allowedCounts = { ...this.requiredCounts };
@@ -157,6 +169,56 @@ export class LevelSession {
     this.runningSince = now;
   }
 
+  /** The CargoState for the vehicle tab currently being viewed. */
+  get state(): CargoState {
+    return this.vehicleStates[this.activeVehicleIndex];
+  }
+
+  get vehicle(): VehicleDef {
+    return vehicleDef(this.fleetVehicles[this.activeVehicleIndex]);
+  }
+
+  get vehicleId(): string {
+    return this.fleetVehicles[this.activeVehicleIndex];
+  }
+
+  get activeVehicle(): number {
+    return this.activeVehicleIndex;
+  }
+
+  get isSplit(): boolean {
+    return this.vehicleStates.length > 1;
+  }
+
+  /** Read-only access for the UI/debug summaries and tests. */
+  vehicleState(index: number): CargoState | null {
+    return this.vehicleStates[index] ?? null;
+  }
+
+  /**
+   * Switch the active vehicle. A live selection follows the player: it is
+   * re-suggested on the new vehicle or shown as having no legal spot.
+   */
+  setActiveVehicle(index: number): boolean {
+    if (this.status !== 'playing' || !Number.isInteger(index) || index < 0 || index >= this.vehicleStates.length) return false;
+    if (index === this.activeVehicleIndex) return true;
+    this.activeVehicleIndex = index;
+    if (this.selected) {
+      const suggestion = this.state.findBestPlacement(this.selected.typeId, {
+        up: this.selected.up,
+        yaw: this.selected.yaw,
+      });
+      if (suggestion) {
+        this.selected.pos = [...suggestion.pos] as Vec3;
+        this.selected.up = suggestion.up;
+        this.selected.yaw = suggestion.yaw;
+      } else {
+        this.selected.pos = null;
+      }
+    }
+    return true;
+  }
+
   checkpoint(now = Date.now()): LevelCheckpoint | null {
     if (this.status !== 'playing') return null;
     return {
@@ -164,7 +226,13 @@ export class LevelSession {
       version: 1,
       elapsedMs: Math.floor(this.getElapsedSec(now) * 1000),
       pieces: copyPieces(this.state.pieces),
-      history: this.history.map((step) => ({ pieces: copyPieces(step.pieces), moves: step.moves })),
+      vehiclePieces: this.vehicleStates.map((state) => copyPieces(state.pieces)),
+      activeVehicle: this.activeVehicleIndex,
+      history: this.history.map((step) => ({
+        pieces: copyPieces(step.pieces),
+        vehiclePieces: step.vehiclePieces?.map((pieces) => copyPieces(pieces)),
+        moves: step.moves,
+      })),
       moves: this.moves,
       hints: this.hints,
       uidCounter: this.uidCounter,
@@ -186,44 +254,85 @@ export class LevelSession {
       || (options.timeLimitSec != null && saved.elapsedMs >= options.timeLimitSec * 1000)
       || !Array.isArray(saved.history) || saved.history.length > UNDO_LIMIT) return null;
     const session = new LevelSession(options, now);
-    const readPos = (pos: unknown): pos is Vec3 => Array.isArray(pos) && pos.length === 3
-      && pos.every((x, i) => validCount(x) && x < session.vehicle.grid[i]);
+    const activeVehicle = saved.activeVehicle ?? 0;
+    if (!validCount(activeVehicle) || activeVehicle >= session.vehicleStates.length) return null;
+    const readPos = (pos: unknown, grid: Vec3): pos is Vec3 => Array.isArray(pos) && pos.length === 3
+      && pos.every((x, i) => validCount(x) && x < grid[i]);
     const isAxis = (n: unknown): n is UpAxis => validCount(n) && n <= 3;
     const eligible = (typeId: unknown): typeId is string => typeof typeId === 'string' && Object.hasOwn(session.allowedCounts, typeId);
     const isUid = (uid: unknown): uid is string => typeof uid === 'string' && /^piece-\d{1,7}$/.test(uid)
       && Number(uid.slice(6)) < saved.uidCounter!;
-    const readBoard = (pieces: unknown): pieces is PlacedPiece[] => {
-      if (!Array.isArray(pieces) || pieces.length > session.state.totalCells) return false;
-      const board = new CargoState(session.vehicle);
+    const samePieces = (legacy: unknown, fleetPart: readonly PlacedPiece[]): boolean =>
+      Array.isArray(legacy) && legacy.length === fleetPart.length && legacy.every((piece, index) => {
+        const expected = fleetPart[index];
+        return Boolean(piece) && piece.uid === expected.uid && piece.typeId === expected.typeId
+          && piece.up === expected.up && piece.yaw === expected.yaw
+          && Array.isArray(piece.pos) && piece.pos.length === 3
+          && piece.pos.every((value: unknown, axis: number) => value === expected.pos[axis]);
+      });
+    const readFleet = (vehiclePiecesRaw: unknown, legacyPieces: unknown): PlacedPiece[][] | null => {
+      let fleet: unknown[];
+      if (vehiclePiecesRaw !== undefined) {
+        if (!Array.isArray(vehiclePiecesRaw) || vehiclePiecesRaw.length !== session.vehicleStates.length) return null;
+        fleet = vehiclePiecesRaw;
+      } else {
+        if (session.isSplit || !Array.isArray(legacyPieces)) return null;
+        fleet = [legacyPieces];
+      }
+      const boards = session.vehicleStates.map((_, index) => new CargoState(vehicleDef(session.fleetVehicles[index])));
       const counts = new Map<string, number>();
-      for (const p of pieces) {
-        if (!p || !eligible(p.typeId) || !isUid(p.uid) || !readPos(p.pos)
-          || !isAxis(p.up) || !isAxis(p.yaw)
-          || !board.place(p).ok) return false;
-        const count = (counts.get(p.typeId) ?? 0) + 1;
-        if (count > session.allowedCounts[p.typeId]) return false;
-        counts.set(p.typeId, count);
+      const uids = new Set<string>();
+      const out: PlacedPiece[][] = [];
+      for (let index = 0; index < fleet.length; index += 1) {
+        const pieces = fleet[index];
+        if (!Array.isArray(pieces) || pieces.length > boards[index].totalCells) return null;
+        const copy: PlacedPiece[] = [];
+        for (const p of pieces) {
+          if (!p || !eligible(p.typeId) || !isUid(p.uid) || uids.has(p.uid) || !readPos(p.pos, boards[index].vehicle.grid)
+            || !isAxis(p.up) || !isAxis(p.yaw)
+            || !boards[index].place(p).ok) return null;
+          uids.add(p.uid);
+          const count = (counts.get(p.typeId) ?? 0) + 1;
+          if (count > session.allowedCounts[p.typeId]) return null;
+          counts.set(p.typeId, count);
+          copy.push(p);
+        }
+        out.push(copy);
       }
       if (!saved.surpriseRevealed && options.level.surprise) {
         const typeId = options.level.surprise.typeId;
-        if ((counts.get(typeId) ?? 0) >= session.allowedCounts[typeId]) return false;
+        if ((counts.get(typeId) ?? 0) >= session.allowedCounts[typeId]) return null;
       }
-      return true;
+      return out;
     };
-    if (!readBoard(saved.pieces)) return null;
-    if (!saved.history.every((undo) => undo && validCount(undo.moves) && readBoard(undo.pieces))) return null;
+    const fleetPieces = readFleet(saved.vehiclePieces, saved.pieces);
+    if (!fleetPieces) return null;
+    if (saved.vehiclePieces !== undefined && !samePieces(saved.pieces, fleetPieces[activeVehicle])) return null;
+    const historyFleets: PlacedPiece[][][] = [];
+    for (const undo of saved.history) {
+      if (!undo || !validCount(undo.moves)) return null;
+      const fleet = readFleet(undo.vehiclePieces, undo.pieces);
+      if (!fleet) return null;
+      historyFleets.push(fleet);
+    }
     const selection = saved.selected;
     if (selection === undefined || (selection !== null && (!eligible(selection.typeId)
       || !isAxis(selection.up) || !isAxis(selection.yaw)
       || !orientationAllowed(equipmentDef(selection.typeId), selection.up, selection.yaw)
-      || (selection.pos !== null && !readPos(selection.pos))))) return null;
-    const history = saved.history;
+      || (selection.pos !== null && !readPos(selection.pos, session.fleetGrid(activeVehicle)))))) return null;
     const picked = saved.pickedUpUid;
+    const currentPieces = fleetPieces.flat();
+    const lastHistoryPieces = historyFleets.at(-1)?.flat() ?? [];
     if (picked !== null && (!isUid(picked) || !selection
-      || saved.pieces.some((p) => p.uid === picked)
-      || !history.at(-1)?.pieces.some((p) => p.uid === picked && p.typeId === selection.typeId))) return null;
-    session.state.loadPieces(saved.pieces);
-    session.history = history.map((step) => ({ pieces: copyPieces(step.pieces), moves: step.moves }));
+      || currentPieces.some((p) => p.uid === picked)
+      || !lastHistoryPieces.some((p) => p.uid === picked && p.typeId === selection.typeId))) return null;
+    session.activeVehicleIndex = activeVehicle;
+    fleetPieces.forEach((pieces, index) => session.vehicleStates[index].loadPieces(copyPieces(pieces)));
+    session.history = historyFleets.map((fleet, index) => ({
+      pieces: copyPieces(fleet[activeVehicle] ?? fleet[0] ?? []),
+      vehiclePieces: fleet.map((pieces) => copyPieces(pieces)),
+      moves: saved.history![index]!.moves,
+    }));
     session.selected = selection ? { ...selection, pos: selection.pos && [...selection.pos] } : null;
     session.pickedUpUid = picked;
     session.moves = saved.moves;
@@ -233,6 +342,10 @@ export class LevelSession {
     session.accumulatedMs = saved.elapsedMs;
     session.runningSince = null;
     return session;
+  }
+
+  private fleetGrid(index: number): Vec3 {
+    return vehicleDef(this.fleetVehicles[index]).grid;
   }
 
   // ----- Clock -----------------------------------------------------------------
@@ -284,7 +397,9 @@ export class LevelSession {
 
   placedCount(typeId: string): number {
     let count = 0;
-    for (const piece of this.state.pieces) if (piece.typeId === typeId) count += 1;
+    for (const state of this.vehicleStates) {
+      for (const piece of state.pieces) if (piece.typeId === typeId) count += 1;
+    }
     return count;
   }
 
@@ -354,7 +469,7 @@ export class LevelSession {
   }
 
   empty(): boolean {
-    return this.state.pieces.length === 0 && this.moves === 0;
+    return this.vehicleStates.every((state) => state.pieces.length === 0) && this.moves === 0;
   }
 
   // ----- Selection and ghost ----------------------------------------------------
@@ -453,7 +568,11 @@ export class LevelSession {
   }
 
   private pushUndo(): void {
-    this.history.push({ pieces: copyPieces(this.state.pieces), moves: this.moves });
+    this.history.push({
+      pieces: copyPieces(this.state.pieces),
+      vehiclePieces: this.vehicleStates.map((state) => copyPieces(state.pieces)),
+      moves: this.moves,
+    });
     if (this.history.length > UNDO_LIMIT) this.history.shift();
   }
 
@@ -525,7 +644,11 @@ export class LevelSession {
     if (!this.canUndo()) return false;
     const snapshot = this.history.pop();
     if (!snapshot) return false;
-    this.state.loadPieces(snapshot.pieces);
+    if (snapshot.vehiclePieces) {
+      snapshot.vehiclePieces.forEach((pieces, index) => this.vehicleStates[index]?.loadPieces(copyPieces(pieces)));
+    } else {
+      this.state.loadPieces(copyPieces(snapshot.pieces));
+    }
     this.moves = snapshot.moves;
     this.selected = null;
     this.pickedUpUid = null;
@@ -542,7 +665,11 @@ export class LevelSession {
   useHint(): boolean {
     if (this.status !== 'playing') return false;
     if (this.pickedUpUid !== null && !this.cancelSelection()) return false;
-    let candidates = this.level.solution;
+    const candidates = [...this.level.solution, ...(this.includeOptional ? this.level.optionalSolution ?? [] : [])];
+    const vehicleOrder = [
+      this.activeVehicleIndex,
+      ...this.vehicleStates.map((_, index) => index).filter((index) => index !== this.activeVehicleIndex),
+    ];
     // Prefer the selected item type, and always respect what is currently unplaced.
     const tryTypes = this.selected ? [this.selected.typeId] : [];
     for (const typeId of Object.keys(this.allowedCounts)) {
@@ -550,24 +677,29 @@ export class LevelSession {
     }
     for (const typeId of tryTypes) {
       if (this.selectableCount(typeId) <= 0) continue;
-      candidates = [...this.level.solution, ...(this.includeOptional ? this.level.optionalSolution ?? [] : [])].filter(
-        (piece) => piece.typeId === typeId,
-      );
-      for (const piece of candidates) {
-        if (!this.state.canPlace(typeId, piece.pos, piece.up, piece.yaw).ok) continue;
-        this.selected = { typeId, up: piece.up, yaw: piece.yaw, pos: [...piece.pos] as Vec3 };
-        this.hints += 1;
-        return true;
+      for (const vehicleIndex of vehicleOrder) {
+        const board = this.vehicleStates[vehicleIndex];
+        for (const piece of candidates) {
+          if (piece.typeId !== typeId || (piece.vehicle ?? 0) !== vehicleIndex) continue;
+          if (!board.canPlace(typeId, piece.pos, piece.up, piece.yaw).ok) continue;
+          this.activeVehicleIndex = vehicleIndex;
+          this.selected = { typeId, up: piece.up, yaw: piece.yaw, pos: [...piece.pos] as Vec3 };
+          this.hints += 1;
+          return true;
+        }
       }
     }
     // The stored solution may be blocked by the player's own layout. Fall back to any legal fit.
     for (const typeId of tryTypes) {
       if (this.selectableCount(typeId) <= 0) continue;
-      const suggestion = this.state.findBestPlacement(typeId);
-      if (suggestion) {
-        this.selected = { typeId, up: suggestion.up, yaw: suggestion.yaw, pos: [...suggestion.pos] as Vec3 };
-        this.hints += 1;
-        return true;
+      for (const vehicleIndex of vehicleOrder) {
+        const suggestion = this.vehicleStates[vehicleIndex].findBestPlacement(typeId);
+        if (suggestion) {
+          this.activeVehicleIndex = vehicleIndex;
+          this.selected = { typeId, up: suggestion.up, yaw: suggestion.yaw, pos: [...suggestion.pos] as Vec3 };
+          this.hints += 1;
+          return true;
+        }
       }
     }
     return false;
@@ -588,31 +720,42 @@ export class LevelSession {
     const candidates = this.includeOptional
       ? [...this.level.solution, ...(this.level.optionalSolution ?? [])]
       : this.level.solution;
+    const vehicleOrder = [
+      this.activeVehicleIndex,
+      ...this.vehicleStates.map((_, index) => index).filter((index) => index !== this.activeVehicleIndex),
+    ];
     for (const typeId of order) {
-      const fromSolution = candidates.find((piece) =>
-        piece.typeId === typeId && this.state.canPlace(typeId, piece.pos, piece.up, piece.yaw).ok);
-      const fallback = fromSolution ? null : this.state.findBestPlacement(typeId);
-      const pose = fromSolution ?? fallback;
-      if (!pose) continue;
-      const def = equipmentDef(typeId);
-      const dims = pieceDims(def, pose.up, pose.yaw);
-      const centreZ = pose.pos[2] + dims[2] / 2;
-      const along = centreZ < this.vehicle.grid[2] / 3
-        ? 'by the cab'
-        : centreZ > (this.vehicle.grid[2] * 2) / 3
-          ? 'by the doors'
-          : 'around the middle';
-      const height = pose.pos[1] === 0 ? 'low down' : pose.pos[1] < 2 ? 'on a firm base' : 'up high';
-      const trait = def.fragile
-        ? ' It is fragile, so keep it clear on top.'
-        : def.weightKg >= 40
-          ? ' Heavy low.'
-          : def.weightKg <= 8
-            ? ' It is light enough to go higher.'
-            : def.rotation === 'flip'
-              ? ' Mind which way up it sits.'
-              : '';
-      return { typeId, message: `Try the ${def.short} next — ${height} ${along}.${trait}` };
+      for (const vehicleIndex of vehicleOrder) {
+        const board = this.vehicleStates[vehicleIndex];
+        const grid = vehicleDef(this.fleetVehicles[vehicleIndex]).grid;
+        const fromSolution = candidates.find((piece) =>
+          piece.typeId === typeId
+          && (piece.vehicle ?? 0) === vehicleIndex
+          && board.canPlace(typeId, piece.pos, piece.up, piece.yaw).ok);
+        const fallback = fromSolution ? null : board.findBestPlacement(typeId);
+        const pose = fromSolution ?? fallback;
+        if (!pose) continue;
+        const def = equipmentDef(typeId);
+        const dims = pieceDims(def, pose.up, pose.yaw);
+        const centreZ = pose.pos[2] + dims[2] / 2;
+        const along = centreZ < grid[2] / 3
+          ? 'by the cab'
+          : centreZ > (grid[2] * 2) / 3
+            ? 'by the doors'
+            : 'around the middle';
+        const height = pose.pos[1] === 0 ? 'low down' : pose.pos[1] < 2 ? 'on a firm base' : 'up high';
+        const trait = def.fragile
+          ? ' It is fragile, so keep it clear on top.'
+          : def.weightKg >= 40
+            ? ' Heavy low.'
+            : def.weightKg <= 8
+              ? ' It is light enough to go higher.'
+              : def.rotation === 'flip'
+                ? ' Mind which way up it sits.'
+                : '';
+        const vehicleName = this.vehicleStates.length > 1 ? `${vehicleDef(this.fleetVehicles[vehicleIndex]).short}: ` : '';
+        return { typeId, message: `${vehicleName}Try the ${def.short} next — ${height} ${along}.${trait}` };
+      }
     }
     return null;
   }
@@ -625,9 +768,16 @@ export class LevelSession {
     }
     const remaining = this.requiredRemainingTotal();
     if (remaining > 0) return { ok: false, reason: `Still ${remaining} item${remaining === 1 ? '' : 's'} to load.` };
-    const metrics = this.state.metrics();
-    if (!metrics.valid) return { ok: false, reason: metrics.failure ?? 'The load is not safe yet.' };
-    if (metrics.balance < this.level.balanceMin) return { ok: false, reason: 'Weight is off balance. Shift something and try again.' };
+    for (let index = 0; index < this.vehicleStates.length; index += 1) {
+      const metrics = this.vehicleStates[index].metrics();
+      const short = vehicleDef(this.fleetVehicles[index]).short;
+      if (!metrics.valid) {
+        return { ok: false, reason: this.isSplit ? `${short}: ${metrics.failure ?? 'load is not safe yet.'}` : (metrics.failure ?? 'The load is not safe yet.') };
+      }
+      if (metrics.balance < this.level.balanceMin) {
+        return { ok: false, reason: this.isSplit ? `${short} weight is off balance. Shift something and try again.` : 'Weight is off balance. Shift something and try again.' };
+      }
+    }
     return { ok: true, reason: 'Loaded, balanced and ready to strap.' };
   }
 
@@ -635,8 +785,36 @@ export class LevelSession {
     return this.state.metrics();
   }
 
+  /** Combined metrics for scoring and fleet-level checks; identical to metrics() on one vehicle. */
+  fleetMetrics() {
+    if (this.vehicleStates.length === 1) return this.state.metrics();
+    const all = this.vehicleStates.map((state) => state.metrics());
+    const totalWeightKg = all.reduce((sum, metric) => sum + metric.totalWeightKg, 0);
+    const occupiedCells = all.reduce((sum, metric) => sum + metric.occupiedCells, 0);
+    const payloadKg = this.fleetVehicles.reduce((sum, id) => sum + vehicleDef(id).payloadKg, 0);
+    const totalCells = this.vehicleStates.reduce((sum, state) => sum + state.totalCells, 0);
+    const momentX = all.reduce((sum, metric) => sum + metric.centre.x * metric.totalWeightKg, 0);
+    const momentZ = all.reduce((sum, metric) => sum + metric.centre.z * metric.totalWeightKg, 0);
+    return {
+      totalWeightKg,
+      centre: {
+        x: totalWeightKg > 0 ? momentX / totalWeightKg : 0,
+        z: totalWeightKg > 0 ? momentZ / totalWeightKg : 0,
+      },
+      balance: Math.min(...all.map((metric) => metric.balance)),
+      occupiedCells,
+      volumePct: Math.round((occupiedCells / Math.max(1, totalCells)) * 100),
+      itemCount: all.reduce((sum, metric) => sum + metric.itemCount, 0),
+      loadedWeightPct: Math.round((totalWeightKg / Math.max(1, payloadKg)) * 100),
+      stackSense: Math.min(...all.map((metric) => metric.stackSense)),
+      valid: all.every((metric) => metric.valid),
+      overCapacity: all.some((metric) => metric.overCapacity),
+      failure: all.find((metric) => metric.failure)?.failure ?? null,
+    };
+  }
+
   starPreview(): { balance: boolean; paceOrPerfect: boolean } {
-    const metrics = this.state.metrics();
+    const metrics = this.fleetMetrics();
     const perfectMet =
       this.mode === 'perfect' &&
       this.level.perfectTarget !== undefined &&
@@ -657,7 +835,7 @@ export class LevelSession {
     this.finalElapsedSec = elapsedSec;
     this.status = 'complete';
     this.selected = null;
-    const metrics = this.state.metrics();
+    const metrics = this.fleetMetrics();
     const balanceTarget = starBalanceTarget(this.level);
     let stars = 1;
     if (this.mode === 'perfect') {
@@ -710,6 +888,25 @@ export class LevelSession {
       selected: this.selected ? { ...this.selected, pos: this.selected.pos ? [...this.selected.pos] : null } : null,
       ghost: this.getGhost(),
       placed: copyPieces(this.state.pieces),
+      activeVehicle: this.activeVehicleIndex,
+      vehicleIds: [...this.vehicleIds],
+      vehicles: this.vehicleStates.map((state, index) => {
+        const vehicle = vehicleDef(this.fleetVehicles[index]);
+        const stateMetrics = state.metrics();
+        return {
+          id: vehicle.id,
+          short: vehicle.short,
+          active: index === this.activeVehicleIndex,
+          pieces: state.pieces.length,
+          payloadKg: vehicle.payloadKg,
+          weightKg: stateMetrics.totalWeightKg,
+          balance: stateMetrics.balance,
+          volumePct: stateMetrics.volumePct,
+          valid: stateMetrics.valid,
+          full: stateMetrics.volumePct >= 100,
+        };
+      }),
+      fleetMetrics: this.fleetMetrics(),
       rows: this.manifestRows(),
       moves: this.moves,
       hints: this.hints,

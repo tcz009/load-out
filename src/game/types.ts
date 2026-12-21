@@ -82,6 +82,8 @@ export interface SolutionPiece {
   pos: Vec3;
   up: UpAxis;
   yaw: Yaw;
+  /** Split Load jobs only: 0 is vehicleId, 1 is the second vehicle. */
+  vehicle?: number;
 }
 
 export interface LevelDef {
@@ -91,6 +93,8 @@ export interface LevelDef {
   client: string;
   brief: string;
   vehicleId: string;
+  /** Split Load jobs carry two vehicle ids; vehicleId is always the first. */
+  vehicleIds?: [string, string];
   location: LocationId;
   manifest: ManifestEntry[];
   /** Seconds used for three-star pace and Get Out's countdown. */

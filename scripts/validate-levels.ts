@@ -5,6 +5,7 @@ import { CargoState } from '../src/game/board';
 import { EQUIPMENT, cellVolume, equipmentDef } from '../src/game/equipment';
 import { manifestFromPieces } from '../src/game/levels/generator';
 import { CAREER_LEVELS } from '../src/game/levels/career';
+import { SPLIT_LOAD_LEVELS } from '../src/game/levels/split-load';
 import { LOCATIONS } from '../src/game/locations';
 import type { LevelDef, ManifestEntry, SolutionPiece } from '../src/game/types';
 import { VEHICLES, vehicleDef } from '../src/game/vehicles';
@@ -148,6 +149,43 @@ for (const level of CAREER_LEVELS) {
   });
 }
 
+let splitPlacements = 0;
+for (const level of SPLIT_LOAD_LEVELS) {
+  const vehicleIds = level.vehicleIds;
+  if (!vehicleIds || vehicleIds.length !== 2) {
+    errors.push(`${level.id}: expected two vehicleIds`);
+    continue;
+  }
+  if (manifestKey(manifestFromPieces(level.solution)) !== manifestKey(level.manifest)) {
+    errors.push(`${level.id}: required manifest does not match the stored split solution`);
+  }
+  const maxCells = Math.max(...vehicleIds.map((id) => {
+    const grid = vehicleDef(id).grid;
+    return grid[0] * grid[1] * grid[2];
+  }));
+  const cells = level.solution.reduce((sum, piece) => sum + cellVolume(equipmentDef(piece.typeId)), 0);
+  if (cells <= maxCells) errors.push(`${level.id}: combined volume ${cells} does not require both vehicles (max ${maxCells})`);
+  if (level.solution.some((piece) => piece.vehicle !== 0 && piece.vehicle !== 1)) {
+    errors.push(`${level.id}: solution piece without a valid vehicle index`);
+  }
+  for (const vehicleIndex of [0, 1]) {
+    const board = new CargoState(vehicleDef(vehicleIds[vehicleIndex]));
+    const pieces = level.solution.filter((piece) => (piece.vehicle ?? 0) === vehicleIndex);
+    splitPlacements += pieces.length;
+    if (pieces.length === 0) errors.push(`${level.id}: vehicle ${vehicleIndex} has no kit`);
+    for (let index = 0; index < pieces.length; index += 1) {
+      const placed = board.place({ uid: `${level.id}-${vehicleIndex}-${index}`, ...pieces[index] });
+      if (!placed.ok) {
+        errors.push(`${level.id}: vehicle ${vehicleIndex} piece ${index} rejected: ${placed.reason}`);
+        break;
+      }
+    }
+    const metrics = board.metrics();
+    if (!metrics.valid) errors.push(`${level.id}: vehicle ${vehicleIndex} solution is not stack-valid: ${metrics.failure}`);
+    if (metrics.balance < level.balanceMin) errors.push(`${level.id}: vehicle ${vehicleIndex} balance ${metrics.balance} is below ${level.balanceMin}`);
+  }
+}
+
 const usedTypes = new Set(CAREER_LEVELS.flatMap((level) => level.manifest.map((entry) => entry.typeId)));
 const optionalTypes = new Set(CAREER_LEVELS.flatMap((level) => (level.optionalManifest ?? []).map((entry) => entry.typeId)));
 const coveredLocations = new Set(CAREER_LEVELS.map((level) => level.location));
@@ -187,6 +225,7 @@ const report = [
   '## Summary',
   '',
   `- Career levels: **${CAREER_LEVELS.length}**`,
+  `- Split Load levels: **${SPLIT_LOAD_LEVELS.length}** (${splitPlacements} placements across both vehicles)`,
   `- Replayed solution placements: **${totalPlacements}**`,
   `- Perfect Load bonus levels: **${perfectLevels.length}** (${optionalPlacements} extra placements replayed)`,
   `- Equipment types in required manifests: **${usedTypes.size}/${careerEquipment.length}** (optional kit also uses ${optionalTypes.size} types)`,
@@ -207,6 +246,7 @@ const report = [
   '- [x] All five vehicles and all ten locations represented',
   '- [x] All equipment types represented in required manifests',
   '- [x] Perfect bonus kit manifests match bonus solutions and reach their targets',
+  '- [x] Split Load solutions replay in both vehicles and cannot fit one vehicle by volume',
   '',
   '## Level table',
   '',

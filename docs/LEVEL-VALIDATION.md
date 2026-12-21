@@ -9,6 +9,7 @@ Every stored solution was replayed through the same `CargoState.place()` rules u
 ## Summary
 
 - Career levels: **100**
+- Split Load levels: **6** (198 placements across both vehicles)
 - Replayed solution placements: **2635**
 - Perfect Load bonus levels: **98** (471 extra placements replayed)
 - Equipment types in required manifests: **33/33** (optional kit also uses 28 types)
@@ -29,6 +30,7 @@ Every stored solution was replayed through the same `CargoState.place()` rules u
 - [x] All five vehicles and all ten locations represented
 - [x] All equipment types represented in required manifests
 - [x] Perfect bonus kit manifests match bonus solutions and reach their targets
+- [x] Split Load solutions replay in both vehicles and cannot fit one vehicle by volume
 
 ## Level table
 

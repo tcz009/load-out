@@ -45,6 +45,7 @@ import { isChapterBoss, starBalanceTarget } from '../game/levels/chapter-bosses'
 import { getDailyLevel, utcDateKey } from '../game/levels/daily';
 import { SCENIC_SHIFT } from '../game/levels/scenic-shift';
 import { LIGHTING_RIG } from '../game/levels/lighting-rig';
+import { SPLIT_LOAD_LEVELS } from '../game/levels/split-load';
 import { FESTIVAL_SCENARIOS, scenarioJobs, type FestivalScenario } from '../game/levels/festival';
 import { NIGHTMARE_LEVELS } from '../game/levels/nightmare';
 import { locationDef, LOCATIONS } from '../game/locations';
@@ -294,6 +295,25 @@ function bossTwistLabel(twist: LevelDef['twist']): string {
   }
 }
 
+function findCareerLevel(id: string): LevelDef | undefined {
+  return CAREER_LEVELS.find((candidate) => candidate.id === id)
+    ?? SPLIT_LOAD_LEVELS.find((candidate) => candidate.id === id);
+}
+
+function splitLoadUnlocked(save: SaveData): boolean {
+  return unlockedLevelNumber(save) > 60;
+}
+
+function splitLevelUnlocked(save: SaveData, level: LevelDef): boolean {
+  const index = SPLIT_LOAD_LEVELS.findIndex((candidate) => candidate.id === level.id);
+  if (index < 0 || !splitLoadUnlocked(save)) return false;
+  return index === 0 || (save.stars[SPLIT_LOAD_LEVELS[index - 1].id] ?? 0) > 0;
+}
+
+function levelVehicleLabel(level: LevelDef): string {
+  return (level.vehicleIds ?? [level.vehicleId]).map((id) => vehicleDef(id).short).join(' + ');
+}
+
 function chapterFor(level: LevelDef): { index: number; name: string } {
   const index = Math.max(0, Math.min(9, Math.floor((level.number - 1) / 10)));
   return { index, name: CAREER_CHAPTERS[index] ?? 'Bonus shift' };
@@ -529,6 +549,7 @@ export class LoadOutApp {
             <span class="gaffer-copy"><span class="gaffer-name">THE GAFFER</span> <span id="gaffer-text"></span></span>
           </div>
         </div>
+        <div class="fleet-tabs" id="fleet-tabs" role="group" aria-label="Vehicles" hidden></div>
         <div class="dock-topline">
           <span id="dock-title">MANIFEST</span>
           <span id="dock-progress">0 / 0 loaded</span>
@@ -1313,6 +1334,21 @@ export class LoadOutApp {
         <div class="level-list">${rows}</div>
       </details>`;
     }).join('');
+    const splitBaseUnlocked = splitLoadUnlocked(this.save);
+    const splitRows = SPLIT_LOAD_LEVELS.map((level, index) => {
+      const unlocked = splitLevelUnlocked(this.save, level);
+      const stars = this.save.stars[level.id] ?? 0;
+      return `<button type="button" class="level-row split-load-row${unlocked ? '' : ' is-locked'}" data-action="open-level" data-level="${level.id}" ${unlocked ? '' : 'data-locked="1"'}>
+        <span class="level-num split-num">${esc(level.id)}</span>
+        <span class="level-main"><strong>${esc(level.title)}</strong><small>${esc(levelVehicleLabel(level))} · ${esc(locationDef(level.location).short)} · ${itemsIn(level)} items · ${index + 1} of ${SPLIT_LOAD_LEVELS.length}</small></span>
+        <span class="level-right">${unlocked ? starRow(stars) : '<span class="lock-mark" aria-label="Locked">🔒</span>'}</span>
+      </button>`;
+    }).join('');
+    const splitSection = `<section class="split-load-section" aria-label="Split Load jobs">
+      <div class="section-heading"><div><span class="eyebrow">LATE-GAME FLEET</span><h2>Split Load</h2></div><span class="tiny-note">${splitBaseUnlocked ? 'Two vehicles · one manifest' : 'Clear Job 060 to open'}</span></div>
+      <p class="split-load-intro">One manifest, two vehicles. Switch tabs, split the kit and make both loads pass.</p>
+      <div class="level-list split-load-list">${splitRows}</div>
+    </section>`;
     screen.innerHTML = `
       <div class="page-head">
         <p class="eyebrow">CAREER MODE</p>
@@ -1321,6 +1357,7 @@ export class LoadOutApp {
       </div>
       ${this.rankStripHtml()}
       <div class="chapter-list">${chapters}</div>
+      ${splitSection}
       <p class="page-footnote">Every career job has a stored solution that is replayed through the live rules before release.</p>`;
   }
 
@@ -1597,7 +1634,7 @@ export class LoadOutApp {
   private openLevelBrief(level: LevelDef, mode: GameMode, festival?: FestivalState | null, dateKey?: string): void {
     this.pendingBrief = { level, mode, festival: festival ?? null, dateKey };
     const meta = MODE_META[mode];
-    const vehicle = vehicleDef(level.vehicleId);
+    const vehicleLabel = levelVehicleLabel(level);
     const loc = locationDef(level.location);
     const newKit = level.id.startsWith('bonus-')
       ? level.manifest.map(({typeId}) => equipmentDef(typeId)).filter((def) => def.unlockAt === 101)
@@ -1620,20 +1657,24 @@ export class LoadOutApp {
       ? `<div class="brief-new"><span class="new-label">NEW KIT</span>${newKit.map((def) => `<span class="new-kit-pill">${this.thumbHtml(def.id, 'mini-thumb')}${esc(def.short)}</span>`).join('')}</div>`
       : '';
     const message = level.twist ? `<div class="twist-note"><strong>GAFFER WARNING</strong><span>${esc(twist)}</span></div>` : '';
+    const splitNote = level.vehicleIds
+      ? `<div class="split-brief-note"><strong>SPLIT LOAD</strong><span>Two vehicles, one manifest. Pick a vehicle tab, split the kit and send both when their meters are happy.</span></div>`
+      : '';
     const html = `
       ${this.closeButtonHtml()}
-      <p class="modal-kicker">${esc(meta.label)}${level.number > 0 && level.id.startsWith('L') ? ` · JOB ${String(level.number).padStart(3, '0')}` : ''}${isChapterBoss(level) ? ' · CHAPTER BOSS' : ''}</p>
+      <p class="modal-kicker">${esc(meta.label)}${level.number > 0 && level.id.startsWith('L') ? ` · JOB ${String(level.number).padStart(3, '0')}` : ''}${level.id.startsWith('S') ? ` · SPLIT LOAD ${level.id.slice(1)}` : ''}${isChapterBoss(level) ? ' · CHAPTER BOSS' : ''}</p>
       <h2 class="modal-title">${esc(level.title)}</h2>
       <p class="modal-client">${esc(level.client)}</p>
       ${festivalNote}
       <p class="modal-brief">${esc(level.brief)}</p>
       <div class="meta-pills">
         <span class="meta-pill"><span aria-hidden="true">⌖</span>${esc(loc.name)}</span>
-        <span class="meta-pill"><span aria-hidden="true">🚚</span>${esc(vehicle.short)}</span>
+        <span class="meta-pill"><span aria-hidden="true">🚚</span>${esc(vehicleLabel)}</span>
         <span class="meta-pill"><span aria-hidden="true">▣</span>${manifestText(level)}</span>
         ${timeMeta}
       </div>
       ${message}
+      ${splitNote}
       ${kitHtml}
       <div class="brief-section-head"><span>${optional.length ? 'REQUIRED KIT' : 'MANIFEST'}</span><span>${level.manifest.reduce((sum, entry) => sum + entry.count, 0)} items</span></div>
       ${this.manifestPreviewHtml(level.manifest, 'Required kit')}
@@ -1961,12 +2002,13 @@ export class LoadOutApp {
     };
     if (level.id !== this.lastFailedLevelId) this.failuresThisLevel = 0;
     this.nextBanterAt = performance.now() + firstBanterDelayMs(this.save.settings.banterFrequency);
-    this.scene.showLevel(level, activeLivery(this.save), activeCrewKit(this.save));
+    const sceneLevel = session.vehicleId === level.vehicleId ? level : { ...level, vehicleId: session.vehicleId };
+    this.scene.showLevel(sceneLevel, activeLivery(this.save), activeCrewKit(this.save));
     this.enterGameShell(level);
     this.updateHudStatic();
     const loc = locationDef(level.location);
     this.startAmbience(level.location, loc.weather);
-    this.startTruckAudio(level.vehicleId);
+    this.startTruckAudio(sceneLevel.vehicleId);
     if (options.restored) {
       this.tutorial.active = this.tutorial.active && session.state.pieces.length === 0;
       this.showBubble('Back on the job. Your load’s right where you left it.', 3000);
@@ -2311,6 +2353,24 @@ export class LoadOutApp {
     const metrics = play.metrics();
     const isTetris = play instanceof TetrisSession;
     const session = isTetris ? null : (play as LevelSession);
+    const fleetTabs = this.byId('fleet-tabs');
+    if (session?.isSplit) {
+      const duplicateNames = session.vehicleIds[0] === session.vehicleIds[1];
+      fleetTabs.hidden = false;
+      fleetTabs.innerHTML = session.vehicleIds.map((id, index) => {
+        const vehicle = vehicleDef(id);
+        const vehicleMetrics = session.vehicleState(index)?.metrics();
+        const active = index === session.activeVehicle;
+        const name = duplicateNames ? `${vehicle.short} ${index === 0 ? 'A' : 'B'}` : vehicle.short;
+        return `<button type="button" class="fleet-tab${active ? ' is-active' : ''}" data-action="switch-vehicle" data-vehicle-index="${index}" aria-pressed="${active}">
+          <span class="fleet-tab-name">${esc(name)}</span>
+          <small>${Math.round(vehicleMetrics?.totalWeightKg ?? 0)} / ${vehicle.payloadKg.toLocaleString('en-GB')} kg · bal ${vehicleMetrics?.balance ?? 0}</small>
+        </button>`;
+      }).join('');
+    } else {
+      fleetTabs.hidden = true;
+      fleetTabs.innerHTML = '';
+    }
     let progressText: string;
     let progressPct: number;
     if (isTetris) {
@@ -2603,10 +2663,13 @@ export class LoadOutApp {
         return;
       }
       case 'open-level': {
-        const level = CAREER_LEVELS.find((candidate) => candidate.id === dataset.level);
+        const level = findCareerLevel(dataset.level ?? '');
         if (!level) return;
-        if (!isLevelUnlocked(this.save, level)) {
-          this.toast(`Locked. Finish job ${String(level.number - 1).padStart(3, '0')} to unlock this one.`, 3000);
+        const split = level.id.startsWith('S');
+        if (!(split ? splitLevelUnlocked(this.save, level) : isLevelUnlocked(this.save, level))) {
+          this.toast(split
+            ? (splitLoadUnlocked(this.save) ? 'Locked. Finish the previous Split Load job to open this one.' : 'Locked. Clear Job 060 to open Split Load.')
+            : `Locked. Finish job ${String(level.number - 1).padStart(3, '0')} to unlock this one.`, 3000);
           this.playSound('invalid');
           return;
         }
@@ -2700,6 +2763,9 @@ export class LoadOutApp {
         this.renderDock();
         return;
       }
+      case 'switch-vehicle':
+        this.switchActiveVehicle(Number(dataset.vehicleIndex));
+        return;
       case 'rotate':
         this.rotateSelected();
         return;
@@ -2951,11 +3017,33 @@ export class LoadOutApp {
     else this.requestCues(['mistake.undo']);
   }
 
+  /** Redraw the active vehicle after a Split Load tab switch or a hint that changes vehicle. */
+  private syncActiveVehicleScene(): void {
+    const play = this.play;
+    if (!(play instanceof LevelSession) || !this.playLevel) return;
+    const sceneLevel = play.vehicleId === this.playLevel.vehicleId
+      ? this.playLevel
+      : { ...this.playLevel, vehicleId: play.vehicleId };
+    this.scene.showLevel(sceneLevel, activeLivery(this.save), activeCrewKit(this.save));
+    this.scene.syncPieces(play.state.pieces);
+  }
+
+  private switchActiveVehicle(index: number): void {
+    const play = this.play;
+    if (!(play instanceof LevelSession) || !play.isSplit || play.status !== 'playing') return;
+    if (!Number.isInteger(index) || index === play.activeVehicle) return;
+    if (!play.setActiveVehicle(index)) return;
+    this.syncActiveVehicleScene();
+    this.afterStateChange();
+    this.haptic(8);
+  }
+
   private useHint(): void {
     const play = this.play;
     if (!play || play.status !== 'playing') return;
     if (play instanceof LevelSession) {
       if (this.hintNudgeMoves !== play.moves) {
+        const beforeNudgeVehicle = play.activeVehicle;
         const nudge = play.nudge();
         if (!nudge) {
           this.playSound('invalid');
@@ -2965,11 +3053,13 @@ export class LoadOutApp {
         this.hintNudgeMoves = play.moves;
         this.hintNotice = nudge.message;
         this.playSound('select');
+        if (play.activeVehicle !== beforeNudgeVehicle) this.syncActiveVehicleScene();
         this.showBubble(nudge.message, 5600);
         this.syncSelectionToolState();
         this.focusPlayfield();
         return;
       }
+      const beforeHintVehicle = play.activeVehicle;
       if (!play.useHint()) {
         this.playSound('invalid');
         this.toast('No hint available right now.', 1800);
@@ -2978,6 +3068,7 @@ export class LoadOutApp {
       this.hintNudgeMoves = null;
       this.hintNotice = 'Placement shown. This run is now Assisted — ★★ maximum.';
       this.playSound('select');
+      if (play.activeVehicle !== beforeHintVehicle) this.syncActiveVehicleScene();
       this.showBubble('Placement shown. This run is now Assisted — ★★ maximum.', 5200);
       this.syncSelectionToolState();
       this.focusPlayfield();
@@ -3301,7 +3392,10 @@ export class LoadOutApp {
           : ctx.result.stars === 2
             ? 'Good shift!'
             : 'It’s in!';
-    const subtitle = ctx.mode === 'tetris' ? `${ctx.tetrisItems ?? 0} items loaded` : `${meta.label}${ctx.level.id.startsWith('L') ? ` · ${String(ctx.level.number).padStart(3, '0')}` : ''}`;
+    const levelTag = ctx.level.id.startsWith('L')
+      ? ` · ${String(ctx.level.number).padStart(3, '0')}`
+      : ctx.level.id.startsWith('S') ? ` · SPLIT LOAD ${ctx.level.id.slice(1)}` : '';
+    const subtitle = ctx.mode === 'tetris' ? `${ctx.tetrisItems ?? 0} items loaded` : `${meta.label}${levelTag}`;
     const quoteKey: GafferKey = ctx.result.stars === 3 ? 'threeStar' : ctx.result.stars === 2 ? 'twoStar' : 'oneStar';
     const quote = ctx.result.stars === 3 ? gafferLine('threeStar', this.save.settings.familyFriendly) : gafferLine(quoteKey, this.save.settings.familyFriendly);
     const items = ctx.mode === 'tetris' ? ctx.tetrisItems ?? 0 : undefined;
@@ -3409,6 +3503,13 @@ export class LoadOutApp {
     this.closeModalInternal();
     if (!ctx) return;
     if (ctx.mode === 'career') {
+      if (ctx.level.id.startsWith('S')) {
+        const index = SPLIT_LOAD_LEVELS.findIndex((level) => level.id === ctx.level.id);
+        const next = SPLIT_LOAD_LEVELS[index + 1];
+        if (next) this.startLevel(next, 'career');
+        else this.goHome();
+        return;
+      }
       const next = CAREER_LEVELS[ctx.level.number];
       if (next) {
         this.startLevel(next, 'career');
