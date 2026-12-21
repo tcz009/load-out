@@ -2872,3 +2872,12 @@
 .tm-demo-controls .tm-btn { min-height: 44px; }
 .tm-theme-demo-hint { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 50px); color: #a9c6e4; font-size: 11px; text-align: right; }
 .tm-root.is-power-on .tm-power-demo { visibility: hidden; }
+
+/* Show Ready — unload the four actual truck loads before the one-piece build. */
+.tm-showready-unload { pointer-events: auto; margin-top: 8px; padding-top: 8px; border-top: 1px solid #5c88b966; }
+.tm-showready-unload[hidden] { display: none; }
+.tm-showready-unload > p { margin: 3px 0 4px; color: #b8d7f3; font-size: 11px; line-height: 1.35; }
+.tm-showready-loads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tm-showready-loads .tm-btn { min-height: 44px; width: 100%; justify-content: flex-start; text-align: left; font-size: 11px; }
+.tm-showready-loads .tm-btn:disabled { opacity: .72; border-color: #57d7ad; color: #b7ffe1; }
+@media (max-width: 600px) { .tm-showready-loads { grid-template-columns: 1fr; } }

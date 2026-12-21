@@ -78,6 +78,13 @@ import {
   POWER_ON_DEMO_STEP_COUNT,
   type DemoBuildStep,
 } from './power-on-demo';
+
+const SHOW_READY_LOADS = [
+  { id: 'led-dolly', label: 'LED dolly', detail: '8 LED cabinets' },
+  { id: 'truss-frame', label: 'Truss frame', detail: '14 rig pieces' },
+  { id: 'stage-kit', label: 'Stage kit', detail: '4 legs · deck · mic' },
+  { id: 'front-kit', label: 'Front kit', detail: '3 barriers · hazer' },
+] as const;
 import {
   createDesign,
   deleteDesign,
@@ -197,7 +204,7 @@ export interface TrussMasterDebugState {
   hubMode: TrussModeId;
   palette: Array<{ id: string; name: string; stock: number | null }>;
   powerOn: { active: boolean; panels: number; beams: number; lit: number; elapsed: number; hazeActive: boolean; hazePuffs: number; hazeOrigin: number[] | null; hazeDirection: number[]; logo: boolean };
-  demo: { phase: 'idle' | 'build' | 'reveal' | 'done'; elapsed: number; step: number; total: number; group: string; label: string; placed: number; props: string[]; kitModelsReady: boolean } | null;
+  demo: { phase: 'idle' | 'unload' | 'build' | 'reveal' | 'done'; elapsed: number; step: number; total: number; group: string; label: string; placed: number; props: string[]; kitModelsReady: boolean; showReady: boolean; unloaded: string[]; dollyCabinetsRemaining: number } | null;
   kitBench: { modelsReady: boolean; thumbnails: number };
   kitSpots: string[];
 }
@@ -446,7 +453,10 @@ export class TrussMaster {
   // saved designs or run results: it only feeds the presentation scene.
   private demoElapsed = 0;
   private demoNextStep = 0;
-  private demoPhase: 'idle' | 'build' | 'reveal' | 'done' = 'idle';
+  private demoPhase: 'idle' | 'unload' | 'build' | 'reveal' | 'done' = 'idle';
+  private showReady = false;
+  private showReadyUnloaded: string[] = [];
+  private showReadyDollyRemaining = 0;
   private demoPlaced: PlacedPiece[] = [];
   private demoPropSpecs: CinematicPropSpec[] = [];
 
@@ -497,6 +507,11 @@ export class TrussMaster {
             <span data-testid="truss-demo-kicker">BUILD THE FRAME · 01 / 32</span>
             <strong data-testid="truss-demo-label">BASE PLATE 1/2</strong>
             <i class="tm-demo-progress"><b data-testid="truss-demo-progress"></b></i>
+          </div>
+          <div class="tm-showready-unload" data-testid="truss-showready-unload" hidden>
+            <span class="tm-eyebrow">SHOW READY JOB · UNLOAD THE TRUCK</span>
+            <p>Unload all four loads first. The LED dolly holds the actual eight cabinets used in the 4 × 2 wall — no extra compartments are spawned.</p>
+            <div class="tm-showready-loads">${SHOW_READY_LOADS.map((load) => `<button class="tm-btn tm-btn-sm" type="button" data-action="showready-unload" data-load="${load.id}" data-testid="truss-showready-load-${load.id}">${load.label} · ${load.detail}</button>`).join('')}</div>
           </div>
           <div class="tm-demo-controls">
             <button class="tm-btn tm-btn-primary" type="button" data-action="demo-replay" data-testid="truss-demo-replay" hidden>↺ Replay build</button>
@@ -891,7 +906,7 @@ export class TrussMaster {
 
   /* ---- Handover clip-paced Power On demo -------------------------------- */
 
-  private startPowerOnDemo(): void {
+  private startPowerOnDemo(showReady = false): void {
     this.gafferTimer = 0;
     this.gafferEl.classList.remove('is-visible');
     this.scene.stopCelebration();
@@ -919,16 +934,50 @@ export class TrussMaster {
     this.scene.setCinematicProps([]);
     this.scene.setPlaced([]);
     this.scene.setView('iso');
-    this.demoElapsed = POWER_ON_DEMO_STEPS[0]?.at ?? 0.12;
+    this.showReady = showReady;
+    this.showReadyUnloaded = [];
+    this.showReadyDollyRemaining = showReady ? 8 : 0;
+    this.demoElapsed = showReady ? 0 : (POWER_ON_DEMO_STEPS[0]?.at ?? 0.12);
     this.demoNextStep = 0;
-    this.demoPhase = 'build';
+    this.demoPhase = showReady ? 'unload' : 'build';
     this.demoPlaced = [];
     this.demoPropSpecs = [];
-    this.applyPowerOnDemoStep(0);
+    if (showReady) this.renderShowReadyUnload();
+    else this.applyPowerOnDemoStep(0);
     this.renderTopbar();
     this.renderDemoHud();
     this.applyScreenVisibility();
     this.sfx('click');
+  }
+
+  private renderShowReadyUnload(): void {
+    if (this.screen !== 'demo' || !this.showReady) return;
+    const countsLabel = `${this.showReadyUnloaded.length} / ${SHOW_READY_LOADS.length}`;
+    const kicker = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-kicker"]');
+    const label = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-label"]');
+    const progress = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-progress"]');
+    const replay = this.demoEl.querySelector<HTMLButtonElement>('[data-testid="truss-demo-replay"]');
+    if (kicker) kicker.textContent = `SHOW READY · UNLOAD THE TRUCK · ${countsLabel}`;
+    if (label) label.textContent = this.showReadyUnloaded.includes('led-dolly') ? `LED DOLLY UNLOADED · ${this.showReadyDollyRemaining} CABINETS STOCK` : 'LED DOLLY · 8 CABINETS';
+    if (progress) progress.style.width = `${Math.round((this.showReadyUnloaded.length / SHOW_READY_LOADS.length) * 100)}%`;
+    if (replay) replay.hidden = true;
+  }
+
+  private unloadShowReadyLoad(id: string): void {
+    if (this.screen !== 'demo' || !this.showReady || this.demoPhase !== 'unload') return;
+    if (!SHOW_READY_LOADS.some((load) => load.id === id) || this.showReadyUnloaded.includes(id)) return;
+    this.showReadyUnloaded.push(id);
+    if (this.showReadyUnloaded.length === SHOW_READY_LOADS.length) {
+      this.demoPhase = 'build';
+      this.demoElapsed = POWER_ON_DEMO_STEPS[0]?.at ?? 0.12;
+      this.demoNextStep = 0;
+      this.demoPlaced = [];
+      this.demoPropSpecs = [];
+      this.scene.setPlaced([]);
+      this.applyPowerOnDemoStep(0);
+      this.showToast('All four loads unloaded. Build the rig in order.', 'success', 2.6);
+    } else this.renderShowReadyUnload();
+    this.renderDemoHud();
   }
 
   private applyPowerOnDemoStep(index: number): void {
@@ -937,6 +986,7 @@ export class TrussMaster {
     this.demoNextStep = Math.max(this.demoNextStep, index + 1);
     if (step.piece) {
       this.demoPlaced.push(step.piece);
+      if (step.kind === 'led-cabinet-500' && this.showReady && this.showReadyDollyRemaining > 0) this.showReadyDollyRemaining -= 1;
       this.scene.setPlaced(this.demoPlaced);
       // Frame the growing rig as the clip does, instead of fixing one wide view.
       this.scene.fit(this.demoPlaced);
@@ -955,6 +1005,7 @@ export class TrussMaster {
 
   private updatePowerOnDemo(step: number): void {
     if (this.screen !== 'demo') return;
+    if (this.demoPhase === 'unload') { this.renderShowReadyUnload(); return; }
     if (this.demoPhase === 'build') {
       this.demoElapsed += step;
       while (this.demoNextStep < POWER_ON_DEMO_STEP_COUNT && this.demoElapsed >= POWER_ON_DEMO_STEPS[this.demoNextStep]!.at) {
@@ -976,14 +1027,25 @@ export class TrussMaster {
 
   private renderDemoHud(): void {
     if (this.screen !== 'demo') return;
+    const unload = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-showready-unload"]');
+    if (unload) unload.hidden = !(this.showReady && this.demoPhase === 'unload');
+    if (unload && this.showReady) {
+      for (const button of unload.querySelectorAll<HTMLButtonElement>('[data-load]')) {
+        const done = this.showReadyUnloaded.includes(button.dataset.load ?? '');
+        button.disabled = done;
+        button.setAttribute('aria-pressed', String(done));
+        if (done && !button.textContent!.startsWith('✓')) button.textContent = `✓ ${button.textContent}`;
+      }
+    }
+    if (this.showReady && this.demoPhase === 'unload') { this.renderShowReadyUnload(); return; }
     const last = POWER_ON_DEMO_STEPS[Math.max(0, Math.min(POWER_ON_DEMO_STEP_COUNT - 1, this.demoNextStep - 1))]!;
     const kicker = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-kicker"]');
     const label = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-label"]');
     const progress = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-progress"]');
     const replay = this.demoEl.querySelector<HTMLButtonElement>('[data-testid="truss-demo-replay"]');
     const done = this.demoPhase === 'done';
-    if (kicker) kicker.textContent = done ? 'BLUEPRINT COMPLETE' : `${last.group} · ${String(last.index).padStart(2, '0')} / ${POWER_ON_DEMO_STEP_COUNT}`;
-    if (label) label.textContent = done ? 'POWER ON' : last.label;
+    if (kicker) kicker.textContent = done ? (this.showReady ? 'SHOW READY COMPLETE' : 'BLUEPRINT COMPLETE') : `${last.group} · ${String(last.index).padStart(2, '0')} / ${POWER_ON_DEMO_STEP_COUNT}`;
+    if (label) label.textContent = done ? (this.showReady ? 'SHOW READY' : 'POWER ON') : last.label;
     if (progress) progress.style.width = `${Math.round(((done ? POWER_ON_DEMO_STEP_COUNT : last.index) / POWER_ON_DEMO_STEP_COUNT) * 100)}%`;
     if (replay) replay.hidden = !done;
   }
@@ -999,6 +1061,9 @@ export class TrussMaster {
   private applyScreenVisibility(): void {
     if (this.screen !== 'demo' && (this.demoPhase !== 'idle' || this.scene.cinematicPropIds().length > 0)) {
       this.demoPhase = 'idle';
+      this.showReady = false;
+      this.showReadyUnloaded = [];
+      this.showReadyDollyRemaining = 0;
       this.demoElapsed = 0;
       this.demoNextStep = 0;
       this.demoPlaced = [];
@@ -1259,6 +1324,14 @@ export class TrussMaster {
             <p>One piece per cue, in the clip's order: both base plates first, eight separate LED cabinets, the full 22-piece wall and PA — then the ten loose set-dressing props and the blue-wash Power On finish. This replays the reference layout only; it never edits or builds a saved design.</p>
           </div>
           <button class="tm-btn tm-btn-big" data-action="start-power-on-demo" data-testid="truss-power-on-demo">▶ Play Power On demo</button>
+        </div>
+        <div class="tm-studio-cta tm-demo-cta">
+          <div>
+            <span class="tm-eyebrow">SHOW READY · COMPLETE STAGE JOB</span>
+            <h3>Unload the dolly. Build the stage. Bring the show up.</h3>
+            <p>Unload all four truck loads first, then place the actual 32 kit pieces one at a time — eight individual LED cabinets included — and finish with the centred Cockney Entertainment Power On reveal.</p>
+          </div>
+          <button class="tm-btn tm-btn-primary tm-btn-big" data-action="start-show-ready" data-testid="truss-show-ready">▶ Play Show Ready job</button>
         </div>
 
         <div class="tm-section-head"><h2>Achievements</h2><span>${p.achievements.length} of ${ACHIEVEMENTS.length} earned</span></div>
@@ -3191,8 +3264,14 @@ export class TrussMaster {
       case 'start-power-on-demo':
         this.startPowerOnDemo();
         return;
+      case 'start-show-ready':
+        this.startPowerOnDemo(true);
+        return;
+      case 'showready-unload':
+        this.unloadShowReadyLoad(el.dataset.load ?? '');
+        return;
       case 'demo-replay':
-        this.startPowerOnDemo();
+        this.startPowerOnDemo(this.showReady);
         return;
       case 'demo-exit':
         this.showHub();
@@ -4144,6 +4223,9 @@ export class TrussMaster {
             placed: this.demoPlaced.length,
             props: this.demoPropSpecs.map((prop) => prop.id),
             kitModelsReady: kitModelsReady(),
+            showReady: this.showReady,
+            unloaded: [...this.showReadyUnloaded],
+            dollyCabinetsRemaining: this.showReadyDollyRemaining,
           }
         : null,
       kitBench: { modelsReady: kitModelsReady(), thumbnails: Object.keys(KIT_COMPONENT_THUMBNAILS).length },

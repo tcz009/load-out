@@ -32,9 +32,6 @@ candidate for review, not a claim that every pack is finished.
 
 ## Still missing / not claimed
 
-- **Show Ready playable build bench** (unload actual kit → six build groups → power up) is not
-  implemented. Existing Truss Master Power On demo remains available, but there is no new
-  unload flow. The offline prototype was reviewed only.
 - **Followspot Operator** side job is not implemented. Its eight-cue followspot audio pack is
   archived but not wired into gameplay; no aim/fader/monitor controls or saved best result.
 - **Gaffer Full Jim wide-shot cinematics** (`gaffer-cinematics.glb`: walk-in/wave and dispatch
@@ -57,6 +54,9 @@ candidate for review, not a claim that every pack is finished.
 - `tests/e2e/complete-handover-art.spec.ts`: Chromium + WebKit pass; verifies all 15 show-kit
   thumbnails load (including WebKit lazy-scroll rows), a followspot uses `kit:light-followspot`,
   and `box-2` uses the refreshed handover picture.
+- `tests/e2e/complete-show-ready.spec.ts`: Chromium + WebKit pass; starts from hub, unloads all
+  four loads, verifies 8 distinct LED cabinets and dolly remaining count 8→0, 22 placed + 10 props,
+  logo + both beams, done state and replay returning to unload.
 - Previous pipe-drape, handover, kit-inventory and Truss Master browser tests passed before
   this branch; this pass did not alter their code paths. `npm run check` covers all their unit tests.
 - Show-kit palette screenshots: `.loadout-review/complete-showkit-palette.png` (1280×800, 15 loaded PNGs) and `.loadout-review/complete-showkit-phone.png` (WebKit 390×844, checked for no horizontal overflow).
