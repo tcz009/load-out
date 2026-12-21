@@ -118,21 +118,21 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `icon.app.512` — PWA app icon 512 (master)
 
-- **Today:** production shipped — optional upgrade (`public/icons/icon-512.png`) · **Version:** 1.0.0 · **Screens:** `install`, `home-screen`, `pwa`
-- **Supply:** 1024 × 1024 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 256.0 KB
+- **Today:** production shipped — optional upgrade (`public/icons/icon-512.png`) · **Version:** 1.1.0 · **Screens:** `install`, `home-screen`, `pwa`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 256.0 KB
 - **Goes to:** replace `public/icons/icon-512.png` or add the new file at the path in the register
-- **Why:** Main PWA / home-screen icon; currently a 1024×1024 master registered against the 512×512 manifest slot.
-- **Art brief:** Optional refresh of the existing truck-loaded-with-crates icon in the premium 3D house style: bold sunshine-yellow truck, stacked blue/orange/lime crates, electric-blue gradient tile, soft highlight. Keep it readable at 48 px; no tiny text.
-- **Notes:** Keep at least 512×512. The file name stays icon-512.png so no HTML or PWA manifest edit is needed.
+- **Why:** 512 × 512 Gaffer artwork for the installed app.
+- **Art brief:** Winking Gaffer in a white hard hat on a blue sunburst. Keep the face central and avoid small text.
+- **Notes:** Keep the file aligned with its declared icon size.
 
 #### `icon.app.maskable-512` — PWA maskable app icon
 
-- **Today:** production shipped — optional upgrade (`public/icons/icon-maskable-512.png`) · **Version:** 1.0.0 · **Screens:** `install`, `home-screen`, `android-adaptive`
-- **Supply:** 1024 × 1024 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 320.0 KB
+- **Today:** production shipped — optional upgrade (`public/icons/icon-maskable-512.png`) · **Version:** 1.1.0 · **Screens:** `install`, `home-screen`, `android-adaptive`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 320.0 KB
 - **Goes to:** replace `public/icons/icon-maskable-512.png` or add the new file at the path in the register
-- **Why:** Android / Chrome adaptive (maskable) home-screen icon with full-bleed background and safe-zone content.
-- **Art brief:** Opaque electric-blue tile with the truck and stacked crates kept inside the central 80% safe circle (40% radius) so launcher masks never clip the cab or crates. No transparent pixels, no text outside the safe zone.
-- **Notes:** Safe zone: circle of radius 40% of the icon width (outer 10% may be cropped). Check with Chrome DevTools → Application → Icons → “Show only the minimum safe area” or maskable.app.
+- **Why:** 512 × 512 Gaffer artwork for maskable installations.
+- **Art brief:** Winking Gaffer in a white hard hat on a blue sunburst. Keep the face central and avoid small text.
+- **Notes:** Keep the file aligned with its declared icon size.
 
 #### `menu.mode.career` — Career mode card icon
 
@@ -328,19 +328,21 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `icon.app.180` — Apple touch icon 180
 
-- **Today:** production shipped — optional upgrade (`public/icons/icon-180.png`) · **Version:** 1.0.0 · **Screens:** `install`, `ios-home-screen`
+- **Today:** production shipped — optional upgrade (`public/icons/icon-180.png`) · **Version:** 1.1.0 · **Screens:** `install`, `ios-home-screen`
 - **Supply:** 180 × 180 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 64.0 KB
 - **Goes to:** replace `public/icons/icon-180.png` or add the new file at the path in the register
-- **Why:** iOS home-screen bookmark icon referenced by index.html.
-- **Art brief:** Export at 180×180 from the refreshed 1024 master; opaque square (iOS applies its own rounded mask), no transparency needed.
+- **Why:** 180 × 180 Gaffer artwork for Apple home screens.
+- **Art brief:** Winking Gaffer in a white hard hat on a blue sunburst. Keep the face central and avoid small text.
+- **Notes:** Keep the file aligned with its declared icon size.
 
 #### `icon.app.192` — PWA app icon 192
 
-- **Today:** production shipped — optional upgrade (`public/icons/icon-192.png`) · **Version:** 1.0.0 · **Screens:** `install`, `home-screen`, `pwa`
+- **Today:** production shipped — optional upgrade (`public/icons/icon-192.png`) · **Version:** 1.1.0 · **Screens:** `install`, `home-screen`, `pwa`
 - **Supply:** 192 × 192 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 64.0 KB
 - **Goes to:** replace `public/icons/icon-192.png` or add the new file at the path in the register
-- **Why:** Small PWA icon declared in the web app manifest (192×192).
-- **Art brief:** Export at 192×192 from the refreshed 1024 master; keep the truck silhouette and colours readable at 48 px.
+- **Why:** 192 × 192 Gaffer artwork for the installed app.
+- **Art brief:** Winking Gaffer in a white hard hat on a blue sunburst. Keep the face central and avoid small text.
+- **Notes:** Keep the file aligned with its declared icon size.
 
 #### `icon.app.svg` — Scalable app icon SVG
 
@@ -1016,11 +1018,12 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `icon.app.favicon-32` — Favicon 32
 
-- **Today:** production shipped — optional upgrade (`public/icons/favicon-32.png`) · **Version:** 1.0.0 · **Screens:** `browser-tab`, `bookmark`
+- **Today:** production shipped — optional upgrade (`public/icons/favicon-32.png`) · **Version:** 1.1.0 · **Screens:** `browser-tab`, `bookmark`
 - **Supply:** 32 × 32 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 12.0 KB
 - **Goes to:** replace `public/icons/favicon-32.png` or add the new file at the path in the register
-- **Why:** Browser tab favicon declared in index.html.
-- **Art brief:** Simple 32×32 export of the LOAD OUT tile: blue rounded square, yellow truck/crate silhouette. Avoid fine detail at this size.
+- **Why:** 32 × 32 Gaffer artwork for browser tabs.
+- **Art brief:** Winking Gaffer in a white hard hat on a blue sunburst. Keep the face central and avoid small text.
+- **Notes:** Keep the file aligned with its declared icon size.
 
 #### `ui.panel.dock-frame` — Dock / sheet panel 9-slice frame
 
