@@ -186,8 +186,15 @@ export class ForkliftFrenzy {
   private joystick = { x: 0, y: 0, pointer: null as number | null };
   private input = { x: 0, y: 0, throttle: 0, steer: 0, lift: 0, tilt: 0, shift: 0 };
   private fork = { x: -8.6, z: -6.4, heading: Math.PI / 2, speed: 0, steer: 0, lift: 0, tilt: 0, shift: 0, roll: 0 };
-  private cameraMode: 'iso' | 'follow' | 'cab' | 'overhead' | 'forks' = 'iso';
-  private beforeForkView: 'iso' | 'follow' | 'cab' | 'overhead' = 'follow';
+  private cameraMode: 'iso' | 'follow' | 'cab' | 'overhead' | 'forks' | 'orbit' = 'iso';
+  private beforeForkView: 'iso' | 'follow' | 'cab' | 'overhead' | 'orbit' = 'follow';
+  /** World-space orbit around the forklift; not tied to its steering heading. */
+  private orbitYaw = -Math.PI / 2;
+  private orbitPitch = 0.62;
+  private orbitDistance = 7;
+  private lookPointer: number | null = null;
+  private lookLast = { x: 0, y: 0 };
+  private orbitHintShown = false;
   private creepEnabled = false;
   private guide: THREE.Group | null = null;
   private guideMaterial = new THREE.MeshBasicMaterial({ color: '#ffd84e', depthTest: false, depthWrite: false, transparent: true, opacity: 0.86 });
@@ -286,6 +293,7 @@ export class ForkliftFrenzy {
       levelId: this.level.id,
       levelIndex: this.levelIndex,
       cameraMode: this.cameraMode,
+      cameraOrbit: { yaw: this.orbitYaw, pitch: this.orbitPitch, distance: this.orbitDistance, dragging: this.lookPointer !== null },
       creeping: this.isCreeping(),
       pickupReady: this.pickupAlignment() === 'ready',
       fork: { ...this.fork },
@@ -408,6 +416,7 @@ export class ForkliftFrenzy {
     window.addEventListener('pointermove', this.onPointerMove, { passive: false });
     window.addEventListener('pointerup', this.onPointerUp);
     window.addEventListener('pointercancel', this.onPointerUp);
+    this.canvas.addEventListener('pointerdown', this.onCanvasPointerDown);
   }
 
   private onResize = (): void => this.resize();
@@ -436,6 +445,7 @@ export class ForkliftFrenzy {
     this.joystick.x = 0;
     this.joystick.y = 0;
     this.joystick.pointer = null;
+    this.lookPointer = null;
     const knob = this.ui.querySelector<HTMLElement>('.ff-knob');
     if (knob) knob.style.transform = 'translate(-50%, -50%)';
   };
@@ -526,9 +536,61 @@ export class ForkliftFrenzy {
   }
 
   private onPointerMove = (event: PointerEvent): void => {
+    if (event.pointerId === this.lookPointer) {
+      this.updateOrbitDrag(event);
+      event.preventDefault();
+      return;
+    }
     if (event.pointerId !== this.joystick.pointer) return;
     this.updateJoystick(event);
   };
+
+  private onCanvasPointerDown = (event: PointerEvent): void => {
+    if (this.mode !== 'play' || this.finishing) return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (this.cameraMode === 'cab' || this.cameraMode === 'forks') return;
+    if (this.lookPointer !== null) return;
+    event.preventDefault();
+    if (this.cameraMode !== 'orbit') {
+      this.captureOrbitFromCamera();
+      this.updateHud();
+      if (!this.orbitHintShown) {
+        this.orbitHintShown = true;
+        this.toast('Orbit camera — drag the scene to look around. Tap VIEW to return to Follow.');
+      }
+    }
+    this.lookPointer = event.pointerId;
+    this.lookLast.x = event.clientX;
+    this.lookLast.y = event.clientY;
+    try {
+      this.canvas.setPointerCapture(event.pointerId);
+    } catch {
+      // Pointer capture is a convenience, not required.
+    }
+  };
+
+  private orbitTarget(): THREE.Vector3 {
+    return new THREE.Vector3(this.fork.x, 1.1, this.fork.z);
+  }
+
+  /** Seed world-space orbit from the current camera position, so the first drag does not jump. */
+  private captureOrbitFromCamera(): void {
+    const offset = this.camPos.clone().sub(this.orbitTarget());
+    const horizontal = Math.hypot(offset.x, offset.z);
+    this.orbitYaw = Math.atan2(offset.x, offset.z);
+    this.orbitPitch = THREE.MathUtils.clamp(Math.atan2(offset.y, Math.max(0.001, horizontal)), 0.16, 1.25);
+    this.orbitDistance = THREE.MathUtils.clamp(offset.length(), 5.5, 12);
+    this.cameraMode = 'orbit';
+  }
+
+  private updateOrbitDrag(event: PointerEvent): void {
+    const dx = event.clientX - this.lookLast.x;
+    const dy = event.clientY - this.lookLast.y;
+    this.lookLast.x = event.clientX;
+    this.lookLast.y = event.clientY;
+    this.orbitYaw -= dx * 0.007;
+    this.orbitPitch = THREE.MathUtils.clamp(this.orbitPitch - dy * 0.0045, 0.16, 1.25);
+  }
 
   private updateJoystick(event: PointerEvent): void {
     const stick = this.ui.querySelector<HTMLElement>('.ff-stick');
@@ -550,6 +612,7 @@ export class ForkliftFrenzy {
   }
 
   private onPointerUp = (event: PointerEvent): void => {
+    if (event.pointerId === this.lookPointer) this.lookPointer = null;
     if (event.pointerId === this.joystick.pointer) {
       this.joystick.pointer = null;
       this.joystick.x = 0;
@@ -594,6 +657,7 @@ export class ForkliftFrenzy {
           <p><b>Drive:</b> left thumb joystick (or WASD / arrows). The rear wheels steer — swing wide and take it easy.</p>
           <p><b>Forks:</b> hold LIFT ▲ / ▼. Tilt the mast back or forward. Nudge the carriage SIDE ← / →. HONK is always a good idea.</p>
           <p><b>Load:</b> drive near a pallet and tap <b>PICK UP</b>. Drive to the flatbed, watch the green preview, tap <b>RELEASE</b>. Heavy low, light high. When all the kit is on, tap <b>STRAP &amp; SEND</b>.</p>
+          <p><b>Camera:</b> drag the scene while driving to orbit around the forklift and look where you need to go. Orbit stays fixed while you steer; tap VIEW to return to FOLLOW. Outside orbit, VIEW cycles ISO, FOLLOW, CAB and OVERHEAD.</p>
           <p>Keyboard: W/S drive · A/D steer · R/F lift · T/G tilt · Z/C side-shift · Space pick/release · H horn · V view · X Fork View · E creep · B assist.</p>
         </details>
         <footer class="ff-hub-foot">Pedestrians stay outside the operating zone. Bright. Colourful. Funny. Satisfying. <b>Addictive.</b></footer>
@@ -634,6 +698,9 @@ export class ForkliftFrenzy {
     this.autoAssist = true;
     this.cameraMode = 'follow';
     this.beforeForkView = 'follow';
+    this.orbitYaw = -Math.PI / 2;
+    this.orbitPitch = 0.62;
+    this.orbitDistance = 7;
     this.cameraFov = 49;
     this.carry = null;
     this.carriedTargetTruck = -1;
@@ -1334,6 +1401,12 @@ export class ForkliftFrenzy {
       this.toggleForkView();
       return;
     }
+    if (this.cameraMode === 'orbit') {
+      this.cameraMode = 'follow';
+      this.toast('Follow camera.');
+      this.updateHud();
+      return;
+    }
     const order: ForkliftFrenzy['cameraMode'][] = ['iso', 'follow', 'cab', 'overhead'];
     this.cameraMode = order[(order.indexOf(this.cameraMode) + 1) % order.length]!;
     this.toast(`${this.cameraMode === 'cab' ? 'Driver’s view' : this.cameraMode === 'iso' ? 'Isometric overview' : this.cameraMode === 'follow' ? 'Follow camera' : 'Overhead load view'}.`);
@@ -1545,6 +1618,16 @@ export class ForkliftFrenzy {
       goalPos = pos.clone().addScaledVector(forward, 0.14).setY(1.72);
       goalLook = pos.clone().addScaledVector(forward, 8).setY(0.85);
       goalFov = 55;
+    } else if (this.cameraMode === 'orbit') {
+      const target = this.orbitTarget();
+      const horizontal = Math.cos(this.orbitPitch) * this.orbitDistance;
+      goalPos = new THREE.Vector3(
+        target.x + Math.sin(this.orbitYaw) * horizontal,
+        target.y + Math.sin(this.orbitPitch) * this.orbitDistance,
+        target.z + Math.cos(this.orbitYaw) * horizontal,
+      );
+      goalLook = target;
+      goalFov = 46;
     } else {
       goalPos = pos.clone().setY(closeUp ? 16 : 23);
       goalPos.z += closeUp ? 0.01 : 0.01;
@@ -1556,7 +1639,7 @@ export class ForkliftFrenzy {
     this.camLook.lerp(goalLook, easing);
     // Follow cameras must stay on the yard side of the scenery even while
     // damping a turn. Obey the same perimeter used by the driving collision.
-    if (this.cameraMode === 'follow' || this.cameraMode === 'forks' || this.cameraMode === 'cab') {
+    if (this.cameraMode === 'follow' || this.cameraMode === 'forks' || this.cameraMode === 'cab' || this.cameraMode === 'orbit') {
       this.camPos.x = THREE.MathUtils.clamp(this.camPos.x, BAY.minX + 0.23, BAY.maxX - 0.23);
       this.camPos.z = THREE.MathUtils.clamp(this.camPos.z, BAY.minZ + 0.23, BAY.maxZ - 0.23);
     }

@@ -2,6 +2,11 @@
 
 ## Unreleased — Combined Kit Inventory
 
+- **Forklift Frenzy manual camera:** drag the scene to orbit around the forklift
+  and look where you are going. Orbit is independent of the steering heading,
+  so the view no longer swings with the truck while reversing or turning; tap
+  VIEW to return to Follow. The VIEW cycle still covers ISO, FOLLOW, CAB and
+  OVERHEAD exactly as before.
 - **3.5T Dropside working board (Forklift Frenzy):** the loading-side board now
   hinges down on its supplied `dropside35.glb` hinge at shift start, holds
   while loading and closes on Strap & Send before the result sheet. Only the
