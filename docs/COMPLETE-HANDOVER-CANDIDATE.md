@@ -32,8 +32,6 @@ candidate for review, not a claim that every pack is finished.
 
 ## Still missing / not claimed
 
-- **Followspot Operator** side job is not implemented. Its eight-cue followspot audio pack is
-  archived but not wired into gameplay; no aim/fader/monitor controls or saved best result.
 - **Gaffer Full Jim wide-shot cinematics** (`gaffer-cinematics.glb`: walk-in/wave and dispatch
   wave) are not loaded. The optional blueprint/dropside banter clips and `dolly_unload`
   (explicitly future) are not wired. Only the two primary voice events above were replaced.
@@ -57,6 +55,9 @@ candidate for review, not a claim that every pack is finished.
 - `tests/e2e/complete-show-ready.spec.ts`: Chromium + WebKit pass; starts from hub, unloads all
   four loads, verifies 8 distinct LED cabinets and dolly remaining count 8→0, 22 placed + 10 props,
   logo + both beams, done state and replay returning to unload.
+- `tests/e2e/complete-followspot-operator.spec.ts`: Chromium + WebKit pass; crew-menu entry,
+  pointer/keyboard aim, fader/blackout/restore, closed spot until GO, 7 sequential cue windows
+  (no overlaps), caption clears, debrief/best score, retry resets, exit returns Home.
 - Previous pipe-drape, handover, kit-inventory and Truss Master browser tests passed before
   this branch; this pass did not alter their code paths. `npm run check` covers all their unit tests.
 - Show-kit palette screenshots: `.loadout-review/complete-showkit-palette.png` (1280×800, 15 loaded PNGs) and `.loadout-review/complete-showkit-phone.png` (WebKit 390×844, checked for no horizontal overflow).
