@@ -53,9 +53,10 @@ export type ComponentCategory =
   | 'fixture'
   | 'led'
   | 'audio'
-  | 'stage';
+  | 'stage'
+  | 'dressing';
 
-export type PaletteGroup = 'box' | 'tri' | 'ladder' | 'rigging' | 'support' | 'lighting' | 'audio' | 'stage';
+export type PaletteGroup = 'box' | 'tri' | 'ladder' | 'rigging' | 'support' | 'lighting' | 'audio' | 'stage' | 'dressing';
 
 export type ShapeKind =
   | 'truss'
@@ -87,7 +88,12 @@ export type ShapeKind =
   | 'deck'
   | 'stage-leg'
   | 'steps'
-  | 'handrail';
+  | 'handrail'
+  | 'low-deck-top'
+  | 'short-deck-leg'
+  | 'boom-mic-stand'
+  | 'mojo-barrier'
+  | 'stage-hazer';
 
 /** A socket / spigot on a component, in local grid coordinates. */
 export interface PortDef {
@@ -141,6 +147,8 @@ export interface ComponentDef {
   support?: boolean;
   /** Outriggers and ballast improve the stability report. */
   stabiliser?: boolean;
+  /** Set dressing only: placeable for review, but excluded from structural rules and reports. */
+  cosmetic?: boolean;
   tags: string[];
 }
 

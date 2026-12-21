@@ -852,6 +852,38 @@ function buildFor(def: EquipmentDef, crewDetail = false): THREE.Group {
     b.box([w - 0.08, 0.045, 0.055], [0, -h / 2 + 0.145, d / 2 - 0.03], def.accent, 0.012);
     b.badge('LED ×8', '#e7fbff', '#123d5c', 0.86, 0.28, [0, -h / 2 + 0.145, d / 2 + 0.012]);
 
+  } else if (id === 'base_plate_dolly') {
+    // Galvanised four-wheel dolly carrying four separate flat black base plates.
+    const silver = '#aab8ca';
+    const silverHi = '#d7e0ec';
+    const railY = -h / 2 + 0.28;
+    b.box([w * 0.92, 0.10, d * 0.76], [0, railY, 0], silverHi, 0.035);
+    b.box([w * 0.88, 0.035, d * 0.72], [0, railY + 0.07, 0], '#8797ab', 0.02);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const x = sx * (w / 2 - 0.19);
+      const z = sz * (d / 2 - 0.16);
+      b.box([0.07, h * 0.69, 0.07], [x, railY + h * 0.32, z], silver, 0.018);
+      // Blue swivel castor with a steel fork.
+      b.cylinder(0.135, 0.09, [x, -h / 2 + 0.145, z], '#3157c4', [0, 0, Math.PI / 2], 14);
+      b.box([0.08, 0.15, 0.18], [x, -h / 2 + 0.25, z], '#aab7c8', 0.02);
+      b.box([0.07, 0.065, 0.07], [x, railY - 0.02, z], '#d1dbe7', 0.016);
+    }
+    for (const sz of [-1, 1]) {
+      const z = sz * (d / 2 - 0.16);
+      for (const y of [railY + h * 0.32, railY + h * 0.62]) b.box([w - 0.3, 0.07, 0.06], [0, y, z], silverHi, 0.018);
+    }
+    for (const sx of [-1, 1]) b.box([0.065, 0.065, d - 0.28], [sx * (w / 2 - 0.19), railY + h * 0.32, 0], silverHi, 0.018);
+    // Four plates stay separate in the supplied GLB; the in-game cargo preview
+    // draws the same stack as four distinct black slabs inside the silver cage.
+    for (let i = 0; i < 4; i += 1) {
+      const z = -0.215 + i * 0.085;
+      b.box([w * 0.64, h * 0.55, 0.062], [0, -h / 2 + 1.02, z], '#11141d', 0.022);
+      b.box([w * 0.52, 0.04, 0.01], [0, -h / 2 + 1.28, z + 0.034], '#1f2530', 0.006);
+      b.box([w * 0.16, 0.06, 0.014], [0, -h / 2 + 0.96, z + 0.034], '#05070b', 0.018);
+    }
+    b.box([w * 0.66, 0.055, 0.075], [0, h / 2 - 0.2, d / 2 - 0.14], silverHi, 0.02);
+    b.badge('PLATES ×4', '#e9f4ff', '#18365c', 0.82, 0.27, [0, railY + 0.02, d / 2 + 0.011]);
+
   } else {
     // Unknown equipment should still look like a bright labelled case rather than a grey cube.
     flightCase(b, w, h, d, def.color, def.accent, { badge: def.short.slice(0, 8).toUpperCase() });

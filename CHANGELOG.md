@@ -2,6 +2,15 @@
 
 ## Unreleased — Combined Kit Inventory
 
+- **Blueprint & 3D kit handover:** adds the clip-paced 32-beat Power On demo
+  (22 validated LED-wall/PA placements then ten loose cinematic props), the
+  supplied LED wall logo finish with blue wash, warm blinder and nozzle haze,
+  and the new kit bench dressing pieces with thumbnails. The existing
+  `base-plate` gets the flat-black art at its existing socket/footprint;
+  the square box-truss corners use the corrected procedural art. A loaded
+  four-plate dolly is one catalog-only truck cargo item (`base_plate_dolly`)
+  mapping to four single `base-plate` Blueprint pieces. See
+  [BLUEPRINT-3D-KIT-HANDOVER.md](docs/BLUEPRINT-3D-KIT-HANDOVER.md).
 - **Forklift Frenzy manual camera:** drag the scene to orbit around the forklift
   and look where you are going. Orbit is independent of the steering heading,
   so the view no longer swings with the truck while reversing or turning; tap

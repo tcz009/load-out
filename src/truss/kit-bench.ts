@@ -1,0 +1,111 @@
+/**
+ * Handover 3D kit — art references shipped with the Blueprint Studio build.
+ *
+ * The supplied ZIP is the only handover source for these files. The square
+ * joiner models are deliberately absent here: their approved art is rendered
+ * by the procedural scene builder, so there is one rendering path.
+ */
+
+/** Public-relative URL for one handover asset. */
+export function blueprintKitAsset(relativePath: string): string {
+  return `${import.meta.env.BASE_URL}assets/blueprint-kit/${relativePath}`;
+}
+
+/** Thumbnails shown on the Blueprint build-bench part buttons. */
+export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'base-plate': blueprintKitAsset('images/base-plate.png'),
+  'box-corner-2way': blueprintKitAsset('images/square-corner-2way.png'),
+  'box-corner-3way': blueprintKitAsset('images/square-corner-3way.png'),
+  'low-deck-top': blueprintKitAsset('images/low-deck-top.png'),
+  'short-deck-leg': blueprintKitAsset('images/short-deck-leg.png'),
+  'boom-mic-stand': blueprintKitAsset('images/boom-mic-stand.png'),
+  'mojo-front-barrier': blueprintKitAsset('images/mojo-barrier.png'),
+  'stage-hazer': blueprintKitAsset('images/stage-hazer.png'),
+};
+
+/** GLB templates used by the live Blueprint scene and the Power On demo. */
+export const KIT_MODEL_URLS = {
+  'base-plate': blueprintKitAsset('models/base-plate.glb'),
+  'low-deck-top': blueprintKitAsset('models/low-deck-top.glb'),
+  'short-deck-leg': blueprintKitAsset('models/short-deck-leg.glb'),
+  'boom-mic-stand': blueprintKitAsset('models/boom-mic-stand.glb'),
+  'mojo-front-barrier': blueprintKitAsset('models/mojo-barrier.glb'),
+  'stage-hazer': blueprintKitAsset('models/stage-hazer.glb'),
+  'low-mic-deck-reference': blueprintKitAsset('models/low-mic-deck-reference.glb'),
+  'base-plate-dolly': blueprintKitAsset('models/base-plate-dolly.glb'),
+} as const;
+
+export type KitModelId = keyof typeof KIT_MODEL_URLS;
+
+/** Blueprint component ID -> handover GLB template. */
+export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'base-plate': 'base-plate',
+  'low-deck-top': 'low-deck-top',
+  'short-deck-leg': 'short-deck-leg',
+  'boom-mic-stand': 'boom-mic-stand',
+  'mojo-front-barrier': 'mojo-front-barrier',
+  'stage-hazer': 'stage-hazer',
+};
+
+export interface KitBenchItem {
+  id: string;
+  name: string;
+  status: 'new' | 'corrected' | 'reference';
+  thumbnail: string;
+  model?: KitModelId;
+  note: string;
+}
+
+/** The review shelf shown in Blueprint Studio's "Kit bench". */
+export const KIT_BENCH_ITEMS: readonly KitBenchItem[] = [
+  {
+    id: 'dolly', name: 'Base Plate Dolly — Four Loaded', status: 'new',
+    thumbnail: blueprintKitAsset('images/base-plate-dolly.png'), model: 'base-plate-dolly',
+    note: 'One truck cargo item: galvanised frame, four blue castors and four separately named removable plates.',
+  },
+  {
+    id: 'plate', name: 'Flat Black Base Plate', status: 'new',
+    thumbnail: blueprintKitAsset('images/base-plate.png'), model: 'base-plate',
+    note: 'Fitted to the existing base-plate piece, socket and footprint — one plate is one Blueprint piece.',
+  },
+  {
+    id: 'corner-2way', name: 'Square 2-way box-truss corner', status: 'corrected',
+    thumbnail: blueprintKitAsset('images/square-corner-2way.png'),
+    note: 'Square four-chord cage; corrected procedural art matches the handover joiner without changing sockets.',
+  },
+  {
+    id: 'corner-3way', name: 'Square 3-way box-truss corner', status: 'corrected',
+    thumbnail: blueprintKitAsset('images/square-corner-3way.png'),
+    note: 'Square four-chord cage; corrected procedural art matches the handover joiner without changing sockets.',
+  },
+  {
+    id: 'deck', name: 'Low mic deck top', status: 'new',
+    thumbnail: blueprintKitAsset('images/low-deck-top.png'), model: 'low-deck-top',
+    note: 'Separate low deck top — cosmetic set dressing. The official light-deck art is unchanged.',
+  },
+  {
+    id: 'leg', name: 'Short deck leg', status: 'new',
+    thumbnail: blueprintKitAsset('images/short-deck-leg.png'), model: 'short-deck-leg',
+    note: 'Separate short leg, four per low deck — cosmetic set dressing. The official stage leg is unchanged.',
+  },
+  {
+    id: 'assembled', name: 'Low mic deck — assembled fit reference', status: 'reference',
+    thumbnail: blueprintKitAsset('images/low-mic-deck-reference.png'), model: 'low-mic-deck-reference',
+    note: 'Fit reference only: the four short legs and the top remain separate pieces in the demo build.',
+  },
+  {
+    id: 'mic', name: 'Boom mic stand', status: 'new',
+    thumbnail: blueprintKitAsset('images/boom-mic-stand.png'), model: 'boom-mic-stand',
+    note: 'Reversed boom mic in front of the centre of the screen. Cosmetic — no placement or inventory rule.',
+  },
+  {
+    id: 'barrier', name: 'Mojo-style front barrier', status: 'new',
+    thumbnail: blueprintKitAsset('images/mojo-barrier.png'), model: 'mojo-front-barrier',
+    note: 'The approved three-bay Mojo-style barrier, not the generic pedestrian barrier. Cosmetic.',
+  },
+  {
+    id: 'hazer', name: 'Stage hazer', status: 'new',
+    thumbnail: blueprintKitAsset('images/stage-hazer.png'), model: 'stage-hazer',
+    note: 'Front-facing hazer with a visible nozzle; Power On emits mist from the nozzle and drifts it low.',
+  },
+];

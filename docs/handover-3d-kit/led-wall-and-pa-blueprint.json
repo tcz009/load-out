@@ -1,0 +1,216 @@
+{
+  "schema": "loadout.truss.design",
+  "version": 1,
+  "id": "design-1",
+  "name": "Festival Rig",
+  "description": "",
+  "theme": "warehouse",
+  "grid": {
+    "width": 30,
+    "depth": 20,
+    "height": 14
+  },
+  "pieces": [
+    {
+      "componentId": "base-plate",
+      "anchor": [
+        11,
+        0,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "base-plate",
+      "anchor": [
+        19,
+        0,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "box-2",
+      "anchor": [
+        11,
+        0,
+        10
+      ],
+      "orientation": 4
+    },
+    {
+      "componentId": "box-2",
+      "anchor": [
+        19,
+        0,
+        10
+      ],
+      "orientation": 4
+    },
+    {
+      "componentId": "box-corner-2way",
+      "anchor": [
+        11,
+        4,
+        10
+      ],
+      "orientation": 2
+    },
+    {
+      "componentId": "box-corner-2way",
+      "anchor": [
+        19,
+        4,
+        10
+      ],
+      "orientation": 7
+    },
+    {
+      "componentId": "box-4",
+      "anchor": [
+        11,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "clamp",
+      "anchor": [
+        15,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        15,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        16,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        14,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        13,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        15,
+        3,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        16,
+        3,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        14,
+        3,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        13,
+        3,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "clamp",
+      "anchor": [
+        17,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "light-moving-wash",
+      "anchor": [
+        17,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "clamp",
+      "anchor": [
+        13,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "light-audience-blinder",
+      "anchor": [
+        13,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "pa-ground-sub",
+      "anchor": [
+        10,
+        0,
+        11
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "pa-ground-sub",
+      "anchor": [
+        20,
+        0,
+        11
+      ],
+      "orientation": 0
+    }
+  ],
+  "createdAt": 1797883305307,
+  "updatedAt": 1797883305667,
+  "tags": []
+}

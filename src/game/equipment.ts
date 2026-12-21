@@ -577,6 +577,14 @@ export const EQUIPMENT: EquipmentDef[] = [
     category: 'staging', dims: [3, 2, 1], weightKg: 110, topLoadKg: 0,
     rotation: 'yaw', color: '#1d2e47', accent: '#50d7ff',
     blueprintKit: { componentId: 'led-cabinet-500', count: 8 }, catalogOnly: true, unlockAt: 101 },
+  // Handover 3D kit — a loaded dolly is ONE truck cargo item. Its four plates
+  // map to the existing single-piece `base-plate` Blueprint ID (no unloading flow).
+  { ...BASE, id: 'base_plate_dolly', name: 'Base Plate Dolly — Four Loaded', short: 'Plate Dolly ×4',
+    crewRole: 'Plate handler',
+    blurb: 'A galvanised steel dolly on four blue swivel castors, loaded with four separate flat black plates. Travels as one truck load; each loose plate is one base-plate Blueprint piece.',
+    category: 'staging', dims: [2, 2, 1], weightKg: 52, topLoadKg: 0,
+    rotation: 'yaw', color: '#aebccf', accent: '#3159c4',
+    blueprintKit: { componentId: 'base-plate', count: 4 }, catalogOnly: true, unlockAt: 101 },
 ];
 
 export const EQUIPMENT_BY_ID: Record<string, EquipmentDef> = Object.fromEntries(EQUIPMENT.map((item) => [item.id, item]));

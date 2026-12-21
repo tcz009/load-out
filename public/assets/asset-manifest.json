@@ -1611,6 +1611,47 @@
       "notes": "Combined Kit Inventory — new truck stock (catalog only; not in generated career manifests)."
     },
     {
+      "id": "equipment.thumb.base_plate_dolly",
+      "displayName": "Base Plate Dolly thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/base_plate_dolly.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Base Plate Dolly — Four Loaded.",
+      "direction": "Crisp isometric thumbnail of the loaded four-plate base plate dolly: galvanised silver frame, four blue castors, stacked flat black plates, transparent background. 160×160 bundled thumbnail.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Blueprint and 3D kit handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "base_plate_dolly"
+      ],
+      "notes": "Handover 3D kit — one truck cargo object for the loaded dolly; each loose base plate maps to the existing base-plate Blueprint piece (catalog only; not in generated career manifests)."
+    },
+    {
       "id": "equipment.thumb.flight_large",
       "displayName": "Large Flight Case thumbnail",
       "category": "equipment",

@@ -603,7 +603,7 @@ export function buildIndex(rawPieces: PlacedPiece[], grid?: GridSize): BuildInde
   }
 
   for (const p of pieces) {
-    if (!grounded.has(p.index)) {
+    if (!p.comp.cosmetic && !grounded.has(p.index)) {
       issues.push({
         code: 'unsupported',
         message: `${p.comp.name} is not connected to a grounded support yet.`,
@@ -675,6 +675,7 @@ export function stabilityFromIndex(index: Pick<BuildIndex, 'pieces' | 'grounded'
   let leds = 0;
   let hoops = 0;
   for (const p of index.pieces) {
+    if (p.comp.cosmetic) continue;
     topGrid = Math.max(topGrid, p.topGrid);
     weightKg += p.comp.weightKg;
     ballastKg += p.comp.ballastKg ?? 0;
@@ -789,6 +790,14 @@ export function checkPlacement(index: BuildIndex, raw: PlacedPiece, ctx: Placeme
       add('occupied', `That space is taken by ${nameOf(index, hit)}.`);
       break;
     }
+  }
+
+  // Set dressing from the 3D-kit handover is cosmetic: it still has to sit
+  // inside the build zone and not collide with another piece, but it has no
+  // agreed structural sockets, support rule or inventory rule to enforce.
+  if (comp.cosmetic) {
+    const uniqueIssues = issues.filter((issue, index) => issues.findIndex((other) => other.code === issue.code && other.message === issue.message) === index);
+    return { ok: uniqueIssues.every((i) => i.severity !== 'error'), issues: uniqueIssues, placement, comp, mates: [] };
   }
 
   // Anchor rules for ground-mounted pieces.

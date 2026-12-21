@@ -1,0 +1,180 @@
+{
+  "schema": "loadout.truss.design",
+  "version": 1,
+  "id": "design-1",
+  "name": "LED wall · 2 × 1 m",
+  "description": "Eight 500 mm LED cabinets from the LED dolly on a goalpost. The legacy LED panel is untouched.",
+  "theme": "warehouse",
+  "grid": {
+    "width": 30,
+    "depth": 20,
+    "height": 14
+  },
+  "pieces": [
+    {
+      "componentId": "base-plate",
+      "anchor": [
+        11,
+        0,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "box-2",
+      "anchor": [
+        11,
+        0,
+        10
+      ],
+      "orientation": 4
+    },
+    {
+      "componentId": "box-corner-2way",
+      "anchor": [
+        11,
+        4,
+        10
+      ],
+      "orientation": 2
+    },
+    {
+      "componentId": "box-4",
+      "anchor": [
+        11,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "box-corner-2way",
+      "anchor": [
+        19,
+        4,
+        10
+      ],
+      "orientation": 7
+    },
+    {
+      "componentId": "base-plate",
+      "anchor": [
+        19,
+        0,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "box-2",
+      "anchor": [
+        19,
+        0,
+        10
+      ],
+      "orientation": 4
+    },
+    {
+      "componentId": "clamp",
+      "anchor": [
+        15,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        15,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        16,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        14,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        13,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        15,
+        3,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        16,
+        3,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        14,
+        3,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "led-cabinet-500",
+      "anchor": [
+        13,
+        3,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "clamp",
+      "anchor": [
+        17,
+        4,
+        10
+      ],
+      "orientation": 0
+    },
+    {
+      "componentId": "light-moving-wash",
+      "anchor": [
+        17,
+        4,
+        10
+      ],
+      "orientation": 0
+    }
+  ],
+  "createdAt": 1797881158958,
+  "updatedAt": 1797881159267,
+  "tags": []
+}

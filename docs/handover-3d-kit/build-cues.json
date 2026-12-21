@@ -1,0 +1,147 @@
+{
+  "frameCount": 340,
+  "cues": [
+    {
+      "start": 3,
+      "kind": "base-plate"
+    },
+    {
+      "start": 19,
+      "kind": "base-plate"
+    },
+    {
+      "start": 30,
+      "kind": "box-2"
+    },
+    {
+      "start": 41,
+      "kind": "box-2"
+    },
+    {
+      "start": 52,
+      "kind": "box-corner-2way"
+    },
+    {
+      "start": 63,
+      "kind": "box-corner-2way"
+    },
+    {
+      "start": 74,
+      "kind": "box-4"
+    },
+    {
+      "start": 85,
+      "kind": "clamp"
+    },
+    {
+      "start": 93,
+      "kind": "led-cabinet-500"
+    },
+    {
+      "start": 103,
+      "kind": "led-cabinet-500"
+    },
+    {
+      "start": 113,
+      "kind": "led-cabinet-500"
+    },
+    {
+      "start": 123,
+      "kind": "led-cabinet-500"
+    },
+    {
+      "start": 133,
+      "kind": "led-cabinet-500"
+    },
+    {
+      "start": 143,
+      "kind": "led-cabinet-500"
+    },
+    {
+      "start": 153,
+      "kind": "led-cabinet-500"
+    },
+    {
+      "start": 163,
+      "kind": "led-cabinet-500"
+    },
+    {
+      "start": 173,
+      "kind": "clamp"
+    },
+    {
+      "start": 181,
+      "kind": "light-moving-wash"
+    },
+    {
+      "start": 192,
+      "kind": "clamp"
+    },
+    {
+      "start": 200,
+      "kind": "light-audience-blinder"
+    },
+    {
+      "start": 211,
+      "kind": "pa-ground-sub"
+    },
+    {
+      "start": 222,
+      "kind": "pa-ground-sub"
+    },
+    {
+      "start": 233,
+      "kind": "leg"
+    },
+    {
+      "start": 242,
+      "kind": "leg"
+    },
+    {
+      "start": 251,
+      "kind": "leg"
+    },
+    {
+      "start": 260,
+      "kind": "leg"
+    },
+    {
+      "start": 269,
+      "kind": "deck"
+    },
+    {
+      "start": 284,
+      "kind": "mic"
+    },
+    {
+      "start": 299,
+      "kind": "barrier"
+    },
+    {
+      "start": 310,
+      "kind": "barrier"
+    },
+    {
+      "start": 321,
+      "kind": "barrier"
+    },
+    {
+      "start": 332,
+      "kind": "hazer"
+    }
+  ],
+  "audit": {
+    "placed": 10,
+    "mic": [
+      7.5,
+      0.164,
+      5.89
+    ],
+    "deck": [
+      7.5,
+      0,
+      5.89
+    ],
+    "yaw": 1.78
+  }
+}

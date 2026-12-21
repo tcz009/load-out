@@ -632,6 +632,30 @@ const JUNCTION_SPECS: JunctionSpec[] = [
   });
 }
 
+/* ---- Handover 3D kit: cosmetic dressing -------------------------------- */
+{
+  let order = 500;
+  for (const [id, name, short, shape, variant, orientationMode, weightKg, description] of [
+    ['low-deck-top', 'Low mic deck top', 'Low deck top', 'low-deck-top', 'deck-top', 'yaw', 5.0,
+      'Low square deck top from the handover kit. Set dressing only: the four short legs are separate cosmetic pieces and this top adds no structural rule.'],
+    ['short-deck-leg', 'Short deck leg', 'Short deck leg', 'short-deck-leg', 'short-leg', 'fixed', 1.2,
+      'Short separate deck leg from the handover kit. Set dressing only; it has no structural socket and does not replace the official stage leg.'],
+    ['boom-mic-stand', 'Boom mic stand', 'Boom mic', 'boom-mic-stand', 'boom-mic', 'yaw', 4.5,
+      'Reversed boom microphone stand for the centre of the stage. Cosmetic set dressing; no placement or inventory rule is implied.'],
+    ['mojo-front-barrier', 'Mojo-style front barrier', 'Mojo barrier', 'mojo-barrier', 'mojo-barrier', 'yaw', 14,
+      'The approved Mojo-style front barrier with three mesh panels. Cosmetic set dressing; no placement or inventory rule is implied.'],
+    ['stage-hazer', 'Stage hazer', 'Hazer', 'stage-hazer', 'hazer', 'yaw', 10,
+      'Front-facing stage hazer with its nozzle visible. Cosmetic set dressing; its mist starts at the actual nozzle during Power On.'],
+  ] as const) {
+    COMPONENT_LIST.push({
+      id, name, short, category: 'dressing', shape, variant,
+      description, paletteGroup: 'dressing', paletteOrder: order++, weightKg,
+      orientationMode, ports: [], occupancy: { kind: 'fixture' },
+      cosmetic: true, tags: ['handover-3d-kit', 'dressing', 'cosmetic', 'prop'],
+    });
+  }
+}
+
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));
 
@@ -661,6 +685,7 @@ export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: s
   { id: 'lighting', label: 'Lighting & LED', short: 'Lighting' },
   { id: 'audio', label: 'PA & speakers', short: 'PA' },
   { id: 'stage', label: 'Stage & access', short: 'Stage' },
+  { id: 'dressing', label: 'Kit bench — set dressing', short: 'Kit bench' },
 ];
 
 export function componentsInGroup(group: string): ComponentDef[] {

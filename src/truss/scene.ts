@@ -9,6 +9,7 @@
  * raycast, rendering modes and celebration animation.
  */
 import * as THREE from 'three';
+import { BlueprintPowerOn, POWER_ON_CENTRE_AT, POWER_ON_PUSH_AT, POWER_ON_SECONDS } from './power-on';
 import {
   basisFor,
   canonicalizePlacement,
@@ -19,6 +20,9 @@ import {
 } from './components';
 import { rigCenter, explodedOffset, dimensionsOf } from './drawings';
 import { normalizedPieces, placementExtent } from './placement';
+import { KIT_COMPONENT_MODELS, blueprintKitAsset, type KitModelId } from './kit-bench';
+import { kitModel, kitModelsReady, loadKitModels } from './kit-models';
+import { HAZER_NOZZLE_LOCAL } from './kit-models';
 import type { ComponentDef, Family, GridSize, PlacedPiece, StageTheme, Vec3 } from './types';
 
 const GRID_M = 0.5;
@@ -43,6 +47,15 @@ export interface CameraDebug {
   ortho: boolean;
   autoRotate: boolean;
   celebrating: boolean;
+}
+
+/** Loose handover-kit prop shown only by the guided Power On replay. */
+export interface CinematicPropSpec {
+  id: string;
+  model: KitModelId;
+  position: [number, number, number];
+  yaw?: number;
+  scale?: number;
 }
 
 interface ThemeEnv {
@@ -384,6 +397,36 @@ function addTrussRun(b: GeoBuilder, start: P3, end: P3, family: Family, thicknes
   frame(0.988);
 }
 
+/** Square four-chord cage for the 90° box-truss parts. Render only: sockets stay put. */
+function addSquareCorner(b: GeoBuilder, comp: ComponentDef): void {
+  const pal = FAMILY_PALETTE.box;
+  const s = 0.135;
+  const depth = 0.224;
+  // Twelve straight chord segments define the open junction, rather than a ball
+  // and a single round stub. Square rails match the standard truss cross-section.
+  for (const a of [-s, s]) for (const c of [-s, s]) {
+    b.beam([-s, a, c], [s, a, c], .043, .043, pal.chord);
+    b.beam([a, -s, c], [a, s, c], .043, .043, pal.chord);
+    b.beam([a, c, -s], [a, c, s], .043, .043, pal.chord);
+  }
+  for (const p of comp.ports) {
+    const d: P3 = [p.dir[0], p.dir[1], p.dir[2]];
+    const ref: P3 = Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0];
+    const u = vnorm(vcross(ref, d));
+    const v = vcross(d, u);
+    const edge = (h: number, x: number, y: number) => vadd(vscale(d,h),vadd(vscale(u,x),vscale(v,y)));
+    const corners = [[-s,-s],[s,-s],[s,s],[-s,s]];
+    for (let i=0; i<4; i+=1) {
+      const [x,y] = corners[i];
+      const [nx,ny] = corners[(i+1)%4];
+      const end = edge(depth,x,y);
+      b.beam(edge(s,x,y),end,.042,.042,pal.chord);
+      b.beam(end,edge(depth,nx,ny),.028,.028,pal.brace);
+      b.box(edge(depth-.012,x,y),[.058,.058,.058],pal.chord);
+    }
+  }
+}
+
 function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
   const b = new GeoBuilder();
   let glow: GeoBuilder | null = null;
@@ -411,6 +454,10 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
     }
     case 'junction': {
       const v = comp.variant ?? 'corner-2way';
+      if (fam === 'box' && (v === 'corner-2way' || v === 'corner-3way')) {
+        addSquareCorner(b, comp);
+        break;
+      }
       b.sphere([0, 0, 0], 0.15, STEEL_DARK, 5, 8);
       for (const p of comp.ports) {
         const dir = p.dir as Vec3;
@@ -746,6 +793,8 @@ export class TrussScene {
   };
   private readonly previewGroup = new THREE.Group();
   private readonly hintGroup = new THREE.Group();
+  private readonly cinematicGroup = new THREE.Group();
+  private cinematicProps: CinematicPropSpec[] = [];
   private readonly items: Record<GroupKind, PieceItem[]> = { placed: [], ghost: [], target: [] };
   private readonly geoCache = new Map<string, PieceGeometry>();
   private readonly bodyMat: THREE.MeshStandardMaterial;
@@ -784,6 +833,12 @@ export class TrussScene {
   private autoRotate = false;
   private celebrating = false;
   private celebrateTime = 0;
+  readonly powerOn = new BlueprintPowerOn();
+  private powerReduced = false;
+  private powerOrbit: { azimuth: number; elapsed: number; baseDist: number; centre: THREE.Vector3; focus: THREE.Vector3; pushDist: number } | null = null;
+  private powerView: { yaw: number; pitch: number; dist: number; target: THREE.Vector3;
+    hemi: number; sun: number; fill: number } | null = null;
+  private readonly logoTexture: THREE.Texture;
   private clock = 0;
   private explode = 0;
   private explodeFrom = { x: 0, z: 0 };
@@ -796,6 +851,8 @@ export class TrussScene {
   private lastTargetSig = '';
   private targetColourMode = false;
   private ghostStrong = false;
+  private lastPreview: { piece: PlacedPiece; valid: boolean } | null = null;
+  private lastHintPiece: PlacedPiece | null = null;
 
   constructor(options: TrussSceneOptions) {
     const canvas = options.canvas;
@@ -811,6 +868,8 @@ export class TrussScene {
 
     this.perspective = new THREE.PerspectiveCamera(38, 1, 0.1, 220);
     this.ortho = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 220);
+    this.logoTexture = new THREE.TextureLoader().load(blueprintKitAsset('images/cockney-entertainment-led-wall.png'));
+    this.logoTexture.colorSpace = THREE.SRGBColorSpace;
 
     this.hemi = new THREE.HemisphereLight(0xa8d4ff, 0x243a5c, 1.35);
     this.scene.add(this.hemi);
@@ -887,6 +946,7 @@ export class TrussScene {
     }
     this.scene.add(this.previewGroup);
     this.scene.add(this.hintGroup);
+    this.scene.add(this.cinematicGroup);
     this.previewGroup.visible = false;
     this.hintGroup.visible = false;
 
@@ -931,6 +991,9 @@ export class TrussScene {
     }
     if (this.confetti.instanceColor) this.confetti.instanceColor.needsUpdate = true;
 
+    void loadKitModels().then(() => {
+      if (!this.disposed) this.refreshKitModels();
+    });
     this.applyCamera();
   }
 
@@ -1007,6 +1070,81 @@ export class TrussScene {
     return g;
   }
 
+  private kitModelFor(comp: ComponentDef): THREE.Group | undefined {
+    const id = KIT_COMPONENT_MODELS[comp.id];
+    return id ? kitModel(id) : undefined;
+  }
+
+  private applyModelMaterial(root: THREE.Object3D, material: THREE.Material): void {
+    root.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) (child as THREE.Mesh).material = material;
+    });
+  }
+
+  private modelObject(comp: ComponentDef, material?: THREE.Material): THREE.Group | null {
+    const template = this.kitModelFor(comp);
+    if (!template) return null;
+    const visual = template.clone(true);
+    if (material) this.applyModelMaterial(visual, material);
+    return visual;
+  }
+
+  /** Swap fallback procedural figures for the handover GLBs once they land. */
+  private refreshKitModels(): void {
+    if (!kitModelsReady()) return;
+    const placed = this.items.placed.map((item) => item.piece);
+    const ghost = this.items.ghost.map((item) => item.piece);
+    const target = this.items.target.map((item) => item.piece);
+    const vis = { placed: this.groups.placed.visible, ghost: this.groups.ghost.visible, target: this.groups.target.visible };
+    if (placed.length) this.buildGroup('placed', placed, { ghost: false });
+    if (ghost.length) this.buildGroup('ghost', ghost, { ghost: true, opacity: this.ghostStrong ? 'strong' : 'soft' });
+    if (target.length) this.buildGroup('target', target, { ghost: false });
+    this.groups.placed.visible = vis.placed;
+    this.groups.ghost.visible = vis.ghost;
+    this.groups.target.visible = vis.target;
+    if (this.lastPreview) this.setPreview(this.lastPreview.piece, this.lastPreview.valid);
+    if (this.lastHintPiece) this.setHint(this.lastHintPiece);
+    this.refreshKitProps();
+  }
+
+  /** Loose kit props for the guided replay: positioned in metres, not on the build grid. */
+  setCinematicProps(props: readonly CinematicPropSpec[]): void {
+    this.cinematicProps = props.map((prop) => ({
+      ...prop,
+      position: [...prop.position] as [number, number, number],
+    }));
+    this.rebuildCinematicProps();
+  }
+
+  private rebuildCinematicProps(): void {
+    while (this.cinematicGroup.children.length) this.cinematicGroup.remove(this.cinematicGroup.children[this.cinematicGroup.children.length - 1]);
+    for (const prop of this.cinematicProps) {
+      const template = kitModel(prop.model);
+      if (!template) continue;
+      const wrapper = new THREE.Group();
+      wrapper.name = `cinematic:${prop.id}`;
+      wrapper.userData.cinematicId = prop.id;
+      wrapper.userData.cinematicModel = prop.model;
+      wrapper.position.set(prop.position[0], prop.position[1], prop.position[2]);
+      wrapper.rotation.y = prop.yaw ?? 0;
+      if (prop.scale) wrapper.scale.setScalar(prop.scale);
+      wrapper.add(template.clone(true));
+      this.cinematicGroup.add(wrapper);
+    }
+  }
+
+  private refreshKitProps(): void {
+    this.rebuildCinematicProps();
+  }
+
+  cinematicPropIds(): string[] {
+    return this.cinematicProps.map((prop) => prop.id);
+  }
+
+  cinematicGroupObject(): THREE.Group {
+    return this.cinematicGroup;
+  }
+
   private quaternionFor(piece: PlacedPiece): THREE.Quaternion {
     const comp = requireComponent(piece.componentId);
     const b = basisFor(comp.orientationMode, piece.orientation);
@@ -1021,6 +1159,14 @@ export class TrussScene {
   private buildPieceObject(piece: PlacedPiece, kind: GroupKind, ghost: boolean): THREE.Group | null {
     const comp = getComponent(piece.componentId);
     if (!comp) return null;
+    const model = this.modelObject(comp, ghost ? this.ghostMat : undefined);
+    if (model) {
+      const g = new THREE.Group();
+      g.add(model);
+      g.quaternion.copy(this.quaternionFor(piece));
+      g.userData.kind = kind;
+      return g;
+    }
     const geo = this.geometryFor(comp);
     const g = new THREE.Group();
     const bodyMesh = new THREE.Mesh(geo.body, ghost ? (kind === 'ghost' ? this.ghostMat : this.previewMat) : this.bodyMat);
@@ -1094,6 +1240,7 @@ export class TrussScene {
   setPlaced(pieces: PlacedPiece[]): void {
     const s = this.sig(pieces);
     if (s === this.lastPlacedSig) return;
+    this.stopPowerOn();
     this.lastPlacedSig = s;
     this.explodeFrom = rigCenter(pieces);
     this.buildGroup('placed', pieces, { ghost: false });
@@ -1135,17 +1282,22 @@ export class TrussScene {
   }
 
   setPreview(piece: PlacedPiece | null, valid = true): void {
+    this.lastPreview = piece ? { piece, valid } : null;
     while (this.previewGroup.children.length) this.previewGroup.remove(this.previewGroup.children[this.previewGroup.children.length - 1]);
     this.previewGroup.visible = false;
     this.previewKey = null;
     if (!piece) return;
     const comp = getComponent(piece.componentId);
     if (!comp) return;
-    const geo = this.geometryFor(comp);
     const g = new THREE.Group();
-    const mesh = new THREE.Mesh(geo.body, valid ? this.previewMat : this.previewBadMat);
-    g.add(mesh);
-    if (geo.glow) g.add(new THREE.Mesh(geo.glow, valid ? this.previewMat : this.previewBadMat));
+    const model = this.modelObject(comp, valid ? this.previewMat : this.previewBadMat);
+    if (model) g.add(model);
+    else {
+      const geo = this.geometryFor(comp);
+      const mesh = new THREE.Mesh(geo.body, valid ? this.previewMat : this.previewBadMat);
+      g.add(mesh);
+      if (geo.glow) g.add(new THREE.Mesh(geo.glow, valid ? this.previewMat : this.previewBadMat));
+    }
     g.quaternion.copy(this.quaternionFor(piece));
     g.position.set(piece.anchor[0] * M, piece.anchor[1] * M, piece.anchor[2] * M);
     this.previewGroup.add(g);
@@ -1154,16 +1306,21 @@ export class TrussScene {
   }
 
   setHint(piece: PlacedPiece | null): void {
+    this.lastHintPiece = piece;
     while (this.hintGroup.children.length) this.hintGroup.remove(this.hintGroup.children[this.hintGroup.children.length - 1]);
     this.hintGroup.visible = false;
     this.hintKey = null;
     if (!piece) return;
     const comp = getComponent(piece.componentId);
     if (!comp) return;
-    const geo = this.geometryFor(comp);
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(geo.body, this.hintMat));
-    if (geo.glow) g.add(new THREE.Mesh(geo.glow, new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.7, depthWrite: false })));
+    const model = this.modelObject(comp, this.hintMat);
+    if (model) g.add(model);
+    else {
+      const geo = this.geometryFor(comp);
+      g.add(new THREE.Mesh(geo.body, this.hintMat));
+      if (geo.glow) g.add(new THREE.Mesh(geo.glow, new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.7, depthWrite: false })));
+    }
     g.quaternion.copy(this.quaternionFor(piece));
     g.position.set(piece.anchor[0] * M, piece.anchor[1] * M, piece.anchor[2] * M);
     g.userData.hint = true;
@@ -1401,6 +1558,108 @@ export class TrussScene {
 
   /* ---- Celebration ---- */
 
+  /** Nozzle world position and outward direction for whichever stage hazer is on the set. */
+  private findHazeSource(): { origin: THREE.Vector3; direction: THREE.Vector3 } | null {
+    this.scene.updateMatrixWorld(true);
+    let group: THREE.Object3D | undefined = this.cinematicGroup.children.find((child) => child.userData.cinematicModel === 'stage-hazer');
+    if (!group) {
+      const item = this.items.placed.find((entry) => getComponent(entry.piece.componentId)?.shape === 'stage-hazer');
+      group = item?.group;
+    }
+    if (!group) return null;
+    const origin = group.localToWorld(new THREE.Vector3(...HAZER_NOZZLE_LOCAL));
+    const direction = new THREE.Vector3(-1, 0, 0).applyQuaternion(group.getWorldQuaternion(new THREE.Quaternion()));
+    return { origin, direction };
+  }
+
+  startPowerOn(reduced: boolean): boolean {
+    this.stopCelebration();
+    this.powerReduced = reduced;
+    const haze = this.findHazeSource();
+    if (!this.powerOn.start(this.scene, this.items.placed, reduced, { logo: this.logoTexture, haze })) return false;
+    if (!reduced) {
+      this.powerView = { yaw: this.yaw, pitch: this.pitch, dist: this.dist, target: this.target.clone(),
+        hemi: this.hemi.intensity, sun: this.sun.intensity, fill: this.fill.intensity };
+      const b = new THREE.Box3().setFromObject(this.groups.placed);
+      if (this.cinematicGroup.children.length) b.union(new THREE.Box3().setFromObject(this.cinematicGroup));
+      if (!b.isEmpty()) {
+        const size = b.getSize(new THREE.Vector3());
+        const centre = b.getCenter(new THREE.Vector3());
+        const led = this.items.placed.find(i => getComponent(i.piece.componentId)?.shape === 'led-cabinet');
+        const ledBox = new THREE.Box3();
+        for (const item of this.items.placed) {
+          if (getComponent(item.piece.componentId)?.shape === 'led-cabinet') ledBox.expandByObject(item.group);
+        }
+        if (ledBox.isEmpty()) ledBox.copy(b);
+        const focus = ledBox.getCenter(new THREE.Vector3());
+        const face = new THREE.Vector3(0,0,1).applyQuaternion(led?.group.quaternion ?? new THREE.Quaternion());
+        this.powerOrbit = { azimuth: Math.atan2(face.x, face.z), elapsed: 0, baseDist: 0, centre, focus, pushDist: 0 };
+        const half = Math.tan(THREE.MathUtils.degToRad(this.perspective.fov/2));
+        // Size for the whole swing once, so framing doesn't pulse as the view crosses centre.
+        const frontSpan = Math.hypot(size.x, size.z);
+        this.powerOrbit.baseDist = Math.max(4.4,Math.max(size.y/0.57,frontSpan/(0.74*this.perspective.aspect))/(2*half) + Math.min(1.6,(size.x+size.z)*0.20));
+        const wallWidth = ledBox.getSize(new THREE.Vector3()).x;
+        this.powerOrbit.pushDist = Math.max(2.4, (wallWidth * 1.05) / (2 * half * Math.max(0.3, this.perspective.aspect)));
+        this.target.copy(centre);
+        this.dist = this.powerOrbit.baseDist;
+        this.stepPowerOrbit(0);
+      }
+      this.hemi.intensity *= 0.77;
+      this.sun.intensity *= 0.55;
+      this.fill.intensity *= 0.68;
+    }
+    return true;
+  }
+
+  private stepPowerOrbit(dt: number): void {
+    const orbit = this.powerOrbit;
+    if (!orbit) return;
+    orbit.elapsed += dt;
+    // Wide two-angle swing, a settle to dead centre, then a push past the mic
+    // onto the logo. The original studio camera is restored by stopPowerOn().
+    const t = orbit.elapsed;
+    const swingEnd = 4.2;
+    let relYaw = 0;
+    let pitch = 0.32;
+    if (t < swingEnd) {
+      const e = THREE.MathUtils.smoothstep(t, 0, swingEnd);
+      relYaw = 40 - 80 * e;
+      pitch = 0.32 + 0.09 * Math.sin(Math.PI * e);
+    } else if (t < POWER_ON_CENTRE_AT) {
+      const e = THREE.MathUtils.smoothstep(t, swingEnd, POWER_ON_CENTRE_AT);
+      relYaw = -40 * (1 - e);
+    }
+    this.yaw = orbit.azimuth + THREE.MathUtils.degToRad(relYaw);
+    this.pitch = pitch;
+    if (t >= POWER_ON_PUSH_AT) {
+      const e = THREE.MathUtils.smoothstep(t, POWER_ON_PUSH_AT, POWER_ON_SECONDS - 0.25);
+      this.dist = orbit.baseDist + (orbit.pushDist - orbit.baseDist) * e;
+      this.target.copy(orbit.centre).lerp(orbit.focus, e);
+      // The final push crosses the mic position; clear its foreground stem so
+      // the approved logo stays readable rather than having a black bar over it.
+      for (const child of this.cinematicGroup.children) {
+        if (child.userData.cinematicModel === 'boom-mic-stand') child.visible = t < POWER_ON_PUSH_AT + 0.3;
+      }
+    } else {
+      this.dist = orbit.baseDist;
+      this.target.copy(orbit.centre);
+    }
+    this.applyCamera();
+  }
+
+  stopPowerOn(): void {
+    this.powerOn.stop();
+    this.powerOrbit = null;
+    const old = this.powerView;
+    if (!old) return;
+    this.powerView = null;
+    this.target.copy(old.target);
+    this.yaw = old.yaw; this.pitch = old.pitch; this.dist = old.dist;
+    this.hemi.intensity = old.hemi; this.sun.intensity = old.sun; this.fill.intensity = old.fill;
+    for (const child of this.cinematicGroup.children) child.visible = true;
+    this.applyCamera();
+  }
+
   startCelebration(pieces: PlacedPiece[]): void {
     this.stopCelebration();
     this.celebrating = true;
@@ -1474,6 +1733,7 @@ export class TrussScene {
   }
 
   stopCelebration(): void {
+    this.stopPowerOn();
     this.celebrating = false;
     this.celebrateTime = 0;
     this.autoRotate = false;
@@ -1493,7 +1753,9 @@ export class TrussScene {
     if (this.disposed) return;
     const step = Math.max(0, Math.min(0.05, dt));
     this.clock += step;
-    if (this.autoRotate && !this.celebrating) {
+    this.powerOn.step(step, this.powerReduced);
+    if (this.powerOrbit) this.stepPowerOrbit(step);
+    else if (this.autoRotate && !this.celebrating) {
       if (this.camKind === 'showcase') {
         this.yaw += step * 0.28;
       } else if (this.camKind === 'viewer' && this.view === 'iso') {
@@ -1578,6 +1840,7 @@ export class TrussScene {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.stopPowerOn();
     this.stopCelebration();
     this.clearGroup('placed');
     this.clearGroup('ghost');

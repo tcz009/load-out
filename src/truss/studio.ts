@@ -511,17 +511,18 @@ export function ledWallStarterDesign(existingIds: string[] = [], now = 0): Desig
   });
   const pieces: PlacedPiece[] = [
     { componentId: 'base-plate', anchor: [11, 0, 10], orientation: 0 },
-    { componentId: 'box-2', anchor: [11, 0, 10], orientation: 4 },
-    corner([11, 4, 10], [[0, -1, 0], [1, 0, 0]]),
-    { componentId: 'box-4', anchor: [11, 4, 10], orientation: 0 },
-    corner([19, 4, 10], [[0, -1, 0], [-1, 0, 0]]),
     { componentId: 'base-plate', anchor: [19, 0, 10], orientation: 0 },
+    { componentId: 'box-2', anchor: [11, 0, 10], orientation: 4 },
     { componentId: 'box-2', anchor: [19, 0, 10], orientation: 4 },
+    corner([11, 4, 10], [[0, -1, 0], [1, 0, 0]]),
+    corner([19, 4, 10], [[0, -1, 0], [-1, 0, 0]]),
+    { componentId: 'box-4', anchor: [11, 4, 10], orientation: 0 },
     { componentId: 'clamp', anchor: [15, 4, 10], orientation: 0 },
   ];
   for (let row = 0; row < 2; row += 1) {
-    for (let col = 0; col < 4; col += 1) {
-      pieces.push({ componentId: 'led-cabinet-500', anchor: [15 + col, 4 - row, 10], orientation: 0 });
+    // Start at the centre clamp and snap outwards. The wall fills x=13 through x=17.
+    for (const x of [15, 16, 14, 13]) {
+      pieces.push({ componentId: 'led-cabinet-500', anchor: [x, 4 - row, 10], orientation: 0 });
     }
   }
   return createDesign({
