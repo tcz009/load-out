@@ -631,7 +631,7 @@ export interface BanterOption {
 }
 
 export const BANTER_OPTIONS: readonly BanterOption[] = [
-  { value: 'off', label: 'Off', hint: 'No Gaffer chatter at all. Tutorial, safety and reward lines still play.' },
+  { value: 'off', label: 'Off', hint: 'No Gaffer dialogue at all. Tutorial, reward and banter voice lines are silent.' },
   { value: 'quiet', label: 'Quiet', hint: 'Only scripted, useful lines. No jokes or optional banter.' },
   { value: 'normal', label: 'Normal', hint: 'A joke about every 35 seconds, when there’s room for one.' },
   { value: 'chatty', label: 'Chatty', hint: 'A joke about every 12 seconds. The Gaffer never stops.' },
@@ -639,4 +639,40 @@ export const BANTER_OPTIONS: readonly BanterOption[] = [
 
 export function isBanterOption(value: string): value is BanterOption['value'] {
   return value === 'off' || value === 'quiet' || value === 'normal' || value === 'chatty';
+}
+
+/* -------------------------------------------------------------------------- */
+/* Result/retry cue arbitration (v2.2 review fix)                             */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * The supplied director ranks by priority, so mixing reward tier-4 cues with a
+ * tier-3 completion cue would bury the engine-specific line every time. Pick
+ * one deliberately true completion cue instead of offering unreachable extras.
+ */
+export function trussCompletionCue(profile: { hasArch: boolean; hasSquare: boolean }): 'truss.arch' | 'truss.square' | 'truss.done' {
+  if (profile.hasArch) return 'truss.arch';
+  if (profile.hasSquare) return 'truss.square';
+  return 'truss.done';
+}
+
+/**
+ * Forklift clean runs get their machine-specific clean line; other runs use
+ * the highest-tier reward that actually applies. Avoids offering reward.finish
+ * (priority 4) alongside forklift.clean (priority 3), which made the latter
+ * unreachable. All returned groups remain directors' normal state-gated cues.
+ */
+export function forkliftCompletionCues(outcome: { clean: boolean; stars: number; first: boolean; newBest: boolean; fast: boolean }): string[] {
+  if (outcome.clean) return ['forklift.clean'];
+  const cues = ['reward.finish'];
+  if (outcome.stars === 3) cues.push('level.threeStars');
+  if (outcome.first) cues.push('reward.first');
+  if (outcome.newBest) cues.push('reward.best');
+  if (outcome.fast) cues.push('reward.speed');
+  return cues;
+}
+
+/** First failure gets level.retry; repeated failures get the cheekier mistake.retry. */
+export function retryCueForFailures(failures: number): 'level.retry' | 'mistake.retry' {
+  return failures >= 2 ? 'mistake.retry' : 'level.retry';
 }

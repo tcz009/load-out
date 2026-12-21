@@ -45,7 +45,7 @@ The two wall-clock latencies are **observed end-to-end numbers from one headless
 
 | Gate | Result |
 |---|---|
-| `npm run check` (v2.2.0) | PASS: typecheck; **346/346 unit tests (18 files)**; 100 levels / 2,635 placements; **100 cues / 200 takes / 64 sounds / 3 tracks / 267 files** audio manifest check; 120 assets / 3 generated files |
+| `npm run check` (v2.2.0) | PASS: typecheck; **350/350 unit tests (18 files)**; 100 levels / 2,635 placements; **100 cues / 200 takes / 64 sounds / 3 tracks / 267 files** audio manifest check; 120 assets / 3 generated files |
 | Audio E2E Chromium (`tests/e2e/audio.spec.ts`) | **9/9 passed** — 5.7 min |
 | Audio E2E WebKit | **9/9 passed** (1.6 min) after replacing an async counter read with bounded polling |
 | Updated legacy music specs | `shift-music.spec.ts`: 2/2 Chromium + 2/2 WebKit; platform Night Shift/lock/synth-fallback: Chromium + WebKit targeted pass; Forklift Frenzy Chromium 1/1 |

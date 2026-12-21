@@ -614,7 +614,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       .toBeGreaterThan(0);
     // No fallback attempts threw uncaught page errors; failures are recorded honestly.
     const a = await audioState(page);
-    expect(a.engine.voice.errors + a.engine.voice.ended + a.engine.yard.failures).toBeGreaterThanOrEqual(0);
+    expect(a.engine.voice.errors + a.engine.yard.failures).toBeGreaterThan(0);
     expect(errors).toEqual([]);
   });
 });

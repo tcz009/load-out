@@ -13,15 +13,7 @@
  */
 import './truss.css';
 import type { AudioEngine, GafferVoice, SfxName } from '../game/audio';
-import {
-  ambienceForTrussTheme,
-  analyseTrussTarget,
-  classifyTrussPlacement,
-  freshCues,
-  impactVolume,
-  musicCueForTrussMode,
-  nextImpactVariant,
-} from '../ui/audio-mapping';
+import { ambienceForTrussTheme, analyseTrussTarget, classifyTrussPlacement, freshCues, impactVolume, musicCueForTrussMode, nextImpactVariant, trussCompletionCue } from '../ui/audio-mapping';
 import { GAFFER_VOICE_CLIPS } from '../game/voice-clips';
 import {
   PALETTE_GROUPS,
@@ -678,7 +670,7 @@ export class TrussMaster {
     this.gafferTimer = opts.duration ?? 4.4;
     this.gafferEl.innerHTML = `<span class="tm-gaffer-badge" aria-hidden="true">G</span><span class="tm-gaffer-text">${esc(text)}</span>`;
     this.gafferEl.classList.add('is-visible');
-    if (opts.voice !== false && this.voice && this.progress.settings.sound && this.hasVoiceClip(text) && !this.trussVoiceActive()) {
+    if (opts.voice !== false && this.voice && this.progress.settings.sound && this.audio.getSettings().banterFrequency !== 'off' && this.hasVoiceClip(text) && !this.trussVoiceActive()) {
       try {
         this.voice.speak(text, { force: true, rate: 1.03 });
       } catch {
@@ -1634,20 +1626,14 @@ export class TrussMaster {
     // Result cue: state-true rewards only (3 stars, new best, unlocked level,
     // arch/square blueprint shapes, clean run) or the timeout/retry nudge.
     const targetProfile = analyseTrussTarget(cfg.target);
-    const cueEligible: string[] = [];
     if (completed) {
-      cueEligible.push('reward.finish', 'truss.done');
-      if (stars === 3) cueEligible.push('level.threeStars');
-      if (result.newBest) cueEligible.push('reward.best');
-      if (result.unlockedLevelId) cueEligible.push('reward.unlock');
-      if (targetProfile.hasArch) cueEligible.push('truss.arch');
-      if (targetProfile.hasSquare) cueEligible.push('truss.square');
-      if (this.stats.errors === 0 && this.stats.hints === 0 && this.stats.peeks === 0) cueEligible.push('reward.clean');
-      if (cfg.timed && this.stats.elapsedSec <= cfg.timeLimitSec * 0.5) cueEligible.push('reward.speed');
+      // One deliberately state-true completion cue: shape-specific first, else
+      // the generic truss.done line. Lower-priority shape cues are not buried
+      // beneath a tier-4 reward cue from a different subsystem.
+      this.sayCues([trussCompletionCue(targetProfile)], { force: true });
     } else {
-      cueEligible.push('mistake.timeout', 'level.retry');
+      this.sayCues(['mistake.timeout', 'level.retry'], { force: true });
     }
-    this.sayCues(cueEligible, { force: true });
 
     this.applyScreenVisibility();
     this.renderResult();

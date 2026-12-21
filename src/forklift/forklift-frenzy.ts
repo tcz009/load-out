@@ -3,18 +3,7 @@ import { CargoState } from '../game/board';
 import { equipmentDef } from '../game/equipment';
 import { orientationQuaternion } from '../game/orientation';
 import { AudioEngine, GafferVoice } from '../game/audio';
-import {
-  ambienceForForkliftEnvironment,
-  banterCueForIndex,
-  engineKindForForklift,
-  freshCues,
-  hornForForkliftKind,
-  impactSoundForEquipment,
-  impactVolume,
-  nextImpactVariant,
-  ONCE_PER_RUN_CUES,
-  type ForkliftEngine,
-} from '../ui/audio-mapping';
+import { ambienceForForkliftEnvironment, banterCueForIndex, engineKindForForklift, freshCues, hornForForkliftKind, impactSoundForEquipment, impactVolume, nextImpactVariant, ONCE_PER_RUN_CUES, type ForkliftEngine, forkliftCompletionCues } from '../ui/audio-mapping';
 import {
   CELL,
   BED_TOP,
@@ -1229,13 +1218,13 @@ export class ForkliftFrenzy {
     this.audio.play('complete');
     this.audio.play('star');
     this.launchConfetti();
-    const cueEligible: string[] = ['reward.finish'];
-    if (stars === 3) cueEligible.push('level.threeStars');
-    if (this.damage === 0) cueEligible.push('reward.clean', 'forklift.clean');
-    if (previousPlays === 0) cueEligible.push('reward.first');
-    if (previousBest > 0 && score > previousBest) cueEligible.push('reward.best');
-    if (this.elapsed <= this.level.parTime * 0.6) cueEligible.push('reward.speed');
-    this.sayCues(cueEligible, { force: true });
+    this.sayCues(forkliftCompletionCues({
+      clean: this.damage === 0,
+      stars,
+      first: previousPlays === 0,
+      newBest: previousBest > 0 && score > previousBest,
+      fast: this.elapsed <= this.level.parTime * 0.6,
+    }), { force: true });
     this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal ff-win" role="dialog" aria-modal="true">
       <p class="ff-kicker">SHIFT ${String(this.level.number).padStart(2, '0')} · COMPLETE</p>
       <h2>${stars === 3 ? 'Lovely jubbly!' : stars === 2 ? 'Good shift!' : 'It’s in!'}</h2>
@@ -1483,7 +1472,7 @@ export class ForkliftFrenzy {
     this.gafferTimer = 4.2;
     try {
       // Never talk over a new pack cue; the old clipped fallback is only for static lines.
-      if (!this.forkliftVoiceActive()) this.voice.speak(text, { force: true, rate: 1.05 });
+      if (this.audio.getSettings().banterFrequency !== 'off' && !this.forkliftVoiceActive()) this.voice.speak(text, { force: true, rate: 1.05 });
     } catch {
       // Silence is fine; the subtitle always shows.
     }

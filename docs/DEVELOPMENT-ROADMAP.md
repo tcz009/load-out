@@ -10,7 +10,7 @@
 - [x] **Audio packs read and verified** — Gaffer 100 (100 cues / 200 takes), Yard (64 effects), Night Shift (3 loops), READMEs/manifests/playback modules read; supplier `check.mjs` and `npm run audio:check` pass.
 - [x] **Actual game wiring** — 92/100 Gaffer cues and 52/64 Yard sounds live on real state-gated triggers; music menu/loading/timed policy and fallback; reasons for 8 + 12 honestly unused assets.
 - [x] **Mixer, subtitles, mouth sync, repetition/overlap/banter controls** — full preferences migrated in `loadout.save.v1`; optional subtitles; A/B takes; single voice lock; ducking −9 dB music / −6 dB loops/ambience; backgrounding.
-- [x] **Performance + regression** — 346 unit tests, 9/9 audio E2E Chromium + 9/9 WebKit, 122-test E2E inventory, audio loading/memory evidence; physical iPhone remains unverified (see [AUDIO-INTEGRATION.md](AUDIO-INTEGRATION.md)).
+- [x] **Performance + regression** — 350 unit tests, 9/9 audio E2E Chromium + 9/9 WebKit, 122-test E2E inventory, audio loading/memory evidence; physical iPhone remains unverified (see [AUDIO-INTEGRATION.md](AUDIO-INTEGRATION.md)).
 - [x] **Docs/version** — v2.2.0, [AUDIO-INTEGRATION.md](AUDIO-INTEGRATION.md), [AUDIO-PERFORMANCE.md](AUDIO-PERFORMANCE.md), generated [AUDIO-PACKS.md](AUDIO-PACKS.md), audio manifest, changelog/README.
 
 ## Phase tracker

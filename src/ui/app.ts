@@ -1,28 +1,6 @@
 import { AudioEngine, GafferVoice, type SfxName } from '../game/audio';
 import { isBanterFrequency, type AudioPreferences, type BanterFrequency } from '../game/audio-preferences';
-import {
-  BANTER_OPTIONS,
-  ONCE_PER_RUN_CUES,
-  ambienceForLocation,
-  banterCueForIndex,
-  clamp01,
-  doorOneShotForVehicle,
-  doorSoundForVehicle,
-  freshCues,
-  hornForVehicle,
-  impactSoundForEquipment,
-  impactVolume,
-  isOptionalCueEvent,
-  isLongKit,
-  isWheeledKit,
-  longestFilledRow,
-  musicCueForMode,
-  nextImpactVariant,
-  reactionForCue,
-  secretCueForContext,
-  truckIdleForVehicle,
-  type GafferReactionName,
-} from './audio-mapping';
+import { BANTER_OPTIONS, ONCE_PER_RUN_CUES, ambienceForLocation, banterCueForIndex, clamp01, doorOneShotForVehicle, doorSoundForVehicle, freshCues, hornForVehicle, impactSoundForEquipment, impactVolume, isLongKit, isOptionalCueEvent, isWheeledKit, longestFilledRow, musicCueForMode, nextImpactVariant, reactionForCue, retryCueForFailures, secretCueForContext, truckIdleForVehicle, type GafferReactionName } from './audio-mapping';
 import { SubtitleLayer } from './subtitles';
 import { pieceAtCursor } from '../game/board';
 import { pieceDims } from '../game/orientation';
@@ -886,7 +864,7 @@ export class LoadOutApp {
     const text = gafferLine(key, this.save.settings.familyFriendly);
     this.showBubble(text, options.duration ?? 5200);
     // A new pack cue already owns the voice + caption channels: never talk over it.
-    if (options.voice !== false && !this.voiceDelivery) {
+    if (options.voice !== false && !this.voiceDelivery && this.audio.getSettings().banterFrequency !== 'off') {
       const said = this.voice.speak(text, { force: options.force ?? false });
       if (said) this.scene.gafferSay(Math.min(2.1, text.length / 18));
     }
@@ -1686,7 +1664,9 @@ export class LoadOutApp {
       this.doorShutterLoop = null;
     }
     this.stopWorldAudio();
-    this.audio.stopAllYard({ fade: 0.15, release: false });
+    // Release scene buffers (and clear the transient-failure set) on leaving a shift so a
+    // dropped sample retries on the next scene instead of staying silent for the session.
+    this.audio.stopAllYard({ fade: 0.15, release: true });
     this.clearPendingCues();
     this.resultCueEvents = [];
     // Clear the queue BEFORE stopping speech: the listener's null callback flushes
@@ -1814,9 +1794,11 @@ export class LoadOutApp {
       this.requestCues(['tutorial.open']);
       return;
     }
-    // Non-tutorial shift greeting. Transit also has its own vehicle-specific opener.
-    const opening = ['shift.start', ...retryCues];
-    if (level.vehicleId === 'transit') opening.push('truck.start');
+    // A retry gets its retry line instead of the generic shift greeting so the
+    // priority-3 shift.start cue cannot bury level.retry / mistake.retry. A
+    // first attempt still gets the vehicle-specific opener (truck.start only Transit).
+    const opening = retryCues.length ? [...retryCues] : ['shift.start'];
+    if (retryCues.length === 0 && level.vehicleId === 'transit') opening.push('truck.start');
     this.requestCues(opening);
     const truckCue = level.vehicleId === 'luton' ? 'truck.luton' : level.vehicleId === 'artic44' ? 'truck.artic' : null;
     if (truckCue) {
@@ -2465,7 +2447,7 @@ export class LoadOutApp {
       }
       case 'failed-retry':
         this.closeModalInternal();
-        this.pendingRetryCue = this.failuresThisLevel >= 2 ? ['level.retry', 'mistake.retry'] : ['level.retry'];
+        this.pendingRetryCue = [retryCueForFailures(this.failuresThisLevel)];
         this.restartCurrent();
         return;
       case 'failed-home':

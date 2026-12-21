@@ -22,8 +22,11 @@ Audio integration release on top of v2.1.0 Fleet vehicle work. Existing gameplay
 - Master/bus gain math; music −9 dB and machinery/ambience −6 dB during audible speech through one shared duck holder; mute-all preserves slider values. Visibility backgrounding suspends the single AudioContext and interrupts voice/loops; resume cleanly.
 - PWA: new 23 MB, 267-file audio pack excluded from install-time precache (215 entries / 13.16 MB); versioned on-demand CacheFirst cache (`loadout-audio-packs-v1`); only ~4.4 MB / 7 unique files fetched on cold Home → first career shift in the measured run. Old voice/music stay precached as fallback.
 
+### Independent review follow-ups
+- Reviewer found no Critical/blocker; fixed priority-tie arbitration so `truss.done/arch/square`, `forklift.clean` and `mistake.retry` are reachable (`trussCompletionCue`, `forkliftCompletionCues`, `retryCueForFailures`, +4 tests); aligned Banter Off hint/director/legacy voice gating; corrected fallback docs to their actual scope; release Yard buffers on career exit so transient failed loads retry next scene; removed a tautological E2E assertion.
+
 ### Verification
-- `npm run check`: **346 unit tests / 18 files** (62 audio-core + 19 audio-wiring new), 100-level replay, **audio:check** (100 cues / 200 takes / 64 sounds / 3 tracks / 267 files), assets:check (120 assets).
+- `npm run check`: **350 unit tests / 18 files** (62 audio-core + 23 audio-wiring new), 100-level replay, **audio:check** (100 cues / 200 takes / 64 sounds / 3 tracks / 267 files), assets:check (120 assets).
 - New `audio.spec.ts`: **9/9 Chromium and 9/9 WebKit** (settings/mute persistence, music policy+loops, Gaffer subtitles/mouth/overlap, subtitles off, banter modes, career/Forklift/Truss Yard audio, missing-pack fallback). Updated legacy music specs pass in both browsers; Forklift Frenzy Chromium pass. Full 122-test release gate runs in CI.
 - Audio evidence: [AUDIO-INTEGRATION.md](docs/AUDIO-INTEGRATION.md), [AUDIO-PERFORMANCE.md](docs/AUDIO-PERFORMANCE.md), [AUDIO-PACKS.md](docs/AUDIO-PACKS.md). Physical iPhone Safari, battery/thermal, phone-call/route interruptions and listening-panel tuning remain unverified.
 

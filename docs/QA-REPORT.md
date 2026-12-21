@@ -10,7 +10,7 @@
 **Build:** 2.2.0 (`VERSION`, `package.json`, `package-lock.json`, `dist/version.json`). **Date:** 20 December 2026.
 **Verdict:** audio integration is complete and browser-verified in Chromium + WebKit. No functional blocker found in the tested flows. Physical-iPhone Safari, real device interrupts/battery/thermal and subjective listening remain **unverified**.
 
-- `npm run check`: **PASS** — typecheck; **346/346 unit tests (18 files)**; 100-level replay (2,635 placements); audio pack check (100 cues / 200 takes / 64 sounds / 3 tracks / 267 files); artwork assets check (120 assets). New audio unit coverage: 62 core + 19 wiring/migration tests.
+- `npm run check`: **PASS** — typecheck; **350/350 unit tests (18 files)**; 100-level replay (2,635 placements); audio pack check (100 cues / 200 takes / 64 sounds / 3 tracks / 267 files); artwork assets check (120 assets). New audio unit coverage: 62 core + 23 wiring/migration tests.
 - **Audio E2E (`tests/e2e/audio.spec.ts`) — 9/9 passed in Chromium (5.7 min) and 9/9 passed in WebKit (1.6 min)**: mixer/banter/subtitles/mute persistence and zero gains; menu→loading→timed→menu pack loops; Gaffer subtitle+mouth+reaction start, overlap refusal and clean end; subtitles off; banter quiet/off/normal; career ambience+engine+castor+type-specific impact+ratchet/doors/horn/reward; Forklift garage→loading, idle/pull/mast/horn, clean stop; Truss loading/timed, spigot+pin only after valid join, reward; missing-pack fallback with zero page errors.
 - **Updated legacy specs:** `shift-music.spec.ts` 2/2 Chromium + 2/2 WebKit; platform Night Shift/lock/synth-fallback targeted Chromium+WebKit pass; `forklift-frenzy.spec.ts` Chromium pass. `tests/e2e` inventory = **122 tests in 17 files**.
 - **Coverage, honest:** 92/100 Gaffer cues and 52/64 Yard sounds wired. Unused cues: `truck.curtain`, `truck.wheels`, `mistake.overhang`, `telehandler.start/reach/target/return`, `secret.vince`. Unused sounds: `machine.artic_pull`, `boom_extend`, `boom_retract`, `crane_slew`, `winch`, `stabiliser`, `kit.castors_rough`, `cable_reel`, `pallet_jack`, `chain_run`, `strap_pull`, `tape_rip`. Reasons and mapping in [AUDIO-INTEGRATION.md](AUDIO-INTEGRATION.md).
@@ -18,6 +18,10 @@
 - **PWA:** audio packs excluded from precache (215 entries / 13.16 MB) and fetched through versioned on-demand CacheFirst; old audio remains precached fallback.
 - **Fleet v2.1 carry-over:** vehicle work is checkpointed at `9ec3786` and included in this branch; its unit tests (fleet-assets 10, fleet-gameplay 13, showroom 58, 25 vehicles / 23 supplied GLBs) continue to pass. Earlier v2.1 full-Fleet E2E runs were green before the audio branch; the 122-test CI gate covers both.
 - **CI/deploy:** exact-SHA release gate and NAS deployment evidence are recorded in the release follow-up/final report. No new server/container.
+
+### Independent audio review (20–21 Dec 2026)
+
+A separate read-only reviewer examined `e353350` and found **no Critical/blocker**, but four Required issues: three priority-tie gaps that made 5 wired cues unreachable, Off-hint/legacy mismatch, overclaimed fallback scope, and transient Yard failures surviving scene exit. Fixed in the follow-up commit: exclusive result/retry cue selection (+4 tests), Off semantics + legacy gate, docs corrected to the real fallback scope, and Yard release on shift exit. Optional findings (subtitle offset, scheduler quantisation, castor loop breadth) are documented rather than claimed closed.
 
 ## v2.0.0 local evidence
 

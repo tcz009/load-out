@@ -95,7 +95,7 @@ npm ci
 npm run dev          # Vite dev server on http://localhost:5180
 npm run build        # typecheck + production bundle in dist/
 npm run preview      # production preview on http://localhost:4173
-npm run check:fast   # Tier 1: version check, typecheck, 346 unit tests, audio + asset checks (a few seconds)
+npm run check:fast   # Tier 1: version check, typecheck, 350 unit tests, audio + asset checks (a few seconds)
 npm run check        # Tier 1 + 100-level replay validation
 npm run test:gameplay # Tier 2: targeted core gameplay, Forklift Frenzy and cold-start E2E
 npm run test:e2e     # Tier 3: full 122-test regression, Chromium + WebKit

@@ -32,6 +32,9 @@ import {
   secretCueForContext,
   truckIdleForVehicle,
   truckPullForVehicle,
+  trussCompletionCue,
+  forkliftCompletionCues,
+  retryCueForFailures,
 } from '../src/ui/audio-mapping';
 import { normaliseSave, createDefaultSave } from '../src/game/save';
 
@@ -315,5 +318,32 @@ describe('saved audio preferences migration', () => {
     expect(bad.settings.banterFrequency).toBe('normal');
     expect(bad.settings.subtitles).toBe(true);
     expect(bad.settings.muteAll).toBe(false);
+  });
+});
+
+describe('result and retry cue arbitration', () => {
+  it('keeps shape-specific truss completions reachable instead of burying them under reward.finish', () => {
+    expect(trussCompletionCue({ hasArch: true, hasSquare: false })).toBe('truss.arch');
+    expect(trussCompletionCue({ hasArch: false, hasSquare: true })).toBe('truss.square');
+    expect(trussCompletionCue({ hasArch: false, hasSquare: false })).toBe('truss.done');
+  });
+
+  it('gives a clean Forklift run its machine-specific clean line and other runs a real reward', () => {
+    expect(forkliftCompletionCues({ clean: true, stars: 3, first: true, newBest: true, fast: true })).toEqual(['forklift.clean']);
+    expect(forkliftCompletionCues({ clean: false, stars: 3, first: false, newBest: false, fast: false })).toContain('level.threeStars');
+    expect(forkliftCompletionCues({ clean: false, stars: 1, first: false, newBest: false, fast: false })).toEqual(['reward.finish']);
+  });
+
+  it('alternates retry lines by failure count so mistake.retry is reachable', () => {
+    expect(retryCueForFailures(0)).toBe('level.retry');
+    expect(retryCueForFailures(1)).toBe('level.retry');
+    expect(retryCueForFailures(2)).toBe('mistake.retry');
+    expect(retryCueForFailures(3)).toBe('mistake.retry');
+  });
+
+  it('lists Off as no Gaffer dialogue at all, matching the director', () => {
+    const off = BANTER_OPTIONS.find((option) => option.value === 'off')!;
+    expect(off.hint).toMatch(/No Gaffer dialogue at all/i);
+    expect(off.hint).toMatch(/silent/i);
   });
 });
