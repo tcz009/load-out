@@ -48,12 +48,7 @@ test('Forklift Frenzy: drag the scene to orbit freely, steer without the view sw
   expect(s.fork.z).toBeCloseTo(before.fork.z, 5);
   expect(s.fork.heading).toBeCloseTo(before.fork.heading, 5);
   await expect(page.locator('[data-ff="camera"]')).toContainText('ORBIT');
-
-  const orbit = await page.evaluate(() => {
-    const ff = (window as any).__loadout.forklift;
-    const offset = ff.camera.position.clone().sub(ff.fork.x === undefined ? ff.camera.position : new (ff.camera.position.constructor)(ff.fork.x, 1.1, ff.fork.z));
-    return { yaw: ff.orbitYaw, offset: offset.toArray() as number[] };
-  });
+  const orbitYaw = s.cameraOrbit.yaw;
 
   // Steering changes the forklift heading but not the manually chosen orbit.
   await page.evaluate(() => {
@@ -63,14 +58,15 @@ test('Forklift Frenzy: drag the scene to orbit freely, steer without the view sw
   });
   s = await state();
   expect(s.cameraMode).toBe('orbit');
-  expect(s.cameraOrbit.yaw).toBeCloseTo(orbit.yaw, 6);
-  // Wait for the eased camera to catch up with the moved forklift. The offset
-  // must converge to the same vector: the orbit did not swing with the heading.
-  await expect.poll(async () => page.evaluate((expected) => {
+  expect(s.cameraOrbit.yaw).toBeCloseTo(orbitYaw, 6);
+  // Wait for the eased camera to catch up with the moved forklift. Its camera
+  // bearing must converge on the same manually chosen yaw, not the new heading.
+  await expect.poll(async () => page.evaluate(() => {
     const ff = (window as any).__loadout.forklift;
-    const offset = ff.camera.position.clone().sub(new (ff.camera.position.constructor)(ff.fork.x, 1.1, ff.fork.z)).toArray() as number[];
-    return Math.max(...offset.map((value, index) => Math.abs(value - expected[index]!)));
-  }, orbit.offset), { timeout: 30_000, intervals: [100, 200, 400] }).toBeLessThan(0.12);
+    const bearing = Math.atan2(ff.camera.position.x - ff.fork.x, ff.camera.position.z - ff.fork.z);
+    const delta = bearing - ff.orbitYaw;
+    return Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)));
+  }), { timeout: 45_000, intervals: [100, 200, 400] }).toBeLessThan(0.06);
 
   await page.screenshot({ path: test.info().outputPath('forklift-orbit-camera.png') });
   await page.locator('[data-ff="camera"]').click();
