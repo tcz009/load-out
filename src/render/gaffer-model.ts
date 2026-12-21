@@ -716,7 +716,7 @@ export class GafferRig {
   // Per-frame update
   // -------------------------------------------------------------------------
 
-  update(dt: number, time: number): void {
+  update(dt: number, time: number, reactionDt: number = dt): void {
     const step = Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0;
     this.time = Number.isFinite(time) ? time : this.time;
 
@@ -728,9 +728,10 @@ export class GafferRig {
 
     if (this.speechActive) this.advanceSpeech(step);
     // Reaction lifetime is wall-clock: at very low FPS (software Chromium CI can
-    // be ~1-2 fps) using the 0.1 s pose-clamp would make a 2.4 s wave last 20+ s
-    // and starve later gestures. Pose easing still uses the clamped `step`.
-    const reactionStep = Number.isFinite(dt) ? clamp(dt, 0, 1) : 0;
+    // be ~1-2 fps) the pose-clamped `dt` would make a 2.4 s wave last 48 s and
+    // starve later gestures. `reactionDt` is the unclamped frame delta from the
+    // app loop; pose easing still uses the clamped `step`.
+    const reactionStep = Number.isFinite(reactionDt) ? clamp(reactionDt, 0, 1) : 0;
     const reaction = this.reactions.update(reactionStep);
     this.lastBlink = this.blink.amountAt(this.time);
 

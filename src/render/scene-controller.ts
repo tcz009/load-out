@@ -897,7 +897,7 @@ export class SceneController {
     }
   }
 
-  update(dt: number, time: number): void {
+  update(dt: number, time: number, reactionDt: number = dt): void {
     this.worldTime = time;
     if (!this.reducedMotion && this.snapAnimations.size > 0) {
       const now = performance.now();
@@ -930,7 +930,7 @@ export class SceneController {
     this.tickCelebration(dt);
     this.activeEnvironment?.update(dt, time);
     this.vehicleRig?.update(dt);
-    this.gaffer?.update(dt, time);
+    this.gaffer?.update(dt, time, reactionDt);
     this.updateConfetti(dt);
     if (this.autoOrbit) {
       this.azimuth = this.baseAzimuth + Math.sin(time * 0.14) * 0.27;

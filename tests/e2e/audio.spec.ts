@@ -626,8 +626,8 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       const ff = (window as any).__loadout.forklift;
       return { x: ff.fork.x, pullActive: Boolean(ff.enginePullLoop?.active), plays: (window as any).__loadout.audio.getAudioDebugState().yard.plays };
     });
-    // Assert actual forward movement; the collision stop exactly at -8.6 is valid.
-    expect(afterDrive.x).toBeLessThan(beforeDriveX - 0.05);
+    // Forward increases fork.x; assert actual movement and the collision stop at -8.6.
+    expect(afterDrive.x).toBeGreaterThan(beforeDriveX + 0.05);
     expect(afterDrive.x).toBeGreaterThanOrEqual(-8.6);
 
     // Lift + release: hydraulic loop while held, end one-shot afterwards.

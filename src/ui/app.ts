@@ -3743,7 +3743,7 @@ export class LoadOutApp {
           this.updateClockSafely(dt);
         }
       }
-      this.scene.update(dt, this.timeSec);
+      this.scene.update(dt, this.timeSec, rawDt);
       this.scene.render();
       if (play && this.screen === 'game') this.tickCastorLoop();
       if (this.bubbleHideAt > 0 && performance.now() > this.bubbleHideAt) {
