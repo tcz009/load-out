@@ -30,6 +30,14 @@ candidate for review, not a claim that every pack is finished.
 - The six new cargo carriers and 15 new show-kit pieces are **not in generated career jobs**;
   their IDs are catalog-only and they add no duplicate stock.
 
+## Carry-over must-check items (accounted for)
+
+| Item | Status |
+| --- | --- |
+| **Truck dropside (3.5T Dropside)** | **Already fixed on main and verified on this branch.** `tests/e2e/forklift-dropside.spec.ts` passed 1/1 Chromium after the next-pass changes: board opens before the first lift, stays down through loading and closes on Strap & Send. The unit suite's forklift-dropside checks also pass. |
+| **Pipe & drape + three carriers** | **Playable and accounted for.** Blueprint has the four separate `pipe-drape-*` parts and six-piece starter; cargo has `cargo-pipe-drape-pole-case`, `-bag`, `-base-trolley`, metadata totals exactly one bay, old `pipe_drape` stays intact. `tests/e2e/pipe-drape-kit-v2.spec.ts` passed 2/2 Chromium on this branch after the next-pass changes (ordered validation/save/reopen + 390 px layout); unit suite passes. |
+| **Barrier Crew** | Left separate; not holding this candidate. |
+
 ## Still missing / not claimed
 
 - **Gaffer Full Jim wide-shot cinematics** (`gaffer-cinematics.glb`: walk-in/wave and dispatch
