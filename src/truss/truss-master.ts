@@ -12,9 +12,8 @@
  * (hub, play, Blueprint Studio, blueprint viewer, result).
  */
 import './truss.css';
-import type { AudioEngine, GafferVoice, SfxName } from '../game/audio';
+import type { AudioEngine, SfxName } from '../game/audio';
 import { ambienceForTrussTheme, analyseTrussTarget, classifyTrussPlacement, freshCues, impactVolume, musicCueForTrussMode, nextImpactVariant, trussCompletionCue, yardFallback } from '../ui/audio-mapping';
-import { GAFFER_VOICE_CLIPS } from '../game/voice-clips';
 import {
   PALETTE_GROUPS,
   canonicalizePlacement,
@@ -96,7 +95,6 @@ import { gridToM } from './types';
 export interface TrussMasterOptions {
   audio: AudioEngine;
   /** Optional existing Gaffer voice. Without it, Gaffer lines still show as subtitles. */
-  voice?: GafferVoice;
   onExit: () => void;
   /** Injectable storage for tests; defaults to window.localStorage. */
   storage?: StorageLike | null;
@@ -314,7 +312,6 @@ export class TrussMaster {
   readonly root: HTMLDivElement;
   private readonly options: TrussMasterOptions;
   private readonly audio: AudioEngine;
-  private readonly voice?: GafferVoice;
   private readonly storage: StorageLike | null;
   private readonly nowFn: () => Date;
 
@@ -420,12 +417,12 @@ export class TrussMaster {
   private destroyed = false;
   private rafIndependent = false;
   private resizeObserver: ResizeObserver | null = null;
+  private viewerResizeObserver: ResizeObserver | null = null;
   private lastTimeMark = 0;
 
   constructor(host: HTMLElement, options: TrussMasterOptions) {
     this.options = options;
     this.audio = options.audio;
-    this.voice = options.voice;
     this.storage = options.storage === undefined ? defaultStorage() : options.storage;
     this.nowFn = options.now ?? (() => new Date());
 
@@ -487,6 +484,8 @@ export class TrussMaster {
     this.canvas.addEventListener('webglcontextrestored', this.onContextRestored);
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('resize', this.onWindowResize);
+    window.visualViewport?.addEventListener('resize', this.syncImportViewport);
+    window.visualViewport?.addEventListener('scroll', this.syncImportViewport);
     document.addEventListener('fullscreenchange', this.onFullscreenChange);
     this.fileInput.addEventListener('change', this.onFilePicked);
     if (typeof ResizeObserver !== 'undefined') {
@@ -526,16 +525,19 @@ export class TrussMaster {
     this.canvas.removeEventListener('webglcontextrestored', this.onContextRestored);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('resize', this.onWindowResize);
+    window.visualViewport?.removeEventListener('resize', this.syncImportViewport);
+    window.visualViewport?.removeEventListener('scroll', this.syncImportViewport);
     document.removeEventListener('fullscreenchange', this.onFullscreenChange);
     this.fileInput.removeEventListener('change', this.onFilePicked);
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    this.viewerResizeObserver?.disconnect();
+    this.viewerResizeObserver = null;
     try {
       if (document.fullscreenElement === this.root) void document.exitFullscreen().catch(() => undefined);
     } catch {
       // ignore
     }
-    this.voice?.cancel?.();
     this.stopTrussSceneAudio();
     this.scene.dispose();
     this.root.remove();
@@ -670,23 +672,12 @@ export class TrussMaster {
     if (eligible.length > 0) this.sayCues(eligible);
   }
 
-  private hasVoiceClip(text: string): boolean {
-    return Object.prototype.hasOwnProperty.call(GAFFER_VOICE_CLIPS, text);
-  }
-
-  /** Gaffer subtitle line, spoken only when an existing bundled clip matches. */
-  private say(text: string, opts: { duration?: number; voice?: boolean } = {}): void {
+  private say(text: string, opts: { duration?: number } = {}): void {
     this.gafferText = text;
     this.gafferTimer = opts.duration ?? 4.4;
     this.gafferEl.innerHTML = `<span class="tm-gaffer-badge" aria-hidden="true">G</span><span class="tm-gaffer-text">${esc(text)}</span>`;
     this.gafferEl.classList.add('is-visible');
-    if (opts.voice !== false && this.voice && this.progress.settings.sound && this.audio.getSettings().banterFrequency !== 'off' && this.hasVoiceClip(text) && !this.trussVoiceActive()) {
-      try {
-        this.voice.speak(text, { force: true, rate: 1.03 });
-      } catch {
-        // subtitles already carry the line
-      }
-    }
+
   }
 
   private showToast(text: string, kind: ToastState['kind'] = 'info', secs = 2.8): void {
@@ -1139,7 +1130,7 @@ export class TrussMaster {
     if (!startCue && !this.trussVoiceActive() && this.audio.getSettings().banterFrequency !== 'off') {
       // Content fallback: if the new cue cannot be delivered, keep the Gaffer's
       // opening guidance as a static line instead of leaving the shift silent.
-      this.say('Fresh shift. Let’s have it.', { duration: 3.4, voice: false });
+      this.say('Fresh shift. Let’s have it.', { duration: 3.4 });
     }
   }
 
@@ -2173,6 +2164,7 @@ export class TrussMaster {
   private closeBlueprint(): void {
     if (!this.blueprintOpen) return;
     this.blueprintOpen = false;
+    this.viewerResizeObserver?.disconnect();
     this.scene.setAutoRotate(false);
     this.scene.setExplode(0);
     this.scene.setTarget([], false);
@@ -2235,6 +2227,7 @@ export class TrussMaster {
 
   private renderViewer(): void {
     if (!this.blueprintOpen) return;
+    const controlScroll = this.viewerEl.querySelector('.tm-viewer-controls')?.scrollTop ?? 0;
     const dims = dimensionsOf(this.bpPieces);
     const summary = equipmentSummary(this.bpPieces);
     const svg = drawingSvg(this.bpPieces, this.bpView, {
@@ -2303,6 +2296,14 @@ export class TrussMaster {
           </div>
         </aside>
       </div>`;
+    this.viewerEl.querySelector('.tm-viewer-controls')?.scrollTo({ top: controlScroll });
+    this.viewerResizeObserver?.disconnect();
+    const stage = this.viewerEl.querySelector('.tm-viewer-stage');
+    if (stage && typeof ResizeObserver !== 'undefined') {
+      this.viewerResizeObserver ??= new ResizeObserver(() => this.syncViewerFrame());
+      this.viewerResizeObserver.observe(stage);
+    }
+    this.syncViewerFrame();
   }
 
   private downloadText(filename: string, text: string, mime: string): void {
@@ -2712,6 +2713,7 @@ export class TrussMaster {
     this.importError = '';
     this.renderImport();
     this.importEl.hidden = false;
+    this.syncImportViewport();
   }
 
   private closeImport(): void {
@@ -3460,7 +3462,32 @@ export class TrussMaster {
     const w = Math.max(1, this.root.clientWidth);
     const h = Math.max(1, this.root.clientHeight);
     this.scene.resize(w, h);
+    this.syncViewerFrame();
+    this.syncImportViewport();
   }
+
+  private syncViewerFrame(): void {
+    if (!this.blueprintOpen) return;
+    const stage = this.viewerEl.querySelector('.tm-viewer-stage')?.getBoundingClientRect();
+    if (!stage) return;
+    const canvas = this.canvas.getBoundingClientRect();
+    this.scene.setViewerFrame({
+      x: stage.left - canvas.left + stage.width / 2,
+      y: stage.top - canvas.top + stage.height / 2,
+      width: stage.width,
+      height: stage.height,
+    });
+  }
+
+  private syncImportViewport = (): void => {
+    const vp = window.visualViewport;
+    if (this.importEl.hidden || !vp || Math.abs(vp.scale - 1) > 0.02) return;
+    const root = this.root.getBoundingClientRect();
+    const top = Math.max(0, vp.offsetTop - root.top);
+    const bottom = Math.max(0, root.bottom - (vp.offsetTop + vp.height));
+    this.importEl.style.setProperty('--tm-import-vp-top', top + 'px');
+    this.importEl.style.setProperty('--tm-import-vp-bottom', bottom + 'px');
+  };
 
   private isTypingTarget(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false;

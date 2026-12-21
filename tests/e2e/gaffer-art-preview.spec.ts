@@ -1,0 +1,51 @@
+import { expect, test } from '@playwright/test';
+
+for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
+  test(`illustrated Gaffer leaves the forklift view clear at ${width}×${height}`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await page.waitForFunction(() => (window as any).__loadoutReady === true);
+    const logo = page.locator('.hero-logo-art img');
+    await expect(logo).toHaveAttribute('src', /load-out-wordmark\.webp/);
+    await expect.poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(960);
+    const touchIcon = await page.locator('link[rel=apple-touch-icon]').getAttribute('href');
+    expect(touchIcon).toContain('icon-180.png?v=gaffer');
+    const iconWidth = await page.evaluate(async (href) => {
+      const icon = new Image();
+      icon.src = new URL(href!, document.baseURI).href;
+      await icon.decode();
+      return icon.naturalWidth;
+    }, touchIcon);
+    expect(iconWidth).toBe(180);
+    if (height === 844) await page.screenshot({ path: info.outputPath('home.png') });
+    await page.locator('[data-action="open-forklift-frenzy"]').click();
+    await page.locator('.ff-level[data-index="0"]').click();
+    const subtitle = page.locator('.audio-subtitle-layer');
+    await expect(subtitle).toHaveAttribute('data-visible', 'true');
+    const portrait = subtitle.locator('img');
+    await expect.poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(192);
+    const radio = (await subtitle.boundingBox())!;
+    const canvas = (await page.locator('.ff-canvas').boundingBox())!;
+    const header = (await page.locator('.ff-gamebar').boundingBox())!;
+    const controls = (await page.locator('.ff-controls').boundingBox())!;
+    expect(radio.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    expect(radio.y + radio.height).toBeLessThanOrEqual(canvas.y + 1);
+    expect(radio.y + radio.height).toBeLessThanOrEqual(controls.y);
+    expect(radio.x).toBeGreaterThanOrEqual(0);
+    expect(radio.x + radio.width).toBeLessThanOrEqual(width);
+    const prompt = (await page.locator('.ff-prompt').boundingBox())!;
+    const dock = (await page.locator('.ff-action-dock').boundingBox())!;
+    expect(prompt.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1);
+    expect(prompt.y + prompt.height).toBeLessThanOrEqual(dock.y);
+    if (width > height) {
+      const secondary = (await page.locator('.ff-secondary').boundingBox())!;
+      const stick = (await page.locator('.ff-stick').boundingBox())!;
+      const objective = (await page.locator('.ff-objective').boundingBox())!;
+      expect(secondary.y + secondary.height).toBeLessThanOrEqual(radio.y);
+      expect(objective.y + objective.height).toBeLessThanOrEqual(stick.y);
+    }
+    await page.screenshot({ path: info.outputPath('forklift.png') });
+    await page.getByRole('button', { name: 'Switch camera' }).click();
+    await expect.poll(() => page.evaluate(() => (window as any).__loadout.forklift.cameraMode)).toBe('cab');
+  });
+}

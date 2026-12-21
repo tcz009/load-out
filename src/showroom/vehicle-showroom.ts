@@ -419,6 +419,7 @@ export class VehicleShowroom {
   private lastDpr = 0;
   private orbitCenter: [number, number, number] = [0, 1, 0];
   private fitDistance = 10;
+  private autoFrame = true;
   private framedOnce = false;
   private framing: StageFraming = { boxes: [{ cx: 0, cz: 0, halfW: 0.7, halfL: 2.2, halfH: 1.8 }, null] };
 
@@ -724,6 +725,7 @@ export class VehicleShowroom {
     if (!next) return false;
     if (id === this.vehicleId) return true;
     if (this.controls.demo) this.stopDemo(true);
+    this.autoFrame = true;
     this.mountPrimary(id);
     this.colorId = 'factory';
     this.liveryId = next.defaultLivery;
@@ -747,6 +749,7 @@ export class VehicleShowroom {
   /** Switch camera preset: front, side, rear, 3-4 or reset. */
   setView(view: OrbitPresetView | 'reset'): void {
     const target: OrbitPresetView = view === 'reset' ? DEFAULT_VIEW : view;
+    this.autoFrame = true;
     const preset = VIEW_PRESETS[target];
     const aspect = this.stageRect.width / Math.max(1, this.stageRect.height);
     const fit = this.fitDistanceFor(preset.azimuth, preset.elevation, aspect);
@@ -1079,6 +1082,7 @@ export class VehicleShowroom {
         </div>
       </aside>
 
+      <div class="vs-stage-notice" data-vs="stage-notice" role="status" hidden></div>
       <div class="vs-caption" data-vs="caption">
         <span class="vs-caption-badge" data-vs="caption-badge">F02</span>
         <span class="vs-caption-copy"><strong data-vs="caption-name">Standard Counterbalance</strong><small data-vs="caption-sub">Forklifts · 2.5 t</small></span>
@@ -1390,7 +1394,7 @@ export class VehicleShowroom {
     }
     this.applyOverlays();
     this.root.dataset.fleet = this.rigA?.fleetState.status ?? 'procedural';
-    // Lazy supplied GLB load (procedural rig is visible until / unless it attaches).
+    // Wait for the supplied vehicle; only show the alternate rig after a real failure.
     this.rigA?.requestFleet();
   }
 
@@ -1606,8 +1610,11 @@ export class VehicleShowroom {
     const vertical = maxHalfH * Math.cos(elevation) + depth * Math.sin(elevation);
     const tanV = Math.tan((FOV * Math.PI) / 360);
     const tanH = tanV * Math.max(0.25, aspect);
-    const dH = horizontal / tanH;
-    const dV = vertical / tanV;
+    // Leave visual breathing room inside the model stage, not merely inside the screen.
+    const insetX = this.layoutMode === 'mobile' ? 0.82 : 0.90;
+    const insetY = this.layoutMode === 'mobile' ? 0.83 : 0.90;
+    const dH = horizontal / (tanH * insetX);
+    const dV = vertical / (tanV * insetY);
     const distance = Math.max(dH, dV, 2.5) * 1.03 + depth * 0.9;
     return clamp(distance, 3.2, 80);
   }
@@ -1755,7 +1762,10 @@ export class VehicleShowroom {
       this.camera.updateProjectionMatrix();
     }
     const current = this.orbit.current;
-    const [cx, cy, cz] = this.cameraPositionFor(current);
+    // Preset transitions pass through wider silhouettes than either endpoint.
+    // Keep those intermediate angles fitted; manual inspection can still zoom or pan.
+    const fit = this.autoFrame ? this.fitDistanceFor(current.azimuth, current.elevation, aspect) : 0;
+    const [cx, cy, cz] = this.cameraPositionFor({ ...current, distance: Math.max(current.distance, fit) });
     this.camera.position.set(cx, cy, cz);
     this.camera.lookAt(current.target[0], current.target[1], current.target[2]);
     renderer.render(this.scene, this.camera);
@@ -1894,6 +1904,8 @@ export class VehicleShowroom {
     const aspect = nextStage.width / Math.max(1, nextStage.height);
     const aspectChanged = Math.abs(aspect - this.lastAspect) > 0.0005;
     this.stageRect = nextStage;
+    this.root.style.setProperty('--vs-stage-center-x', `${nextStage.x + nextStage.width / 2}px`);
+    this.root.style.setProperty('--vs-stage-center-y', `${nextStage.y + nextStage.height / 2}px`);
 
     if (force || aspectChanged || !this.rigA) {
       // First framing must not inherit the constructor's default look-at as a pan offset.
@@ -1985,7 +1997,16 @@ export class VehicleShowroom {
     this.captionBadge.style.setProperty('--badge', vehicle.factoryColour);
     this.captionBadge.style.setProperty('--badge-ink', isLightHex(vehicle.factoryColour) ? '#07101f' : '#ffffff');
     this.captionName.textContent = vehicle.name;
-    this.captionSub.textContent = `${groupLabel(vehicle.group)} · ${vehicle.classLabel}`;
+    this.captionSub.textContent = fleet.status === 'fallback'
+      ? 'Detailed model unavailable · preview only'
+      : `${groupLabel(vehicle.group)} · ${vehicle.classLabel}`;
+    const notice = this.root.querySelector<HTMLElement>('[data-vs="stage-notice"]');
+    const loading = fleet.status === 'loading' || this.fleetStateOf('B').status === 'loading';
+    if (notice) {
+      notice.hidden = !loading;
+      const copy = this.compareSecondId ? 'Loading comparison…' : 'Loading vehicle…';
+      if (notice.textContent !== copy) notice.textContent = copy;
+    }
     this.captionStatus.textContent = statusShortLabel(vehicle.status);
     this.captionStatus.dataset.status = vehicle.status;
     this.captionSource.textContent = fleetBadge(fleet);
@@ -2730,11 +2751,11 @@ export class VehicleShowroom {
         this.resetView();
         break;
       case 'zoom-in':
-        this.orbit.zoomBy(0.86);
+        this.manualOrbit().zoomBy(0.86);
         this.sfx('tick');
         break;
       case 'zoom-out':
-        this.orbit.zoomBy(1.16);
+        this.manualOrbit().zoomBy(1.16);
         this.sfx('tick');
         break;
       case 'pan-mode':
@@ -2832,6 +2853,11 @@ export class VehicleShowroom {
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
 
+  private manualOrbit(): OrbitRig {
+    this.autoFrame = false;
+    return this.orbit;
+  }
+
   private onPointerDown = (event: PointerEvent): void => {
     if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 1 && event.button !== 2) return;
     const point = this.canvasPoint(event);
@@ -2871,8 +2897,8 @@ export class VehicleShowroom {
       const newMidX = (point.x + (other?.[1].x ?? point.x)) / 2;
       const newMidY = (point.y + (other?.[1].y ?? point.y)) / 2;
       const newDist = Math.hypot(point.x - (other?.[1].x ?? point.x), point.y - (other?.[1].y ?? point.y));
-      if (other && prevDist > 4 && newDist > 4) this.orbit.zoomBy(prevDist / newDist);
-      this.orbit.panByPixels(newMidX - prevMidX, newMidY - prevMidY, this.stageRect.height, FOV);
+      if (other && prevDist > 4 && newDist > 4) this.manualOrbit().zoomBy(prevDist / newDist);
+      this.manualOrbit().panByPixels(newMidX - prevMidX, newMidY - prevMidY, this.stageRect.height, FOV);
       this.dragMoved += Math.abs(point.x - previous.x) + Math.abs(point.y - previous.y);
       event.preventDefault();
       return;
@@ -2883,9 +2909,9 @@ export class VehicleShowroom {
     if (dx === 0 && dy === 0) return;
     this.dragMoved += Math.abs(dx) + Math.abs(dy);
     if (this.dragMode === 'pan' || this.panMode || event.shiftKey) {
-      this.orbit.panByPixels(dx, dy, this.stageRect.height, FOV);
+      this.manualOrbit().panByPixels(dx, dy, this.stageRect.height, FOV);
     } else if (this.dragMode === 'orbit') {
-      this.orbit.orbitBy(dx, dy);
+      this.manualOrbit().orbitBy(dx, dy);
       if (this.view !== 'free') {
         this.view = 'free';
         this.syncViewButtons();
@@ -2920,7 +2946,7 @@ export class VehicleShowroom {
     if (event.deltaMode === 1) delta *= 16;
     else if (event.deltaMode === 2) delta *= 400;
     const capped = clamp(delta, -420, 420);
-    this.orbit.zoomBy(Math.exp(capped * WHEEL_ZOOM_FACTOR));
+    this.manualOrbit().zoomBy(Math.exp(capped * WHEEL_ZOOM_FACTOR));
   };
 
   private onContextMenu = (event: Event): void => {
@@ -2964,12 +2990,12 @@ export class VehicleShowroom {
       if (this.panMode || event.shiftKey) {
         const px = key === 'ArrowLeft' ? -34 : key === 'ArrowRight' ? 34 : 0;
         const py = key === 'ArrowUp' ? -34 : key === 'ArrowDown' ? 34 : 0;
-        this.orbit.panByPixels(px, py, this.stageRect.height, FOV);
+        this.manualOrbit().panByPixels(px, py, this.stageRect.height, FOV);
       } else {
-        if (key === 'ArrowLeft') this.orbit.orbitBy(22, 0);
-        else if (key === 'ArrowRight') this.orbit.orbitBy(-22, 0);
-        else if (key === 'ArrowUp') this.orbit.orbitBy(0, -22);
-        else this.orbit.orbitBy(0, 22);
+        if (key === 'ArrowLeft') this.manualOrbit().orbitBy(22, 0);
+        else if (key === 'ArrowRight') this.manualOrbit().orbitBy(-22, 0);
+        else if (key === 'ArrowUp') this.manualOrbit().orbitBy(0, -22);
+        else this.manualOrbit().orbitBy(0, 22);
         if (this.view !== 'free') {
           this.view = 'free';
           this.syncViewButtons();
@@ -2981,12 +3007,12 @@ export class VehicleShowroom {
       case '+':
       case '=':
         event.preventDefault();
-        this.orbit.zoomBy(0.86);
+        this.manualOrbit().zoomBy(0.86);
         break;
       case '-':
       case '_':
         event.preventDefault();
-        this.orbit.zoomBy(1.16);
+        this.manualOrbit().zoomBy(1.16);
         break;
       case '0':
       case 'Home':

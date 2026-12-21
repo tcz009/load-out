@@ -1,4 +1,4 @@
-import { AudioEngine, GAFFER_CUES, GafferVoice, type SfxName } from '../game/audio';
+import { AudioEngine, GAFFER_CUES, type SfxName } from '../game/audio';
 import { isBanterFrequency, type AudioPreferences, type BanterFrequency } from '../game/audio-preferences';
 import {
   BANTER_OPTIONS,
@@ -67,7 +67,6 @@ import {
   unlockedLiveries,
   type AchievementDef,
   type CrewKitDef,
-  type LiveryDef,
   type RecordOutcome,
 } from '../game/progression';
 import {
@@ -288,7 +287,6 @@ export class LoadOutApp {
   private save: SaveData;
   private scene!: SceneController;
   private readonly audio = new AudioEngine();
-  private readonly voice = new GafferVoice((active) => this.audio.setVoiceActive(active));
   private readonly subtitles: SubtitleLayer;
   /** Last voice cue delivered by the core engine (drives mouth + debug state). */
   private voiceDelivery: VoiceDelivery | null = null;
@@ -450,22 +448,24 @@ export class LoadOutApp {
       </div>
 
       <div class="menu-layer" id="menu-layer">
-        <div class="menu-scroll" id="menu-scroll">
+        <div class="menu-chrome">
           <header class="menu-top">
             <div class="menu-brand"><span class="brand-dot">CE</span><span>COCKNEY ENTERTAINMENT</span></div>
             <span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)}</span>
           </header>
+          <nav class="menu-nav" aria-label="Main navigation">
+            <button type="button" class="nav-item" data-action="nav-home" data-nav="home">Home</button>
+            <button type="button" class="nav-item" data-action="nav-career" data-nav="career">Career</button>
+            <button type="button" class="nav-item" data-action="nav-crew" data-nav="crew">Crew</button>
+            <button type="button" class="nav-item" data-action="nav-settings" data-nav="settings">Settings</button>
+          </nav>
+        </div>
+        <div class="menu-content" id="menu-content">
           <section class="screen screen-home" id="screen-home" aria-label="Home"></section>
           <section class="screen" id="screen-career" aria-label="Career" hidden></section>
           <section class="screen" id="screen-crew" aria-label="Crew locker" hidden></section>
           <section class="screen" id="screen-settings" aria-label="Settings" hidden></section>
         </div>
-        <nav class="bottom-nav" aria-label="Main navigation">
-          <button type="button" class="nav-item" data-action="nav-home" data-nav="home"><span class="nav-icon" aria-hidden="true">⌂</span><span>Home</span></button>
-          <button type="button" class="nav-item" data-action="nav-career" data-nav="career"><span class="nav-icon" aria-hidden="true">▤</span><span>Career</span></button>
-          <button type="button" class="nav-item" data-action="nav-crew" data-nav="crew"><span class="nav-icon" aria-hidden="true">♜</span><span>Crew</span></button>
-          <button type="button" class="nav-item" data-action="nav-settings" data-nav="settings"><span class="nav-icon" aria-hidden="true">⚙</span><span>Settings</span></button>
-        </nav>
       </div>
 
       <header class="hud" id="hud" hidden>
@@ -631,14 +631,6 @@ export class LoadOutApp {
   private applyAudioAndMotion(): void {
     const prefs = this.audioPreferences();
     this.audio.setSettings(prefs);
-    // The legacy GafferVoice clip pack stays as a fallback for static lines; apply
-    // master + voice volume and mute to it too so every bus obeys the mixer.
-    this.voice.configure({
-      voiceEnabled: prefs.voiceEnabled && !prefs.muteAll,
-      voiceVolume: clamp01(prefs.masterVolume * prefs.voiceVolume),
-      familyFriendly: prefs.familyFriendly,
-    });
-    if (prefs.muteAll || !prefs.voiceEnabled) this.voice.cancel();
     this.subtitles.setEnabled(prefs.subtitles);
     this.appEl.classList.toggle('audio-muted', prefs.muteAll);
     const muteNote = this.appEl.querySelector<HTMLElement>('#mute-note');
@@ -684,9 +676,15 @@ export class LoadOutApp {
     }
     // New dialogue captions go only through the subtitle layer. The old speech
     // bubble is for non-voice guidance; hide it so two captions never overlap.
-    this.voice.cancel();
     this.hideBubble();
+    const reaction: GafferReactionName = reactionForCue(delivery.event, delivery.category);
+    const portrait = delivery.event.endsWith('.tea') || delivery.event === 'pause.open'
+      ? 'tea'
+      : delivery.category === 'mistake'
+        ? 'grumpy'
+        : ({ wave: 'welcome', point: 'thinking', shrug: 'grumpy', cheer: 'victory', nod: 'cheeky' } as const)[reaction];
     this.subtitles.show({
+      portrait,
       speaker: 'THE GAFFER',
       caption: delivery.caption,
       event: delivery.event,
@@ -705,7 +703,6 @@ export class LoadOutApp {
         ? speechClockFromVoicePlayback(() => readPlayback.call(this.audio) as GafferVoicePlaybackLike, { event: delivery.event })
         : null;
     this.scene.gafferSay(delivery.seconds, delivery.caption, clock);
-    const reaction: GafferReactionName = reactionForCue(delivery.event, delivery.category);
     this.scene.gafferReact(reaction, Math.max(1.2, Math.min(2.4, delivery.seconds * 0.65)));
     this.lastCueRequest = { event: delivery.event, caption: delivery.caption, at: performance.now() };
     this.voiceHistory.push({ event: delivery.event, caption: delivery.caption, at: Date.now(), seconds: delivery.seconds });
@@ -765,7 +762,6 @@ export class LoadOutApp {
       return null;
     }
     // Never let the legacy clip pack and a new pack cue speak over each other.
-    this.voice.cancel();
     let delivery: VoiceDelivery | null = null;
     let threw = false;
     try {
@@ -1032,14 +1028,9 @@ export class LoadOutApp {
     if (vibrate) vibrate(pattern);
   }
 
-  private say(key: GafferKey, options: { voice?: boolean; duration?: number; force?: boolean } = {}): void {
+  private say(key: GafferKey, options: { duration?: number } = {}): void {
     const text = gafferLine(key, this.save.settings.familyFriendly);
     this.showBubble(text, options.duration ?? 5200);
-    // A new pack cue already owns the voice + caption channels: never talk over it.
-    if (options.voice !== false && !this.voiceDelivery && this.audio.getSettings().banterFrequency !== 'off') {
-      const said = this.voice.speak(text, { force: options.force ?? false });
-      if (said) this.scene.gafferSay(Math.min(2.1, text.length / 18));
-    }
     const reactionByKey: Partial<Record<GafferKey, 'wave' | 'cheer' | 'point' | 'nod' | 'shrug'>> = {
       success: 'cheer',
       perfectSuccess: 'cheer',
@@ -1111,6 +1102,7 @@ export class LoadOutApp {
     this.screen = screen;
     this.setMusic('menu');
     this.appEl.classList.remove('is-game', 'layout-landscape');
+    this.appEl.classList.add('is-menu');
     this.appEl.dataset.screen = screen;
     this.byId('menu-layer').hidden = false;
     this.byId('hud').hidden = true;
@@ -1136,7 +1128,7 @@ export class LoadOutApp {
     }
     // Secret gaffer line: only in the Crew locker, where the little Gaffer model is on show.
     if (screen === 'crew') this.requestCues(['secret.gaffer']);
-    this.byId('menu-scroll').scrollTo({ top: 0, behavior: 'auto' });
+    window.scrollTo({ top: 0, behavior: 'instant' });
     this.requestLayout();
   }
 
@@ -1314,34 +1306,17 @@ export class LoadOutApp {
     return `<div class="stat-card" style="--stat-accent:${accent}"><strong>${esc(value)}</strong><small>${esc(label)}</small></div>`;
   }
 
-  private truckSvg(v: typeof VEHICLES[number], livery: LiveryDef): string {
-    const body = livery.primary;
-    const stripe = livery.stripe;
-    const isVan = v.cabStyle === 'van';
-    const cab = isVan
-      ? `<path d="M8 43 L8 19 Q8 12 15 12 L58 12 Q65 12 68 20 L78 32 L78 43 Z" fill="${body}" stroke="#13204a" stroke-width="2.5"/>
-         <rect x="46" y="16" width="17" height="13" rx="3" fill="#24437d"/><rect x="16" y="19" width="16" height="10" rx="3" fill="#24437d"/>`
-      : `<rect x="37" y="9" width="56" height="34" rx="4" fill="${body}" stroke="#13204a" stroke-width="2.5"/>
-         <path d="M8 43 L8 30 L16 29 L24 20 L34 20 L34 43 Z" fill="${body}" stroke="#13204a" stroke-width="2.5"/>
-         <rect x="17" y="23" width="13" height="9" rx="2" fill="#24437d"/>`;
-    return `<svg class="truck-svg" viewBox="0 0 104 56" role="img" aria-label="${esc(v.name)}">
-      ${cab}
-      <rect x="43" y="27" width="44" height="6" rx="2" fill="${stripe}" opacity=".95"/>
-      <rect x="45" y="16" width="18" height="9" rx="2" fill="#fff6d8" opacity=".35"/>
-      <circle cx="24" cy="44" r="7" fill="#18203a"/><circle cx="24" cy="44" r="3.2" fill="#e7eef8"/>
-      <circle cx="80" cy="44" r="7" fill="#18203a"/><circle cx="80" cy="44" r="3.2" fill="#e7eef8"/>
-      ${v.cabStyle === 'luton' ? `<rect x="45" y="8" width="47" height="20" rx="3" fill="${body}" stroke="#13204a" stroke-width="2.5"/>` : ''}
-    </svg>`;
-  }
-
   private renderCrewScreen(): void {
     const screen = this.byId('screen-crew');
     const livery = activeLivery(this.save);
     const kit = activeCrewKit(this.save);
+    const unlockedVehicles = VEHICLES.filter((v) => isVehicleUnlocked(this.save, v.unlockLevel)).length;
     const vehicles = VEHICLES.map((vehicle) => {
       const unlocked = isVehicleUnlocked(this.save, vehicle.unlockLevel);
       return `<article class="vehicle-card${unlocked ? '' : ' is-locked'}">
-        ${this.truckSvg(vehicle, livery)}
+        <div class="vehicle-preview">
+          <img src="${import.meta.env.BASE_URL}assets/fleet-previews/${esc(vehicle.id)}.webp" alt="" width="352" height="216" loading="lazy" decoding="async" />
+        </div>
         <div class="vehicle-card-copy">
           <span class="eyebrow">${unlocked ? (vehicle.unlockLevel === 1 ? 'STARTER MOTOR' : 'UNLOCKED') : `UNLOCK AT JOB ${vehicle.unlockLevel}`}</span>
           <h3>${esc(vehicle.name)}</h3>
@@ -1375,10 +1350,10 @@ export class LoadOutApp {
       </div>`;
     }).join('');
     screen.innerHTML = `
-      <div class="page-head">
-        <p class="eyebrow">CREW LOCKER</p>
-        <h1>Your crew.<br>Your kit.</h1>
-        <p>Trucks, liveries and Gaffer-approved high-vis. Every star you earn opens something new.</p>
+      <div class="page-head crew-page-head">
+        <p class="eyebrow">COCKNEY ENTERTAINMENT</p>
+        <h1>Crew locker</h1>
+        <p>Track your rank, unlock motors and kit out the Gaffer.</p>
       </div>
       ${this.rankStripHtml()}
       <div class="stats-grid">
@@ -1388,7 +1363,7 @@ export class LoadOutApp {
         ${this.statCard('Daily streak', `${this.save.stats.dailyStreak} day${this.save.stats.dailyStreak === 1 ? '' : 's'}`, '#ff7d48')}
       </div>
       <section class="locker-section">
-        <div class="section-heading"><div><span class="eyebrow">THE FLEET</span><h2>Five British motors</h2></div><span class="tiny-note">${VEHICLES.filter((v) => isVehicleUnlocked(this.save, v.unlockLevel)).length} / 5 unlocked</span></div>
+        <div class="section-heading"><div><span class="eyebrow">THE FLEET</span><h2>Five British motors</h2></div><span class="tiny-note">${unlockedVehicles} / ${VEHICLES.length} unlocked</span></div>
         <div class="vehicle-grid">${vehicles}</div>
       </section>
       <section class="locker-section">
@@ -1893,7 +1868,9 @@ export class LoadOutApp {
     // (Get Out) use the Drum & Bass timed bed.
     this.setMusic(musicCueForMode(this.playMode ?? 'career'));
     this.screen = 'game';
+    this.appEl.classList.replace('is-menu', 'is-game');
     this.appEl.classList.add('is-game');
+    window.scrollTo({ top: 0, behavior: 'instant' });
     this.appEl.dataset.screen = 'game';
     this.setSky(level.location);
     this.byId('menu-layer').hidden = true;
@@ -2095,7 +2072,6 @@ export class LoadOutApp {
     this.setMusic('menu');
     this.forklift = new ForkliftFrenzy(this.appEl, {
       audio: this.audio,
-      voice: this.voice,
       onExit: () => this.closeForkliftFrenzy(),
     });
     this.activateOverlay(this.appEl.querySelector<HTMLElement>('.ff-root'), 'Forklift Frenzy: Flatbed Challenge', 'open-forklift-frenzy');
@@ -2118,7 +2094,6 @@ export class LoadOutApp {
       const { TrussMaster } = await import('../truss');
       this.truss = new TrussMaster(this.appEl, {
         audio: this.audio,
-        voice: this.voice,
         onExit: () => this.closeTrussMaster(),
       });
       this.activateOverlay(this.appEl.querySelector<HTMLElement>('.tm-root'), 'Truss Master and Blueprint Studio', 'open-truss-master');
@@ -2175,6 +2150,7 @@ export class LoadOutApp {
     this.resultContext = null;
     this.screen = 'home';
     this.appEl.classList.remove('is-game', 'layout-landscape');
+    this.appEl.classList.add('is-menu');
     this.byId('menu-layer').hidden = false;
     this.byId('hud').hidden = true;
     this.byId('dock').hidden = true;
@@ -2188,6 +2164,7 @@ export class LoadOutApp {
     this.updateNav('home');
     this.scene.showHome(this.previewLevel(), activeLivery(this.save), activeCrewKit(this.save));
     this.scene.setAutoOrbit(true);
+    window.scrollTo({ top: 0, behavior: 'instant' });
     this.requestLayout();
   }
 
@@ -2910,7 +2887,7 @@ export class LoadOutApp {
     }
     this.playSound('select');
     if (this.tutorial.active) this.requestCues(['tutorial.hint']);
-    else this.say('hint', { voice: false });
+    else this.say('hint');
     this.syncSelectionToolState();
     this.focusPlayfield();
   }
@@ -3029,7 +3006,7 @@ export class LoadOutApp {
     }
     if (r.includes('not safe') || r.includes('not ready')) eligible.push('mistake.blocked');
     if (eligible.length > 0) this.requestCues(eligible);
-    else this.say('invalid', { voice: false, duration: 3400 });
+    else this.say('invalid', { duration: 3400 });
   }
 
   private onSend(): void {
@@ -3640,7 +3617,6 @@ export class LoadOutApp {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         void this.audio.suspendForVisibility();
-        this.voice.cancel();
         if (this.screen === 'game' && this.play?.status === 'playing' && !this.modalKind) this.openPause();
         this.parkShift();
       } else {
@@ -3649,7 +3625,6 @@ export class LoadOutApp {
     });
     window.addEventListener('pagehide', () => {
       void this.audio.suspendForVisibility();
-      this.voice.cancel();
       this.parkShift();
       this.persist();
     });

@@ -193,11 +193,12 @@ function preloadGafferTemplate(): Promise<void> {
   return gafferTemplateRequest;
 }
 
-/** Recolour the five kit-driven vertex colours in the Blender template for the active crew kit. */
+/** Remap only the five workwear swatches; the navy polo, markings and face stay put. */
 function recolourGafferTemplate(root: THREE.Object3D, kit: CrewKitDef): void {
   const templateKit = CREW_KITS[0];
   const fromHex = [templateKit.hiVis, templateKit.trim, templateKit.hat,
-    shade(templateKit.hiVis, -0.14), shade(templateKit.hat, -0.1)];
+    '#b9430d', '#e9d8c1'];
+  if (kit.id === templateKit.id) return;
   const toHex = [kit.hiVis, kit.trim, kit.hat, shade(kit.hiVis, -0.14), shade(kit.hat, -0.1)];
   const from = fromHex.map((hex) => new THREE.Color(hex).toArray());
   const to = toHex.map((hex) => new THREE.Color(hex).toArray());

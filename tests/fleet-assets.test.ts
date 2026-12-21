@@ -69,7 +69,7 @@ describe('Fleet v1.1 asset map', () => {
   });
 
   it('promotes every supplied slot to a production manifest entry with a real file and matching size', () => {
-    expect(ASSET_MANIFEST.manifestVersion).toBe('2.1.0');
+    expect(ASSET_MANIFEST.manifestVersion).toBe(readFileSync(join(ROOT, 'VERSION'), 'utf8').trim());
     expect(ASSET_MANIFEST.targetGameVersion).toBe('2.2.0');
     expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(24);
     expect(ASSET_MANIFEST.assets.filter((entry) => entry.status === 'planned')).toHaveLength(41);
@@ -80,7 +80,7 @@ describe('Fleet v1.1 asset map', () => {
       expect(entry.path, slot.id).toBe(slot.path.replace(/^public\//, ''));
       expect(entry.targetPath, slot.id).toBeUndefined();
       expect(existsSync(join(ROOT, 'public', entry.path!)), entry.path).toBe(true);
-      expect(assetUrl(slot.id as never)).toBe(`/assets/${slot.path.replace(/^public\/assets\//, '')}?v=2.1.0`);
+      expect(assetUrl(slot.id as never)).toBe(`/assets/${slot.path.replace(/^public\/assets\//, '')}?v=${ASSET_MANIFEST.manifestVersion}`);
     }
     for (const code of Object.keys(FLEET_MODELS) as Array<keyof typeof FLEET_MODELS>) {
       const entry = getAsset(FLEET_MODELS[code].assetId as never);

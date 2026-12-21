@@ -49,6 +49,7 @@ export interface CrewKitDef {
 }
 
 export const CREW_KITS: CrewKitDef[] = [
+  { id: 'icon', name: 'The Gaffer Original', description: 'Orange vest, navy polo and the white hard hat from the LOAD OUT icon.', hiVis: '#fa730f', trim: '#d5dbe6', hat: '#f6eddd', unlockStars: 0 },
   { id: 'lime', name: 'Lime Legend', description: 'The Gaffer\u2019s ever-present day-glo jacket.', hiVis: '#d8ff37', trim: '#d9e3f0', hat: '#ffd52d', unlockStars: 0 },
   { id: 'orange', name: 'Sunset Supervisor', description: 'Tangerine hi-vis with a sunset-yellow hard hat.', hiVis: '#ff8a1e', trim: '#e1eaf4', hat: '#ffe35b', unlockStars: 20 },
   { id: 'pink', name: 'Pink Shift', description: 'For the Gaffer who is comfortable in his own high-vis.', hiVis: '#ff5fa2', trim: '#fff1cc', hat: '#ffd52d', unlockStars: 55 },

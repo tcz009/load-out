@@ -1761,7 +1761,7 @@ describe('fleet GLB layer (live parse via the shared loader, no WebGL)', () => {
       expect(rig.fleet).toBeNull();
       expect(rig.root.parent).toBeNull();
       expect(states.map((state) => state.status)).toEqual(['loading']); // no emit after dispose
-      expect(rig.base.root.visible).toBe(true);
+      expect(rig.base.root.visible).toBe(false);
     }
 
     // --- Case B: two requests on the same slot -> the first late GLB is disposed, only the second attaches.
@@ -1784,7 +1784,7 @@ describe('fleet GLB layer (live parse via the shared loader, no WebGL)', () => {
       expect(stale.root.parent).toBeNull();
       expect(rig.fleet).toBeNull();
       expect(rig.fleetState.status).toBe('loading');
-      expect(rig.base.root.visible).toBe(true);
+      expect(rig.base.root.visible).toBe(false);
 
       const fresh = await loadFleetGlb('F25');
       second.resolve(fresh);

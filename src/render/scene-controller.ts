@@ -377,17 +377,20 @@ export class SceneController {
     this.fitPoints = [];
 
     if (this.focusMode === 'hero') {
-      // Job 001 hero framing: fit the full cargo volume (every drop cell stays on
-      // screen), not the cab, forklift and yard. The bed becomes the hero object.
-      this.target.set(w / 2, h * 0.47, d * 0.5);
+      // Keep every drop cell visible while making room for the Gaffer's stance.
+      this.target.set(w / 2 + 0.40, h * 0.47, d * 0.52);
       for (const x of [-0.26, w + 0.26]) for (const y of [-0.3, h + 0.28]) for (const z of [-0.36, d + 0.36]) {
         this.fitPoints.push(new THREE.Vector3(x, y, z));
       }
     } else {
       this.target.set(w / 2 + 0.8, h * 0.44, d * 0.44);
-      for (const x of [-0.85, w + 2.75]) for (const y of [-0.75, h + 0.65]) for (const z of [front, d + 0.8]) {
+      for (const x of [-0.85, w + 3.35]) for (const y of [-0.75, h + 0.65]) for (const z of [front, d + 0.8]) {
         this.fitPoints.push(new THREE.Vector3(x, y, z));
       }
+    }
+    const mark = this.gafferMark(w, d);
+    for (const x of [mark.x - .55, mark.x + .55]) {
+      for (const y of [0, 4.0 * mark.scale]) this.fitPoints.push(new THREE.Vector3(x, y, mark.z));
     }
     this.fitSunLight(dims);
     this.recomputeFitDistance();
@@ -706,22 +709,22 @@ export class SceneController {
     this.snapAnimations.set(uid, performance.now());
   }
 
+  private gafferMark(width: number, depth: number): { x: number; z: number; scale: number } {
+    const hero = this.focusMode === 'hero';
+    const scale = hero ? 0.78 : 0.95;
+    // The right-side strip leaves room for the door hinge and wheel arch, plus
+    // the Gaffer's full yaw-independent arm + clipboard sweep, not just his boots.
+    const doorAndBodyOverhang = Math.max(0.68, width * 0.22);
+    const armSweepRadius = 2.45;
+    return { x: width + doorAndBodyOverhang + scale * armSweepRadius + 0.16, z: depth * (hero ? 0.91 : 0.62), scale };
+  }
+
   private positionGaffer(): void {
     if (!this.gaffer || !this.vehicleRig) return;
-    const { W, D } = this.vehicleRig;
-    // The Gaffer model's origin is at its boots (the rig bob adds ~0.02 around
-    // this); GROUND_Y is the vehicle/floor datum and would sink him 1.1 units
-    // whenever the rig does not tick (reduced motion), so keep him on y = 0.
-    const gafferY = 0;
-    if (this.focusMode === 'hero') {
-      // Job 001: the Gaffer tucks in at the right-rear corner, clear of the bed
-      // and the camera-tool column, so the truck stays the hero.
-      this.gaffer.root.position.set(W + 0.85, gafferY, D * 0.82);
-      this.gaffer.root.scale.setScalar(0.78);
-    } else {
-      this.gaffer.root.position.set(W + 1.5, gafferY, D * 0.45);
-      this.gaffer.root.scale.setScalar(0.95);
-    }
+    const mark = this.gafferMark(this.vehicleRig.W, this.vehicleRig.D);
+    // The character origin is at his boots, not the truck's lowered floor datum.
+    this.gaffer.root.position.set(mark.x, 0, mark.z);
+    this.gaffer.root.scale.setScalar(mark.scale);
     this.gaffer.root.rotation.y = this.azimuth;
   }
 

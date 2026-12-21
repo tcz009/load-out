@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.1.0` · 120 assets (41 planned slots + 79 shipped assets that can be upgraded).
+Manifest version `2.3.8` · 120 assets (41 planned slots + 79 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -51,12 +51,12 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `brand.logo.wordmark` — LOAD OUT wordmark lockup
 
-- **Today:** fallback shipped — optional upgrade (`public/assets/brand/load-out-wordmark.svg`) · **Version:** 1.0.0 · **Screens:** `boot`, `home`, `results`, `share`, `promo`
-- **Supply:** 1920 × 600 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 150.0 KB
-- **Goes to:** replace `public/assets/brand/load-out-wordmark.svg` or add the new file at the path in the register
+- **Today:** production shipped — optional upgrade (`public/assets/brand/load-out-wordmark.webp`) · **Version:** 2.0.0 · **Screens:** `boot`, `home`, `results`, `share`, `promo`
+- **Supply:** 1920 × 600 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 150.0 KB
+- **Goes to:** replace `public/assets/brand/load-out-wordmark.webp` or add the new file at the path in the register
 - **Why:** Primary LOAD OUT lockup: boot screen, home hero, results and social cards.
 - **Art brief:** Refine the cream / sunshine-yellow / navy wordmark into premium dimensional lettering: chunky rounded forms, glossy highlight, one small crate or truck motif, unmistakable LOAD OUT reading and Cockney cheer. Transparent background, no baked scene.
-- **Notes:** Vector fallback ready to use now. Text uses a system rounded font stack, so no font licence is needed. A raster supply must keep alpha.
+- **Notes:** Optimised transparent WebP.
 
 #### `bg.menu.home` — Home screen hero backdrop
 
@@ -67,14 +67,14 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** Use docs/screenshots/home.png as the layout reference: sunny sky-blue top fading to electric blue and sunshine yellow, open roller doors, bunting and stacked crates in the distance. Keep the lower third calm and low-contrast (the bottom sheet covers it) and reserve a clear area at top-left for the wordmark and centre for the 3D truck. No text, no logos, no characters. Must crop safely to 9:16 (centre) and 4:3.
 - **Notes:** Mobile crop: keep the focal truck and open sky inside the central 56% width so a 390×844 portrait crop still reads.
 
-#### `character.gaffer.portrait` — Gaffer portrait — labelled placeholder
+#### `character.gaffer.portrait` — Illustrated Gaffer portrait
 
-- **Today:** placeholder shipped — replace with final art (`public/assets/characters/gaffer-portrait-placeholder.svg`) · **Version:** 1.0.0 · **Screens:** `crew-locker`, `dialogue`, `results`, `showroom`, `home`
-- **Supply:** 1024 × 1024 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 512.0 KB
-- **Goes to:** replace `public/assets/characters/gaffer-portrait-placeholder.svg` or add the new file at the path in the register
+- **Today:** production shipped — optional upgrade (`public/assets/characters/gaffer-portrait.webp`) · **Version:** 2.0.0 · **Screens:** `crew-locker`, `dialogue`, `results`, `showroom`, `home`
+- **Supply:** 1024 × 1024 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: optional · max 512.0 KB
+- **Goes to:** replace `public/assets/characters/gaffer-portrait.webp` or add the new file at the path in the register
 - **Why:** Square Gaffer portrait card for the crew locker, dialogue panels, results and share cards. The current file is a clearly labelled placeholder illustration.
 - **Art brief:** Warm, premium 3D-render look at the Gaffer: chunky friendly head-and-shoulders, sunshine-yellow hard hat with CE badge, lime hi-vis jacket, brown moustache and rosy cheeks, bright sky-blue backdrop with soft stage-light bokeh. Keep clear space around the head; NO text or placeholder banner in the final art. Transparent background or the sky backdrop are both fine.
-- **Notes:** The artwork itself says PLACEHOLDER and names this asset ID. Do not ship it as final art.
+- **Notes:** Optimised transparent WebP.
 
 #### `character.gaffer.expressions` — Gaffer reaction expression sheet (6 poses)
 
@@ -118,7 +118,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `icon.app.512` — PWA app icon 512 (master)
 
-- **Today:** production shipped — optional upgrade (`public/icons/icon-512.png`) · **Version:** 1.0.0 · **Screens:** `install`, `home-screen`, `pwa`
+- **Today:** production shipped — optional upgrade (`public/icons/icon-512.png`) · **Version:** 2.0.0 · **Screens:** `install`, `home-screen`, `pwa`
 - **Supply:** 1024 × 1024 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 256.0 KB
 - **Goes to:** replace `public/icons/icon-512.png` or add the new file at the path in the register
 - **Why:** Main PWA / home-screen icon; currently a 1024×1024 master registered against the 512×512 manifest slot.
@@ -127,7 +127,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `icon.app.maskable-512` — PWA maskable app icon
 
-- **Today:** production shipped — optional upgrade (`public/icons/icon-maskable-512.png`) · **Version:** 1.0.0 · **Screens:** `install`, `home-screen`, `android-adaptive`
+- **Today:** production shipped — optional upgrade (`public/icons/icon-maskable-512.png`) · **Version:** 2.0.0 · **Screens:** `install`, `home-screen`, `android-adaptive`
 - **Supply:** 1024 × 1024 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 320.0 KB
 - **Goes to:** replace `public/icons/icon-maskable-512.png` or add the new file at the path in the register
 - **Why:** Android / Chrome adaptive (maskable) home-screen icon with full-bleed background and safe-zone content.
@@ -328,7 +328,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `icon.app.180` — Apple touch icon 180
 
-- **Today:** production shipped — optional upgrade (`public/icons/icon-180.png`) · **Version:** 1.0.0 · **Screens:** `install`, `ios-home-screen`
+- **Today:** production shipped — optional upgrade (`public/icons/icon-180.png`) · **Version:** 2.0.0 · **Screens:** `install`, `ios-home-screen`
 - **Supply:** 180 × 180 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 64.0 KB
 - **Goes to:** replace `public/icons/icon-180.png` or add the new file at the path in the register
 - **Why:** iOS home-screen bookmark icon referenced by index.html.
@@ -336,7 +336,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `icon.app.192` — PWA app icon 192
 
-- **Today:** production shipped — optional upgrade (`public/icons/icon-192.png`) · **Version:** 1.0.0 · **Screens:** `install`, `home-screen`, `pwa`
+- **Today:** production shipped — optional upgrade (`public/icons/icon-192.png`) · **Version:** 2.0.0 · **Screens:** `install`, `home-screen`, `pwa`
 - **Supply:** 192 × 192 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 64.0 KB
 - **Goes to:** replace `public/icons/icon-192.png` or add the new file at the path in the register
 - **Why:** Small PWA icon declared in the web app manifest (192×192).
@@ -1016,7 +1016,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `icon.app.favicon-32` — Favicon 32
 
-- **Today:** production shipped — optional upgrade (`public/icons/favicon-32.png`) · **Version:** 1.0.0 · **Screens:** `browser-tab`, `bookmark`
+- **Today:** production shipped — optional upgrade (`public/icons/favicon-32.png`) · **Version:** 2.0.0 · **Screens:** `browser-tab`, `bookmark`
 - **Supply:** 32 × 32 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 12.0 KB
 - **Goes to:** replace `public/icons/favicon-32.png` or add the new file at the path in the register
 - **Why:** Browser tab favicon declared in index.html.
@@ -1033,12 +1033,12 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.gaffer` — Gaffer character model (GLB)
 
-- **Today:** production shipped — optional upgrade (`src/render/gaffer-rig.glb`) · **Version:** 1.0.0 · **Screens:** `gameplay-dock`, `briefing`, `results`, `showroom`
+- **Today:** production shipped — optional upgrade (`src/render/gaffer-rig.glb`) · **Version:** 2.0.0 · **Screens:** `gameplay-dock`, `briefing`, `results`, `showroom`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 4.00 MB
 - **Goes to:** replace `src/render/gaffer-rig.glb` or add the new file at the path in the register
 - **Why:** Animated crew chief 3D model shown beside the truck during shifts, briefings and results. GafferRig falls back to its procedural model if the GLB cannot load.
 - **Art brief:** Animated crew chief 3D model shown beside the truck during shifts, briefings and results. GafferRig falls back to its procedural model if the GLB cannot load.
-- **Notes:** Current GLB is production and shippable. Keep the exact node names in the model spec: GafferRig looks them up by name and silently falls back if any are missing.
+- **Notes:** Orange vest and pearl helmet from the LOAD OUT icon, with the crew palette retained. Keep the exact node names in the model spec: GafferRig looks them up by name and silently falls back if any are missing.
 
 #### `vehicle.material.atlas` — Vehicle PBR material texture set
 

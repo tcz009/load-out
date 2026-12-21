@@ -10,8 +10,11 @@
  * future captions stay hidden, while spoken audio may continue.
  */
 
+export type GafferPortrait = "welcome" | "cheeky" | "thinking" | "grumpy" | "victory" | "tea";
+
 export interface SubtitleShowOptions {
   caption: string;
+  portrait?: GafferPortrait;
   /** Speaker label, e.g. "THE GAFFER". Optional. */
   speaker?: string;
   /** Cue event id, for debug / tests. */
@@ -44,6 +47,7 @@ export class SubtitleLayer {
   readonly el: HTMLElement;
   private readonly speakerEl: HTMLElement;
   private readonly textEl: HTMLElement;
+  private readonly portraitEl: HTMLImageElement;
   private enabled = true;
   private visible = false;
   private current: SubtitleShowOptions | null = null;
@@ -59,9 +63,10 @@ export class SubtitleLayer {
     this.el.setAttribute('aria-live', 'polite');
     this.el.setAttribute('aria-atomic', 'true');
     this.el.dataset.visible = 'false';
-    this.el.innerHTML = '<span class="audio-subtitle-speaker"></span><span class="audio-subtitle-text"></span>';
+    this.el.innerHTML = '<img class="audio-subtitle-portrait" width="40" height="40" alt="" decoding="async" hidden /><div class="audio-subtitle-copy"><span class="audio-subtitle-speaker"></span><span class="audio-subtitle-text"></span></div>';
     this.speakerEl = this.el.querySelector<HTMLElement>('.audio-subtitle-speaker')!;
     this.textEl = this.el.querySelector<HTMLElement>('.audio-subtitle-text')!;
+    this.portraitEl = this.el.querySelector<HTMLImageElement>(".audio-subtitle-portrait")!;
     host.appendChild(this.el);
   }
 
@@ -114,6 +119,8 @@ export class SubtitleLayer {
     this.speakerEl.textContent = options.speaker ? options.speaker : '';
     this.speakerEl.hidden = !options.speaker;
     this.textEl.textContent = options.caption;
+    this.portraitEl.hidden = !options.portrait;
+    if (options.portrait) this.portraitEl.src = `${import.meta.env.BASE_URL}assets/characters/reactions/${options.portrait}.webp`;
     this.el.dataset.event = options.event ?? '';
     this.el.dataset.audible = options.audible === false ? 'false' : 'true';
     this.el.dataset.visible = 'true';

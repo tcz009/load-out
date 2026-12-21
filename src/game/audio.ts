@@ -53,7 +53,6 @@ import {
 import {
   DEFAULT_YARD_FALLBACKS,
   defaultYardFallback,
-  resolveGafferFallbackClip,
   type YardSynthLoopKind,
 } from './audio-fallbacks';
 
@@ -151,15 +150,14 @@ export interface VoiceDelivery {
   /** True for `auditionGaffer()` deliveries; auditions never advance the director. */
   audition: boolean;
   /**
-   * Updated in place if the new take fails: 'legacy-voice' when an old local
-   * clip is playing instead, 'text-only' for a caption hold with no audio.
+   * Updated in place to 'text-only' when the selected take cannot play.
    */
   fallback: VoiceFallbackKind;
-  /** Legacy line text when fallback === 'legacy-voice'. */
+  /** Reserved for diagnostics compatibility; gameplay never substitutes clips. */
   fallbackClip: string | null;
 }
 
-export type VoiceFallbackKind = 'none' | 'legacy-voice' | 'text-only';
+export type VoiceFallbackKind = 'none' | 'text-only';
 
 /** Live playback clock + envelope for audio-driven lipsync (`getVoicePlaybackState()`). */
 export interface VoicePlaybackState {
@@ -537,7 +535,6 @@ export function timedSpeechEnvelope(currentTime: number, duration: number): numb
 export class AudioEngine {
   private readonly baseUrl: string;
   private readonly gafferBase: string;
-  private readonly legacyVoiceBase: string;
   private readonly clock: () => number;
   private readonly random: () => number;
   private readonly useYardSamplesForLegacy: boolean;
@@ -639,7 +636,6 @@ export class AudioEngine {
   private voiceAudition = false;
   private voiceFallback: VoiceFallbackKind = 'none';
   private voiceFallbackClip: string | null = null;
-  private voiceFallbackAttempted = false;
   private voiceStartedAtClock = 0;
   private voiceCurrent: VoiceDelivery | null = null;
   private voiceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -666,11 +662,6 @@ export class AudioEngine {
     const fallbackBase = 'http://localhost/';
     this.baseUrl = options.baseUrl ?? (hasDocument ? document.baseURI : fallbackBase);
     this.gafferBase = packBase(this.baseUrl, 'gaffer');
-    try {
-      this.legacyVoiceBase = new URL('audio/voice/', this.baseUrl).href;
-    } catch {
-      this.legacyVoiceBase = `${this.baseUrl}audio/voice/`;
-    }
     const yardBase = packBase(this.baseUrl, 'yard');
     this.autoLifecycle = options.autoLifecycle !== false;
     this.clock =
@@ -685,7 +676,9 @@ export class AudioEngine {
     this.maxMusicBuffers =
       typeof maxMusic === 'number' && Number.isFinite(maxMusic) ? Math.min(3, Math.max(1, Math.floor(maxMusic))) : 1;
     if (options.legacySfxMapping) this.applyLegacySfxMapping(options.legacySfxMapping);
-    this.director = createGafferDirector(GAFFER_CUES, this.random);
+    // Gameplay uses one edition throughout a session and across shifts.
+    // The full manifest (including B) remains available for explicit auditions.
+    this.director = createGafferDirector(GAFFER_CUES.map((cue) => ({ ...cue, takes: cue.takes.slice(0, 1) })), this.random);
     this.yard = new YardController(
       {
         getContext: () => this.ctx,
@@ -1891,14 +1884,7 @@ export class AudioEngine {
    * until the real `ended` event, error, interruption, or visibility hide. The
    * returned delivery is also sent synchronously to `setSpeechListener`.
    *
-   * Failure fallback (v2.3): if the new MP3 take fails (fetch/decode/play
-   * error, error event or playback watchdog), the same delivery stays live and
-   * the engine tries an old local bundled clip (exact caption → event →
-   * category, see audio-fallbacks.ts) through the same voice bus/duck; if that
-   * is unavailable or also fails, the caption is held text-only for its
-   * remaining seconds while subtitles are on. Only then does the listener get
-   * its single `null`. `delivery.fallback` is updated to 'legacy-voice' or
-   * 'text-only' so callers/tests can see what actually happened.
+   * A failed take holds its own caption if subtitles are enabled; no other recording is substituted.
    */
   requestVoice(eligibleEvents: readonly string[], options: VoiceRequestOptions = {}): VoiceDelivery | null {
     if (this.disposed || this.hiddenForVisibility) return null;
@@ -2303,71 +2289,16 @@ export class AudioEngine {
     return Math.min(cue.seconds, Math.max(0, this.clock() - this.voiceStartedAtClock));
   }
 
-  /**
-   * A voice audio attempt failed (error event, rejected play(), missing
-   * element or watchdog). Fallback chain: old local bundled clip (exact →
-   * event → category) through the same element/token → text-only caption hold
-   * for the remaining seconds if subtitles are on → error end. The listener
-   * gets no null between the failed attempt and its fallback.
-   */
+  /** Keep the selected line together even if its recording cannot play. */
   private onVoiceAudioError(token: number, message: string): void {
-    if (token !== this.voiceToken || !this.voicePlaying) return;
+    if (token !== this.voiceToken || !this.voicePlaying || this.voiceTextOnly) return;
     this.voiceLastError = message;
-    if (this.voiceTextOnly) {
-      this.finishVoice(token, 'error');
-      return;
-    }
     this.voiceCounters.errors += 1;
-    if (!this.voiceFallbackAttempted) {
-      this.voiceFallbackAttempted = true;
-      const cue = this.voiceCurrent;
-      const fallback = cue ? resolveGafferFallbackClip({ event: cue.event, category: cue.category, caption: cue.caption }) : null;
-      if (fallback) {
-        this.startVoiceFallbackAudio(token, fallback);
-        return;
-      }
-    }
     if ((this.settings.subtitles || this.voiceAudition) && this.voiceCurrent) {
       this.startVoiceTextFallback(token);
       return;
     }
     this.finishVoice(token, 'error');
-  }
-
-  /** Play an old bundled local Gaffer clip in place of the failed new take. */
-  private startVoiceFallbackAudio(token: number, fallback: { text: string; clip: string }): void {
-    const cue = this.voiceCurrent;
-    if (token !== this.voiceToken || !this.voicePlaying || !cue) return;
-    this.voiceFallback = 'legacy-voice';
-    this.voiceFallbackClip = fallback.text;
-    cue.fallback = 'legacy-voice';
-    cue.fallbackClip = fallback.text;
-    this.voiceCounters.fallbacks += 1;
-    const audio = this.voiceAudio;
-    if (!audio) {
-      this.startVoiceTextFallback(token);
-      return;
-    }
-    if (this.voiceWatchdog !== null) {
-      clearTimeout(this.voiceWatchdog);
-      this.voiceWatchdog = null;
-    }
-    try {
-      audio.src = joinPackUrl(this.legacyVoiceBase, fallback.clip);
-      this.applyVoiceVolume();
-      try {
-        audio.currentTime = 0;
-      } catch {
-        // ignore
-      }
-      const result = audio.play();
-      if (result && typeof (result as Promise<void>).catch === 'function') {
-        void (result as Promise<void>).catch(() => this.onVoiceAudioError(token, 'legacy fallback play() rejected'));
-      }
-      this.armVoiceWatchdog(token, (cue.seconds || 4) + 8);
-    } catch {
-      this.onVoiceAudioError(token, 'legacy fallback could not start');
-    }
   }
 
   /** Hold the caption text-only for the rest of the cue (duck released, no audio). */
@@ -2377,6 +2308,7 @@ export class AudioEngine {
     this.voiceFallback = 'text-only';
     this.voiceFallbackClip = null;
     cue.fallback = 'text-only';
+    cue.audible = false;
     cue.fallbackClip = null;
     this.voiceCounters.fallbacks += 1;
     this.voiceTextOnly = true;
@@ -2405,7 +2337,6 @@ export class AudioEngine {
     this.voiceCurrent = delivery;
     this.voiceFallback = 'none';
     this.voiceFallbackClip = null;
-    this.voiceFallbackAttempted = false;
     delivery.fallback = 'none';
     delivery.fallbackClip = null;
     this.voiceLastError = null;
@@ -2444,7 +2375,6 @@ export class AudioEngine {
     this.voiceCurrent = delivery;
     this.voiceFallback = 'none';
     this.voiceFallbackClip = null;
-    this.voiceFallbackAttempted = false;
     delivery.fallback = 'none';
     delivery.fallbackClip = null;
     this.voiceLastError = null;
@@ -2468,7 +2398,6 @@ export class AudioEngine {
     this.voiceCurrent = null;
     this.voiceFallback = 'none';
     this.voiceFallbackClip = null;
-    this.voiceFallbackAttempted = false;
     this.voiceSmoothedAmplitude = 0;
     if (this.voiceTimer !== null) {
       clearTimeout(this.voiceTimer);

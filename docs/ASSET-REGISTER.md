@@ -2,8 +2,8 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
-- **Manifest version:** `2.1.0` · schema v1 · target game version `2.2.0` · updated 2026-12-20
-- **Assets:** 120 total — 75 production, 2 fallback, 2 placeholder, 41 planned
+- **Manifest version:** `2.3.8` · schema v1 · target game version `2.2.0` · updated 2026-12-20
+- **Assets:** 120 total — 77 production, 1 fallback, 1 placeholder, 41 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -32,7 +32,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 ### Paths and cache busting
 
 - **Registry path** (`path` in the manifest) is relative to the public root: `assets/...` or `icons/...` are files under `public/`; `bundled: true` entries live under `src/` and are hashed by Vite (equipment thumbnails and the Gaffer GLB).
-- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`2.1.0`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
+- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`2.3.8`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
 - **Fallbacks:** resolution order is runtime override → primary file → `fallback` chain → generated labelled placeholder (images) / `available: false` (models). A URL that fails to load is remembered and skipped on the next call.
 - **Per-asset `version`:** content revision of that entry (`0.0.0` while planned). Bump it with `manifestVersion` when the bytes change.
 - **Offline / PWA:** `public/assets/**` is copied as-is and precached through Workbox `globPatterns`. `vite.config.ts` sets `ignoreURLParametersMatching: [/.*/]`, so the `?v=` query still matches the precached URL. When the first **WebP** artwork ships, add `webp` to `workbox.globPatterns` (PNG, SVG and GLB are covered today). The manifest JSON is not fetched at runtime — it is compiled into the JS bundle from `src/assets/asset-manifest.generated.ts`.
@@ -41,13 +41,13 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 
 | Category | Assets | Production | Fallback | Placeholder | Planned | Priority mix |
 |---|---:|---:|---:|---:|---:|---|
-| Brand & logos (`brand`) | 3 | 0 | 2 | 0 | 1 | P0:1 P1:1 P2:1 P3:0 |
+| Brand & logos (`brand`) | 3 | 1 | 1 | 0 | 1 | P0:1 P1:1 P2:1 P3:0 |
 | App & UI icons (`icon`) | 7 | 6 | 0 | 0 | 1 | P0:0 P1:2 P2:4 P3:1 |
 | Menu & mode cards (`menu`) | 9 | 0 | 0 | 0 | 9 | P0:0 P1:9 P2:0 P3:0 |
 | Backgrounds (`background`) | 3 | 0 | 0 | 0 | 3 | P0:1 P1:0 P2:2 P3:0 |
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
-| Character art & Gaffer 3D (`character`) | 4 | 1 | 0 | 1 | 2 | P0:2 P1:0 P2:1 P3:1 |
+| Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
 | Equipment thumbnails (`equipment`) | 45 | 45 | 0 | 0 | 0 | P0:0 P1:0 P2:45 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
@@ -55,7 +55,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **120** | **75** | **2** | **2** | **41** | P0:6 P1:24 P2:78 P3:12 |
+| **Total** | **120** | **77** | **1** | **1** | **41** | P0:6 P1:24 P2:78 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -63,7 +63,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | File / target | Format | Budget |
 |---|---|---|---|---|---|---|
-| `model.gaffer` | Gaffer character model (GLB) | `production` | P3 | `src/render/gaffer-rig.glb` | GLB | Current: 121,648 triangles, 66,687 vertices, 31 nodes, 18 mesh nodes, 9 materials, 2 embedded PNG textures, 3.2 MB. Replacement target: ≤ 80k triangles, ≤ 2.5 MB, same node contract. |
+| `model.gaffer` | Gaffer character model (GLB) | `production` | P3 | `src/render/gaffer-rig.glb` | GLB | 76,996 triangles, 16 meshes, 2,090,472 bytes. Within 80k triangle and 2.5 MB targets. |
 | `model.vehicle.transit` | Transit Panel Van 3D model (GLB) | `production` | P1 | `public/assets/models/vehicles/transit.glb` | GLB | 5,636 triangles, 442,588 bytes, ≤ 8 materials, no atlas textures. |
 | `model.vehicle.luton` | 3.5 Tonne Luton Van 3D model (GLB) | `production` | P1 | `public/assets/models/vehicles/luton.glb` | GLB | 5,452 triangles, 437,404 bytes, ≤ 8 materials, no atlas textures. |
 | `model.vehicle.rigid7_5` | 7.5 Tonne Rigid Truck 3D model (GLB) | `production` | P2 | `public/assets/models/vehicles/rigid7_5.glb` | GLB | 6,564 triangles, 548,464 bytes, ≤ 8 materials, no atlas textures. |
@@ -92,25 +92,25 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
 |---|---|---|---|---|---|---|
-| `brand.logo.wordmark` | LOAD OUT wordmark lockup | `fallback` | P0 | 1.0.0 | SVG | `public/assets/brand/load-out-wordmark.svg` |
+| `brand.logo.wordmark` | LOAD OUT wordmark lockup | `production` | P0 | 2.0.0 | WEBP | `public/assets/brand/load-out-wordmark.webp` |
 | `brand.logo.mark` | LOAD OUT square mark | `fallback` | P1 | 1.0.0 | SVG | `public/assets/brand/load-out-mark.svg` |
 | `brand.studio.cockney-lockup` | Cockney Entertainment studio lockup | `planned` | P2 | 0.0.0 | SVG | target `public/assets/brand/cockney-entertainment-lockup.svg` |
 
 ### `brand.logo.wordmark` — LOAD OUT wordmark lockup
 
-- **Status:** `fallback` · **Priority:** P0 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/brand/load-out-wordmark.svg` (registry path `assets/brand/load-out-wordmark.svg`; served from the public root, 2.7 KB)
+- **Status:** `production` · **Priority:** P0 · **Version:** 2.0.0
+- **Location / filename:** `public/assets/brand/load-out-wordmark.webp` (registry path `assets/brand/load-out-wordmark.webp`; served from the public root, 44.3 KB)
 - **Purpose:** Primary LOAD OUT lockup: boot screen, home hero, results and social cards.
 - **Screens:** `boot`, `home`, `results`, `share`, `promo`
 - **Dimensions / aspect:** 960 × 300 px · 16:5
 - **Recommended resolution:** 1920 × 600 px
-- **Format / transparency / max size:** SVG · transparency required · 150.0 KB max (shipped 2.7 KB)
+- **Format / transparency / max size:** WEBP · transparency required · 150.0 KB max (shipped 44.3 KB)
 - **Replacement instructions:** Deliver a transparent 1920×600 SVG, PNG or WebP. Save over public/assets/brand/load-out-wordmark.svg (or .png/.webp), update path/format/status/version, bump manifestVersion, regenerate docs and run tests (guide §5).
-- **License:** Original LOAD OUT v2.0 fallback artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Created for v2.0 as a vector fallback; not final replacement art.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment.
+- **Source:** Approved illustrated LOAD OUT wordmark.
 - **Creative direction:** Refine the cream / sunshine-yellow / navy wordmark into premium dimensional lettering: chunky rounded forms, glossy highlight, one small crate or truck motif, unmistakable LOAD OUT reading and Cockney cheer. Transparent background, no baked scene.
-- **Notes:** Vector fallback ready to use now. Text uses a system rounded font stack, so no font licence is needed. A raster supply must keep alpha.
-- **Tags:** `logo`, `brand`, `wordmark`, `svg`, `fallback`
+- **Notes:** Optimised transparent WebP.
+- **Tags:** `logo`, `brand`, `wordmark`, `webp`
 
 ### `brand.logo.mark` — LOAD OUT square mark
 
@@ -147,88 +147,88 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
 |---|---|---|---|---|---|---|
-| `icon.app.512` | PWA app icon 512 (master) | `production` | P1 | 1.0.0 | PNG | `public/icons/icon-512.png` |
-| `icon.app.maskable-512` | PWA maskable app icon | `production` | P1 | 1.0.0 | PNG | `public/icons/icon-maskable-512.png` |
-| `icon.app.180` | Apple touch icon 180 | `production` | P2 | 1.0.0 | PNG | `public/icons/icon-180.png` |
-| `icon.app.192` | PWA app icon 192 | `production` | P2 | 1.0.0 | PNG | `public/icons/icon-192.png` |
-| `icon.app.favicon-32` | Favicon 32 | `production` | P3 | 1.0.0 | PNG | `public/icons/favicon-32.png` |
+| `icon.app.512` | PWA app icon 512 (master) | `production` | P1 | 2.0.0 | PNG | `public/icons/icon-512.png` |
+| `icon.app.maskable-512` | PWA maskable app icon | `production` | P1 | 2.0.0 | PNG | `public/icons/icon-maskable-512.png` |
+| `icon.app.180` | Apple touch icon 180 | `production` | P2 | 2.0.0 | PNG | `public/icons/icon-180.png` |
+| `icon.app.192` | PWA app icon 192 | `production` | P2 | 2.0.0 | PNG | `public/icons/icon-192.png` |
+| `icon.app.favicon-32` | Favicon 32 | `production` | P3 | 2.0.0 | PNG | `public/icons/favicon-32.png` |
 | `icon.app.svg` | Scalable app icon SVG | `production` | P2 | 1.0.0 | SVG | `public/icons/icon.svg` |
 | `icon.ui.navigation-set` | Bottom navigation icon set (4 glyphs) | `planned` | P2 | 0.0.0 | SVG | target `public/assets/ui/nav-icons.svg` |
 
 ### `icon.app.512` — PWA app icon 512 (master)
 
-- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/icons/icon-512.png` (registry path `icons/icon-512.png`; served from the public root, 109.8 KB)
+- **Status:** `production` · **Priority:** P1 · **Version:** 2.0.0
+- **Location / filename:** `public/icons/icon-512.png` (registry path `icons/icon-512.png`; served from the public root, 123.9 KB)
 - **Purpose:** Main PWA / home-screen icon; currently a 1024×1024 master registered against the 512×512 manifest slot.
 - **Screens:** `install`, `home-screen`, `pwa`
-- **Dimensions / aspect:** 1024 × 1024 px · 1:1
+- **Dimensions / aspect:** 512 × 512 px · 1:1
 - **Recommended resolution:** 1024 × 1024 px
-- **Format / transparency / max size:** PNG · transparency optional · 256.0 KB max (shipped 109.8 KB)
+- **Format / transparency / max size:** PNG · transparency optional · 256.0 KB max (shipped 123.9 KB)
 - **Replacement instructions:** Overwrite public/icons/icon-512.png with a 1024×1024 PNG (same filename keeps index.html and vite.config.ts PWA references valid), bump version + manifestVersion, then run tests and npm run build (guide §6).
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Existing original LOAD OUT app icon (v1.x); file is currently 1024×1024 although the PWA manifest declares 512×512.
+- **Source:** Approved illustrated Gaffer icon, optimised for installation.
 - **Creative direction:** Optional refresh of the existing truck-loaded-with-crates icon in the premium 3D house style: bold sunshine-yellow truck, stacked blue/orange/lime crates, electric-blue gradient tile, soft highlight. Keep it readable at 48 px; no tiny text.
 - **Notes:** Keep at least 512×512. The file name stays icon-512.png so no HTML or PWA manifest edit is needed.
 - **Tags:** `icon`, `pwa`, `app-icon`
 
 ### `icon.app.maskable-512` — PWA maskable app icon
 
-- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/icons/icon-maskable-512.png` (registry path `icons/icon-maskable-512.png`; served from the public root, 193.7 KB)
+- **Status:** `production` · **Priority:** P1 · **Version:** 2.0.0
+- **Location / filename:** `public/icons/icon-maskable-512.png` (registry path `icons/icon-maskable-512.png`; served from the public root, 217.3 KB)
 - **Purpose:** Android / Chrome adaptive (maskable) home-screen icon with full-bleed background and safe-zone content.
 - **Screens:** `install`, `home-screen`, `android-adaptive`
-- **Dimensions / aspect:** 1024 × 1024 px · 1:1
+- **Dimensions / aspect:** 512 × 512 px · 1:1
 - **Recommended resolution:** 1024 × 1024 px
-- **Format / transparency / max size:** PNG · transparency opaque · 320.0 KB max (shipped 193.7 KB)
+- **Format / transparency / max size:** PNG · transparency opaque · 320.0 KB max (shipped 217.3 KB)
 - **Replacement instructions:** Overwrite public/icons/icon-maskable-512.png with a 1024×1024 opaque PNG, keep all key art inside the 80% safe circle, bump version + manifestVersion, run tests and npm run build (guide §6).
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Existing original LOAD OUT maskable icon (v1.x), 1024×1024 opaque.
+- **Source:** Approved illustrated Gaffer icon, optimised for installation.
 - **Creative direction:** Opaque electric-blue tile with the truck and stacked crates kept inside the central 80% safe circle (40% radius) so launcher masks never clip the cab or crates. No transparent pixels, no text outside the safe zone.
 - **Notes:** Safe zone: circle of radius 40% of the icon width (outer 10% may be cropped). Check with Chrome DevTools → Application → Icons → “Show only the minimum safe area” or maskable.app.
 - **Tags:** `icon`, `pwa`, `maskable`, `app-icon`
 
 ### `icon.app.180` — Apple touch icon 180
 
-- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/icons/icon-180.png` (registry path `icons/icon-180.png`; served from the public root, 29.7 KB)
+- **Status:** `production` · **Priority:** P2 · **Version:** 2.0.0
+- **Location / filename:** `public/icons/icon-180.png` (registry path `icons/icon-180.png`; served from the public root, 58.9 KB)
 - **Purpose:** iOS home-screen bookmark icon referenced by index.html.
 - **Screens:** `install`, `ios-home-screen`
 - **Dimensions / aspect:** 180 × 180 px · 1:1
 - **Recommended resolution:** 180 × 180 px
-- **Format / transparency / max size:** PNG · transparency opaque · 64.0 KB max (shipped 29.7 KB)
+- **Format / transparency / max size:** PNG · transparency opaque · 64.0 KB max (shipped 58.9 KB)
 - **Replacement instructions:** Overwrite public/icons/icon-180.png at exactly 180×180 (export from the 1024 master), bump version + manifestVersion, regenerate docs and run tests + build (guide §6).
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Existing original LOAD OUT app icon export (v1.x).
+- **Source:** Approved illustrated Gaffer icon, optimised for installation.
 - **Creative direction:** Export at 180×180 from the refreshed 1024 master; opaque square (iOS applies its own rounded mask), no transparency needed.
 - **Tags:** `icon`, `ios`, `apple-touch`
 
 ### `icon.app.192` — PWA app icon 192
 
-- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/icons/icon-192.png` (registry path `icons/icon-192.png`; served from the public root, 32.2 KB)
+- **Status:** `production` · **Priority:** P2 · **Version:** 2.0.0
+- **Location / filename:** `public/icons/icon-192.png` (registry path `icons/icon-192.png`; served from the public root, 23.8 KB)
 - **Purpose:** Small PWA icon declared in the web app manifest (192×192).
 - **Screens:** `install`, `home-screen`, `pwa`
 - **Dimensions / aspect:** 192 × 192 px · 1:1
 - **Recommended resolution:** 192 × 192 px
-- **Format / transparency / max size:** PNG · transparency optional · 64.0 KB max (shipped 32.2 KB)
+- **Format / transparency / max size:** PNG · transparency optional · 64.0 KB max (shipped 23.8 KB)
 - **Replacement instructions:** Overwrite public/icons/icon-192.png at exactly 192×192 (export from the 1024 master), bump version + manifestVersion, regenerate docs and run tests + build (guide §6).
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Existing original LOAD OUT app icon export (v1.x).
+- **Source:** Approved illustrated Gaffer icon, optimised for installation.
 - **Creative direction:** Export at 192×192 from the refreshed 1024 master; keep the truck silhouette and colours readable at 48 px.
 - **Tags:** `icon`, `pwa`, `app-icon`
 
 ### `icon.app.favicon-32` — Favicon 32
 
-- **Status:** `production` · **Priority:** P3 · **Version:** 1.0.0
-- **Location / filename:** `public/icons/favicon-32.png` (registry path `icons/favicon-32.png`; served from the public root, 2.4 KB)
+- **Status:** `production` · **Priority:** P3 · **Version:** 2.0.0
+- **Location / filename:** `public/icons/favicon-32.png` (registry path `icons/favicon-32.png`; served from the public root, 2.8 KB)
 - **Purpose:** Browser tab favicon declared in index.html.
 - **Screens:** `browser-tab`, `bookmark`
 - **Dimensions / aspect:** 32 × 32 px · 1:1
 - **Recommended resolution:** 32 × 32 px
-- **Format / transparency / max size:** PNG · transparency optional · 12.0 KB max (shipped 2.4 KB)
+- **Format / transparency / max size:** PNG · transparency optional · 12.0 KB max (shipped 2.8 KB)
 - **Replacement instructions:** Overwrite public/icons/favicon-32.png at 32×32 (or 64×64 for a sharper source), bump version + manifestVersion, regenerate docs and run tests + build (guide §6).
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Existing original LOAD OUT favicon (v1.x).
+- **Source:** Approved illustrated Gaffer icon, optimised for installation.
 - **Creative direction:** Simple 32×32 export of the LOAD OUT tile: blue rounded square, yellow truck/crate silhouette. Avoid fine detail at this size.
 - **Tags:** `icon`, `favicon`
 
@@ -529,26 +529,26 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
 |---|---|---|---|---|---|---|
-| `character.gaffer.portrait` | Gaffer portrait — labelled placeholder | `placeholder` | P0 | 1.0.0 | SVG | `public/assets/characters/gaffer-portrait-placeholder.svg` |
+| `character.gaffer.portrait` | Illustrated Gaffer portrait | `production` | P0 | 2.0.0 | WEBP | `public/assets/characters/gaffer-portrait.webp` |
 | `character.gaffer.expressions` | Gaffer reaction expression sheet (6 poses) | `planned` | P0 | 0.0.0 | WEBP | target `public/assets/characters/gaffer-expressions.webp` |
 | `character.gaffer.fullbody` | Gaffer full-body render | `planned` | P2 | 0.0.0 | WEBP | target `public/assets/characters/gaffer-fullbody.webp` |
-| `model.gaffer` | Gaffer character model (GLB) | `production` | P3 | 1.0.0 | GLB | `src/render/gaffer-rig.glb` |
+| `model.gaffer` | Gaffer character model (GLB) | `production` | P3 | 2.0.0 | GLB | `src/render/gaffer-rig.glb` |
 
-### `character.gaffer.portrait` — Gaffer portrait — labelled placeholder
+### `character.gaffer.portrait` — Illustrated Gaffer portrait
 
-- **Status:** `placeholder` · **Priority:** P0 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/characters/gaffer-portrait-placeholder.svg` (registry path `assets/characters/gaffer-portrait-placeholder.svg`; served from the public root, 6.5 KB)
+- **Status:** `production` · **Priority:** P0 · **Version:** 2.0.0
+- **Location / filename:** `public/assets/characters/gaffer-portrait.webp` (registry path `assets/characters/gaffer-portrait.webp`; served from the public root, 190.2 KB)
 - **Purpose:** Square Gaffer portrait card for the crew locker, dialogue panels, results and share cards. The current file is a clearly labelled placeholder illustration.
 - **Screens:** `crew-locker`, `dialogue`, `results`, `showroom`, `home`
 - **Dimensions / aspect:** 1024 × 1024 px · 1:1
 - **Recommended resolution:** 1024 × 1024 px
-- **Format / transparency / max size:** SVG · transparency optional · 512.0 KB max (shipped 6.5 KB)
+- **Format / transparency / max size:** WEBP · transparency optional · 512.0 KB max (shipped 190.2 KB)
 - **Replacement instructions:** Deliver a 1024×1024 (2048×2048 welcome) PNG/WebP. Save as public/assets/characters/gaffer-portrait.webp, update path/format, set status "production" and version "1.0.0", bump manifestVersion, regenerate docs and run tests (guide §5).
-- **License:** Original LOAD OUT v2.0 placeholder artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Placeholder illustration created for v2.0; explicitly labelled PLACEHOLDER on the artwork.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment.
+- **Source:** Approved Gaffer welcome illustration.
 - **Creative direction:** Warm, premium 3D-render look at the Gaffer: chunky friendly head-and-shoulders, sunshine-yellow hard hat with CE badge, lime hi-vis jacket, brown moustache and rosy cheeks, bright sky-blue backdrop with soft stage-light bokeh. Keep clear space around the head; NO text or placeholder banner in the final art. Transparent background or the sky backdrop are both fine.
-- **Notes:** The artwork itself says PLACEHOLDER and names this asset ID. Do not ship it as final art.
-- **Tags:** `character`, `gaffer`, `portrait`, `placeholder`
+- **Notes:** Optimised transparent WebP.
+- **Tags:** `character`, `gaffer`, `portrait`, `webp`
 
 ### `character.gaffer.expressions` — Gaffer reaction expression sheet (6 poses)
 
@@ -584,15 +584,15 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 ### `model.gaffer` — Gaffer character model (GLB)
 
-- **Status:** `production` · **Priority:** P3 · **Version:** 1.0.0
-- **Location / filename:** `src/render/gaffer-rig.glb` (registry path `src/render/gaffer-rig.glb`; bundled by Vite from source, 3.19 MB)
+- **Status:** `production` · **Priority:** P3 · **Version:** 2.0.0
+- **Location / filename:** `src/render/gaffer-rig.glb` (registry path `src/render/gaffer-rig.glb`; bundled by Vite from source, 1.99 MB)
 - **Purpose:** Animated crew chief 3D model shown beside the truck during shifts, briefings and results. GafferRig falls back to its procedural model if the GLB cannot load.
 - **Screens:** `gameplay-dock`, `briefing`, `results`, `showroom`
-- **Format / max size:** GLB · max 4.00 MB · shipped 3.19 MB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 4.00 MB · shipped 1.99 MB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** OPTIONAL polish/optimisation only. Deliver a GLB 2.0 with the same required node names, facing +Z, origin at the feet, ≤ 4 MB and ≤ 80k triangles. Replace src/render/gaffer-rig.glb, verify all required nodes exist, bump version + manifestVersion, run typecheck + tests (guide §8).
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Existing Blender-authored Gaffer GLB (v1.x), loaded via new URL() in src/render/gaffer-model.ts.
-- **Notes:** Current GLB is production and shippable. Keep the exact node names in the model spec: GafferRig looks them up by name and silently falls back if any are missing.
+- **Source:** Original icon-matched Blender sculpt, batched for gameplay and retaining the existing expression rig.
+- **Notes:** Orange vest and pearl helmet from the LOAD OUT icon, with the crew palette retained. Keep the exact node names in the model spec: GafferRig looks them up by name and silently falls back if any are missing.
 - **Tags:** `3d`, `model`, `gaffer`, `glb`, `character`
 
 **3D contract — `model.gaffer`**
@@ -603,18 +603,18 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward (the Gaffer faces +Z), −X to the character’s right. Units are stylised game units (≈ metres), following Khronos glTF 2.0 §3.4. |
 | Scale | 1.0 at export (1 unit = 1 game unit). Runtime scales the root 0.78–0.95; do not bake a global scale or non-uniform node scale. |
 | Pivot | Root node "gaffer" at the ground between the feet (y = 0 origin plane, x = 0 centre line). |
-| Origin | World/local (0,0,0) = floor between the boots. GafferRig positions the root beside the truck at root.position.set(W + 0.85…1.5, GROUND_Y, …) and yaws it toward the camera. |
+| Origin | World/local (0,0,0) = floor between the boots. SceneController sets a truck-side staging mark that clears the gesture and door envelopes; GafferRig yaws toward the camera. |
 | Animations | No baked clips (0 animations, 0 skins). GafferRig animates named nodes procedurally: idle bob/breath, talk (mouth + teeth), blink (eye scale.y), wave, cheer, point, nod, shrug and head tracking. |
 | Bones | None — rigid node hierarchy (no armature, no skin). |
-| Bones / nodes | REQUIRED parts: gaffer (root), gaffer_body, gaffer_head, gaffer_arm_left, gaffer_arm_right, gaffer_eye_left, gaffer_eye_right, brow_left, brow_right, mouth, teeth. Supporting nodes: gaffer_clipboard_node and gaffer_clipboard_mesh under gaffer_arm_left; gaffer_badge_name; gaffer_badge_ce; eye_left_glint/iris/pupil/white and eye_right_glint/iris/pupil/white. Current file: 31 nodes, 18 meshes. |
-| Materials | 9 materials: matte PBR cloth/skin/hair (roughness 0.58–0.9, metalness 0–0.08), two unlit textured materials (embedded PNG face/eye detail), and COLOR_0 vertex colours on the hi-vis/trim/hat primitives. GafferRig recolours five CREW_KITS[0] colours (#d8ff37 hi-vis, #d9e3f0 trim, #ffd52d hat, plus two darkened hi-vis/hat shades) for the five crew kits — keep those keys or update recolourGafferTemplate(). |
+| Bones / nodes | Required: gaffer, gaffer_body, gaffer_head, gaffer_arm_left, gaffer_arm_right, gaffer_eye_left, gaffer_eye_right, brow_left, brow_right, mouth, teeth. Clipboard stays on the left arm. |
+| Materials | Baked vertex palette for body, head and arms. Runtime remaps only vest, seams, reflective strips, helmet shell and rim; navy and blue markings stay unchanged. |
 | Collision | None. No physics collider; the Gaffer is non-interactive scenery/character only. Do not add colliders. |
 | Attachments | Clipboard: gaffer_clipboard_node under gaffer_arm_left (X ≈ −0.68…−1.29, Y ≈ 0.56…1.29, Z 0.02…0.25). Chest name badge gaffer_badge_name and hard-hat badge gaffer_badge_ce are textured quads; keep those node names and anchors. |
 | Loading points | None. The Gaffer is not a cargo carrier; no snap or load points are read. |
 | Connection points | None. Only the ground-root anchor at (0,0,0); the head world position is read for subtitle projection via GafferRig.getHeadWorld(). |
-| Budget | Current: 121,648 triangles, 66,687 vertices, 31 nodes, 18 mesh nodes, 9 materials, 2 embedded PNG textures, 3.2 MB. Replacement target: ≤ 80k triangles, ≤ 2.5 MB, same node contract. |
+| Budget | 76,996 triangles, 16 meshes, 2,090,472 bytes. Within 80k triangle and 2.5 MB targets. |
 | Runtime / consumer | src/render/gaffer-model.ts (GafferRig) loads new URL("./gaffer-rig.glb", import.meta.url) through GLTFLoader.parseAsync and falls back to its procedural GafferRig. Registry ID: model.gaffer; assetUrl("model.gaffer") returns the Vite-hashed URL. |
-| Textures | 2 embedded PNG base-colour textures (face/eye details). No external image files, no KTX2, no Draco — plain glTF 2.0 with KHR_materials_unlit. |
+| Textures | Embedded clipboard texture only if present; the face and kit use geometry and vertex colours. |
 
 ## 8. Equipment thumbnails (`equipment`)
 

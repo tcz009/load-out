@@ -5,7 +5,7 @@
  * fallback and as the source of procedural-only slots) and lazily attaches a supplied
  * `FleetGlb` when one is mapped for the slot:
  *
- *   loading  → procedural rig is shown while the GLB is fetched/parsed
+ *   loading  → no rig is shown while the GLB is fetched/parsed
  *   glb      → GLB attached, procedural root hidden exactly once (zero draw calls)
  *   fallback → missing/corrupt GLB: procedural rig stays visible, reason recorded
  *   procedural → no supplied GLB for this slot (curtain18, crane18)
@@ -843,6 +843,8 @@ export class FleetVehicleRig implements ShowroomRigHandle {
     if (this.layer) return; // already showing the supplied GLB
     const token = ++this.token;
     this.state = this.pendingState(code, 'loading');
+    // The stand-in has a different silhouette. Only show it on an explicit load failure.
+    this.base.root.visible = false;
     this.emit();
     let pending: Promise<FleetGlb>;
     try {

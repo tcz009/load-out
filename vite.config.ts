@@ -28,8 +28,8 @@ export default defineConfig({
         name: 'LOAD OUT – Event Crew Simulator',
         short_name: 'LOAD OUT',
         description: 'Pack it. Stack it. Strap it. Send it. A bright 3D puzzle from Cockney Entertainment.',
-        theme_color: '#0b63f6',
-        background_color: '#0b63f6',
+        theme_color: '#0d1a39',
+        background_color: '#0d1a39',
         display: 'standalone',
         orientation: 'any',
         start_url: '.',
@@ -49,7 +49,7 @@ export default defineConfig({
         // procedural rig fallback. Gaffer's smaller bundled GLB stays precached.
         // The developer diagnostics panel is a lazy, opt-in chunk (?diag=1) and must
         // not be install-time precached: normal players never fetch or execute it.
-        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'audio/packs/**', '**/diagnostics-*'],
+        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'audio/packs/**', 'audio/voice/**', '**/diagnostics-*'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => /\/assets\/models\/(vehicles|forklifts|flatbeds|telehandlers)\/[^/]+\.glb$/.test(url.pathname),
@@ -63,7 +63,7 @@ export default defineConfig({
           {
             // Supplied Gaffer (200 takes), Yard (64 effects) and music (3 cues)
             // are on-demand. First play caches the file for offline reuse; untouched
-            // clips are never downloaded or decoded. Old audio stays precached as fallback.
+            // clips are never downloaded or decoded. Old voice clips are archival only.
             urlPattern: ({ url }) => /\/audio\/packs\/.+\.(?:mp3|m4a|wav)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {

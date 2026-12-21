@@ -58,7 +58,7 @@ export function defaultSettings(): Settings {
     quality: 'auto',
     reducedMotion: false,
     selectedLivery: 'lime',
-    selectedCrewKit: 'lime',
+    selectedCrewKit: 'icon',
   };
 }
 

@@ -1306,52 +1306,26 @@ describe('AudioEngine voice playback', () => {
     h.engine.stopVoice();
   });
 
-  it('falls back to a legacy bundled clip when the new take errors, keeping the same delivery and duck', async () => {
+  it('never swaps to a different recorded line when a new take fails', async () => {
     const h = createHarness();
     await h.start();
     const events: (VoiceDelivery | null)[] = [];
     h.engine.setSpeechListener((delivery) => events.push(delivery));
 
     const d = h.engine.requestVoice(['tutorial.open']);
-    expect(d).not.toBeNull();
-    expect(h.audio?.paused).toBe(false);
+    const original = h.audio?.src;
+    expect(original).toContain('/audio/packs/gaffer/A/tutorial.open.mp3');
     h.audio?.fail();
-    let dbg = h.engine.getAudioDebugState();
-    // No null between the failure and the fallback: the caption stays live.
-    expect(events).toHaveLength(1);
-    expect(events[0]).toBe(d);
-    expect(d?.fallback).toBe('legacy-voice');
-    expect(d?.fallbackClip).toContain('Right, crew. Load it, stack it, strap it, send it.');
-    expect(h.audio?.src).toBe('https://game.test/audio/voice/e0cbbb749112.m4a');
-    expect(h.audio?.paused).toBe(false);
-    dbg = h.engine.getAudioDebugState();
-    expect(dbg.voice.playing).toBe(true);
-    expect(dbg.voice.errors).toBe(1);
-    expect(dbg.voice.fallbacks).toBe(1);
-    expect(dbg.voice.fallback).toBe('legacy-voice');
-    expect(dbg.voice.fallbackClip).toBe(d?.fallbackClip);
-    expect(dbg.voice.ended).toBe(0);
-    expect(dbg.speaking).toBe(true);
-    expect(dbg.gains.music).toBeCloseTo(0.34 * SPEECH_MUSIC_DUCK, 6);
-    expect(dbg.music.ducked).toBe(true);
-
-    // The fallback clip ends normally -> one null, duck released, counters honest.
-    h.audio?.end();
-    expect(events).toHaveLength(2);
-    expect(events[1]).toBeNull();
-    dbg = h.engine.getAudioDebugState();
-    expect(dbg.voice.playing).toBe(false);
-    expect(dbg.voice.ended).toBe(1);
-    expect(dbg.voice.errors).toBe(1);
-    expect(dbg.voice.fallbacks).toBe(1);
-    expect(dbg.voice.fallback).toBe('none');
-    expect(dbg.voice.lastFallback).toEqual({ event: 'tutorial.open', kind: 'legacy-voice', clip: d?.fallbackClip });
-    expect(dbg.speaking).toBe(false);
-    expect(dbg.gains.music).toBeCloseTo(0.34, 6);
+    expect(h.audio?.src).toBe(original);
     expect(h.audio?.paused).toBe(true);
+    expect(events).toEqual([d]);
+    expect(d).toMatchObject({ fallback: 'text-only', audible: false, caption: "Oi, new face! Grab a flight case. You're with me." });
+    expect(h.engine.getAudioDebugState().music.ducked).toBe(false);
+    h.engine.stopVoice();
+    expect(events).toEqual([d, null]);
   });
 
-  it('holds the caption text-only for the remaining seconds when the legacy fallback also fails', async () => {
+  it('holds the caption text-only for the remaining seconds when the recording fails', async () => {
     const h = createHarness();
     await h.start();
     const events: (VoiceDelivery | null)[] = [];
@@ -1359,17 +1333,16 @@ describe('AudioEngine voice playback', () => {
     vi.useFakeTimers();
     const d = h.engine.requestVoice(['tutorial.open']);
     expect(d).not.toBeNull();
-    h.audio?.fail(); // new take fails -> legacy category clip
-    expect(events).toHaveLength(1);
-    h.audio?.fail(); // legacy clip also fails -> text-only hold
+    h.audio?.fail(); // recording fails -> text-only hold
+    h.audio?.fail(); // duplicate error must not clear the caption
     let dbg = h.engine.getAudioDebugState();
     expect(events).toHaveLength(1);
     expect(d?.fallback).toBe('text-only');
     expect(dbg.voice.playing).toBe(true);
     expect(dbg.voice.textOnly).toBe(true);
     expect(dbg.voice.fallback).toBe('text-only');
-    expect(dbg.voice.errors).toBe(2);
-    expect(dbg.voice.fallbacks).toBe(2);
+    expect(dbg.voice.errors).toBe(1);
+    expect(dbg.voice.fallbacks).toBe(1);
     expect(dbg.speaking).toBe(false); // no audio -> duck released
     expect(dbg.music.ducked).toBe(false);
     expect(dbg.gains.music).toBeCloseTo(0.34, 6);
@@ -1385,7 +1358,7 @@ describe('AudioEngine voice playback', () => {
     vi.useRealTimers();
   });
 
-  it('with subtitles off a double failure ends with error/no caption; rejected play() follows the same chain', async () => {
+  it('with subtitles off a failure ends with error/no caption; rejected play() follows the same rule', async () => {
     const h = createHarness();
     await h.start();
     h.engine.setSettings({ subtitles: false });
@@ -1393,19 +1366,16 @@ describe('AudioEngine voice playback', () => {
     h.engine.setSpeechListener((delivery) => events.push(delivery));
     const d = h.engine.requestVoice(['tutorial.open']);
     expect(d).not.toBeNull();
-    h.audio?.fail(); // new take fails -> legacy clip attempted even with subtitles off
-    expect(events).toHaveLength(1);
-    expect(h.audio?.src).toBe('https://game.test/audio/voice/e0cbbb749112.m4a');
-    h.audio?.fail(); // legacy clip fails, subtitles off -> error end
+    h.audio?.fail(); // subtitles off -> error end, no substitute
     let dbg = h.engine.getAudioDebugState();
     expect(events.map((entry) => (entry ? entry.event : null))).toEqual(['tutorial.open', null]);
     expect(dbg.voice.playing).toBe(false);
-    expect(dbg.voice.errors).toBe(2);
-    expect(dbg.voice.fallbacks).toBe(1);
+    expect(dbg.voice.errors).toBe(1);
+    expect(dbg.voice.fallbacks).toBe(0);
     expect(dbg.voice.ended).toBe(0);
     expect(dbg.speaking).toBe(false);
 
-    // Rejected play(): both attempts reject -> text-only hold when subtitles are back on.
+    // Rejected play() -> text-only hold when subtitles are back on.
     h.engine.setSettings({ subtitles: true });
     h.setClock(dbg.voice.busyUntil + 0.1);
     FakeAudio.playMode = 'reject';
@@ -1415,9 +1385,9 @@ describe('AudioEngine voice playback', () => {
     await flush(12);
     dbg = h.engine.getAudioDebugState();
     expect(rejected?.fallback).toBe('text-only');
-    expect(dbg.voice.errors).toBe(4);
-    expect(dbg.voice.fallbacks).toBe(3);
-    expect(dbg.voice.lastError).toContain('legacy fallback play() rejected');
+    expect(dbg.voice.errors).toBe(2);
+    expect(dbg.voice.fallbacks).toBe(1);
+    expect(dbg.voice.lastError).toContain('play() rejected');
     expect(dbg.voice.playing).toBe(true);
     expect(dbg.voice.textOnly).toBe(true);
     expect(dbg.speaking).toBe(false);
@@ -1451,7 +1421,7 @@ describe('AudioEngine voice playback', () => {
     expect(dbg.voice.fallback).toBe('none');
     expect(dbg.speaking).toBe(false);
 
-    // A truly stuck element (paused mid-cue, not ended) -> error -> legacy clip fallback.
+    // A truly stuck element (paused mid-cue, not ended) -> error -> original caption only.
     h.setClock(dbg.voice.busyUntil + 0.1);
     h.audio!.currentTime = 1;
     h.audio!.duration = 3.66;
@@ -1461,17 +1431,17 @@ describe('AudioEngine voice playback', () => {
     h.audio!.currentTime = 1; // FakeAudio.play() set paused=false; force the stuck state
     h.audio!.duration = 3.66;
     h.audio!.paused = true;
-    vi.advanceTimersByTime(12000);
+    vi.advanceTimersByTime(8000);
     dbg = h.engine.getAudioDebugState();
-    expect(events).toHaveLength(3); // delivery only; no null while the legacy clip plays
-    expect(stuck?.fallback).toBe('legacy-voice');
+    expect(events).toHaveLength(3); // delivery only; no null while the caption is held
+    expect(stuck?.fallback).toBe('text-only');
     expect(dbg.voice.errors).toBe(1);
     expect(dbg.voice.fallbacks).toBe(1);
     expect(dbg.voice.lastError).toContain('timed out');
-    expect(h.audio?.src).toBe('https://game.test/audio/voice/e0cbbb749112.m4a');
+    expect(h.audio?.src).toContain('/audio/packs/gaffer/A/shift.start.mp3');
     expect(dbg.voice.playing).toBe(true);
-    expect(dbg.speaking).toBe(true);
-    h.audio?.end();
+    expect(dbg.speaking).toBe(false);
+    vi.advanceTimersByTime(5000);
     expect(events).toHaveLength(4);
     expect(events[3]).toBeNull();
     dbg = h.engine.getAudioDebugState();
@@ -2951,7 +2921,7 @@ describe('AudioEngine v2.3 master chain, audition and playback state', () => {
     expect(start).toMatchObject({ event: 'tutorial.open', playing: true, audible: false, source: 'timed', rms: 0, audition: false });
     expect(start.token).toBe(s1.token + 1);
     expect(start.currentTime).toBe(0);
-    expect(start.duration).toBeCloseTo(t?.seconds ?? -1, 6); // take B (3.82 s) — takes alternate
+    expect(start.duration).toBeCloseTo(cue('tutorial.open').takes[0].seconds, 6); // same gameplay edition after replay
     h.setClock(110.8);
     let mid = h.engine.getVoicePlaybackState();
     expect(mid.currentTime).toBeCloseTo(0.8, 6);

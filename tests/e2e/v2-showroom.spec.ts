@@ -14,7 +14,7 @@ test.describe('v2.1 Vehicle Asset Studio', () => {
 
     // The Home wordmark is a replaceable asset resolved through the registry.
     const wordmark = page.locator('.hero-logo-art img');
-    await expect(wordmark).toHaveAttribute('src', /assets\/brand\/load-out-wordmark\.svg\?v=2\.1\.0/);
+    await expect(wordmark).toHaveAttribute('src', /assets\/brand\/load-out-wordmark\.(?:svg|webp)(?:\?|$)/);
     await expect.poll(async () => wordmark.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(100);
 
     const launch = page.locator('[data-action="open-vehicle-showroom"]');

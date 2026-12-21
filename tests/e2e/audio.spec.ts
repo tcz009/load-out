@@ -832,9 +832,11 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     expect(errors).toEqual([]);
   });
 
-  test('missing/corrupt new audio packs fall back cleanly: legacy/synth music, voice fallback, caption cleared, no page errors', async ({ page }) => {
+  test('missing/corrupt new audio packs fall back cleanly: legacy/synth music, Gaffer caption only, caption cleared, no page errors', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
+    const oldVoiceRequests: string[] = [];
+    page.on('request', (request) => { if (new URL(request.url()).pathname.includes('/audio/voice/')) oldVoiceRequests.push(request.url()); });
     // 404 the music + yard packs; corrupt (HTTP 200, not audio) the Gaffer takes.
     await page.route('**/audio/packs/gaffer/**', (route) => route.fulfill({ status: 200, contentType: 'audio/mpeg', body: 'this is not a valid mp3' }));
     await page.route('**/audio/packs/yard/**', (route) => route.fulfill({ status: 404, contentType: 'text/plain', body: 'missing' }));
@@ -850,8 +852,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     expect(['legacy', 'synth']).toContain(music.source);
     expect(music.active).toBe(true);
 
-    // Start a shift: corrupt Gaffer takes must take the fallback chain (legacy clip or
-    // text-only hold), then the caption is cleared; the game keeps working.
+    // Start a shift: corrupt Gaffer takes must hold the original caption without substituting a clip.
     await page.locator('[data-action="nav-home"]').click();
     await startFirstCareerViaUi(page);
     await expect.poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 10_000 }).toBe('tutorial.open');
@@ -870,7 +871,8 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     const voice = a.engine.voice as any;
     expect(voice.fallbacks ?? 0).toBeGreaterThanOrEqual(1);
     // The live `fallback` kind resets after the cue ends; `lastFallback` keeps why it fell back.
-    expect(['legacy-voice', 'text-only']).toContain(voice.lastFallback?.kind ?? voice.fallback);
+    expect(voice.lastFallback?.kind ?? voice.fallback).toBe('text-only');
+    expect(oldVoiceRequests).toEqual([]);
     expect(voice.errors ?? 0).toBeGreaterThanOrEqual(1);
     expect(a.subtitleVisible).toBe(false);
     expect(a.subtitle.caption).toBe('');

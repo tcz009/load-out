@@ -1404,6 +1404,24 @@
 /* Stage caption                                                               */
 /* -------------------------------------------------------------------------- */
 
+.vs-stage-notice {
+  position: absolute;
+  z-index: 4;
+  left: var(--vs-stage-center-x, 50%);
+  top: var(--vs-stage-center-y, 50%);
+  transform: translate(-50%, -50%);
+  padding: 9px 16px;
+  border: 1px solid #afc7ff45;
+  border-radius: 999px;
+  background: #0c1626ec;
+  color: #edf3ff;
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.vs-stage-notice[hidden] { display: none; }
+
 .vs-caption {
   position: absolute;
   z-index: 15;

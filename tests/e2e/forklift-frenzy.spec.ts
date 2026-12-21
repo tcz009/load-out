@@ -4,6 +4,11 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
   test('opens from Home, drives, lifts, loads Shift 01 and saves stars', async ({ page }) => {
     test.setTimeout(300_000);
     const errors: string[] = [];
+    const voiceRequests: string[] = [];
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.includes('/audio/packs/gaffer/') || path.includes('/audio/voice/')) voiceRequests.push(path);
+    });
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/');
     await page.waitForFunction(() => (window as any).__loadoutReady === true);
@@ -36,6 +41,7 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
 
     await page.locator('.ff-level[data-index="0"]').click();
     await expect(page.locator('.ff-canvas')).toBeVisible();
+    await expect.poll(() => voiceRequests).toContain('/audio/packs/gaffer/A/forklift.start.mp3');
     await expect(page.locator('#ff-objective')).toContainText('LOAD THE FLATBED');
     let state = await page.evaluate(() => {
       const ff = (window as any).__loadout.forklift;
@@ -114,6 +120,11 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     await page.locator('.ff-win [data-ff="next"]').click();
     await page.waitForTimeout(400);
     expect(await page.evaluate(() => (window as any).__loadout.forklift.levelIndex)).toBe(1);
+    await expect.poll(async () => page.evaluate(() => {
+      const audio = (window as any).__loadout.audio;
+      return { event: audio.getAudioDebugState().voice.currentEvent, src: audio.voiceAudio?.src };
+    })).toMatchObject({ event: 'forklift.start', src: expect.stringContaining('/audio/packs/gaffer/A/forklift.start.mp3') });
+    expect(voiceRequests).toEqual(voiceRequests.filter((path) => path.startsWith('/audio/packs/gaffer/A/')));
     await page.locator('[data-ff="hub"]').click();
     await page.locator('[data-ff="exit"]').click();
     await expect(page.locator('#screen-home')).toBeVisible();
