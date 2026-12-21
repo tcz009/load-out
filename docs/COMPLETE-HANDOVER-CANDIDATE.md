@@ -54,6 +54,9 @@ candidate for review, not a claim that every pack is finished.
   six new cargo carriers, preservation of old cargo and absence of the Met draft.
 - `tests/e2e/telehandler-side-job.spec.ts`: **4/4 passed** (Chromium + WebKit), including low
   reach blocked and touch/fork-view/restart. Screenshot: `.loadout-review/complete-telehandler-phone-result.jpg`.
+- `tests/e2e/complete-handover-art.spec.ts`: Chromium + WebKit pass; verifies all 15 show-kit
+  thumbnails load (including WebKit lazy-scroll rows), a followspot uses `kit:light-followspot`,
+  and `box-2` uses the refreshed handover picture.
 - Previous pipe-drape, handover, kit-inventory and Truss Master browser tests passed before
   this branch; this pass did not alter their code paths. `npm run check` covers all their unit tests.
 - Show-kit palette screenshot: `.loadout-review/complete-showkit-palette.png` (15 loaded PNGs).
