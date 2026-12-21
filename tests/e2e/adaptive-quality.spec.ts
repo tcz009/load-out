@@ -213,8 +213,9 @@ test.describe('adaptive graphics quality', () => {
       expect(state.lastEvaluation?.verdict).toBe('downgrade');
       // Downgrade reasons are driven by sustained window stats, not a single stall.
       expect(state.lastEvaluation?.avgFps).toBeGreaterThan(0);
-      // The diagnostic phase reports cooldown right after a change.
-      expect(['cooldown', 'steady']).toContain(state.phase);
+      // The diagnostic phase reports cooldown right after a change; a slow CI
+      // frame (>200 ms) can legitimately restart warm-up in the same tick.
+      expect(['cooldown', 'steady', 'warming']).toContain(state.phase);
       // The in-game monitor is scoped to gameplay scenes only.
       expect(state.sceneKey).toMatch(/^game:/);
     } finally {
