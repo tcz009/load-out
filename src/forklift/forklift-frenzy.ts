@@ -101,6 +101,7 @@ export function tierUnlocked(progress: ForkliftProgress, spec: ForkliftSpec): bo
 }
 
 export interface ForkliftOptions {
+  subtitle: HTMLElement;
   audio: AudioEngine;
   voice: GafferVoice;
   onExit: () => void;
@@ -154,6 +155,7 @@ export class ForkliftFrenzy {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly audio: AudioEngine;
   private readonly voice: GafferVoice;
+  private readonly subtitle: HTMLElement;
   private readonly progress: ForkliftProgress;
   private readonly onExit: () => void;
   private scene = new THREE.Scene();
@@ -230,6 +232,7 @@ export class ForkliftFrenzy {
   private tickBound = (dt: number): void => this.update(dt);
 
   constructor(host: HTMLElement, options: ForkliftOptions) {
+    this.subtitle = options.subtitle;
     this.audio = options.audio;
     this.voice = options.voice;
     this.onExit = options.onExit;
@@ -267,6 +270,8 @@ export class ForkliftFrenzy {
       // Audio is optional; teardown must always finish.
     }
     this.clearLevel();
+    // Return the single live region to the shell before disposing the overlay.
+    this.root.parentElement?.append(this.subtitle);
     this.root.remove();
     this.renderer.dispose();
   }
@@ -343,7 +348,9 @@ export class ForkliftFrenzy {
     this.celebrationTime += step;
     this.beaconClock += step;
     this.hitCooldown = Math.max(0, this.hitCooldown - step);
-    this.toastTimer = Math.max(0, this.toastTimer - step);
+    // A spoken caption owns the strip until it ends. Give the latest action
+    // feedback its full display time once it can actually be read.
+    if (this.subtitle.dataset.visible !== 'true') this.toastTimer = Math.max(0, this.toastTimer - step);
     this.gafferTimer = Math.max(0, this.gafferTimer - step);
     if (this.gafferArm) this.gafferArm.rotation.z = 1.9 + Math.sin(this.beaconClock * 2.8) * (this.gafferTimer > 0 ? 0.5 : 0.08);
     if (this.gaffer) this.gaffer.position.y = 5.15 + Math.sin(this.beaconClock * 1.7) * 0.035;
@@ -569,6 +576,7 @@ export class ForkliftFrenzy {
         </details>
         <footer class="ff-hub-foot">Pedestrians stay outside the operating zone. Bright. Colourful. Funny. Satisfying. <b>Addictive.</b></footer>
       </div>`;
+    this.ui.querySelector('.ff-hub-top')!.after(this.subtitle);
   }
 
   private fleetCard(spec: ForkliftSpec): string {
@@ -617,6 +625,7 @@ export class ForkliftFrenzy {
     this.buildLevelWorld();
     this.root.dataset.mode = 'play';
     this.ui.innerHTML = this.gameUiHtml();
+    this.ui.querySelector('.ff-readout')!.prepend(this.subtitle);
     this.camPos.set(
       this.fork.x - Math.sin(this.fork.heading) * 7,
       5.2,
@@ -848,9 +857,11 @@ export class ForkliftFrenzy {
         ${objective}
         <p class="ff-metrics"><span>BALANCE <b id="ff-balance">100</b></span><span>DAMAGE <b id="ff-damage">0</b></span></p>
       </aside>
-      <div class="ff-caption" id="ff-caption"><span class="ff-gaffer-mark">G</span><p id="ff-gaffer-text"></p></div>
-      <div class="ff-toast" id="ff-toast" role="status"></div>
-      <div class="ff-prompt" id="ff-prompt"></div>
+      <div class="ff-readout">
+        <div class="ff-toast" id="ff-toast" role="status"></div>
+        <div class="ff-caption" id="ff-caption"><img class="ff-gaffer-mark" alt="" src="./crew/welcome.webp" /><p id="ff-gaffer-text"></p></div>
+        <div class="ff-prompt" id="ff-prompt"></div>
+      </div>
       <section class="ff-controls" aria-label="Forklift controls">
         <div class="ff-stick" role="slider" aria-label="Drive and steer joystick"><div class="ff-knob"><span>↕</span><small>DRIVE</small></div></div>
         <div class="ff-hydraulics">
@@ -920,7 +931,7 @@ export class ForkliftFrenzy {
     // New voice cues use the app-level subtitle layer; keep the legacy in-canvas
     // caption slot only while it actually holds static guidance (no empty bar).
     const captionBar = document.getElementById('ff-caption');
-    if (captionBar) captionBar.style.display = this.gafferTimer > 0 && this.gafferText ? '' : 'none';
+    if (captionBar) captionBar.hidden = !(this.gafferTimer > 0 && this.gafferText);
     text('ff-prompt', this.promptText());
     text('ff-primary', this.carry ? (this.carriedTargetTruck >= 0 ? 'RELEASE' : 'RELEASE AT FLATBED') : 'PICK UP');
     const send = document.getElementById('ff-send') as HTMLButtonElement | null;
@@ -1275,6 +1286,7 @@ export class ForkliftFrenzy {
     this.stopForkliftAudio({ withStopSound: true });
     this.sayCues(['mistake.timeout'], { force: true });
     this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal" role="dialog" aria-modal="true"><p class="ff-kicker">TIME’S UP</p><h2>The clock got you.</h2><p>The truck’s still waiting. Have another crack.</p><div class="ff-modal-actions"><button class="ff-modal-secondary" data-ff="hub">Back to garage</button><button class="ff-primary" data-ff="retry">Try again</button></div></section></div>`);
+    this.ui.querySelector('.ff-modal-actions')!.before(this.subtitle);
   }
 
   private completeLevel(): void {
@@ -1308,6 +1320,7 @@ export class ForkliftFrenzy {
       <p class="ff-modal-quote">“${stars === 3 ? 'That’s a beautiful load! Get them straps on.' : 'Nice job. Solid and balanced. One more push for a classic.'}”</p>
       <div class="ff-modal-actions"><button class="ff-modal-secondary" data-ff="hub">Garage</button><button class="ff-modal-secondary" data-ff="retry">Replay</button>${this.levelIndex < FORKLIFT_LEVELS.length - 1 ? `<button class="ff-primary" data-ff="next">Next shift →</button>` : '<button class="ff-primary" data-ff="hub">Back to fleet</button>'}</div>
     </section></div>`);
+    this.ui.querySelector('.ff-modal-actions')!.before(this.subtitle);
   }
 
   private launchConfetti(): void {

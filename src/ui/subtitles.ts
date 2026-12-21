@@ -40,6 +40,15 @@ export interface SubtitleState {
   until: number;
 }
 
+function portrait(event: string): string {
+  if (/tea|break|pause/.test(event)) return 'tea-break';
+  if (/mistake|bump|wrong|damage|fail|retry|time\.up|warning/.test(event)) return 'unimpressed';
+  if (/three.star|perfect|celebrat|reward|unlock|complete/.test(event)) return 'celebration';
+  if (/good|praise|nice|success|win|clear|loaded/.test(event)) return 'thumbs-up';
+  if (/hint|coach|help|tip|think|tutorial/.test(event)) return 'thinking';
+  return 'welcome';
+}
+
 export class SubtitleLayer {
   readonly el: HTMLElement;
   private readonly speakerEl: HTMLElement;
@@ -115,6 +124,7 @@ export class SubtitleLayer {
     this.speakerEl.hidden = !options.speaker;
     this.textEl.textContent = options.caption;
     this.el.dataset.event = options.event ?? '';
+    this.el.dataset.portrait = portrait(options.event ?? '');
     this.el.dataset.audible = options.audible === false ? 'false' : 'true';
     this.el.dataset.visible = 'true';
     this.visible = true;
