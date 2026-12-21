@@ -41,7 +41,7 @@ import { pieceDims } from '../game/orientation';
 import { gafferLine, type GafferKey } from '../game/dialogue';
 import { EQUIPMENT, EQUIPMENT_BY_ID, equipmentDef } from '../game/equipment';
 import { CAREER_LEVELS, CAREER_CHAPTERS } from '../game/levels/career';
-import { getDailyLevel, utcDateKey, dailyLabel } from '../game/levels/daily';
+import { getDailyLevel, utcDateKey } from '../game/levels/daily';
 import { SCENIC_SHIFT } from '../game/levels/scenic-shift';
 import { LIGHTING_RIG } from '../game/levels/lighting-rig';
 import { FESTIVAL_SCENARIOS, scenarioJobs, type FestivalScenario } from '../game/levels/festival';
@@ -216,7 +216,7 @@ interface RunResultLike {
 interface ResultContext {
   mode: GameMode;
   level: LevelDef;
-  result: RunResultLike & { balance?: number; volumePct?: number; stackSense?: number; tidyBonus?: number; items?: number; tetrisItems?: number; waves?: number };
+  result: RunResultLike & { balance?: number; volumePct?: number; stackSense?: number; tidyBonus?: number; hints?: number; items?: number; tetrisItems?: number; waves?: number };
   outcome: RecordOutcome | null;
   newAchievements: AchievementDef[];
   rankUp: ReturnType<typeof currentRank> | null;
@@ -266,6 +266,21 @@ function clamp(value: number, min: number, max: number): number {
 
 function manifestText(level: LevelDef): string {
   return `${itemsIn(level)} item${itemsIn(level) === 1 ? '' : 's'}`;
+}
+
+type ManifestGroup = 'all' | 'cases' | 'staging' | 'audio' | 'rigging' | 'loose';
+
+const MANIFEST_GROUPS: readonly { key: Exclude<ManifestGroup, 'all'>; label: string }[] = [
+  { key: 'cases', label: 'Cases' },
+  { key: 'staging', label: 'Decks' },
+  { key: 'audio', label: 'Audio' },
+  { key: 'rigging', label: 'Rigging' },
+  { key: 'loose', label: 'Loose' },
+];
+
+function manifestGroupOf(typeId: string): Exclude<ManifestGroup, 'all'> {
+  const category = equipmentDef(typeId).category;
+  return category === 'site' || category === 'accessories' ? 'loose' : category;
 }
 
 function chapterFor(level: LevelDef): { index: number; name: string } {
@@ -350,6 +365,14 @@ export class LoadOutApp {
   private modalDismissible = true;
   private modalDismissBehavior: DismissBehavior = 'close';
   private modalBeforeFocus: HTMLElement | null = null;
+  /** Moves count at which the last free nudge was shown; a second press reveals a placement. */
+  private hintNudgeMoves: number | null = null;
+  /** Non-voice hint guidance stays in the dock coach after a caption bubble disappears. */
+  private hintNotice: string | null = null;
+  /** Active department filter for the late-game kit tray. */
+  private manifestGroup: ManifestGroup = 'all';
+  /** Non-null while an open modal has temporarily hidden the dialogue caption layer. */
+  private modalSuppressedSubtitles: boolean | null = null;
 
   private isTetrisMode = false;
   private autoQuality: QualityLevel = 'high';
@@ -499,6 +522,7 @@ export class LoadOutApp {
           <span id="dock-title">MANIFEST</span>
           <span id="dock-progress">0 / 0 loaded</span>
         </div>
+        <div class="manifest-tray" id="manifest-tray" hidden></div>
         <div class="manifest-chips" id="manifest-chips" role="group" aria-label="Equipment manifest"></div>
         <div class="dock-meters">
           <div class="meter">
@@ -516,7 +540,7 @@ export class LoadOutApp {
           <button type="button" class="action-button" data-action="rotate" id="rotate-btn" aria-label="Rotate selected kit 90 degrees" title="Rotate (R)"><span class="action-icon" aria-hidden="true">↻</span><small>Rotate</small></button>
           <button type="button" class="action-button" data-action="tip" id="tip-btn" aria-label="Tip or stand selected kit" title="Tip / stand (T)"><span class="action-icon" aria-hidden="true">↕</span><small id="tip-label">Tip</small></button>
           <button type="button" class="action-button" data-action="undo" id="undo-btn" aria-label="Undo last action" title="Undo (U)"><span class="action-icon" aria-hidden="true">↶</span><small>Undo</small></button>
-          <button type="button" class="action-button" data-action="hint" id="hint-btn" aria-label="Show a hint" title="Hint (H)"><span class="action-icon" aria-hidden="true">?</span><small>Hint</small></button>
+          <button type="button" class="action-button" data-action="hint" id="hint-btn" aria-label="Show a hint" title="Hint (H) — nudge first, then reveal a placement"><span class="action-icon" aria-hidden="true">?</span><small>Hint</small></button>
           <button type="button" class="send-button" data-action="send" id="send-btn"><span id="send-label">Strap &amp; Send</span><small id="send-sub">Load it all first</small></button>
         </div>
         <p class="dock-coach" id="dock-coach">Tap a kit box, then drag it into the van.</p>
@@ -1196,8 +1220,6 @@ export class LoadOutApp {
     const nextNumber = unlockedLevelNumber(this.save);
     const nextLevel = CAREER_LEVELS[clamp(nextNumber, 1, 100) - 1];
     const allDone = CAREER_LEVELS.every((level) => (this.save.stars[level.id] ?? 0) > 0);
-    const today = utcDateKey();
-    const dailyDone = this.save.daily[today];
     const vehicle = vehicleDef(nextLevel.vehicleId);
     const location = locationDef(nextLevel.location);
     screen.innerHTML = `
@@ -1222,43 +1244,31 @@ export class LoadOutApp {
           <span class="next-job-go">${allDone ? 'Replay' : 'Open brief'} <span aria-hidden="true">→</span></span>
         </button>
         ${this.rankStripHtml()}
-        <div class="home-day-strip">
-          <span class="day-pill"><span aria-hidden="true">☀</span> ${esc(dailyLabel(today))}</span>
-          <span class="day-status">${dailyDone ? `Daily done ${starRow(dailyDone.stars)}` : 'Daily Shift is ready'}</span>
-        </div>
-        <button type="button" class="next-job lighting-rig-card" data-action="open-lighting-rig">
-          <span class="next-job-copy"><span class="eyebrow">BONUS JOB · NO COUNTDOWN</span>
-          <strong>${esc(LIGHTING_RIG.title)}</strong><small>Luton · Truss, ladders and DJ kit</small></span>
-          <span class="next-job-go">Open brief <span aria-hidden="true">→</span></span>
-        </button>
-        <button type="button" class="next-job lighting-rig-card" data-action="open-scenic-shift">
-          <span class="next-job-copy"><span class="eyebrow">BONUS JOB · NO COUNTDOWN</span>
-          <strong>${esc(SCENIC_SHIFT.title)}</strong><small>Luton · Set flats, stage weights and touring subs</small></span>
-          <span class="next-job-go">Open brief <span aria-hidden="true">→</span></span>
-        </button>
-        <button type="button" class="next-job forklift-frenzy-card" data-action="open-forklift-frenzy">
-          <span class="forklift-art" aria-hidden="true">🚜</span>
-          <span class="next-job-copy"><span class="eyebrow">NEW MODE · FORKLIFT FRENZY: FLATBED CHALLENGE</span>
-          <strong>Drive. Lift. Stack. Send it.</strong><small>${forkliftLevelsDone()} / 10 shifts done · ${forkliftStars()} ★ · 10 jobs, 6 flatbeds, 5 forklifts</small></span>
-          <span class="next-job-go">Start the engine <span aria-hidden="true">→</span></span>
-        </button>
-        <div class="v2-launch-head"><span class="eyebrow">NEW IN v2.0</span><span>BUILD IT ONCE. USE IT THROUGHOUT.</span></div>
-        <div class="v2-launch-grid">
-          <button type="button" class="next-job truss-master-card" data-action="open-truss-master">
-            <span class="v2-art" aria-hidden="true">△</span>
-            <span class="next-job-copy"><span class="eyebrow">TRUSS MASTER · BLUEPRINT STUDIO</span>
-            <strong>Read the drawing. Build the rig.</strong><small>${trussHome.done} / ${V2_META.trussLevels} builds done · ${trussHome.stars} ★ · 9 modes · ${V2_META.trussLevels} plans</small></span>
-            <span class="next-job-go">Open blueprint <span aria-hidden="true">→</span></span>
+        <div class="section-heading home-mode-heading"><div><span class="eyebrow">CHOOSE A SHIFT</span><h2>Ways to load</h2></div><span class="tiny-note">${MODE_ORDER.length} load modes</span></div>
+        <div class="mode-grid home-mode-grid">${this.modeCardsHtml()}</div>
+        <div class="section-heading home-more-heading"><div><span class="eyebrow">CREW WORKSHOP</span><h2>More ways to play</h2></div><span class="tiny-note">Side jobs · rigs · fleet</span></div>
+        <div class="home-more-grid">
+          <button type="button" class="home-more-card" data-action="open-lighting-rig" style="--more-accent:#ffd43b">
+            <span class="home-more-icon" aria-hidden="true">✦</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">BONUS JOB</span><strong>${esc(LIGHTING_RIG.title)}</strong><small>Luton · Truss, ladders & DJ kit</small></span>
           </button>
-          <button type="button" class="next-job vehicle-studio-card" data-action="open-vehicle-showroom">
-            <span class="v2-art" aria-hidden="true">360°</span>
-            <span class="next-job-copy"><span class="eyebrow">VEHICLE ASSET STUDIO · 3D SHOWROOM</span>
-            <strong>Every machine under the spotlight.</strong><small>${V2_META.showroomVehicles} vehicles · forklifts, telehandlers & tugs · livery, mast & boom tests</small></span>
-            <span class="next-job-go">Inspect the fleet <span aria-hidden="true">→</span></span>
+          <button type="button" class="home-more-card" data-action="open-scenic-shift" style="--more-accent:#69d2ff">
+            <span class="home-more-icon" aria-hidden="true">▣</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">BONUS JOB</span><strong>${esc(SCENIC_SHIFT.title)}</strong><small>Luton · Flats, weights & subs</small></span>
+          </button>
+          <button type="button" class="home-more-card" data-action="open-forklift-frenzy" style="--more-accent:#ffcf3e">
+            <span class="home-more-icon" aria-hidden="true">🚜</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">FORKLIFT FRENZY</span><strong>Flatbed Challenge</strong><small>${forkliftLevelsDone()} / 10 shifts done · ${forkliftStars()} ★</small></span>
+          </button>
+          <button type="button" class="home-more-card" data-action="open-truss-master" style="--more-accent:#b89bff">
+            <span class="home-more-icon" aria-hidden="true">△</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">TRUSS MASTER</span><strong>Build the rig</strong><small>${trussHome.done} / ${V2_META.trussLevels} builds done · ${trussHome.stars} ★</small></span>
+          </button>
+          <button type="button" class="home-more-card home-more-showroom" data-action="open-vehicle-showroom" style="--more-accent:#ff9b42">
+            <span class="home-more-icon" aria-hidden="true">360°</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">FLEET SHOWROOM</span><strong>Inspect the fleet</strong><small>${V2_META.showroomVehicles} vehicles · liveries, mast & boom</small></span>
           </button>
         </div>
-        <div class="section-heading"><div><span class="eyebrow">CHOOSE YOUR SHIFT</span><h2>8 ways to load</h2></div><span class="tiny-note">Tap a mode</span></div>
-        <div class="mode-grid">${this.modeCardsHtml()}</div>
         <p class="home-footnote">No compulsory ads. No pay-to-win. Just trucks, tea and very serious stacking.</p>
       </div>`;
   }
@@ -1467,7 +1477,7 @@ export class LoadOutApp {
         <p><strong>LOAD OUT – Event Crew Simulator</strong> <span class="version-pill">v${esc(__APP_VERSION__)}</span></p>
         <p>A Cockney Entertainment Game. LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
         <p class="safety-note">Weight, stacking and load-securing are simplified puzzle rules for fun. They are not professional load-planning or safety guidance.</p>
-        <p class="tiny-note">Artwork and models are generated on-device. The LOAD OUT theme “Doors, Horn, Lovely” and the Night Shift score were made for the game with Suno. The Gaffer 100 voice pack and Yard effects library are original recordings made for LOAD OUT. No adverts. No pay-to-win.</p>
+        <p class="tiny-note">Artwork and models are procedural or supplied studio assets. The LOAD OUT theme “Doors, Horn, Lovely” and the Night Shift score were made for the game with Suno. The Gaffer 100 voice pack and Yard effects library are original recordings made for LOAD OUT. No adverts. No pay-to-win.</p>
       </section>
       <section class="settings-card danger-card">
         <h2>Save data</h2>
@@ -1479,6 +1489,10 @@ export class LoadOutApp {
   // ----- Modals ----------------------------------------------------------------
 
   private showModal(html: string, kind: ModalKind, options: { dismissible?: boolean; dismissBehavior?: DismissBehavior; className?: string } = {}): void {
+    if (this.modalKind === null) {
+      this.modalSuppressedSubtitles = this.subtitles.isEnabled();
+      if (this.modalSuppressedSubtitles) this.subtitles.setEnabled(false);
+    }
     this.modalBeforeFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.modalKind = kind;
     this.modalDismissible = options.dismissible ?? true;
@@ -1499,6 +1513,11 @@ export class LoadOutApp {
     this.modalKind = null;
     this.modalDismissible = true;
     this.modalDismissBehavior = 'close';
+    if (this.modalSuppressedSubtitles !== null) {
+      const restoreSubtitles = this.modalSuppressedSubtitles;
+      this.modalSuppressedSubtitles = null;
+      if (restoreSubtitles) this.subtitles.setEnabled(true);
+    }
     this.clearPendingCues();
   }
 
@@ -1609,8 +1628,9 @@ export class LoadOutApp {
       <div class="brief-goals">
         <span><b>★</b> Load all the kit</span>
         <span><b>★★</b> Finish with balance 80+</span>
-        <span><b>★★★</b> ${esc(goalThree)}</span>
+        <span><b>★★★</b> ${esc(goalThree)} · no placement hints</span>
       </div>
+      <p class="brief-hint-note">First Hint press gives a free nudge. A second press shows a placement, marks the run Assisted, and caps it at two stars.</p>
       <div class="modal-actions">
         <button type="button" class="secondary-button" data-action="close-modal">Not yet</button>
         <button type="button" class="primary-button" data-action="${primaryAction}" data-autofocus>${footerButtons} <span aria-hidden="true">→</span></button>
@@ -1724,6 +1744,7 @@ export class LoadOutApp {
         <li><b>3</b><span><strong>Rotate, tip, flip.</strong> Use Rotate and Tip for awkward shapes. Wheeled cases and decks get Flip: cases cycle side, wheels-down locked and wheels-up; decks cycle flat, upside down and on edge. The Layer ↑ and ↓ buttons move the preview up or down one level. Tap a placed item to pick it back up.</span></li>
         <li><b>4</b><span><strong>Strap &amp; Send.</strong> When the manifest is empty and the balance meter is happy, hit the big button. Doors shut, horn goes, stars appear.</span></li>
       </ol>
+      <p class="help-hint-rule"><b>Hints:</b> your first press gives a free nudge about which kit is next. Press again to show a placement — that marks the run <b>Assisted</b> and caps it at two stars. Three stars needs no placement hints.</p>
       <section class="crew-notes" aria-label="Crew know-how">
         <h3>Crew know-how</h3>
         <ul>
@@ -1828,6 +1849,8 @@ export class LoadOutApp {
     this.rotateStreak = 0;
     this.runMistakes = 0;
     this.voiceDelivery = null;
+    this.hintNudgeMoves = null;
+    this.hintNotice = null;
     this.play = null;
     this.playMode = null;
     this.playLevel = null;
@@ -2124,10 +2147,10 @@ export class LoadOutApp {
         audio: this.audio,
         onExit: () => this.closeVehicleShowroom(),
       });
-      this.activateOverlay(this.appEl.querySelector<HTMLElement>('.vs-root'), 'Vehicle Asset Studio', 'open-vehicle-showroom');
+      this.activateOverlay(this.appEl.querySelector<HTMLElement>('.vs-root'), 'Fleet Showroom', 'open-vehicle-showroom');
     } catch (error) {
-      console.error('Vehicle Asset Studio could not open', error);
-      this.toast('Vehicle Asset Studio could not open. Try again.');
+      console.error('Fleet Showroom could not open', error);
+      this.toast('Fleet Showroom could not open. Try again.');
     } finally {
       this.overlayOpening = null;
     }
@@ -2228,11 +2251,34 @@ export class LoadOutApp {
     const play = this.play;
     if (!play) return;
     const container = this.byId('manifest-chips');
+    const tray = this.byId('manifest-tray');
     const previousScroll = container.scrollLeft;
+    const previousTop = container.scrollTop;
     const rows = play.manifestRows();
     const visibleRows = rows.filter((row) => row.pending > 0 || (row.hidden ?? 0) > 0);
     const hiddenCount = visibleRows.reduce((sum, row) => sum + (row.hidden ?? 0), 0);
-    const chips = visibleRows
+    const remainingItems = visibleRows.reduce((sum, row) => sum + row.pending, 0);
+    const trayMode = visibleRows.length > 8;
+    container.classList.toggle('is-tray', trayMode);
+    let shownRows = visibleRows;
+    if (trayMode) {
+      const groups = new Set(visibleRows.map((row) => manifestGroupOf(row.typeId)));
+      if (this.manifestGroup !== 'all' && !groups.has(this.manifestGroup)) this.manifestGroup = 'all';
+      const active = this.manifestGroup;
+      const buttons = [
+        `<button type="button" class="manifest-filter${active === 'all' ? ' is-active' : ''}" data-action="filter-manifest" data-group="all" aria-pressed="${active === 'all'}">All</button>`,
+        ...MANIFEST_GROUPS.filter((group) => groups.has(group.key)).map((group) =>
+          `<button type="button" class="manifest-filter${active === group.key ? ' is-active' : ''}" data-action="filter-manifest" data-group="${group.key}" aria-pressed="${active === group.key}">${group.label}</button>`),
+      ].join('');
+      tray.hidden = false;
+      tray.innerHTML = `<div class="manifest-tray-bar"><span class="manifest-tray-summary"><b>${visibleRows.length} kit types</b> · ${remainingItems} items left</span><div class="manifest-filters" role="group" aria-label="Filter kit by department">${buttons}</div></div>`;
+      shownRows = active === 'all' ? visibleRows : visibleRows.filter((row) => manifestGroupOf(row.typeId) === active);
+    } else {
+      this.manifestGroup = 'all';
+      tray.hidden = true;
+      tray.innerHTML = '';
+    }
+    const chips = shownRows
       .filter((row) => row.pending > 0 || false)
       .map((row) => this.dockChipHtml(row, play.selected?.typeId ?? null))
       .join('');
@@ -2241,6 +2287,7 @@ export class LoadOutApp {
       : '';
     container.innerHTML = `${chips}${mystery}` || `<div class="manifest-empty">All kit loaded. Lovely jubbly.</div>`;
     container.scrollLeft = previousScroll;
+    container.scrollTop = previousTop;
     const selectedType = play.selected?.typeId ?? null;
     for (const chip of container.querySelectorAll<HTMLButtonElement>('.manifest-chip[data-type-id]')) {
       chip.classList.toggle('is-selected', chip.dataset.typeId === selectedType);
@@ -2304,7 +2351,9 @@ export class LoadOutApp {
 
     this.updatePrimaryAction();
 
-    if (isTetris) {
+    if (this.hintNotice) {
+      this.byId('dock-coach').textContent = this.hintNotice;
+    } else if (isTetris) {
       this.byId('dock-coach').textContent = 'Incoming kit fills the left. Pick one and keep that queue moving.';
     } else if (session) {
       const blocked = Boolean(session.selected?.pos && !session.getGhost()?.ok);
@@ -2628,6 +2677,15 @@ export class LoadOutApp {
       case 'select-kit':
         this.selectKit(dataset.typeId ?? '');
         return;
+      case 'filter-manifest': {
+        const group = dataset.group ?? 'all';
+        this.manifestGroup = group === 'all' || MANIFEST_GROUPS.some((item) => item.key === group)
+          ? (group as ManifestGroup)
+          : 'all';
+        this.byId('manifest-chips').scrollTop = 0;
+        this.renderDock();
+        return;
+      }
       case 'rotate':
         this.rotateSelected();
         return;
@@ -2870,6 +2928,8 @@ export class LoadOutApp {
       return;
     }
     this.playSound('undo');
+    this.hintNudgeMoves = null;
+    this.hintNotice = null;
     this.readyAnnounced = false;
     this.rotateStreak = 0;
     this.afterStateChange();
@@ -2880,6 +2940,35 @@ export class LoadOutApp {
   private useHint(): void {
     const play = this.play;
     if (!play || play.status !== 'playing') return;
+    if (play instanceof LevelSession) {
+      if (this.hintNudgeMoves !== play.moves) {
+        const nudge = play.nudge();
+        if (!nudge) {
+          this.playSound('invalid');
+          this.toast('No hint available right now.', 1800);
+          return;
+        }
+        this.hintNudgeMoves = play.moves;
+        this.hintNotice = nudge.message;
+        this.playSound('select');
+        this.showBubble(nudge.message, 5600);
+        this.syncSelectionToolState();
+        this.focusPlayfield();
+        return;
+      }
+      if (!play.useHint()) {
+        this.playSound('invalid');
+        this.toast('No hint available right now.', 1800);
+        return;
+      }
+      this.hintNudgeMoves = null;
+      this.hintNotice = 'Placement shown. This run is now Assisted — ★★ maximum.';
+      this.playSound('select');
+      this.showBubble('Placement shown. This run is now Assisted — ★★ maximum.', 5200);
+      this.syncSelectionToolState();
+      this.focusPlayfield();
+      return;
+    }
     if (!play.useHint()) {
       this.playSound('invalid');
       this.toast('No hint available right now.', 1800);
@@ -2922,6 +3011,8 @@ export class LoadOutApp {
       this.invalidMove(result.reason);
       return false;
     }
+    this.hintNudgeMoves = null;
+    this.hintNotice = null;
     this.readyAnnounced = false;
     const def = equipmentDef(selectedType);
     // Equipment-specific impact with _1/_2 alternation, strength-scaled and
@@ -3251,14 +3342,24 @@ export class LoadOutApp {
 
   private resultExtrasHtml(ctx: ResultContext): string {
     const bits: string[] = [];
+    if (ctx.mode !== 'tetris') {
+      if ((ctx.result.hints ?? 0) > 0) {
+        bits.push(`<div class="result-banner rating-banner is-assisted"><span class="banner-icon" aria-hidden="true">?</span><span><strong>Assisted run</strong><small>Placement hint used — two-star maximum.</small></span></div>`);
+      } else if (ctx.result.stars === 3) {
+        bits.push(`<div class="result-banner rating-banner is-clean"><span class="banner-icon" aria-hidden="true">✓</span><span><strong>Clean load</strong><small>No placement hints — three stars earned.</small></span></div>`);
+      }
+    }
     if (ctx.mode !== 'tetris' && ctx.result.stackSense !== undefined) {
       const pct = ctx.result.stackSense;
       const bonus = ctx.result.tidyBonus ?? 0;
       bits.push(`<div class="result-banner tidy-banner"><span class="banner-icon" aria-hidden="true">↑</span><span><strong>Stack sense ${pct}%</strong><small>${pct === 100 ? 'Heavy low, stackers high — tidy.' : 'Heavy low, stackers high — the crew way.'} · +${bonus} score</small></span></div>`);
     }
     if (ctx.rankUp) bits.push(`<div class="result-banner rank-up"><span class="banner-icon" aria-hidden="true">▲</span><span><strong>New rank: ${esc(ctx.rankUp.name)}</strong><small>${esc(ctx.rankUp.blurb ?? '')}</small></span></div>`);
-    for (const achievement of ctx.newAchievements.slice(0, 3)) {
+    for (const achievement of ctx.newAchievements.slice(0, 1)) {
       bits.push(`<div class="result-banner achievement-up"><span class="banner-icon" aria-hidden="true">${esc(achievement.icon)}</span><span><strong>${esc(achievement.name)}</strong><small>${esc(achievement.description)}</small></span></div>`);
+    }
+    if (ctx.newAchievements.length > 1) {
+      bits.push(`<div class="result-banner result-more-achievements"><span><strong>+${ctx.newAchievements.length - 1} more achievement${ctx.newAchievements.length === 2 ? '' : 's'}</strong><small>See Crew to view the rest.</small></span></div>`);
     }
     if (ctx.mode === 'perfect' && ctx.level.perfectTarget !== undefined && (ctx.result.volumePct ?? 0) >= ctx.level.perfectTarget) {
       bits.push(`<div class="result-banner perfect-banner"><span class="banner-icon" aria-hidden="true">◆</span><span><strong>Perfect target hit</strong><small>${ctx.result.volumePct}% of the truck used.</small></span></div>`);
@@ -3940,6 +4041,7 @@ export class LoadOutApp {
       settings: { ...this.save.settings },
       result: this.resultContext ? { mode: this.resultContext.mode, stars: this.resultContext.result.stars, score: this.resultContext.result.score } : null,
       play: play ? play.getDebugState() : null,
+      hintNudgeActive: Boolean(play && this.hintNudgeMoves !== null && this.hintNudgeMoves === play.moves),
       stars: totalStars(this.save),
       unlockedLevel: unlockedLevelNumber(this.save),
       fleet: this.scene.getFleetDebugState(),

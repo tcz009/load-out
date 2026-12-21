@@ -5,7 +5,7 @@ import { boot } from './helpers';
 // deterministic; the GLB happy paths still load directly from the preview server.
 test.use({ serviceWorkers: 'block' });
 
-test.describe('v2.1 Vehicle Asset Studio', () => {
+test.describe('v2.1 Fleet Showroom', () => {
   test('opens from Home, loads the supplied F25 GLB, drives the T9 telehandler, compares T14 and exits cleanly', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];
@@ -18,7 +18,7 @@ test.describe('v2.1 Vehicle Asset Studio', () => {
     await expect.poll(async () => wordmark.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(100);
 
     const launch = page.locator('[data-action="open-vehicle-showroom"]');
-    await expect(launch).toContainText('VEHICLE ASSET STUDIO');
+    await expect(launch).toContainText('FLEET SHOWROOM');
     await launch.click();
     await page.waitForFunction(() => (window as any).__loadout.showroom?.getDebugState().ready === true, undefined, { timeout: 60_000 });
     await expect(page.locator('[data-vs-root]')).toBeVisible();

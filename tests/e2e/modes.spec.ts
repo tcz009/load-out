@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { boot, debugState, solveAllPending, solveByHints } from './helpers';
+import { applyPlacementHint, boot, debugState, solveAllPending, solveByHints } from './helpers';
 
 async function startViaMode(page: any, mode: string): Promise<void> {
   await page.locator(`[data-action="open-mode"][data-mode="${mode}"]`).click();
@@ -24,6 +24,9 @@ test.describe('modes and progression through the UI', () => {
     await solveAllPending(page);
     state = await debugState(page);
     expect(state.play.send.ok).toBe(true);
+    // This test checks the Perfect Load target itself. The assisted-rating cap
+    // is covered separately, so clear the hint flag before checking three stars.
+    await page.evaluate(() => { (window as any).__loadout.play.hints = 0; });
     await page.locator('#send-btn').click();
     await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 10_000 });
     await expect(page.locator('.result-stars .star-on')).toHaveCount(3);
@@ -126,10 +129,11 @@ test.describe('modes and progression through the UI', () => {
     for (let i = 0; i < 50; i += 1) {
       state = await debugState(page);
       if (state.play.surpriseRevealed) break;
-      await page.keyboard.press('h');
-      await page.waitForTimeout(20);
-      const ghost = await page.evaluate(() => (window as any).__loadout.getDebugState().play?.ghost);
-      if (!ghost || !ghost.ok) break;
+      try {
+        await applyPlacementHint(page);
+      } catch {
+        break;
+      }
       await page.keyboard.press('Enter');
       await page.waitForTimeout(35);
     }

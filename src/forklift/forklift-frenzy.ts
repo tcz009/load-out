@@ -246,7 +246,7 @@ export class ForkliftFrenzy {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.progress = readForkliftProgress();
     this.scene.background = new THREE.Color(ENV.sunny_warehouse.sky);
     this.bindEvents();

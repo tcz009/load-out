@@ -19,15 +19,28 @@ export async function startFirstLevel(page: Page): Promise<void> {
   await page.waitForTimeout(1000);
 }
 
+/**
+ * Advance the hint tool to a revealed placement. The first press is a free
+ * nudge in LevelSession modes; the second reveals a placement and marks the
+ * run assisted. Tetris keeps its single-press hint behaviour.
+ */
+export async function applyPlacementHint(page: Page): Promise<void> {
+  const before = await debugState(page);
+  const presses = before.isTetris || before.hintNudgeActive ? 1 : 2;
+  for (let press = 0; press < presses; press += 1) {
+    await page.keyboard.press('h');
+    await page.waitForTimeout(25);
+  }
+  const ghost = await page.evaluate(() => (window as any).__loadout.getDebugState().play?.ghost);
+  if (!ghost || !ghost.ok) throw new Error(`No valid placement hint: ${JSON.stringify(ghost)}`);
+}
+
 export async function solveByHints(page: Page): Promise<void> {
   for (let i = 0; i < 80; i += 1) {
     const state = await debugState(page);
     if (!state.play || state.play.status !== 'playing') return;
     if (state.play.send.ok) return;
-    await page.keyboard.press('h');
-    await page.waitForTimeout(25);
-    const ghost = await page.evaluate(() => (window as any).__loadout.getDebugState().play?.ghost);
-    if (!ghost || !ghost.ok) throw new Error(`No valid hint at iteration ${i}: ${JSON.stringify(ghost)}`);
+    await applyPlacementHint(page);
     await page.keyboard.press('Enter');
     await page.waitForTimeout(45);
   }
@@ -41,10 +54,7 @@ export async function solveAllPending(page: Page): Promise<void> {
     if (state.play.status !== 'playing') return;
     const pending = state.play.rows.reduce((sum: number, row: { pending: number }) => sum + row.pending, 0);
     if (pending === 0 && state.play.rows.reduce((sum: number, row: { hidden?: number }) => sum + (row.hidden ?? 0), 0) === 0) return;
-    await page.keyboard.press('h');
-    await page.waitForTimeout(20);
-    const ghost = await page.evaluate(() => (window as any).__loadout.getDebugState().play?.ghost);
-    if (!ghost || !ghost.ok) throw new Error(`No valid hint at iteration ${i}: ${JSON.stringify(ghost)}`);
+    await applyPlacementHint(page);
     await page.keyboard.press('Enter');
     await page.waitForTimeout(40);
   }

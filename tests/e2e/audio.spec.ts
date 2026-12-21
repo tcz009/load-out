@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { boot, solveByHints } from './helpers';
+import { applyPlacementHint, boot, solveByHints } from './helpers';
 
 // Keep 404/corrupt routes deterministic: the PWA runtime cache can otherwise
 // satisfy a fleet/audio request before page.route sees it.
@@ -336,7 +336,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
 
     await waitForVoiceIdle(page, 15_000);
     // A hint uses normal UI text, not a spoken caption.
-    await page.keyboard.press('h');
+    await applyPlacementHint(page);
     await page.waitForTimeout(300);
     expect((await audioState(page)).subtitleVisible).toBe(false);
     await expect(page.locator('#ghost-readout')).toBeVisible();
@@ -504,8 +504,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     expect(staticSel.history.some((h) => h.kind === 'loop' && h.id === 'kit.castors_smooth')).toBe(false);
     // Hint + Enter places it: equipment-specific impact sample.
     const beforePlays = (await audioState(page)).engine.yard.plays;
-    await page.keyboard.press('h');
-    await page.waitForTimeout(80);
+    await applyPlacementHint(page);
     await page.keyboard.press('Enter');
     await expect
       .poll(async () => {
@@ -880,7 +879,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     expect(await page.evaluate(() => (window as any).__loadout.scene.gafferRig.talkTime)).toBe(0);
 
     // A real action still works: hint + place; missing yard samples use synth fallbacks.
-    await page.keyboard.press('h');
+    await applyPlacementHint(page);
     await page.waitForTimeout(150);
     await page.keyboard.press('Enter');
     await expect

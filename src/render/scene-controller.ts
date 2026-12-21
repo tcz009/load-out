@@ -222,7 +222,7 @@ export class SceneController {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.02;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.enabled = true;
 
     this.scene.add(this.environmentsRoot, this.vehicleRoot, this.piecesRoot, this.gridRoot, this.gafferRoot, this.ghostRoot, this.fxRoot);

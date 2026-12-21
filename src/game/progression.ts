@@ -140,7 +140,7 @@ function countStarsAtLeast(save: SaveData, count: number): number {
 
 export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'first_shift', name: 'Lovely Jubbly', description: 'Complete your first job.', icon: '★', test: (save) => save.stats.jobsCompleted >= 1 },
-  { id: 'three_star', name: 'Three Star Legend', description: 'Earn three stars on any job.', icon: '★★★', test: (save) => countStarsAtLeast(save, 3) >= 1 },
+  { id: 'three_star', name: 'Three Star Legend', description: 'Earn three stars on 10 jobs.', icon: '★★★', test: (save) => countStarsAtLeast(save, 3) >= 10 },
   { id: 'balanced', name: 'Balanced Brew', description: 'Finish a load with a balance score of 90 or more.', icon: '⚖', test: (_save, context) => (context.result?.balance ?? 0) >= 90 },
   { id: 'no_hints', name: 'No Clues, No Problem', description: 'Complete a job without using a single hint.', icon: '✓', test: (_save, context) => Boolean(context.result) && context.result!.hints === 0 },
   { id: 'get_out', name: 'Beat The Clock', description: 'Complete a Get Out shift.', icon: '⏱', test: (save) => (save.modes.getout ?? 0) > 0 },

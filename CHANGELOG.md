@@ -1,5 +1,36 @@
 # Changelog
 
+## 2.3.8 — Gaffer likeness, illustrated artwork and phone-fit polish
+
+Roll-up of the live 2.3.1–2.3.8 updates, brought into the tracked checkout on top of
+v2.3.0. Saves, levels, Fleet data and all existing modes remain unchanged.
+
+### Gaffer and artwork
+- **Gaffer likeness update:** new 2.09 MB Blender rig (`gaffer-rig-BIhXnRoH.glb`) with a
+  rebuilt face, hard hat, hi-vis and pose controls. Speech, reactions, blink/idle and
+  lip sync keep their named rig hooks.
+- **Illustrated artwork:** new wordmark, portrait and reaction webp images, refreshed app
+  icons, Fleet preview images and a matching character silhouette check in the
+  Forklift bay. The artwork register and generator were regenerated.
+
+### Phone-fit and mode polish
+- **Mobile layouts:** tighter Home, Crew, Brief, Truss palette/blueprint and showroom
+  framing at 320–402 px, including safe-area spacing and fewer clipped headings.
+- **Forklift Frenzy:** reverse, Fork View, creep braking and pallet alignment fixes;
+  the larger Gaffer art stays clear of the play area.
+- **Truss Master / Fleet Showroom:** better small-screen framing, lazy Fleet model
+  alignment and a smaller review footprint. Studio/GLB tests were added.
+- **Audio and subtitles:** archived voice clips are no longer precached; the live
+  Gaffer 100 pack remains on-demand. Subtitle layout was adjusted around the new
+  illustrations.
+
+### Verification
+- Baseline before the follow-up plan work: `npm run check` — **538 tests / 24 files**,
+  100-level replay (2,635 placements), audio manifest and asset register all pass;
+  production build succeeds with the same asset hashes as the live image.
+- The full Chromium + WebKit suite and physical-iPhone checks were not completed in
+  this session; see `docs/QA-REPORT.md` for the standing unverified list.
+
 ## 2.3.0 — Final audio, Gaffer, Fleet and performance polish
 
 Focused polish release on top of v2.2.0. Saves, artwork, Fleet vehicle integration and all existing modes remain unchanged.

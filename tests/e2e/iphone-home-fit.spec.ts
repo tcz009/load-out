@@ -44,7 +44,9 @@ test('phone Home keeps both shift buttons visible and keeps top tabs safe and sc
         expect(target.x + target.width).toBeLessThanOrEqual(size.width);
       }
     }
-    const tailCard = page.locator('.mode-grid button').first();
+    // The compact Home now keeps the mode grid in the first screen; the last
+    // Workshop card is the bottom-edge scroll check.
+    const tailCard = page.locator('.home-more-card').last();
     const hit = await tailCard.evaluate((el) => {
       window.scrollBy(0, el.getBoundingClientRect().bottom - (innerHeight - 14));
       const r = el.getBoundingClientRect();

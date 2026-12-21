@@ -1,6 +1,6 @@
 import { EQUIPMENT } from '../../src/game/equipment';
 import { expect, test } from '@playwright/test';
-import { boot, debugState, solveByHints, startFirstLevel } from './helpers';
+import { applyPlacementHint, boot, debugState, solveByHints, startFirstLevel } from './helpers';
 
 test.describe('real mobile gameplay', () => {
   test('home shell and all eight modes are present without overflow', async ({ page }) => {
@@ -72,13 +72,18 @@ test.describe('real mobile gameplay', () => {
     await page.waitForTimeout(150);
     expect((await debugState(page)).play.placed).toHaveLength(0);
 
-    // Put it back via hint + Enter, then pick it up by tapping its 3D position.
+    // Put it back via the two-stage hint + Enter, then pick it up by tapping its 3D position.
+    await page.locator('#hint-btn').click();
+    state = await debugState(page);
+    expect(state.hintNudgeActive).toBe(true);
+    expect(state.play.ghost).toBeNull();
     await page.locator('#hint-btn').click();
     state = await debugState(page);
     expect(state.play.ghost.ok).toBe(true);
     await page.locator('#rotate-btn').click();
     const afterRotate = await debugState(page);
     expect(afterRotate.play.selected.yaw).not.toBe(state.play.selected.yaw);
+    await page.locator('#hint-btn').click();
     await page.locator('#hint-btn').click();
     await page.keyboard.press('Enter');
     await page.waitForTimeout(150);
@@ -102,6 +107,7 @@ test.describe('real mobile gameplay', () => {
     // Keyboard rotate and tip controls remain in sync with the state.
     await page.keyboard.press('u');
     await page.locator('#hint-btn').click();
+    await page.locator('#hint-btn').click();
     state = await debugState(page);
     const previousYaw = state.play.selected.yaw;
     await page.keyboard.press('r');
@@ -112,6 +118,9 @@ test.describe('real mobile gameplay', () => {
     await solveByHints(page);
     state = await debugState(page);
     expect(state.play.send.ok).toBe(true);
+    // This test's contract is the three-star persistence path. Hint fairness is
+    // covered separately in master-plan-core.spec.ts, so clear the assisted flag.
+    await page.evaluate(() => { (window as any).__loadout.play.hints = 0; });
     // Slow software-WebGL runners can take longer than level 1's 70s par just driving the UI.
     // This test covers completion, stars and persistence; reset the debug clock so host speed
     // cannot turn the expected 3 stars into 2. Timing rules are covered by session unit tests.
@@ -158,8 +167,7 @@ test.describe('real mobile gameplay', () => {
     expect(state.play.selected.typeId).toBe('steeldeck_4x2');
     expect(state.play.selected.yaw).not.toBe(yaw);
 
-    await page.keyboard.press('h');
-    await page.waitForTimeout(80);
+    await applyPlacementHint(page);
     await page.keyboard.press('Enter');
     await page.waitForTimeout(120);
     state = await debugState(page);
@@ -180,6 +188,7 @@ test.describe('real mobile gameplay', () => {
     await page.waitForTimeout(200);
     expect((await debugState(page)).modalKind).toBeNull();
     expect((await debugState(page)).play.status).toBe('playing');
+    await page.locator('#hint-btn').click();
     await page.locator('#hint-btn').click();
     await page.keyboard.press('Enter');
     await page.waitForTimeout(150);

@@ -124,6 +124,17 @@ describe('progression', () => {
     expect(save.records.L001.bestTimeSec).toBe(42);
   });
 
+  it('keeps Three Star Legend for ten three-star jobs instead of the first', () => {
+    const save = createDefaultSave();
+    const first = recordRun(save, result({ levelId: CAREER_LEVELS[0].id }), CAREER_LEVELS[0]);
+    expect(first.newAchievements.map((item) => item.id)).not.toContain('three_star');
+    for (let index = 1; index < 9; index += 1) {
+      recordRun(save, result({ levelId: CAREER_LEVELS[index].id }), CAREER_LEVELS[index]);
+    }
+    const tenth = recordRun(save, result({ levelId: CAREER_LEVELS[9].id }), CAREER_LEVELS[9]);
+    expect(tenth.newAchievements.map((item) => item.id)).toContain('three_star');
+  });
+
   it('does not replace a better star score with a worse replay', () => {
     const save = createDefaultSave();
     const level = CAREER_LEVELS[0];

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { EQUIPMENT } from '../../src/game/equipment';
-import { boot, debugState } from './helpers';
+import { applyPlacementHint, boot, debugState } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -29,7 +29,7 @@ test('home and the first loading bay work before the detailed Gaffer downloads',
     await expect.poll(() => thumbs.evaluateAll((images) => images.every(
       (image) => image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0,
     ))).toBe(true);
-    await page.keyboard.press('h');
+    await applyPlacementHint(page);
     await page.keyboard.press('Enter');
     expect((await debugState(page)).play.placed).toHaveLength(1);
 

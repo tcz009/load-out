@@ -224,7 +224,13 @@ function isLightHex(hex: string): boolean {
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
-  return (r * 299 + g * 587 + b * 114) / 1000 > 150;
+  const linear = (value: number): number => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  // Above ~0.179 luminance, dark ink has the better WCAG contrast; below it, white does.
+  return luminance > 0.179;
 }
 
 function clampControlsFor(vehicle: ShowroomVehicle, controls: ControlState): void {
@@ -491,7 +497,7 @@ export class VehicleShowroom {
     this.root.dataset.compare = 'false';
     this.root.dataset.pan = 'false';
     this.root.setAttribute('role', 'region');
-    this.root.setAttribute('aria-label', 'Vehicle Asset Studio — interactive 3D vehicle library');
+    this.root.setAttribute('aria-label', 'Fleet Showroom — interactive 3D vehicle library');
 
     this.root.innerHTML = this.template();
     host.appendChild(this.root);
@@ -544,7 +550,7 @@ export class VehicleShowroom {
     }
 
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.06;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -924,7 +930,7 @@ export class VehicleShowroom {
       ctx.textAlign = 'left';
       ctx.fillStyle = '#fff8e7';
       ctx.font = `900 ${Math.round(34 * f)}px 'Nunito', 'Arial Rounded MT Bold', Arial, sans-serif`;
-      ctx.fillText('LOAD OUT  ·  VEHICLE ASSET STUDIO', Math.round(68 * f), outH + Math.round(46 * f), outW * 0.56);
+      ctx.fillText('LOAD OUT  ·  FLEET SHOWROOM', Math.round(68 * f), outH + Math.round(46 * f), outW * 0.56);
 
       ctx.fillStyle = '#b9c7e6';
       ctx.font = `700 ${Math.round(19 * f)}px 'Nunito', 'Arial Rounded MT Bold', Arial, sans-serif`;
@@ -1023,14 +1029,14 @@ export class VehicleShowroom {
           <span class="vs-brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
           <div class="vs-brand-copy">
             <p class="vs-kicker">LOAD OUT · v2.1 · IN-ENGINE ASSETS</p>
-            <h1>Vehicle Asset Studio</h1>
+            <h1>Fleet Showroom</h1>
           </div>
         </div>
         <div class="vs-top-actions" role="toolbar" aria-label="Studio actions">
           <button type="button" class="vs-btn vs-btn-ghost" data-vs-action="compare" aria-pressed="false" aria-label="Compare two vehicles" title="Compare two vehicles">${icon('compare')}<span class="vs-btn-label">Compare</span></button>
           <button type="button" class="vs-btn vs-btn-ghost" data-vs-action="clean" aria-label="Enter clean presentation view" title="Clean presentation view (C)">${icon('eye')}<span class="vs-btn-label">Clean view</span></button>
           <button type="button" class="vs-btn vs-btn-ghost" data-vs-action="screenshot" aria-label="Save a PNG screenshot" title="Save PNG screenshot">${icon('download')}<span class="vs-btn-label">Save PNG</span></button>
-          <button type="button" class="vs-btn vs-btn-exit" data-vs-action="exit" aria-label="Exit Vehicle Asset Studio" title="Exit studio (Esc)">${icon('close')}<span class="vs-btn-label">Exit</span></button>
+          <button type="button" class="vs-btn vs-btn-exit" data-vs-action="exit" aria-label="Exit Fleet Showroom" title="Exit studio (Esc)">${icon('close')}<span class="vs-btn-label">Exit</span></button>
         </div>
       </header>
 
@@ -1042,7 +1048,7 @@ export class VehicleShowroom {
           </div>
           <span class="vs-count">${SHOWROOM_VEHICLES.length} vehicles</span>
         </div>
-        <div class="vs-library-scroll" data-vs="library-list" role="list"></div>
+        <div class="vs-library-scroll" data-vs="library-list" role="group" aria-label="Vehicle list"></div>
         <p class="vs-library-note"><span class="vs-note-dot" aria-hidden="true"></span>Supplied DeepSeek Fleet v1.1 GLBs load lazily; the original procedural rigs remain the fallback. No texture atlases.</p>
       </aside>
 
@@ -1135,7 +1141,7 @@ export class VehicleShowroom {
     const message = this.error ?? 'WebGL is not available.';
     this.root.innerHTML = `
       <div class="vs-fallback" role="alert">
-        <p class="vs-eyebrow">LOAD OUT · VEHICLE ASSET STUDIO</p>
+        <p class="vs-eyebrow">LOAD OUT · FLEET SHOWROOM</p>
         <h1>The 3D studio could not start</h1>
         <p>This browser or device could not create a WebGL context (${escapeHtml(message)}). The vehicle models need WebGL to draw. Try a current version of Chrome, Safari or Firefox with hardware acceleration enabled.</p>
         <button type="button" class="vs-btn vs-btn-primary" data-vs-action="exit">Back to Home</button>
@@ -2840,7 +2846,7 @@ export class VehicleShowroom {
     if (this.errors.length >= MAX_ERRORS) this.errors.shift();
     this.errors.push(message);
     try {
-      console.warn('[Vehicle Asset Studio]', message);
+      console.warn('[Fleet Showroom]', message);
     } catch {
       /* ignore */
     }

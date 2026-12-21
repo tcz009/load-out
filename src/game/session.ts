@@ -1,6 +1,6 @@
 import { CargoState } from './board';
 import { equipmentDef, EQUIPMENT, cellVolume } from './equipment';
-import { nextUp, nextYaw, orientationAllowed } from './orientation';
+import { nextUp, nextYaw, orientationAllowed, pieceDims } from './orientation';
 import type {
   GameMode,
   LevelDef,
@@ -42,6 +42,11 @@ export interface GhostInfo {
   yaw: Yaw;
   ok: boolean;
   reason: string;
+}
+
+export interface HintNudge {
+  typeId: string;
+  message: string;
 }
 
 export interface SendCheck {
@@ -567,6 +572,50 @@ export class LevelSession {
     return false;
   }
 
+  /**
+   * A free hint that names the next kit and the kind of space it wants, without
+   * selecting a cell or changing the load. The second press can reveal the
+   * placement through useHint(), which records an assisted run.
+   */
+  nudge(): HintNudge | null {
+    if (this.status !== 'playing') return null;
+    const order: string[] = [];
+    if (this.selected && this.selectableCount(this.selected.typeId) > 0) order.push(this.selected.typeId);
+    for (const typeId of Object.keys(this.allowedCounts)) {
+      if (this.selectableCount(typeId) > 0 && !order.includes(typeId)) order.push(typeId);
+    }
+    const candidates = this.includeOptional
+      ? [...this.level.solution, ...(this.level.optionalSolution ?? [])]
+      : this.level.solution;
+    for (const typeId of order) {
+      const fromSolution = candidates.find((piece) =>
+        piece.typeId === typeId && this.state.canPlace(typeId, piece.pos, piece.up, piece.yaw).ok);
+      const fallback = fromSolution ? null : this.state.findBestPlacement(typeId);
+      const pose = fromSolution ?? fallback;
+      if (!pose) continue;
+      const def = equipmentDef(typeId);
+      const dims = pieceDims(def, pose.up, pose.yaw);
+      const centreZ = pose.pos[2] + dims[2] / 2;
+      const along = centreZ < this.vehicle.grid[2] / 3
+        ? 'by the cab'
+        : centreZ > (this.vehicle.grid[2] * 2) / 3
+          ? 'by the doors'
+          : 'around the middle';
+      const height = pose.pos[1] === 0 ? 'low down' : pose.pos[1] < 2 ? 'on a firm base' : 'up high';
+      const trait = def.fragile
+        ? ' It is fragile, so keep it clear on top.'
+        : def.weightKg >= 40
+          ? ' Heavy low.'
+          : def.weightKg <= 8
+            ? ' It is light enough to go higher.'
+            : def.rotation === 'flip'
+              ? ' Mind which way up it sits.'
+              : '';
+      return { typeId, message: `Try the ${def.short} next — ${height} ${along}.${trait}` };
+    }
+    return null;
+  }
+
   sendCheck(now = Date.now()): SendCheck {
     if (this.status === 'complete') return { ok: false, reason: 'Already on its way.' };
     if (this.status === 'failed') return { ok: false, reason: this.timedOut ? 'Time is up.' : 'This shift has ended.' };
@@ -616,6 +665,9 @@ export class LevelSession {
       if (metrics.balance >= 80) stars = 2;
       if (stars === 2 && elapsedSec <= this.level.parTime) stars = 3;
     }
+    // A revealed placement keeps the job completable and unlockable, but a
+    // clean three-star rating is reserved for runs that did not use one.
+    if (this.hints > 0 && stars > 2) stars = 2;
     const tidyBonus = Math.round(metrics.stackSense * 1.2);
     const scoreBase = 400 + metrics.occupiedCells * 8 + metrics.balance * 6 + this.level.number * 3 + tidyBonus;
     const timeBonus = Math.max(0, this.level.parTime - elapsedSec) * 3;

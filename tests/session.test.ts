@@ -195,6 +195,33 @@ describe('LevelSession', () => {
     expect(session.state.pieces).toHaveLength(0);
   });
 
+  it('nudges the next kit type without selecting a solution placement', () => {
+    const level = CAREER_LEVELS[0];
+    const session = new LevelSession({ mode: 'career', level });
+    const nudge = session.nudge();
+    expect(nudge?.typeId).toBe(level.manifest[0].typeId);
+    expect(nudge?.message).toContain('Deck');
+    expect(session.selected).toBeNull();
+    expect(session.getGhost()).toBeNull();
+    expect(session.hints).toBe(0);
+  });
+
+  it('caps a hint-assisted three-star pace at two stars', () => {
+    const level = CAREER_LEVELS[0];
+    const start = 1_000_000;
+    const session = new LevelSession({ mode: 'career', level }, start);
+    for (let step = 0; !session.requiredComplete(); step += 1) {
+      expect(session.useHint()).toBe(true);
+      expect(session.placeSelected(start + step * 100 + 100).ok).toBe(true);
+      expect(step).toBeLessThan(30);
+    }
+    expect(session.hints).toBeGreaterThan(0);
+    expect(session.sendCheck(start + 5_000).ok).toBe(true);
+    const completed = session.secureAndComplete(start + 5_000);
+    expect(completed?.hints).toBeGreaterThan(0);
+    expect(completed?.stars).toBe(2);
+  });
+
   it('hides a surprise item until the manifest reaches the reveal point', () => {
     const base = CAREER_LEVELS[10];
     const surpriseType = base.solution[0].typeId;

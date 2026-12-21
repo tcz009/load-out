@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { boot, debugState, solveByHints, startFirstLevel } from './helpers';
+import { applyPlacementHint, boot, debugState, solveByHints, startFirstLevel } from './helpers';
 
 test('save the load, reload and continue to the second job without losing undo', async ({ page }) => {
   await startFirstLevel(page);
   await page.locator('#game-canvas').focus();
-  await page.keyboard.press('h');
+  await applyPlacementHint(page);
   await page.keyboard.press('Enter');
   const first = (await debugState(page)).play.placed;
   expect(first).toHaveLength(1);
@@ -36,7 +36,7 @@ test('truck tetris resumes the same queue and score', async ({ page }) => {
   await page.locator('[data-action="open-mode"][data-mode="tetris"]').click();
   await page.locator('[data-action="confirm-tetris"]').click();
   await page.locator('#game-canvas').focus();
-  await page.keyboard.press('h');
+  await applyPlacementHint(page);
   await page.keyboard.press('Enter');
   const before = (await debugState(page)).play;
   expect(before.placed).toHaveLength(1);
