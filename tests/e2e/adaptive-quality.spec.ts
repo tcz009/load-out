@@ -177,6 +177,16 @@ test.describe('adaptive graphics quality', () => {
     await startFirstCareerLevel(page);
     await page.waitForTimeout(500);
 
+    // Software-rendered CI can already have suffered real slow startup frames and
+    // dropped to Low before the synthetic clock is installed. Reset Auto to its
+    // coarse ceiling through the same configureAuto path the Settings screen uses,
+    // so this test specifically proves the synthetic sustained-slow downgrade.
+    await page.evaluate(() => {
+      const app = (window as any).__loadout;
+      app.autoQuality = 'medium';
+      app.adaptiveQuality.configureAuto('medium', performance.now());
+      app.applyQualityFromSettings();
+    });
     let state = await perf(page);
     expect(state.setting).toBe('auto');
     expect(state.autoLevel).toBe('medium');
