@@ -1,3 +1,4 @@
+import { assetUrl } from '../assets';
 import { AudioEngine, GAFFER_CUES, GafferVoice, type SfxName } from '../game/audio';
 import { isBanterFrequency, type AudioPreferences, type BanterFrequency } from '../game/audio-preferences';
 import {
@@ -89,7 +90,6 @@ import { VEHICLES, VEHICLE_BY_ID, vehicleDef } from '../game/vehicles';
 import { SceneController, QUALITY_PROFILES, type GhostSpec, type QualityLevel } from '../render/scene-controller';
 import { speechClockFromVoicePlayback, type GafferVoicePlaybackLike } from '../render/gaffer-model';
 import { renderEquipmentThumbnails, type ThumbnailMap } from '../render/thumbnails';
-import { assetUrl } from '../assets';
 import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone } from '../forklift/forklift-frenzy';
 import type { TrussMaster as TrussMasterInstance } from '../truss';
 import type { VehicleShowroom as VehicleShowroomInstance } from '../showroom/vehicle-showroom';
@@ -487,11 +487,11 @@ export class LoadOutApp {
       <footer class="dock" id="dock" hidden>
         <div class="gaffer-slot" id="gaffer-slot">
           <div class="gaffer-idle" id="gaffer-idle" aria-hidden="true">
-            <span class="gaffer-avatar">G</span>
+            <img class="gaffer-avatar" alt="" src="./crew/welcome.webp" />
             <span class="gaffer-idle-copy"><strong>THE GAFFER</strong> · watching the load</span>
           </div>
           <div class="gaffer-bubble" id="gaffer-bubble" role="status" aria-live="polite" hidden>
-            <span class="gaffer-avatar" aria-hidden="true">G</span>
+            <img class="gaffer-avatar" alt="" src="./crew/thinking.webp" />
             <span class="gaffer-copy"><span class="gaffer-name">THE GAFFER</span> <span id="gaffer-text"></span></span>
           </div>
         </div>
@@ -1210,7 +1210,12 @@ export class LoadOutApp {
     const location = locationDef(nextLevel.location);
     screen.innerHTML = `
       <div class="home-hero">
-        <h1 class="hero-logo-art"><img src="${assetUrl('brand.logo.wordmark')}" alt="Load Out – Event Crew Simulator" width="960" height="300" decoding="async" /></h1>
+        <h1 class="hero-logo-art">
+          <picture>
+            <source type="image/webp" srcset="./crew/logo.webp" />
+            <img src="${assetUrl('brand.logo.wordmark')}" alt="Load Out – Event Crew Simulator" width="960" height="320" decoding="async" />
+          </picture>
+        </h1>
         <p class="hero-tagline">LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
       </div>
       <div class="home-scene-gap" aria-hidden="true"></div>
@@ -1619,7 +1624,7 @@ export class LoadOutApp {
       <h2 class="modal-title">${esc(level.title)}</h2>
       <p class="modal-client">${esc(level.client)}</p>
       ${festivalNote}
-      <p class="modal-brief">${esc(level.brief)}</p>
+      <p class="modal-brief crew-note"><img src="./crew/welcome.webp" alt="" />${esc(level.brief)}</p>
       <div class="meta-pills">
         <span class="meta-pill"><span aria-hidden="true">⌖</span>${esc(loc.name)}</span>
         <span class="meta-pill"><span aria-hidden="true">🚚</span>${esc(vehicle.short)}</span>
@@ -1782,7 +1787,7 @@ export class LoadOutApp {
       ${this.closeButtonHtml()}
       <p class="modal-kicker">SHIFT PAUSED</p>
       <h2 class="modal-title">Brew’s up.</h2>
-      <p class="modal-brief">Take a breath. The truck isn’t going anywhere.</p>
+      <p class="modal-brief crew-note"><img alt="" src="./crew/tea-break.webp" />Take a breath. The truck isn’t going anywhere.</p>
       <div class="modal-actions modal-actions-stack">
         <button type="button" class="primary-button" data-action="close-modal" data-autofocus>Back to the load</button>
         <button type="button" class="secondary-button" data-action="pause-help">How to play</button>
@@ -2094,6 +2099,7 @@ export class LoadOutApp {
     // bed when a shift starts and back to menu when it returns to the hub.
     this.setMusic('menu');
     this.forklift = new ForkliftFrenzy(this.appEl, {
+      subtitle: this.subtitles.el,
       audio: this.audio,
       voice: this.voice,
       onExit: () => this.closeForkliftFrenzy(),
@@ -3249,7 +3255,7 @@ export class LoadOutApp {
       <p class="modal-kicker">${esc(subtitle.toUpperCase())}</p>
       <h2 class="modal-title">${esc(title)}</h2>
       <div class="result-stars">${starRow(ctx.result.stars)}</div>
-      <p class="modal-brief gaffer-quote">“${esc(quote)}”</p>
+      <p class="modal-brief gaffer-quote crew-note"><img alt="" src="./crew/${ctx.result.stars === 3 ? 'celebration' : 'thumbs-up'}.webp" />“${esc(quote)}”</p>
       ${ctx.festivalFinal && ctx.festival ? `<div class="festival-summary">${ctx.festival.jobs.map((job, i) => `<span><b>${i + 1}</b>${esc(job.title)} ${starRow(ctx.festival!.results[i]?.stars ?? 0)}</span>`).join('')}</div>` : ''}
       ${stats}
       ${this.resultExtrasHtml(ctx)}

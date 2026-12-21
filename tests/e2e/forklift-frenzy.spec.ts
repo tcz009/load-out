@@ -122,3 +122,48 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test('Gaffer, alerts and driving hints share one clear strip across phone layouts', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.goto('/');
+  await page.waitForFunction(() => (window as any).__loadoutReady === true);
+  await page.locator('[data-action="open-forklift-frenzy"]').click();
+  await page.locator('.ff-level[data-index="0"]').click();
+  await expect(page.locator('.ff-readout')).toBeAttached();
+  for (const [width, height] of [[320, 568], [390, 844], [568, 320], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    const result = await page.evaluate(() => {
+      const app = (window as any).__loadout;
+      app.audio.stopVoice();
+      const find = (s: string) => document.querySelector<HTMLElement>(s)!;
+      const visible = (s: string) => find(s).getClientRects().length > 0;
+      app.forklift.toast('No room on that flatbed. Try the other lorry or rearrange.');
+      app.subtitles.show({ event: 'shift.start', speaker: 'THE GAFFER',
+        caption: 'Right, crew. Load it, stack it, strap it, send it. Keep the heavy kit down low.' });
+      const caption = find('#gaffer-subtitle');
+      const portrait = getComputedStyle(caption, '::before').backgroundImage;
+      const checks = (s: string) => {
+        const box = find(s).getBoundingClientRect();
+        const conflicts = ['.ff-stick', '.ff-hydraulics', '.ff-action-dock', '.ff-objective',
+          '.ff-secondary', '.ff-gamebar', '.ff-timer'].filter(selector => {
+          const other = find(selector).getBoundingClientRect();
+          return box.left < other.right && box.right > other.left && box.top < other.bottom && box.bottom > other.top;
+        });
+        return { conflicts, inside: box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight };
+      };
+      const active = ['#gaffer-subtitle', '#ff-toast', '#ff-caption', '#ff-prompt'].filter(visible);
+      const spoken = checks('#gaffer-subtitle');
+      app.subtitles.hide();
+      const feedback = checks('#ff-toast');
+      const resumed = visible('#ff-toast') && !visible('#ff-prompt') && !visible('#ff-caption');
+      return { active, spoken, feedback, resumed, portrait };
+    });
+    expect(result, width + 'x' + height).toMatchObject({
+      active: ['#gaffer-subtitle'], spoken: { conflicts: [], inside: true },
+      feedback: { conflicts: [], inside: true }, resumed: true, portrait: expect.stringContaining('welcome.webp'),
+    });
+  }
+  await page.locator('[data-ff="hub"]').click();
+  await page.locator('[data-ff="exit"]').click();
+  await expect(page.locator('.app > #gaffer-subtitle')).toHaveCount(1);
+});

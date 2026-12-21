@@ -147,89 +147,92 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
 |---|---|---|---|---|---|---|
-| `icon.app.512` | PWA app icon 512 (master) | `production` | P1 | 1.0.0 | PNG | `public/icons/icon-512.png` |
-| `icon.app.maskable-512` | PWA maskable app icon | `production` | P1 | 1.0.0 | PNG | `public/icons/icon-maskable-512.png` |
-| `icon.app.180` | Apple touch icon 180 | `production` | P2 | 1.0.0 | PNG | `public/icons/icon-180.png` |
-| `icon.app.192` | PWA app icon 192 | `production` | P2 | 1.0.0 | PNG | `public/icons/icon-192.png` |
-| `icon.app.favicon-32` | Favicon 32 | `production` | P3 | 1.0.0 | PNG | `public/icons/favicon-32.png` |
+| `icon.app.512` | PWA app icon 512 (master) | `production` | P1 | 1.1.0 | PNG | `public/icons/icon-512.png` |
+| `icon.app.maskable-512` | PWA maskable app icon | `production` | P1 | 1.1.0 | PNG | `public/icons/icon-maskable-512.png` |
+| `icon.app.180` | Apple touch icon 180 | `production` | P2 | 1.1.0 | PNG | `public/icons/icon-180.png` |
+| `icon.app.192` | PWA app icon 192 | `production` | P2 | 1.1.0 | PNG | `public/icons/icon-192.png` |
+| `icon.app.favicon-32` | Favicon 32 | `production` | P3 | 1.1.0 | PNG | `public/icons/favicon-32.png` |
 | `icon.app.svg` | Scalable app icon SVG | `production` | P2 | 1.0.0 | SVG | `public/icons/icon.svg` |
 | `icon.ui.navigation-set` | Bottom navigation icon set (4 glyphs) | `planned` | P2 | 0.0.0 | SVG | target `public/assets/ui/nav-icons.svg` |
 
 ### `icon.app.512` — PWA app icon 512 (master)
 
-- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/icons/icon-512.png` (registry path `icons/icon-512.png`; served from the public root, 109.8 KB)
-- **Purpose:** Main PWA / home-screen icon; currently a 1024×1024 master registered against the 512×512 manifest slot.
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/icons/icon-512.png` (registry path `icons/icon-512.png`; served from the public root, 108.0 KB)
+- **Purpose:** 512 × 512 Gaffer artwork for the installed app.
 - **Screens:** `install`, `home-screen`, `pwa`
-- **Dimensions / aspect:** 1024 × 1024 px · 1:1
-- **Recommended resolution:** 1024 × 1024 px
-- **Format / transparency / max size:** PNG · transparency optional · 256.0 KB max (shipped 109.8 KB)
-- **Replacement instructions:** Overwrite public/icons/icon-512.png with a 1024×1024 PNG (same filename keeps index.html and vite.config.ts PWA references valid), bump version + manifestVersion, then run tests and npm run build (guide §6).
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency optional · 256.0 KB max (shipped 108.0 KB)
+- **Replacement instructions:** Export a 512×512 PNG to public/icons/icon-512.png and regenerate the asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Existing original LOAD OUT app icon (v1.x); file is currently 1024×1024 although the PWA manifest declares 512×512.
-- **Creative direction:** Optional refresh of the existing truck-loaded-with-crates icon in the premium 3D house style: bold sunshine-yellow truck, stacked blue/orange/lime crates, electric-blue gradient tile, soft highlight. Keep it readable at 48 px; no tiny text.
-- **Notes:** Keep at least 512×512. The file name stays icon-512.png so no HTML or PWA manifest edit is needed.
+- **Source:** LOAD OUT branding pack, gaffer-app-icon.png.
+- **Creative direction:** Winking Gaffer in a white hard hat on a blue sunburst. Keep the face central and avoid small text.
+- **Notes:** Keep the file aligned with its declared icon size.
 - **Tags:** `icon`, `pwa`, `app-icon`
 
 ### `icon.app.maskable-512` — PWA maskable app icon
 
-- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/icons/icon-maskable-512.png` (registry path `icons/icon-maskable-512.png`; served from the public root, 193.7 KB)
-- **Purpose:** Android / Chrome adaptive (maskable) home-screen icon with full-bleed background and safe-zone content.
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.1.0
+- **Location / filename:** `public/icons/icon-maskable-512.png` (registry path `icons/icon-maskable-512.png`; served from the public root, 82.9 KB)
+- **Purpose:** 512 × 512 Gaffer artwork for maskable installations.
 - **Screens:** `install`, `home-screen`, `android-adaptive`
-- **Dimensions / aspect:** 1024 × 1024 px · 1:1
-- **Recommended resolution:** 1024 × 1024 px
-- **Format / transparency / max size:** PNG · transparency opaque · 320.0 KB max (shipped 193.7 KB)
-- **Replacement instructions:** Overwrite public/icons/icon-maskable-512.png with a 1024×1024 opaque PNG, keep all key art inside the 80% safe circle, bump version + manifestVersion, run tests and npm run build (guide §6).
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency opaque · 320.0 KB max (shipped 82.9 KB)
+- **Replacement instructions:** Export a 512×512 PNG to public/icons/icon-maskable-512.png and regenerate the asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Existing original LOAD OUT maskable icon (v1.x), 1024×1024 opaque.
-- **Creative direction:** Opaque electric-blue tile with the truck and stacked crates kept inside the central 80% safe circle (40% radius) so launcher masks never clip the cab or crates. No transparent pixels, no text outside the safe zone.
-- **Notes:** Safe zone: circle of radius 40% of the icon width (outer 10% may be cropped). Check with Chrome DevTools → Application → Icons → “Show only the minimum safe area” or maskable.app.
+- **Source:** LOAD OUT branding pack, gaffer-app-icon.png.
+- **Creative direction:** Winking Gaffer in a white hard hat on a blue sunburst. Keep the face central and avoid small text.
+- **Notes:** Keep the file aligned with its declared icon size.
 - **Tags:** `icon`, `pwa`, `maskable`, `app-icon`
 
 ### `icon.app.180` — Apple touch icon 180
 
-- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/icons/icon-180.png` (registry path `icons/icon-180.png`; served from the public root, 29.7 KB)
-- **Purpose:** iOS home-screen bookmark icon referenced by index.html.
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.1.0
+- **Location / filename:** `public/icons/icon-180.png` (registry path `icons/icon-180.png`; served from the public root, 18.0 KB)
+- **Purpose:** 180 × 180 Gaffer artwork for Apple home screens.
 - **Screens:** `install`, `ios-home-screen`
 - **Dimensions / aspect:** 180 × 180 px · 1:1
 - **Recommended resolution:** 180 × 180 px
-- **Format / transparency / max size:** PNG · transparency opaque · 64.0 KB max (shipped 29.7 KB)
-- **Replacement instructions:** Overwrite public/icons/icon-180.png at exactly 180×180 (export from the 1024 master), bump version + manifestVersion, regenerate docs and run tests + build (guide §6).
+- **Format / transparency / max size:** PNG · transparency opaque · 64.0 KB max (shipped 18.0 KB)
+- **Replacement instructions:** Export a 180×180 PNG to public/icons/icon-180.png and regenerate the asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Existing original LOAD OUT app icon export (v1.x).
-- **Creative direction:** Export at 180×180 from the refreshed 1024 master; opaque square (iOS applies its own rounded mask), no transparency needed.
+- **Source:** LOAD OUT branding pack, gaffer-app-icon.png.
+- **Creative direction:** Winking Gaffer in a white hard hat on a blue sunburst. Keep the face central and avoid small text.
+- **Notes:** Keep the file aligned with its declared icon size.
 - **Tags:** `icon`, `ios`, `apple-touch`
 
 ### `icon.app.192` — PWA app icon 192
 
-- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/icons/icon-192.png` (registry path `icons/icon-192.png`; served from the public root, 32.2 KB)
-- **Purpose:** Small PWA icon declared in the web app manifest (192×192).
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.1.0
+- **Location / filename:** `public/icons/icon-192.png` (registry path `icons/icon-192.png`; served from the public root, 20.1 KB)
+- **Purpose:** 192 × 192 Gaffer artwork for the installed app.
 - **Screens:** `install`, `home-screen`, `pwa`
 - **Dimensions / aspect:** 192 × 192 px · 1:1
 - **Recommended resolution:** 192 × 192 px
-- **Format / transparency / max size:** PNG · transparency optional · 64.0 KB max (shipped 32.2 KB)
-- **Replacement instructions:** Overwrite public/icons/icon-192.png at exactly 192×192 (export from the 1024 master), bump version + manifestVersion, regenerate docs and run tests + build (guide §6).
+- **Format / transparency / max size:** PNG · transparency optional · 64.0 KB max (shipped 20.1 KB)
+- **Replacement instructions:** Export a 192×192 PNG to public/icons/icon-192.png and regenerate the asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Existing original LOAD OUT app icon export (v1.x).
-- **Creative direction:** Export at 192×192 from the refreshed 1024 master; keep the truck silhouette and colours readable at 48 px.
+- **Source:** LOAD OUT branding pack, gaffer-app-icon.png.
+- **Creative direction:** Winking Gaffer in a white hard hat on a blue sunburst. Keep the face central and avoid small text.
+- **Notes:** Keep the file aligned with its declared icon size.
 - **Tags:** `icon`, `pwa`, `app-icon`
 
 ### `icon.app.favicon-32` — Favicon 32
 
-- **Status:** `production` · **Priority:** P3 · **Version:** 1.0.0
-- **Location / filename:** `public/icons/favicon-32.png` (registry path `icons/favicon-32.png`; served from the public root, 2.4 KB)
-- **Purpose:** Browser tab favicon declared in index.html.
+- **Status:** `production` · **Priority:** P3 · **Version:** 1.1.0
+- **Location / filename:** `public/icons/favicon-32.png` (registry path `icons/favicon-32.png`; served from the public root, 1.7 KB)
+- **Purpose:** 32 × 32 Gaffer artwork for browser tabs.
 - **Screens:** `browser-tab`, `bookmark`
 - **Dimensions / aspect:** 32 × 32 px · 1:1
 - **Recommended resolution:** 32 × 32 px
-- **Format / transparency / max size:** PNG · transparency optional · 12.0 KB max (shipped 2.4 KB)
-- **Replacement instructions:** Overwrite public/icons/favicon-32.png at 32×32 (or 64×64 for a sharper source), bump version + manifestVersion, regenerate docs and run tests + build (guide §6).
+- **Format / transparency / max size:** PNG · transparency optional · 12.0 KB max (shipped 1.7 KB)
+- **Replacement instructions:** Export a 32×32 PNG to public/icons/favicon-32.png and regenerate the asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
-- **Source:** Existing original LOAD OUT favicon (v1.x).
-- **Creative direction:** Simple 32×32 export of the LOAD OUT tile: blue rounded square, yellow truck/crate silhouette. Avoid fine detail at this size.
+- **Source:** LOAD OUT branding pack, gaffer-app-icon.png.
+- **Creative direction:** Winking Gaffer in a white hard hat on a blue sunburst. Keep the face central and avoid small text.
+- **Notes:** Keep the file aligned with its declared icon size.
 - **Tags:** `icon`, `favicon`
 
 ### `icon.app.svg` — Scalable app icon SVG
