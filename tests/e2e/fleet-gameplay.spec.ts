@@ -202,13 +202,14 @@ test.describe('Fleet v1.1 gameplay GLB integration', () => {
       const ff = (window as any).__loadout.forklift;
       const rig = ff.rig;
       const truck = ff.trucks[0];
+      const machineRoots = rig.root.children.filter((child: any) => child !== ff.guide);
       return {
         machineReason: rig.fleet.reason,
         flatbedReason: truck.rig.fleet.reason,
         machineModel: rig.fleetModel,
         flatbedModel: truck.rig.fleetModel,
-        machineProceduralVisible: rig.root.children.filter((child: any) => child.visible).length,
-        machineChildren: rig.root.children.length,
+        machineProceduralVisible: machineRoots.filter((child: any) => child.visible).length,
+        machineChildren: machineRoots.length,
         truckProceduralVisible: truck.rig.root.children.filter((child: any) => child.visible).length,
         truckChildren: truck.rig.root.children.length,
         socket: rig.forkSocket(),

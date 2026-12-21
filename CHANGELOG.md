@@ -1,5 +1,49 @@
 # Changelog
 
+## 2.4.0 — Master-plan pass: fair hints, clearer Home, chapter bosses and Split Load
+
+Built on the stabilised v2.3.8 Gaffer release. Existing single-vehicle jobs, saves,
+vehicles, audio and the 100-job ladder stay intact.
+
+### Core loop and Home
+- **Honest hints:** the first Hint press gives a free nudge naming the next kit and
+  the kind of spot it wants. A second press reveals a placement, marks the run
+  **Assisted** and caps it at two stars. Three stars need no placement hints.
+  The result sheet shows the Assisted/Clean note.
+- **Achievements and results:** Three Star Legend now requires ten three-star jobs;
+  results show one new achievement banner at a time; Settings copy is accurate and
+  the deprecated shadow-map warning is gone.
+- **Compact Home:** the next job comes first, all eight load modes are compact cards,
+  and bonus jobs, Forklift Frenzy, Truss Master and Fleet Showroom live in one Crew
+  Workshop shelf. Home at 390 px is 1,087 px tall (was 1,599 px).
+- **Late-game Kit tray:** manifests with more than eight kit types use a filtered
+  three-column tray. Level 81 now shows nine kit choices at once in place of a
+  3,364 px horizontal strip; Cases / Decks / Audio / Rigging / Loose filters narrow it.
+- **Overlay safety:** modal sheets suspend the Gaffer caption layer, so captions no
+  longer cover How to Play, the result sheet or landscape controls.
+- **Accessibility and naming:** showroom CTA/badge contrast fixed, showroom list ARIA
+  corrected, Settings version pill fixed; player-facing Vehicle Asset Studio is now
+  **Fleet Showroom**.
+
+### Campaign and Split Load
+- **Ten chapter-boss jobs:** every tenth Career job (L010–L100) is a BOSS with a
+  real twist: surprise kit, tight balance (90+ balance for star tiers, 65 completion
+  floor) or fragile runs. The generator applies the same recipe.
+- **Six Split Load jobs (S001–S006):** unlocked by clearing Job 060 under Career.
+  One shared manifest across two vehicles — from Transit + Luton up to two 18-tonne
+  rigids. Each board has its own weight/payload and balance; combined load volume
+  needs both vehicles. Fleet tabs switch the active vehicle and its 3D scene.
+  Hints, undo, checkpoint/resume and scoring cover both vehicles. No pre-load
+  planning screen and no new Home promo card.
+
+### Verification
+- `npm run check`: **549 tests passing** across 26 files, typecheck, 100-level + six
+  Split Load replay validation, audio-pack and asset-register checks.
+- Production build succeeds. New master-plan tests cover hint fairness, caption safety,
+  Home hierarchy, Kit tray, axe scans, chapter-boss twists, Split Load fleet switching
+  and park/resume in Chromium and WebKit.
+- Physical-iPhone checks and a fresh-player session remain to be done outside automation.
+
 ## 2.3.8 — Gaffer likeness, illustrated artwork and phone-fit polish
 
 Roll-up of the live 2.3.1–2.3.8 updates, brought into the tracked checkout on top of

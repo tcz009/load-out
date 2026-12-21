@@ -424,21 +424,21 @@ describe('asset registry resolution and cache busting', () => {
 
   it('joins public paths against a base URL and supports per-call cache tokens', () => {
     const registry = makeRegistry();
-    expect(registry.assetUrl('brand.logo.wordmark')).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.3.8`);
+    expect(registry.assetUrl('brand.logo.wordmark')).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.4.0`);
     expect(registry.assetUrl('brand.logo.wordmark', { cacheToken: 'preview-7' })).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=preview-7`);
     // Per-call token does not leak into the registry.
-    expect(registry.assetUrl('brand.logo.wordmark')).toContain('?v=2.3.8');
-    expect(registry.assetUrl('icon.app.512')).toBe(`${BASE}icons/icon-512.png?v=2.3.8`);
+    expect(registry.assetUrl('brand.logo.wordmark')).toContain('?v=2.4.0');
+    expect(registry.assetUrl('icon.app.512')).toBe(`${BASE}icons/icon-512.png?v=2.4.0`);
   });
 
   it('invalidates every shipped asset URL when manifestVersion (or the runtime token) changes', () => {
-    const first = makeRegistry({ manifest: { ...cloneManifest(), manifestVersion: '2.3.8' } });
+    const first = makeRegistry({ manifest: { ...cloneManifest(), manifestVersion: '2.4.0' } });
     const second = makeRegistry({ manifest: { ...cloneManifest(), manifestVersion: '2.0.1' } });
     for (const entry of shippedEntries) {
       const a = first.assetUrl(entry.id);
       const b = second.assetUrl(entry.id);
       expect(a, entry.id).not.toBe(b);
-      expect(a).toContain('v=2.3.8');
+      expect(a).toContain('v=2.4.0');
       expect(b).toContain('v=2.0.1');
     }
 
@@ -446,14 +446,14 @@ describe('asset registry resolution and cache busting', () => {
     expect(first.cacheToken).toBe('deploy-204');
     expect(first.assetUrl('brand.logo.wordmark')).toContain('?v=deploy-204');
     first.setCacheToken(undefined);
-    expect(first.assetUrl('brand.logo.wordmark')).toContain('?v=2.3.8');
+    expect(first.assetUrl('brand.logo.wordmark')).toContain('?v=2.4.0');
   });
 
   it('honours a custom cacheBustParam and appends/replaces query tokens safely', () => {
     const manifest = cloneManifest();
     manifest.cacheBustParam = 'rev';
     const registry = makeRegistry({ manifest });
-    expect(registry.assetUrl('brand.logo.wordmark')).toBe(`${BASE}assets/brand/load-out-wordmark.webp?rev=2.3.8`);
+    expect(registry.assetUrl('brand.logo.wordmark')).toBe(`${BASE}assets/brand/load-out-wordmark.webp?rev=2.4.0`);
 
     expect(withCacheToken('/a.png', '3', 'v')).toBe('/a.png?v=3');
     expect(withCacheToken('/a.png?w=1200', '3', 'v')).toBe('/a.png?w=1200&v=3');
@@ -487,12 +487,12 @@ describe('fallbacks and placeholders', () => {
     expect(resolved.viaFallback).toBe(true);
     expect(resolved.placeholder).toBe(false);
     expect(resolved.resolvedEntry.id).toBe('character.gaffer.portrait');
-    expect(resolved.url).toBe(`${BASE}assets/characters/gaffer-portrait.webp?v=2.3.8`);
+    expect(resolved.url).toBe(`${BASE}assets/characters/gaffer-portrait.webp?v=2.4.0`);
     expect(registry.assetUrl('character.gaffer.expressions')).toBe(resolved.url);
 
     const rank = registry.resolveAsset('reward.badge.rank-set');
     expect(rank.resolvedEntry.id).toBe('reward.badge.placeholder');
-    expect(rank.url).toContain('badge-placeholder.svg?v=2.3.8');
+    expect(rank.url).toContain('badge-placeholder.svg?v=2.4.0');
   });
 
   it('generates a labelled data-URI placeholder for planned images without a fallback', () => {
@@ -534,7 +534,7 @@ describe('fallbacks and placeholders', () => {
     expect(registry.assetUrl('brand.logo.wordmark').startsWith('data:image/svg+xml')).toBe(true);
 
     registry.clearAssetMisses();
-    expect(registry.assetUrl('brand.logo.wordmark')).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.3.8`);
+    expect(registry.assetUrl('brand.logo.wordmark')).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.4.0`);
 
     // A runtime entry with a fallback moves to that fallback instead of the placeholder.
     registry.registerAsset(runtimeImageEntry({
@@ -545,7 +545,7 @@ describe('fallbacks and placeholders', () => {
     const fallen = registry.reportAssetFailure('ui.test.fallbacksync');
     expect(fallen.source).toBe('fallback');
     expect(fallen.resolvedEntry.id).toBe('brand.logo.wordmark');
-    expect(fallen.url).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.3.8`);
+    expect(fallen.url).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.4.0`);
 
     // A failed <img> URL (with its ?v= token) is matched back to the raw candidate URL.
     registry.registerAsset(runtimeImageEntry({
@@ -553,16 +553,16 @@ describe('fallbacks and placeholders', () => {
       path: 'assets/ui/failed-primary.png',
       fallback: 'brand.logo.wordmark',
     }));
-    const byUrl = registry.reportAssetFailure('ui.test.failedurl', `${BASE}assets/ui/failed-primary.png?v=2.3.8`);
+    const byUrl = registry.reportAssetFailure('ui.test.failedurl', `${BASE}assets/ui/failed-primary.png?v=2.4.0`);
     expect(byUrl.source).toBe('fallback');
     expect(byUrl.resolvedEntry.id).toBe('brand.logo.wordmark');
 
     // A failed override is skipped in favour of the shipped primary.
     registry.overrideAsset('brand.logo.wordmark', 'https://cdn.test/missing.webp');
-    expect(registry.assetUrl('brand.logo.wordmark')).toBe('https://cdn.test/missing.webp?v=2.3.8');
+    expect(registry.assetUrl('brand.logo.wordmark')).toBe('https://cdn.test/missing.webp?v=2.4.0');
     const afterOverrideFailure = registry.reportAssetFailure('brand.logo.wordmark');
     expect(afterOverrideFailure.source).toBe('primary');
-    expect(afterOverrideFailure.url).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.3.8`);
+    expect(afterOverrideFailure.url).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.4.0`);
   });
 });
 
@@ -574,7 +574,7 @@ describe('overrides and runtime registration', () => {
   it('prefers runtime overrides over the shipped file and clears them cleanly', () => {
     const registry = makeRegistry();
     registry.overrideAsset('brand.logo.wordmark', 'https://cdn.test/wordmark.webp');
-    expect(registry.assetUrl('brand.logo.wordmark')).toBe('https://cdn.test/wordmark.webp?v=2.3.8');
+    expect(registry.assetUrl('brand.logo.wordmark')).toBe('https://cdn.test/wordmark.webp?v=2.4.0');
     expect(registry.resolveAsset('brand.logo.wordmark').source).toBe('override');
     expect(registry.hasOverride('brand.logo.wordmark')).toBe(true);
 
@@ -582,11 +582,11 @@ describe('overrides and runtime registration', () => {
     expect(registry.assetUrl('brand.logo.wordmark')).toBe('https://cdn.test/wordmark.webp?v=9.9.9');
 
     registry.overrideAsset('brand.logo.wordmark', 'https://cdn.test/wordmark.webp?w=1200#hero');
-    expect(registry.assetUrl('brand.logo.wordmark')).toBe('https://cdn.test/wordmark.webp?w=1200&v=2.3.8#hero');
+    expect(registry.assetUrl('brand.logo.wordmark')).toBe('https://cdn.test/wordmark.webp?w=1200&v=2.4.0#hero');
 
     registry.clearAssetOverride('brand.logo.wordmark');
     expect(registry.hasOverride('brand.logo.wordmark')).toBe(false);
-    expect(registry.assetUrl('brand.logo.wordmark')).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.3.8`);
+    expect(registry.assetUrl('brand.logo.wordmark')).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.4.0`);
   });
 
   it('lets an override fill a planned slot or point at a data URI without adding a query', () => {
@@ -595,7 +595,7 @@ describe('overrides and runtime registration', () => {
     const resolved = registry.resolveAsset('bg.menu.home');
     expect(resolved.source).toBe('override');
     expect(resolved.available).toBe(true);
-    expect(resolved.url).toBe('https://cdn.test/home.webp?v=2.3.8');
+    expect(resolved.url).toBe('https://cdn.test/home.webp?v=2.4.0');
 
     registry.overrideAsset('character.gaffer.expressions', 'data:image/svg+xml;base64,PHN2Zy8+');
     expect(registry.assetUrl('character.gaffer.expressions')).toBe('data:image/svg+xml;base64,PHN2Zy8+');
@@ -606,7 +606,7 @@ describe('overrides and runtime registration', () => {
     expect(registry.resolveAsset('model.test.planned-override').available).toBe(false);
     registry.overrideAsset('model.test.planned-override', 'https://cdn.test/transit.glb');
     expect(registry.resolveAsset('model.test.planned-override').source).toBe('override');
-    expect(registry.assetUrl('model.test.planned-override')).toBe('https://cdn.test/transit.glb?v=2.3.8');
+    expect(registry.assetUrl('model.test.planned-override')).toBe('https://cdn.test/transit.glb?v=2.4.0');
 
     registry.clearAssetOverrides();
     expect(registry.assetUrl('bg.menu.home').startsWith('data:image/svg+xml')).toBe(true);
@@ -626,16 +626,16 @@ describe('overrides and runtime registration', () => {
     registry.registerAsset(entry);
     expect(registry.hasAsset(entry.id)).toBe(true);
     expect(registry.getAsset(entry.id)).toEqual(entry);
-    expect(registry.assetUrl(entry.id)).toBe(`${BASE}assets/ui/runtime-banner.png?v=2.3.8`);
+    expect(registry.assetUrl(entry.id)).toBe(`${BASE}assets/ui/runtime-banner.png?v=2.4.0`);
     expect(registry.listAssets({ category: 'ui' }).some((item) => item.id === entry.id)).toBe(true);
 
     registry.registerAsset({ ...entry, version: '1.1.0', path: 'assets/ui/runtime-banner-v2.png' });
     expect(registry.getAsset(entry.id).version).toBe('1.1.0');
-    expect(registry.assetUrl(entry.id)).toContain('runtime-banner-v2.png?v=2.3.8');
+    expect(registry.assetUrl(entry.id)).toContain('runtime-banner-v2.png?v=2.4.0');
 
     registry.resetRuntime();
     expect(registry.hasAsset(entry.id)).toBe(false);
-    expect(registry.assetUrl('brand.logo.wordmark')).toContain('load-out-wordmark.webp?v=2.3.8');
+    expect(registry.assetUrl('brand.logo.wordmark')).toContain('load-out-wordmark.webp?v=2.4.0');
   });
 
   it('rejects invalid runtime registrations and fallback cycles', () => {
@@ -671,11 +671,11 @@ describe('loadAsset loading behaviour', () => {
       },
     });
     const loaded = await registry.loadAsset<{ kind: string; url: string }>('brand.logo.wordmark', { signal: controller.signal });
-    expect(loaded.value).toEqual({ kind: 'image', url: `${BASE}assets/brand/load-out-wordmark.webp?v=2.3.8` });
+    expect(loaded.value).toEqual({ kind: 'image', url: `${BASE}assets/brand/load-out-wordmark.webp?v=2.4.0` });
     expect(loaded.usedPlaceholder).toBe(false);
     expect(loaded.source).toBe('primary');
     expect(loaded.viaFallback).toBe(false);
-    expect(loaded.cacheToken).toBe('2.3.8');
+    expect(loaded.cacheToken).toBe('2.4.0');
     expect(calls).toHaveLength(1);
     expect(calls[0]).toMatchObject({ id: 'brand.logo.wordmark', entry: expect.objectContaining({ id: 'brand.logo.wordmark' }) });
     expect(calls[0].url).toBe(loaded.url);
@@ -689,7 +689,7 @@ describe('loadAsset loading behaviour', () => {
     expect(loaded.resolvedEntry.id).toBe('character.gaffer.portrait');
     expect(loaded.source).toBe('fallback');
     expect(loaded.usedPlaceholder).toBe(false);
-    expect(loaded.url).toBe(`${BASE}assets/characters/gaffer-portrait.webp?v=2.3.8`);
+    expect(loaded.url).toBe(`${BASE}assets/characters/gaffer-portrait.webp?v=2.4.0`);
   });
 
   it('retries the fallback chain after a loader failure and remembers the failed URL', async () => {
@@ -711,19 +711,19 @@ describe('loadAsset loading behaviour', () => {
 
     const loaded = await registry.loadAsset<{ url: string }>('ui.test.brokenprimary');
     expect(calls).toEqual([
-      `${BASE}assets/ui/broken.png?v=2.3.8`,
-      `${BASE}assets/brand/load-out-wordmark.webp?v=2.3.8`,
+      `${BASE}assets/ui/broken.png?v=2.4.0`,
+      `${BASE}assets/brand/load-out-wordmark.webp?v=2.4.0`,
     ]);
     expect(loaded.viaFallback).toBe(true);
     expect(loaded.resolvedEntry.id).toBe('brand.logo.wordmark');
-    expect(loaded.value?.url).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.3.8`);
+    expect(loaded.value?.url).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.4.0`);
 
     // Later synchronous calls skip the failed primary, no extra loader work needed.
-    expect(registry.assetUrl('ui.test.brokenprimary')).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.3.8`);
+    expect(registry.assetUrl('ui.test.brokenprimary')).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.4.0`);
     expect(registry.resolveAsset('ui.test.brokenprimary').source).toBe('fallback');
 
     registry.clearAssetMisses();
-    expect(registry.assetUrl('ui.test.brokenprimary')).toBe(`${BASE}assets/ui/broken.png?v=2.3.8`);
+    expect(registry.assetUrl('ui.test.brokenprimary')).toBe(`${BASE}assets/ui/broken.png?v=2.4.0`);
   });
 
   it('returns a labelled placeholder with no value when every image source fails', async () => {
@@ -748,7 +748,7 @@ describe('loadAsset loading behaviour', () => {
     expect(loaded.usedPlaceholder).toBe(false);
     expect(loaded.resolvedEntry.id).toBe('model.gaffer');
     expect(loaded.url).toContain('gaffer-rig');
-    expect(loaded.url.endsWith('?v=2.3.8')).toBe(true);
+    expect(loaded.url.endsWith('?v=2.4.0')).toBe(true);
     expect(loaded.value).toEqual({ kind: 'model', url: loaded.url });
   });
 
@@ -772,7 +772,7 @@ describe('loadAsset loading behaviour', () => {
     const failure = caught as AssetUnavailableError;
     expect(failure.assetId).toBe('model.test.robot');
     expect(failure.attempts).toHaveLength(1);
-    expect(failure.attempts[0].url).toBe(`${BASE}assets/models/test-robot.glb?v=2.3.8`);
+    expect(failure.attempts[0].url).toBe(`${BASE}assets/models/test-robot.glb?v=2.4.0`);
     expect(registry.resolveAsset('model.test.robot')).toMatchObject({ available: false, source: 'unavailable', url: '' });
     expect(() => registry.assetUrl('model.test.robot')).toThrow(AssetUnavailableError);
 
@@ -836,7 +836,7 @@ describe('default browser loaders', () => {
       const registry = createAssetRegistry({ manifest: cloneManifest(), baseUrl: BASE });
       const loaded = await registry.loadAsset<FakeImage>('brand.logo.wordmark');
       expect(loaded.value).toBeInstanceOf(FakeImage);
-      expect(loaded.value?.src).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.3.8`);
+      expect(loaded.value?.src).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.4.0`);
       expect(loaded.source).toBe('primary');
       expect(loaded.usedPlaceholder).toBe(false);
 
@@ -851,7 +851,7 @@ describe('default browser loaders', () => {
       registry.overrideAsset('brand.logo.wordmark', 'https://cdn.test/missing.webp');
       const recovered = await registry.loadAsset<FakeImage>('brand.logo.wordmark');
       expect(recovered.source).toBe('primary');
-      expect(recovered.url).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.3.8`);
+      expect(recovered.url).toBe(`${BASE}assets/brand/load-out-wordmark.webp?v=2.4.0`);
       expect(recovered.usedPlaceholder).toBe(false);
     } finally {
       vi.unstubAllGlobals();
@@ -892,7 +892,7 @@ describe('default registry convenience exports', () => {
   it('binds override, register and report helpers to the shared registry', () => {
     try {
       overrideAsset('brand.logo.wordmark', 'https://cdn.test/singleton.svg');
-      expect(assetUrl('brand.logo.wordmark')).toBe('https://cdn.test/singleton.svg?v=2.3.8');
+      expect(assetUrl('brand.logo.wordmark')).toBe('https://cdn.test/singleton.svg?v=2.4.0');
       clearAssetOverride('brand.logo.wordmark');
       expect(assetUrl('brand.logo.wordmark')).toBe(`/assets/brand/load-out-wordmark.webp?v=${MANIFEST_VERSION}`);
 

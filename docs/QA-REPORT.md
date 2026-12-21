@@ -1,8 +1,17 @@
-# QA report — LOAD OUT v2.3.0 (with v2.0–v2.2 history)
+# QA report — LOAD OUT v2.4.0 (with v2.0–v2.3 history)
 
-**Current release:** **v2.3.0**. Date: 21 December 2026. Build and gate evidence are recorded below and in [V2.3-FINAL-POLISH.md](V2.3-FINAL-POLISH.md).
+**Current release:** **v2.4.0**. Date: 21 December 2026.
 
-## v2.3.0 final polish — current release
+## v2.4.0 — master-plan pass
+
+**Scope:** honest two-stage hints, compact Home and filtered Kit tray, modal-safe captions, chapter-boss twists, six two-vehicle Split Load jobs, naming/contrast/axe cleanup.
+
+**Verified locally on the release candidate:**
+- `npm run check`: typecheck; **549 tests across 26 files**; 100-level replay (2,635 placements) plus six Split Load jobs validated in both vehicles; audio pack check (267 files) and asset register check pass.
+- Production build succeeds. New browser specs cover hint fairness and two-star cap, caption suppression under modals, Home hierarchy, Level-81 tray filters, axe scans (Home / Settings / Fleet Showroom), chapter bosses, Split Load unlock/tabs/hints/Next-job/park-resume in Chromium and WebKit.
+- **Not verified:** physical-iPhone Safari, real-device FPS/thermal behaviour, a fresh-player playtest session, and the full 14-shard CI run for this exact release commit (checked in CI after the main push).
+
+## v2.3.0 final polish — historical release
 
 **Scope:** audio correctness/fallbacks/loop seams/mix; Gaffer audio-driven viseme lip sync, blink/idle/reactions and subtitle visual audit; Fleet career bay fit, flatbed/SF44 overhang and cargo-boundary verification; frame-time-aware Auto quality + controlled benchmarks; hidden device diagnostics panel; docs/version.
 

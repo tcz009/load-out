@@ -2371,6 +2371,9 @@ export class LoadOutApp {
       fleetTabs.hidden = true;
       fleetTabs.innerHTML = '';
     }
+    if (session && this.tutorial.active && !this.tutorial.selectedOnce && session.moves === 0) {
+      container.querySelector<HTMLElement>('.manifest-chip[data-type-id="flight_small"]')?.classList.add('is-tutorial-target');
+    }
     let progressText: string;
     let progressPct: number;
     if (isTetris) {

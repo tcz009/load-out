@@ -560,7 +560,7 @@ export class ForkliftFrenzy {
       <div class="ff-hub">
         <header class="ff-hub-top"><button class="ff-back" data-ff="exit">← LOAD OUT</button><span class="ff-brand">A COCKNEY ENTERTAINMENT GAME</span></header>
         <section class="ff-hub-hero">
-          <span class="ff-kicker">BRAND NEW MODE</span>
+          <span class="ff-kicker">YARD MODE · TEN SHIFTS</span>
           <h1>FORKLIFT <i>FRENZY</i></h1>
           <p class="ff-sub">FLATBED CHALLENGE</p>
           <p class="ff-lede">Ten shifts. One yard. Drive, lift, line it up and stack it lovely. The Gaffer's got the tea on.</p>

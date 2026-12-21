@@ -1368,7 +1368,7 @@ html:has(.app.is-menu) body {
 .kit-copy small {
   display: block;
   margin-top: 2px;
-  color: #69779b;
+  color: #5c6a8b;
   font-size: 9.5px;
   font-weight: 700;
 }
@@ -1402,13 +1402,25 @@ html:has(.app.is-menu) body {
   border-radius: 16px;
   background: #fffaf0;
   color: #17214b;
-  opacity: 0.52;
-  filter: saturate(0.5);
 }
 
 .achievement.is-unlocked {
   opacity: 1;
   filter: none;
+}
+
+.achievement:not(.is-unlocked) {
+  background: #e8e5d9;
+  color: #3f4b6d;
+}
+
+.achievement:not(.is-unlocked) .achievement-icon {
+  background: #d3dae7;
+  color: #334363;
+}
+
+.achievement:not(.is-unlocked) .achievement-copy small {
+  color: #4d5b7a;
 }
 
 .achievement-icon {
@@ -4222,4 +4234,9 @@ html:has(.app.is-menu) body {
 
 .fleet-tab.is-active small {
   color: #d7e9ff;
+}
+
+.manifest-chip.is-tutorial-target {
+  border-color: #ffbf24;
+  box-shadow: 0 0 0 3px rgba(255, 196, 36, 0.36), 0 3px 0 rgba(13, 28, 61, 0.15);
 }
