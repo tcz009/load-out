@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { boot, debugState } from './helpers';
@@ -8,19 +9,15 @@ test('Home puts the next job first and keeps every mode behind compact, current 
   await boot(page);
   await expect(page.locator('[data-action="open-next"]')).toBeVisible();
   await expect(page.locator('.home-mode-grid .mode-card')).toHaveCount(8);
-  await expect(page.locator('.home-more-card')).toHaveCount(5);
-  await expect(page.locator('.home-more-grid [data-action="open-lighting-rig"]')).toHaveCount(1);
-  await expect(page.locator('.home-more-grid [data-action="open-scenic-shift"]')).toHaveCount(1);
-  await expect(page.locator('.home-more-grid [data-action="open-forklift-frenzy"]')).toContainText('0 / 10 shifts done');
-  await expect(page.locator('.home-more-grid [data-action="open-truss-master"]')).toContainText('TRUSS MASTER');
-  await expect(page.locator('.home-more-grid [data-action="open-vehicle-showroom"]')).toContainText('FLEET SHOWROOM');
+  await expect(page.locator('#screen-home .department-card')).toHaveCount(6);
+  await expect(page.locator('#screen-home .workshop-job-card')).toHaveCount(0);
   expect(await page.locator('body').innerText()).not.toContain('NEW IN v2.0');
   expect(await page.locator('body').innerText()).not.toContain('8 ways to load');
   expect(await page.locator('body').innerText()).not.toContain('Tap a mode');
 
   const metrics = await page.evaluate(() => {
     const next = document.querySelector('[data-action="open-next"]')!.getBoundingClientRect();
-    const heading = document.querySelector('.home-mode-heading')!.getBoundingClientRect();
+    const heading = document.querySelector('.home-more-heading')!.getBoundingClientRect();
     return {
       height: document.documentElement.scrollHeight,
       width: document.documentElement.scrollWidth,
@@ -32,7 +29,7 @@ test('Home puts the next job first and keeps every mode behind compact, current 
   });
   expect(metrics.nextBottom).toBeLessThan(metrics.innerHeight);
   expect(metrics.headingTop).toBeLessThan(metrics.innerHeight);
-  expect(metrics.height).toBeLessThan(1200);
+  expect(metrics.height).toBeLessThan(1500);
   expect(metrics.width).toBeLessThanOrEqual(metrics.innerWidth + 1);
 });
 
@@ -90,7 +87,7 @@ test('Home, Settings and the Fleet Showroom pass a full WCAG A/AA axe scan', asy
   await page.locator('[data-nav="settings"]').click();
   await scan('Settings');
   await page.locator('[data-nav="home"]').click();
-  await page.locator('[data-action="open-vehicle-showroom"]').click();
+  await openWorkshopJob(page,'open-vehicle-showroom');
   await page.waitForFunction(() => (window as any).__loadout.showroom?.getDebugState().ready === true, undefined, { timeout: 120_000 });
   await page.waitForTimeout(700);
   await scan('Fleet Showroom');

@@ -1,8 +1,9 @@
+import {openWorkshopJob} from './helpers';
 import { expect,test } from '@playwright/test';
 import { CONTROL_RACKS } from '../../src/truss/show-control-kit';
 test('Show Control fits and links all thirteen real modules before the show reveal',async({page},info)=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
- await page.locator('[data-action="open-show-control"]').click();
+ await openWorkshopJob(page,'open-show-control');
  const root=page.locator('.sc-shift');await expect(root).toBeVisible({timeout:60000});
  await expect(root).toHaveAttribute('data-phase','fit');
  await root.locator('[data-sc=fit]:not([data-id="'+CONTROL_RACKS[0].units[0]+'"])').first().click();

@@ -1,10 +1,11 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
 test.use({ serviceWorkers: 'block' });
 test('Field to Festival: 45 build tasks, front-of-stage pit, night show, reload resume, restart and Home', async ({ page }) => {
   test.setTimeout(600_000);
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
-  await boot(page); await page.locator('[data-action="open-field-to-festival"]').click();
+  await boot(page); await openWorkshopJob(page,'open-field-to-festival');
   const job = page.locator('[data-testid="field-to-festival"]'); await expect(job).toBeVisible();
   await expect(job).toHaveAttribute('data-step', '0');
   const place = async () => {
@@ -21,7 +22,7 @@ test('Field to Festival: 45 build tasks, front-of-stage pit, night show, reload 
   await expect(job).toHaveAttribute('data-step', '12');
   expect(await page.evaluate(() => localStorage.getItem('loadout.field-to-festival.v1'))).toContain('"step":12');
   await page.reload(); await page.waitForFunction(() => (window as any).__loadoutReady === true);
-  await page.locator('[data-action="open-field-to-festival"]').click();
+  await openWorkshopJob(page,'open-field-to-festival');
   await expect(page.locator('[data-testid="field-to-festival"]')).toHaveAttribute('data-step', '12');
   for (let i = 12; i < 40; i++) await place();
   await expect(page.locator('[data-testid="field-to-festival"]')).toHaveAttribute('data-stage', 'mojo');

@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { boot } from './helpers';
 
@@ -5,7 +6,7 @@ test.use({ serviceWorkers: 'block' });
 
 async function openBay(page: Page): Promise<void> {
   await boot(page);
-  await page.locator('[data-action="open-truss-master"]').click();
+  await openWorkshopJob(page,'open-truss-master');
   await page.waitForFunction(() => (window as any).__loadout.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
   await page.locator('[data-testid="truss-open-studio"]').click();
   await page.waitForFunction(() => (window as any).__loadout.truss.getDebugState().screen === 'studio', undefined, { timeout: 60_000 });
@@ -43,7 +44,7 @@ test('Pipe & Drape v2: one six-piece bay loads in order onto its four exact GLBs
   await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('loadout.truss.studio.v1') || '{}').designs?.some((d: any) => d.name === 'Pipe & Drape Bay QA'))).toBe(true);
   await page.reload();
   await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 60_000 });
-  await page.locator('[data-action="open-truss-master"]').click();
+  await openWorkshopJob(page,'open-truss-master');
   await page.waitForFunction(() => (window as any).__loadout.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
   await page.locator('[data-testid="truss-open-studio"]').click();
   await page.waitForFunction(() => (window as any).__loadout.truss.getDebugState().screen === 'studio', undefined, { timeout: 60_000 });

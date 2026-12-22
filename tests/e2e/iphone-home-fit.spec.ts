@@ -27,7 +27,7 @@ test('phone Home keeps both shift buttons visible and keeps top tabs safe and sc
     }, size);
     const nav = await page.locator('.menu-nav').boundingBox();
     const button = await page.locator('[data-action="nav-home"]').boundingBox();
-    const header = await page.locator('.brand-dot').boundingBox();
+    const header = await page.locator('.studio-mark').boundingBox();
     expect(nav!.y).toBeGreaterThanOrEqual(size.top);
     expect(nav!.y + nav!.height).toBeLessThan(size.top + 105);
     expect(button!.y + button!.height).toBeLessThanOrEqual(size.height - size.bottom + 1);
@@ -46,7 +46,7 @@ test('phone Home keeps both shift buttons visible and keeps top tabs safe and sc
     }
     // The compact Home now keeps the mode grid in the first screen; the last
     // Workshop card is the bottom-edge scroll check.
-    const tailCard = page.locator('.home-more-card').last();
+    const tailCard = page.locator('.home-mode-grid .mode-card').last();
     const hit = await tailCard.evaluate((el) => {
       window.scrollBy(0, el.getBoundingClientRect().bottom - (innerHeight - 14));
       const r = el.getBoundingClientRect();

@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
 
@@ -10,7 +11,7 @@ test('handover clip replay: base plates first, eight LED panels, 32 beats, blue 
   const state = () => page.evaluate(() => (window as any).__loadout.truss.getDebugState());
 
   await boot(page);
-  await page.locator('[data-action="open-truss-master"]').click();
+  await openWorkshopJob(page,'open-truss-master');
   await page.waitForFunction(() => (window as any).__loadout.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
   await page.waitForFunction(() => (window as any).__loadout.truss.getDebugState().kitBench.modelsReady === true, undefined, { timeout: 60_000 });
   const savedBefore = await page.evaluate(() => JSON.stringify(localStorage));

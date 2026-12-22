@@ -1,8 +1,9 @@
+import {openWorkshopJob} from './helpers';
 import { expect,test } from '@playwright/test';
 import { SOUNDCHECK_STEPS } from '../../src/truss/wireless-comms-kit';
 test('Soundcheck & Comms issues all twelve devices and tests three virtual signal routes',async({page},info)=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
- await page.locator('[data-action="open-soundcheck"]').click();const root=page.locator('.wc-shift');await expect(root).toBeVisible({timeout:60000});
+ await openWorkshopJob(page,'open-soundcheck');const root=page.locator('.wc-shift');await expect(root).toBeVisible({timeout:60000});
  await root.locator('[data-wc=issue]:not([data-id="'+SOUNDCHECK_STEPS[0].id+'"])').first().click();await expect(root).toHaveAttribute('data-issued','0');
  let checked=0;
  for(const [i,step] of SOUNDCHECK_STEPS.entries()){

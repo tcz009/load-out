@@ -1,3 +1,4 @@
+import {openWorkshopJob,workshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 
 test.describe('Forklift Frenzy — Flatbed Challenge', () => {
@@ -12,9 +13,9 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/');
     await page.waitForFunction(() => (window as any).__loadoutReady === true);
-    await expect(page.locator('[data-action="open-forklift-frenzy"]')).toBeVisible();
+    await expect(await workshopJob(page,'open-forklift-frenzy')).toBeVisible();
 
-    await page.locator('[data-action="open-forklift-frenzy"]').click();
+    await openWorkshopJob(page,'open-forklift-frenzy');
     await expect(page.locator('.ff-hub')).toBeVisible();
     await page.waitForFunction(
       () => {
@@ -127,7 +128,7 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     expect(voiceRequests).toEqual(voiceRequests.filter((path) => path.startsWith('/audio/packs/gaffer/A/')));
     await page.locator('[data-ff="hub"]').click();
     await page.locator('[data-ff="exit"]').click();
-    await expect(page.locator('#screen-home')).toBeVisible();
+    await expect(page.locator('#screen-workshop')).toBeVisible();
     expect(await page.evaluate(() => (window as any).__loadout.audio.getAudioDebugState().music.requestedCue)).toBe('menu');
     await expect(page.locator('[data-action="open-forklift-frenzy"]')).toContainText('1 / 10 shifts done');
     expect(errors).toEqual([]);

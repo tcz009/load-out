@@ -1,10 +1,11 @@
+import {openWorkshopJob} from './helpers';
 import {expect,test} from '@playwright/test';
 import {boot,solveByHints} from './helpers';
 import {DISPATCH_JOBS} from '../../src/game/levels/dispatch-jobs';
 test('touring truck → real receiving → exact Blueprint stock survives reload',async({page},info)=>{
  test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);
  const job=DISPATCH_JOBS.find(x=>x.id==='tour-control')!,checks=18;
- await page.locator('[data-action=open-dispatch-picker]').click();await page.locator('[data-action=open-dispatch][data-dispatch=tour-control]').click();
+ await openWorkshopJob(page,'open-dispatch-picker');await page.locator('[data-action=open-dispatch][data-dispatch=tour-control]').click();
  await page.locator('[data-action=confirm-start]').click();await page.waitForFunction(()=> (window as any).__loadout.getDebugState().screen==='game',undefined,{timeout:60000});
  await page.locator('#game-canvas').focus();await solveByHints(page);await page.screenshot({path:info.outputPath('touring-truck.png')});
  await page.locator('#send-btn').click();await expect(page.locator('[data-action=receive-dispatch]')).toBeVisible({timeout:60000});await page.locator('[data-action=receive-dispatch]').click();

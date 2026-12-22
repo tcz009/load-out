@@ -12,7 +12,7 @@ export const ASSET_MANIFEST: AssetManifest = {
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-21T21:28:00Z",
+  "updated": "2026-12-22T13:25:00Z",
   "assets": [
     {
       "id": "brand.logo.wordmark",
@@ -99,23 +99,22 @@ export const ASSET_MANIFEST: AssetManifest = {
     },
     {
       "id": "brand.studio.cockney-lockup",
-      "displayName": "Cockney Entertainment studio lockup",
+      "displayName": "Cockney Entertainment gold bowler mark",
       "category": "brand",
       "kind": "image",
-      "format": "svg",
-      "status": "planned",
-      "priority": "P2",
-      "targetPath": "assets/brand/cockney-entertainment-lockup.svg",
+      "format": "png",
+      "status": "production",
+      "priority": "P1",
       "dimensions": {
-        "width": 1440,
-        "height": 240
+        "width": 256,
+        "height": 227
       },
-      "aspect": "6:1",
+      "aspect": "256:227",
       "recommendedResolution": {
-        "width": 1440,
-        "height": 240
+        "width": 256,
+        "height": 227
       },
-      "transparency": "required",
+      "transparency": "optional",
       "maxBytes": 122880,
       "screens": [
         "menu-header",
@@ -123,17 +122,19 @@ export const ASSET_MANIFEST: AssetManifest = {
         "promo"
       ],
       "purpose": "Designed Cockney Entertainment studio lockup to replace the text-only CE brand line in the menu header.",
-      "direction": "Playful premium production-company stamp: CE monogram plus COCKNEY ENTERTAINMENT wordmark, navy/cream with a sunshine-yellow accent. It must sit quietly beside the LOAD OUT wordmark and never out-shout it. Vector, transparent background.",
-      "replacement": "Supply 1440×240 SVG at public/assets/brand/cockney-entertainment-lockup.svg; set path \"assets/brand/cockney-entertainment-lockup.svg\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
-      "version": "0.0.0",
-      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
-      "source": "Planned v2.0 slot — not supplied yet.",
+      "direction": "Gold bowler and moustache on deep blue, paired with accessible studio name in the header.",
+      "replacement": "Use approved original studio artwork and retain a compact mark for the menu.",
+      "version": "1.0.0",
+      "license": "Original user-supplied Cockney Entertainment studio artwork.",
+      "source": "Golden Bowler Cockney Title Card.png, approved gold hat and moustache mark, cropped to header size.",
       "tags": [
         "logo",
         "brand",
         "studio",
         "cockney"
-      ]
+      ],
+      "path": "assets/brand/cockney-entertainment-gold.png",
+      "notes": "The LOAD OUT app icon and wordmark are unchanged."
     },
     {
       "id": "icon.app.512",

@@ -467,7 +467,7 @@ describe('asset registry resolution and cache busting', () => {
     expect(listAssets({ status: 'planned' })).toHaveLength(plannedEntries.length);
     expect(listAssets({ kind: 'model' })).toHaveLength(modelEntries.length);
     expect(listAssets({ status: 'production' })).toHaveLength(manifestOnDisk.assets.filter((entry) => entry.status === 'production').length);
-    expect(listAssets({ status: 'production' })).toHaveLength(139);
+    expect(listAssets({ status: 'production' })).toHaveLength(140);
     expect(listAssets({ category: 'equipment' })).toHaveLength(107);
     expect(listAssets({ priority: 'P0' }).every((entry) => entry.priority === 'P0')).toBe(true);
     expect(listAssets({ category: 'equipment', status: 'production' })).toHaveLength(107);

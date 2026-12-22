@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { boot, solveByHints } from './helpers';
 
@@ -5,7 +6,7 @@ test.use({ serviceWorkers: 'block' });
 const layer = (page: Page) => page.locator('[data-testid="gaffer-cinematic"]');
 
 async function openFirstForklift(page: Page) {
-  await page.locator('[data-action="open-forklift-frenzy"]').click();
+  await openWorkshopJob(page,'open-forklift-frenzy');
   await page.locator('.ff-level[data-index="0"]').click();
 }
 

@@ -1,10 +1,11 @@
+import {openWorkshopJob,workshopJob} from './helpers';
 
 import { test, expect, type Page } from '@playwright/test';
 async function tap(page:Page,key:string,n:number){for(let i=0;i<n;i++)await page.keyboard.press(key);}
 test('Over the barrier: loads real T9, blocks a low reach, lands the pallet, retracts, and returns Home',async ({page})=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/');
-  const mount=page.locator('[data-action="open-telehandler"]');
+  const mount=await workshopJob(page,'open-telehandler');
   await mount.click();
   const job=page.getByRole('dialog',{name:/Telehandler side job/});
   await expect(job).toHaveAttribute('data-ready','true',{timeout:15000});
@@ -37,7 +38,7 @@ test('Over the barrier: loads real T9, blocks a low reach, lands the pallet, ret
 });
 test('phone touch buttons and fork camera respond; restart clears state',async({page})=>{
   await page.goto('/');
-  await page.locator('[data-action="open-telehandler"]').tap();
+  await openWorkshopJob(page,'open-telehandler');
   const job=page.locator('.tele-job');
   await expect(job).toHaveAttribute('data-ready','true',{timeout:15000});
   const pose=await job.getAttribute('data-pose');

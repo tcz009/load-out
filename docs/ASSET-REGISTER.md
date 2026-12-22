@@ -2,8 +2,8 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
-- **Manifest version:** `2.8.0` · schema v1 · target game version `2.2.0` · updated 2026-12-21T21:28:00Z
-- **Assets:** 182 total — 139 production, 1 fallback, 1 placeholder, 41 planned
+- **Manifest version:** `2.8.0` · schema v1 · target game version `2.2.0` · updated 2026-12-22T13:25:00Z
+- **Assets:** 182 total — 140 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -41,7 +41,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 
 | Category | Assets | Production | Fallback | Placeholder | Planned | Priority mix |
 |---|---:|---:|---:|---:|---:|---|
-| Brand & logos (`brand`) | 3 | 1 | 1 | 0 | 1 | P0:1 P1:1 P2:1 P3:0 |
+| Brand & logos (`brand`) | 3 | 2 | 1 | 0 | 0 | P0:1 P1:2 P2:0 P3:0 |
 | App & UI icons (`icon`) | 7 | 6 | 0 | 0 | 1 | P0:0 P1:2 P2:4 P3:1 |
 | Menu & mode cards (`menu`) | 9 | 0 | 0 | 0 | 9 | P0:0 P1:9 P2:0 P3:0 |
 | Backgrounds (`background`) | 3 | 0 | 0 | 0 | 3 | P0:1 P1:0 P2:2 P3:0 |
@@ -55,7 +55,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **182** | **139** | **1** | **1** | **41** | P0:6 P1:24 P2:140 P3:12 |
+| **Total** | **182** | **140** | **1** | **1** | **40** | P0:6 P1:25 P2:139 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -94,7 +94,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 |---|---|---|---|---|---|---|
 | `brand.logo.wordmark` | LOAD OUT wordmark lockup | `production` | P0 | 2.0.0 | WEBP | `public/assets/brand/load-out-wordmark.webp` |
 | `brand.logo.mark` | LOAD OUT square mark | `fallback` | P1 | 1.0.0 | SVG | `public/assets/brand/load-out-mark.svg` |
-| `brand.studio.cockney-lockup` | Cockney Entertainment studio lockup | `planned` | P2 | 0.0.0 | SVG | target `public/assets/brand/cockney-entertainment-lockup.svg` |
+| `brand.studio.cockney-lockup` | Cockney Entertainment gold bowler mark | `production` | P1 | 1.0.0 | PNG | `public/assets/brand/cockney-entertainment-gold.png` |
 
 ### `brand.logo.wordmark` — LOAD OUT wordmark lockup
 
@@ -128,19 +128,20 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Notes:** Vector fallback ready to use now. The tile has rounded transparent corners.
 - **Tags:** `logo`, `brand`, `mark`, `svg`, `fallback`
 
-### `brand.studio.cockney-lockup` — Cockney Entertainment studio lockup
+### `brand.studio.cockney-lockup` — Cockney Entertainment gold bowler mark
 
-- **Status:** `planned` · **Priority:** P2 · **Version:** 0.0.0
-- **Location / filename:** Not shipped — target `public/assets/brand/cockney-entertainment-lockup.svg` (registry path `assets/brand/cockney-entertainment-lockup.svg`)
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/brand/cockney-entertainment-gold.png` (registry path `assets/brand/cockney-entertainment-gold.png`; served from the public root, 87.8 KB)
 - **Purpose:** Designed Cockney Entertainment studio lockup to replace the text-only CE brand line in the menu header.
 - **Screens:** `menu-header`, `boot`, `promo`
-- **Dimensions / aspect:** Target 1440 × 240 px · 6:1
-- **Recommended resolution:** 1440 × 240 px
-- **Format / transparency / max size:** SVG · transparency required · 120.0 KB max (not shipped yet)
-- **Replacement instructions:** Supply 1440×240 SVG at public/assets/brand/cockney-entertainment-lockup.svg; set path "assets/brand/cockney-entertainment-lockup.svg", status "production", version "1.0.0"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).
-- **License:** To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.
-- **Source:** Planned v2.0 slot — not supplied yet.
-- **Creative direction:** Playful premium production-company stamp: CE monogram plus COCKNEY ENTERTAINMENT wordmark, navy/cream with a sunshine-yellow accent. It must sit quietly beside the LOAD OUT wordmark and never out-shout it. Vector, transparent background.
+- **Dimensions / aspect:** 256 × 227 px · 256:227
+- **Recommended resolution:** 256 × 227 px
+- **Format / transparency / max size:** PNG · transparency optional · 120.0 KB max (shipped 87.8 KB)
+- **Replacement instructions:** Use approved original studio artwork and retain a compact mark for the menu.
+- **License:** Original user-supplied Cockney Entertainment studio artwork.
+- **Source:** Golden Bowler Cockney Title Card.png, approved gold hat and moustache mark, cropped to header size.
+- **Creative direction:** Gold bowler and moustache on deep blue, paired with accessible studio name in the header.
+- **Notes:** The LOAD OUT app icon and wordmark are unchanged.
 - **Tags:** `logo`, `brand`, `studio`, `cockney`
 
 ## 2. App & UI icons (`icon`)

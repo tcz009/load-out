@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
 
@@ -8,7 +9,7 @@ test('Complete handover art: 15 show-kit thumbnails load and a placed followspot
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await boot(page);
-  await page.locator('[data-action="open-truss-master"]').click();
+  await openWorkshopJob(page,'open-truss-master');
   await page.waitForFunction(() => (window as any).__loadout.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
   await page.locator('[data-testid="truss-open-studio"]').click();
   await page.waitForFunction(() => (window as any).__loadout.truss.getDebugState().screen === 'studio', undefined, { timeout: 60_000 });

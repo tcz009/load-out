@@ -1,8 +1,9 @@
+import {openWorkshopJob} from './helpers';
 import { expect,test } from '@playwright/test';
 import { LED_GROUND_STEPS,LED_FLOWN_STEPS } from '../../src/led/led-rigging-kit';
 for(const mode of ['ground','flown'] as const)test('LED rig '+mode+' from individual hardware to powered wall',async({page},info)=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
- await page.locator('[data-action="'+(mode==='ground'?'open-led-ground-stack':'open-led-flown')+'"]').click();
+ await openWorkshopJob(page,mode==='ground'?'open-led-ground-stack':'open-led-flown');
  const root=page.locator('.lt-shift');await expect(root).toHaveAttribute('data-rig-mode',mode,{timeout:60000});
  await expect(root).toHaveAttribute('data-led-art','glb');
  const steps=mode==='ground'?LED_GROUND_STEPS:LED_FLOWN_STEPS;

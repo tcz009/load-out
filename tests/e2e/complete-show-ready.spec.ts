@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
 
@@ -9,7 +10,7 @@ test('Show Ready: unload the actual four loads, use all eight LED-dolly cabinets
   page.on('pageerror', (error) => errors.push(error.message));
   const state = () => page.evaluate(() => (window as any).__loadout.truss.getDebugState());
   await boot(page);
-  await page.locator('[data-action="open-truss-master"]').click();
+  await openWorkshopJob(page,'open-truss-master');
   await page.waitForFunction(() => (window as any).__loadout.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
   await page.locator('[data-testid="truss-show-ready"]').click();
   await expect.poll(async () => (await state()).screen).toBe('demo');

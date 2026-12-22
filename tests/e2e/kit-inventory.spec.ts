@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 import { designFromLevel } from '../../src/truss/studio';
 import { LEVELS } from '../../src/truss/levels';
@@ -13,7 +14,7 @@ test('opens an old LED-panel Blueprint save, builds the 8-cabinet LED wall, rota
   await page.evaluate((design) => localStorage.setItem('loadout.truss.studio.v1', JSON.stringify({ version: 1, designs: [design] })), legacy);
   await page.reload();
   await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 60_000 });
-  await page.locator('[data-action="open-truss-master"]').click();
+  await openWorkshopJob(page,'open-truss-master');
   await page.waitForFunction(() => (window as any).__loadout?.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
   await page.locator('[data-testid="truss-open-studio"]').click();
   await page.waitForFunction(() => (window as any).__loadout.truss.getDebugState().screen === 'studio', undefined, { timeout: 60_000 });
@@ -51,7 +52,7 @@ test('opens an old LED-panel Blueprint save, builds the 8-cabinet LED wall, rota
 
   await page.reload();
   await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 60_000 });
-  await page.locator('[data-action="open-truss-master"]').click();
+  await openWorkshopJob(page,'open-truss-master');
   await page.waitForFunction(() => (window as any).__loadout?.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
   await page.locator('[data-testid="truss-open-studio"]').click();
   await page.waitForFunction(() => (window as any).__loadout.truss.getDebugState().screen === 'studio', undefined, { timeout: 60_000 });

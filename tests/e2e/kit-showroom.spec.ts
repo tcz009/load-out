@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
 test.use({ serviceWorkers: 'block' });
@@ -7,7 +8,7 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await boot(page);
-  await page.locator('#screen-home [data-action="open-kit-showroom"]').click();
+  await openWorkshopJob(page,'open-kit-showroom');
   const root = page.locator('.ks-root');
   const stage = root.locator('.ks-stage');
   await expect(root).toHaveAttribute('aria-modal', 'true');

@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { designFromLevel } from '../../src/truss/studio';
@@ -19,7 +20,7 @@ test('handover 3D kit: legacy LED save opens; the 22-piece design imports, valid
   await page.evaluate((design) => localStorage.setItem('loadout.truss.studio.v1', JSON.stringify({ version: 1, designs: [design] })), legacy);
   await page.reload();
   await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 60_000 });
-  await page.locator('[data-action="open-truss-master"]').click();
+  await openWorkshopJob(page,'open-truss-master');
   await page.waitForFunction(() => (window as any).__loadout?.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
   await page.locator('[data-testid="truss-open-studio"]').click();
   await page.waitForFunction(() => (window as any).__loadout.truss.getDebugState().screen === 'studio', undefined, { timeout: 60_000 });
@@ -51,7 +52,7 @@ test('handover 3D kit: legacy LED save opens; the 22-piece design imports, valid
   // Reload and reopen the saved design: 22 pieces, still valid, still the clip's build order.
   await page.reload();
   await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 60_000 });
-  await page.locator('[data-action="open-truss-master"]').click();
+  await openWorkshopJob(page,'open-truss-master');
   await page.waitForFunction(() => (window as any).__loadout?.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
   await page.locator('[data-testid="truss-open-studio"]').click();
   await page.waitForFunction(() => (window as any).__loadout.truss.getDebugState().screen === 'studio', undefined, { timeout: 60_000 });

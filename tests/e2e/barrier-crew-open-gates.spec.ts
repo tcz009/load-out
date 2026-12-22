@@ -1,9 +1,10 @@
+import {workshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('Barrier Crew: four peds, one queue, undo, gate reveal and replay', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  const workshop = page.getByRole('button', { name: /Barrier Crew.*Five shifts/ });
+  const workshop = await workshopJob(page,'open-barrier-shift');
   await workshop.click();
   await page.locator('.bc-hub-grid button[data-job=ped]').click();
   const job = page.locator('.bc-shift');

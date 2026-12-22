@@ -1,3 +1,4 @@
+import {workshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
 
@@ -34,7 +35,7 @@ test.describe('v2.0 Truss Master + Blueprint Studio', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await boot(page);
 
-    const launch = page.locator('[data-action="open-truss-master"]');
+    const launch=await workshopJob(page,'open-truss-master');
     await expect(launch).toContainText('TRUSS MASTER');
     await launch.click();
     await page.waitForFunction(() => (window as any).__loadout.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
@@ -110,7 +111,7 @@ test.describe('v2.0 Truss Master + Blueprint Studio', () => {
     await expect.poll(async () => page.evaluate(() => (window as any).__loadout.truss.getDebugState().screen)).toBe('hub');
     await page.locator('[data-testid="truss-exit"]').click();
     await page.waitForFunction(() => (window as any).__loadout.truss === null);
-    await expect(page.locator('#screen-home')).toBeVisible();
+    await expect(page.locator('#screen-workshop')).toBeVisible();
     await expect.poll(async () => page.evaluate(() => (document.getElementById('menu-layer') as HTMLElement).inert)).toBe(false);
     await expect.poll(async () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('data-action'))).toBe('open-truss-master');
     expect(errors).toEqual([]);

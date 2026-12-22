@@ -1,3 +1,4 @@
+import {groupForAction,LED_JOBS} from '../../src/ui/workshop-menu';
 import { expect, type Page } from '@playwright/test';
 
 export async function boot(page: Page): Promise<void> {
@@ -60,3 +61,15 @@ export async function solveAllPending(page: Page): Promise<void> {
   }
   throw new Error('Level was not completed by the all-pending hint loop');
 }
+
+/** Enter a crew department through the same navigation the player uses. */
+export async function workshopJob(page: Page, action:string) {
+  const target=page.locator('#screen-workshop [data-action="'+action+'"]');
+  if(await target.isVisible())return target;
+  const group=groupForAction(action);if(!group)throw new Error('Unknown Workshop action '+action);
+  await page.locator('[data-action="nav-workshop"]').first().click();
+  await page.locator('#screen-workshop [data-action="workshop-group"][data-group="'+group+'"]').click();
+  if(LED_JOBS.some(j=>j.action===action))await page.locator('#screen-workshop [data-action="open-led-menu"]').click();
+  await expect(target).toBeVisible();return target;
+}
+export async function openWorkshopJob(page: Page,action:string){await (await workshopJob(page,action)).click();}

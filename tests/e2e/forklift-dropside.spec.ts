@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 
 /**
@@ -15,7 +16,7 @@ test('3.5T Dropside: loading board opens before the first lift, stays down and c
 
   await page.goto('/');
   await page.waitForFunction(() => (window as any).__loadoutReady === true);
-  await page.locator('[data-action="open-forklift-frenzy"]').click();
+  await openWorkshopJob(page,'open-forklift-frenzy');
   await page.locator('.ff-level[data-index="0"]').click();
   await page.waitForFunction(() => (window as any).__loadout.forklift?.mode === 'play', undefined, { timeout: 30_000 });
 

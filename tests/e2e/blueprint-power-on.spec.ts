@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { test, expect, type Page } from '@playwright/test';
 import { boot } from './helpers';
 
@@ -8,7 +9,7 @@ const testId = {
 const read = (p: Page) => p.evaluate(() => (window as any).__loadout.truss.scene.powerOn.debug);
 async function setup(page: Page) {
   await boot(page);
-  await page.locator('[data-action="open-truss-master"]').click();
+  await openWorkshopJob(page,'open-truss-master');
   await page.getByTestId(testId.studio).click();
   await expect.poll(async()=>page.evaluate(()=>(window as any).__loadout.truss.getDebugState().kitBench.modelsReady),{timeout:60_000}).toBe(true);
 }

@@ -1,8 +1,9 @@
+import {openWorkshopJob} from './helpers';
 import { expect,test } from '@playwright/test';
 import { PATCH_PLAN } from '../../src/truss/signal-cable-kit';
 test('Patch Crew selects and physically routes all eleven cable game models to their virtual patch points',async({page},info)=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');
- await page.locator('[data-action="open-patch-crew"]').click();const root=page.locator('.pc-shift');await expect(root).toBeVisible({timeout:60000});
+ await openWorkshopJob(page,'open-patch-crew');const root=page.locator('.pc-shift');await expect(root).toBeVisible({timeout:60000});
  await root.locator('[data-pc=pick]:not([data-id="'+PATCH_PLAN[0].id+'"])').first().click();await expect(root).toHaveAttribute('data-patched','0');
  for(const [i,p] of PATCH_PLAN.entries()){
   await expect(root).toHaveAttribute('data-family',p.family);

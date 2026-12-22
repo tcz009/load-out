@@ -1,10 +1,11 @@
+import {openWorkshopJob} from './helpers';
 import {expect,test} from '@playwright/test';
 import {boot} from './helpers';
 import {seedVenue} from '../../src/venues/venue-plan';
 test.use({serviceWorkers:'block'});
 test('seeded stadium: drive real delivery vehicles, choose kit, finish show, resume and switch to indoor stands',async({page},info)=>{
  test.setTimeout(420000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);
- await page.locator('[data-action=open-venue-takeover]').click();let root=page.locator('[data-testid=venue-takeover]');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});
+ await openWorkshopJob(page,'open-venue-takeover');let root=page.locator('[data-testid=venue-takeover]');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});
  const p=seedVenue(20261222,'stadium');await expect(root).toHaveAttribute('data-seed',String(p.seed));await page.screenshot({path:info.outputPath('stadium-empty.png')});
  const place=async(t:typeof p.tasks[number])=>{
   if(!t.kitId){await root.locator('[data-vt=confirm]').click();return;}
@@ -17,7 +18,7 @@ test('seeded stadium: drive real delivery vehicles, choose kit, finish show, res
  };
  await place(p.tasks[0]);const wrong=root.locator('[data-vt=pick]:not([data-id="'+p.tasks[1].kitId+'"])').first();await wrong.click();await expect(root).toHaveAttribute('data-step','1');await expect(root.locator('[data-testid=vt-comms]')).toContainText('Wrong kit');
  for(let i=1;i<8;i++){await place(p.tasks[i]);await expect(root).toHaveAttribute('data-step',String(i+1));if(i===1)await expect(root.locator('[data-testid=vt-comms]')).not.toContainText('Wrong kit');}
- await page.reload();await page.locator('[data-action=open-venue-takeover]').click();root=page.locator('[data-testid=venue-takeover]');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});await expect(root).toHaveAttribute('data-step','8');
+ await page.reload();await openWorkshopJob(page,'open-venue-takeover');root=page.locator('[data-testid=venue-takeover]');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});await expect(root).toHaveAttribute('data-step','8');
  for(let i=8;i<p.tasks.length;i++){await place(p.tasks[i]);await expect(root).toHaveAttribute('data-step',String(i+1));}
  await expect(root).toHaveAttribute('data-finished','true');await page.screenshot({path:info.outputPath('stadium-night-show.png')});
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

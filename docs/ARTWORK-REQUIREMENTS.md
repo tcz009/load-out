@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.8.0` · 182 assets (41 planned slots + 141 shipped assets that can be upgraded).
+Manifest version `2.8.0` · 182 assets (40 planned slots + 142 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,8 +17,8 @@ Manifest version `2.8.0` · 182 assets (41 planned slots + 141 shipped assets th
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 24 | 11 | 13 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 140 | 23 | 117 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 25 | 11 | 14 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 139 | 22 | 117 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -27,7 +27,7 @@ Every artwork family the game can show has at least one registry entry:
 
 | Artwork family | Registry category / IDs | Assets | P0 | P1 | P2 | P3 |
 |---|---|---:|---:|---:|---:|---:|
-| Brand & logos | `brand.*` | 3 | 1 | 1 | 1 | 0 |
+| Brand & logos | `brand.*` | 3 | 1 | 2 | 0 | 0 |
 | App & UI icons | `icon.*` | 7 | 0 | 2 | 4 | 1 |
 | Menu & mode cards | `menu.*` | 9 | 0 | 9 | 0 | 0 |
 | Backgrounds | `background.*` | 3 | 1 | 0 | 2 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*24 assets · 11 planned slots · 13 optional upgrades of shipped assets.*
+*25 assets · 11 planned slots · 14 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -115,6 +115,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Compact square LOAD OUT mark for boot/loading, install prompts and anywhere the full wordmark will not fit.
 - **Art brief:** Polish the stacked LOAD OUT tile into a glossy app-style badge: rounded electric-blue tile, three cargo crates, cream/yellow lettering, EVENT CREW SIMULATOR ribbon. Must stay legible at 48 px. Transparent corners or full-bleed opaque tile both acceptable.
 - **Notes:** Vector fallback ready to use now. The tile has rounded transparent corners.
+
+#### `brand.studio.cockney-lockup` — Cockney Entertainment gold bowler mark
+
+- **Today:** production shipped — optional upgrade (`public/assets/brand/cockney-entertainment-gold.png`) · **Version:** 1.0.0 · **Screens:** `menu-header`, `boot`, `promo`
+- **Supply:** 256 × 227 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: optional · max 120.0 KB
+- **Goes to:** replace `public/assets/brand/cockney-entertainment-gold.png` or add the new file at the path in the register
+- **Why:** Designed Cockney Entertainment studio lockup to replace the text-only CE brand line in the menu header.
+- **Art brief:** Gold bowler and moustache on deep blue, paired with accessible studio name in the header.
+- **Notes:** The LOAD OUT app icon and wordmark are unchanged.
 
 #### `icon.app.512` — PWA app icon 512 (master)
 
@@ -316,15 +325,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*140 assets · 23 planned slots · 117 optional upgrades of shipped assets.*
-
-#### `brand.studio.cockney-lockup` — Cockney Entertainment studio lockup
-
-- **Today:** planned — no file yet · **Version:** 0.0.0 · **Screens:** `menu-header`, `boot`, `promo`
-- **Supply:** 1440 × 240 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 120.0 KB
-- **Goes to:** `public/assets/brand/cockney-entertainment-lockup.svg` (then set `path` to `assets/brand/cockney-entertainment-lockup.svg`)
-- **Why:** Designed Cockney Entertainment studio lockup to replace the text-only CE brand line in the menu header.
-- **Art brief:** Playful premium production-company stamp: CE monogram plus COCKNEY ENTERTAINMENT wordmark, navy/cream with a sunshine-yellow accent. It must sit quietly beside the LOAD OUT wordmark and never out-shout it. Vector, transparent background.
+*139 assets · 22 planned slots · 117 optional upgrades of shipped assets.*
 
 #### `icon.app.180` — Apple touch icon 180
 

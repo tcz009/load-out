@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('Forklift Frenzy: drag the scene to orbit freely, steer without the view swinging, VIEW returns to Follow', async ({ page }) => {
@@ -8,7 +9,7 @@ test('Forklift Frenzy: drag the scene to orbit freely, steer without the view sw
 
   await page.goto('/');
   await page.waitForFunction(() => (window as any).__loadoutReady === true);
-  await page.locator('[data-action="open-forklift-frenzy"]').click();
+  await openWorkshopJob(page,'open-forklift-frenzy');
   await page.locator('.ff-level[data-index="0"]').click();
   await page.waitForFunction(() => (window as any).__loadout.forklift?.mode === 'play', undefined, { timeout: 30_000 });
   await page.waitForTimeout(300);

@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
 test.use({ serviceWorkers: 'block' });
@@ -5,7 +6,7 @@ test('Followspot Operator: cinematic 3D stage, player-controlled beam, FOH cues 
   test.setTimeout(180_000);
   const errors: string[] = [];page.on('pageerror', error => errors.push(error.message));
   await boot(page);
-  await page.locator('[data-action="open-followspot"]').click();
+  await openWorkshopJob(page,'open-followspot');
   const root=page.locator('.fs-job');await expect(root).toBeVisible({timeout:60000});
   await expect(root).toHaveAttribute('data-phase','intro',{timeout:60000});
   const dbg=()=>page.evaluate(()=>(window as any).__loadout.followspot.debugState());
