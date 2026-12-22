@@ -1647,7 +1647,7 @@ export class TrussMaster {
         const isActive = this.selectedComponent === c.id;
         const disabled = stock !== null && stock <= 0;
         return `<button class="tm-part ${isActive ? 'is-active' : ''}" data-action="select-part" data-part="${c.id}" data-testid="truss-part-${c.id}" title="${esc(c.description)}" aria-pressed="${isActive}" ${disabled ? 'disabled' : ''}>
-            <span class="tm-part-glyph ${KIT_COMPONENT_THUMBNAILS[c.id] ? 'has-thumbnail' : ''}" aria-hidden="true">${KIT_COMPONENT_THUMBNAILS[c.id] ? `<img src="${esc(KIT_COMPONENT_THUMBNAILS[c.id])}" alt="" draggable="false" loading="lazy" />` : PALETTE_GLYPH[c.shape] ?? PALETTE_GLYPH[c.category] ?? '◆'}</span>
+            <span class="tm-part-glyph ${KIT_COMPONENT_THUMBNAILS[c.id] ? 'has-thumbnail' : ''}" aria-hidden="true">${KIT_COMPONENT_THUMBNAILS[c.id] ? `<img src="${esc(KIT_COMPONENT_THUMBNAILS[c.id])}" alt="" draggable="false" decoding="async" />` : PALETTE_GLYPH[c.shape] ?? PALETTE_GLYPH[c.category] ?? '◆'}</span>
             <span class="tm-part-name">${esc(c.short)}</span>
             ${stock !== null ? `<span class="tm-part-stock">×${stock}</span>` : ''}
           </button>`;

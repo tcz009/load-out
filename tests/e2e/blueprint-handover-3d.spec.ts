@@ -65,10 +65,10 @@ test('handover 3D kit: legacy LED save opens; the 22-piece design imports, valid
   await page.waitForFunction(() => (window as any).__loadout.truss.getDebugState().kitBench.modelsReady === true, undefined, { timeout: 60_000 });
   await page.locator('[data-testid="truss-tab-dressing"]').click();
   await expect.poll(async () => page.evaluate(() => (window as any).__loadout.truss.getDebugState().palette.map((entry: any) => entry.id))).toEqual([
-    'low-deck-top', 'short-deck-leg', 'boom-mic-stand', 'mojo-front-barrier', 'stage-hazer',
+    'low-deck-top', 'short-deck-leg', 'boom-mic-stand', 'review-ped-barrier', 'review-chapter-8',
+    'review-met-barrier', 'review-ped-stack', 'review-met-stillage', 'mojo-front-barrier', 'stage-hazer',
   ]);
-  const thumbCount = await page.locator('[data-testid="truss-parts"] .tm-part-glyph.has-thumbnail img').evaluateAll((imgs) => imgs.filter((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0).length);
-  expect(thumbCount).toBe(5);
+  await expect.poll(async () => page.locator('[data-testid="truss-parts"] .tm-part-glyph.has-thumbnail img').evaluateAll((imgs) => imgs.filter((img) => (img as HTMLImageElement).complete && (img as HTMLImageElement).naturalWidth > 0).length)).toBe(10);
   expect(await page.locator('[data-testid="truss-part-stage-hazer"]').isVisible()).toBe(true);
   await page.locator('[data-testid="truss-tab-support"]').click();
   await expect.poll(async () => page.locator('[data-testid="truss-part-base-plate"] .tm-part-glyph.has-thumbnail img').count()).toBe(1);

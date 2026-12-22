@@ -157,7 +157,7 @@ export class FieldToFestivalJob {
     const task=this.holding;if(!task||task.group.id==='unload'&&this.deliveryFar())return;
     this.holding=null;if(this.carry){this.carry.removeFromParent();this.carry=undefined;}if(task.group.id==='unload'&&this.tele){this.tele.root.visible=false;this.machineView='none';this.selectView('site');}
     if(this.marker)this.marker.visible=false;if(this.targetButton)this.targetButton.hidden=true;delete this.root.dataset.holding;
-    this.step++;this.updateTruck();this.audio.play('place');this.visuals.setCheckpoint(this.step);this.busyUntil=performance.now()+Math.min(1450,370+40*task.layout.parts.length);this.store();
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;this.step++;this.updateTruck();this.audio.play('place');this.visuals.setCheckpoint(this.step,reduced);this.busyUntil=performance.now()+(reduced?180:Math.min(1450,370+40*task.layout.parts.length));this.store();
     if(this.step===1)this.gaffer('gaffer.festival.plan');
     if(this.step===7&&this.tele){this.tele.root.position.set(...DELIVERY_START);this.tele.root.visible=true;}
     const next=this.current();if(next?.index===1&&next.group.id!=='show')this.gaffer(this.cueFor(next.group.id));
@@ -192,10 +192,11 @@ export class FieldToFestivalJob {
     if(this.visuals.tick(this.scene,dt,time,this.finished)){this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}
     if(this.finished)this.root.dataset.showTime=String((Number(this.root.dataset.showTime)||0)+dt);
     this.controls.update();this.camera.updateMatrixWorld();
-    if(this.marker?.visible){this.marker.scale.setScalar(1+Math.sin(time*5)*.10);this.marker.rotation.z=time*.6;const p=this.marker.position.clone();p.y+=.50;p.project(this.camera);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(this.marker?.visible){this.marker.scale.setScalar(reduced?1:1+Math.sin(time*5)*.10);this.marker.rotation.z=reduced?0:time*.6;const p=this.marker.position.clone();p.y+=.50;p.project(this.camera);
       if(this.targetButton){const x=p.z<1?Math.max(9,Math.min(91,(p.x*.5+.5)*100)):50,y=p.z<1?Math.max(12,Math.min(88,(-p.y*.5+.5)*100)):42;this.targetButton.hidden=this.holding?.group.id==='unload'&&this.deliveryFar();this.targetButton.style.left=`${x}%`;this.targetButton.style.top=`${y}%`;}
     }
-    if(this.dirty||this.marker?.visible||this.cameraMove||this.finished){this.renderer.render(this.scene,this.camera);this.dirty=false;}
+    if(this.dirty||(!reduced&&this.marker?.visible)||this.cameraMove||this.finished){this.renderer.render(this.scene,this.camera);this.dirty=false;}
   };
   destroy(){cancelAnimationFrame(this.raf);clearTimeout(this.voiceTimer);this.observer?.disconnect();this.controls?.dispose();this.carry?.removeFromParent();for(const cargo of this.truckCargo)cargo.removeFromParent();this.tele?.dispose();this.truck?.dispose();this.visuals.dispose();this.marker?.geometry.dispose();(this.marker?.material as T.Material|undefined)?.dispose();this.renderer?.dispose();this.renderer?.forceContextLoss();this.ac.abort();document.body.classList.remove('has-f2f-job');this.root.remove();}
 }

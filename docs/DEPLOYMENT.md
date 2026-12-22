@@ -1,5 +1,12 @@
 # Deployment runbook — LOAD OUT
 
+## Fast release workflow (exact-SHA preflight)
+
+- Push a candidate to a `release/*` or `fix/release-*` branch at the beginning of visual review. The CI workflow runs the full 14-shard browser regression, fast/unit/build checks, container health and release gate on this exact commit. The discovery step validates exact per-test coverage, and each shard mixes Chromium and WebKit so slow software-renderer specs do not accumulate in one tail. Every test remains included.
+- Only after the candidate succeeds, and the owner approves the visual release, fast-forward main to that exact commit (do not create a different merge commit). If main has moved, update the candidate and rerun its full preflight.
+- Main CI independently checks the Actions API for a completed successful candidate CI run in this repository for the **identical SHA**, requiring all 14 successful regression shards, fast checks, browser cache, container health and release gate. It reruns fast/build and container health on main. An absent, failed, incomplete, wrong-SHA or unverifiable candidate falls back to full browser regression on main. A targeted/fast-only success is never sufficient.
+- The updater still waits for successful CI on the exact main push SHA and verifies the existing NAS service health and version. Never reset saves, create a second installation, or bypass a failed validation. The main image publish remains separate.
+
 ## Live endpoints
 
 | Route | Address | Notes |

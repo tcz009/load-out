@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**', 'fix/release-*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -25,6 +26,27 @@ env:
   PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}/.pw-browsers
 
 jobs:
+  # Main can reuse a completed full preflight only for its exact same SHA
+  # from this workflow and repository. Missing/API-failure evidence falls
+  # back to a real full run; fast checks and container health always rerun.
+  candidate-proof:
+    name: "Check exact candidate full-regression proof"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      verified: ${{ steps.proof.outputs.verified }}
+      proof_run: ${{ steps.proof.outputs.proof_run }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Check exact SHA and every full validation job
+        id: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-candidate-proof.mjs
+
   # Tier 1 - fast development gate. No browser download; typecheck, unit tests,
   # 100-level replay validation and the production build in one place.
   fast:
@@ -40,9 +62,19 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Version, typecheck, unit tests and 100-level replay validation
-        run: npm run check
+        run: |
+          npm run check
+          node --test scripts/ci-candidate-proof.test.mjs
       - name: Discover the complete browser regression suite (no browser launch)
-        run: npm run test:e2e -- --list --reporter=list
+        run: node scripts/ci-shards.mjs
+      - name: Upload verified mixed-browser test lists
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-test-lists
+          path: .ci-shards
+          include-hidden-files: true
+          retention-days: 1
+          if-no-files-found: error
       - name: Production build
         run: npm run build
       - name: Upload built app for the browser tiers
@@ -56,7 +88,8 @@ jobs:
   # Download Playwright browsers once, then let every test shard restore them.
   browser-cache:
     name: "Prepare Playwright browser cache"
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.tier != 'fast' }}
+    needs: candidate-proof
+    if: ${{ needs.candidate-proof.outputs.verified != 'true' && (github.event_name != 'workflow_dispatch' || inputs.tier != 'fast') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -124,11 +157,12 @@ jobs:
           retention-days: 14
 
   # Tier 3 - full regression. Shards keep single-worker test semantics exactly;
-  # only the work distribution is parallel. Every test runs on push to main.
+  # the work distribution is parallel. Every test runs on a release candidate.
+  # A fast-forward to the identical proven SHA avoids duplicate browser runs.
   full:
     name: "Full regression (shard ${{ matrix.shard }}/14)"
-    needs: [fast, browser-cache]
-    if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.tier == 'full') }}
+    needs: [fast, browser-cache, candidate-proof]
+    if: ${{ needs.candidate-proof.outputs.verified != 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.tier == 'full')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -162,8 +196,13 @@ jobs:
       - name: Install Playwright OS dependencies on cache hit
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium webkit
+      - name: Download verified test lists
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ci-test-lists
+          path: .ci-shards
       - name: Run full regression shard ${{ matrix.shard }}/14
-        run: npm run test:e2e -- --shard=${{ matrix.shard }}/14
+        run: npm run test:e2e -- --test-list .ci-shards/shard-${{ matrix.shard }}.txt
       - name: Upload Playwright report
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -218,8 +257,8 @@ jobs:
   # shard and the container health check pass. This is the gate the updater sees.
   release:
     name: "Release validation gate"
-    needs: [fast, full, docker]
-    if: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.tier == 'full') }}
+    needs: [fast, full, docker, candidate-proof]
+    if: ${{ always() && !cancelled() && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.tier == 'full')) && needs.fast.result == 'success' && needs.docker.result == 'success' && needs.candidate-proof.result == 'success' && (needs.full.result == 'success' || (github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.full.result == 'skipped' && needs.candidate-proof.outputs.verified == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -232,5 +271,6 @@ jobs:
       - name: Validate release metadata and artifact version
         run: |
           set -euo pipefail
+          echo "Verified candidate run: ${{ needs.candidate-proof.outputs.proof_run }}"
           node scripts/version-check.mjs
           node -e "const fs=require('fs'); const v=fs.readFileSync('VERSION','utf8').trim(); const a=JSON.parse(fs.readFileSync('dist/version.json','utf8')); if (a.version!==v) throw new Error('dist version '+a.version+' != '+v); console.log('Release artifact', v, 'validated');"

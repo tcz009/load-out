@@ -3,6 +3,7 @@ import { boot, solveByHints } from './helpers';
 
 for (const job of [1, 41]) {
   test(`updated kit on job ${job}: straps and cargo finish together`, async ({ page }) => {
+    if (job === 41) test.setTimeout(300_000); // long actual placement sequence on software Chromium
     await boot(page);
     if (job === 41) await page.evaluate(() => (window as any).__loadout.debugSetProgress(40));
     await page.locator('[data-action="open-next"]').tap();

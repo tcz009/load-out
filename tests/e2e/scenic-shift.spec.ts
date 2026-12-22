@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { boot, debugState, solveByHints } from './helpers';
+import { boot, debugState, solveByHints, openWorkshopJob } from './helpers';
 
 test('opens Scenic Shift and sends the complete load', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await boot(page);
-  await page.getByRole('button', { name: /scenic shift: the get-in/i }).click();
+  await openWorkshopJob(page,'open-scenic-shift');
   const modal = page.locator('#modal-root');
   await expect(modal.getByRole('heading', { name: 'Scenic Shift: The Get-In' })).toBeVisible();
   for (const kit of ['8×4 Flat', '4×4 Flat', '20-Weight Skate', 'TV Case']) {

@@ -76,7 +76,7 @@ PREV_VERSION="$(git show "$LOCAL:VERSION" 2>/dev/null | tr -d '[:space:]' || pri
 # Production only receives a commit after the CI workflow has succeeded for that exact SHA.
 CI_FILE="$STATUS_DIR/ci-last.json"
 if ! curl -fsS --max-time 15 -H 'Accept: application/vnd.github+json' \
-  "https://api.github.com/repos/${REPO_SLUG}/actions/workflows/ci.yml/runs?head_sha=${REMOTE}&per_page=20" \
+  "https://api.github.com/repos/${REPO_SLUG}/actions/workflows/ci.yml/runs?head_sha=${REMOTE}&event=push&branch=main&per_page=20" \
   -o "$CI_FILE.tmp"; then
   rm -f "$CI_FILE.tmp"
   echo "$REMOTE:unavailable" > "$STATUS_DIR/ci-note"
@@ -90,8 +90,8 @@ import json
 import sys
 try:
     data = json.load(open(sys.argv[1], encoding="utf-8"))
-    runs = [run for run in data.get("workflow_runs", []) if run.get("head_sha") == sys.argv[2]]
-    if any(run.get("conclusion") == "success" for run in runs):
+    runs = [run for run in data.get("workflow_runs", []) if run.get("head_sha") == sys.argv[2] and run.get("head_branch") == "main" and run.get("event") == "push"]
+    if any(run.get("status") == "completed" and run.get("conclusion") == "success" for run in runs):
         print("success")
     elif any(run.get("status") in ("queued", "in_progress", "waiting", "requested", "pending") for run in runs):
         print("pending")

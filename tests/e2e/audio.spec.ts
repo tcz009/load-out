@@ -704,8 +704,12 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       }, { timeout: 8_000 })
       .toEqual({ music: 'menu', loops: [], idle: null, ambience: null, activeLoops: 0 });
 
-    // Exit to Home: menu music persists, no page errors from the whole run.
+    // Exit returns to the Workshop department where the player entered.
     await page.locator('[data-ff="exit"]').click();
+    await expect(page.locator('#screen-workshop')).toBeVisible();
+    await expect(page.locator('#screen-workshop [data-action="open-forklift-frenzy"]')).toBeFocused();
+    expect((await audioState(page)).musicCue).toBe('menu');
+    await page.locator('[data-action="nav-home"]').click();
     await expect(page.locator('#screen-home')).toBeVisible();
     expect((await audioState(page)).musicCue).toBe('menu');
     expect(errors).toEqual([]);

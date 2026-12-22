@@ -22,15 +22,31 @@ test('Gaffer intro cinematic plays the supplied walk-in clip with Jim caption, l
   expect(state).toMatchObject({ kind: 'intro', clip: 'gaffer_forklift_intro', duration: '5.458', caption: "Right, you're on the forks. Nice and easy, yeah?" });
   // The panel is non-modal: drive input still moves the forklift while it plays.
   const beforeX = await page.evaluate(() => (window as any).__loadout.forklift.fork.x);
-  await page.keyboard.down('w'); await page.waitForTimeout(420); await page.keyboard.up('w');
-  expect(await page.evaluate(() => (window as any).__loadout.forklift.fork.x)).not.toBe(beforeX);
+  await page.keyboard.down('w');
+  try {
+    await expect.poll(async () => page.evaluate(() => (window as any).__loadout.forklift.fork.x), { timeout: 4_000, intervals: [50, 100, 200] }).not.toBe(beforeX);
+  } finally { await page.keyboard.up('w'); }
+  await expect(layer(page)).toHaveAttribute('data-state', 'playing');
   // Caption is inside the panel and never overlaps the Skip button.
   const a = await page.locator('[data-testid="gaffer-cinematic-caption"]').boundingBox();
   const b = await page.locator('[data-testid="gaffer-cinematic-skip"]').boundingBox();
   expect(a && b && (a.y + a.height <= b.y || b.y + b.height <= a.y || a.x + a.width <= b.x || b.x + b.width <= a.x)).toBe(true);
-  await page.screenshot({ path: test.info().outputPath('complete-gaffer-intro-phone.png') });
-  await page.locator('[data-testid="gaffer-cinematic-skip"]').click();
-  await expect(layer(page)).toHaveCount(0);
+  // A held accelerator must also survive closing the non-modal clip.
+  // Dispatch the actual Skip click synchronously with the measurement;
+  // a slow renderer may otherwise consume the five-second clip in screenshots.
+  await page.keyboard.down('w');
+  try {
+    const atSkip = await page.evaluate(() => {
+      const ff = (window as any).__loadout.forklift;
+      const button = document.querySelector<HTMLButtonElement>('[data-testid="gaffer-cinematic-skip"]');
+      if (!button) throw new Error('Intro finished before Skip could be tested');
+      const x = ff.fork.x;
+      button.click();
+      return x;
+    });
+    await expect(layer(page)).toHaveCount(0);
+    await expect.poll(async () => page.evaluate(() => (window as any).__loadout.forklift.fork.x), { timeout: 5_000, intervals: [50, 100, 200] }).toBeGreaterThan(atSkip);
+  } finally { await page.keyboard.up('w'); }
   // Retry/next entry in the same Forklift Frenzy visit does not replay the first-entry intro.
   await page.locator('[data-ff="hub"]').click();
   await page.locator('.ff-level[data-index="0"]').click();
@@ -53,12 +69,14 @@ test('Gaffer dispatch cinematic follows a real valid Strap & Send with the Jim l
   await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'game', undefined, { timeout: 60_000 });
   await solveByHints(page);
   await expect.poll(async () => (await page.evaluate(() => (window as any).__loadout.getDebugState().play)).send?.ok, { timeout: 20_000 }).toBe(true);
+  // Observe the full caption and state together during the short real clip,
+  // not through several round trips which can outlast it on software WebKit.
+  const observed = page.waitForFunction(() => {
+    const e = document.querySelector<HTMLElement>('[data-testid="gaffer-cinematic"][data-state="playing"][data-kind="dispatch"]');
+    return e ? { clip: e.dataset.clip, caption: e.querySelector('[data-testid="gaffer-cinematic-caption"]')?.textContent } : false;
+  }, undefined, { timeout: 20_000, polling: 50 });
   await page.locator('[data-action="send"]').click();
-  await layer(page).waitFor({ timeout: 20_000 });
-  await expect(layer(page)).toHaveAttribute('data-kind', 'dispatch');
-  await expect(layer(page)).toHaveAttribute('data-state', 'playing');
-  expect(await layer(page).getAttribute('data-clip')).toBe('gaffer_dispatch_signal');
-  expect(await page.locator('[data-testid="gaffer-cinematic-caption"]').textContent()).toBe('Straps on. Lovely. Send it.');
+  expect(await (await observed).jsonValue()).toEqual({ clip: 'gaffer_dispatch_signal', caption: 'Straps on. Lovely. Send it.' });
   await layer(page).waitFor({ state: 'detached', timeout: 10_000 });
   await expect(page.locator('.result-modal')).toBeVisible({ timeout: 12_000 });
   expect(legacy).toEqual([]); expect(errors).toEqual([]);

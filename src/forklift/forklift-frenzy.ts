@@ -987,10 +987,12 @@ export class ForkliftFrenzy {
     try {
       const { GafferCinematic } = await import('../ui/gaffer-cinematic');
       if (this.destroyed || this.mode !== 'play' || this.gafferCinematic) return;
-      this.clearInputs();
+      // The intro is a non-modal radio/visual overlay. A driver may already
+      // be holding an accelerator or hydraulic key while the lazy clip opens
+      // or closes; clearing those inputs silently stops the machine until the
+      // player releases and presses again. Pause, blur and exit still clear.
       const cine = new GafferCinematic(document.body, 'intro', () => {
         if (this.gafferCinematic === cine) this.gafferCinematic = null;
-        this.clearInputs();
         this.lastTime = performance.now();
       });
       this.gafferCinematic = cine;

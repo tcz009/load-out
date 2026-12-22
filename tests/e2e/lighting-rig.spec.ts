@@ -4,11 +4,11 @@ import { boot, debugState, solveByHints } from './helpers';
 import { equipmentDef } from '../../src/game/equipment';
 import { pieceDims } from '../../src/game/orientation';
 
-test('opens the lighting job from Home and sends the complete load', async ({ page }) => {
+test('opens the lighting job from Crew Workshop and sends the complete load', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await boot(page);
-  await page.getByRole('button', { name: /after hours: lighting rig/i }).click();
+  await openWorkshopJob(page,'open-lighting-rig');
   const modal = page.locator('#modal-root');
   await expect(modal.getByRole('heading', { name: 'After Hours: Lighting Rig' })).toBeVisible();
   for (const kit of ['Step Ladder', 'Extension Ladder', '1 m Truss', '3 m Truss', '90° Corner', 'CDJ Case', 'Laptop Case', 'Stand Bag']) {
@@ -32,7 +32,7 @@ test('opens the lighting job from Home and sends the complete load', async ({ pa
 
 test('compact CDJ and laptop cases can tip, rotate and drop from the touch controls', async ({ page }) => {
   await boot(page);
-  await page.getByRole('button', { name: /after hours: lighting rig/i }).click();
+  await openWorkshopJob(page,'open-lighting-rig');
   await page.locator('[data-action="confirm-start"]').click();
   for (const typeId of ['cdj_case', 'laptop_case']) {
     await page.locator(`.manifest-chip[data-type-id="${typeId}"]`).tap();

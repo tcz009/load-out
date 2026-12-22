@@ -42,7 +42,14 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
       const secondary = (await page.locator('.ff-secondary').boundingBox())!;
       const stick = (await page.locator('.ff-stick').boundingBox())!;
       const objective = (await page.locator('.ff-objective').boundingBox())!;
-      expect(secondary.y + secondary.height).toBeLessThanOrEqual(radio.y);
+      // Free-camera controls intentionally moved below the Gaffer radio to
+      // make room for the added camera modes; verify actual separation rather
+      // than the old top-header placement.
+      const hydraulics = (await page.locator('.ff-hydraulics').boundingBox())!;
+      expect(secondary.y).toBeGreaterThanOrEqual(radio.y + radio.height - 1);
+      expect(secondary.y + secondary.height).toBeLessThanOrEqual(hydraulics.y);
+      expect(secondary.x).toBeGreaterThanOrEqual(objective.x + objective.width);
+      expect(secondary.x + secondary.width).toBeLessThanOrEqual(width);
       expect(objective.y + objective.height).toBeLessThanOrEqual(stick.y);
     }
     await page.screenshot({ path: info.outputPath('forklift.png') });
