@@ -49,7 +49,7 @@ export default defineConfig({
         // procedural rig fallback. Gaffer's smaller bundled GLB stays precached.
         // The developer diagnostics panel is a lazy, opt-in chunk (?diag=1) and must
         // not be install-time precached: normal players never fetch or execute it.
-        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', '**/diagnostics-*'],
+        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', '**/diagnostics-*'],
         runtimeCaching: [
           {
             urlPattern: ({ url }) => /\/assets\/models\/(vehicles|forklifts|flatbeds|telehandlers)\/[^/]+\.glb$/.test(url.pathname),
@@ -70,6 +70,15 @@ export default defineConfig({
             },
           },
           {
+            urlPattern: ({ url }) => /\/assets\/festival-kit\/(models|images)\/[^/]+\.(glb|png)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'loadout-festival-kit-v1',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 300, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+          {
             // Supplied Gaffer (200 takes), Yard (64 effects) and music (3 cues)
             // are on-demand. First play caches the file for offline reuse; untouched
             // clips are never downloaded or decoded. Old voice clips are archival only.
@@ -78,7 +87,7 @@ export default defineConfig({
             options: {
               cacheName: 'loadout-audio-packs-v1',
               cacheableResponse: { statuses: [200] },
-              expiration: { maxEntries: 280, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              expiration: { maxEntries: 360, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
         ],

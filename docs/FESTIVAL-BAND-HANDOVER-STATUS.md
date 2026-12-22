@@ -52,3 +52,9 @@ This is a 2D site-build board: it uses the new catalogue labels/visual programme
 ## 2.8.0 — Gaffer Festival Voiceover
 
 All 38 approved Jim recordings are installed (63 crew/festival cues; advert excluded). Field to Festival now uses the approved festival briefing, resume, per-group, Mojo-complete, show and complete cues; temporary unrelated cues are removed and the Mojo count is four. Seating/Flooring/Power have their approved start/complete and wrong-option cues. Missing: actual audible playback, mute/ducking, offline and all-settings device tests; physical iPhone; full 3D flagship still pending.
+
+## 3D Field to Festival — first integrated pass
+
+The 45-step board now builds a Three.js perspective scene from the registered GLBs: 43 real model placements (ground trackway, fence panels, scaffold stillage, stage decks/trusses, lounge seating, LED, line arrays, lights, backline, festoon, marquee/tents/cabins/food/power, four Mojo barriers) plus the existing T9 telehandler GLB and a night-time spotlights/star reveal. OrbitControls provides drag orbit, wheel/pinch zoom and pan. Existing `loadout.field-to-festival.v1` step saves still resume; Next is gated until all kit models have loaded. PWA install precache excludes the 145 festival GLBs/PNGs and caches them lazily (precache 34.3 MB, down from 77.7 MB).
+
+**Not yet a finished full 3D gameplay replacement:** the contribution is still a sequential Place button per task rather than spatial pick-up/placement and truck driving; no crowd/human animation choreography; some stage pieces are a simplified arrangement, not a AAA match to the reel. Chromium/WebKit passed the existing 45-step end-to-end test. Major-stage screenshots: `.loadout-review/festival-3d-stage-1.png`, `-7`, `-13`, `-21`, `-28`, `-39`, `-44`, `-45`.

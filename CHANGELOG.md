@@ -3,6 +3,7 @@
 ## 2.8.0 — Gaffer Festival Voiceover
 
 - Appends 38 approved Jim festival/seating/flooring/power cues (63 Crew/Festival cues total; advert excluded).
+- Replaces the 2D Field to Festival board with a Three.js scene built from the registered GLBs, T9 telehandler, orbit camera and a night-time lighting reveal; keeps step saves; lazy-caches the large art set.
 - Field to Festival uses its exact 18 cues with one-shot briefing, no forced generic cues, resume without earlier briefings, Mojo complete after four barriers, show and complete in order. Seating/Flooring/Power wired to their own start/complete/wrong cues.
 
 ## 2.7.0 — Festival & Band kit catalogue

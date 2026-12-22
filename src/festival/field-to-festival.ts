@@ -1,5 +1,10 @@
 import './field-to-festival.css';
+import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { AudioEngine } from '../game/audio';
+import { loadKitModels, kitModel } from '../truss/kit-models';
+import { loadFleetGlb, type FleetGlb } from '../render/fleet-glb';
+import type { KitModelId } from '../truss/kit-bench';
 
 export interface FieldToFestivalOptions { onExit: () => void; }
 type Group = { id: string; label: string; count: number; icon: string; note: string };
@@ -25,109 +30,82 @@ const TASKS: Task[] = GROUPS.flatMap((group) => Array.from({ length: group.count
 const KEY = 'loadout.field-to-festival.v1';
 const MAX = TASKS.length;
 const clamp = (n: number) => Math.max(0, Math.min(MAX, n));
-
-/** A compact, resumable Field to Festival build board. One task = one placed piece. */
+// [registered model id, x, y, z, y-rotation] — every placement is a real supplied GLB.
+const SPEC: Record<string, [string, number, number, number, number][]> = {
+  plan: [['festival-cowshed', 0, 0, 8, 0]],
+  ground: [['flooring-heavy-trackway-mat', 0, 0, 5, 0], ['flooring-heavy-trackway-mat', 0, 0, 1.5, 0], ['flooring-heavy-trackway-mat', 0, 0, -2, 0]],
+  perimeter: [['review-met-barrier', -8.5, 0, 0, 0], ['review-met-barrier', -5.5, 0, 0, 0], ['review-met-barrier', -2.5, 0, 0, 0]],
+  unload: [['festival-stillage', -6, 0, 3.5, 0]],
+  stage: [['festival-deck-2x2', -2.5, 0, -3, 0], ['festival-deck-2x2', -.4, 0, -3, 0], ['festival-standard-3m', -3.8, 0, -5, 0], ['festival-standard-3m', .9, 0, -5, 0], ['festival-truss-4m', -1.5, 3.2, -3, Math.PI / 2]],
+  lounge: [['seating-grandstand-tier-low', 5, 0, 5.5, 0], ['seating-vip-padded-chair', 4, 0, 6.5, 0], ['seating-vip-padded-chair', 5, 0, 6.5, 0], ['seating-vip-padded-chair', 6, 0, 6.5, 0]],
+  production: [['festival-led-outdoor', -2.4, 3, -4, 0], ['festival-line-array', -4.4, 3.3, -1.5, 0], ['festival-line-array', 1.4, 3.3, -1.5, 0], ['festival-light-profile', -1.5, 4.2, -2, 0]],
+  backline: [['band-kick', -2.4, .2, -2.3, 0], ['band-guitar', -4, .3, -1.8, 0], ['band-keyboard', .2, .4, -2.2, 0], ['band-guitar-combo', -4.8, .1, -3, 0]],
+  festoon: [['festoon-pole-2p6', -7, 0, 3, 0], ['festoon-pole-2p6', 7, 0, 3, 0], ['festoon-string-5m', 0, 2.3, 3, 0]],
+  marquees: [['festival-big-top', 7, 0, 8, 0], ['festival-pagoda', 9, 0, 2, 0], ['festival-camping-dome', 5, 0, 10, 0]],
+  welfare: [['crew-office-cabin', -8, 0, 7, 0], ['welfare-portable-wc', -6, 0, 8, 0], ['crew-shower-cabin', -10, 0, 1, 0], ['welfare-access-wc', -4, 0, 8, 0]],
+  food: [['festival-burger-van', 3, 0, 8, 0], ['festival-bar-trailer', 7, 0, 1, 0], ['festival-coffee-van', 1, 0, 8, 0]],
+  power: [['power-generator-trailer', -9, 0, 5, 0], ['power-site-distro', -5, 0, 5, 0]],
+  mojo: [['mojo-front-barrier', -3, 0, 2, 0], ['mojo-front-barrier', -1, 0, 2, 0], ['mojo-front-barrier', 1, 0, 2, 0], ['mojo-front-barrier', 3, 0, 2, 0]],
+  show: [],
+};
+type Placed = { group: T.Group; from: T.Vector3; age: number };
 export class FieldToFestivalJob {
   readonly root: HTMLElement;
-  private eta = 0;
-  private step = 0;
-  private done = 0;
-  private finished = false;
-  private raf = 0;
+  private eta = 0; private step = 0; private done = 0; private finished = false; private raf = 0;
   private readonly ac = new AbortController();
-  private readonly canvas: HTMLCanvasElement;
-  private readonly ctx: CanvasRenderingContext2D;
+  private readonly viewEl: HTMLElement;
+  private readonly scene = new T.Scene(); private readonly camera = new T.PerspectiveCamera(46, 16 / 10, .1, 220);
+  private renderer?: T.WebGLRenderer; private controls?: OrbitControls; private observer?: ResizeObserver;
+  private hemi?: T.HemisphereLight; private sun?: T.DirectionalLight; private spots: T.SpotLight[] = []; private stars?: T.Points;
+  private tele?: FleetGlb; private placed: Placed[] = []; private world = new T.Group(); private last = { t: 0 };
   constructor(private readonly host: HTMLElement, private readonly audio: AudioEngine, private readonly options: FieldToFestivalOptions) {
-    this.root = document.createElement('section');
-    this.root.className = 'f2f-job';
-    this.root.setAttribute('data-testid', 'field-to-festival');
-    this.root.innerHTML = `<header class="f2f-head"><div><small>LOAD OUT / FIELD TO FESTIVAL</small><h2>One field. One show.</h2></div><button type="button" data-f2f="exit">Back to Home</button></header><main class="f2f-body"><canvas class="f2f-view" data-testid="field-to-festival-view" width="900" height="560" aria-label="Festival site build illustration"></canvas><aside class="f2f-panel"><small data-testid="f2f-group"></small><h3 data-testid="f2f-task"></h3><p data-testid="f2f-note"></p><div class="f2f-bar"><i data-testid="f2f-progress"></i></div><div class="f2f-count" data-testid="f2f-count"></div><p class="f2f-comms" data-testid="f2f-gaffer" aria-live="polite"></p><button class="f2f-next" type="button" data-f2f="next" data-testid="f2f-next">Place next piece</button><div class="f2f-row"><button type="button" data-f2f="restart">Restart</button><button type="button" data-f2f="exit">Leave (saved)</button></div><details><summary>Site brief</summary><p>Game-scale site choreography only. Not real structural, rigging, sanitation or electrical guidance. Keep the pit between the Mojo line and the main stage clear; the crowd sits outside the barriers.</p></details></aside></main>`;
-    this.canvas = this.root.querySelector('canvas')!; this.ctx = this.canvas.getContext('2d')!;
-    host.append(this.root);
+    this.root = document.createElement('section'); this.root.className = 'f2f-job'; this.root.setAttribute('data-testid', 'field-to-festival');
+    this.root.innerHTML = `<header class="f2f-head"><div><small>LOAD OUT / FIELD TO FESTIVAL</small><h2>One field. One show.</h2></div><button type="button" data-f2f="exit">Back to Home</button></header><main class="f2f-body"><div class="f2f-view" data-testid="field-to-festival-view" aria-label="3D festival site build"></div><aside class="f2f-panel"><small data-testid="f2f-group"></small><h3 data-testid="f2f-task"></h3><p data-testid="f2f-note"></p><div class="f2f-bar"><i data-testid="f2f-progress"></i></div><div class="f2f-count" data-testid="f2f-count"></div><p class="f2f-comms" data-testid="f2f-gaffer" aria-live="polite"></p><button class="f2f-next" type="button" data-f2f="next" data-testid="f2f-next">Place next piece</button><div class="f2f-row"><button type="button" data-f2f="restart">Restart</button><button type="button" data-f2f="exit">Leave (saved)</button></div><p class="f2f-hint">Drag to orbit · pinch or wheel to zoom · right-drag or two-finger drag to pan.</p><details><summary>Site brief</summary><p>Game-scale site choreography only. Not real structural, rigging, sanitation or electrical guidance. Keep the pit between the Mojo line and the main stage clear; the crowd sits outside the barriers.</p></details></aside></main>`;
+    this.viewEl = this.root.querySelector('.f2f-view')!; host.append(this.root);
     try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && Number.isFinite(v.step)) { this.step = clamp(Math.floor(v.step)); this.done = this.step; } } catch { /* corrupt save starts fresh */ }
-    this.root.addEventListener('click', (ev) => {
-      const b = (ev.target as Element).closest<HTMLElement>('[data-f2f]'); if (!b) return;
-      if (b.dataset.f2f === 'exit') this.options.onExit();
-      else if (b.dataset.f2f === 'restart') this.restart();
-      else if (!this.finished) this.advance();
-    }, { signal: this.ac.signal });
+    this.root.addEventListener('click', (ev) => { const b = (ev.target as Element).closest<HTMLElement>('[data-f2f]'); if (!b) return; if (b.dataset.f2f === 'exit') this.options.onExit(); else if (b.dataset.f2f === 'restart') this.restart(); else if (!this.finished) this.advance(); }, { signal: this.ac.signal });
     this.root.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') this.options.onExit(); }, { signal: this.ac.signal });
-    this.raf = requestAnimationFrame(this.tick);
-    this.render();
+    void this.init(); this.raf = requestAnimationFrame(this.tick); this.render();
     if (this.finished) this.gaffer('gaffer.festival.complete', '');
-    else if (this.step === 0) {
-      const seconds = this.gaffer('gaffer.festival.briefing', '');
-      if (seconds > 0 && this.current()?.index === 1) this.afterVoice('gaffer.festival.plan', seconds, () => this.step === 0 && !this.finished);
-    } else {
-      this.gaffer('gaffer.festival.resume', '');
-    }
+    else if (this.step === 0) { const seconds = this.gaffer('gaffer.festival.briefing', ''); if (seconds > 0 && this.current()?.index === 1) this.afterVoice('gaffer.festival.plan', seconds, () => this.step === 0 && !this.finished); }
+    else this.gaffer('gaffer.festival.resume', '');
   }
-  private voiceTimer = 0;
-  private said = new Set<string>();
+  private ready?: Promise<void>; private modelReady = false;
+  private init() {
+    this.ready = (async () => {
+      await loadKitModels(); if (!this.root.isConnected) return;
+      this.renderer = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); this.renderer.outputColorSpace = T.SRGBColorSpace; this.renderer.toneMapping = T.ACESFilmicToneMapping; this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = T.PCFSoftShadowMap;
+      this.viewEl.append(this.renderer.domElement); this.renderer.domElement.setAttribute('aria-label', 'Field to Festival 3D scene'); this.renderer.domElement.setAttribute('data-testid', 'field-to-festival-canvas');
+      this.camera.position.set(11, 12, 19); this.scene.add(this.world);
+      this.scene.background = new T.Color('#84b5dc'); this.scene.fog = new T.Fog('#84b5dc', 46, 110);
+      this.hemi = new T.HemisphereLight(0xeaf4ff, 0x466033, 2.4); this.scene.add(this.hemi);
+      this.sun = new T.DirectionalLight(0xfff0d1, 2.8); this.sun.position.set(-8, 17, 9); this.sun.castShadow = true; this.sun.shadow.mapSize.set(1024, 1024); Object.assign(this.sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: .5, far: 60 }); this.scene.add(this.sun);
+      const grass = new T.Mesh(new T.PlaneGeometry(90, 90), new T.MeshStandardMaterial({ color: '#597d45', roughness: 1 })); grass.rotation.x = -Math.PI / 2; grass.receiveShadow = true; this.world.add(grass);
+      const lane = new T.Mesh(new T.PlaneGeometry(5, 28), new T.MeshStandardMaterial({ color: '#718068', roughness: .95 })); lane.position.set(0, .01, 2); lane.rotation.x = -Math.PI / 2; lane.receiveShadow = true; this.world.add(lane);
+      const back = new T.Mesh(new T.PlaneGeometry(30, 7), new T.MeshStandardMaterial({ color: '#303e4a' })); back.position.set(-1, .02, -7.5); back.rotation.x = -Math.PI / 2; this.world.add(back);
+      this.stars = new T.Points(new T.BufferGeometry().setFromPoints(Array.from({ length: 180 }, (_, i) => new T.Vector3(Math.sin(i * 1.71) * 50, 12 + (Math.sin(i * 5.3) + 1) * 15, Math.cos(i * 1.71) * 50))), new T.PointsMaterial({ color: '#fff4b9', size: .17, transparent: true, opacity: 0, depthWrite: false })); this.scene.add(this.stars);
+      for (const [i, col] of ['#ff4b9d', '#59d9ff', '#ffd36b'].entries()) { const l = new T.SpotLight(col, 0, 34, .34, .5, 1.1); l.position.set(-3 + i * 2.6, 4.6, -3); l.target.position.set(-3 + i * 3, .4, 4.5); this.scene.add(l, l.target); this.spots.push(l); }
+      this.controls = new OrbitControls(this.camera, this.renderer.domElement); this.controls.target.set(0, 1.8, -1); this.controls.enableDamping = true; this.controls.maxPolarAngle = Math.PI * .47; this.controls.minDistance = 8; this.controls.maxDistance = 45; this.controls.update();
+      this.resize(); this.observer = new ResizeObserver(() => this.resize()); this.observer.observe(this.viewEl);
+      for (const t of TASKS.slice(0, this.step)) this.addModel(t, true);
+      this.modelReady = true; this.render();
+      void loadFleetGlb('T9').then((fleet) => { if (!this.root.isConnected) { fleet.dispose(); return; } this.tele = fleet; fleet.root.position.set(-8, 0, 6.4); fleet.root.rotation.y = .55; this.world.add(fleet.root); }).catch(() => { /* optional vehicle art */ });
+      this.last.t = performance.now() / 1000;
+    })();
+  }
+  private modelFor(task: Task) { const entry = SPEC[task.group.id]?.[task.index - 1]; const base = entry ? kitModel(entry[0] as KitModelId) : undefined; if (!base) return undefined; const g = base.clone(true); g.position.set(entry![1], entry![2], entry![3]); g.rotation.y = entry![4]; g.userData.group = task.group.id; g.traverse((m) => { const mesh = m as T.Mesh; if (mesh.isMesh) { mesh.castShadow = true; mesh.receiveShadow = true; } }); return g; }
+  private addModel(task: Task, instant = false) { const g = this.modelFor(task); if (!g) return; this.world.add(g); const target = g.position.clone(); g.position.y = instant ? target.y : target.y + 3.8; this.placed.push({ group: g, from: target, age: instant ? 1 : 0 }); if (!instant) this.root.dataset.animating = '1'; }
+  private resize() { if (!this.renderer) return; const w = Math.max(1, this.viewEl.clientWidth), h = Math.max(1, this.viewEl.clientHeight); this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+  private voiceTimer = 0; private said = new Set<string>();
   private cueFor(group: string) { return group === 'show' ? 'gaffer.festival.show' : `gaffer.festival.${group}`; }
-  private gaffer(event: string, _text: string) {
-    if (this.said.has(event)) return 0;
-    try { const d = this.audio.requestVoice([event]); if (d) this.said.add(event); if (d) { const el = this.root.querySelector<HTMLElement>('[data-testid="f2f-gaffer"]'); if (el) el.textContent = d.caption; return d.seconds; } } catch { /* settings/captions are owned by the audio director */ }
-    return 0;
-  }
+  private gaffer(event: string, _text: string) { if (this.said.has(event)) return 0; try { const d = this.audio.requestVoice([event]); if (d) this.said.add(event); if (d) { const el = this.root.querySelector<HTMLElement>('[data-testid="f2f-gaffer"]'); if (el) el.textContent = d.caption; return d.seconds; } } catch { /* settings owned by audio director */ } return 0; }
   private afterVoice(event: string, seconds: number, when: () => boolean) { clearTimeout(this.voiceTimer); this.voiceTimer = window.setTimeout(() => { if (this.root.isConnected && when()) this.gaffer(event, ''); }, seconds * 1000 + 200); }
   private store() { try { localStorage.setItem(KEY, JSON.stringify({ step: this.step, savedAt: Date.now() })); } catch { /* storage optional */ } }
-  private advance() {
-    if (this.finished) return;
-    const task = TASKS[this.step]; if (!task) return;
-    this.step += 1; this.done = this.step;
-    this.audio.play('place'); this.eta = 1;
-    if (this.step === 1) this.gaffer('gaffer.festival.plan', '');
-    if (this.step > 0 && this.step < MAX) {
-      const next = this.current();
-      if (next?.index === 1) this.gaffer(this.cueFor(next.group.id), '');
-    }
-    if (this.step === 44) {
-      this.gaffer('gaffer.festival.mojo_complete', '');
-      this.afterVoice('gaffer.festival.show', 4.2, () => this.step === 44 && !this.finished);
-    }
-    if (this.step >= MAX) this.finish(); else this.store();
-    this.render();
-  }
+  private advance() { if (this.finished) return; const task = TASKS[this.step]; if (!task) return; this.step += 1; this.done = this.step; this.audio.play('place'); this.eta = 1; this.addModel(task); if (this.step === 1) this.gaffer('gaffer.festival.plan', ''); if (this.step > 0 && this.step < MAX) { const next = this.current(); if (next?.index === 1) this.gaffer(this.cueFor(next.group.id), ''); } if (this.step === 44) { this.gaffer('gaffer.festival.mojo_complete', ''); this.afterVoice('gaffer.festival.show', 4.2, () => this.step === 44 && !this.finished); } if (this.step >= MAX) this.finish(); else this.store(); this.render(); }
   private finish() { this.finished = true; this.store(); this.audio.play('complete'); this.gaffer('gaffer.festival.complete', ''); }
-  private restart() { this.step = 0; this.done = 0; this.finished = false; this.store(); this.render(); }
+  private restart() { this.step = 0; this.done = 0; this.finished = false; this.said.clear(); this.store(); for (const p of this.placed) p.group.removeFromParent(); this.placed = []; this.root.dataset.finished = 'false'; this.root.dataset.stage = 'plan'; if (this.hemi) this.hemi.intensity = 2.4; if (this.sun) this.sun.intensity = 2.8; if (this.stars) (this.stars.material as T.PointsMaterial).opacity = 0; for (const s of this.spots) s.intensity = 0; this.render(); }
   private current() { return TASKS[this.step]; }
-  private render() {
-    const task = this.current();
-    const g = this.root.querySelector<HTMLElement>('[data-testid="f2f-group"]'); if (g) g.textContent = task ? `STAGE ${GROUPS.indexOf(task.group) + 1}/${GROUPS.length} · ${task.group.label.toUpperCase()}` : 'SHOW READY';
-    const h = this.root.querySelector<HTMLElement>('[data-testid="f2f-task"]'); if (h) h.textContent = task ? `${task.group.icon} ${task.group.label} · ${task.index}/${task.group.count}` : '★ The field is alive';
-    const note = this.root.querySelector<HTMLElement>('[data-testid="f2f-note"]'); if (note) note.textContent = task ? task.group.note : 'All sites built, barriers set, feed live and the night show is running.';
-    const count = this.root.querySelector<HTMLElement>('[data-testid="f2f-count"]'); if (count) count.textContent = `${this.step} / ${MAX} pieces placed` + (this.finished ? ' · SHIFT COMPLETE' : '');
-    const bar = this.root.querySelector<HTMLElement>('[data-testid="f2f-progress"]'); if (bar) bar.style.width = `${Math.round(this.step / MAX * 100)}%`;
-    const next = this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-next"]'); if (next) { next.disabled = this.finished; next.textContent = this.finished ? 'Show is running — the field is alive' : `Place ${task!.group.label} ${task!.index}/${task!.group.count}`; }
-    this.root.dataset.stage = this.finished ? 'show' : this.current()?.group.id ?? 'done'; this.root.dataset.finished = String(this.finished); this.root.dataset.step = String(this.step);
-    this.draw();
-  }
-  private draw() {
-    const c = this.ctx, w=this.canvas.width, h=this.canvas.height, t=performance.now()/1000;
-    const night = this.finished ? 1 : Math.max(0, (this.step - (MAX - 4)) / 4);
-    const sky = c.createLinearGradient(0,0,0,h*.65); sky.addColorStop(0, night ? '#050b22' : '#8cbbdf'); sky.addColorStop(1, night ? '#17305a' : '#dde5c7'); c.fillStyle=sky; c.fillRect(0,0,w,h);
-    c.fillStyle='#53734b'; c.beginPath(); c.moveTo(0,h*.52); c.lineTo(w,h*.45); c.lineTo(w,h); c.lineTo(0,h); c.fill();
-    // stars at night
-    if (night>0.2) { c.fillStyle=`rgba(255,248,208,${night})`; for(let i=0;i<45;i++) c.fillRect((i*97%w), (i*37%(h*.35)), 2,2); }
-    // horizon stage modular
-    c.fillStyle='#243142'; c.fillRect(w*.23,h*.32,w*.5,h*.2);
-    c.fillStyle='#db4b71'; c.fillRect(w*.26,h*.28,w*.44,h*.07);
-    c.fillStyle='#80d8f7'; c.fillRect(w*.31,h*.38,w*.34,h*.12);
-    // main stage lights
-    if (this.step >= 13) for (let i=0;i<5;i++){const x=w*(.28+i*.055); c.strokeStyle=i%2?'#ffcf55':'#5fd9ff'; c.lineWidth=7; c.beginPath(); c.moveTo(x,h*.33); c.lineTo(w*(.08+i*.15),h); c.stroke();}
-    // lounge small stage right
-    c.fillStyle='#273b4b'; c.fillRect(w*.78,h*.42,w*.16,h*.14); c.fillStyle='#835ba5'; c.fillRect(w*.79,h*.39,w*.14,h*.04);
-    // mojo panel row with a clear pit between them and main stage
-    if (this.step > 40) { for(let i=0;i<4;i++){c.fillStyle=i<this.step-40?'#cfd8e2':'#a9a9a9'; c.fillRect(w*(.28+i*.1),h*.60,w*.08,h*.16);} c.fillStyle='#1a2836'; c.fillRect(w*.27,h*.79,w*.44,h*.035); c.fillStyle='#b4e3fa'; c.font='14px system-ui'; c.fillText('CLEAR PIT',w*.43,h*.69); }
-    // campsite & marquees
-    for(let i=0;i<5;i++){c.fillStyle=i<Math.max(0,this.step-28)?'#ddca77':'#5c6a60'; c.beginPath(); c.arc(w*(.05+i*.07),h*.62,14,Math.PI,0); c.fill(); c.fillRect(w*(.05+i*.07)-14,h*.62,28,12);}
-    c.fillStyle='#7b5dae'; c.beginPath(); c.moveTo(w*.65,h*.63); c.lineTo(w*.73,h*.51); c.lineTo(w*.81,h*.63); c.fill();
-    // crowd outside the Mojo line
-    if (this.step >= 44) for(let i=0;i<33;i++){const x=w*(.27+(i%16)*.028), y=h*(.86+(Math.floor(i/16))* .035); c.fillStyle=['#f0c674','#73c9e8','#de96a2'][i%3]; c.beginPath(); c.arc(x,y,5,0,Math.PI*2); c.fill();}
-    if (this.finished) { c.fillStyle='rgba(255,220,120,.95)'; c.font='900 34px system-ui'; c.fillText('LIVE · COCKNEY ENTERTAINMENT', w*.22, h*.19); for(let i=0;i<4;i++){const x=w*(.3+i*.12)+Math.sin(t*2+i)*14; c.fillStyle='rgba(255,130,190,.12)'; c.beginPath(); c.moveTo(x,h*.3); c.lineTo(x-70,h); c.lineTo(x+70,h); c.fill();} }
-    c.fillStyle='#eaf6ff'; c.font='700 18px system-ui'; c.fillText(this.finished ? 'Show ready — the field is alive!' : (this.current()?.group.note ?? ''), 20, 30);
-  }
-  private tick = () => { if (!this.root.isConnected) return; if (this.eta > 0) this.eta = Math.max(0,this.eta-.016); if (this.finished) this.draw(); this.raf=requestAnimationFrame(this.tick); };
-  destroy() { cancelAnimationFrame(this.raf); clearTimeout(this.voiceTimer); this.ac.abort(); this.root.remove(); }
+  private render() { const task = this.current(); const g = this.root.querySelector<HTMLElement>('[data-testid="f2f-group"]'); if (g) g.textContent = task ? `STAGE ${GROUPS.indexOf(task.group) + 1}/${GROUPS.length} · ${task.group.label.toUpperCase()}` : 'SHOW READY'; const h = this.root.querySelector<HTMLElement>('[data-testid="f2f-task"]'); if (h) h.textContent = task ? `${task.group.icon} ${task.group.label} · ${task.index}/${task.group.count}` : '★ The field is alive'; const note = this.root.querySelector<HTMLElement>('[data-testid="f2f-note"]'); if (note) note.textContent = task ? task.group.note : 'All sites built, barriers set, feed live and the night show is running.'; const count = this.root.querySelector<HTMLElement>('[data-testid="f2f-count"]'); if (count) count.textContent = `${this.step} / ${MAX} pieces placed` + (this.finished ? ' · SHIFT COMPLETE' : ''); const bar = this.root.querySelector<HTMLElement>('[data-testid="f2f-progress"]'); if (bar) bar.style.width = `${Math.round(this.step / MAX * 100)}%`; const next = this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-next"]'); if (next) { next.disabled = this.finished || !this.modelReady; next.textContent = this.finished ? 'Show is running — the field is alive' : !this.modelReady ? 'Loading the 3D festival…' : `Place ${task!.group.label} ${task!.index}/${task!.group.count}`; } this.root.dataset.stage = this.finished ? 'show' : this.current()?.group.id ?? 'done'; this.root.dataset.finished = String(this.finished); this.root.dataset.step = String(this.step); }
+  private tick = () => { if (!this.root.isConnected) { cancelAnimationFrame(this.raf); return; } const now = performance.now() / 1000, dt = Math.min(.05, now - this.last.t); this.last.t = now; if (this.eta > 0) this.eta = Math.max(0, this.eta - dt); for (const p of this.placed) { if (p.age < 1) { p.age = Math.min(1, p.age + dt * 2.2); const e = p.age * p.age * (3 - 2 * p.age); p.group.position.y = p.from.y + 3.8 * (1 - e); p.group.scale.y = .7 + .3 * e; if (p.age === 1) p.group.scale.y = 1; } } if (this.finished) { this.root.dataset.showTime = String((Number(this.root.dataset.showTime) || 0) + dt); const t = now; this.hemi!.intensity = 1.25; this.sun!.intensity = .85; this.scene.background = new T.Color('#142647'); this.scene.fog = new T.Fog('#142647', 42, 105); (this.stars!.material as T.PointsMaterial).opacity = 1; for (let i = 0; i < this.spots.length; i++) { const s = this.spots[i]; s.intensity = 240; s.angle = .34 + Math.sin(t * 1.8 + i) * .09; s.color.setHSL((t * .08 + i * .27) % 1, .9, .6); s.target.position.x = -3 + i * 3 + Math.sin(t * .7 + i) * 3; } } if (this.tele) { this.tele.root.position.z = 6.4 + Math.sin(now * .8) * .1; } this.controls?.update(); this.renderer?.render(this.scene, this.camera); this.raf = requestAnimationFrame(this.tick); };
+  destroy() { cancelAnimationFrame(this.raf); clearTimeout(this.voiceTimer); this.observer?.disconnect(); this.controls?.dispose(); this.tele?.dispose(); this.renderer?.dispose(); this.renderer?.forceContextLoss(); this.ac.abort(); this.root.remove(); }
 }
