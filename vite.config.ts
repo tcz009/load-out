@@ -49,7 +49,7 @@ export default defineConfig({
         // procedural rig fallback. Gaffer's smaller bundled GLB stays precached.
         // The developer diagnostics panel is a lazy, opt-in chunk (?diag=1) and must
         // not be install-time precached: normal players never fetch or execute it.
-        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/*-case-open.glb', 'assets/blueprint-kit/models/control-*-rack-open.glb', 'assets/blueprint-kit/models/*-trunk-open.glb', '**/diagnostics-*'],
+        globIgnores: ['help-videos/**', 'assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/**', '**/diagnostics-*'],
         runtimeCaching: [
           {
             // Packed inspection-only cases are not required by any playable shift.
@@ -60,6 +60,18 @@ export default defineConfig({
               cacheName: 'loadout-kit-inspection-v1',
               cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 12, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+          {
+            // More than 50 MB of Blueprint GLBs used to block PWA installation
+            // and updates. Use actual requested catalog models, cache them for
+            // repeat/offline use; unvisited kit keeps the existing fallback.
+            urlPattern: ({ url }) => /\/assets\/blueprint-kit\/models\/[^/]+\.glb$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'loadout-blueprint-glb-v1',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 210, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
           {

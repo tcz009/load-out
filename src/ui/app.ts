@@ -1,4 +1,5 @@
 import type {TourDayJob} from '../touring/tour-day-job';
+import { HELP_VIDEOS, helpVideoLibraryHtml, helpVideoUrl } from './help-videos';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {WORKSHOP_GROUPS,LED_JOBS,groupForAction,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
@@ -448,6 +449,7 @@ export class LoadOutApp {
   private modalDismissible = true;
   private modalDismissBehavior: DismissBehavior = 'close';
   private modalBeforeFocus: HTMLElement | null = null;
+  private helpVideoAudioMuted = false;
   /** Moves count at which the last free nudge was shown; a second press reveals a placement. */
   private hintNudgeMoves: number | null = null;
   /** Non-voice hint guidance stays in the dock coach after a caption bubble disappears. */
@@ -557,7 +559,7 @@ export class LoadOutApp {
         <div class="menu-chrome">
           <header class="menu-top">
             <div class="menu-brand"><img class="studio-mark" src="${assetUrl('brand.studio.cockney-lockup')}" alt="" width="44" height="39" decoding="async"><span>COCKNEY ENTERTAINMENT</span></div>
-            <span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)}</span>
+            <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">? Help</button><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)}</span></div>
           </header>
           <nav class="menu-nav" aria-label="Main navigation">
             <button type="button" class="nav-item" data-action="nav-home" data-nav="home">${menuIcon('home')}<span>Home</span></button>
@@ -1630,6 +1632,7 @@ export class LoadOutApp {
   }
 
   private closeModalInternal(): void {
+    this.stopHelpVideo();
     const root = this.byId('modal-root');
     root.hidden = true;
     root.innerHTML = '';
@@ -1866,6 +1869,11 @@ export class LoadOutApp {
       ${this.closeButtonHtml()}
       <p class="modal-kicker">HOW TO LOAD</p>
       <h2 class="modal-title">Four moves. One lovely load.</h2>
+      <div class="help-view-switch" aria-label="Help format">
+        <button type="button" class="secondary-button" data-action="help-mode" data-help-mode="written" aria-pressed="true">Written guide</button>
+        <button type="button" class="secondary-button" data-action="help-mode" data-help-mode="videos" aria-pressed="false">▶ Video guides</button>
+      </div>
+      <div data-help-written>
       <ol class="help-steps">
         <li><b>1</b><span><strong>Pick a kit box.</strong> Tap a card in the manifest. The ghost preview shows where the auto-assist thinks it fits.</span></li>
         <li><b>2</b><span><strong>Drop it in place.</strong> Drag on the truck to move the preview. Green is good. Tap DROP HERE (or the truck) to drop it. Tap the selected kit card again to cancel.</span></li>
@@ -1886,8 +1894,88 @@ export class LoadOutApp {
         </ul>
       </section>
       <p class="card-note">Camera: drag the empty truck floor to orbit, pinch to zoom, or use the VIEW buttons on the right. Keyboard: R rotate, T tip or flip, U undo, H hint, Enter drop, [ and ] change layer.</p>
+      </div>
+      ${helpVideoLibraryHtml()}
       <div class="modal-actions"><button type="button" class="primary-button" data-action="close-modal" data-autofocus>Got it</button></div>`;
     this.showModal(html, 'help', { dismissible: true, dismissBehavior: returnToPause ? 'pause' : this.screen === 'game' ? 'resume' : 'close' });
+  }
+
+  /** Native video owns playback; keep all game audio quiet while watching. */
+  private stopHelpVideo(): void {
+    const player = this.appEl.querySelector<HTMLElement>('[data-help-video-player]');
+    const video = player?.querySelector('video');
+    if (video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
+    if (player) { player.hidden = true; player.replaceChildren(); }
+    if (this.helpVideoAudioMuted) {
+      this.helpVideoAudioMuted = false;
+      this.audio.setSettings(this.audioPreferences());
+    }
+  }
+
+  private switchHelpMode(mode: string): void {
+    if (this.modalKind !== 'help' || (mode !== 'written' && mode !== 'videos')) return;
+    const root = this.byId('modal-root');
+    const written = root.querySelector<HTMLElement>('[data-help-written]');
+    const videos = root.querySelector<HTMLElement>('[data-help-videos]');
+    if (!written || !videos) return;
+    const showVideos = mode === 'videos';
+    written.hidden = showVideos;
+    videos.hidden = !showVideos;
+    root.querySelectorAll<HTMLButtonElement>('[data-help-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.helpMode === mode)));
+    if (showVideos) {
+      videos.querySelectorAll<HTMLImageElement>('img[data-help-poster]').forEach(img => {
+        if (!img.hasAttribute('src') && img.dataset.helpPoster) img.src = img.dataset.helpPoster;
+      });
+    } else {
+      this.stopHelpVideo();
+      videos.querySelectorAll('[data-video]').forEach(button => button.setAttribute('aria-pressed', 'false'));
+    }
+  }
+
+  private selectHelpVideo(id: string): void {
+    if (this.modalKind !== 'help') return;
+    const entry = HELP_VIDEOS.find(video => video.id === id);
+    const root = this.byId('modal-root');
+    const library = root.querySelector<HTMLElement>('[data-help-videos]');
+    const panel = root.querySelector<HTMLElement>('[data-help-video-player]');
+    if (!entry || !panel || !library || library.hidden) return;
+    this.stopHelpVideo();
+    this.helpVideoAudioMuted = true;
+    this.clearPendingCues();
+    this.audio.stopVoice();
+    this.audio.setSettings({ ...this.audioPreferences(), muteAll: true });
+    const heading = document.createElement('h3');
+    heading.textContent = entry.title;
+    const video = document.createElement('video');
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = 'metadata';
+    video.tabIndex = 0;
+    video.poster = helpVideoUrl(entry.id, 'webp');
+    video.setAttribute('aria-label', entry.title);
+    video.muted = this.save.settings.muteAll || this.save.settings.masterVolume === 0;
+    video.volume = this.save.settings.masterVolume;
+    const status = document.createElement('p');
+    status.className = 'card-note help-video-status';
+    status.setAttribute('role', 'status');
+    status.textContent = 'Press play to watch.';
+    video.addEventListener('error', () => {
+      status.textContent = 'Video unavailable right now. Check your connection or choose another guide.';
+    });
+    video.addEventListener('loadedmetadata', () => {
+      status.textContent = 'Press play to watch. Use the player controls for sound and fullscreen.';
+    });
+    panel.replaceChildren(heading, video, status);
+    panel.hidden = false;
+    video.src = helpVideoUrl(entry.id, 'mp4');
+    library.querySelectorAll<HTMLButtonElement>('[data-video]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.video === id)));
+    const scroller = root.querySelector<HTMLElement>('.modal-card');
+    if (scroller) scroller.scrollTop = Math.max(0, panel.offsetTop - 12);
+    video.focus({ preventScroll: true });
   }
 
   private openPause(): void {
@@ -2948,6 +3036,8 @@ export class LoadOutApp {
     if (!actionEl) return;
     const action = actionEl.dataset.action;
     if (!action) return;
+    // A click inside the dialog is not a backdrop click (including native video controls).
+    if (action === 'close-modal' && actionEl.classList.contains('modal-backdrop') && target !== actionEl) return;
     if (actionEl instanceof HTMLButtonElement && actionEl.disabled) return;
     if (action !== 'close-modal') event.preventDefault();
     void this.audio.unlock();
@@ -3129,11 +3219,18 @@ export class LoadOutApp {
       case 'pause':
         this.openPause();
         return;
+      case 'menu-help':
       case 'open-help':
         this.openHelp();
         return;
       case 'pause-help':
         this.openHelp(true);
+        return;
+      case 'help-mode':
+        this.switchHelpMode(dataset.helpMode ?? 'written');
+        return;
+      case 'help-video-select':
+        this.selectHelpVideo(dataset.video ?? '');
         return;
       case 'pause-restart':
         this.closeModalInternal();
