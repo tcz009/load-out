@@ -304,7 +304,7 @@ describe('asset manifest integrity', () => {
 
   it('covers every equipment item, vehicle, location, forklift and flatbed by ID', () => {
     const ids = new Set(manifestOnDisk.assets.map((entry) => entry.id));
-    expect(EQUIPMENT).toHaveLength(86);
+    expect(EQUIPMENT).toHaveLength(91);
     for (const equipment of EQUIPMENT) expect(ids.has(`equipment.thumb.${equipment.id}`), equipment.id).toBe(true);
     for (const vehicle of VEHICLES) expect(ids.has(`model.vehicle.${vehicle.id}`), vehicle.id).toBe(true);
     for (const location of LOCATIONS) expect(ids.has(`env.backdrop.${location.id}`), location.id).toBe(true);
@@ -467,10 +467,10 @@ describe('asset registry resolution and cache busting', () => {
     expect(listAssets({ status: 'planned' })).toHaveLength(plannedEntries.length);
     expect(listAssets({ kind: 'model' })).toHaveLength(modelEntries.length);
     expect(listAssets({ status: 'production' })).toHaveLength(manifestOnDisk.assets.filter((entry) => entry.status === 'production').length);
-    expect(listAssets({ status: 'production' })).toHaveLength(118);
-    expect(listAssets({ category: 'equipment' })).toHaveLength(86);
+    expect(listAssets({ status: 'production' })).toHaveLength(123);
+    expect(listAssets({ category: 'equipment' })).toHaveLength(91);
     expect(listAssets({ priority: 'P0' }).every((entry) => entry.priority === 'P0')).toBe(true);
-    expect(listAssets({ category: 'equipment', status: 'production' })).toHaveLength(86);
+    expect(listAssets({ category: 'equipment', status: 'production' })).toHaveLength(91);
   });
 });
 

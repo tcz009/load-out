@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `2.8.0` · schema v1 · target game version `2.2.0` · updated 2026-12-21T21:28:00Z
-- **Assets:** 161 total — 118 production, 1 fallback, 1 placeholder, 41 planned
+- **Assets:** 166 total — 123 production, 1 fallback, 1 placeholder, 41 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 86 | 86 | 0 | 0 | 0 | P0:0 P1:0 P2:86 P3:0 |
+| Equipment thumbnails (`equipment`) | 91 | 91 | 0 | 0 | 0 | P0:0 P1:0 P2:91 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **161** | **118** | **1** | **1** | **41** | P0:6 P1:24 P2:119 P3:12 |
+| **Total** | **166** | **123** | **1** | **1** | **41** | P0:6 P1:24 P2:124 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -706,6 +706,11 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.flooring-heavy-ramp-stack` | Stack · 2 heavy ramps thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/flooring-heavy-ramp-stack.png` |
 | `equipment.thumb.power-cable-reel` | Cable reel thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/power-cable-reel.png` |
 | `equipment.thumb.power-cable-basket-loaded` | Loaded power cable basket thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/power-cable-basket-loaded.png` |
+| `equipment.thumb.led-stack-hardware-stillage` | LED ground support stillage | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/led-stack-hardware-stillage.png` |
+| `equipment.thumb.led-flying-hardware-case` | LED flying hardware flight case | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/led-flying-hardware-case.png` |
+| `equipment.thumb.rig-motor-compact-case` | Compact chain motor flight case | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-motor-compact-case.png` |
+| `equipment.thumb.rig-motor-standard-case` | Standard chain motor flight case | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-motor-standard-case.png` |
+| `equipment.thumb.rig-motor-heavy-case` | Large touring chain motor flight case | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-motor-heavy-case.png` |
 
 ### `equipment.thumb.steeldeck_4x2` — Steeldeck 4 × 2 thumbnail
 
@@ -2082,6 +2087,86 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Supplied 160px Festival & Band Complete Handover PNG.
 - **Notes:** Transport bundle only, not extra lead stock.
 - **Tags:** `equipment`, `thumbnail`, `power-cable-basket-loaded`
+
+### `equipment.thumb.led-stack-hardware-stillage` — LED ground support stillage
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/led-stack-hardware-stillage.png` (registry path `assets/blueprint-kit/images/led-stack-hardware-stillage.png`; served from the public root, 24.7 KB)
+- **Purpose:** LED rigging cargo thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 24.7 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT LED rigging artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+- **Tags:** `led-stack-hardware-stillage`
+
+### `equipment.thumb.led-flying-hardware-case` — LED flying hardware flight case
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/led-flying-hardware-case.png` (registry path `assets/blueprint-kit/images/led-flying-hardware-case.png`; served from the public root, 18.5 KB)
+- **Purpose:** LED rigging cargo thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 18.5 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT LED rigging artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+- **Tags:** `led-flying-hardware-case`
+
+### `equipment.thumb.rig-motor-compact-case` — Compact chain motor flight case
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/rig-motor-compact-case.png` (registry path `assets/blueprint-kit/images/rig-motor-compact-case.png`; served from the public root, 28.9 KB)
+- **Purpose:** LED rigging cargo thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 28.9 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT LED rigging artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+- **Tags:** `rig-motor-compact-case`
+
+### `equipment.thumb.rig-motor-standard-case` — Standard chain motor flight case
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/rig-motor-standard-case.png` (registry path `assets/blueprint-kit/images/rig-motor-standard-case.png`; served from the public root, 26.6 KB)
+- **Purpose:** LED rigging cargo thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 26.6 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT LED rigging artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+- **Tags:** `rig-motor-standard-case`
+
+### `equipment.thumb.rig-motor-heavy-case` — Large touring chain motor flight case
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/rig-motor-heavy-case.png` (registry path `assets/blueprint-kit/images/rig-motor-heavy-case.png`; served from the public root, 25.0 KB)
+- **Purpose:** LED rigging cargo thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 25.0 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT LED rigging artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+- **Tags:** `rig-motor-heavy-case`
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 

@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.8.0` · 161 assets (41 planned slots + 120 shipped assets that can be upgraded).
+Manifest version `2.8.0` · 166 assets (41 planned slots + 125 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `2.8.0` · 161 assets (41 planned slots + 120 shipped assets th
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 24 | 11 | 13 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 119 | 23 | 96 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 124 | 23 | 101 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 86 | 0 | 0 | 86 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 91 | 0 | 0 | 91 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -316,7 +316,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*119 assets · 23 planned slots · 96 optional upgrades of shipped assets.*
+*124 assets · 23 planned slots · 101 optional upgrades of shipped assets.*
 
 #### `brand.studio.cockney-lockup` — Cockney Entertainment studio lockup
 
@@ -1378,6 +1378,51 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Inventory thumbnail for Loaded power cable basket.
 - **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
 - **Notes:** Transport bundle only, not extra lead stock.
+
+#### `equipment.thumb.led-stack-hardware-stillage` — LED ground support stillage
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/led-stack-hardware-stillage.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/led-stack-hardware-stillage.png` or add the new file at the path in the register
+- **Why:** LED rigging cargo thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `equipment.thumb.led-flying-hardware-case` — LED flying hardware flight case
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/led-flying-hardware-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/led-flying-hardware-case.png` or add the new file at the path in the register
+- **Why:** LED rigging cargo thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `equipment.thumb.rig-motor-compact-case` — Compact chain motor flight case
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-motor-compact-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-motor-compact-case.png` or add the new file at the path in the register
+- **Why:** LED rigging cargo thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `equipment.thumb.rig-motor-standard-case` — Standard chain motor flight case
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-motor-standard-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-motor-standard-case.png` or add the new file at the path in the register
+- **Why:** LED rigging cargo thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
+
+#### `equipment.thumb.rig-motor-heavy-case` — Large touring chain motor flight case
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/rig-motor-heavy-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/rig-motor-heavy-case.png` or add the new file at the path in the register
+- **Why:** LED rigging cargo thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** Rendered from matching game model.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 

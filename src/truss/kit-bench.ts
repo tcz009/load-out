@@ -16,6 +16,23 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'led-stack-base-bar': blueprintKitAsset('images/led-stack-base-bar.png'),
+  'led-stack-foot': blueprintKitAsset('images/led-stack-foot.png'),
+  'led-stack-rear-truss': blueprintKitAsset('images/led-stack-rear-truss.png'),
+  'led-stack-diagonal-brace': blueprintKitAsset('images/led-stack-diagonal-brace.png'),
+  'led-stack-rear-connector': blueprintKitAsset('images/led-stack-rear-connector.png'),
+  'led-flying-bar-500': blueprintKitAsset('images/led-flying-bar-500.png'),
+  'led-flying-bar-1000': blueprintKitAsset('images/led-flying-bar-1000.png'),
+  'led-lifting-eye': blueprintKitAsset('images/led-lifting-eye.png'),
+  'led-curve-connector': blueprintKitAsset('images/led-curve-connector.png'),
+  'rig-chain-motor-compact': blueprintKitAsset('images/rig-chain-motor-compact.png'),
+  'rig-chain-motor-heavy': blueprintKitAsset('images/rig-chain-motor-heavy.png'),
+  'led-stack-hardware-stillage': blueprintKitAsset('images/led-stack-hardware-stillage.png'),
+  'led-flying-hardware-case': blueprintKitAsset('images/led-flying-hardware-case.png'),
+  'rig-motor-compact-case': blueprintKitAsset('images/rig-motor-compact-case.png'),
+  'rig-motor-standard-case': blueprintKitAsset('images/rig-motor-standard-case.png'),
+  'rig-motor-heavy-case': blueprintKitAsset('images/rig-motor-heavy-case.png'),
+
   'review-ped-barrier': blueprintKitAsset('images/review-ped-barrier.png'),
   'review-chapter-8': blueprintKitAsset('images/review-chapter-8.png'),
   'review-met-barrier': blueprintKitAsset('images/review-met-barrier.png'),
@@ -67,6 +84,23 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'led-stack-base-bar': blueprintKitAsset('models/led-stack-base-bar.glb'),
+  'led-stack-foot': blueprintKitAsset('models/led-stack-foot.glb'),
+  'led-stack-rear-truss': blueprintKitAsset('models/led-stack-rear-truss.glb'),
+  'led-stack-diagonal-brace': blueprintKitAsset('models/led-stack-diagonal-brace.glb'),
+  'led-stack-rear-connector': blueprintKitAsset('models/led-stack-rear-connector.glb'),
+  'led-flying-bar-500': blueprintKitAsset('models/led-flying-bar-500.glb'),
+  'led-flying-bar-1000': blueprintKitAsset('models/led-flying-bar-1000.glb'),
+  'led-lifting-eye': blueprintKitAsset('models/led-lifting-eye.glb'),
+  'led-curve-connector': blueprintKitAsset('models/led-curve-connector.glb'),
+  'rig-chain-motor-compact': blueprintKitAsset('models/rig-chain-motor-compact.glb'),
+  'rig-chain-motor-heavy': blueprintKitAsset('models/rig-chain-motor-heavy.glb'),
+  'led-stack-hardware-stillage': blueprintKitAsset('models/led-stack-hardware-stillage.glb'),
+  'led-flying-hardware-case': blueprintKitAsset('models/led-flying-hardware-case.glb'),
+  'rig-motor-compact-case': blueprintKitAsset('models/rig-motor-compact-case.glb'),
+  'rig-motor-standard-case': blueprintKitAsset('models/rig-motor-standard-case.glb'),
+  'rig-motor-heavy-case': blueprintKitAsset('models/rig-motor-heavy-case.glb'),
+
   'pa-flown-array-box': blueprintKitAsset('models/pa-flown-array-box.glb'),
   'pa-flying-frame': blueprintKitAsset('models/pa-flying-frame.glb'),
   'pa-front-fill': blueprintKitAsset('models/pa-front-fill.glb'),
@@ -128,6 +162,18 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'led-stack-base-bar': 'led-stack-base-bar',
+  'led-stack-foot': 'led-stack-foot',
+  'led-stack-rear-truss': 'led-stack-rear-truss',
+  'led-stack-diagonal-brace': 'led-stack-diagonal-brace',
+  'led-stack-rear-connector': 'led-stack-rear-connector',
+  'led-flying-bar-500': 'led-flying-bar-500',
+  'led-flying-bar-1000': 'led-flying-bar-1000',
+  'led-lifting-eye': 'led-lifting-eye',
+  'led-curve-connector': 'led-curve-connector',
+  'rig-chain-motor-compact': 'rig-chain-motor-compact',
+  'rig-chain-motor-heavy': 'rig-chain-motor-heavy',
+
   'pa-flown-array-box': 'pa-flown-array-box',
   'pa-flying-frame': 'pa-flying-frame',
   'pa-front-fill': 'pa-front-fill',
@@ -177,6 +223,12 @@ Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEnt
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
+  'led-stack-hardware-stillage',
+  'led-flying-hardware-case',
+  'rig-motor-compact-case',
+  'rig-motor-standard-case',
+  'rig-motor-heavy-case',
+
   'cargo-pipe-drape-pole-case', 'cargo-pipe-drape-bag', 'cargo-pipe-drape-base-trolley',
   'pedestrian-barrier-stillage',
   'heras-stillage',

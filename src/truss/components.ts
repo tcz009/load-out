@@ -15,6 +15,7 @@ import type {
   Vec3,
 } from './types';
 import { vAdd, vCross, vDot, vEq, vKey, vScale } from './types';
+import { LED_RIG_PARTS } from '../led/led-rigging-kit';
 import { FESTIVAL_BLUEPRINTS } from '../festival/festival-kit';
 
 /* -------------------------------------------------------------------------- */
@@ -750,6 +751,11 @@ const JUNCTION_SPECS: JunctionSpec[] = [
   }
 }
 
+for(const [i,p] of LED_RIG_PARTS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.description+' Game art only; simplified game rules.',
+ category:'dressing',shape:'handover-display',variant:'led-rigging',paletteGroup:'ledrig',
+ paletteOrder:900+i,weightKg:2,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['led-rigging','catalogue-only']
+});
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));
 
@@ -776,6 +782,7 @@ export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: s
   { id: 'tri', label: 'Tri truss', short: 'Tri' },
   { id: 'ladder', label: 'Ladder truss', short: 'Ladder' },
   { id: 'rigging', label: 'Rigging', short: 'Rigging' },
+  { id: 'ledrig', label: 'LED rigging', short: 'LED Rig' },
   { id: 'lighting', label: 'Lighting & LED', short: 'Lighting' },
   { id: 'audio', label: 'PA & speakers', short: 'PA' },
   { id: 'stage', label: 'Stage & access', short: 'Stage' },

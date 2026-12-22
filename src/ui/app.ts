@@ -1346,6 +1346,14 @@ export class LoadOutApp {
             <span class="home-more-icon" aria-hidden="true">▦</span>
             <span class="home-more-copy"><span class="home-more-eyebrow">SHOW SIDE JOB</span><strong>LED Technician</strong><small>Build from the plan · link the rear · power on</small></span>
           </button>
+          <button type="button" class="home-more-card" data-action="open-led-ground-stack" style="--more-accent:#83bfff">
+            <span class="home-more-icon" aria-hidden="true">▦</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">LED RIGGING</span><strong>LED Ground Stack</strong><small>Base rails · rear supports · build · link</small></span>
+          </button>
+          <button type="button" class="home-more-card" data-action="open-led-flown" style="--more-accent:#83bfff">
+            <span class="home-more-icon" aria-hidden="true">▦</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">LED RIGGING</span><strong>LED Flown Wall</strong><small>Motors · flying bars · build · power on</small></span>
+          </button>
           <button type="button" class="home-more-card" data-action="open-followspot" style="--more-accent:#ffd267">
             <span class="home-more-icon" aria-hidden="true">◎</span>
             <span class="home-more-copy"><span class="home-more-eyebrow">FOLLOWSPOT SIDE JOB</span><strong>Followspot Operator</strong><small>Monitor aim · brightness · Jim headset cues</small></span>
@@ -2280,15 +2288,15 @@ export class LoadOutApp {
       console.error('Cable Crew could not open',error);this.toast('Cable Crew could not open. Try again.');
     } finally {this.overlayOpening = null;}
   }
-  private async openLedTechnician(): Promise<void> {
+  private async openLedTechnician(rigMode:import('../led/led-rigging-kit').LedRigMode='classic'): Promise<void> {
     if (this.kitShowroom || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening = 'led';this.audio.stopVoice();
     try{
       const { openLedTechnician } = await import('../led/led-technician');
       this.ledTechnician = await openLedTechnician(this.appEl,this.audio,()=>{
         this.ledTechnician?.destroy();this.ledTechnician=null;this.deactivateOverlay();this.showScreen('home');
-      });
-      this.activateOverlay(this.ledTechnician.root,'LED Technician side job','open-led-technician');
+      },rigMode);
+      this.activateOverlay(this.ledTechnician.root,'LED Technician side job',rigMode==='ground'?'open-led-ground-stack':rigMode==='flown'?'open-led-flown':'open-led-technician');
     }catch(error){console.error('LED Technician could not open',error);this.toast('LED Technician could not open. Try again.');}
     finally {this.overlayOpening=null;}
   }
@@ -2898,6 +2906,10 @@ export class LoadOutApp {
       case 'open-seating-crew':
         void this.openSeatingCrew();
         break;
+      case 'open-led-ground-stack':
+        void this.openLedTechnician('ground');return;
+      case 'open-led-flown':
+        void this.openLedTechnician('flown');return;
       case 'open-led-technician':
         void this.openLedTechnician();
         return;

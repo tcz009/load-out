@@ -1,3 +1,4 @@
+import { LED_RIG_CARGO } from '../led/led-rigging-kit';
 import type { EquipmentDef } from './types';
 
 const BASE = { fragile: false, rotation: 'yaw' as const } as const;
@@ -720,6 +721,7 @@ export const EQUIPMENT: EquipmentDef[] = [
   { ...BASE, id: "power-cable-basket-loaded", name: "Loaded power cable basket", short: "Loaded power cable baske", crewRole: 'Crew',
     blurb: "Transport bundle only, not extra lead stock.", category: 'cases', dims: [3, 2, 2], weightKg: 27, topLoadKg: 40,
     rotation: 'yaw', color: '#8297ad', accent: '#e9f4ff', catalogOnly: true, unlockAt: 101, blueprintContents: [{"componentId": "power-feeder-coil", "count": 1}, {"componentId": "power-lounge-feed-coil", "count": 1}, {"componentId": "power-main-feed-coil", "count": 1}] },
+  ...LED_RIG_CARGO.map((p):EquipmentDef=>({...BASE,id:p.id,name:p.name,short:p.short,crewRole:'LED rigger',blurb:'Transport carrier with linked game stock.',category:'cases',dims:p.dims,weightKg:p.weightKg,topLoadKg:0,color:'#334968',accent:'#e9f4ff',catalogOnly:true,unlockAt:101,blueprintContents:p.contents.map(c=>({...c}))})),
 ];
 
 export const EQUIPMENT_BY_ID: Record<string, EquipmentDef> = Object.fromEntries(EQUIPMENT.map((item) => [item.id, item]));

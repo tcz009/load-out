@@ -13,3 +13,6 @@
 .lt-actions{flex-wrap:wrap;justify-content:flex-end}.lt-actions [data-lt=fault-mode]{background:#263e65;color:#e3efff;border-color:#7890ae}
 @media(max-width:570px){.lt-plan{top:9px;padding:6px 7px}.lt-plan-chain span{padding:3px 5px;font-size:.64rem}.lt-plan-chain i{font-size:.62rem}.lt-shift[data-phase=build] .lt-cabinet,.lt-shift[data-phase=link] .lt-cabinet{width:52px;height:52px}}
 @media(max-width:570px){.lt-shift[data-phase=build] .lt-cabinet{width:46px;height:46px}}
+.lt-shift[data-phase=support] .lt-actions button{min-height:44px;font-size:.82rem;padding:8px 10px;flex:1;max-width:none}
+@media(max-width:570px){.lt-shift[data-phase=support] .bc-footer{flex-direction:column;align-items:stretch}.lt-shift[data-phase=support] .lt-actions{width:100%;justify-content:stretch}}
+body:has(.lt-shift) #gaffer-subtitle{bottom:calc(var(--app-safe-bottom, 0px) + var(--led-footer-h, 100px) + 12px);top:auto}
