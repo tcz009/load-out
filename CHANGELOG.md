@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.9.1 — Video help library
+
+- Adds five actual gameplay walkthroughs and six clearly labelled showcase/concept films to Help. Playback is on demand, native, inline and separate from the written instructions. No video or poster is downloaded at initial startup. Game audio stays muted while a guide is selected; player progress and preferences are preserved. Cuts install-time PWA downloads by making Blueprint models on demand, with runtime caching and existing offline fallback.
+
 ## 2.9.0 — Managed Events & Exhibition Crew (review candidate)
 
 - Adds exact hire orders, staged delivery and progressive installation, department staffing, wage accounting, simulation speeds and persistent order progress to Own Your Event. Instant building remains available.
