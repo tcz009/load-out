@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0 — Festival Expansion: Seating, Flooring & Power Crew
+
+- Adds three Seating Crew shifts, two Flooring Crew shifts and Power Crew with staged power-up/replay.
+- Applies the supplied Festival Expansion six-playable-shift patch; 72 review-only Festival assets remain unshipped review candidates.
+
 ## 2.5.0 — Complete Crew Workshop candidate
 
 - Final Crew Workshop handover: five Barrier Crew shifts, Cable Crew, LED Technician (8-cabinet plan, rear daisy-chain and optional fault repair), with 25 approved Jim Crew voice recordings.

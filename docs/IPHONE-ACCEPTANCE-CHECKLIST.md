@@ -51,3 +51,10 @@ This cannot be completed by Chromium or WebKit emulation. Use the candidate prev
 - Run LED Technician: follow the 4×2 plan bottom row, inspect the rear link plan (8 links), reject a wrong cabinet/link, power up to the Cockney wall, run the optional fault test through isolate/swap/retest, rebuild.
 - Confirm each Crew shift’s GAFFER · COMMS caption does not overlap its controls and that the approved Jim voice is heard once per event (no old voice).
 - Update the existing installed PWA at the same NAS origin; confirm the service worker updates and existing save/progress remains.
+
+## 2.6.0 Festival Expansion additions
+
+- From the installed icon: Crew Workshop → Seating Crew; run all three shifts (Conference, Grandstand, VIP), check wrong-bay rejection, undo, reveals and replays.
+- Flooring Crew → Walk This Way and The Get-In Road; confirm plan orientation, lock/covers, undo, reveal and Home. Check no horizontal overflow.
+- Power Crew: wrong kit/route rejection, three routes, both covers, crew check, generator enable, independent Stage A then Stage B power-up, replay and Home. This is simulated game power, not electrical guidance.
+- Confirm those six cards are reachable from the installed Home screen, captions don’t cover controls, and the existing one NAS install / save data still works.
