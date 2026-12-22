@@ -1093,7 +1093,7 @@ export const DISPATCH_JOBS: LevelDef[] = [
     "title": "Engineer & Comms Delivery",
     "client": "Technical crew",
     "brief": "Load the actual touring kit. Keep cases upright and distribute the weight. Send the truck, then check the delivered case contents at the venue.",
-    "vehicleId": "transit",
+    "vehicleId": "rigid7_5",
     "location": "festival",
     "manifest": [
       {
@@ -1111,12 +1111,26 @@ export const DISPATCH_JOBS: LevelDef[] = [
       {
         "typeId": "v3-engineer-mobile-case",
         "count": 1
+      },
+      {
+        "typeId": "v3-combination-ladder",
+        "count": 1
       }
     ],
-    "parTime": 120,
+    "parTime": 140,
     "timeLimit": 240,
     "balanceMin": 75,
     "solution": [
+      {
+        "typeId": "v3-combination-ladder",
+        "pos": [
+          1,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
       {
         "typeId": "v3-engineer-mobile-case",
         "pos": [
@@ -1132,27 +1146,27 @@ export const DISPATCH_JOBS: LevelDef[] = [
         "pos": [
           0,
           0,
-          4
+          5
         ],
         "up": 1,
-        "yaw": 0
+        "yaw": 1
       },
       {
         "typeId": "v3-protective-case-large",
         "pos": [
-          1,
           0,
-          3
+          0,
+          7
         ],
         "up": 1,
-        "yaw": 0
+        "yaw": 1
       },
       {
         "typeId": "v3-protective-case-small",
         "pos": [
           3,
           0,
-          1
+          2
         ],
         "up": 1,
         "yaw": 0

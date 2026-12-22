@@ -24,7 +24,7 @@ import type {
 } from './types';
 import { vAdd, vCross, vDot, vEq, vKey, vScale } from './types';
 import { LED_RIG_PARTS } from '../led/led-rigging-kit';
-import { TOURING_LIGHTS } from '../touring/touring-kit';
+import { TOURING_LIGHTS, ACCESS_COMPONENTS } from '../touring/touring-kit';
 import { FESTIVAL_BLUEPRINTS } from '../festival/festival-kit';
 
 /* -------------------------------------------------------------------------- */
@@ -764,6 +764,11 @@ for(const [i,p] of TOURING_LIGHTS.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.name.slice(0,24),category:'fixture',shape:'handover-display',variant:'touring-lighting',description:p.notes,
  paletteGroup:'lighting',paletteOrder:940+i,weightKg:p.weightKg,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,
  tags:['light','lighting','touring-kit','catalogue-only']
+});
+for(const [i,p] of ACCESS_COMPONENTS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.name.slice(0,24),category:'dressing',shape:'handover-display',variant:'access-plant',description:p.notes,
+ paletteGroup:'sitekit',paletteOrder:950+i,weightKg:p.weightKg,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,
+ tags:['access','plant','catalogue-only','review']
 });
 for(const [i,p] of LED_RIG_PARTS.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.short,description:p.description+' Game art only; simplified game rules.',

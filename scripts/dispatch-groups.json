@@ -166,14 +166,15 @@
   {
     "id": "tour-engineer-workshop",
     "title": "Engineer & Comms Delivery",
-    "vehicleId": "transit",
+    "vehicleId": "rigid7_5",
     "location": "festival",
     "client": "Technical crew",
     "ids": [
       "v3-protective-case-small",
       "v3-protective-case-roller",
       "v3-protective-case-large",
-      "v3-engineer-mobile-case"
+      "v3-engineer-mobile-case",
+      "v3-combination-ladder"
     ]
   }
 ]

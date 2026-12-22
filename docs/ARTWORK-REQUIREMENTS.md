@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.9.1` · 190 assets (40 planned slots + 150 shipped assets that can be upgraded).
+Manifest version `2.9.1` · 191 assets (40 planned slots + 151 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `2.9.1` · 190 assets (40 planned slots + 150 shipped assets th
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 25 | 11 | 14 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 147 | 22 | 125 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 148 | 22 | 126 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 115 | 0 | 0 | 115 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 116 | 0 | 0 | 116 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -325,7 +325,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*147 assets · 22 planned slots · 125 optional upgrades of shipped assets.*
+*148 assets · 22 planned slots · 126 optional upgrades of shipped assets.*
 
 #### `icon.app.180` — Apple touch icon 180
 
@@ -1640,6 +1640,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Inventory thumbnail for Triple LED batten flightcase.
 - **Art brief:** Transparent PNG rendered from the matching original 3D cargo model.
 - **Notes:** Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications.
+
+#### `equipment.thumb.v3-combination-ladder` — Three-section aluminium combination ladder · packed thumbnail
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/v3-combination-ladder.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/v3-combination-ladder.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Three-section aluminium combination ladder · packed.
+- **Art brief:** Transparent PNG rendered from the matching original 3D cargo model.
+- **Notes:** Original LOAD OUT access/plant game visual. No real-world equipment rating or operating instruction.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 

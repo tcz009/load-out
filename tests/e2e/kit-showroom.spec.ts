@@ -22,7 +22,7 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
   const stage = root.locator('.ks-stage');
   await expect(root).toHaveAttribute('aria-modal', 'true');
   await expect(stage).toHaveAttribute('data-kit-state', 'ready', { timeout: 60_000 });
-  await expect(root.locator('[data-kind="all"]')).toContainText('402');
+  await expect(root.locator('[data-kind="all"]')).toContainText('424');
   const select = async (kind:string,query:string,key:string) => {
     await root.locator(`[data-kind="${kind}"]`).click();
     await root.locator('input').fill(query);

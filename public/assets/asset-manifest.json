@@ -7792,6 +7792,46 @@
         "v3-light-batten-triple-case"
       ],
       "notes": "Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications."
+    },
+    {
+      "id": "equipment.thumb.v3-combination-ladder",
+      "displayName": "Three-section aluminium combination ladder · packed thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/festival-kit/images/v3-combination-ladder.png",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Three-section aluminium combination ladder · packed.",
+      "direction": "Transparent PNG rendered from the matching original 3D cargo model.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT v3 access kit (22 December 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "v3-combination-ladder"
+      ],
+      "notes": "Original LOAD OUT access/plant game visual. No real-world equipment rating or operating instruction."
     }
   ]
 }

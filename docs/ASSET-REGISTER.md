@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `2.9.1` · schema v1 · target game version `2.2.0` · updated 2026-12-22T13:25:00Z
-- **Assets:** 190 total — 148 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 191 total — 149 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 115 | 115 | 0 | 0 | 0 | P0:0 P1:0 P2:115 P3:0 |
+| Equipment thumbnails (`equipment`) | 116 | 116 | 0 | 0 | 0 | P0:0 P1:0 P2:116 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **190** | **148** | **1** | **1** | **40** | P0:6 P1:25 P2:147 P3:12 |
+| **Total** | **191** | **149** | **1** | **1** | **40** | P0:6 P1:25 P2:148 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -736,6 +736,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.v3-light-wash-quad-case` | Four pixel-wash fixture flightcase thumbnail | `production` | P2 | 1.0.0 | PNG | `public/assets/festival-kit/images/v3-light-wash-quad-case.png` |
 | `equipment.thumb.v3-light-outdoor-single-case` | Heavy profile single flightcase thumbnail | `production` | P2 | 1.0.0 | PNG | `public/assets/festival-kit/images/v3-light-outdoor-single-case.png` |
 | `equipment.thumb.v3-light-batten-triple-case` | Triple LED batten flightcase thumbnail | `production` | P2 | 1.0.0 | PNG | `public/assets/festival-kit/images/v3-light-batten-triple-case.png` |
+| `equipment.thumb.v3-combination-ladder` | Three-section aluminium combination ladder · packed thumbnail | `production` | P2 | 1.0.0 | PNG | `public/assets/festival-kit/images/v3-combination-ladder.png` |
 
 ### `equipment.thumb.steeldeck_4x2` — Steeldeck 4 × 2 thumbnail
 
@@ -2576,6 +2577,22 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Transparent PNG rendered from the matching original 3D cargo model.
 - **Notes:** Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications.
 - **Tags:** `equipment`, `thumbnail`, `v3-light-batten-triple-case`
+
+### `equipment.thumb.v3-combination-ladder` — Three-section aluminium combination ladder · packed thumbnail
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/images/v3-combination-ladder.png` (registry path `assets/festival-kit/images/v3-combination-ladder.png`; served from the public root, 9.5 KB)
+- **Purpose:** Inventory thumbnail for Three-section aluminium combination ladder · packed.
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 9.5 KB)
+- **Replacement instructions:** Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to "assets/equipment/thumbs/cable_trunk.png" and remove "bundled": true; set status "production" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT v3 access kit (22 December 2026).
+- **Creative direction:** Transparent PNG rendered from the matching original 3D cargo model.
+- **Notes:** Original LOAD OUT access/plant game visual. No real-world equipment rating or operating instruction.
+- **Tags:** `equipment`, `thumbnail`, `v3-combination-ladder`
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 

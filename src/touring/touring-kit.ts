@@ -276,7 +276,103 @@ export const TOURING_REFERENCES = [
     "stockParent": "v3-light-hybrid-twin-case"
   }
 ] as const;
+export const ACCESS_COMPONENTS = [
+  {
+    "id": "v3-combination-ladder-aframe",
+    "name": "Combination ladder \u00b7 A-frame state",
+    "dims": [
+      1.005,
+      4.1234,
+      1.4147
+    ],
+    "notes": "Original LOAD OUT access/plant game visual. No real-world equipment rating or operating instruction.",
+    "weightKg": 18
+  },
+  {
+    "id": "v3-material-lift",
+    "name": "Manual material lift",
+    "dims": [
+      0.684,
+      2.1665,
+      1.7215
+    ],
+    "notes": "Original LOAD OUT access/plant game visual. No real-world equipment rating or operating instruction.",
+    "weightKg": 100
+  },
+  {
+    "id": "v3-boom-lift",
+    "name": "Articulated cherry picker",
+    "dims": [
+      2.501,
+      5.0615,
+      5.2802
+    ],
+    "notes": "Original LOAD OUT access/plant game visual. No real-world equipment rating or operating instruction.",
+    "weightKg": 7000
+  },
+  {
+    "id": "v3-mobile-crane",
+    "name": "Three-axle mobile stage crane",
+    "dims": [
+      7.25,
+      10.8174,
+      9.1698
+    ],
+    "notes": "Original LOAD OUT access/plant game visual. No real-world equipment rating or operating instruction.",
+    "weightKg": 36000
+  }
+,
+ {"id": "v3-heavy-mobile-crane", "name": "Five-axle heavy festival crane", "dims": [8.58, 22.1574, 16.9821], "notes": "Heavy five-axle plant review visual; fictional game stock, not a real load rating.", "weightKg": 60000}
+] as const;
+export const ACCESS_CARRIERS = [
+  {
+    "id": "v3-combination-ladder",
+    "name": "Three-section aluminium combination ladder \u00b7 packed",
+    "dims": [
+      1.005,
+      0.2375,
+      2.69
+    ],
+    "notes": "Original LOAD OUT access/plant game visual. No real-world equipment rating or operating instruction.",
+    "grid": [
+      3,
+      1,
+      6
+    ],
+    "weightKg": 18,
+    "contents": [
+      {
+        "componentId": "v3-combination-ladder-aframe",
+        "count": 1
+      }
+    ]
+  }
+] as const;
+export const ACCESS_REFERENCES = [
+  {
+    "id": "v3-combination-ladder-extended",
+    "name": "Combination ladder \u00b7 extended state",
+    "dims": [
+      1.005,
+      6.0287,
+      1.0217
+    ],
+    "notes": "Original LOAD OUT access/plant game visual. No real-world equipment rating or operating instruction.",
+    "stockParent": "v3-combination-ladder"
+  }
+,
+ {"id": "v3-heavy-mobile-crane-travel", "name": "Heavy crane road transport state", "dims": [3.3034, 3.9315, 15.32], "notes": "Alternate transport visual only, no additional plant stock.", "stockParent": "v3-heavy-mobile-crane"}
+] as const;
 export const TOURING_MODEL_URLS = {
+ 'v3-heavy-mobile-crane':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-heavy-mobile-crane.glb',
+ 'v3-heavy-mobile-crane-travel':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-heavy-mobile-crane-travel.glb',
+ 'v3-combination-ladder':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-combination-ladder.glb',
+ 'v3-combination-ladder-aframe':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-combination-ladder-aframe.glb',
+ 'v3-combination-ladder-extended':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-combination-ladder-extended.glb',
+ 'v3-material-lift':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-material-lift.glb',
+ 'v3-boom-lift':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-boom-lift.glb',
+ 'v3-mobile-crane':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-mobile-crane.glb',
+
  'v3-protective-case-small':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-protective-case-small.glb',
  'v3-protective-case-roller':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-protective-case-roller.glb',
  'v3-protective-case-large':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-protective-case-large.glb',
@@ -292,4 +388,4 @@ export const TOURING_MODEL_URLS = {
  'v3-light-batten-triple-case':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-light-batten-triple-case.glb',
  'v3-light-hybrid-twin-case-open':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-light-hybrid-twin-case-open.glb',
 } as const;
-export const TOURING_THUMBNAILS:Record<string,string>=Object.fromEntries([...TOURING_LIGHTS,...TOURING_CARRIERS,...TOURING_REFERENCES].map(a=>[a.id,PUBLIC_BASE_URL+"assets/festival-kit/images/"+a.id+".png"]));
+export const TOURING_THUMBNAILS:Record<string,string>=Object.fromEntries([...TOURING_LIGHTS,...TOURING_CARRIERS,...TOURING_REFERENCES,...ACCESS_COMPONENTS,...ACCESS_CARRIERS,...ACCESS_REFERENCES].map(a=>[a.id,PUBLIC_BASE_URL+"assets/festival-kit/images/"+a.id+".png"]));

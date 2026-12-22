@@ -1,4 +1,4 @@
-import {TOURING_LIGHTS,TOURING_CARRIERS,TOURING_THUMBNAILS,TOURING_MODEL_URLS} from '../touring/touring-kit';
+import {TOURING_LIGHTS,TOURING_CARRIERS,TOURING_THUMBNAILS,TOURING_MODEL_URLS,ACCESS_COMPONENTS,ACCESS_CARRIERS} from '../touring/touring-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 /**
  * Handover 3D kit — art references shipped with the Blueprint Studio build.
@@ -512,7 +512,7 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'dj-cdj-player': 'dj-cdj-player',
   'dj-mixer': 'dj-mixer',
 };
-Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS].map((a) => [a.id, a.id])));
+Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS,...ACCESS_COMPONENTS].map((a) => [a.id, a.id])));
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
@@ -550,7 +550,7 @@ export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
   'dj-turntable-case',
   'dj-mixer-case',
 ];
-([...FESTIVAL_TRANSPORT,...TOURING_CARRIERS] as readonly { id: string }[]).forEach((a) => (KIT_CARGO_MODEL_IDS as unknown as string[]).push(a.id));
+([...FESTIVAL_TRANSPORT,...TOURING_CARRIERS,...ACCESS_CARRIERS] as readonly { id: string }[]).forEach((a) => (KIT_CARGO_MODEL_IDS as unknown as string[]).push(a.id));
 
 export interface KitBenchItem {
   id: string;
