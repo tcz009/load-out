@@ -426,9 +426,9 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     expect(a.banter.recentOptional).toContain(firstEvent);
     expect(a.banter.lastOptionalEndedAt).toBeGreaterThan(0);
     // 12 s after the optional ENDS (+0.45 s safety), not a 16 s quantised tick.
-    expect(a.banter.msUntilNextBanter).toBeGreaterThan(10_800);
-    expect(a.banter.msUntilNextBanter).toBeLessThanOrEqual(13_000);
-    if (a.banter.msUntilDirectorJoke !== null) expect(a.banter.msUntilDirectorJoke).toBeGreaterThan(10_000);
+    expect(a.banter.nextBanterAt - a.banter.lastOptionalEndedAt).toBeGreaterThanOrEqual(12_449);
+    expect(a.banter.nextBanterAt - a.banter.lastOptionalEndedAt).toBeLessThanOrEqual(13_500);
+    if (a.banter.directorNextJokeAtMs !== null) expect(a.banter.nextBanterAt).toBeGreaterThanOrEqual(a.banter.directorNextJokeAtMs);
 
     // Close and immediately pause again: recent history + the core gap refuse a repeat.
     await page.locator('.modal-actions [data-action="close-modal"]').click();
@@ -465,8 +465,8 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     a = await audioState(page);
     expect(a.banter.recentOptional).toEqual(expect.arrayContaining([firstEvent, secondEvent]));
     // After the second optional, the 12 s gap restarts from its end.
-    expect(a.banter.msUntilNextBanter).toBeGreaterThan(10_800);
-    expect(a.banter.msUntilNextBanter).toBeLessThanOrEqual(13_000);
+    expect(a.banter.nextBanterAt - a.banter.lastOptionalEndedAt).toBeGreaterThanOrEqual(12_449);
+    expect(a.banter.nextBanterAt - a.banter.lastOptionalEndedAt).toBeLessThanOrEqual(13_500);
 
     // Pausing again must not replay the recent line; any other pause line is still
     // blocked by the director's 12 s gap, so no optional is delivered.

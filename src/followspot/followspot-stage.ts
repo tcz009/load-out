@@ -3,7 +3,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {kitModel} from '../truss/kit-models';
+import {fitRigArt,kitModel} from '../truss/kit-models';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {FIELD_LAYOUT,MAIN,type Placement} from '../festival/festival-layout';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
@@ -79,6 +79,7 @@ export class FollowspotStage{
   const loader=new GLTFLoader();
   for(let n=0;n<ids.length;n+=6)await Promise.all(ids.slice(n,n+6).map(async id=>{const url=FESTIVAL_MODEL_URLS[id]??models[id];if(!url)throw Error('Missing followspot stage art '+id);const cached=kitModel(id as keyof typeof KIT_MODEL_URLS);
    const root=cached?cached.clone(true):(await loader.loadAsync(url)).scene;
+   if(!cached)fitRigArt(id,root);
    if(cached)cached.traverse(o=>{if(o instanceof T.Mesh){this.sharedGeos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){this.sharedMats.add(m);for(const t of Object.values(m))if(t instanceof T.Texture)this.sharedTex.add(t);}}});
    if(this.disposed)return;const {wrapper,size}=normalize(root);this.templates.set(id,{root:wrapper,size});}));
   if(this.disposed)return;

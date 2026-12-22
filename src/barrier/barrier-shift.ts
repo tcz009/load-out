@@ -352,7 +352,7 @@ export class BarrierShift {
  destroy(){this.abort.abort();this.active?.destroy();this.root.remove();}
 }
 export async function openBarrierShift(host:HTMLElement,audio:AudioEngine,onExit:()=>void):Promise<BarrierShift>{
- await loadKitModels();
+ await loadKitModels(Object.values(MODEL));
  if(!Object.values(MODEL).every(id=>kitModel(id)))throw new Error('Barrier art unavailable.');
  return new BarrierShift(host,audio,onExit);
 }

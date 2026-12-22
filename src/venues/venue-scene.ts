@@ -4,7 +4,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {grassTexture,woodland,nightSky,audienceMesh,easeReveal} from '../render/event-scenery';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {kitModel} from '../truss/kit-models';
+import {fitRigArt,kitModel} from '../truss/kit-models';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {equipmentSnapshotGroup} from '../render/equipment-models';
@@ -50,6 +50,7 @@ export class VenueScene{
    const cached=kitModel(id as keyof typeof KIT_MODEL_URLS);const shared=!!cached||id==='heras_fence'||id==='fence_foot';
    const root=cached?cached.clone(true):id==='heras_fence'||id==='fence_foot'?equipmentSnapshotGroup(id):(await loader.loadAsync(url(id))).scene;
    if(!alive()||this.disposed)return;
+   if(!shared)fitRigArt(id,root);
    root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),size=b.getSize(V()),centre=b.getCenter(V());
    root.position.sub(V(centre.x,b.min.y,centre.z));root.updateMatrixWorld(true);
    const buckets=new Map<string,{m:T.Material|T.Material[];g:T.BufferGeometry[]}>();

@@ -49,6 +49,8 @@ test('handover 3D kit: legacy LED save opens; the 22-piece design imports, valid
   const preserved = await page.evaluate(() => JSON.parse(localStorage.getItem('loadout.truss.studio.v1') || '{}').designs?.some((d: any) => d.pieces?.some((p: any) => p.componentId === 'led-panel')));
   expect(preserved).toBe(true);
 
+  // Verify the real imported models before reloading the saved design.
+  await page.waitForFunction(() => (window as any).__loadout.truss.getDebugState().kitBench.modelsReady === true, undefined, { timeout: 60_000 });
   // Reload and reopen the saved design: 22 pieces, still valid, still the clip's build order.
   await page.reload();
   await page.waitForFunction(() => (window as any).__loadoutReady === true, undefined, { timeout: 60_000 });

@@ -361,7 +361,7 @@ export class LedTechnician{
  }
 }
 export async function openLedTechnician(host:HTMLElement,audio:AudioEngine,onExit:()=>void,rigMode:LedRigMode='classic'){
- await loadKitModels();
+ await loadKitModels(['light-profile-static','led-cabinet-500',...(rigMode==='classic'?[]:rigSteps(rigMode).map(step=>step.id))]);
  if(!kitModel('light-profile-static')||!kitModel('led-cabinet-500'))throw new Error('LED stage or cabinet model unavailable.');
  if(rigMode!=='classic'&&rigSteps(rigMode).some(s=>s.id!=='ballast'&&!kitModel(s.id as KitModelId)))throw new Error('Required LED rigging model unavailable.');
  const logo=await new T.TextureLoader().loadAsync(blueprintKitAsset('images/cockney-entertainment-led-wall.png'));logo.colorSpace=T.SRGBColorSpace;

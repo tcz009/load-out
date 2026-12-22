@@ -710,12 +710,24 @@ export class LoadOutApp {
     writeShift(this.storage, null);
   }
 
-  private resumeParkedShift(): void {
+  private async resumeParkedShift(): Promise<void> {
     const parked = this.parked;
     if (!parked) return;
     const { session, festival } = parked;
     if (session instanceof TetrisSession) this.startTetris(session);
-    else this.startLevel(session.level, session.mode, { festival, dateKey: session.dateKey, restored: session });
+    else {
+      if (dispatchJob(session.level.id)) {
+        const origin = this.screen;
+        const button = this.appEl.querySelector<HTMLButtonElement>('[data-action="resume-shift"]');
+        if (button?.disabled) return;
+        if (button) { button.disabled = true; button.setAttribute('aria-busy', 'true'); }
+        try { const kit = await import('../truss/kit-models'); await kit.loadKitModels(session.level.manifest.map(row => row.typeId)); }
+        catch (error) { console.warn('Cargo art could not be prepared', error); }
+        finally { if (button) { button.disabled = false; button.removeAttribute('aria-busy'); } }
+        if (this.parked !== parked || this.screen !== origin) return;
+      }
+      this.startLevel(session.level, session.mode, { festival, dateKey: session.dateKey, restored: session });
+    }
   }
 
   private audioPreferences(): AudioPreferences {
@@ -3071,7 +3083,7 @@ export class LoadOutApp {
         return;
       }
       case 'resume-shift':
-        this.resumeParkedShift();
+        void this.resumeParkedShift();
         return;
       case 'confirm-start':
         this.confirmPendingBrief();
@@ -3255,7 +3267,7 @@ export class LoadOutApp {
     if(dispatchJob(pending.level.id)){
       const button=this.appEl.querySelector<HTMLButtonElement>('[data-action="confirm-start"]');if(button?.disabled)return;
       if(button){button.disabled=true;button.textContent='Preparing 3D cargo…';}
-      try{const kit=await import('../truss/kit-models');await kit.loadKitModels();}
+      try{const kit=await import('../truss/kit-models');await kit.loadKitModels(pending.level.manifest.map(row => row.typeId));}
       catch(err){console.warn(err);}
       if(this.pendingBrief!==pending)return;
     }

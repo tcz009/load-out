@@ -14,6 +14,7 @@ const templates = new Map<KitModelId, THREE.Group>();
 // Shared read-only lookup for the game's equipment renderer (no GLTFLoader import there).
 (globalThis as any).__loadoutKitModels = templates;
 let pending: Promise<void> | null = null;
+const inFlight = new Map<KitModelId, Promise<void>>();
 let ready = false;
 
 /** Normalize every handover model to a bottom-centre footprint origin in metres. */
@@ -239,49 +240,70 @@ export function kitModelIds(): KitModelId[] {
   return Object.keys(KIT_MODEL_URLS) as KitModelId[];
 }
 
-export function loadKitModels(): Promise<void> {
-  if (pending) return pending;
-  pending = (async () => {
-    const loader = new GLTFLoader();
-    const entries = [...Object.entries(KIT_MODEL_URLS), ...Object.entries(FESTIVAL_MODEL_URLS)] as Array<[KitModelId, string]>;
-    // Inspection-only open cases load on demand in Kit Showroom, never into the live scene.
-    await Promise.all(entries.filter(([id])=>!id.endsWith('-case-open')&&!id.endsWith('-rack-open')&&!id.endsWith('-trunk-open')).map(async ([id, url]) => {
-      try {
-        const gltf = await loader.loadAsync(url);
-        const root = gltf.scene;
-        root.name = `kit:${id}`;
-        const dims = (NORMALIZE as Record<string, { scale: number; anchor: 'center' } | undefined>)[id];
-        if (dims) {
-          root.scale.multiplyScalar(dims.scale);
-          root.updateMatrixWorld(true);
-          const box = new THREE.Box3().setFromObject(root);
-          if (!box.isEmpty()) {
-            const centre = box.getCenter(new THREE.Vector3());
-            root.position.x -= centre.x;
-            root.position.z -= centre.z;
-            root.position.y -= box.min.y;
-          }
+const MODEL_ENTRIES = new Map<KitModelId, string>([
+  ...Object.entries(KIT_MODEL_URLS), ...Object.entries(FESTIVAL_MODEL_URLS),
+].filter(([id]) => !id.endsWith('-case-open') && !id.endsWith('-rack-open') && !id.endsWith('-trunk-open')) as [KitModelId, string][]);
+
+function loadTemplate(id: KitModelId, loader: GLTFLoader): Promise<void> {
+  if (templates.has(id)) return Promise.resolve();
+  const existing = inFlight.get(id);
+  if (existing) return existing;
+  const url = MODEL_ENTRIES.get(id);
+  if (!url) return Promise.resolve();
+  const task = (async () => {
+    try {
+      const gltf = await loader.loadAsync(url);
+      const root = gltf.scene;
+      root.name = `kit:${id}`;
+      const dims = (NORMALIZE as Record<string, { scale: number; anchor: 'center' } | undefined>)[id];
+      if (dims) {
+        root.scale.multiplyScalar(dims.scale);
+        root.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(root);
+        if (!box.isEmpty()) {
+          const centre = box.getCenter(new THREE.Vector3());
+          root.position.x -= centre.x;
+          root.position.z -= centre.z;
+          root.position.y -= box.min.y;
         }
-        fitRigArt(id,root);
-        root.traverse((child) => {
-          if (!(child as THREE.Mesh).isMesh) return;
-          const mesh = child as THREE.Mesh;
-          mesh.castShadow = true;
-          mesh.receiveShadow = false;
-          mesh.frustumCulled = false;
-        });
-        templates.set(id, root);
-      } catch (error) {
-        console.warn(`Blueprint kit model unavailable: ${id}`, error);
       }
-    }));
-    ready = true;
+      fitRigArt(id,root);
+      root.traverse((child) => {
+        if (!(child as THREE.Mesh).isMesh) return;
+        const mesh = child as THREE.Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = false;
+        mesh.frustumCulled = false;
+      });
+      templates.set(id, root);
+    } catch (error) {
+      console.warn(`Blueprint kit model unavailable: ${id}`, error);
+    }
+  })().finally(() => inFlight.delete(id));
+  inFlight.set(id, task);
+  return task;
+}
+
+/** Only load the inventory needed by the current job; Blueprint Studio can
+ * request the entire catalogue. Small batches avoid swamping mobile browsers
+ * with concurrent GLB downloads and mesh decoding. */
+export function loadKitModels(ids?: readonly string[]): Promise<void> {
+  if (!ids && pending) return pending;
+  const selected = [...new Set(ids ?? MODEL_ENTRIES.keys())] as KitModelId[];
+  const work = (async () => {
+    const loader = new GLTFLoader();
+    for (let i = 0; i < selected.length; i += 6) {
+      await Promise.all(selected.slice(i, i + 6).map(id => loadTemplate(id, loader)));
+    }
+    if (!ids) ready = true;
   })();
-  return pending;
+  if (!ids) pending = work;
+  return work;
 }
 
 export function resetKitModelsForTests(): void {
   templates.clear();
+  inFlight.clear();
   pending = null;
   ready = false;
 }

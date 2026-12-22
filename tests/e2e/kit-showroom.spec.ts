@@ -7,7 +7,16 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
   test.setTimeout(180_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
+  // A cold Home screen must not fetch the full equipment catalogue.
+  const warmKit = new Set<string>();
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (/\/assets\/(blueprint-kit|festival-kit)\/models\/.*\.glb$/i.test(url.pathname)) warmKit.add(url.pathname.split('/').pop()!);
+  });
   await boot(page);
+  await expect.poll(() => warmKit.size, { timeout: 15000 }).toBe(3);
+  await page.waitForFunction(() => (globalThis as any).__loadoutKitModels?.size === 3, undefined, { timeout: 15000 });
+  expect([...warmKit].sort()).toEqual(['cargo-pipe-drape-bag.glb','cargo-pipe-drape-base-trolley.glb','cargo-pipe-drape-pole-case.glb']);
   await openWorkshopJob(page,'open-kit-showroom');
   const root = page.locator('.ks-root');
   const stage = root.locator('.ks-stage');

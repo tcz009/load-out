@@ -103,7 +103,7 @@ try {
   const app = new LoadOutApp(appRoot);
   // Warm the shared handover kit templates after first paint so the three cargo
   // carriers can draw their supplied GLBs without pulling GLTFLoader into the entry chunk.
-  void import('./truss/kit-models').then((m) => m.loadKitModels()).catch(() => undefined);
+  void import('./truss/kit-models').then((m) => m.loadKitModels(['cargo-pipe-drape-pole-case', 'cargo-pipe-drape-bag', 'cargo-pipe-drape-base-trolley'])).catch(() => undefined);
   window.__loadout = app;
   window.__loadoutReady = true;
   document.documentElement.classList.add('loadout-ready');

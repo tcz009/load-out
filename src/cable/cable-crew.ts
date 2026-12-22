@@ -191,6 +191,6 @@ export class CableCrew {
  }
 }
 export async function openCableCrew(host:HTMLElement,audio:AudioEngine,onExit:()=>void):Promise<CableCrew>{
- await loadKitModels();if(!kitModel('foh-lighting-desk')||!kitModel('light-profile-static'))throw new Error('Cable Crew kit unavailable');
+ await loadKitModels(['foh-lighting-desk','light-profile-static']);if(!kitModel('foh-lighting-desk')||!kitModel('light-profile-static'))throw new Error('Cable Crew kit unavailable');
  return new CableCrew(host,audio,onExit);
 }
