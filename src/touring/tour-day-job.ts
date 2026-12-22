@@ -23,6 +23,7 @@ const label=(typeId:string)=>EQUIPMENT_BY_ID[typeId]?.name??typeId;
 const thumb=(typeId:string)=>FESTIVAL_THUMBNAILS[typeId]??KIT_COMPONENT_THUMBNAILS[typeId]??'';
 const vectors=FIELD_LAYOUT.backline.flatMap(group=>group.parts);
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const YARD_X=22,YARD_Z=-24,YARD_EXIT_Z=15;
 export class TourDayJob {
  readonly root:HTMLElement;
  private state=loadTour();private world=new T.Scene();private camera=new T.PerspectiveCamera(44,1,.1,240);
@@ -50,7 +51,7 @@ export class TourDayJob {
   try{await this.terrain.init(this.world,this.renderer,()=>this.active);if(!this.active)return;await this.sync();if(!this.active)return;this.ready=true;this.get('scene-loading').hidden=true;this.say();this.render();}catch(e){console.error('Tour day visual failed',e);if(this.active){this.get('scene-loading').textContent='Scene could not load. Please exit and try again.';this.message='3D preview unavailable.';this.render();}}
  }
  private focus(mode:'stage'|'yard'|'wide'|'wing'){
-  this.cameraMode=mode;const focus=mode==='stage'?v(0,3,-16):mode==='yard'?v(16,1,-5):mode==='wing'?v(-17,1,-20):v(0,2,-12);
+  this.cameraMode=mode;const focus=mode==='stage'?v(0,3,-16):mode==='yard'?v(YARD_X,1,YARD_Z-3):mode==='wing'?v(-17,1,-20):v(0,2,-12);
   this.control.target.copy(focus);this.camera.position.copy(focus).add(mode==='stage'?v(13,10,20):mode==='yard'?v(12,8,13):mode==='wing'?v(-7,6,12):v(35,28,40));this.control.update();this.get('camera-label').textContent=mode==='stage'?'MAIN STAGE':mode==='yard'?'ARTIST LOADING BAY':mode==='wing'?'PROTECTED HEADLINE WING':'FESTIVAL OVERVIEW';this.dirty=true;
  }
  private bind(){this.root.addEventListener('click',e=>{
@@ -120,18 +121,18 @@ export class TourDayJob {
   for(let i=0;i<otherUpdates.length;i+=5){await Promise.all(otherUpdates.slice(i,i+5).map(item=>this.models.build(item)));if(!this.active)return;}
   await this.syncVehicle();if(!this.active)return;
   const live=this.state.phase==='minor-live'||this.state.phase==='headliner-live';
-  if(live!==this.live){this.live=live;this.options.onShow(live);if(live){this.focus('wide');this.models.show({...this.venueDraft,items:desired,running:true});}else this.models.stopShow();}
+  if(live!==this.live){this.live=live;this.options.onShow(live);if(live){this.focus('wide');this.control.target.copy(v(0,2,-8));this.camera.position.copy(v(21,19,28));this.control.update();this.dirty=true;this.models.show({...this.venueDraft,items:desired,running:true});}else this.models.stopShow();}
   this.dirty=true;
  }
  private async driveVehicle(rig:VehicleRig,arriving:boolean){
-  if(this.reduced||!this.active){rig.root.position.z=arriving?-1:25;rig.root.visible=arriving;rig.setDoorOpenness(arriving?1:0,true);return;}
+  if(this.reduced||!this.active){rig.root.position.z=arriving?YARD_Z:YARD_EXIT_Z;rig.root.visible=arriving;rig.setDoorOpenness(arriving?1:0,true);return;}
   this.focus('yard');this.vehicleMoving=true;rig.root.visible=true;rig.setDoorOpenness(0,arriving);
   const started=performance.now(),doorDelay=arriving?0:900,travel=1600;
-  rig.root.position.z=arriving?25:-1;
+  rig.root.position.z=arriving?YARD_EXIT_Z:YARD_Z;
   await new Promise<void>(resolve=>{const tick=()=>{
    if(!this.active||rig!==this.van){resolve();return;}
    const f=Math.max(0,Math.min(1,(performance.now()-started-doorDelay)/travel)),e=f*f*(3-2*f);
-   rig.root.position.z=arriving?25-26*e:-1+26*e;rig.setWheelSpin(f>0&&f<1?(arriving?-8:8):0);this.dirty=true;
+   rig.root.position.z=arriving?YARD_EXIT_Z-(YARD_EXIT_Z-YARD_Z)*e:YARD_Z+(YARD_EXIT_Z-YARD_Z)*e;rig.setWheelSpin(f>0&&f<1?(arriving?-8:8):0);this.dirty=true;
    if(f>=1){resolve();return;}requestAnimationFrame(tick);
   };tick();});
   this.vehicleMoving=false;if(this.active&&rig===this.van){rig.root.visible=arriving;if(arriving)rig.setDoorOpenness(1);this.dirty=true;}
@@ -143,7 +144,7 @@ export class TourDayJob {
    if(this.van){this.van.root.removeFromParent();this.van.dispose();}
    this.packed.clear();const def=vehicleDef(id);
    const rig=new VehicleRig(def,{primary:a.headline?'#263b6c':'#dedee6',stripe:a.headline?'#f9d36b':'#53658b'});this.van=rig;this.vanId=a.id;
-   rig.root.scale.setScalar(.62);rig.root.position.set(14,-GROUND_Y*.62,-1);rig.root.rotation.y=Math.PI;
+   rig.root.scale.setScalar(.62);rig.root.position.set(YARD_X,-GROUND_Y*.62,YARD_Z);rig.root.rotation.y=Math.PI;
    rig.setDoorOpenness(1,true);rig.setCameraSide(1);this.world.add(rig.root);void rig.loadFleetModel().then(()=>{if(this.active)this.dirty=true;}).catch(()=>{});
    for(const row of packingPlan(a.id)){
     const c=this.state.cases.find(x=>x.id===row.caseId)!;const p=row.placement,d=pieceDims(EQUIPMENT_BY_ID[c.typeId],p.up,p.yaw);
@@ -175,14 +176,14 @@ export class TourDayJob {
   this.button('advance').disabled=!this.ready||this.busy||!canAdvance(s);
   this.button('advance').textContent=advanceLabel(s);
   this.get('manifest').innerHTML='<p>'+manifest.returned+' of '+manifest.total+' cases returned to '+esc(a.name)+' vehicle.</p><p>Touring production: '+rigTotal+' registered component placements in four build sets. '+s.rig.filter(n=>n===2).length+' groups returned.</p><p>Departed artists: '+s.sentArtists.length+'/'+MINOR_ACTS.length+'</p>';
-  this.marker.visible=Boolean(this.selected);const target=this.state.phase.endsWith('pack')?v(16,0,-1):this.state.phase==='headliner-prep'?v(-16,.1,-20):v(0,MAIN.deck+.1,-13);
+  this.marker.visible=Boolean(this.selected);const target=this.state.phase.endsWith('pack')?v(YARD_X,0,YARD_Z):this.state.phase==='headliner-prep'?v(-16,.1,-20):v(0,MAIN.deck+.1,-13);
   if(this.selected?.kind==='rig')target.copy(v(0,.04,-16));
   this.marker.position.copy(target);this.get('target').hidden=!this.selected;
   this.dirty=true;
  }
  private loop(){
   if(!this.active)return;const now=performance.now(),dt=Math.min(.05,(now-this.previousTime)/1000);this.previousTime=now;
-  this.control.update();if(this.live)this.models.tick(now/1000);if(this.van){this.van.setCameraSide(this.camera.position.x-14);this.van.update(dt);}
+  this.control.update();const night=['headliner-live','headliner-pack','rig-strike','tour-dispatch','complete'].includes(this.state.phase);if(this.ready&&this.terrain.tick(this.world,dt,now/1000,night))this.dirty=true;if(this.live)this.models.tick(now/1000);if(this.van){this.van.setCameraSide(this.camera.position.x-YARD_X);this.van.update(dt);}
   if(this.selected){const projected=this.marker.position.clone().project(this.camera),target=this.get('target');const x=(projected.x+1)*this.view.clientWidth/2,y=(1-projected.y)*this.view.clientHeight/2;target.style.left=Math.max(44,Math.min(this.view.clientWidth-44,x))+'px';target.style.top=Math.max(55,Math.min(this.view.clientHeight-70,y))+'px';}
   if(this.dirty||this.live||this.vehicleMoving){this.renderer.render(this.world,this.camera);this.dirty=false;}this.raf=requestAnimationFrame(()=>this.loop());
  }
