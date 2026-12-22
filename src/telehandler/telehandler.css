@@ -52,3 +52,17 @@
 @media(max-width:650px) and (orientation:portrait){
   .app.overlay-telehandler .audio-subtitle-layer{left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 116px);max-width:calc(100vw - 36px)}
 }
+.tele-field canvas{touch-action:none;cursor:grab}.tele-field canvas:active{cursor:grabbing}
+.tele-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:650px) and (orientation:portrait){
+ .tele-body{grid-template-rows:minmax(145px,1fr) auto}.tele-desk{max-height:47dvh}
+ .tele-controls{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .tele-controls [data-tel-action=pallet],.tele-controls [data-tel-action=restart]{grid-column:span 2}
+ .tele-controls [data-tel-action=next]{grid-column:1/-1}
+ .tele-controls button{min-height:44px;padding-block:4px}
+ .tele-status p{min-height:0;font-size:10px}.tele-status strong{font-size:11px}
+ .tele-view-label{font-size:9px}
+}
+
+.tele-camera-controls button[data-tel-action^=zoom]{min-width:38px;font-size:20px;padding-inline:5px}
+@media(max-width:650px) and (orientation:portrait){.tele-camera-controls{left:7px;right:7px;justify-content:center;gap:4px}.tele-camera-controls label{min-width:0;flex:1}.tele-camera-controls select{width:100%;font-size:11px}.tele-camera-controls button{min-height:42px}.tele-camera-controls button[data-tel-action^=zoom]{min-width:35px}}
