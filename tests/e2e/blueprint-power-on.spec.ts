@@ -10,6 +10,7 @@ async function setup(page: Page) {
   await boot(page);
   await page.locator('[data-action="open-truss-master"]').click();
   await page.getByTestId(testId.studio).click();
+  await expect.poll(async()=>page.evaluate(()=>(window as any).__loadout.truss.getDebugState().kitBench.modelsReady),{timeout:60_000}).toBe(true);
 }
 async function addRig(page: Page) {
   await page.getByTestId('truss-studio-led-wall').click();
@@ -18,6 +19,8 @@ async function addRig(page: Page) {
     return [[15, 4, 10]].map(a => t.debugStudioAdd('light-moving-wash', a, 0));
   });
   expect(lights).toEqual([true]);
+  const lensCount=await page.evaluate(()=>{const sc=(window as any).__loadout.truss.scene;const root=sc.groups.placed;let n=0;root.traverse((o:any)=>{if(o.userData.kitLens)n++;});return n;});
+  expect(lensCount).toBeGreaterThan(0);
   await expect(page.getByTestId('truss-studio-validation')).toHaveAttribute('data-valid','true');
 }
 test('validated kit powers up progressively, then Skip restores Studio and design', async ({ page }) => {

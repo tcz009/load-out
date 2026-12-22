@@ -427,6 +427,32 @@ function addSquareCorner(b: GeoBuilder, comp: ComponentDef): void {
   }
 }
 
+/** Compact chamfered cast housing: bevels catch light without excessive polygons. */
+function addCastHousing(b:GeoBuilder,c:P3,w:number,h:number,d:number,bevel:number,color:string,edge:string):void{
+  const ring=(y:number,wi:number,di:number):P3[]=>[
+    [-wi+bevel,y,-di], [wi-bevel,y,-di],[wi,y,-di+bevel],[wi,y,di-bevel],
+    [wi-bevel,y,di],[-wi+bevel,y,di],[-wi,y,di-bevel],[-wi,y,-di+bevel]
+  ].map(v=>vadd(c,v as P3));
+  const rings=[ring(-h/2,w/2-bevel*.6,d/2-bevel*.6),ring(-h/2+bevel,w/2,d/2),ring(h/2-bevel,w/2,d/2),ring(h/2,w/2-bevel*.6,d/2-bevel*.6)];
+  for(let j=0;j<3;j++)for(let i=0;i<8;i++){const a=rings[j],z=rings[j+1],n=(i+1)%8;b.quad(a[i],a[n],z[n],z[i],j===1?color:edge,vsub(a[i],c));}
+  for(let i=0;i<8;i++){const n=(i+1)%8;b.tri([c[0],c[1]-h/2,c[2]],rings[0][i],rings[0][n],color,[0,-1,0]);b.tri([c[0],c[1]+h/2,c[2]],rings[3][i],rings[3][n],edge,[0,1,0]);}
+}
+
+/** Round telescopic deck leg with an open socket end, locking pin and rubber foot.
+ * Visual art only: the gameplay socket/grid remains unchanged. */
+function addDeckLegDetail(b:GeoBuilder,h:number,r:number):void{
+  const black='#22292e',steel='#aeb8bf',edge='#d7dfe2',dark='#57646e';
+  b.tube([0,.002,0],[0,h*.05,0],r*1.48,black,20,true);
+  b.tube([0,h*.05,0],[0,h*.09,0],r*1.25,dark,20,true);
+  b.tube([0,h*.09,0],[0,h*.72,0],r,steel,20,true);
+  b.tube([0,h*.64,0],[0,h*.77,0],r*1.12,dark,20,true);
+  b.tube([0,h*.73,0],[0,h*.94,0],r*.78,edge,20,true);
+  b.tube([0,h*.94,0],[0,h,0],r*.86,dark,20,false);
+  b.tube([-r*1.35,h*.70,0],[r*1.65,h*.70,0],r*.24,'#d3a446',12,true);
+  b.tube([r*1.62,h*.70,0],[r*1.62,h*.70+h*.05,0],r*.12,'#d3a446',10,true);
+  for(const t of [.49,.57,.82,.89]){const y=h*t;b.tube([0,y,r*.78],[0,y,r*1.015],r*.15,'#334048',10,true);}
+}
+
 function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
   const b = new GeoBuilder();
   let glow: GeoBuilder | null = null;
@@ -516,23 +542,34 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       break;
     }
     case 'ballast': {
-      b.box([0, 0.14, 0], [0.44, 0.26, 0.44], '#5b3c16');
-      b.box([0, 0.2, 0], [0.448, 0.055, 0.448], ORANGE);
-      b.box([0, 0.03, 0], [0.48, 0.04, 0.48], '#3a2a12');
-      b.box([0, 0.285, 0], [0.2, 0.05, 0.06], '#2a1d0c');
+      // Stackable cast-steel stage weight, with two recessed carry handles.
+      const iron='#282e33',edge='#515b61',foot='#171b20',plate='#c3c8c4';
+      addCastHousing(b,[0,.092,0],.43,.165,.39,.023,iron,edge);
+      for(const x of [-.157,.157])for(const z of [-.135,.135])
+        addCastHousing(b,[x,.012,z],.092,.024,.084,.007,foot,edge);
+      // Raised rim, open centre grip and recessed dark label, not an orange crate.
+      for(const x of [-.145,.145]){
+        addCastHousing(b,[x,.182,0],.076,.025,.22,.008,iron,edge);
+        b.tube([x,.187,-.095],[x,.259,-.071],.018,edge,12);
+        b.tube([x,.259,-.071],[x,.259,.071],.017,edge,14,true);
+        b.tube([x,.259,.071],[x,.187,.095],.018,edge,12);
+      }
+      addCastHousing(b,[0,.174,0],.155,.012,.10,.008,'#1c242a',edge);
+      b.box([0,.182,0],[.092,.004,.034],plate);
+      for(const x of [-.035,.035])b.box([x,.186,0],[.018,.003,.018],'#454b50');
       break;
     }
     case 'clamp': {
-      // half-coupler ring around the truss chord
-      for (let i = 0; i < 8; i += 1) {
-        const a0 = (i / 8) * Math.PI * 2;
-        const a1 = ((i + 1) / 8) * Math.PI * 2;
-        const p0: P3 = [Math.cos(a0) * 0.13, 0, Math.sin(a0) * 0.13];
-        const p1: P3 = [Math.cos(a1) * 0.13, 0, Math.sin(a1) * 0.13];
-        b.tube(p0, p1, 0.03, YELLOW, 5);
+      const alloy='#aebac2',dark='#58656f';
+      for(let i=0;i<22;i++){
+        const a=i*Math.PI*2/22,c=(i+1)*Math.PI*2/22;
+        for(const y of [-.016,.016])b.tube([Math.cos(a)*.105,y,Math.sin(a)*.105],[Math.cos(c)*.105,y,Math.sin(c)*.105],.019,alloy,8);
       }
-      b.box([0, 0.055, 0], [0.09, 0.1, 0.09], '#b98f2a');
-      b.box([0, -0.07, 0], [0.07, 0.04, 0.07], '#e8c35a');
+      addCastHousing(b,[.117,.025,0],.075,.075,.075,.008,dark,alloy);
+      b.tube([.12,-.035,0],[.12,.092,0],.012,'#87939b',12,true);
+      b.beam([.07,.093,0],[.17,.093,0],.025,.015,'#c3cdd3');
+      b.tube([0,-.05,0],[0,-.11,0],.027,dark,12,true);
+      b.tube([0,-.105,0],[0,-.121,0],.045,alloy,12,true);
       break;
     }
     case 'light-par': {
@@ -635,12 +672,17 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       break;
     }
     case 'chain-motor': {
-      b.box([0, -0.2, 0], [0.24, 0.26, 0.19], '#1e2430');
-      b.box([0, -0.08, 0], [0.3, 0.05, 0.22], '#465367');
-      for (let i = 0; i < 6; i += 1) b.tube([0, -0.36 - i * 0.085, 0], [0, -0.4 - i * 0.085, 0], 0.017, '#8d9aad', 5);
-      b.tube([0, -0.87, 0], [0.07, -0.94, 0], 0.03, '#b8322d', 6);
-      b.tube([0.07, -0.94, 0], [0, -1.0, 0], 0.03, '#b8322d', 6);
-      b.box([0.1, -0.46, 0.08], [0.14, 0.22, 0.14], '#252c3a');
+      const body='#1b232b',side='#3a464f',metal='#a9b6bf',red='#b43830';
+      addCastHousing(b,[0,-.2,0],.28,.23,.20,.022,body,side);
+      b.tube([-.14,-.20,0],[-.22,-.20,0],.086,body,16,true);
+      for(let i=0;i<12;i++){const a=i*Math.PI/6;b.tube([-.22,-.20+Math.cos(a)*.067,Math.sin(a)*.067],[-.235,-.20+Math.cos(a)*.067,Math.sin(a)*.067],.007,side,8,true);}
+      b.tube([0,-.045,0],[0,-.1,0],.035,metal,12,true);
+      addCastHousing(b,[0,-.18,.108],.085,.05,.013,.006,'#c3a34e','#dec273');
+      for(let i=0;i<13;i++){const cy=-.345-i*.044;const rot=i%2===0;for(let j=0;j<12;j++){const a=j*Math.PI/6,z=(j+1)*Math.PI/6;const pt=(q:number):P3=>rot?[Math.cos(q)*.013,cy+Math.sin(q)*.023,0]:[0,cy+Math.sin(q)*.023,Math.cos(q)*.013];b.tube(pt(a),pt(z),.005,metal,6);}}
+      const hook=(t:number):P3=>[.048*Math.cos(t),-.94+.065*Math.sin(t),0];for(let i=0;i<14;i++){const a=-Math.PI*.92+i*Math.PI*1.5/14;b.tube(hook(a),hook(a+Math.PI*1.5/14),.013,red,9,true);}
+      b.tube([.017,-.92,0],[.05,-.972,0],.007,metal,8,true);
+      addCastHousing(b,[.205,-.44,.025],.19,.25,.19,.023,'#20262b','#3a444b');
+      for(const x of [.135,.275])b.beam([x,-.34,.025],[x,-.22,.025],.023,.018,'#434f59');
       break;
     }
     case 'pa-frame': {
@@ -691,18 +733,29 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       break;
     }
     case 'deck': {
-      const occ = comp.occupancy.kind === 'block' ? comp.occupancy : { width: 4, depth: 2 };
-      const w = occ.width * M;
-      const d = occ.depth * M;
-      b.box([w / 2, 0.045, d / 2], [w - 0.025, 0.075, d - 0.025], '#2b3040');
-      b.box([w / 2, 0.087, d / 2], [w - 0.06, 0.012, d - 0.06], '#444b5d');
-      for (const x of [0.08, w - 0.08]) for (const z of [0.08, d - 0.08]) b.box([x, 0.02, z], [0.08, 0.05, 0.08], '#8e9aad');
+      const occ=comp.occupancy.kind==='block'?comp.occupancy:{width:4,depth:2};
+      const w=occ.width*M,d=occ.depth*M;
+      const steel=comp.id==='steel-deck-8x4'?'#48515a':'#a7b7c1';
+      const edge=comp.id==='steel-deck-8x4'?'#84919b':'#d0d9dc';
+      addCastHousing(b,[w/2,.079,d/2],w-.025,.035,d-.025,.006,'#272c31','#42484d');
+      for(const z of [.028,d-.028])b.box([w/2,.034,z],[w-.032,.065,.042],steel);
+      for(const x of [.028,w-.028])b.box([x,.034,d/2],[.042,.065,d-.078],steel);
+      for(let z=.23;z<d-.15;z+=.26)b.box([w/2,.032,z],[w-.11,.035,.042],steel);
+      for(const x of [.035,w-.035])for(const z of [.035,d-.035]){
+        b.tube([x,.002,z],[x,.065,z],.045,edge,14,false);
+        b.tube([x,.002,z],[x,.012,z],.055,steel,14,false);
+        b.tube([x-.055,.04,z],[x+.055,.04,z],.008,'#b3a16c',10,true);
+      }
+      for(const z of [.02,d-.02])b.box([w/2,.075,z],[w-.035,.012,.013],edge);
+      for(const x of [.02,w-.02])b.box([x,.075,d/2],[.013,.012,d-.035],edge);
       break;
     }
     case 'stage-leg': {
-      b.tube([0, 0.04, 0], [0, 0.46, 0], 0.036, '#9aa7b8', 8, true);
-      b.box([0, 0.02, 0], [0.16, 0.035, 0.16], '#445267');
-      b.box([0, 0.46, 0], [0.12, 0.035, 0.12], '#b7c4d5');
+      addDeckLegDetail(b,.5,.033);
+      break;
+    }
+    case 'short-deck-leg': {
+      addDeckLegDetail(b,.1235,.0175);
       break;
     }
     case 'steps': {

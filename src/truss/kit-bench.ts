@@ -25,7 +25,7 @@ export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
   'box-corner-2way': blueprintKitAsset('images/square-corner-2way.png'),
   'box-corner-3way': blueprintKitAsset('images/square-corner-3way.png'),
   'low-deck-top': blueprintKitAsset('images/low-deck-top.png'),
-  'short-deck-leg': blueprintKitAsset('images/short-deck-leg.png'),
+  'short-deck-leg': blueprintKitAsset('images/audit/short-deck-leg.png'),
   'boom-mic-stand': blueprintKitAsset('images/boom-mic-stand.png'),
   'mojo-front-barrier': blueprintKitAsset('images/mojo-barrier.png'),
   'stage-hazer': blueprintKitAsset('images/stage-hazer.png'),
@@ -41,6 +41,7 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, FESTIVAL_THUMB
 // Accurate pictures rendered from the existing runtime models.
 Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
   'ballast': blueprintKitAsset('images/audit/ballast.png'),
+  'short-deck-leg': blueprintKitAsset('images/audit/short-deck-leg.png'),
   'box-coupler': blueprintKitAsset('images/audit/box-coupler.png'),
   'brace-30': blueprintKitAsset('images/audit/brace-30.png'),
   'brace-45': blueprintKitAsset('images/audit/brace-45.png'),
@@ -66,6 +67,13 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'rig-chain-motor': blueprintKitAsset('models/rig-chain-motor.glb'),
+  'light-par': blueprintKitAsset('models/light-par.glb'),
+  'light-beam': blueprintKitAsset('models/light-beam.glb'),
+  'light-moving-wash': blueprintKitAsset('models/light-moving-wash.glb'),
+  'light-moving-profile': blueprintKitAsset('models/light-moving-profile.glb'),
+  'light-led-batten': blueprintKitAsset('models/light-led-batten.glb'),
+  'light-audience-blinder': blueprintKitAsset('models/light-audience-blinder.glb'),
   'review-ped-barrier': blueprintKitAsset('models/review-ped-barrier.glb'),
   'review-chapter-8': blueprintKitAsset('models/review-chapter-8.glb'),
   'review-met-barrier': blueprintKitAsset('models/review-met-barrier.glb'),
@@ -113,6 +121,13 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'rig-chain-motor': 'rig-chain-motor',
+  'light-par': 'light-par',
+  'light-beam': 'light-beam',
+  'light-moving-wash': 'light-moving-wash',
+  'light-moving-profile': 'light-moving-profile',
+  'light-led-batten': 'light-led-batten',
+  'light-audience-blinder': 'light-audience-blinder',
   'review-ped-barrier': 'review-ped-barrier',
   'review-chapter-8': 'review-chapter-8',
   'review-met-barrier': 'review-met-barrier',
@@ -196,7 +211,7 @@ export const KIT_BENCH_ITEMS: readonly KitBenchItem[] = [
   },
   {
     id: 'leg', name: 'Short deck leg', status: 'new',
-    thumbnail: blueprintKitAsset('images/short-deck-leg.png'), model: 'short-deck-leg',
+    thumbnail: blueprintKitAsset('images/audit/short-deck-leg.png'), model: 'short-deck-leg',
     note: 'Separate short leg, four per low deck — cosmetic set dressing. The official stage leg is unchanged.',
   },
   {

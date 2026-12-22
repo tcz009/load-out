@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createKitCatalog, kitSearch, type KitRecord, type KitKind } from './kit-catalog';
+import { fitRigArt } from '../truss/kit-models';
 import { buildBlueprintInspectionModel } from '../truss/scene';
 import { instantiateEquipment } from '../render/equipment-models';
 import './kit-showroom.css';
@@ -96,7 +97,7 @@ export class KitShowroom {
     try{
       let model:THREE.Group;
       const url=this.approved?i.approvedUrl:i.modelUrl;
-      if(url){model=(await new GLTFLoader().loadAsync(url)).scene;}
+      if(url){model=(await new GLTFLoader().loadAsync(url)).scene; if(!this.approved)fitRigArt(i.id,model);}
       else if(i.kind==='blueprint'){model=buildBlueprintInspectionModel(i.id);}
       else{
         model=instantiateEquipment(i.id,true);model.userData.sharedTextures=true;

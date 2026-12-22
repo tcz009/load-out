@@ -39,6 +39,14 @@ describe('LOAD OUT 3D catalogue integrity',()=>{
    expect(missing.map(i=>i.key)).toEqual([]);
    console.log('Approved GLB vs procedural runtime',items.filter(i=>i.approvedUrl).map(i=>i.key).join(', '));
  });
+ it('uses the real recovered motor and six fixture assets rather than placeholder shapes',()=>{
+   for(const id of ['rig-chain-motor','light-par','light-beam','light-moving-wash','light-moving-profile','light-led-batten','light-audience-blinder','short-deck-leg']){
+     const i=items.find(x=>x.key==='blueprint:'+id);
+     expect(i?.source,id).toBe('glb');
+     expect(i?.modelUrl,id).toContain(id+'.glb');
+     expect(i?.approvedUrl,id).toBeUndefined();
+   }
+ });
  it('decodes the entire shipped GLB directory and checks embedded geometry',()=>{
    const models=walk('public/assets').filter(x=>x.endsWith('.glb'));console.log('GLB files inspected',models.length);
    for(const path of models)readGlb(path);

@@ -187,7 +187,10 @@ export class BlueprintPowerOn {
       const lens = comp ? LENSES.get(comp.shape) : undefined;
       if (!lens || this.beams.length >= 4) continue;
       if (!this.cone) this.cone = new THREE.ConeGeometry(0.19, 1, 16, 1, true).translate(0, -0.5, 0);
-      const origin = item.group.localToWorld(new THREE.Vector3(...lens.pos));
+      const modelLenses: THREE.Mesh[] = [];
+      item.group.traverse(o=>{if(o instanceof THREE.Mesh && o.userData.kitLens && !Array.isArray(o.material))modelLenses.push(o);});
+      // Measured from the actual supplied lenses, not the previous placeholder.
+      const origin = modelLenses.length ? modelLenses.reduce((v,m)=>v.add(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3())),new THREE.Vector3()).multiplyScalar(1/modelLenses.length) : item.group.localToWorld(new THREE.Vector3(...lens.pos));
       const facing = item.group.getWorldQuaternion(new THREE.Quaternion());
       const tint = lens.kind === 'blinder' ? BLINDER_WARM : WASH_BLUE;
       const mat = new THREE.ShaderMaterial({
@@ -202,11 +205,12 @@ export class BlueprintPowerOn {
       this.beams.push({ cone, origin, facing, mat, kind: lens.kind });
       // Keep the fixture's lens alive under the reveal colours.
       const glowMesh = item.group.children[1] as THREE.Mesh;
-      if (!reduced && glowMesh?.isMesh && !Array.isArray(glowMesh.material)) {
+      const lenses=modelLenses.length?modelLenses:glowMesh?.isMesh?[glowMesh]:[];
+      for(const mesh of lenses) if(!reduced&&!Array.isArray(mesh.material)){
         const colour = lens.kind === 'blinder' ? BLINDER_WARM : WASH_BLUE;
         const lampMat = new THREE.MeshBasicMaterial({ color: colour.clone().multiplyScalar(0.1), toneMapped: false });
-        this.lamps.push({ mesh: glowMesh, previous: glowMesh.material, mat: lampMat, colour });
-        glowMesh.material = lampMat;
+        this.lamps.push({ mesh, previous: mesh.material, mat: lampMat, colour });
+        mesh.material = lampMat;
       }
     }
 
