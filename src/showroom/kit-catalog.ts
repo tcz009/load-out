@@ -1,3 +1,4 @@
+import {TOURING_REFERENCES,TOURING_THUMBNAILS,TOURING_MODEL_URLS} from '../touring/touring-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import { COMPONENTS, PALETTE_GROUPS } from '../truss/components';
 import { EQUIPMENT, CATEGORY_LABELS } from '../game/equipment';
@@ -38,9 +39,10 @@ export function createKitCatalog():KitRecord[]{
  });
  const refs:KitRecord[]=FESTIVAL_REFERENCES.map(id=>({key:'reference:'+id,id,name:label(id),kind:'reference',family:'Festival reference',description:'Approved scene or fit reference. Not an extra stock item; use the individual registered kit when building.',thumbnail:root+'assets/festival-kit/images/'+id+'.png',modelUrl:root+'assets/festival-kit/models/'+id+'.glb',source:'reference',catalogOnly:true}));
  refs.push({key:'reference:low-mic-deck-reference',id:'low-mic-deck-reference',name:'Low mic deck — assembled fit reference',kind:'reference',family:'Stage reference',description:'Fit reference only. Four legs and one top remain individual pieces.',thumbnail:root+'assets/blueprint-kit/images/low-mic-deck-reference.png',modelUrl:kitModels['low-mic-deck-reference'],source:'reference',catalogOnly:true});
+ for(const a of TOURING_REFERENCES)refs.push({key:'reference:'+a.id,id:a.id,name:a.name,kind:'reference',family:'Touring case state',description:'Deployed visual state of '+a.stockParent+'; not additional stock.',thumbnail:TOURING_THUMBNAILS[a.id],modelUrl:TOURING_MODEL_URLS[a.id],source:'reference',catalogOnly:true});
  return [...cargo,...blueprint,...refs];
 }
-export const KIT_INVENTORY_COUNTS={cargo:EQUIPMENT.length,blueprint:COMPONENTS.length,references:FESTIVAL_REFERENCES.length+1};
+export const KIT_INVENTORY_COUNTS={cargo:EQUIPMENT.length,blueprint:COMPONENTS.length,references:FESTIVAL_REFERENCES.length+1+TOURING_REFERENCES.length};
 export function kitSearch(items:readonly KitRecord[],kind:KitKind|'all',query:string,family:string='all'){
  const q=query.toLowerCase().trim();return items.filter(i=>(kind==='all'||i.kind===kind)&&(family==='all'||i.family===family)&&(!q||[i.name,i.id,i.family,i.description].join(' ').toLowerCase().includes(q)));
 }

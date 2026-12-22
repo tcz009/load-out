@@ -1,3 +1,4 @@
+import {TOURING_LIGHTS} from '../touring/touring-kit';
 import {FESTIVAL_BLUEPRINTS} from '../festival/festival-kit';
 import {COMPONENTS} from '../truss/components';
 import {FIELD_LAYOUT,MAIN,LOUNGE,type Placement,type Vec} from '../festival/festival-layout';
@@ -44,7 +45,7 @@ export function quantityBounds(id:string):{min:number;max:number;default:number}
  return {min:1,max:120,default:1};
 }
 export function itemQuantity(item:CreativeItem){const b=quantityBounds(item.assetId);return Number.isFinite(item.quantity)?Math.max(b.min,Math.min(b.max,Math.round(item.quantity!))):b.default;}
-const dimsById=new Map<string,readonly number[]>(FESTIVAL_BLUEPRINTS.map(c=>[c.id,c.dims]));
+const dimsById=new Map<string,readonly number[]>([...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS].map(c=>[c.id,c.dims]));
 const componentById=new Map(COMPONENTS.map(c=>[c.id,c]));
 function repeatSpacing(id:string):[number,number]{
  if(id==='heras_fence'||id==='fence_foot')return [3.3,.65];

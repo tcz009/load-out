@@ -10,7 +10,7 @@ import {FESTIVAL_MODEL_URLS} from '../src/festival/festival-kit';
 import {createDesign,remainingDeliveryStock,exportDesignJson,importDesignJson} from '../src/truss/studio';
 const ids=DISPATCH_JOBS.flatMap(j=>j.manifest.map(e=>e.typeId));
 test('all feasible catalog carriers are assigned once; over-width seat stillage is not squeezed into a truck',()=>{
- expect(DISPATCH_JOBS).toHaveLength(10);expect(new Set(ids).size).toBe(ids.length);
+ expect(DISPATCH_JOBS).toHaveLength(12);expect(new Set(ids).size).toBe(ids.length);
  expect(EQUIPMENT.filter(e=>e.catalogOnly&&!ids.includes(e.id)).map(e=>e.id)).toEqual(['seating-grandstand-seat-stillage']);
 });
 test.each(DISPATCH_JOBS)('$title replays through live load rules and has only real received Blueprint stock',job=>{

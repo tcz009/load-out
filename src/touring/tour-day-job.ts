@@ -12,9 +12,9 @@ import {orientationQuaternion,pieceDims} from '../game/orientation';
 import {instantiateEquipment} from '../render/equipment-models';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {FESTIVAL_THUMBNAILS} from '../festival/festival-kit';
-import type {AudioEngine} from '../game/audio';
+import {SHIFT_GAFFER_CUES,type AudioEngine} from '../game/audio';
 import {ACTIVE_CUE,PHASE_CAPTION} from './tour-day-voice';
-import {ACTS,HEADLINER,MINOR_ACTS,RIG_ITEMS,VENUES,activeAct,advanceLabel,applyTourMove,availableMoves,canAdvance,caseContents,counts,createTour,crewBatch,loadTour,packingPlan,phaseLabel,rigManifest,saveTour,type Move,type TourState} from './tour-day';
+import {ACTS,HEADLINER,MINOR_ACTS,RIG_ITEMS,VENUES,activeAct,advanceLabel,applyTourMove,availableMoves,canAdvance,caseContents,counts,createTour,crewBatch,loadTour,packingPlan,phaseLabel,rigManifest,saveTour,shiftCue,shiftForecast,type Move,type TourState} from './tour-day';
 import '../venues/venue-job.css';
 import './tour-day.css';
 
@@ -35,7 +35,7 @@ export class TourDayJob {
  private previousTime=performance.now();private vehicleMoving=false;private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;private cameraMode:'stage'|'yard'|'wide'|'wing'='wide';private ownerOffset=0;
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root=document.createElement('section');this.root.className='vt-job tour-job';this.root.dataset.testid='tour-day';
-  this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / V3 CAREER PREVIEW</small><h2>The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div></div><aside class="vt-panel tour-panel"><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p></div><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><details class="vt-manifest"><summary>Exact return manifest</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Playable development preview · game-only kit rules. This slice has real case inventory and a cutaway vehicle; full manual truck packing and touring incident simulation come next.</p><button data-tour-action="restart">Restart this preview</button></aside></main>';
+  this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / V3 CAREER PREVIEW</small><h2>The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div></div><aside class="vt-panel tour-panel"><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p><small data-tour="forecast"></small></div><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><details class="vt-manifest"><summary>Exact return manifest</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Playable development preview · game-only kit rules. This slice has real case inventory and a cutaway vehicle; full manual truck packing and touring incident simulation come next.</p><button data-tour-action="restart">Restart this preview</button></aside></main>';
   host.append(this.root);document.body.classList.add('has-vt-job');this.view=this.root.querySelector<HTMLElement>('.tour-view')!;
   this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.1;this.renderer.domElement.setAttribute('aria-label','3D festival stage and actual loading bay');this.view.prepend(this.renderer.domElement);
   this.control=new OrbitControls(this.camera,this.renderer.domElement);this.control.enableDamping=true;this.control.maxPolarAngle=Math.PI*.49;this.control.minDistance=4;this.control.maxDistance=100;this.control.addEventListener('change',()=>this.dirty=true);
@@ -71,7 +71,14 @@ export class TourDayJob {
  private say(){
   if(this.speechPhase===this.state.phase)return;this.speechPhase=this.state.phase;
   this.get('gaffer').textContent='GAFFER · '+PHASE_CAPTION[this.state.phase];
-  clearTimeout(this.voiceTimer);const cue=ACTIVE_CUE[this.state.phase];if(cue&&this.audio.hasVoiceCue(cue)){
+  clearTimeout(this.voiceTimer);let cue=ACTIVE_CUE[this.state.phase];
+  const forecast=shiftCue(this.state);
+  if(forecast){const event='gaffer.v3.shift.'+forecast,row=SHIFT_GAFFER_CUES.find(c=>c.event===event);if(row){
+   this.state={...this.state,scheduleCues:[...this.state.scheduleCues,forecast]};saveTour(this.state);
+   this.get('gaffer').textContent='GAFFER · '+row.caption;
+   cue=event;
+  }}
+  if(cue&&this.audio.hasVoiceCue(cue)){
    // Play only exact registered cues; never fall back to unrelated takes.
    const attempt=()=>{if(!this.active||this.speechPhase!==this.state.phase)return;try{this.audio.requestVoice([cue]);}catch{/* captions still visible */}};this.voiceTimer=window.setTimeout(attempt,100);
   }
@@ -163,6 +170,7 @@ export class TourDayJob {
   this.get('note').textContent=s.phase==='complete'?'Every artist’s cases and all planned production are accounted for. Continue to the next venue.':'Select a marked case or rig group, then move it in the scene. Crew assistance is optional.';
   this.get('timetable').innerHTML=[...MINOR_ACTS,HEADLINER].map(act=>'<span class="'+(s.completedActs.includes(act.id)?'done':act.id===a.id?'current':'')+'">'+esc(act.headline?'HEADLINER':act.name)+'</span>').join('');
   this.get('counts').innerHTML='<div><small>VEHICLE</small><strong>'+manifest.vehicle+'</strong></div><div><small>PREPARED</small><strong>'+manifest.protected+'</strong></div><div><small>ON STAGE</small><strong>'+manifest.stage+'</strong></div><div><small>RETURNED</small><strong>'+manifest.returned+'/'+manifest.total+'</strong></div>';
+  const delta=shiftForecast(s);this.get('forecast').textContent='VIRTUAL SHIFT FORECAST · '+(delta===0?'ON TIME':Math.abs(delta)+' MIN '+(delta<0?'AHEAD':'BEHIND'));
   this.get('message').textContent=this.message;
   const moves=availableMoves(s);
   this.get('choices').innerHTML=moves.map(m=>{

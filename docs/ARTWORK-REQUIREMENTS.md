@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.9.0` · 182 assets (40 planned slots + 142 shipped assets that can be upgraded).
+Manifest version `2.9.0` · 190 assets (40 planned slots + 150 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `2.9.0` · 182 assets (40 planned slots + 142 shipped assets th
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 25 | 11 | 14 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 139 | 22 | 117 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 147 | 22 | 125 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 107 | 0 | 0 | 107 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 115 | 0 | 0 | 115 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -325,7 +325,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*139 assets · 22 planned slots · 117 optional upgrades of shipped assets.*
+*147 assets · 22 planned slots · 125 optional upgrades of shipped assets.*
 
 #### `icon.app.180` — Apple touch icon 180
 
@@ -1568,6 +1568,78 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Packed rigging hardware flightcase thumbnail
 - **Art brief:** Matching 320px transparent render from the authored GLB model.
 - **Notes:** One carrier links individual game equipment; open view adds no separate stock.
+
+#### `equipment.thumb.v3-protective-case-small` — Compact protective hard case thumbnail
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/v3-protective-case-small.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/v3-protective-case-small.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Compact protective hard case.
+- **Art brief:** Transparent PNG rendered from the matching original 3D cargo model.
+- **Notes:** Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications.
+
+#### `equipment.thumb.v3-protective-case-roller` — Protective carry-on roller case thumbnail
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/v3-protective-case-roller.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/v3-protective-case-roller.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Protective carry-on roller case.
+- **Art brief:** Transparent PNG rendered from the matching original 3D cargo model.
+- **Notes:** Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications.
+
+#### `equipment.thumb.v3-protective-case-large` — Large protective touring roller case thumbnail
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/v3-protective-case-large.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/v3-protective-case-large.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Large protective touring roller case.
+- **Art brief:** Transparent PNG rendered from the matching original 3D cargo model.
+- **Notes:** Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications.
+
+#### `equipment.thumb.v3-engineer-mobile-case` — Engineer mobile five-drawer flightcase thumbnail
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/v3-engineer-mobile-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/v3-engineer-mobile-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Engineer mobile five-drawer flightcase.
+- **Art brief:** Transparent PNG rendered from the matching original 3D cargo model.
+- **Notes:** Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications.
+
+#### `equipment.thumb.v3-light-hybrid-twin-case` — Hybrid fixture twin flightcase thumbnail
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/v3-light-hybrid-twin-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/v3-light-hybrid-twin-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Hybrid fixture twin flightcase.
+- **Art brief:** Transparent PNG rendered from the matching original 3D cargo model.
+- **Notes:** Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications.
+
+#### `equipment.thumb.v3-light-wash-quad-case` — Four pixel-wash fixture flightcase thumbnail
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/v3-light-wash-quad-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/v3-light-wash-quad-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Four pixel-wash fixture flightcase.
+- **Art brief:** Transparent PNG rendered from the matching original 3D cargo model.
+- **Notes:** Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications.
+
+#### `equipment.thumb.v3-light-outdoor-single-case` — Heavy profile single flightcase thumbnail
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/v3-light-outdoor-single-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/v3-light-outdoor-single-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Heavy profile single flightcase.
+- **Art brief:** Transparent PNG rendered from the matching original 3D cargo model.
+- **Notes:** Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications.
+
+#### `equipment.thumb.v3-light-batten-triple-case` — Triple LED batten flightcase thumbnail
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/v3-light-batten-triple-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/v3-light-batten-triple-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Triple LED batten flightcase.
+- **Art brief:** Transparent PNG rendered from the matching original 3D cargo model.
+- **Notes:** Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 

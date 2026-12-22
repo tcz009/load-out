@@ -1,0 +1,58 @@
+[
+  {
+    "event": "gaffer.v3.shift.early",
+    "category": "crew",
+    "caption": "Looks like we're gonna get out early, lads!",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.v3.shift.early.mp3",
+        "seconds": 2.429
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.shift.staying_back",
+    "category": "crew",
+    "caption": "Looks like we're staying back, lads.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.v3.shift.staying_back.mp3",
+        "seconds": 2.038
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.shift.overtime",
+    "category": "crew",
+    "caption": "Looks like overtime, lads!",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.v3.shift.overtime.mp3",
+        "seconds": 1.829
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.shift.extra_hour",
+    "category": "crew",
+    "caption": "We're gonna need that extra hour.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.v3.shift.extra_hour.mp3",
+        "seconds": 2.168
+      }
+    ]
+  }
+]

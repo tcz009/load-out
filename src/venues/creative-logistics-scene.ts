@@ -2,6 +2,7 @@
 import * as T from 'three';
 import {buildFlatbed,buildForklift,type FlatbedRig,type ForkliftRig} from '../forklift/forklift-rigs';
 import {FLATBEDS,FORKLIFTS} from '../forklift/forklift-data';
+import {TOURING_CARRIERS,TOURING_LIGHTS} from '../touring/touring-kit';
 import {FESTIVAL_TRANSPORT,FESTIVAL_BLUEPRINTS} from '../festival/festival-kit';
 import {partsFor,itemFootprint,type CreativeDraft} from './creative-plan';
 import {createDeliveryMotion,crewWorkingPoint} from './creative-delivery-motion';
@@ -48,7 +49,7 @@ export class CreativeLogisticsScene{
  private carrier(parts:Placement[]){
  const counts=new Map<string,number>();for(const p of parts)counts.set(p.id,(counts.get(p.id)??0)+1);
  // Only use loaded carrier where its recorded contents match the entire order.
- return FESTIVAL_TRANSPORT.find(c=>c.contents.length===counts.size&&c.contents.length>0&&c.contents.every(x=>counts.get(x.componentId)===x.count))?.id??null;
+ return [...FESTIVAL_TRANSPORT,...TOURING_CARRIERS].find(c=>c.contents.length===counts.size&&c.contents.length>0&&c.contents.every(x=>counts.get(x.componentId)===x.count))?.id??null;
  }
  private createJob(j:LogisticsJob):JobVisual{
  const used=new Set([...this.jobs.values()].map(x=>x.slot));let slot=0;while(used.has(slot))slot++;const truck=buildFlatbed(this.venue?.family==='expo'?FLATBEDS.flatbed75:FLATBEDS.rigid18);this.group.add(truck.root);void truck.loadFleetModel();const group=new T.Group(),stock=this.visual(),parts=partsFor(j.item),canvas=document.createElement('canvas');canvas.width=512;canvas.height=96;
@@ -62,10 +63,10 @@ export class CreativeLogisticsScene{
  private exactBatch(j:JobVisual){return !j.carrier&&j.parts.length<=24&&j.parts.every(p=>p.id===j.parts[0]?.id);}
  /** Choose actual transportable manifest components, not a tiny first-stage screw jack. */
  private sampleParts(parts:Placement[]):Placement[]{
-  const filtered=parts.filter(p=>{const d=p.size??FESTIVAL_BLUEPRINTS.find(x=>x.id===p.id)?.dims;
+  const filtered=parts.filter(p=>{const d=p.size??[...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS].find(x=>x.id===p.id)?.dims;
    return !!d&&!/mic-stand|boom-mic|upright|pole|base-jack|short-deck-leg/.test(p.id)&&d[0]<=2.35&&d[2]<=2.1&&d[1]<=2&&d[0]*d[1]*d[2]>.045;});
   return [...filtered].sort((a,b)=>{
-   const ad=a.size??FESTIVAL_BLUEPRINTS.find(x=>x.id===a.id)!.dims,bd=b.size??FESTIVAL_BLUEPRINTS.find(x=>x.id===b.id)!.dims;
+   const ad=a.size??[...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS].find(x=>x.id===a.id)!.dims,bd=b.size??[...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS].find(x=>x.id===b.id)!.dims;
    return bd[0]*bd[1]*bd[2]-ad[0]*ad[1]*ad[2];
   });
  }
@@ -82,10 +83,10 @@ export class CreativeLogisticsScene{
  /** Fill the empty approved stillage with actual short legs/standards from the order.
   * The cage is visual transport equipment only, never extra blueprint stock. */
  private fillStageStillage(j:JobVisual,installed=0){
-  const rods=j.parts.slice(installed).filter(p=>{const d=p.size??FESTIVAL_BLUEPRINTS.find(x=>x.id===p.id)?.dims;return !!d&&d[1]>.4&&d[1]<=2.14&&d[0]<=.3&&d[2]<=.3&&/leg|standard/.test(p.id);}).slice(0,12);
+  const rods=j.parts.slice(installed).filter(p=>{const d=p.size??[...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS].find(x=>x.id===p.id)?.dims;return !!d&&d[1]>.4&&d[1]<=2.14&&d[0]<=.3&&d[2]<=.3&&/leg|standard/.test(p.id);}).slice(0,12);
   while(j.batchUnits.length<rods.length){const u=this.visual();j.batchGroup.add(u.holder);j.batchUnits.push(u);}
   for(let i=0;i<j.batchUnits.length;i++){const u=j.batchUnits[i],part=rods[i];u.holder.visible=!!part;if(!part)continue;
-   const d=part.size??FESTIVAL_BLUEPRINTS.find(x=>x.id===part.id)!.dims;this.setAsset(u,part.id,part.size);
+   const d=part.size??[...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS].find(x=>x.id===part.id)!.dims;this.setAsset(u,part.id,part.size);
    const x=d[1]<1.05?(i<6?-.5:.5):0;
    u.holder.position.set(x-d[1]/2,.30+Math.floor((i%6)/3)*.22,(i%3-1)*.28);u.holder.rotation.set(0,0,-Math.PI/2);
   }

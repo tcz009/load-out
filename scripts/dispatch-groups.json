@@ -149,5 +149,31 @@
       "power-cable-reel",
       "power-cable-basket-loaded"
     ]
+  },
+  {
+    "id": "tour-premium-lighting",
+    "title": "Touring Lighting Delivery",
+    "vehicleId": "luton",
+    "location": "arena",
+    "client": "Lighting department",
+    "ids": [
+      "v3-light-hybrid-twin-case",
+      "v3-light-wash-quad-case",
+      "v3-light-outdoor-single-case",
+      "v3-light-batten-triple-case"
+    ]
+  },
+  {
+    "id": "tour-engineer-workshop",
+    "title": "Engineer & Comms Delivery",
+    "vehicleId": "transit",
+    "location": "festival",
+    "client": "Technical crew",
+    "ids": [
+      "v3-protective-case-small",
+      "v3-protective-case-roller",
+      "v3-protective-case-large",
+      "v3-engineer-mobile-case"
+    ]
   }
 ]

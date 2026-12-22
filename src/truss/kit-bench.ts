@@ -1,3 +1,4 @@
+import {TOURING_LIGHTS,TOURING_CARRIERS,TOURING_THUMBNAILS,TOURING_MODEL_URLS} from '../touring/touring-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 /**
  * Handover 3D kit — art references shipped with the Blueprint Studio build.
@@ -162,7 +163,7 @@ export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
 
 // The Equipment & Truss Handover supersedes pictures for every component ID it covers.
 Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, HANDOVER_EQUIPMENT_THUMBNAILS);
-Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, FESTIVAL_THUMBNAILS);
+Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, FESTIVAL_THUMBNAILS, TOURING_THUMBNAILS);
 // Accurate pictures rendered from the existing runtime models.
 Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
   'ballast': blueprintKitAsset('images/audit/ballast.png'),
@@ -192,6 +193,7 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  ...TOURING_MODEL_URLS,
   'expo-shell-post': blueprintKitAsset('models/expo-shell-post.glb'),
   'expo-shell-panel': blueprintKitAsset('models/expo-shell-panel.glb'),
   'expo-shell-beam': blueprintKitAsset('models/expo-shell-beam.glb'),
@@ -510,7 +512,7 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'dj-cdj-player': 'dj-cdj-player',
   'dj-mixer': 'dj-mixer',
 };
-Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries(FESTIVAL_BLUEPRINTS.map((a) => [a.id, a.id])));
+Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS].map((a) => [a.id, a.id])));
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
@@ -548,7 +550,7 @@ export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
   'dj-turntable-case',
   'dj-mixer-case',
 ];
-(FESTIVAL_TRANSPORT as readonly { id: string }[]).forEach((a) => (KIT_CARGO_MODEL_IDS as unknown as string[]).push(a.id));
+([...FESTIVAL_TRANSPORT,...TOURING_CARRIERS] as readonly { id: string }[]).forEach((a) => (KIT_CARGO_MODEL_IDS as unknown as string[]).push(a.id));
 
 export interface KitBenchItem {
   id: string;

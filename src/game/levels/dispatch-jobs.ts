@@ -1014,6 +1014,150 @@ export const DISPATCH_JOBS: LevelDef[] = [
         "yaw": 0
       }
     ]
+  },
+  {
+    "id": "tour-premium-lighting",
+    "number": 0,
+    "title": "Touring Lighting Delivery",
+    "client": "Lighting department",
+    "brief": "Load the actual touring kit. Keep cases upright and distribute the weight. Send the truck, then check the delivered case contents at the venue.",
+    "vehicleId": "luton",
+    "location": "arena",
+    "manifest": [
+      {
+        "typeId": "v3-light-hybrid-twin-case",
+        "count": 1
+      },
+      {
+        "typeId": "v3-light-wash-quad-case",
+        "count": 1
+      },
+      {
+        "typeId": "v3-light-outdoor-single-case",
+        "count": 1
+      },
+      {
+        "typeId": "v3-light-batten-triple-case",
+        "count": 1
+      }
+    ],
+    "parTime": 120,
+    "timeLimit": 240,
+    "balanceMin": 75,
+    "solution": [
+      {
+        "typeId": "v3-light-hybrid-twin-case",
+        "pos": [
+          2,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "v3-light-wash-quad-case",
+        "pos": [
+          2,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "v3-light-batten-triple-case",
+        "pos": [
+          0,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 1
+      },
+      {
+        "typeId": "v3-light-outdoor-single-case",
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ]
+  },
+  {
+    "id": "tour-engineer-workshop",
+    "number": 0,
+    "title": "Engineer & Comms Delivery",
+    "client": "Technical crew",
+    "brief": "Load the actual touring kit. Keep cases upright and distribute the weight. Send the truck, then check the delivered case contents at the venue.",
+    "vehicleId": "transit",
+    "location": "festival",
+    "manifest": [
+      {
+        "typeId": "v3-protective-case-small",
+        "count": 1
+      },
+      {
+        "typeId": "v3-protective-case-roller",
+        "count": 1
+      },
+      {
+        "typeId": "v3-protective-case-large",
+        "count": 1
+      },
+      {
+        "typeId": "v3-engineer-mobile-case",
+        "count": 1
+      }
+    ],
+    "parTime": 120,
+    "timeLimit": 240,
+    "balanceMin": 75,
+    "solution": [
+      {
+        "typeId": "v3-engineer-mobile-case",
+        "pos": [
+          1,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "v3-protective-case-roller",
+        "pos": [
+          0,
+          0,
+          4
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "v3-protective-case-large",
+        "pos": [
+          1,
+          0,
+          3
+        ],
+        "up": 1,
+        "yaw": 0
+      },
+      {
+        "typeId": "v3-protective-case-small",
+        "pos": [
+          3,
+          0,
+          1
+        ],
+        "up": 1,
+        "yaw": 0
+      }
+    ]
   }
 ];
 export const dispatchJob=(id:string)=>DISPATCH_JOBS.find(j=>j.id===id);

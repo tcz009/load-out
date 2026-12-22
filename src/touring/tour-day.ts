@@ -8,8 +8,10 @@ import {CREATIVE_BY_ID,partsFor,type CreativeItem} from '../venues/creative-plan
 
 export type Phase='rig'|'headliner-prep'|'minor-arrival'|'minor-load'|'minor-ready'|'minor-live'|'minor-pack'|'minor-dispatch'|'headliner-ready'|'headliner-live'|'headliner-pack'|'rig-strike'|'tour-dispatch'|'complete';
 export type CasePlace='vehicle'|'protected'|'stage'|'returned';
+export type ShiftCue='early'|'staying_back'|'overtime'|'extra_hour';
+export const SHIFT_CUES:readonly ShiftCue[]=['early','staying_back','overtime','extra_hour'];
 export type TourCase={id:string;owner:string;typeId:string;place:CasePlace};
-export type TourState={schema:1;venue:number;phase:Phase;actIndex:number;rig:number[];cases:TourCase[];completedActs:string[];sentArtists:string[];tourSent:boolean;wrong:number;manual:number};
+export type TourState={schema:1;venue:number;phase:Phase;actIndex:number;rig:number[];cases:TourCase[];completedActs:string[];sentArtists:string[];tourSent:boolean;wrong:number;manual:number;scheduleCues:ShiftCue[]};
 export type TourAct=typeof raw.acts[number];
 export const ACTS:readonly TourAct[]=raw.acts;
 export const HEADLINER=ACTS.find(a=>a.headline)!;
@@ -43,7 +45,7 @@ export function packingPlan(actorId:string):readonly PackedTourCase[]{
  packingCache.set(actorId,plan);return plan;
 }
 export function createTour(venue=0):TourState{
- return {schema:1,venue:Math.max(0,Math.floor(venue)),phase:'rig',actIndex:0,rig:RIG_ITEMS.map(()=>0),cases:manifestCases(),completedActs:[],sentArtists:[],tourSent:false,wrong:0,manual:0};
+ return {schema:1,venue:Math.max(0,Math.floor(venue)),phase:'rig',actIndex:0,rig:RIG_ITEMS.map(()=>0),cases:manifestCases(),completedActs:[],sentArtists:[],tourSent:false,wrong:0,manual:0,scheduleCues:[]};
 }
 export function activeAct(s:TourState):TourAct{
  return s.phase.startsWith('minor-')?MINOR_ACTS[s.actIndex]??MINOR_ACTS[0]:HEADLINER;
@@ -117,6 +119,19 @@ export function crewBatch(s:TourState):TourResult{
  while(move){const r=applyTourMove(next,{...move,manual:false});if(!r.ok)return r;next=r.state;n++;move=availableMoves(next)[0];}
  return accept(next,'Crew completed '+n+' marked kit jobs.');
 }
+/** Fictional forecast, independent of wall-clock time. Valid crew-assisted moves
+ * save two planned minutes, manual moves cost two, errors incur ten for rework.
+ * Never announce an early finish on a shift with an overdue estimate. */
+export function shiftForecast(s:TourState):number{
+ const jobs=s.rig.reduce((n,x)=>n+x,0)+s.cases.reduce((n,c)=>n+(c.place==='returned'?2:c.place==='vehicle'?0:1),0);
+ const assisted=Math.max(0,jobs-s.manual);
+ return s.manual*2-assisted*2+s.wrong*10;
+}
+export function shiftCue(s:TourState):ShiftCue|null{
+ if(!['headliner-ready','headliner-pack','tour-dispatch'].includes(s.phase))return null;
+ const delta=shiftForecast(s),cue=delta>=60?'extra_hour':delta>=30?'overtime':delta>=10?'staying_back':delta<=-15?'early':null;
+ return cue&&!s.scheduleCues.includes(cue)?cue:null;
+}
 export function phaseLabel(s:TourState):string{
  return {rig:'Morning · headline production','headliner-prep':'Headliner · prepare in the wing','minor-arrival':'Artist arrives','minor-load':'Unpack and build the set','minor-ready':'Ready for show','minor-live':'Live performance','minor-pack':'Strike & pack the van','minor-dispatch':'Send this artist’s van','headliner-ready':'Headliner ready to go','headliner-live':'Headline show','headliner-pack':'Pack headline backline','rig-strike':'Final rig strike','tour-dispatch':'Touring truck return manifest','complete':'Shift complete · next destination'}[s.phase];
 }
@@ -135,7 +150,7 @@ export function normaliseTour(rawState:unknown):TourState{
  if(s.sentArtists.some(id=>actorCases(s,id).some(c=>c.place!=='returned'))||s.tourSent!==(s.phase==='complete')||s.phase==='complete'&&(s.rig.some(r=>r!==2)||s.cases.some(c=>c.place!=='returned')))return createTour();
  if(s.phase.startsWith('minor-')&&s.completedActs.includes(HEADLINER.id))return createTour();
  if(s.phase.startsWith('minor-')&&s.cases.some(c=>c.owner!==current&&c.owner!==HEADLINER.id&&c.place==='stage'))return createTour();
- return {...s,cases:expected.map(c=>({...by.get(c.id)!})),manual:Math.max(0,Number.isFinite(s.manual)?Math.round(s.manual):0),wrong:Math.max(0,Number.isFinite(s.wrong)?Math.round(s.wrong):0)};
+ return {...s,scheduleCues:Array.isArray(s.scheduleCues)?[...new Set(s.scheduleCues.filter(c=>SHIFT_CUES.includes(c)))]:[],cases:expected.map(c=>({...by.get(c.id)!})),manual:Math.max(0,Number.isFinite(s.manual)?Math.round(s.manual):0),wrong:Math.max(0,Number.isFinite(s.wrong)?Math.round(s.wrong):0)};
 }
 export function loadTour(storage:Pick<Storage,'getItem'>=localStorage){try{return normaliseTour(JSON.parse(storage.getItem(STOCK_KEY)||'null'));}catch{return createTour();}}
 export function saveTour(s:TourState,storage:Pick<Storage,'setItem'>=localStorage){try{storage.setItem(STOCK_KEY,JSON.stringify(s));return true;}catch{return false;}}

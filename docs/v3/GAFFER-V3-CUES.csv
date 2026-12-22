@@ -145,3 +145,7 @@ gaffer.v3.blueprint.perfect,blueprint,1,true,90,"valid successful snap, low-freq
 gaffer.v3.blueprint.rotate_quarter,blueprint,3,false,5,only confirmed quarter-turn operation,"Give it a quarter turn, mate.",reuse,placement.rotate,A/placement.rotate.mp3,
 gaffer.v3.blueprint.drawings,blueprint,3,false,5,"drawing visible, alternate first-time plan hint",Have a butcher's at the drawing first.,reuse,tutorial.plan,A/tutorial.plan.mp3,
 gaffer.v3.blueprint.retry,blueprint,1,true,90,retry available after failed build,"Never mind, mate. We go again.",reuse,level.retry,A/level.retry.mp3,
+gaffer.v3.shift.early,tour,3,false,0,once per shift per forecast condition at safe changeover/strike checkpoint,"Looks like we're gonna get out early, lads!",recorded,,,crew/gaffer.v3.shift.early.mp3
+gaffer.v3.shift.staying_back,tour,3,false,0,once per shift per forecast condition at safe changeover/strike checkpoint,"Looks like we're staying back, lads.",recorded,,,crew/gaffer.v3.shift.staying_back.mp3
+gaffer.v3.shift.overtime,tour,3,false,0,once per shift per forecast condition at safe changeover/strike checkpoint,"Looks like overtime, lads!",recorded,,,crew/gaffer.v3.shift.overtime.mp3
+gaffer.v3.shift.extra_hour,tour,3,false,0,once per shift per forecast condition at safe changeover/strike checkpoint,We're gonna need that extra hour.,recorded,,,crew/gaffer.v3.shift.extra_hour.mp3

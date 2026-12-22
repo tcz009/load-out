@@ -7472,6 +7472,326 @@
         "rig-motor-accessory-case"
       ],
       "notes": "One carrier links individual game equipment; open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.v3-protective-case-small",
+      "displayName": "Compact protective hard case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/festival-kit/images/v3-protective-case-small.png",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Compact protective hard case.",
+      "direction": "Transparent PNG rendered from the matching original 3D cargo model.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT v3 touring kit (22 December 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "v3-protective-case-small"
+      ],
+      "notes": "Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications."
+    },
+    {
+      "id": "equipment.thumb.v3-protective-case-roller",
+      "displayName": "Protective carry-on roller case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/festival-kit/images/v3-protective-case-roller.png",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Protective carry-on roller case.",
+      "direction": "Transparent PNG rendered from the matching original 3D cargo model.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT v3 touring kit (22 December 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "v3-protective-case-roller"
+      ],
+      "notes": "Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications."
+    },
+    {
+      "id": "equipment.thumb.v3-protective-case-large",
+      "displayName": "Large protective touring roller case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/festival-kit/images/v3-protective-case-large.png",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Large protective touring roller case.",
+      "direction": "Transparent PNG rendered from the matching original 3D cargo model.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT v3 touring kit (22 December 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "v3-protective-case-large"
+      ],
+      "notes": "Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications."
+    },
+    {
+      "id": "equipment.thumb.v3-engineer-mobile-case",
+      "displayName": "Engineer mobile five-drawer flightcase thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/festival-kit/images/v3-engineer-mobile-case.png",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Engineer mobile five-drawer flightcase.",
+      "direction": "Transparent PNG rendered from the matching original 3D cargo model.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT v3 touring kit (22 December 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "v3-engineer-mobile-case"
+      ],
+      "notes": "Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications."
+    },
+    {
+      "id": "equipment.thumb.v3-light-hybrid-twin-case",
+      "displayName": "Hybrid fixture twin flightcase thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/festival-kit/images/v3-light-hybrid-twin-case.png",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Hybrid fixture twin flightcase.",
+      "direction": "Transparent PNG rendered from the matching original 3D cargo model.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT v3 touring kit (22 December 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "v3-light-hybrid-twin-case"
+      ],
+      "notes": "Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications."
+    },
+    {
+      "id": "equipment.thumb.v3-light-wash-quad-case",
+      "displayName": "Four pixel-wash fixture flightcase thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/festival-kit/images/v3-light-wash-quad-case.png",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Four pixel-wash fixture flightcase.",
+      "direction": "Transparent PNG rendered from the matching original 3D cargo model.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT v3 touring kit (22 December 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "v3-light-wash-quad-case"
+      ],
+      "notes": "Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications."
+    },
+    {
+      "id": "equipment.thumb.v3-light-outdoor-single-case",
+      "displayName": "Heavy profile single flightcase thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/festival-kit/images/v3-light-outdoor-single-case.png",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Heavy profile single flightcase.",
+      "direction": "Transparent PNG rendered from the matching original 3D cargo model.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT v3 touring kit (22 December 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "v3-light-outdoor-single-case"
+      ],
+      "notes": "Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications."
+    },
+    {
+      "id": "equipment.thumb.v3-light-batten-triple-case",
+      "displayName": "Triple LED batten flightcase thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/festival-kit/images/v3-light-batten-triple-case.png",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Triple LED batten flightcase.",
+      "direction": "Transparent PNG rendered from the matching original 3D cargo model.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT v3 touring kit (22 December 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "v3-light-batten-triple-case"
+      ],
+      "notes": "Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications."
     }
   ]
 }

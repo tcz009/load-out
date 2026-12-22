@@ -1,5 +1,6 @@
 import cuesJson from './audio-data/cues.json';
 import crewVoiceCuesJson from './audio-data/crew-voice-cues.json';
+import shiftVoiceCuesJson from './audio-data/shift-voice-cues.json';
 import soundsJson from './audio-data/sounds.json';
 import tracksJson from './audio-data/tracks.json';
 import { GAFFER_VOICE_CLIPS, GAFFER_VOICE_COUNT } from './voice-clips';
@@ -120,7 +121,8 @@ export const DEFAULT_LEGACY_SFX_MAP: Readonly<Partial<Record<SfxName, readonly s
 export const GAFFER_CUES: readonly GafferCue[] = cuesJson as unknown as GafferCue[];
 /** Approved Jim takes for the seven Crew Workshop shifts (single-take events). */
 export const CREW_GAFFER_CUES: readonly GafferCue[] = crewVoiceCuesJson as unknown as GafferCue[];
-export const ALL_GAFFER_CUES: readonly GafferCue[] = [...GAFFER_CUES, ...CREW_GAFFER_CUES];
+export const SHIFT_GAFFER_CUES: readonly GafferCue[] = shiftVoiceCuesJson as unknown as GafferCue[];
+export const ALL_GAFFER_CUES: readonly GafferCue[] = [...GAFFER_CUES, ...CREW_GAFFER_CUES, ...SHIFT_GAFFER_CUES];
 export const YARD_SOUNDS: readonly YardSoundRow[] = soundsJson as unknown as YardSoundRow[];
 export const MUSIC_TRACKS_PACK: readonly MusicTrackRow[] = tracksJson as unknown as MusicTrackRow[];
 
