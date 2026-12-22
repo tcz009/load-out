@@ -16,6 +16,14 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'expo-shell-post': blueprintKitAsset('images/expo-shell-post.png'),
+  'expo-shell-panel': blueprintKitAsset('images/expo-shell-panel.png'),
+  'expo-shell-beam': blueprintKitAsset('images/expo-shell-beam.png'),
+  'expo-fascia': blueprintKitAsset('images/expo-fascia.png'),
+  'expo-carpet-tile': blueprintKitAsset('images/expo-carpet-tile.png'),
+  'expo-counter': blueprintKitAsset('images/expo-counter.png'),
+  'expo-brochure-rack': blueprintKitAsset('images/expo-brochure-rack.png'),
+  'expo-rail-spot': blueprintKitAsset('images/expo-rail-spot.png'),
   'site-utility-cart': blueprintKitAsset('images/site-utility-cart.png'),
   'site-pallet-truck': blueprintKitAsset('images/site-pallet-truck.png'),
   'site-scissor-lift': blueprintKitAsset('images/site-scissor-lift.png'),
@@ -183,6 +191,14 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'expo-shell-post': blueprintKitAsset('models/expo-shell-post.glb'),
+  'expo-shell-panel': blueprintKitAsset('models/expo-shell-panel.glb'),
+  'expo-shell-beam': blueprintKitAsset('models/expo-shell-beam.glb'),
+  'expo-fascia': blueprintKitAsset('models/expo-fascia.glb'),
+  'expo-carpet-tile': blueprintKitAsset('models/expo-carpet-tile.glb'),
+  'expo-counter': blueprintKitAsset('models/expo-counter.glb'),
+  'expo-brochure-rack': blueprintKitAsset('models/expo-brochure-rack.glb'),
+  'expo-rail-spot': blueprintKitAsset('models/expo-rail-spot.glb'),
   'site-utility-cart': blueprintKitAsset('models/site-utility-cart.glb'),
   'site-pallet-truck': blueprintKitAsset('models/site-pallet-truck.glb'),
   'site-scissor-lift': blueprintKitAsset('models/site-scissor-lift.glb'),
@@ -361,6 +377,14 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'expo-shell-post': 'expo-shell-post',
+  'expo-shell-panel': 'expo-shell-panel',
+  'expo-shell-beam': 'expo-shell-beam',
+  'expo-fascia': 'expo-fascia',
+  'expo-carpet-tile': 'expo-carpet-tile',
+  'expo-counter': 'expo-counter',
+  'expo-brochure-rack': 'expo-brochure-rack',
+  'expo-rail-spot': 'expo-rail-spot',
   'site-utility-cart': 'site-utility-cart',
   'site-pallet-truck': 'site-pallet-truck',
   'site-scissor-lift': 'site-scissor-lift',

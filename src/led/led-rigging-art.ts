@@ -1,3 +1,5 @@
+import { EXPO_ART_IDS } from '../truss/exhibition-kit';
+import { buildExhibitionArt } from '../truss/exhibition-art';
 import { SITE_ART_IDS } from '../truss/site-access-kit';
 import { buildSiteArt } from '../truss/site-access-art';
 /** Original LOAD OUT game art. No engineering dimensions or loading claims. */
@@ -212,6 +214,7 @@ function supports(id:string):T.Group{
  return g;
 }
 async function art(id:string):Promise<T.Group>{
+ if(EXPO_ART_IDS.some(x=>x===id))return buildExhibitionArt(id);
  if(SITE_ART_IDS.some(x=>x===id))return buildSiteArt(id);
  if(LIFTING_ART_IDS.includes(id))return buildLiftingArt(id);
  if(SIGNAL_ART_IDS.includes(id))return buildSignalArt(id);

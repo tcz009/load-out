@@ -1,3 +1,4 @@
+import { EXPO_PARTS } from './exhibition-kit';
 import { SITE_PARTS } from './site-access-kit';
 import { LIFTING_PARTS } from './lifting-kit';
 import { SIGNAL_LEADS } from './signal-cable-kit';
@@ -797,6 +798,11 @@ for(const [i,p] of SITE_PARTS.entries()) COMPONENT_LIST.push({
  category:'dressing',shape:'handover-display',variant:'site-access',paletteGroup:'sitekit',
  paletteOrder:1100+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['site-access',p.family,'catalogue-only']
 });
+for(const [i,p] of EXPO_PARTS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.detail+' Individual exhibition game stock.',
+ category:'dressing',shape:'handover-display',variant:'exhibition',paletteGroup:'expo',
+ paletteOrder:1200+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['exhibition','catalogue-only']
+});
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));
 
@@ -823,6 +829,7 @@ export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: s
   { id: 'tri', label: 'Tri truss', short: 'Tri' },
   { id: 'ladder', label: 'Ladder truss', short: 'Ladder' },
   { id: 'rigging', label: 'Rigging', short: 'Rigging' },
+  { id: 'expo', label: 'Exhibition equipment', short: 'Expo' },
   { id: 'sitekit', label: 'Site & access kit', short: 'Site' },
   { id: 'signal', label: 'Signal & fixture leads', short: 'Cables' },
   { id: 'wireless', label: 'Wireless & crew comms', short: 'Comms' },
