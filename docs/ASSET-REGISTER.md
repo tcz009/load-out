@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `2.8.0` · schema v1 · target game version `2.2.0` · updated 2026-12-21T21:28:00Z
-- **Assets:** 171 total — 128 production, 1 fallback, 1 placeholder, 41 planned
+- **Assets:** 176 total — 133 production, 1 fallback, 1 placeholder, 41 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 96 | 96 | 0 | 0 | 0 | P0:0 P1:0 P2:96 P3:0 |
+| Equipment thumbnails (`equipment`) | 101 | 101 | 0 | 0 | 0 | P0:0 P1:0 P2:101 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **171** | **128** | **1** | **1** | **41** | P0:6 P1:24 P2:129 P3:12 |
+| **Total** | **176** | **133** | **1** | **1** | **41** | P0:6 P1:24 P2:134 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -716,6 +716,11 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.control-audio-rack` | Audio control flight rack | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/control-audio-rack.png` |
 | `equipment.thumb.control-lighting-rack` | Lighting & motor control flight rack | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/control-lighting-rack.png` |
 | `equipment.thumb.control-video-rack` | Video control flight rack | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/control-video-rack.png` |
+| `equipment.thumb.wireless-performer-case` | Wireless performer microphone case | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/wireless-performer-case.png` |
+| `equipment.thumb.wireless-aerial-case` | RF paddle aerial twin case | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/wireless-aerial-case.png` |
+| `equipment.thumb.wireless-iem-case` | In-ear monitor flightcase | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/wireless-iem-case.png` |
+| `equipment.thumb.comms-radio-case` | Crew radio and charger case | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/comms-radio-case.png` |
+| `equipment.thumb.comms-intercom-case` | Crew intercom flightcase | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/comms-intercom-case.png` |
 
 ### `equipment.thumb.steeldeck_4x2` — Steeldeck 4 × 2 thumbnail
 
@@ -2252,6 +2257,86 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Matching 320px transparent render from the authored GLB model.
 - **Notes:** One rack links individual electronic modules, open view adds no separate stock.
 - **Tags:** `control-video-rack`
+
+### `equipment.thumb.wireless-performer-case` — Wireless performer microphone case
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/wireless-performer-case.png` (registry path `assets/blueprint-kit/images/wireless-performer-case.png`; served from the public root, 15.1 KB)
+- **Purpose:** Wireless and crew comms case thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 15.1 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT comms artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual equipment, open view adds no separate stock.
+- **Tags:** `wireless-performer-case`
+
+### `equipment.thumb.wireless-aerial-case` — RF paddle aerial twin case
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/wireless-aerial-case.png` (registry path `assets/blueprint-kit/images/wireless-aerial-case.png`; served from the public root, 15.4 KB)
+- **Purpose:** Wireless and crew comms case thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 15.4 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT comms artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual equipment, open view adds no separate stock.
+- **Tags:** `wireless-aerial-case`
+
+### `equipment.thumb.wireless-iem-case` — In-ear monitor flightcase
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/wireless-iem-case.png` (registry path `assets/blueprint-kit/images/wireless-iem-case.png`; served from the public root, 16.5 KB)
+- **Purpose:** Wireless and crew comms case thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 16.5 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT comms artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual equipment, open view adds no separate stock.
+- **Tags:** `wireless-iem-case`
+
+### `equipment.thumb.comms-radio-case` — Crew radio and charger case
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/comms-radio-case.png` (registry path `assets/blueprint-kit/images/comms-radio-case.png`; served from the public root, 15.0 KB)
+- **Purpose:** Wireless and crew comms case thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 15.0 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT comms artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual equipment, open view adds no separate stock.
+- **Tags:** `comms-radio-case`
+
+### `equipment.thumb.comms-intercom-case` — Crew intercom flightcase
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/comms-intercom-case.png` (registry path `assets/blueprint-kit/images/comms-intercom-case.png`; served from the public root, 15.1 KB)
+- **Purpose:** Wireless and crew comms case thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 15.1 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT comms artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual equipment, open view adds no separate stock.
+- **Tags:** `comms-intercom-case`
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 

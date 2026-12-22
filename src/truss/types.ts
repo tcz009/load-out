@@ -59,7 +59,7 @@ export type ComponentCategory =
   | 'stage'
   | 'dressing';
 
-export type PaletteGroup = 'box' | 'tri' | 'ladder' | 'rigging' | 'support' | 'lighting' | 'audio' | 'stage' | 'drape' | 'dressing' | 'showkit' | 'festival' | 'ledrig' | 'control';
+export type PaletteGroup = 'box' | 'tri' | 'ladder' | 'rigging' | 'support' | 'lighting' | 'audio' | 'stage' | 'drape' | 'dressing' | 'showkit' | 'festival' | 'ledrig' | 'control' | 'wireless';
 
 export type ShapeKind =
   | 'truss'

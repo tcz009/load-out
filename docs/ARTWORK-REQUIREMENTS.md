@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.8.0` · 171 assets (41 planned slots + 130 shipped assets that can be upgraded).
+Manifest version `2.8.0` · 176 assets (41 planned slots + 135 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `2.8.0` · 171 assets (41 planned slots + 130 shipped assets th
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 24 | 11 | 13 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 129 | 23 | 106 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 134 | 23 | 111 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 96 | 0 | 0 | 96 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 101 | 0 | 0 | 101 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -316,7 +316,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*129 assets · 23 planned slots · 106 optional upgrades of shipped assets.*
+*134 assets · 23 planned slots · 111 optional upgrades of shipped assets.*
 
 #### `brand.studio.cockney-lockup` — Cockney Entertainment studio lockup
 
@@ -1468,6 +1468,51 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Show-control rack thumbnail
 - **Art brief:** Matching 320px transparent render from the authored GLB model.
 - **Notes:** One rack links individual electronic modules, open view adds no separate stock.
+
+#### `equipment.thumb.wireless-performer-case` — Wireless performer microphone case
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/wireless-performer-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/wireless-performer-case.png` or add the new file at the path in the register
+- **Why:** Wireless and crew comms case thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual equipment, open view adds no separate stock.
+
+#### `equipment.thumb.wireless-aerial-case` — RF paddle aerial twin case
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/wireless-aerial-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/wireless-aerial-case.png` or add the new file at the path in the register
+- **Why:** Wireless and crew comms case thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual equipment, open view adds no separate stock.
+
+#### `equipment.thumb.wireless-iem-case` — In-ear monitor flightcase
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/wireless-iem-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/wireless-iem-case.png` or add the new file at the path in the register
+- **Why:** Wireless and crew comms case thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual equipment, open view adds no separate stock.
+
+#### `equipment.thumb.comms-radio-case` — Crew radio and charger case
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/comms-radio-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/comms-radio-case.png` or add the new file at the path in the register
+- **Why:** Wireless and crew comms case thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual equipment, open view adds no separate stock.
+
+#### `equipment.thumb.comms-intercom-case` — Crew intercom flightcase
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/comms-intercom-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/comms-intercom-case.png` or add the new file at the path in the register
+- **Why:** Wireless and crew comms case thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual equipment, open view adds no separate stock.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 

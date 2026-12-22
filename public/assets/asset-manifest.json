@@ -7053,6 +7053,196 @@
         "control-video-rack"
       ],
       "notes": "One rack links individual electronic modules, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.wireless-performer-case",
+      "displayName": "Wireless performer microphone case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/wireless-performer-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wireless and crew comms case thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT comms artwork",
+      "tags": [
+        "wireless-performer-case"
+      ],
+      "notes": "One carrier links individual equipment, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.wireless-aerial-case",
+      "displayName": "RF paddle aerial twin case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/wireless-aerial-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wireless and crew comms case thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT comms artwork",
+      "tags": [
+        "wireless-aerial-case"
+      ],
+      "notes": "One carrier links individual equipment, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.wireless-iem-case",
+      "displayName": "In-ear monitor flightcase",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/wireless-iem-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wireless and crew comms case thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT comms artwork",
+      "tags": [
+        "wireless-iem-case"
+      ],
+      "notes": "One carrier links individual equipment, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.comms-radio-case",
+      "displayName": "Crew radio and charger case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/comms-radio-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wireless and crew comms case thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT comms artwork",
+      "tags": [
+        "comms-radio-case"
+      ],
+      "notes": "One carrier links individual equipment, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.comms-intercom-case",
+      "displayName": "Crew intercom flightcase",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/comms-intercom-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wireless and crew comms case thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT comms artwork",
+      "tags": [
+        "comms-intercom-case"
+      ],
+      "notes": "One carrier links individual equipment, open view adds no separate stock."
     }
   ]
 }

@@ -12,7 +12,7 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
   const stage = root.locator('.ks-stage');
   await expect(root).toHaveAttribute('aria-modal', 'true');
   await expect(stage).toHaveAttribute('data-kit-state', 'ready', { timeout: 60_000 });
-  await expect(root.locator('[data-kind="all"]')).toContainText('338');
+  await expect(root.locator('[data-kind="all"]')).toContainText('355');
   const select = async (kind:string,query:string,key:string) => {
     await root.locator(`[data-kind="${kind}"]`).click();
     await root.locator('input').fill(query);
@@ -51,6 +51,13 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
   await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60000});
   await expect(root.locator('.ks-detail')).toContainText('Open case · actual linked contents');
   await page.screenshot({path:test.info().outputPath('audio-control-rack.png')});
+  await select('cargo','comms-radio-case','cargo:comms-radio-case');
+  await expect(root.locator('.ks-notes')).toContainText('6 × Crew handheld radio');
+  await expect(root.locator('.ks-notes')).toContainText('1 × Six-way radio charging tray');
+  await root.getByRole('button',{name:'Open case',exact:true}).click();
+  await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60000});
+  await expect(root.locator('.ks-detail')).toContainText('Open case · actual linked contents');
+  await page.screenshot({path:test.info().outputPath('crew-radio-case.png')});
   await select('blueprint','box-tee','blueprint:box-tee');
   await expect(root.locator('.ks-detail')).toContainText('Actual game-generated');
   await root.locator('[data-ks="compare"]').click();

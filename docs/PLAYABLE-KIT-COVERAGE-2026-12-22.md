@@ -1,6 +1,8 @@
 # LOAD OUT — kit-to-gameplay coverage (22 December 2026)
 
-Local review build: **338 showroom entries**: 96 cargo, 226 Blueprint and 16 non-stock references.
+Baseline Show Control audit: **338 showroom entries**: 96 cargo, 226 Blueprint and 16 non-stock references.
+
+**Wireless/comms follow-up:** 355 entries (101 cargo, 238 Blueprint, 16 non-stock references). 12 additional unique devices are explicitly used in the new Soundcheck & Comms plan, bringing explicit plan coverage to 193 records. Five new carrier IDs are not yet assigned to truck jobs; the candidate assignment/verification count rises to 138, before a wider re-scan.
 
 ## What was actually checked
 
@@ -19,7 +21,7 @@ Across the 322 stock/Blueprint records, **181** occur in at least one of those e
 
 ## Recommended next work
 
-1. Add remaining connecting kit and test workflows: physical wireless handheld/beltpack/headset/lapel mics, antenna paddles, headphones/IEMs, XLR/DMX/network/fibre leads, intercom and radios. Existing receiver/amp/processor/stagebox racks must not be duplicated.
+1. Wireless handhelds, beltpacks, headset/lapel mics, paddle aerials, IEMs, intercom and radios are now added in Soundcheck & Comms. Remaining connecting kit: XLR/DMX/network/fibre leads and cross-job patching. Existing receiver/amp/processor/stagebox racks must not be duplicated.
 2. Add lifting accessories and crew tools into simplified game jobs: slings, safety bonds, non-LED shackles, fence gates/clips, pallet truck and access plant; no real lifting or electrical calculations.
 3. Assign or verify remaining stock against dedicated short jobs; do not make every piece mandatory in every flagship. Verify the actual camera, placement, saved progress, voice and mobile constraints.
 4. Before release: browser regression across all job families and physical iPhone Safari, sound/subtitles and offline checks. No main/NAS deployment from this local candidate.

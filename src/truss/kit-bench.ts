@@ -16,6 +16,29 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'wireless-handheld-mic': blueprintKitAsset('images/wireless-handheld-mic.png'),
+  'wireless-bodypack-tx': blueprintKitAsset('images/wireless-bodypack-tx.png'),
+  'wireless-lavalier': blueprintKitAsset('images/wireless-lavalier.png'),
+  'wireless-headset-mic': blueprintKitAsset('images/wireless-headset-mic.png'),
+  'wireless-rf-paddle': blueprintKitAsset('images/wireless-rf-paddle.png'),
+  'wireless-iem-pack': blueprintKitAsset('images/wireless-iem-pack.png'),
+  'wireless-iem-earphones': blueprintKitAsset('images/wireless-iem-earphones.png'),
+  'comms-handheld-radio': blueprintKitAsset('images/comms-handheld-radio.png'),
+  'comms-sixway-charger': blueprintKitAsset('images/comms-sixway-charger.png'),
+  'comms-overear-headset': blueprintKitAsset('images/comms-overear-headset.png'),
+  'comms-beltpack': blueprintKitAsset('images/comms-beltpack.png'),
+  'comms-base-station': blueprintKitAsset('images/comms-base-station.png'),
+  'wireless-performer-case': blueprintKitAsset('images/wireless-performer-case.png'),
+  'wireless-aerial-case': blueprintKitAsset('images/wireless-aerial-case.png'),
+  'wireless-iem-case': blueprintKitAsset('images/wireless-iem-case.png'),
+  'comms-radio-case': blueprintKitAsset('images/comms-radio-case.png'),
+  'comms-intercom-case': blueprintKitAsset('images/comms-intercom-case.png'),
+  'wireless-performer-case-open': blueprintKitAsset('images/wireless-performer-case-open.png'),
+  'wireless-aerial-case-open': blueprintKitAsset('images/wireless-aerial-case-open.png'),
+  'wireless-iem-case-open': blueprintKitAsset('images/wireless-iem-case-open.png'),
+  'comms-radio-case-open': blueprintKitAsset('images/comms-radio-case-open.png'),
+  'comms-intercom-case-open': blueprintKitAsset('images/comms-intercom-case-open.png'),
+
   'control-radio-receiver': blueprintKitAsset('images/control-radio-receiver.png'),
   'control-iem-transmitter': blueprintKitAsset('images/control-iem-transmitter.png'),
   'control-audio-dsp': blueprintKitAsset('images/control-audio-dsp.png'),
@@ -113,6 +136,29 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'wireless-handheld-mic': blueprintKitAsset('models/wireless-handheld-mic.glb'),
+  'wireless-bodypack-tx': blueprintKitAsset('models/wireless-bodypack-tx.glb'),
+  'wireless-lavalier': blueprintKitAsset('models/wireless-lavalier.glb'),
+  'wireless-headset-mic': blueprintKitAsset('models/wireless-headset-mic.glb'),
+  'wireless-rf-paddle': blueprintKitAsset('models/wireless-rf-paddle.glb'),
+  'wireless-iem-pack': blueprintKitAsset('models/wireless-iem-pack.glb'),
+  'wireless-iem-earphones': blueprintKitAsset('models/wireless-iem-earphones.glb'),
+  'comms-handheld-radio': blueprintKitAsset('models/comms-handheld-radio.glb'),
+  'comms-sixway-charger': blueprintKitAsset('models/comms-sixway-charger.glb'),
+  'comms-overear-headset': blueprintKitAsset('models/comms-overear-headset.glb'),
+  'comms-beltpack': blueprintKitAsset('models/comms-beltpack.glb'),
+  'comms-base-station': blueprintKitAsset('models/comms-base-station.glb'),
+  'wireless-performer-case': blueprintKitAsset('models/wireless-performer-case.glb'),
+  'wireless-aerial-case': blueprintKitAsset('models/wireless-aerial-case.glb'),
+  'wireless-iem-case': blueprintKitAsset('models/wireless-iem-case.glb'),
+  'comms-radio-case': blueprintKitAsset('models/comms-radio-case.glb'),
+  'comms-intercom-case': blueprintKitAsset('models/comms-intercom-case.glb'),
+  'wireless-performer-case-open': blueprintKitAsset('models/wireless-performer-case-open.glb'),
+  'wireless-aerial-case-open': blueprintKitAsset('models/wireless-aerial-case-open.glb'),
+  'wireless-iem-case-open': blueprintKitAsset('models/wireless-iem-case-open.glb'),
+  'comms-radio-case-open': blueprintKitAsset('models/comms-radio-case-open.glb'),
+  'comms-intercom-case-open': blueprintKitAsset('models/comms-intercom-case-open.glb'),
+
   'control-radio-receiver': blueprintKitAsset('models/control-radio-receiver.glb'),
   'control-iem-transmitter': blueprintKitAsset('models/control-iem-transmitter.glb'),
   'control-audio-dsp': blueprintKitAsset('models/control-audio-dsp.glb'),
@@ -221,6 +267,19 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'wireless-handheld-mic': 'wireless-handheld-mic',
+  'wireless-bodypack-tx': 'wireless-bodypack-tx',
+  'wireless-lavalier': 'wireless-lavalier',
+  'wireless-headset-mic': 'wireless-headset-mic',
+  'wireless-rf-paddle': 'wireless-rf-paddle',
+  'wireless-iem-pack': 'wireless-iem-pack',
+  'wireless-iem-earphones': 'wireless-iem-earphones',
+  'comms-handheld-radio': 'comms-handheld-radio',
+  'comms-sixway-charger': 'comms-sixway-charger',
+  'comms-overear-headset': 'comms-overear-headset',
+  'comms-beltpack': 'comms-beltpack',
+  'comms-base-station': 'comms-base-station',
+
   'control-radio-receiver': 'control-radio-receiver',
   'control-iem-transmitter': 'control-iem-transmitter',
   'control-audio-dsp': 'control-audio-dsp',
@@ -301,6 +360,12 @@ Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEnt
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
+  'wireless-performer-case',
+  'wireless-aerial-case',
+  'wireless-iem-case',
+  'comms-radio-case',
+  'comms-intercom-case',
+
   'control-audio-rack',
   'control-lighting-rack',
   'control-video-rack',
