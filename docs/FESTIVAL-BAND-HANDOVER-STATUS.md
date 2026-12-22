@@ -38,3 +38,7 @@ branch must not reapply those patches or duplicate their assets.
    physical iPhone checklist, docs/changelog. No main merge or NAS deployment.
 
 Current branch contains **no gameplay or asset registration changes** for this incoming pack.
+
+## 2.7.0 update
+
+All 145 candidate assets are now registered: 101 festival/backline Blueprint entries with exact thumbnails and GLBs, and 29 cargo carriers with contents metadata. Existing IDs and stock are unchanged; references remain excluded. The flagship Field to Festival job, Mojo sequence, Gaffer/effects finale and save/resume flow are still pending.

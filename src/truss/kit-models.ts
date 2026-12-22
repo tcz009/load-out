@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KIT_MODEL_URLS, type KitModelId } from './kit-bench';
+import { FESTIVAL_MODEL_URLS } from '../festival/festival-kit';
 
 const templates = new Map<KitModelId, THREE.Group>();
 // Shared read-only lookup for the game's equipment renderer (no GLTFLoader import there).
@@ -42,13 +43,13 @@ export function loadKitModels(): Promise<void> {
   if (pending) return pending;
   pending = (async () => {
     const loader = new GLTFLoader();
-    const entries = Object.entries(KIT_MODEL_URLS) as Array<[KitModelId, string]>;
+    const entries = [...Object.entries(KIT_MODEL_URLS), ...Object.entries(FESTIVAL_MODEL_URLS)] as Array<[KitModelId, string]>;
     await Promise.all(entries.map(async ([id, url]) => {
       try {
         const gltf = await loader.loadAsync(url);
         const root = gltf.scene;
         root.name = `kit:${id}`;
-        const dims = NORMALIZE[id];
+        const dims = (NORMALIZE as Record<string, { scale: number; anchor: 'center' } | undefined>)[id];
         if (dims) {
           root.scale.multiplyScalar(dims.scale);
           root.updateMatrixWorld(true);

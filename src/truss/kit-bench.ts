@@ -8,6 +8,7 @@
 
 /** Public-relative URL for one handover asset. */
 import { HANDOVER_EQUIPMENT_THUMBNAILS, HANDOVER_NEW_BLUEPRINT_IDS, HANDOVER_NEW_CARGO_IDS } from './equipment-handover';
+import { FESTIVAL_BLUEPRINTS, FESTIVAL_MODEL_URLS, FESTIVAL_THUMBNAILS, FESTIVAL_TRANSPORT } from '../festival/festival-kit';
 
 export function blueprintKitAsset(relativePath: string): string {
   return `${import.meta.env.BASE_URL}assets/blueprint-kit/${relativePath}`;
@@ -36,6 +37,7 @@ export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
 
 // The Equipment & Truss Handover supersedes pictures for every component ID it covers.
 Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, HANDOVER_EQUIPMENT_THUMBNAILS);
+Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, FESTIVAL_THUMBNAILS);
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
@@ -117,6 +119,7 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'dj-cdj-player': 'dj-cdj-player',
   'dj-mixer': 'dj-mixer',
 };
+Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries(FESTIVAL_BLUEPRINTS.map((a) => [a.id, a.id])));
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
@@ -128,6 +131,7 @@ export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
   'dj-turntable-case',
   'dj-mixer-case',
 ];
+(FESTIVAL_TRANSPORT as readonly { id: string }[]).forEach((a) => (KIT_CARGO_MODEL_IDS as unknown as string[]).push(a.id));
 
 export interface KitBenchItem {
   id: string;

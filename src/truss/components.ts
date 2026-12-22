@@ -15,6 +15,7 @@ import type {
   Vec3,
 } from './types';
 import { vAdd, vCross, vDot, vEq, vKey, vScale } from './types';
+import { FESTIVAL_BLUEPRINTS } from '../festival/festival-kit';
 
 /* -------------------------------------------------------------------------- */
 /* Orientation bases                                                          */
@@ -735,6 +736,20 @@ const JUNCTION_SPECS: JunctionSpec[] = [
 }
 
 
+/* ---- Festival & Band Complete Handover: catalogue-only festival/backline kit ---- */
+{
+  let order = 620;
+  for (const item of FESTIVAL_BLUEPRINTS) {
+    COMPONENT_LIST.push({
+      id: item.id, name: item.name, short: item.name.slice(0, 24), category: 'dressing', shape: 'handover-display', variant: 'festival-kit',
+      description: item.notes + ' Catalogue-only festival/backline display piece. No structural rule or stock claim is implied.',
+      paletteGroup: 'festival', paletteOrder: order++, weightKg: 1.5,
+      orientationMode: 'yaw', ports: [], occupancy: { kind: 'fixture' },
+      cosmetic: true, tags: ['festival-band-handover', 'festival-kit', 'catalogue-only', 'review'],
+    });
+  }
+}
+
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));
 
@@ -766,6 +781,7 @@ export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: s
   { id: 'stage', label: 'Stage & access', short: 'Stage' },
   { id: 'drape', label: 'Pipe & drape', short: 'Drape' },
   { id: 'showkit', label: 'Show kit — catalogue only', short: 'Show kit' },
+  { id: 'festival', label: 'Festival & band kit — catalogue only', short: 'Festival' },
   { id: 'dressing', label: 'Kit bench — set dressing', short: 'Kit bench' },
 ];
 

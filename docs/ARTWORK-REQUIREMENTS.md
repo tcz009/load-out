@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.6.0` · 132 assets (41 planned slots + 91 shipped assets that can be upgraded).
+Manifest version `2.7.0` · 161 assets (41 planned slots + 120 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `2.6.0` · 132 assets (41 planned slots + 91 shipped assets tha
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 24 | 11 | 13 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 90 | 23 | 67 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 119 | 23 | 96 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 57 | 0 | 0 | 57 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 86 | 0 | 0 | 86 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -316,7 +316,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*90 assets · 23 planned slots · 67 optional upgrades of shipped assets.*
+*119 assets · 23 planned slots · 96 optional upgrades of shipped assets.*
 
 #### `brand.studio.cockney-lockup` — Cockney Entertainment studio lockup
 
@@ -1117,6 +1117,267 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Inventory thumbnail for dj-mixer-case.
 - **Art brief:** Supplied 160px Equipment & Truss Handover PNG.
 - **Notes:** Equipment & Truss Handover catalogue-only cargo carrier.
+
+#### `equipment.thumb.festoon-reel-loaded` — Packed festoon reel thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/festoon-reel-loaded.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/festoon-reel-loaded.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Packed festoon reel.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.festoon-spares-case` — Festoon spare lamp case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/festoon-spares-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/festoon-spares-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Festoon spare lamp case.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.festival-stillage` — Scaffold transport stillage thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/festival-stillage.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/festival-stillage.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Scaffold transport stillage.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-drum-case` — Bass drum road case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-drum-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-drum-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Bass drum road case.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-tom-case` — Tom & snare flight case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-tom-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-tom-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Tom & snare flight case.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-hardware-case` — Drum hardware trunk thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-hardware-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-hardware-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Drum hardware trunk.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-cymbal-case` — Cymbal road case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-cymbal-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-cymbal-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Cymbal road case.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-guitar-case` — Guitar flight case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-guitar-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-guitar-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Guitar flight case.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-bass-case` — Bass guitar flight case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-bass-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-bass-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Bass guitar flight case.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-amp-case` — Guitar combo flight case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-amp-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-amp-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Guitar combo flight case.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-bass-amp-case` — Bass stack flight case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-bass-amp-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-bass-amp-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Bass stack flight case.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-keyboard-case` — Keyboard flight case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-keyboard-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-keyboard-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Keyboard flight case.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-mic-case` — Microphone & stand trunk thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-mic-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-mic-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Microphone & stand trunk.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-pedal-case` — Pedal / DI case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-pedal-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-pedal-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Pedal / DI case.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.band-wedge-case` — Monitor flight case thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/band-wedge-case.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/band-wedge-case.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Monitor flight case.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylised game asset. Not a real structural or electrical design.
+
+#### `equipment.thumb.seating-folded-chair` — Folding chair (folded) thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/seating-folded-chair.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/seating-folded-chair.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Folding chair (folded).
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Transport pose of seating-folding-chair, not additional inventory.
+
+#### `equipment.thumb.seating-vip-folded-chair` — VIP chair (folded) thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/seating-vip-folded-chair.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/seating-vip-folded-chair.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for VIP chair (folded).
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Transport pose of seating-vip-padded-chair, not additional inventory.
+
+#### `equipment.thumb.seating-chair-trolley-empty` — Empty chair trolley thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/seating-chair-trolley-empty.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/seating-chair-trolley-empty.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Empty chair trolley.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Transport carrier; no seat stock.
+
+#### `equipment.thumb.seating-chair-trolley-loaded` — Trolley · 24 folding chairs thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/seating-chair-trolley-loaded.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/seating-chair-trolley-loaded.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Trolley · 24 folding chairs.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Loaded carrier for Conference Call; exact 24-chair variant.
+
+#### `equipment.thumb.seating-vip-trolley-loaded` — Trolley · 24 VIP chairs thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/seating-vip-trolley-loaded.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/seating-vip-trolley-loaded.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Trolley · 24 VIP chairs.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Loaded carrier for VIP shift; exact 24-chair variant.
+
+#### `equipment.thumb.seating-grandstand-seat-stillage` — Stillage · 24 tip-up seats thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/seating-grandstand-seat-stillage.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/seating-grandstand-seat-stillage.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Stillage · 24 tip-up seats.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Proposed transport asset: six banks of four existing tip-up seat models; no separate cargo stock until assigned.
+
+#### `equipment.thumb.seating-grandstand-tier-pack` — Carrier · 3 tier modules thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/seating-grandstand-tier-pack.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/seating-grandstand-tier-pack.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Carrier · 3 tier modules.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Stylized nested module transport reference, not a real load plan; one of each existing tier.
+
+#### `equipment.thumb.flooring-pallet-empty` — Empty flooring pallet thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/flooring-pallet-empty.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/flooring-pallet-empty.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Empty flooring pallet.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Carrier reference only.
+
+#### `equipment.thumb.flooring-pedestrian-pallet-loaded` — Pallet · 8 white sheets thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/flooring-pedestrian-pallet-loaded.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/flooring-pedestrian-pallet-loaded.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Pallet · 8 white sheets.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Eight actual sheet models, not separate stock.
+
+#### `equipment.thumb.flooring-heavy-pallet-loaded` — Pallet · 5 trackway mats thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/flooring-heavy-pallet-loaded.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/flooring-heavy-pallet-loaded.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Pallet · 5 trackway mats.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Five actual mat models, not separate stock.
+
+#### `equipment.thumb.flooring-pedestrian-ramp-stack` — Stack · 2 pedestrian ramps thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/flooring-pedestrian-ramp-stack.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/flooring-pedestrian-ramp-stack.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Stack · 2 pedestrian ramps.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Two actual edge ramps.
+
+#### `equipment.thumb.flooring-heavy-ramp-stack` — Stack · 2 heavy ramps thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/flooring-heavy-ramp-stack.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/flooring-heavy-ramp-stack.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Stack · 2 heavy ramps.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Two actual edge ramps.
+
+#### `equipment.thumb.power-cable-reel` — Cable reel thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/power-cable-reel.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/power-cable-reel.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Cable reel.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Reusable cable carrier art; do not duplicate existing cable equipment.
+
+#### `equipment.thumb.power-cable-basket-loaded` — Loaded power cable basket thumbnail
+
+- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/power-cable-basket-loaded.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `src/render/equipment-thumbs/power-cable-basket-loaded.png` or add the new file at the path in the register
+- **Why:** Inventory thumbnail for Loaded power cable basket.
+- **Art brief:** Supplied 160px Festival & Band Complete Handover PNG.
+- **Notes:** Transport bundle only, not extra lead stock.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.0 — Festival & Band kit catalogue
+
+- Registers all 145 festival/backline candidates: 101 cosmetic show-kit Blueprint entries and 29 transport carriers with manifest-linked contents; references stay out of stock.
+- **Field to Festival flagship job is still pending**; six Seating/Flooring/Power shifts remain the latest playable festival expansion.
+
 ## 2.6.0 — Festival Expansion: Seating, Flooring & Power Crew
 
 - Adds three Seating Crew shifts, two Flooring Crew shifts and Power Crew with staged power-up/replay.
