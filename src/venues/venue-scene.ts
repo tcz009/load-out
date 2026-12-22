@@ -27,7 +27,7 @@ export class VenueScene{
  private hallWalls:{group:T.Group;axis:'x'|'z';sign:number;edge:number}[]=[];private hallRoof?:T.Group;private hallHeight=0;private staticLights:T.PointLight[]=[];private current=0;private age=9;private animating=false;private show=false;private disposed=false;private readonly rng;private lastNightUpdate=0;
  private crowdHeads?:T.InstancedMesh;private crowdBodies?:T.InstancedMesh;
  private readonly day=new T.Color('#9ab9d2');private readonly night=new T.Color('#0f1c37');
- constructor(private readonly spec:VenueSpec){this.rng=makeRng(spec.seed^0xa91bfed);}
+ constructor(private readonly spec:VenueSpec,private readonly creative=false){this.rng=makeRng(spec.seed^0xa91bfed);}
  private material(c:string,metalness=0,roughness=.85){const key=c+'/'+metalness+'/'+roughness;let m=this.materials.get(key);if(!m){m=new T.MeshStandardMaterial({color:c,metalness,roughness});this.materials.set(key,m);this.owned.add(m);}return m;}
  private box(g:T.Object3D,size:Vec,p:Vec,c:string,rot=0){const geo=new T.BoxGeometry(...size);this.owned.add(geo);const m=new T.Mesh(geo,this.material(c));m.position.set(...p);m.rotation.y=rot;g.add(m);return m;}
  private cylinder(g:T.Object3D,a:Vec,b:Vec,r:number,c:string){const from=V(...a),to=V(...b),d=to.clone().sub(from),geo=new T.CylinderGeometry(r,r,d.length(),8);this.owned.add(geo);const o=new T.Mesh(geo,this.material(c,.45));o.position.copy(from).lerp(to,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());g.add(o);return o;}
@@ -39,7 +39,7 @@ export class VenueScene{
   this.rim=new T.DirectionalLight(0x99b9fb,.6);this.rim.position.set(36,26,-40);scene.add(this.rim);
   const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();this.env=pm.fromScene(room,.04);room.dispose();pm.dispose();scene.environment=this.env.texture;scene.environmentIntensity=.55;
   this.terrain();if(this.spec.family==='stadium'||this.spec.family==='arena')this.stands();else if(this.spec.family==='expo')this.indoorHall();else this.openVenue();if(this.spec.family==='arena')this.indoorHall(true);
-  if(this.spec.family!=='expo')this.createFoh();this.createCrowd();this.createNightShow();if(this.spec.family==='expo')this.createExpoSigns();
+  if(!this.creative){if(this.spec.family!=='expo')this.createFoh();this.createCrowd();this.createNightShow();if(this.spec.family==='expo')this.createExpoSigns();}
   const parts=this.spec.tasks.flatMap((task,step)=>task.parts.map((p,order)=>({...p,step:step+1,order,count:task.parts.length})));
   const groups=new Map<string,Part[]>();for(const p of parts){const x=groups.get(p.id)??[];x.push(p);groups.set(p.id,x);}
   const ids=[...new Set([...groups.keys(),...this.spec.tasks.flatMap(t=>t.drive?[t.drive.cargoId]:[])])],loader=new GLTFLoader();

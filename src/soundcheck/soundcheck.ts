@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WIRELESS_PARTS,SOUNDCHECK_STEPS,wirelessPart } from '../truss/wireless-comms-kit';
@@ -76,7 +77,7 @@ export class Soundcheck{
  private check(f:Family){
   if(f!==families[this.family]){this.audio.play('invalid');this.warning='That is the wrong virtual test route. Match it to the station.';this.refresh();return;}
   this.warning='';this.checked++;this.audio.stopVoice();this.audio.play('complete');
-  if(this.checked===families.length){this.phase='ready';}
+  if(this.checked===families.length){markCrew('Soundcheck');this.phase='ready';}
   else{this.family++;this.phase='issue';this.prepare();}
   this.refresh();this.resize();
  }

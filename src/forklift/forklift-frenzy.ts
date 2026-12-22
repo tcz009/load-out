@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 import * as THREE from 'three';
 import { CargoState } from '../game/board';
 import { equipmentDef } from '../game/equipment';
@@ -1553,6 +1554,7 @@ export class ForkliftFrenzy {
   }
 
   private completeLevel(): void {
+    markCrew('Forklift');
     this.mode = 'result';
     this.clearInputs();
     this.stopForkliftAudio({ withStopSound: true });

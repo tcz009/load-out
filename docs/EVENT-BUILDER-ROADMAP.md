@@ -13,3 +13,8 @@ Venue Generator is an offline, repeatable seeded job system with five venue fami
 
 ## Acceptance
 Full career unlocks, pricing/hire, arbitrary player-authored floor plans and unified show controls remain future work. Do not represent them as shipped. Preserve approved GLB/PNG pairs, approved Jim voice, and the one full NAS installation. Verify real iPhone separately from WebKit emulation. Visual quality must match the approved gameplay/reel references before public release.
+
+## Own Your Event — playable first pass
+Home → Own Your Event. Open practice immediately; career mode requires eight career stars and 16 recorded crew qualifications. Successful real crew jobs award each qualification once, and existing forklift/truss/seating evidence is recognised where stored. Choose any of the five seeded venue families. The registered Blueprint palette and nine optional build-set recipes use actual component IDs; a set is billed as the sum of its individual kit rather than extra assembled stock. Hire credits are fictional and calculated from earned stars and qualifications. Position by tapping the ground or exact coordinates, rotate, raise, move, return, undo, save/reload; choose GO once the game's required equipment is present. LED and spot effects use the placed kit, and the crowd is generated at the player's stage. No external purchase or real event/safety approval is involved.
+
+First-pass constraints: the editor has a 140-placement limit; up to 50 saved named projects persist locally; structural/electrical/route checks are simplified game checks, not a full engineering simulation. Complete the remaining visual and genuine-device testing before release. No NAS deployment from this branch.

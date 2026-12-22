@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { PATCH_PLAN,SIGNAL_LEADS,signalLead } from '../truss/signal-cable-kit';
@@ -106,7 +107,7 @@ export class PatchCrew {
   this.route={mesh,time:0,length:matchMedia('(prefers-reduced-motion: reduce)').matches?.08:.85,count,done:()=>{
    if(this.picked){this.picked.removeFromParent();this.picked=undefined;}
    const mat=this.portLights[f][i].material as T.MeshStandardMaterial;mat.emissive.set('#75f0b2');mat.emissiveIntensity=1.5;this.audio.play('select');this.step++;
-   if(this.step===PATCH_PLAN.length){this.phase='ready';this.audio.play('complete');this.finale.visible=true;for(const zone of this.zones)zone.visible=false;}
+   if(this.step===PATCH_PLAN.length){this.phase='ready';markCrew('Patch');this.audio.play('complete');this.finale.visible=true;for(const zone of this.zones)zone.visible=false;}
    else {this.phase='pick';this.zones.forEach((z,n)=>z.visible=n===this.familyIndex());}
    this.refresh();this.resize();
   }};this.refresh();

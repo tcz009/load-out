@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 import { FollowspotStage } from './followspot-stage';
 import type {AudioPreferences} from '../game/audio-preferences';
 import './followspot.css';
@@ -157,7 +158,7 @@ export class FollowspotJob {
   private level():number{return !this.loaded||this.introElapsed<INTRO_TIME||this.blacked||this.t<GO_ANCHOR||this.done?0:this.faderValue/100;}
   private finish():void{
     const pct=this.onAir?Math.round(100*this.good/this.onAir):0,brightness=this.onAir?Math.round(this.brightnessGood*100/this.onAir):0;
-    if(pct>this.best){this.best=pct;try{localStorage.setItem('loadout.followspot.best',String(pct));}catch{/* optional */}}
+    if(pct>=60&&brightness>=60)markCrew('Followspot');if(pct>this.best){this.best=pct;try{localStorage.setItem('loadout.followspot.best',String(pct));}catch{/* optional */}}
     this.message=`Debrief · tracking ${pct}% · intensity cues ${brightness}% · spill ${Math.round(this.spill*10)/10}s`;this.caption('');this.audio?.pause();this.options.onVoiceActive?.(false);
     this.root.querySelector('[data-testid="followspot-best"]')!.textContent=`${this.best}%`;
   }

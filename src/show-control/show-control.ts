@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONTROL_RACKS,CONTROL_UNITS,controlSlots,CONTROL_U,type ControlFamily,type ControlUnitId } from '../truss/show-control-kit';
@@ -52,7 +53,7 @@ export class ShowControl{
    if(action==='exit'){this.exit();return;}if(this.move)return;
    if(action==='fit'&&this.phase==='fit')this.fit(button.dataset.id!);
    if(action==='patch'&&this.phase==='patch')this.patch(button.dataset.family as ControlFamily);
-   if(action==='power'&&this.phase==='power'){this.phase='ready';this.audio.play('complete');this.display.material.map=this.logo;this.display.material.color.set('#ffffff');this.display.material.needsUpdate=true;this.refresh();}
+   if(action==='power'&&this.phase==='power'){this.phase='ready';markCrew('Show control');this.audio.play('complete');this.display.material.map=this.logo;this.display.material.color.set('#ffffff');this.display.material.needsUpdate=true;this.refresh();}
    if(action==='replay')this.reset();
   },{signal:this.abort.signal});
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.exit();}},{signal:this.abort.signal});

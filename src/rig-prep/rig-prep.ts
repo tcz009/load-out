@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LIFTING_PARTS,LIFTING_CASES,RIG_PREP_PLAN,liftingCaseDims,liftingCaseSlots,liftingPart } from '../truss/lifting-kit';
@@ -62,7 +63,7 @@ export class RigPrep{
   const lid=this.cases[this.caseIndex].getObjectByName('case-lid')!;const start=lid.rotation.x;this.phase='closing';
   this.animate(.72,t=>{lid.rotation.x=start*(1-ease(t));},()=>{
    lid.rotation.x=0;this.closed++;this.audio.play('click');this.warning='';
-   if(this.closed===LIFTING_CASES.length){this.phase='ready';this.zones.forEach(z=>z.visible=true);this.audio.play('complete');}
+   if(this.closed===LIFTING_CASES.length){this.phase='ready';markCrew('Rigging');this.zones.forEach(z=>z.visible=true);this.audio.play('complete');}
    else{this.caseIndex++;this.slotIndex=0;this.phase='pack';this.zones.forEach((z,i)=>z.visible=i===this.caseIndex);this.prepareGhost();}
    this.refresh();this.resize();
   });

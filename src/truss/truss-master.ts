@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 import { remainingDeliveryStock } from './studio';
 /**
  * Truss Master + Blueprint Studio — the full-screen overlay.
@@ -1878,6 +1879,7 @@ export class TrussMaster {
     // Next blueprint (career only).
     let nextLevelId: string | null = null;
     if (completed && !this.studioRun && cfg.mode !== 'daily' && level.kind === 'career') {
+      markCrew('Truss construction');
       const idx = LEVELS.findIndex((l) => l.id === level.id);
       if (idx >= 0 && idx + 1 < LEVELS.length) nextLevelId = LEVELS[idx + 1].id;
     }

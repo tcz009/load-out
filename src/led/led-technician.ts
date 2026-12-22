@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import { addBox } from '../forklift/forklift-rigs';
 import { instantiateEquipment } from '../render/equipment-models';
@@ -145,13 +146,13 @@ export class LedTechnician{
    if(a==='replay'){this.reset();return;}
    if(a==='cabinet'&&this.phase==='build'){this.placeBuild(Number(b.dataset.index));return;}
    if(a==='cabinet'&&this.phase==='link'){this.linkCabinet(Number(b.dataset.index));return;}
-   if(a==='power'&&this.phase==='power'){this.phase='ready';this.audio.play('complete');this.spot('rig-power-on',.75);this.audio.requestVoice(['gaffer.led.done'],{force:true});this.refresh();return;}
+   if(a==='power'&&this.phase==='power'){this.phase='ready';markCrew('LED');this.audio.play('complete');this.spot('rig-power-on',.75);this.audio.requestVoice(['gaffer.led.done'],{force:true});this.refresh();return;}
    if(a==='run'&&this.phase==='start'){this.phase='diagnose';this.audio.play('select');this.refresh();}
    if(a==='cabinet'&&this.phase==='diagnose')this.choose(Number(b.dataset.index));
    if(a==='isolate'&&this.phase==='isolate'){this.phase='swap';this.audio.play('click');this.refresh();}
    if(a==='swap'&&this.phase==='swap')this.replace();
    if(a==='retest'&&this.phase==='retest'){this.phase='confirm';this.audio.play('select');this.refresh();}
-   if(a==='show'&&this.phase==='confirm'){this.phase='ready';this.audio.play('complete');this.spot('rig-power-on',.75);this.audio.requestVoice(['gaffer.led.fault_done'],{force:true});this.refresh();}
+   if(a==='show'&&this.phase==='confirm'){this.phase='ready';markCrew('LED');this.audio.play('complete');this.spot('rig-power-on',.75);this.audio.requestVoice(['gaffer.led.fault_done'],{force:true});this.refresh();}
   },{signal:this.abort.signal});
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.onExit();}},{signal:this.abort.signal});
   if(this.rigMode!=='classic'){this.phase='support';this.angle=this.rigMode==='ground'?Math.PI:0;this.prepareSupport();}

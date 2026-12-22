@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import { addBox, addCylinder } from '../forklift/forklift-rigs';
 import { instantiateEquipment } from '../render/equipment-models';
@@ -148,7 +149,7 @@ export class CableCrew {
   const g=this.rampModels[this.installed],from=g.position.clone(),to=RAMPS[this.installed];this.audio.play('pickup');
   this.animate(.82,u=>{let t=ease(u);g.position.lerpVectors(from,to,t);g.position.y+=Math.sin(Math.PI*t)*.34;this.tech.root.position.copy(g.position).setY(0);this.tech.root.position.x+=.62;pose(this.tech,t*24,true);},()=>{pose(this.tech,0);this.installed++;void this.audio.playYard(this.installed===1?'kit.rubber_ramp_1':'kit.rubber_ramp_2');if(this.installed===2)this.phase='test';});
  }
- private power(){this.phase='ready';this.t=0;this.audio.play('complete');this.audio.requestVoice(['gaffer.cable.done'],{force:true});this.refresh();}
+ private power(){markCrew('Cable');this.phase='ready';this.t=0;this.audio.play('complete');this.audio.requestVoice(['gaffer.cable.done'],{force:true});this.refresh();}
  private reset(){
   for(const m of this.cableMeshes){this.scene.remove(m);m.geometry.dispose();(m.material as T.Material).dispose();}this.cableMeshes=[];
   this.rampModels.forEach((g,i)=>g.position.set(STOCK.x+i*.48,0,STOCK.z));this.tech.root.position.copy(PATH[0]).setY(0);this.tech.root.position.x-=.42;this.guests.forEach(g=>g.root.visible=false);

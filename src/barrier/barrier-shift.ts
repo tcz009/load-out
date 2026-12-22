@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import { instantiateEquipment } from '../render/equipment-models';
 import { addBox, addCylinder } from '../forklift/forklift-rigs';
@@ -287,7 +288,7 @@ class BarrierJob {
     if(m.reverse){this.fitted.pop();this.audio.play('undo');}
     else{
      this.fitted.push(m.panel);void this.audio.playYard(this.fitted.length%2?'kit.barrier_1':'kit.barrier_2');
-     if(this.fitted.length===this.job.slots.length){this.open=true;this.time=0;this.audio.play('complete');this.audio.requestVoice(['gaffer.barrier.'+this.job.id+'_done'],{force:true});}
+     if(this.fitted.length===this.job.slots.length){this.open=true;markCrew('Barriers');this.time=0;this.audio.play('complete');this.audio.requestVoice(['gaffer.barrier.'+this.job.id+'_done'],{force:true});}
     }
     const here=this.crew.root.position.clone().setY(0);
     if(!this.open&&!m.reverse)this.walkBack={from:here,t:0,duration:reduce()?.06:.68};

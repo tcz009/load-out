@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {SITE_PARTS,SITE_PLAN} from '../truss/site-access-kit';
@@ -57,7 +58,7 @@ export class SiteAccess{
  private drive(key:string){const d=arrows.find(a=>a.key===key);if(!d)return;
   const target=route[this.waypoint];const old=this.cart.position;const next=old.clone().add(new T.Vector3(d.x*1.55,0,d.z*1.55));next.x=Math.max(-1.3,Math.min(1.3,next.x));next.z=Math.max(-7.2,Math.min(1.4,next.z));
   if(next.distanceTo(old)<.05){this.message='End of the marked lane. Turn back towards the checkpoint.';this.audio.play('invalid');this.refresh();return;}
-  this.cart.rotation.y=Math.atan2(d.x,d.z);this.message='';this.move(this.cart,next,()=>{if(Math.hypot(next.x-target.x,next.z-target.z)<1.15){this.waypoint++;this.audio.play('click');if(this.waypoint===route.length){this.phase='ready';this.audio.play('complete');}}this.refresh();});
+  this.cart.rotation.y=Math.atan2(d.x,d.z);this.message='';this.move(this.cart,next,()=>{if(Math.hypot(next.x-target.x,next.z-target.z)<1.15){this.waypoint++;this.audio.play('click');if(this.waypoint===route.length){this.phase='ready';markCrew('Site access');this.audio.play('complete');}}this.refresh();});
  }
  private refresh(){const p=SITE_PLAN[this.index];this.root.dataset.phase=this.phase;this.root.dataset.placed=String(this.index);this.root.dataset.waypoint=String(this.waypoint);
   const t=this.phase==='set'?new T.Vector3(p.x,0,p.z):route[this.waypoint];this.marker.visible=!!t&&this.phase!=='ready';if(t)this.marker.position.set(t.x,.06,t.z);this.marker.scale.setScalar(this.phase==='drive'?1.8:1);

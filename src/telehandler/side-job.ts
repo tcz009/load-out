@@ -1,3 +1,4 @@
+import {markCrew} from '../venues/creative-career';
 
 import * as T from 'three';
 import { loadFleetGlb, type FleetGlb } from '../render/fleet-glb';
@@ -119,7 +120,7 @@ export class TelehandlerSideJob {
     const old=this.replay;
     this.replay=next;
     if(next.message&&next.message!==old.message)this.setMessage(next.message);
-    if(next.phase!==old.phase){this.held.clear();this.drawPending=true;}
+    if(next.phase==='complete'&&old.phase!=='complete')markCrew('Telehandler');if(next.phase!==old.phase){this.held.clear();this.drawPending=true;}
     if(next.cue&&next.cue!==old.cue)this.cue(next.cue);
     if(next.pose!==old.pose){
       const dz=next.pose.z-old.pose.z;this.wheel-=dz/.53;

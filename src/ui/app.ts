@@ -1,3 +1,4 @@
+import type {CreativeEvent} from '../venues/creative-event';
 import type {VenueTakeover} from '../venues/venue-job';
 import type {VenueFamily} from '../venues/venue-plan';
 import { DISPATCH_JOBS,dispatchJob } from '../game/levels/dispatch-jobs';
@@ -414,7 +415,7 @@ export class LoadOutApp {
   private seatingCrew: SeatingCrew | null = null;
   private flooringCrew: FlooringCrew | null = null;
   private powerCrew: PowerCrew | null = null;
-  private venueJob: VenueTakeover | null = null;
+  private venueJob: VenueTakeover | CreativeEvent | null = null;
   private festivalJob: FieldToFestivalJob | null = null;
   private followspot: FollowspotJob | null = null;
   private gafferCinematic: GafferCinematic | null = null;
@@ -1348,6 +1349,7 @@ export class LoadOutApp {
             <span class="home-more-icon" aria-hidden="true">↝</span>
             <span class="home-more-copy"><span class="home-more-eyebrow">SITE SIDE JOB</span><strong>Cable Crew</strong><small>Run the cable · cover the crossing · power up</small></span>
           </button>
+          <button type="button" class="home-more-card" data-action="open-own-event" style="--more-accent:#ffcf59"><span class="home-more-icon" aria-hidden="true">★</span><span class="home-more-copy"><span class="home-more-eyebrow">CREATIVE MODE</span><strong>Own Your Event</strong><small>Plan a venue · hire real kit · build and power up</small></span></button>
           <button type="button" class="home-more-card" data-action="open-venue-takeover" style="--more-accent:#7bd5ff">
             <span class="home-more-icon" aria-hidden="true">🏟</span>
             <span class="home-more-copy"><span class="home-more-eyebrow">EVENT TAKEOVER</span><strong>Venue Generator</strong><small>Stadiums · parks · festival fields · arenas · exhibition halls</small></span>
@@ -2440,12 +2442,12 @@ export class LoadOutApp {
     }catch(error){console.error('Power Crew could not open',error);this.toast('Power Crew could not open. Try again.');}
     finally{this.overlayOpening=null;}
   }
-  private async openVenueTakeover(seed?:number,family?:VenueFamily):Promise<void>{
+  private async openVenueTakeover(seed?:number,family?:VenueFamily,creative=false):Promise<void>{
     if(this.venueJob||this.kitShowroom||this.festivalJob||this.telehandler||this.followspot||this.barrierShift||this.cableCrew||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.truss||this.forklift||this.showroom||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
     try{const {VenueTakeover}=await import('../venues/venue-job');const close=()=>{this.venueJob?.destroy();this.venueJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();this.showScreen('home');};
-      this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
-      this.activateOverlay(this.venueJob.root,'Generated event venue build','open-venue-takeover');
+      if(creative){const {CreativeEvent}=await import('../venues/creative-event');this.venueJob=new CreativeEvent(this.appEl,this.audio,{onExit:close,onShow:live=>this.setMusic(live?'timed':'menu')});}else this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
+      this.activateOverlay(this.venueJob.root,creative?'Own Your Event creative builder':'Generated event venue build',creative?'open-own-event':'open-venue-takeover');
     }catch(error){console.error('Venue takeover could not open',error);this.toast('Venue takeover could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
@@ -3061,6 +3063,8 @@ export class LoadOutApp {
       case 'open-followspot':
         void this.openFollowspot();
         return;
+      case 'open-own-event':
+        void this.openVenueTakeover(undefined,undefined,true);return;
       case 'open-venue-takeover':
         void this.openVenueTakeover();return;
       case 'open-field-to-festival':
