@@ -42,3 +42,9 @@ Current branch contains **no gameplay or asset registration changes** for this i
 ## 2.7.0 update
 
 All 145 candidate assets are now registered: 101 festival/backline Blueprint entries with exact thumbnails and GLBs, and 29 cargo carriers with contents metadata. Existing IDs and stock are unchanged; references remain excluded. The flagship Field to Festival job, Mojo sequence, Gaffer/effects finale and save/resume flow are still pending.
+
+## Field to Festival — playable board added
+
+Home → Crew Workshop → Field to Festival now runs a 45-piece single-step build board: site plan, trackway, Heras perimeter, telehandler delivery, headline stage, seated lounge, LED/lights/PA, backline, festoon, camping, welfare, food/bar, two power feeds, four individual Mojo barriers with a labelled clear pit and crowd outside, then power-up night finale. Progress is saved at every step in localStorage and resumes after reload; Restart and Exit work. Existing approved Gaffer cues/captions and audio effects are used at stage starts/finale. Chromium + WebKit e2e passed (45 tasks, resume at step 12, Mojo stage, finale, restart, Home).
+
+This is a 2D site-build board: it uses the new catalogue labels/visual programme but not the full 3D asset set inside the job, and does not simulate crane/vehicle paths. It is not yet the full AAA 3D flagship described in the brief.

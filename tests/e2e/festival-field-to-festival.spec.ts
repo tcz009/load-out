@@ -1,0 +1,28 @@
+import { expect, test } from '@playwright/test';
+import { boot } from './helpers';
+test.use({ serviceWorkers: 'block' });
+test('Field to Festival: 45 single-piece tasks, Mojo pit, night show, reload resume, restart and Home', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
+  await boot(page); await page.locator('[data-action="open-field-to-festival"]').click();
+  const job = page.locator('[data-testid="field-to-festival"]'); await expect(job).toBeVisible();
+  await expect(job).toHaveAttribute('data-step', '0');
+  for (let i = 0; i < 12; i++) await page.locator('[data-testid="f2f-next"]').click();
+  await expect(job).toHaveAttribute('data-step', '12');
+  expect(await page.evaluate(() => localStorage.getItem('loadout.field-to-festival.v1'))).toContain('"step":12');
+  await page.reload(); await page.waitForFunction(() => (window as any).__loadoutReady === true);
+  await page.locator('[data-action="open-field-to-festival"]').click();
+  await expect(page.locator('[data-testid="field-to-festival"]')).toHaveAttribute('data-step', '12');
+  for (let i = 12; i < 40; i++) await page.locator('[data-testid="f2f-next"]').click();
+  await expect(page.locator('[data-testid="field-to-festival"]')).toHaveAttribute('data-stage', 'mojo');
+  await expect(page.locator('[data-testid="f2f-count"]')).toHaveText(/40 \/ 45 pieces placed/);
+  for (let i = 40; i < 45; i++) await page.locator('[data-testid="f2f-next"]').click();
+  const root = page.locator('[data-testid="field-to-festival"]');
+  await expect(root).toHaveAttribute('data-finished', 'true'); await expect(root).toHaveAttribute('data-stage', 'show');
+  await expect(page.locator('[data-testid="f2f-count"]')).toContainText('SHIFT COMPLETE');
+  await expect(page.locator('[data-testid="f2f-gaffer"]')).toContainText('night shift is on');
+  await page.screenshot({ path: test.info().outputPath('festival-field-night-show.png') });
+  await page.locator('[data-f2f="restart"]').click(); await expect(root).toHaveAttribute('data-step', '0');
+  await page.locator('.f2f-head [data-f2f="exit"]').click(); await expect(job).toHaveCount(0);
+  await expect(page.locator('[data-action="open-field-to-festival"]')).toBeVisible(); expect(errors).toEqual([]);
+});

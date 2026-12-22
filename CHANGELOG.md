@@ -3,7 +3,7 @@
 ## 2.7.0 — Festival & Band kit catalogue
 
 - Registers all 145 festival/backline candidates: 101 cosmetic show-kit Blueprint entries and 29 transport carriers with manifest-linked contents; references stay out of stock.
-- **Field to Festival flagship job is still pending**; six Seating/Flooring/Power shifts remain the latest playable festival expansion.
+- Adds the playable Field to Festival 45-step board (Mojo pit, Gaffer cues, save/resume, night finale) as a 2D site-build prototype; full 3D flagship integration remains pending.
 
 ## 2.6.0 — Festival Expansion: Seating, Flooring & Power Crew
 
