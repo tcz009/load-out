@@ -3347,7 +3347,8 @@ export class LoadOutApp {
     const token = this.play;
     try {
       const { GafferCinematic } = await import('./gaffer-cinematic');
-      if (this.play !== token || this.gafferCinematic) return;
+      const visibleModal = document.querySelector<HTMLElement>('.result-modal');
+      if (this.play !== token || this.gafferCinematic || (visibleModal && visibleModal.offsetParent !== null)) return;
       const cine = new GafferCinematic(document.body, 'dispatch', () => { if (this.gafferCinematic === cine) this.gafferCinematic = null; });
       this.gafferCinematic = cine;
       if (this.play !== token) cine.finish();
@@ -3467,6 +3468,8 @@ export class LoadOutApp {
   private showResultModal(): void {
     const ctx = this.resultContext;
     if (!ctx) return;
+    // Never let the dispatch wide-shot caption sit over the result sheet controls.
+    if (this.gafferCinematic) { this.gafferCinematic.finish(); this.gafferCinematic = null; }
     if (ctx.festivalStage && ctx.festival) {
       const html = `
         <p class="modal-kicker">FESTIVAL CHAOS · TRUCK ${ctx.festival.index + 1} OF ${ctx.festival.jobs.length}</p>

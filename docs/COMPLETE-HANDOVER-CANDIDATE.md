@@ -73,3 +73,7 @@ candidate for review, not a claim that every pack is finished.
 - Version 2.4.0 handover candidate; preview on the same Wi-Fi: `http://192.168.1.167:4173/` (desktop `http://127.0.0.1:4173/`).
 - Gaffer tests: Chromium and WebKit (intro clip/duration/caption, non-blocking controls, skip/retry, real Send dispatch) passed.
 - Final regression: `npm run check` 572 unit tests / 31 files; production build; Chromium 9/9 across Show Ready, Followspot, Over the Barrier, Gaffer cinematics, dropside and pipe/drape. WebKit earlier pass for Show Ready, Followspot, telehandler and Gaffer cinematics.
+
+## Code audit
+
+See [CODE-AUDIT-2026-12-22.md](CODE-AUDIT-2026-12-22.md). Four findings were fixed after the c9f8607 snapshot (phone cinematic aspect, stale-modal guard, result-sheet overlap cleanup, Followspot arrow-key capture); optional Followspot volume/mute centralisation and a direct aspect assertion remain as noted risks.

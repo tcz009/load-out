@@ -23,7 +23,7 @@ export class GafferCinematic {
   private mixer: THREE.AnimationMixer | null = null;
   private raf = 0;
   private finished = false;
-  private readonly resize = (): void => { this.renderer.setSize(window.innerWidth, window.innerHeight, false); };
+  private readonly resize = (): void => { this.renderer.setSize(640, 400, false); };
   constructor(host: HTMLElement, readonly kind: GafferCinematicKind, private readonly onDone: () => void) {
     this.root = document.createElement('div');
     this.root.className = 'gc-layer';
@@ -39,7 +39,7 @@ export class GafferCinematic {
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.camera = new THREE.PerspectiveCamera(kind === 'intro' ? 34 : 30, window.innerWidth / window.innerHeight, .1, 100);
+    this.camera = new THREE.PerspectiveCamera(kind === 'intro' ? 34 : 30, 640 / 400, .1, 100);
     this.camera.position.set(4.2, 3.0, 8.4); this.camera.lookAt(0, 1.4, 0);
     this.scene.add(new THREE.HemisphereLight(0xd7ebff, 0x25354a, 2.4));
     const sun = new THREE.DirectionalLight(0xfff1d1, 2.3); sun.position.set(5, 9, 7); this.scene.add(sun);

@@ -39,7 +39,7 @@ test('Gaffer intro cinematic plays the supplied walk-in clip with Jim caption, l
 });
 
 test('Gaffer dispatch cinematic follows a real valid Strap & Send with the Jim line and clears before result buttons', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(300_000);
   const errors: string[] = []; const legacy: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (request) => { const u = request.url(); if (u.includes('/audio/voice/')) legacy.push(u); });

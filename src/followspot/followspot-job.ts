@@ -88,6 +88,8 @@ export class FollowspotJob {
     for (const ev of ['pointerup', 'pointercancel'] as const) this.canvas.addEventListener(ev, () => { drag = false; }, { signal: s });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); this.options.onExit(); return; }
+      // Let a focused fader/button keep its own arrow-key handling.
+      if ((e.target as HTMLElement | null)?.closest('input, button, select, textarea, a')) return;
       const step = e.shiftKey ? 0.035 : 0.085;
       if (e.key === 'ArrowLeft') this.aimX = clamp(this.aimX - step, -1, 1);
       else if (e.key === 'ArrowRight') this.aimX = clamp(this.aimX + step, -1, 1);
