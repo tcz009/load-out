@@ -7365,6 +7365,120 @@ export const ASSET_MANIFEST: AssetManifest = {
         "signal-video-trunk"
       ],
       "notes": "One carrier links individual leads; open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.rig-sling-trunk",
+      "displayName": "Sling and safety bond trunk",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-sling-trunk.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed rigging hardware flightcase thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT lifting accessory artwork",
+      "tags": [
+        "rig-sling-trunk"
+      ],
+      "notes": "One carrier links individual game equipment; open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.rig-lifting-hardware-case",
+      "displayName": "Lifting hardware flightcase",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-lifting-hardware-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed rigging hardware flightcase thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT lifting accessory artwork",
+      "tags": [
+        "rig-lifting-hardware-case"
+      ],
+      "notes": "One carrier links individual game equipment; open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.rig-motor-accessory-case",
+      "displayName": "Motor accessory flightcase",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-motor-accessory-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed rigging hardware flightcase thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT lifting accessory artwork",
+      "tags": [
+        "rig-motor-accessory-case"
+      ],
+      "notes": "One carrier links individual game equipment; open view adds no separate stock."
     }
   ]
 };

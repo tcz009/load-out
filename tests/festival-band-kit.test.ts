@@ -23,7 +23,7 @@ describe('Festival & Band Complete Handover — catalogue and stock', () => {
     expect(() => requireComponent('band-drumkit')).toThrow();
   });
   it('adds 29 carriers with metadata-only contents and leaves references out of equipment', () => {
-    expect(EQUIPMENT).toHaveLength(104);
+    expect(EQUIPMENT).toHaveLength(107);
     for (const t of FESTIVAL_TRANSPORT) {
       const eq = equipmentDef(t.id);
       expect(eq.catalogOnly, t.id).toBe(true);

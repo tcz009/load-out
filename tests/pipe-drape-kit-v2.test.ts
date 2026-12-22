@@ -78,7 +78,7 @@ describe('Pipe & Drape Kit v2 — four parts and exact one-bay order', () => {
     expect(equipmentDef('cargo-pipe-drape-base-trolley').blueprintContents).toEqual([{ componentId: 'pipe-drape-base', count: 2 }]);
     expect(carriers.map((c) => c.dims)).toEqual([[5, 1, 1], [2, 1, 1], [2, 2, 2]]);
     expect(ids.every((id) => !CAREER_LEVELS.some((level) => level.manifest.some((line) => line.typeId === id)))).toBe(true);
-    expect(EQUIPMENT).toHaveLength(104);
+    expect(EQUIPMENT).toHaveLength(107);
   });
 
   it('keeps the old pipe_drape bundle and both Heras cargo items unchanged and distinct', () => {

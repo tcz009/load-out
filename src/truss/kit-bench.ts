@@ -16,6 +16,24 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'rig-round-sling': blueprintKitAsset('images/rig-round-sling.png'),
+  'rig-webbing-sling': blueprintKitAsset('images/rig-webbing-sling.png'),
+  'rig-steel-safety-bond': blueprintKitAsset('images/rig-steel-safety-bond.png'),
+  'rig-chain-sling': blueprintKitAsset('images/rig-chain-sling.png'),
+  'rig-bow-shackle': blueprintKitAsset('images/rig-bow-shackle.png'),
+  'rig-dee-shackle': blueprintKitAsset('images/rig-dee-shackle.png'),
+  'rig-master-link': blueprintKitAsset('images/rig-master-link.png'),
+  'rig-fixed-double-coupler': blueprintKitAsset('images/rig-fixed-double-coupler.png'),
+  'rig-swivel-coupler': blueprintKitAsset('images/rig-swivel-coupler.png'),
+  'rig-beam-clamp': blueprintKitAsset('images/rig-beam-clamp.png'),
+  'rig-spare-chain-bag': blueprintKitAsset('images/rig-spare-chain-bag.png'),
+  'rig-sling-trunk': blueprintKitAsset('images/rig-sling-trunk.png'),
+  'rig-lifting-hardware-case': blueprintKitAsset('images/rig-lifting-hardware-case.png'),
+  'rig-motor-accessory-case': blueprintKitAsset('images/rig-motor-accessory-case.png'),
+  'rig-sling-trunk-open': blueprintKitAsset('images/rig-sling-trunk-open.png'),
+  'rig-lifting-hardware-case-open': blueprintKitAsset('images/rig-lifting-hardware-case-open.png'),
+  'rig-motor-accessory-case-open': blueprintKitAsset('images/rig-motor-accessory-case-open.png'),
+
   'signal-xlr-lead': blueprintKitAsset('images/signal-xlr-lead.png'),
   'signal-trs-lead': blueprintKitAsset('images/signal-trs-lead.png'),
   'signal-audio-multicore': blueprintKitAsset('images/signal-audio-multicore.png'),
@@ -154,6 +172,24 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'rig-round-sling': blueprintKitAsset('models/rig-round-sling.glb'),
+  'rig-webbing-sling': blueprintKitAsset('models/rig-webbing-sling.glb'),
+  'rig-steel-safety-bond': blueprintKitAsset('models/rig-steel-safety-bond.glb'),
+  'rig-chain-sling': blueprintKitAsset('models/rig-chain-sling.glb'),
+  'rig-bow-shackle': blueprintKitAsset('models/rig-bow-shackle.glb'),
+  'rig-dee-shackle': blueprintKitAsset('models/rig-dee-shackle.glb'),
+  'rig-master-link': blueprintKitAsset('models/rig-master-link.glb'),
+  'rig-fixed-double-coupler': blueprintKitAsset('models/rig-fixed-double-coupler.glb'),
+  'rig-swivel-coupler': blueprintKitAsset('models/rig-swivel-coupler.glb'),
+  'rig-beam-clamp': blueprintKitAsset('models/rig-beam-clamp.glb'),
+  'rig-spare-chain-bag': blueprintKitAsset('models/rig-spare-chain-bag.glb'),
+  'rig-sling-trunk': blueprintKitAsset('models/rig-sling-trunk.glb'),
+  'rig-lifting-hardware-case': blueprintKitAsset('models/rig-lifting-hardware-case.glb'),
+  'rig-motor-accessory-case': blueprintKitAsset('models/rig-motor-accessory-case.glb'),
+  'rig-sling-trunk-open': blueprintKitAsset('models/rig-sling-trunk-open.glb'),
+  'rig-lifting-hardware-case-open': blueprintKitAsset('models/rig-lifting-hardware-case-open.glb'),
+  'rig-motor-accessory-case-open': blueprintKitAsset('models/rig-motor-accessory-case-open.glb'),
+
   'signal-xlr-lead': blueprintKitAsset('models/signal-xlr-lead.glb'),
   'signal-trs-lead': blueprintKitAsset('models/signal-trs-lead.glb'),
   'signal-audio-multicore': blueprintKitAsset('models/signal-audio-multicore.glb'),
@@ -303,6 +339,18 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'rig-round-sling': 'rig-round-sling',
+  'rig-webbing-sling': 'rig-webbing-sling',
+  'rig-steel-safety-bond': 'rig-steel-safety-bond',
+  'rig-chain-sling': 'rig-chain-sling',
+  'rig-bow-shackle': 'rig-bow-shackle',
+  'rig-dee-shackle': 'rig-dee-shackle',
+  'rig-master-link': 'rig-master-link',
+  'rig-fixed-double-coupler': 'rig-fixed-double-coupler',
+  'rig-swivel-coupler': 'rig-swivel-coupler',
+  'rig-beam-clamp': 'rig-beam-clamp',
+  'rig-spare-chain-bag': 'rig-spare-chain-bag',
+
   'signal-xlr-lead': 'signal-xlr-lead',
   'signal-trs-lead': 'signal-trs-lead',
   'signal-audio-multicore': 'signal-audio-multicore',
@@ -408,6 +456,10 @@ Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEnt
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
+  'rig-sling-trunk',
+  'rig-lifting-hardware-case',
+  'rig-motor-accessory-case',
+
   'signal-audio-trunk',
   'signal-lighting-trunk',
   'signal-video-trunk',

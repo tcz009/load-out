@@ -5,6 +5,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries,mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { LIFTING_ART_IDS } from '../truss/lifting-kit';
+import { buildLiftingArt } from '../truss/lifting-art';
 import { SIGNAL_ART_IDS } from '../truss/signal-cable-kit';
 import { buildSignalArt } from '../truss/signal-cable-art';
 import { WIRELESS_ART_IDS } from '../truss/wireless-comms-kit';
@@ -208,6 +210,7 @@ function supports(id:string):T.Group{
  return g;
 }
 async function art(id:string):Promise<T.Group>{
+ if(LIFTING_ART_IDS.includes(id))return buildLiftingArt(id);
  if(SIGNAL_ART_IDS.includes(id))return buildSignalArt(id);
  if(WIRELESS_ART_IDS.includes(id))return buildWirelessArt(id,vocalMic);
  if(CONTROL_ART_IDS.includes(id))return buildControlArt(id);

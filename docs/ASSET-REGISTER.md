@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `2.8.0` · schema v1 · target game version `2.2.0` · updated 2026-12-21T21:28:00Z
-- **Assets:** 179 total — 136 production, 1 fallback, 1 placeholder, 41 planned
+- **Assets:** 182 total — 139 production, 1 fallback, 1 placeholder, 41 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 104 | 104 | 0 | 0 | 0 | P0:0 P1:0 P2:104 P3:0 |
+| Equipment thumbnails (`equipment`) | 107 | 107 | 0 | 0 | 0 | P0:0 P1:0 P2:107 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **179** | **136** | **1** | **1** | **41** | P0:6 P1:24 P2:137 P3:12 |
+| **Total** | **182** | **139** | **1** | **1** | **41** | P0:6 P1:24 P2:140 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -724,6 +724,9 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.signal-audio-trunk` | Audio signal cable trunk | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/signal-audio-trunk.png` |
 | `equipment.thumb.signal-lighting-trunk` | Lighting cable trunk | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/signal-lighting-trunk.png` |
 | `equipment.thumb.signal-video-trunk` | Video & network cable trunk | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/signal-video-trunk.png` |
+| `equipment.thumb.rig-sling-trunk` | Sling and safety bond trunk | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-sling-trunk.png` |
+| `equipment.thumb.rig-lifting-hardware-case` | Lifting hardware flightcase | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-lifting-hardware-case.png` |
+| `equipment.thumb.rig-motor-accessory-case` | Motor accessory flightcase | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-motor-accessory-case.png` |
 
 ### `equipment.thumb.steeldeck_4x2` — Steeldeck 4 × 2 thumbnail
 
@@ -2388,6 +2391,54 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Matching 320px transparent render from the authored GLB model.
 - **Notes:** One carrier links individual leads; open view adds no separate stock.
 - **Tags:** `signal-video-trunk`
+
+### `equipment.thumb.rig-sling-trunk` — Sling and safety bond trunk
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/rig-sling-trunk.png` (registry path `assets/blueprint-kit/images/rig-sling-trunk.png`; served from the public root, 14.4 KB)
+- **Purpose:** Packed rigging hardware flightcase thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 14.4 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT lifting accessory artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual game equipment; open view adds no separate stock.
+- **Tags:** `rig-sling-trunk`
+
+### `equipment.thumb.rig-lifting-hardware-case` — Lifting hardware flightcase
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/rig-lifting-hardware-case.png` (registry path `assets/blueprint-kit/images/rig-lifting-hardware-case.png`; served from the public root, 15.9 KB)
+- **Purpose:** Packed rigging hardware flightcase thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 15.9 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT lifting accessory artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual game equipment; open view adds no separate stock.
+- **Tags:** `rig-lifting-hardware-case`
+
+### `equipment.thumb.rig-motor-accessory-case` — Motor accessory flightcase
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/rig-motor-accessory-case.png` (registry path `assets/blueprint-kit/images/rig-motor-accessory-case.png`; served from the public root, 17.2 KB)
+- **Purpose:** Packed rigging hardware flightcase thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 17.2 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT lifting accessory artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual game equipment; open view adds no separate stock.
+- **Tags:** `rig-motor-accessory-case`
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 
