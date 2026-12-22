@@ -41,3 +41,14 @@
 .tele-job[data-paused=true] .tele-field:after{content:'PAUSED';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#10203ae8;color:#fff;padding:14px 18px;border-radius:12px;font-weight:900;pointer-events:none}
 @media(max-width:650px) and (orientation:portrait){.tele-job{gap:5px}.tele-chooser select{min-height:34px}.tele-desk{max-height:54dvh}.tele-field{min-height:125px}.tele-controls button{min-height:42px}.tele-time button{min-height:32px}.tele-view-label{font-size:9px}.tele-camera-controls select{min-height:36px}}
 @media(max-height:520px) and (orientation:landscape){.tele-chooser select{min-height:32px}.tele-field{min-height:120px}.tele-desk{overflow:auto}.tele-controls .tele-next{grid-column:1/-1}}
+
+/* Comms sit in the viewing area, never on the driving/boom controls or actions. */
+.app.overlay-telehandler .audio-subtitle-layer{
+  left:calc((100vw - 350px)/2); top:calc(max(8px,env(safe-area-inset-top)) + 120px);
+  bottom:auto;max-width:min(48vw,330px);padding:5px 9px;border-radius:10px
+}
+.app.overlay-telehandler .audio-subtitle-text{font-size:11px;line-height:1.2}
+.app.overlay-telehandler .audio-subtitle-portrait{width:30px;flex-basis:30px}
+@media(max-width:650px) and (orientation:portrait){
+  .app.overlay-telehandler .audio-subtitle-layer{left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 116px);max-width:calc(100vw - 36px)}
+}
