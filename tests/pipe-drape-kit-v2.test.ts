@@ -112,7 +112,7 @@ describe('Pipe & Drape Kit v2 — four parts and exact one-bay order', () => {
 });
 
 describe('Pipe & Drape v2 — cargo GLB wiring', () => {
-  it('switches a carrier from its fallback to the supplied GLB template at 2× grid scale', () => {
+  it('switches to the supplied GLB, centred and bounded by the nominal cargo cells', () => {
     const id = 'cargo-pipe-drape-pole-case';
     const template = new THREE.Group();
     template.name = 'kit:' + id;
@@ -120,7 +120,13 @@ describe('Pipe & Drape v2 — cargo GLB wiring', () => {
     (globalThis as any).__loadoutKitModels = new Map([[id, template]]);
     const fromKit = buildEquipmentModel(id);
     expect(fromKit.name).toBe('equipment-' + id);
-    expect(fromKit.scale.x).toBe(2);
+    const bounds=new THREE.Box3().setFromObject(fromKit);
+    const size=bounds.getSize(new THREE.Vector3()),centre=bounds.getCenter(new THREE.Vector3());
+    expect(size.x).toBeLessThanOrEqual(equipmentDef(id).dims[0]);
+    expect(size.y).toBeLessThanOrEqual(equipmentDef(id).dims[1]);
+    expect(size.z).toBeLessThanOrEqual(equipmentDef(id).dims[2]);
+    expect(centre.length()).toBeCloseTo(0);
+    expect(fromKit.children[0].name).toBe('kit:'+id);
     expect(fromKit.children).toHaveLength(1);
     delete (globalThis as any).__loadoutKitModels;
     disposeEquipmentPrototypes();

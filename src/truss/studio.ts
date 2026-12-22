@@ -32,6 +32,8 @@ export interface DesignDef {
   createdAt: number;
   updatedAt: number;
   tags: string[];
+  /** Optional total stock for a received delivery; parts used are deducted on load. */
+  deliveryStock?: Record<string,number>;
 }
 
 export const DEFAULT_STUDIO_GRID: GridSize = { width: 30, depth: 24, height: 16 };
@@ -71,6 +73,7 @@ export function createDesign(init: Partial<DesignDef> & { existingIds?: string[]
     createdAt: init.createdAt ?? now,
     updatedAt: init.updatedAt ?? now,
     tags: init.tags ?? [],
+    ...(init.deliveryStock?{deliveryStock:{...init.deliveryStock}}:{}),
   };
 }
 
@@ -169,6 +172,7 @@ export function validateDesign(design: DesignDef): DesignValidation {
   if (!validGrid(design.grid)) errors.push('The grid size is out of range (width/depth 10–48 cells, height 8–28 cells).');
   const { pieces, errors: pieceErrors } = validatePieceArray(design.pieces);
   errors.push(...pieceErrors);
+  if(design.deliveryStock&&parseDeliveryStock(design.deliveryStock,pieces)===null)errors.push('This design exceeds its delivered stock.');
   const grid = validGrid(design.grid) ? design.grid : DEFAULT_STUDIO_GRID;
   if (pieces.length > 0 && pieceErrors.length === 0) {
     const structure = validateStructure(pieces, grid);
@@ -321,6 +325,16 @@ export function importLevelJson(text: string): ImportResult<LevelDef> {
   return { ok: true, value: level };
 }
 
+function parseDeliveryStock(raw:unknown,pieces:PlacedPiece[]):Record<string,number>|null{
+ if(typeof raw!=='object'||raw===null||Array.isArray(raw))return null;
+ const out:Record<string,number>={};
+ for(const [id,count] of Object.entries(raw)){if(!getComponent(id)||typeof count!=='number'||!Number.isInteger(count)||count<1||count>1000)return null;out[id]=count;}
+ for(const [id,count] of Object.entries(countStock(pieces)))if(count>(out[id]??0))return null;
+ return out;
+}
+export function remainingDeliveryStock(design:DesignDef):Record<string,number>|null{
+ if(!design.deliveryStock)return null;const out={...design.deliveryStock};for(const p of design.pieces)out[p.componentId]=Math.max(0,(out[p.componentId]??0)-1);return out;
+}
 function sanitizeDesign(raw: unknown): DesignDef | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
@@ -329,6 +343,8 @@ function sanitizeDesign(raw: unknown): DesignDef | null {
   const grid = gridOf(r.grid as GridSize);
   const { pieces, errors } = validatePieceArray(r.pieces);
   if (errors.length > 0) return null;
+  const stock=r.deliveryStock===undefined?undefined:parseDeliveryStock(r.deliveryStock,pieces);
+  if(stock===null)return null;
   const now = Date.now();
   return {
     schema: DESIGN_SCHEMA,
@@ -342,6 +358,7 @@ function sanitizeDesign(raw: unknown): DesignDef | null {
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : now,
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : now,
     tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string').slice(0, 8) : [],
+    ...(stock?{deliveryStock:stock}:{}),
   };
 }
 
@@ -362,6 +379,8 @@ export function importDesignJson(text: string): ImportResult<DesignDef> {
   const { pieces, errors: pieceErrors } = validatePieceArray(r.pieces);
   errors.push(...pieceErrors);
   if (errors.length > 0) return { ok: false, errors };
+  const stock=r.deliveryStock===undefined?undefined:parseDeliveryStock(r.deliveryStock,pieces);
+  if(stock===null)return {ok:false,errors:['Invalid delivered stock or more pieces than delivered.']};
   const now = Date.now();
   const design: DesignDef = {
     schema: DESIGN_SCHEMA,
@@ -375,6 +394,7 @@ export function importDesignJson(text: string): ImportResult<DesignDef> {
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : now,
     updatedAt: now,
     tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string').slice(0, 8) : [],
+    ...(stock?{deliveryStock:stock}:{}),
   };
   return { ok: true, value: design };
 }
@@ -461,6 +481,7 @@ export function duplicateDesign(designs: DesignDef[], id: string, now = Date.now
     createdAt: now,
     updatedAt: now,
     tags: src.tags,
+    deliveryStock:src.deliveryStock,
   });
   return upsertDesign(designs, copy);
 }

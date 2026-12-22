@@ -2881,3 +2881,19 @@
 .tm-showready-loads .tm-btn { min-height: 44px; width: 100%; justify-content: flex-start; text-align: left; font-size: 11px; }
 .tm-showready-loads .tm-btn:disabled { opacity: .72; border-color: #57d7ad; color: #b7ffe1; }
 @media (max-width: 600px) { .tm-showready-loads { grid-template-columns: 1fr; } }
+
+/* Mobile stock cards: reserve room for the thumbnail, human-readable name and
+   count. The old three-column grid squeezed long labels into one letter per row. */
+@media (max-width: 600px) {
+  .tm-root[data-screen='studio'] .tm-parts, .tm-parts {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    max-height: 27vh;
+  }
+  .tm-part { min-height: 46px; gap: 5px; padding: 5px; overflow: hidden; }
+  .tm-part-name { font-size: 11px; line-height: 1.2; overflow-wrap: break-word; word-break: normal; }
+  .tm-part-stock { flex-shrink: 0; padding: 2px 3px; }
+  .tm-part-glyph.has-thumbnail { flex-basis: 32px; width: 32px; height: 32px; }
+}
+@media (max-width: 345px) {
+  .tm-root[data-screen='studio'] .tm-parts, .tm-parts { grid-template-columns: minmax(0,1fr); }
+}

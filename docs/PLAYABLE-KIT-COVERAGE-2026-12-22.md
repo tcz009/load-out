@@ -10,6 +10,8 @@ Baseline Show Control audit: **338 showroom entries**: 96 cargo, 226 Blueprint a
 
 **Site Access Crew follow-up:** 394 entries (107 cargo, 271 Blueprint, 16 references). Ten site items placed individually and a utility cart driven through three checkpoints; all 11 new IDs have an explicit role, taking provisional explicit plan coverage to 229. Existing fence/cargo IDs were not duplicated. Scissor lift and access tower are parked game models, not operating simulations.
 
+**Touring Deliveries follow-up:** ten new untimed truck jobs assign 61 of the 62 previously catalogue-only cargo IDs. All ten stored manifests replay through the normal cargo rules with balance ≥75. The grandstand seat stillage is 6 × 3 × 8 grid cells; no stock truck offers a 6-cell width, so it remains a seating-side asset rather than a truck load. No carrier dimensions were changed. The delivered stock receipt is generated only after a successful dispatch, checks each linked contents batch and saves/resumes locally; unlinked carriers do not invent contents. The limited-stock Blueprint Studio design preserves stock counts and rejects over-use after export/reopening. Existing references and generated career levels are unchanged. All 394 catalogue entries remain registered. This is the first cargo-to-Blueprint integration, not a completed full stadium/festival regression.
+
 ## What was actually checked
 
 This is a code/data audit of current runtime catalogues and explicit game manifests, not a claim that every piece has been physically tested. Catalogue-only in Blueprint means no structural simulation rule; it does not exclude use in a separate gameplay plan. Generic renderer references are intentionally not counted as player-owned stock.
@@ -32,7 +34,9 @@ Across the 322 stock/Blueprint records, **181** occur in at least one of those e
 3. Assign or verify remaining stock against dedicated short jobs; do not make every piece mandatory in every flagship. Verify the actual camera, placement, saved progress, voice and mobile constraints.
 4. Before release: browser regression across all job families and physical iPhone Safari, sound/subtitles and offline checks. No main/NAS deployment from this local candidate.
 
-## Inventory needing explicit job assignment or verification
+## Baseline inventory needing explicit job assignment or verification
+
+This historical list predates Touring Deliveries; cargo assignments are superseded by the new manifests. The remaining Blueprint entries still need job-by-job verification.
 
 ### Blueprint — Box truss (2)
 

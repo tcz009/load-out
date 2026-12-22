@@ -1,3 +1,4 @@
+import { DISPATCH_JOBS } from '../game/levels/dispatch-jobs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -10,7 +11,7 @@ import './kit-showroom.css';
 
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const kindNames={all:'All kit',cargo:'Truck kit',blueprint:'Blueprint',reference:'References'};
-const status=(i:KitRecord)=>i.kind==='reference'?'Reference only':i.catalogOnly?'Catalogue only':i.kind==='cargo'?'Game cargo':'Game Blueprint';
+const status=(i:KitRecord)=>i.kind==='reference'?'Reference only':i.kind==='cargo'&&DISPATCH_JOBS.some(j=>j.manifest.some(m=>m.typeId===i.id))?'Touring delivery':i.catalogOnly?'Catalogue only':i.kind==='cargo'?'Game cargo':'Game Blueprint';
 export class KitShowroom {
   readonly root=document.createElement('section');
   private items=createKitCatalog();

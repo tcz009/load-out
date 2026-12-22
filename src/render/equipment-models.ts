@@ -914,8 +914,13 @@ function handoverCargoModel(typeId: string): THREE.Group | null {
   const templates = (globalThis as any).__loadoutKitModels as Map<string, THREE.Group> | undefined;
   const source = templates?.get(typeId);
   if (!source) return null;
-  const copy = source.clone(true);
-  copy.scale.multiplyScalar(2);
+  const original=source.clone(true);
+  original.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(original),size=bounds.getSize(new THREE.Vector3()),centre=bounds.getCenter(new THREE.Vector3());
+  original.position.sub(centre);
+  const dimensions=equipmentDef(typeId).dims;
+  const scale=Math.min(2,dimensions[0]/Math.max(.001,size.x),dimensions[1]/Math.max(.001,size.y),dimensions[2]/Math.max(.001,size.z));
+  const copy=new THREE.Group();copy.add(original);original.scale.multiplyScalar(scale);original.position.multiplyScalar(scale);
   copy.name = `equipment-${typeId}`;
   copy.traverse((child) => { if ((child as THREE.Mesh).isMesh) { child.castShadow = true; child.receiveShadow = true; child.frustumCulled = false; } });
   return copy;

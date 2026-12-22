@@ -1,3 +1,4 @@
+import { remainingDeliveryStock } from './studio';
 /**
  * Truss Master + Blueprint Studio — the full-screen overlay.
  *
@@ -1635,7 +1636,7 @@ export class TrussMaster {
       return s === null || s > 0;
     });
     const selected = this.selectedComponent ? getComponent(this.selectedComponent) : undefined;
-    const tabs = PALETTE_GROUPS.map((g) => {
+    const tabs = PALETTE_GROUPS.filter(g=>!this.studioDesign?.deliveryStock||this.screen!=='studio'||this.groupHasStock(g.id)||g.id===this.paletteGroup).map((g) => {
       const has = !stockMode || this.groupHasStock(g.id);
       return `<button class="tm-tab ${g.id === this.paletteGroup ? 'is-active' : ''}" data-action="palette-tab" data-group="${g.id}" data-testid="truss-tab-${g.id}" ${has ? '' : 'disabled'} aria-pressed="${g.id === this.paletteGroup}">${esc(g.short)}</button>`;
     }).join('');
@@ -2662,6 +2663,13 @@ export class TrussMaster {
   /* Blueprint Studio                                                       */
   /* ====================================================================== */
 
+  /** Open a separate draft, with no more stock than the checked delivery. */
+  openDeliveredStudio(name:string,stock:Record<string,number>):void{
+    this.openStudio();
+    const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:(name+' · Delivered kit').slice(0,60),description:'Limited to the exact received truck manifest.',theme:'warehouse',deliveryStock:stock,now:this.nowFn().getTime()});
+    this.studioDirty=true;this.studioCollapsed=true;this.paletteOpen=true;this.loadStudioDesign(design);this.renderPalette();this.renderToolbar();this.renderStudio();this.updateStudioTitle();
+    this.showToast('Delivered kit only. Save the build to keep the stock limits.', 'success',4);
+  }
   private openStudio(designId?: string | null): void {
     this.gafferTimer = 0;
     this.gafferEl.classList.remove('is-visible');
@@ -2716,7 +2724,7 @@ export class TrussMaster {
     this.hint = null;
     this.studioDrag = null;
     this.studioDragPending = null;
-    this.engine = new ConstructionEngine({ grid: design.grid, initialPieces: design.pieces });
+    this.engine = new ConstructionEngine({ grid: design.grid, initialPieces: design.pieces, stock: remainingDeliveryStock(design) });
     if (this.studioDirty === false) this.studioDirty = false;
     this.paletteGroup = design.pieces.length === 0 ? 'support' : this.paletteGroup;
     if (this.screen !== 'studio') return;

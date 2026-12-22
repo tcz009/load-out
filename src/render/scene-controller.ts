@@ -1,3 +1,4 @@
+import { KIT_CARGO_MODEL_IDS } from '../truss/kit-bench';
 import * as THREE from 'three';
 import type { CrewKitDef, LiveryDef } from '../game/progression';
 import type { LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game/types';
@@ -41,7 +42,7 @@ function visualStackBase(pos: Vec3, dims: Vec3, boxes: readonly VisualLoadBox[])
 const compactCaseBounds = new Map<string, THREE.Box3>();
 
 function compactCaseLayout(typeId: string, up: UpAxis, yaw: Yaw): { offset: Vec3; height: number } | null {
-  if (typeId !== 'cdj_case' && typeId !== 'laptop_case') return null;
+  if (typeId !== 'cdj_case' && typeId !== 'laptop_case' && !(KIT_CARGO_MODEL_IDS as readonly string[]).includes(typeId)) return null;
   const key = `${typeId}:${up}:${yaw}`;
   let bounds = compactCaseBounds.get(key);
   if (!bounds) {

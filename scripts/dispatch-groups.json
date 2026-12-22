@@ -1,0 +1,153 @@
+[
+  {
+    "id": "tour-led",
+    "title": "Video & Rigging Delivery",
+    "vehicleId": "rigid7_5",
+    "location": "arena",
+    "client": "Arena production",
+    "ids": [
+      "led_dolly",
+      "base_plate_dolly",
+      "led-stack-hardware-stillage",
+      "led-flying-hardware-case",
+      "rig-motor-compact-case",
+      "rig-motor-standard-case",
+      "rig-motor-heavy-case",
+      "rig-truss-hardware-case"
+    ]
+  },
+  {
+    "id": "tour-control",
+    "title": "Front of House Delivery",
+    "vehicleId": "rigid7_5",
+    "location": "stadium",
+    "client": "FOH production",
+    "ids": [
+      "touring_rack",
+      "foh-lighting-desk-case",
+      "foh-sound-desk-case",
+      "dj-turntable-case",
+      "dj-mixer-case",
+      "control-audio-rack",
+      "control-lighting-rack",
+      "control-video-rack"
+    ]
+  },
+  {
+    "id": "tour-comms",
+    "title": "Sound & Comms Delivery",
+    "vehicleId": "rigid7_5",
+    "location": "arena",
+    "client": "Sound crew",
+    "ids": [
+      "audio-microphone-case",
+      "wireless-performer-case",
+      "wireless-aerial-case",
+      "wireless-iem-case",
+      "comms-radio-case",
+      "comms-intercom-case",
+      "signal-audio-trunk",
+      "signal-lighting-trunk",
+      "signal-video-trunk"
+    ]
+  },
+  {
+    "id": "tour-rigging",
+    "title": "Rigging & Dressing Delivery",
+    "vehicleId": "rigid18",
+    "location": "exhibition",
+    "client": "Rigging crew",
+    "ids": [
+      "rig-sling-trunk",
+      "rig-lifting-hardware-case",
+      "rig-motor-accessory-case",
+      "cargo-pipe-drape-pole-case",
+      "cargo-pipe-drape-bag",
+      "cargo-pipe-drape-base-trolley",
+      "festoon-reel-loaded",
+      "festoon-spares-case"
+    ]
+  },
+  {
+    "id": "tour-backline",
+    "title": "Band Backline Delivery",
+    "vehicleId": "rigid18",
+    "location": "backstage",
+    "client": "Live music crew",
+    "ids": [
+      "band-drum-case",
+      "band-tom-case",
+      "band-hardware-case",
+      "band-cymbal-case",
+      "band-guitar-case",
+      "band-bass-case",
+      "band-amp-case",
+      "band-bass-amp-case",
+      "band-keyboard-case",
+      "band-mic-case",
+      "band-pedal-case",
+      "band-wedge-case"
+    ]
+  },
+  {
+    "id": "tour-seating",
+    "title": "Seating Crew Delivery",
+    "vehicleId": "artic44",
+    "location": "stadium",
+    "client": "Seating crew",
+    "ids": [
+      "seating-folded-chair",
+      "seating-vip-folded-chair",
+      "seating-chair-trolley-empty",
+      "seating-chair-trolley-loaded",
+      "seating-vip-trolley-loaded"
+    ]
+  },
+  {
+    "id": "tour-grandstand",
+    "title": "Grandstand Modules",
+    "vehicleId": "artic44",
+    "location": "festival",
+    "client": "Grandstand crew",
+    "ids": [
+      "seating-grandstand-tier-pack"
+    ]
+  },
+  {
+    "id": "tour-flooring-a",
+    "title": "Pitch Protection Delivery",
+    "vehicleId": "artic44",
+    "location": "stadium",
+    "client": "Ground protection crew",
+    "ids": [
+      "flooring-pallet-empty",
+      "flooring-pedestrian-pallet-loaded",
+      "flooring-pedestrian-ramp-stack"
+    ]
+  },
+  {
+    "id": "tour-flooring-b",
+    "title": "Heavy Trackway Delivery",
+    "vehicleId": "artic44",
+    "location": "muddy_field",
+    "client": "Trackway crew",
+    "ids": [
+      "flooring-heavy-pallet-loaded",
+      "flooring-heavy-ramp-stack"
+    ]
+  },
+  {
+    "id": "tour-site",
+    "title": "Perimeter & Power Delivery",
+    "vehicleId": "artic44",
+    "location": "festival",
+    "client": "Festival site crew",
+    "ids": [
+      "pedestrian-barrier-stillage",
+      "heras-stillage",
+      "festival-stillage",
+      "power-cable-reel",
+      "power-cable-basket-loaded"
+    ]
+  }
+]
