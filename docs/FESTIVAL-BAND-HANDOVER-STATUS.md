@@ -62,3 +62,7 @@ The 45-step board now builds a Three.js perspective scene from the registered GL
 ## 3D telehandler interaction
 
 The unload step is now playable: while holding the scaffold stillage the T9 drive pad appears and the player drives with four direction buttons. The PLACE target stays hidden until the T9 is within 2.6 m of the landing ring. Chromium isolated telehandler drive test passed (-8,6.4 → up/up/right → -6.8,4.0 → target → step 8); WebKit full 45-step e2e passed after the change. Chromium full e2e is still slow/headless-flaky after a reload under all-145 GLB loading; last full run timed out waiting for the post-reload placement target. Work remains: reduce reload/load cost further, add crew/crowd choreography and improve stage assembly.
+
+## 3D performance + crowd pass
+
+Field to Festival now loads only the 31 distinct GLBs its build plan needs instead of the 145-asset catalogue on each open/reload. Full Chromium 45-step e2e (including T9 delivery, pickup target and step-12 reload) then passed in 4.2 min (previously 8-10 min and timing out). WebKit passed after the same change (9.9s). Added 44 crowd silhouettes outside the four Mojo barriers and a high night-show camera; WebKit recaptured the finale. Screenshot: `.loadout-review/festival-field-3d-night-crowd.png`.
