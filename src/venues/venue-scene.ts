@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,7 +15,7 @@ import {exhibitionFloorPlan,exhibitionTV,boothWash,boothWashTexture} from './exh
 type Part=Placement&{step:number;order:number;count:number};
 type MeshTemplate={geometry:T.BufferGeometry;material:T.Material|T.Material[]};
 type Template={size:T.Vector3;meshes:MeshTemplate[];root:T.Group;shared:boolean};
-const ROOT=import.meta.env.BASE_URL;
+const ROOT=PUBLIC_BASE_URL;
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const smooth=(n:number)=>{n=clamp(n);return n*n*(3-2*n);};

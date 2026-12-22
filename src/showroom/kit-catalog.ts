@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 import { COMPONENTS, PALETTE_GROUPS } from '../truss/components';
 import { EQUIPMENT, CATEGORY_LABELS } from '../game/equipment';
 import { KIT_COMPONENT_THUMBNAILS, KIT_COMPONENT_MODELS, KIT_MODEL_URLS, KIT_CARGO_MODEL_IDS } from '../truss/kit-bench';
@@ -14,7 +15,7 @@ export interface KitRecord{
  contents?:ReadonlyArray<{componentId:string;count:number}>;
  catalogOnly:boolean;
 }
-const root=import.meta.env.BASE_URL;
+const root=PUBLIC_BASE_URL;
 const APPROVED_GLBS=new Set(['base-plate', 'base-plate-dolly', 'boom-mic-stand', 'box-0.5', 'box-1', 'box-1.5', 'box-2', 'box-2.5', 'box-3', 'box-4', 'box-cross', 'box-curve-90', 'box-tee', 'cargo-pipe-drape-bag', 'cargo-pipe-drape-base-trolley', 'cargo-pipe-drape-pole-case', 'dj-cdj-player', 'dj-mixer', 'dj-mixer-case', 'dj-turntable-1210', 'dj-turntable-case', 'foh-lighting-desk', 'foh-lighting-desk-case', 'foh-sound-desk', 'foh-sound-desk-case', 'heras-stillage', 'ladder-0.5', 'ladder-1', 'ladder-1.5', 'ladder-2', 'ladder-2.5', 'ladder-3', 'ladder-4', 'ladder-corner-2way', 'ladder-corner-3way', 'ladder-cross', 'ladder-curve-90', 'ladder-tee', 'light-audience-blinder', 'light-beam', 'light-followspot', 'light-led-batten', 'light-led-strobe', 'light-led-uplight-bar', 'light-moving-profile', 'light-moving-wash', 'light-par', 'light-profile-static', 'low-deck-top', 'low-mic-deck-reference', 'met-barrier', 'met-barrier-stillage', 'mojo-barrier', 'mojo-front-barrier', 'pa-flown-array-box', 'pa-flying-frame', 'pa-front-fill', 'pa-ground-sub', 'pa-pair-subs', 'pa-pair-tripods', 'pedestrian-barrier-stillage', 'pipe-drape-base', 'pipe-drape-black', 'pipe-drape-crossbar', 'pipe-drape-upright', 'review-chapter-8', 'review-met-barrier', 'review-met-stillage', 'review-ped-barrier', 'review-ped-stack', 'screen-tv-43', 'screen-tv-55', 'screen-tv-65', 'screen-tv-75', 'short-deck-leg', 'stage-hazer', 'stand-speaker-tripod', 'stand-tv-floor', 'tri-0.5', 'tri-1', 'tri-1.5', 'tri-2', 'tri-2.5', 'tri-3', 'tri-4', 'tri-corner-2way', 'tri-corner-3way', 'tri-cross', 'tri-curve-90', 'tri-tee']);
 const FESTIVAL_REFERENCES=['band-boom-mic', 'band-drumkit', 'festival-bar-marquee', 'festival-big-top', 'festival-delay-tower', 'festival-foh-tower', 'festival-loading-dock', 'festival-street-food-stall', 'festoon-walkway', 'marquee-clearspan-reference', 'power-cable-cover-closed', 'power-cable-cover-open', 'seating-conference-bank-reference', 'seating-grandstand-bank-reference', 'seating-vip-bank-reference'] as const;
 const approved=(id:string)=>APPROVED_GLBS.has(id)?root+'assets/blueprint-kit/models/'+id+'.glb':undefined;

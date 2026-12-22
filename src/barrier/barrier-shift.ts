@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
 import { instantiateEquipment } from '../render/equipment-models';
@@ -341,7 +342,7 @@ export class BarrierShift {
  constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void){
   this.root=document.createElement('section');this.root.className='bc-hub';
   this.menu=document.createElement('div');this.menu.className='bc-hub-menu';
-  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Barrier Crew</h2></div><button type="button" data-bch="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Pick your shift</h3><p>One job at a time. Choose the kit and set up the site.</p><div class="bc-hub-grid">'+JOBS.map((j,i)=>'<button type="button" data-job="'+j.id+'"><img src="'+import.meta.env.BASE_URL+'assets/blueprint-kit/images/'+THUMB[j.id]+'.png" alt=""/><div class="bc-job-copy"><small>SHIFT '+String(i+1).padStart(2,'0')+' · '+j.kit+'</small><strong>'+j.title+'</strong><span>'+j.description+'</span></div></button>').join('')+'</div></div>';
+  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Barrier Crew</h2></div><button type="button" data-bch="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Pick your shift</h3><p>One job at a time. Choose the kit and set up the site.</p><div class="bc-hub-grid">'+JOBS.map((j,i)=>'<button type="button" data-job="'+j.id+'"><img src="'+PUBLIC_BASE_URL+'assets/blueprint-kit/images/'+THUMB[j.id]+'.png" alt=""/><div class="bc-job-copy"><small>SHIFT '+String(i+1).padStart(2,'0')+' · '+j.kit+'</small><strong>'+j.title+'</strong><span>'+j.description+'</span></div></button>').join('')+'</div></div>';
   this.root.append(this.menu);host.append(this.root);
   this.menu.addEventListener('click',e=>{const button=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!button)return;if(button.dataset.bch==='exit'){this.onExit();return;}const job=JOBS.find(j=>j.id===button.dataset.job);if(job)this.start(job);},{signal:this.abort.signal});
  }

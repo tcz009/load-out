@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {WORKSHOP_GROUPS,LED_JOBS,groupForAction,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {FESTIVAL_THUMBNAILS} from '../festival/festival-kit';
@@ -1426,7 +1427,7 @@ export class LoadOutApp {
       const unlocked = isVehicleUnlocked(this.save, vehicle.unlockLevel);
       return `<article class="vehicle-card${unlocked ? '' : ' is-locked'}">
         <div class="vehicle-preview">
-          <img src="${import.meta.env.BASE_URL}assets/fleet-previews/${esc(vehicle.id)}.webp" alt="" width="352" height="216" loading="lazy" decoding="async" />
+          <img src="${PUBLIC_BASE_URL}assets/fleet-previews/${esc(vehicle.id)}.webp" alt="" width="352" height="216" loading="lazy" decoding="async" />
         </div>
         <div class="vehicle-card-copy">
           <span class="eyebrow">${unlocked ? (vehicle.unlockLevel === 1 ? 'STARTER MOTOR' : 'UNLOCKED') : `UNLOCK AT JOB ${vehicle.unlockLevel}`}</span>

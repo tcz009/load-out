@@ -41,6 +41,8 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Version, typecheck, unit tests and 100-level replay validation
         run: npm run check
+      - name: Discover the complete browser regression suite (no browser launch)
+        run: npm run test:e2e -- --list --reporter=list
       - name: Production build
         run: npm run build
       - name: Upload built app for the browser tiers

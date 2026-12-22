@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 export const FESTIVAL_BLUEPRINTS = [
   { id: "marquee-base", name: "Marquee foot plate", dims: [0.55, 0.2665, 0.55], notes: "Stylised game asset. Not a real structural or electrical design." },
   { id: "marquee-upright", name: "Aluminium marquee upright", dims: [0.235, 3.235, 0.278], notes: "Stylised game asset. Not a real structural or electrical design." },
@@ -134,6 +135,6 @@ export const FESTIVAL_TRANSPORT = [
   { id: "power-cable-basket-loaded", name: "Loaded power cable basket", dims: [1.387, 0.671, 0.82], notes: "Transport bundle only, not extra lead stock.", contents: [{"componentId": "power-feeder-coil", "count": 1}, {"componentId": "power-lounge-feed-coil", "count": 1}, {"componentId": "power-main-feed-coil", "count": 1}] },
 ] as const;
 
-const base = (p: string): string => `${import.meta.env.BASE_URL}assets/festival-kit/${p}`;
+const base = (p: string): string => `${PUBLIC_BASE_URL}assets/festival-kit/${p}`;
 export const FESTIVAL_MODEL_URLS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`models/${a.id}.glb`)]));
 export const FESTIVAL_THUMBNAILS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`images/${a.id}.png`)]));
