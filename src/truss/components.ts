@@ -1,3 +1,4 @@
+import { CONTROL_UNITS } from './show-control-kit';
 import { VOCAL_MIC } from './microphone-kit';
 import { TRUSS_HAND_TOOLS } from './rigging-hand-tools';
 /**
@@ -767,6 +768,11 @@ COMPONENT_LIST.push({
  ...VOCAL_MIC,category:'dressing',shape:'handover-display',variant:'audio-hand-tool',paletteGroup:'audio',
  paletteOrder:870,weightKg:.35,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['audio','microphone','catalogue-only']
 });
+for(const [i,p] of CONTROL_UNITS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.detail+' Individual unit used by Show Control. Game art only.',
+ category:'dressing',shape:'handover-display',variant:'show-control',paletteGroup:'control',
+ paletteOrder:950+i,weightKg:2,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['show-control',p.family,'catalogue-only']
+});
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));
 
@@ -793,6 +799,7 @@ export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: s
   { id: 'tri', label: 'Tri truss', short: 'Tri' },
   { id: 'ladder', label: 'Ladder truss', short: 'Ladder' },
   { id: 'rigging', label: 'Rigging', short: 'Rigging' },
+  { id: 'control', label: 'Show control racks', short: 'Control' },
   { id: 'ledrig', label: 'LED rigging', short: 'LED Rig' },
   { id: 'lighting', label: 'Lighting & LED', short: 'Lighting' },
   { id: 'audio', label: 'PA & speakers', short: 'PA' },

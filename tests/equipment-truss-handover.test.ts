@@ -43,7 +43,7 @@ describe('Equipment & Truss Handover — art, catalogue-only show pieces and app
       expect(readFileSync(new URL(`../public/assets/blueprint-kit/models/${id}.glb`, import.meta.url)).byteLength, id).toBeGreaterThan(10000);
       expect(readFileSync(new URL(`../src/render/equipment-thumbs/${id}.png`, import.meta.url)).byteLength, id).toBeGreaterThan(3000);
     }
-    expect(EQUIPMENT).toHaveLength(93);
+    expect(EQUIPMENT).toHaveLength(96);
     expect(equipmentDef('pedestrian_barrier').name).toBe('Pedestrian Barrier');
     expect(equipmentDef('heras_fence').dims).toEqual([4, 3, 1]);
     expect(equipmentDef('fence_foot').dims).toEqual([2, 1, 1]);

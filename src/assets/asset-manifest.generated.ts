@@ -6947,6 +6947,120 @@ export const ASSET_MANIFEST: AssetManifest = {
         "audio-microphone-case"
       ],
       "notes": "One carrier links six handheld vocal microphones; open view adds no stock."
+    },
+    {
+      "id": "equipment.thumb.control-audio-rack",
+      "displayName": "Audio control flight rack",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/control-audio-rack.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Show-control rack thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT show-control artwork",
+      "tags": [
+        "control-audio-rack"
+      ],
+      "notes": "One rack links individual electronic modules, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.control-lighting-rack",
+      "displayName": "Lighting & motor control flight rack",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/control-lighting-rack.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Show-control rack thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT show-control artwork",
+      "tags": [
+        "control-lighting-rack"
+      ],
+      "notes": "One rack links individual electronic modules, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.control-video-rack",
+      "displayName": "Video control flight rack",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/control-video-rack.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Show-control rack thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT show-control artwork",
+      "tags": [
+        "control-video-rack"
+      ],
+      "notes": "One rack links individual electronic modules, open view adds no separate stock."
     }
   ]
 };

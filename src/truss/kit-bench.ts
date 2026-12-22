@@ -16,6 +16,26 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'control-radio-receiver': blueprintKitAsset('images/control-radio-receiver.png'),
+  'control-iem-transmitter': blueprintKitAsset('images/control-iem-transmitter.png'),
+  'control-audio-dsp': blueprintKitAsset('images/control-audio-dsp.png'),
+  'control-power-amplifier': blueprintKitAsset('images/control-power-amplifier.png'),
+  'control-digital-stagebox': blueprintKitAsset('images/control-digital-stagebox.png'),
+  'control-dmx-splitter': blueprintKitAsset('images/control-dmx-splitter.png'),
+  'control-lighting-node': blueprintKitAsset('images/control-lighting-node.png'),
+  'control-dimmer-rack-unit': blueprintKitAsset('images/control-dimmer-rack-unit.png'),
+  'control-motor-controller': blueprintKitAsset('images/control-motor-controller.png'),
+  'control-led-processor': blueprintKitAsset('images/control-led-processor.png'),
+  'control-media-server': blueprintKitAsset('images/control-media-server.png'),
+  'control-vision-switcher': blueprintKitAsset('images/control-vision-switcher.png'),
+  'control-fibre-converter': blueprintKitAsset('images/control-fibre-converter.png'),
+  'control-audio-rack': blueprintKitAsset('images/control-audio-rack.png'),
+  'control-lighting-rack': blueprintKitAsset('images/control-lighting-rack.png'),
+  'control-video-rack': blueprintKitAsset('images/control-video-rack.png'),
+  'control-audio-rack-open': blueprintKitAsset('images/control-audio-rack-open.png'),
+  'control-lighting-rack-open': blueprintKitAsset('images/control-lighting-rack-open.png'),
+  'control-video-rack-open': blueprintKitAsset('images/control-video-rack-open.png'),
+
   'audio-handheld-mic': blueprintKitAsset('images/audio-handheld-mic.png'),
   'audio-microphone-case': blueprintKitAsset('images/audio-microphone-case.png'),
   'audio-microphone-case-open': blueprintKitAsset('images/audio-microphone-case-open.png'),
@@ -93,6 +113,26 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'control-radio-receiver': blueprintKitAsset('models/control-radio-receiver.glb'),
+  'control-iem-transmitter': blueprintKitAsset('models/control-iem-transmitter.glb'),
+  'control-audio-dsp': blueprintKitAsset('models/control-audio-dsp.glb'),
+  'control-power-amplifier': blueprintKitAsset('models/control-power-amplifier.glb'),
+  'control-digital-stagebox': blueprintKitAsset('models/control-digital-stagebox.glb'),
+  'control-dmx-splitter': blueprintKitAsset('models/control-dmx-splitter.glb'),
+  'control-lighting-node': blueprintKitAsset('models/control-lighting-node.glb'),
+  'control-dimmer-rack-unit': blueprintKitAsset('models/control-dimmer-rack-unit.glb'),
+  'control-motor-controller': blueprintKitAsset('models/control-motor-controller.glb'),
+  'control-led-processor': blueprintKitAsset('models/control-led-processor.glb'),
+  'control-media-server': blueprintKitAsset('models/control-media-server.glb'),
+  'control-vision-switcher': blueprintKitAsset('models/control-vision-switcher.glb'),
+  'control-fibre-converter': blueprintKitAsset('models/control-fibre-converter.glb'),
+  'control-audio-rack': blueprintKitAsset('models/control-audio-rack.glb'),
+  'control-lighting-rack': blueprintKitAsset('models/control-lighting-rack.glb'),
+  'control-video-rack': blueprintKitAsset('models/control-video-rack.glb'),
+  'control-audio-rack-open': blueprintKitAsset('models/control-audio-rack-open.glb'),
+  'control-lighting-rack-open': blueprintKitAsset('models/control-lighting-rack-open.glb'),
+  'control-video-rack-open': blueprintKitAsset('models/control-video-rack-open.glb'),
+
   'audio-handheld-mic': blueprintKitAsset('models/audio-handheld-mic.glb'),
   'audio-microphone-case': blueprintKitAsset('models/audio-microphone-case.glb'),
   'audio-microphone-case-open': blueprintKitAsset('models/audio-microphone-case-open.glb'),
@@ -181,6 +221,20 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'control-radio-receiver': 'control-radio-receiver',
+  'control-iem-transmitter': 'control-iem-transmitter',
+  'control-audio-dsp': 'control-audio-dsp',
+  'control-power-amplifier': 'control-power-amplifier',
+  'control-digital-stagebox': 'control-digital-stagebox',
+  'control-dmx-splitter': 'control-dmx-splitter',
+  'control-lighting-node': 'control-lighting-node',
+  'control-dimmer-rack-unit': 'control-dimmer-rack-unit',
+  'control-motor-controller': 'control-motor-controller',
+  'control-led-processor': 'control-led-processor',
+  'control-media-server': 'control-media-server',
+  'control-vision-switcher': 'control-vision-switcher',
+  'control-fibre-converter': 'control-fibre-converter',
+
   'audio-handheld-mic': 'audio-handheld-mic',
   'truss-spigot-pin': 'truss-spigot-pin',
   'safety-clip': 'safety-clip',
@@ -247,6 +301,10 @@ Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEnt
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
+  'control-audio-rack',
+  'control-lighting-rack',
+  'control-video-rack',
+
   'audio-microphone-case',
   'rig-truss-hardware-case',
   'led-stack-hardware-stillage',

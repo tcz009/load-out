@@ -106,7 +106,7 @@ describe('3D-kit handover: existing Blueprint kit, new bench models and dolly', 
   });
 
   it('treats the loaded four-plate dolly as one catalog-only truck item and the loose plate as base-plate', () => {
-    expect(EQUIPMENT).toHaveLength(93);
+    expect(EQUIPMENT).toHaveLength(96);
     const dolly = equipmentDef('base_plate_dolly');
     expect(dolly.name).toContain('Base Plate Dolly');
     expect(dolly.catalogOnly).toBe(true);

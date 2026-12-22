@@ -5,6 +5,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries,mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { CONTROL_ART_IDS } from '../truss/show-control-kit';
+import { buildControlArt } from '../truss/show-control-art';
 import { MIC_ART_IDS } from '../truss/microphone-kit';
 import { TRUSS_TOOL_ART_IDS } from '../truss/rigging-hand-tools';
 import { LED_RIG_PARTS,LED_RIG_CARGO } from './led-rigging-kit';
@@ -202,6 +204,7 @@ function supports(id:string):T.Group{
  return g;
 }
 async function art(id:string):Promise<T.Group>{
+ if(CONTROL_ART_IDS.includes(id))return buildControlArt(id);
  if(id===MIC_ART_IDS[0])return vocalMic();
  if(id===MIC_ART_IDS[1]||id===MIC_ART_IDS[2])return micCase(id===MIC_ART_IDS[2]);
  if((TRUSS_TOOL_ART_IDS as readonly string[]).includes(id))return tool(id);
