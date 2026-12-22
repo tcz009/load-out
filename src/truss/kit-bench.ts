@@ -16,6 +16,17 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'site-utility-cart': blueprintKitAsset('images/site-utility-cart.png'),
+  'site-pallet-truck': blueprintKitAsset('images/site-pallet-truck.png'),
+  'site-scissor-lift': blueprintKitAsset('images/site-scissor-lift.png'),
+  'site-mobile-tower': blueprintKitAsset('images/site-mobile-tower.png'),
+  'site-mesh-gate': blueprintKitAsset('images/site-mesh-gate.png'),
+  'site-fence-clamp': blueprintKitAsset('images/site-fence-clamp.png'),
+  'site-exit-sign': blueprintKitAsset('images/site-exit-sign.png'),
+  'site-direction-sign': blueprintKitAsset('images/site-direction-sign.png'),
+  'site-wheelie-bin': blueprintKitAsset('images/site-wheelie-bin.png'),
+  'site-fire-point': blueprintKitAsset('images/site-fire-point.png'),
+  'site-tower-light': blueprintKitAsset('images/site-tower-light.png'),
   'rig-round-sling': blueprintKitAsset('images/rig-round-sling.png'),
   'rig-webbing-sling': blueprintKitAsset('images/rig-webbing-sling.png'),
   'rig-steel-safety-bond': blueprintKitAsset('images/rig-steel-safety-bond.png'),
@@ -172,6 +183,17 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'site-utility-cart': blueprintKitAsset('models/site-utility-cart.glb'),
+  'site-pallet-truck': blueprintKitAsset('models/site-pallet-truck.glb'),
+  'site-scissor-lift': blueprintKitAsset('models/site-scissor-lift.glb'),
+  'site-mobile-tower': blueprintKitAsset('models/site-mobile-tower.glb'),
+  'site-mesh-gate': blueprintKitAsset('models/site-mesh-gate.glb'),
+  'site-fence-clamp': blueprintKitAsset('models/site-fence-clamp.glb'),
+  'site-exit-sign': blueprintKitAsset('models/site-exit-sign.glb'),
+  'site-direction-sign': blueprintKitAsset('models/site-direction-sign.glb'),
+  'site-wheelie-bin': blueprintKitAsset('models/site-wheelie-bin.glb'),
+  'site-fire-point': blueprintKitAsset('models/site-fire-point.glb'),
+  'site-tower-light': blueprintKitAsset('models/site-tower-light.glb'),
   'rig-round-sling': blueprintKitAsset('models/rig-round-sling.glb'),
   'rig-webbing-sling': blueprintKitAsset('models/rig-webbing-sling.glb'),
   'rig-steel-safety-bond': blueprintKitAsset('models/rig-steel-safety-bond.glb'),
@@ -339,6 +361,17 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'site-utility-cart': 'site-utility-cart',
+  'site-pallet-truck': 'site-pallet-truck',
+  'site-scissor-lift': 'site-scissor-lift',
+  'site-mobile-tower': 'site-mobile-tower',
+  'site-mesh-gate': 'site-mesh-gate',
+  'site-fence-clamp': 'site-fence-clamp',
+  'site-exit-sign': 'site-exit-sign',
+  'site-direction-sign': 'site-direction-sign',
+  'site-wheelie-bin': 'site-wheelie-bin',
+  'site-fire-point': 'site-fire-point',
+  'site-tower-light': 'site-tower-light',
   'rig-round-sling': 'rig-round-sling',
   'rig-webbing-sling': 'rig-webbing-sling',
   'rig-steel-safety-bond': 'rig-steel-safety-bond',

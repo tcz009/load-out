@@ -1,3 +1,5 @@
+import { SITE_ART_IDS } from '../truss/site-access-kit';
+import { buildSiteArt } from '../truss/site-access-art';
 /** Original LOAD OUT game art. No engineering dimensions or loading claims. */
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -210,6 +212,7 @@ function supports(id:string):T.Group{
  return g;
 }
 async function art(id:string):Promise<T.Group>{
+ if(SITE_ART_IDS.some(x=>x===id))return buildSiteArt(id);
  if(LIFTING_ART_IDS.includes(id))return buildLiftingArt(id);
  if(SIGNAL_ART_IDS.includes(id))return buildSignalArt(id);
  if(WIRELESS_ART_IDS.includes(id))return buildWirelessArt(id,vocalMic);

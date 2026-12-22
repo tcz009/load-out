@@ -8,6 +8,8 @@ Baseline Show Control audit: **338 showroom entries**: 96 cargo, 226 Blueprint a
 
 **Rigging Prep follow-up:** 383 entries (107 cargo, 260 Blueprint, 16 references). Eleven individual lifting items and three actual packed cases now occur in the explicit 25-piece Rigging Prep game manifest, taking explicit coverage to 218 records, without increasing the provisional unassigned count.
 
+**Site Access Crew follow-up:** 394 entries (107 cargo, 271 Blueprint, 16 references). Ten site items placed individually and a utility cart driven through three checkpoints; all 11 new IDs have an explicit role, taking provisional explicit plan coverage to 229. Existing fence/cargo IDs were not duplicated. Scissor lift and access tower are parked game models, not operating simulations.
+
 ## What was actually checked
 
 This is a code/data audit of current runtime catalogues and explicit game manifests, not a claim that every piece has been physically tested. Catalogue-only in Blueprint means no structural simulation rule; it does not exclude use in a separate gameplay plan. Generic renderer references are intentionally not counted as player-owned stock.
@@ -26,7 +28,7 @@ Across the 322 stock/Blueprint records, **181** occur in at least one of those e
 ## Recommended next work
 
 1. Wireless handhelds, beltpacks, headset/lapel mics, paddle aerials, IEMs, intercom and radios are now added in Soundcheck & Comms. XLR/DMX/network/fibre leads and a dedicated Patch Crew job are now added; cross-job integration remains. Existing receiver/amp/processor/stagebox racks must not be duplicated.
-2. Slings, safety bonds, non-LED shackles, couplers, beam clamps and chain bags are now in the 25-piece Rigging Prep job. Remaining site pack: fence gates/clips, pallet truck and access plant; no real lifting or electrical calculations.
+2. Slings, safety bonds, non-LED shackles, couplers, beam clamps and chain bags are now in the 25-piece Rigging Prep job. Site Access Crew now covers fence gates/clips, pallet truck, utility vehicle, access plant and signage. No real lifting or electrical calculations.
 3. Assign or verify remaining stock against dedicated short jobs; do not make every piece mandatory in every flagship. Verify the actual camera, placement, saved progress, voice and mobile constraints.
 4. Before release: browser regression across all job families and physical iPhone Safari, sound/subtitles and offline checks. No main/NAS deployment from this local candidate.
 
