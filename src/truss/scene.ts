@@ -953,6 +953,7 @@ export class TrussScene {
   private ghostStrong = false;
   private lastPreview: { piece: PlacedPiece; valid: boolean } | null = null;
   private lastHintPiece: PlacedPiece | null = null;
+  private touringModelsRequested = new Set<string>();
 
   constructor(options: TrussSceneOptions) {
     const canvas = options.canvas;
@@ -1172,7 +1173,13 @@ export class TrussScene {
 
   private kitModelFor(comp: ComponentDef): THREE.Group | undefined {
     const id = KIT_COMPONENT_MODELS[comp.id];
-    return id ? kitModel(id) : undefined;
+    if(!id)return undefined;
+    const template=kitModel(id);
+    if(!template&&id.startsWith('v3-')&&!this.touringModelsRequested.has(id)){
+      this.touringModelsRequested.add(id);
+      void loadKitModels([id]).then(()=>{if(!this.disposed)this.refreshKitModels();});
+    }
+    return template;
   }
 
   private applyModelMaterial(root: THREE.Object3D, material: THREE.Material): void {

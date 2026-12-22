@@ -285,11 +285,11 @@ function loadTemplate(id: KitModelId, loader: GLTFLoader): Promise<void> {
 }
 
 /** Only load the inventory needed by the current job; Blueprint Studio can
- * request the entire catalogue. Small batches avoid swamping mobile browsers
+ * request the legacy catalogue. Heavy v3 art is loaded only when explicitly needed. Small batches avoid swamping mobile browsers
  * with concurrent GLB downloads and mesh decoding. */
 export function loadKitModels(ids?: readonly string[]): Promise<void> {
   if (!ids && pending) return pending;
-  const selected = [...new Set(ids ?? MODEL_ENTRIES.keys())] as KitModelId[];
+  const selected = [...new Set(ids ?? [...MODEL_ENTRIES.keys()].filter(id=>!id.startsWith('v3-')))] as KitModelId[];
   const work = (async () => {
     const loader = new GLTFLoader();
     for (let i = 0; i < selected.length; i += 6) {
