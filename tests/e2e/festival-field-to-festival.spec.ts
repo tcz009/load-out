@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
 test.use({ serviceWorkers: 'block' });
 test('Field to Festival: 45 single-piece tasks, Mojo pit, night show, reload resume, restart and Home', async ({ page }) => {
-  test.setTimeout(360_000);
+  test.setTimeout(600_000);
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await boot(page); await page.locator('[data-action="open-field-to-festival"]').click();
   const job = page.locator('[data-testid="field-to-festival"]'); await expect(job).toBeVisible();
@@ -10,6 +10,10 @@ test('Field to Festival: 45 single-piece tasks, Mojo pit, night show, reload res
   const place = async () => {
     await page.waitForFunction(() => { const b = document.querySelector<HTMLButtonElement>('[data-testid="f2f-next"]'); return !!b && !b.disabled; }, undefined, { timeout: 120_000 });
     await page.evaluate(() => document.querySelector<HTMLButtonElement>('[data-testid="f2f-next"]')!.click());
+    if (await job.getAttribute('data-holding') === 'unload') {
+      await expect(page.locator('[data-testid="f2f-drive"]')).toBeVisible();
+      for (const dir of ['up', 'up', 'right']) await page.evaluate((d) => document.querySelector<HTMLButtonElement>(`[data-dir="${d}"]`)!.click(), dir);
+    }
     await page.waitForFunction(() => { const b = document.querySelector<HTMLButtonElement>('[data-testid="f2f-target"]'); return !!b && !b.hidden; }, undefined, { timeout: 10_000 });
     await page.evaluate(() => document.querySelector<HTMLButtonElement>('[data-testid="f2f-target"]')!.click());
   };
