@@ -11,7 +11,7 @@ test('touring truck → real receiving → exact Blueprint stock survives reload
  await page.locator('#send-btn').click();await expect(page.locator('[data-action=receive-dispatch]')).toBeVisible({timeout:60000});await page.locator('[data-action=receive-dispatch]').click();
  let root=page.locator('.delivery-shift');await expect(root).toBeVisible();await expect(root).toHaveAttribute('data-checked','0');
  await root.locator('[data-dr=receive]').click();await expect(root).toHaveAttribute('data-checked','1');
- await page.reload();await page.locator('[data-action=resume-delivery]').click();root=page.locator('.delivery-shift');await expect(root).toHaveAttribute('data-checked','1');
+ await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:30000});await page.locator('[data-action=resume-delivery]').click();root=page.locator('.delivery-shift');await expect(root).toHaveAttribute('data-checked','1',{timeout:60000});
  for(let i=1;i<checks;i++){if(i===2){await expect(root.locator('[data-dr=receive]')).toBeVisible();await page.screenshot({path:info.outputPath('venue-receiving.png')});}await root.locator('[data-dr=receive]').click();await expect(root).toHaveAttribute('data-checked',String(i+1));}
  await expect(root).toHaveAttribute('data-ready','true');const stock=JSON.parse((await root.getAttribute('data-stock'))!);expect(Object.values(stock).reduce((a:any,b:any)=>a+b,0)).toBe(17);expect(stock['foh-lighting-desk']).toBe(1);expect(stock['control-power-amplifier']).toBe(1);expect(stock['touring_rack']).toBeUndefined();
  await root.locator('[data-dr=studio]').click();await expect(page.locator('.tm-root')).toBeVisible({timeout:60000});

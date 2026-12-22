@@ -2282,11 +2282,12 @@ export class LoadOutApp {
   }
   private async openDelivery(receipt:DeliveryReceipt):Promise<void>{
     if(this.receivingJob||this.overlayOpening)return;
-    this.goHome();this.overlayOpening='receiving';this.audio.stopVoice();
+    const origin=this.screen;this.overlayOpening='receiving';this.audio.stopVoice();
+    if(origin==='game'){this.goHome();this.workshopGroup='logistics';this.workshopLed=false;this.showScreen('workshop');}else this.closeModalInternal();
     try{const {DeliveryReceiving}=await import('../dispatch/receiving');
       const close=()=>{this.receivingJob?.destroy();this.receivingJob=null;this.deactivateOverlay();};
       this.receivingJob=new DeliveryReceiving(this.appEl,receipt,this.audio,close,(stock,name)=>{close();void this.openTrussMaster({stock,name});});
-      this.activateOverlay(this.receivingJob.root,'Venue Receiving',this.screen==='home'?'resume-delivery':'open-dispatch-picker');
+      this.activateOverlay(this.receivingJob.root,'Venue Receiving',this.screen==='home'?'resume-delivery':origin==='workshop'?'resume-delivery-workshop':'open-dispatch-picker');
     }catch(err){console.error(err);this.toast('Could not open delivery. Resume from Home.');}finally{this.overlayOpening=null;}
   }
   private async openSiteAccess():Promise<void>{
