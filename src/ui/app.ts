@@ -1,4 +1,29 @@
-import { AudioEngine, GAFFER_CUES, type SfxName } from '../game/audio';
+import {WORKSHOP_GROUPS,LED_JOBS,groupForAction,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
+import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
+import {FESTIVAL_THUMBNAILS} from '../festival/festival-kit';
+import {creativeCareer,readTraining,DEPARTMENTS} from '../venues/creative-career';
+import type {CreativeEvent} from '../venues/creative-event';
+import type {VenueTakeover} from '../venues/venue-job';
+import type {VenueFamily} from '../venues/venue-plan';
+import { DISPATCH_JOBS,dispatchJob } from '../game/levels/dispatch-jobs';
+import { readDelivery,writeDelivery,deliveryBatches,type DeliveryReceipt } from '../game/dispatch-receiving';
+import type { DeliveryReceiving } from '../dispatch/receiving';
+import type { SiteAccess } from '../site-access/site-access';
+import type { PowerCrew } from '../power/power-crew';
+import type { FieldToFestivalJob } from '../festival/field-to-festival';
+import type { FlooringCrew } from '../flooring/flooring-crew';
+import type { SeatingCrew } from '../seating/seating-crew';
+import type { RigPrep } from '../rig-prep/rig-prep';
+import type { PatchCrew } from '../patch-crew/patch-crew';
+import type { Soundcheck } from '../soundcheck/soundcheck';
+import type { ShowControl } from '../show-control/show-control';
+import type { LedTechnician } from '../led/led-technician';
+import type { CableCrew } from '../cable/cable-crew';
+import type { BarrierShift } from '../barrier/barrier-shift';
+import type { TelehandlerSideJob } from '../telehandler/side-job';
+import type { FollowspotJob } from '../followspot/followspot-job';
+import type { GafferCinematic } from './gaffer-cinematic';
+import { AudioEngine, ALL_GAFFER_CUES, type SfxName } from '../game/audio';
 import { isBanterFrequency, type AudioPreferences, type BanterFrequency } from '../game/audio-preferences';
 import {
   BANTER_OPTIONS,
@@ -91,12 +116,13 @@ import { SceneController, QUALITY_PROFILES, type GhostSpec, type QualityLevel } 
 import { speechClockFromVoicePlayback, type GafferVoicePlaybackLike } from '../render/gaffer-model';
 import { renderEquipmentThumbnails, type ThumbnailMap } from '../render/thumbnails';
 import { assetUrl } from '../assets';
-import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone } from '../forklift/forklift-frenzy';
+import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone, forkliftLevelCount } from '../forklift/forklift-frenzy';
 import type { TrussMaster as TrussMasterInstance } from '../truss';
+import type { KitShowroom as KitShowroomInstance } from '../showroom/kit-showroom';
 import type { VehicleShowroom as VehicleShowroomInstance } from '../showroom/vehicle-showroom';
 import { V2_META } from '../v2-meta';
 
-type MenuScreen = 'home' | 'career' | 'crew' | 'settings';
+type MenuScreen = 'home' | 'career' | 'workshop' | 'crew' | 'settings';
 type Screen = MenuScreen | 'game';
 type ModalKind =
   | 'brief'
@@ -235,7 +261,7 @@ type VoiceDelivery = NonNullable<ReturnType<AudioEngine['requestVoice']>>;
 type YardLoopHandle = ReturnType<AudioEngine['startYardLoop']>;
 
 /** Manifest captions, used only for the text fallback when a new cue cannot be delivered. */
-const CUE_CAPTIONS: ReadonlyMap<string, string> = new Map(GAFFER_CUES.map((cue) => [cue.event, cue.caption]));
+const CUE_CAPTIONS: ReadonlyMap<string, string> = new Map(ALL_GAFFER_CUES.map((cue) => [cue.event, cue.caption]));
 
 function esc(value: unknown): string {
   return String(value)
@@ -379,9 +405,30 @@ export class LoadOutApp {
   private forklift: ForkliftFrenzy | null = null;
   private truss: TrussMasterInstance | null = null;
   private showroom: VehicleShowroomInstance | null = null;
-  private overlayOpening: 'truss' | 'showroom' | null = null;
+  private kitShowroom: KitShowroomInstance | null = null;
+  private telehandler: TelehandlerSideJob | null = null;
+  private barrierShift: BarrierShift | null = null;
+  private cableCrew: CableCrew | null = null;
+  private receivingJob: DeliveryReceiving | null = null;
+  private siteAccessJob: SiteAccess | null = null;
+  private rigPrepJob: RigPrep | null = null;
+  private patchCrewJob: PatchCrew | null = null;
+  private soundcheckJob: Soundcheck | null = null;
+  private showControlJob: ShowControl | null = null;
+  private ledTechnician: LedTechnician | null = null;
+  private seatingCrew: SeatingCrew | null = null;
+  private flooringCrew: FlooringCrew | null = null;
+  private powerCrew: PowerCrew | null = null;
+  private venueJob: VenueTakeover | CreativeEvent | null = null;
+  private festivalJob: FieldToFestivalJob | null = null;
+  private followspot: FollowspotJob | null = null;
+  private gafferCinematic: GafferCinematic | null = null;
+  private overlayOpening: 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
+  private overlayReturnScreen: MenuScreen = 'home';
+  private workshopGroup: WorkshopGroupId | null = null;
+  private workshopLed = false;
 
   private screen: Screen = 'home';
   private parked: ParkedShift | null = null;
@@ -504,19 +551,21 @@ export class LoadOutApp {
       <div class="menu-layer" id="menu-layer">
         <div class="menu-chrome">
           <header class="menu-top">
-            <div class="menu-brand"><span class="brand-dot">CE</span><span>COCKNEY ENTERTAINMENT</span></div>
+            <div class="menu-brand"><img class="studio-mark" src="${assetUrl('brand.studio.cockney-lockup')}" alt="" width="44" height="39" decoding="async"><span>COCKNEY ENTERTAINMENT</span></div>
             <span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)}</span>
           </header>
           <nav class="menu-nav" aria-label="Main navigation">
-            <button type="button" class="nav-item" data-action="nav-home" data-nav="home">Home</button>
-            <button type="button" class="nav-item" data-action="nav-career" data-nav="career">Career</button>
-            <button type="button" class="nav-item" data-action="nav-crew" data-nav="crew">Crew</button>
-            <button type="button" class="nav-item" data-action="nav-settings" data-nav="settings">Settings</button>
+            <button type="button" class="nav-item" data-action="nav-home" data-nav="home">${menuIcon('home')}<span>Home</span></button>
+            <button type="button" class="nav-item" data-action="nav-career" data-nav="career">${menuIcon('career')}<span>Career</span></button>
+            <button type="button" class="nav-item" data-action="nav-workshop" data-nav="workshop">${menuIcon('workshop')}<span>Workshop</span></button>
+            <button type="button" class="nav-item" data-action="nav-crew" data-nav="crew">${menuIcon('crew')}<span>Crew</span></button>
+            <button type="button" class="nav-item" data-action="nav-settings" data-nav="settings">${menuIcon('settings')}<span>Settings</span></button>
           </nav>
         </div>
         <div class="menu-content" id="menu-content">
           <section class="screen screen-home" id="screen-home" aria-label="Home"></section>
           <section class="screen" id="screen-career" aria-label="Career" hidden></section>
+          <section class="screen screen-workshop" id="screen-workshop" aria-label="Crew workshop" hidden></section>
           <section class="screen" id="screen-crew" aria-label="Crew locker" hidden></section>
           <section class="screen" id="screen-settings" aria-label="Settings" hidden></section>
         </div>
@@ -627,7 +676,7 @@ export class LoadOutApp {
       if (!Number.isFinite(date.getTime()) || utcDateKey(date) !== entry.dateKey) return null;
       level = getDailyLevel(entry.dateKey);
     } else {
-      level = [SCENIC_SHIFT, LIGHTING_RIG, ...(mode === 'nightmare' ? NIGHTMARE_LEVELS : CAREER_LEVELS)].find((candidate) => candidate.id === entry.levelId);
+      level = [SCENIC_SHIFT, LIGHTING_RIG, ...DISPATCH_JOBS, ...(mode === 'nightmare' ? NIGHTMARE_LEVELS : CAREER_LEVELS)].find((candidate) => candidate.id === entry.levelId);
     }
     if (!level || level.id !== entry.levelId) return null;
     const session = LevelSession.fromCheckpoint({
@@ -1169,7 +1218,7 @@ export class LoadOutApp {
     this.closeModalInternal();
     this.updateNav(screen);
     this.byId('menu-layer').classList.toggle('subpage', screen !== 'home');
-    for (const name of ['home', 'career', 'crew', 'settings'] as MenuScreen[]) {
+    for (const name of ['home', 'career', 'workshop', 'crew', 'settings'] as MenuScreen[]) {
       this.byId(`screen-${name}`).hidden = name !== screen;
     }
     if (screen === 'home') {
@@ -1177,6 +1226,8 @@ export class LoadOutApp {
       this.scene.showHome(this.previewLevel(), activeLivery(this.save), activeCrewKit(this.save));
     } else if (screen === 'career') {
       this.renderCareerScreen();
+    } else if (screen === 'workshop') {
+      this.renderWorkshopScreen();
     } else if (screen === 'crew') {
       this.renderCrewScreen();
     } else {
@@ -1248,7 +1299,6 @@ export class LoadOutApp {
 
   private renderHomeScreen(): void {
     const screen = this.byId('screen-home');
-    const trussHome = this.readTrussHomeSummary();
     const nextNumber = unlockedLevelNumber(this.save);
     const nextLevel = CAREER_LEVELS[clamp(nextNumber, 1, 100) - 1];
     const allDone = CAREER_LEVELS.every((level) => (this.save.stars[level.id] ?? 0) > 0);
@@ -1276,33 +1326,34 @@ export class LoadOutApp {
           <span class="next-job-go">${allDone ? 'Replay' : 'Open brief'} <span aria-hidden="true">→</span></span>
         </button>
         ${this.rankStripHtml()}
-        <div class="section-heading home-mode-heading"><div><span class="eyebrow">CHOOSE A SHIFT</span><h2>Ways to load</h2></div><span class="tiny-note">${MODE_ORDER.length} load modes</span></div>
+        ${readDelivery()?'<button type="button" class="next-job home-resume delivery-resume" data-action="resume-delivery"><span class="next-job-copy"><span class="eyebrow">VENUE RECEIVING</span><strong>Resume delivery</strong><small>Continue checking your delivered kit</small></span><span class="next-job-go">Continue →</span></button>':''}
+        <div class="section-heading home-more-heading"><div><span class="eyebrow">EXPLORE THE GAME</span><h2>Crew departments</h2></div><span class="tiny-note">Six departments</span></div>
+        <div class="department-grid home-department-grid">${this.departmentCardsHtml()}</div>
+        <div class="section-heading home-mode-heading"><div><span class="eyebrow">LOADING CHALLENGES</span><h2>Ways to load</h2></div><span class="tiny-note">${MODE_ORDER.length} modes</span></div>
         <div class="mode-grid home-mode-grid">${this.modeCardsHtml()}</div>
-        <div class="section-heading home-more-heading"><div><span class="eyebrow">CREW WORKSHOP</span><h2>More ways to play</h2></div><span class="tiny-note">Side jobs · rigs · fleet</span></div>
-        <div class="home-more-grid">
-          <button type="button" class="home-more-card" data-action="open-lighting-rig" style="--more-accent:#ffd43b">
-            <span class="home-more-icon" aria-hidden="true">✦</span>
-            <span class="home-more-copy"><span class="home-more-eyebrow">BONUS JOB</span><strong>${esc(LIGHTING_RIG.title)}</strong><small>Luton · Truss, ladders & DJ kit</small></span>
-          </button>
-          <button type="button" class="home-more-card" data-action="open-scenic-shift" style="--more-accent:#69d2ff">
-            <span class="home-more-icon" aria-hidden="true">▣</span>
-            <span class="home-more-copy"><span class="home-more-eyebrow">BONUS JOB</span><strong>${esc(SCENIC_SHIFT.title)}</strong><small>Luton · Flats, weights & subs</small></span>
-          </button>
-          <button type="button" class="home-more-card" data-action="open-forklift-frenzy" style="--more-accent:#ffcf3e">
-            <span class="home-more-icon" aria-hidden="true">🚜</span>
-            <span class="home-more-copy"><span class="home-more-eyebrow">FORKLIFT FRENZY</span><strong>Flatbed Challenge</strong><small>${forkliftLevelsDone()} / 10 shifts done · ${forkliftStars()} ★</small></span>
-          </button>
-          <button type="button" class="home-more-card" data-action="open-truss-master" style="--more-accent:#b89bff">
-            <span class="home-more-icon" aria-hidden="true">△</span>
-            <span class="home-more-copy"><span class="home-more-eyebrow">TRUSS MASTER</span><strong>Build the rig</strong><small>${trussHome.done} / ${V2_META.trussLevels} builds done · ${trussHome.stars} ★</small></span>
-          </button>
-          <button type="button" class="home-more-card home-more-showroom" data-action="open-vehicle-showroom" style="--more-accent:#ff9b42">
-            <span class="home-more-icon" aria-hidden="true">360°</span>
-            <span class="home-more-copy"><span class="home-more-eyebrow">FLEET SHOWROOM</span><strong>Inspect the fleet</strong><small>${V2_META.showroomVehicles} vehicles · liveries, mast & boom</small></span>
-          </button>
-        </div>
         <p class="home-footnote">No compulsory ads. No pay-to-win. Just trucks, tea and very serious stacking.</p>
       </div>`;
+  }
+
+  private departmentCardsHtml(): string {
+    return WORKSHOP_GROUPS.map(g=>`<button type="button" class="department-card" data-action="workshop-group" data-group="${g.id}" style="--department-accent:${g.accent}"><span class="department-icon">${menuIcon(g.icon)}</span><span class="department-copy"><strong>${esc(g.title)}</strong><small>${esc(g.caption)}</small></span><span class="department-count" aria-hidden="true">${g.jobs.length+(g.id==='production'?LED_JOBS.length:0)} ›</span></button>`).join('');
+  }
+
+  private workshopJobHtml(j:MenuJob,accent:string):string {
+    let description=j.description;
+    if(j.action==='open-forklift-frenzy')description=`${forkliftLevelsDone()} / ${forkliftLevelCount()} shifts done · ${forkliftStars()} ★`;
+    if(j.action==='open-truss-master'){const truss=this.readTrussHomeSummary();description=`${truss.done} / ${V2_META.trussLevels} builds done · ${truss.stars} ★ · Blueprint Studio`;}
+    if(j.action==='open-vehicle-showroom')description=`${V2_META.showroomVehicles} vehicles · liveries, mast & boom`;
+    const picture=j.image?(KIT_COMPONENT_THUMBNAILS[j.image]??FESTIVAL_THUMBNAILS[j.image]):undefined;
+    return `<button type="button" class="workshop-job-card" data-action="${esc(j.action)}" style="--department-accent:${accent}"><span class="workshop-job-art">${picture?`<img src="${esc(picture)}" width="80" height="64" alt="" loading="lazy" decoding="async">`:menuIcon(j.icon)}</span><span class="workshop-job-copy"><span class="eyebrow">${esc(j.eyebrow)}</span><strong>${esc(j.title)}</strong><small>${esc(description)}</small></span><span class="workshop-arrow" aria-hidden="true">›</span></button>`;
+  }
+
+  private renderWorkshopScreen(): void {
+    const screen=this.byId('screen-workshop');
+    const group=WORKSHOP_GROUPS.find(g=>g.id===this.workshopGroup);
+    if(!group){screen.innerHTML=`<div class="page-head"><p class="eyebrow">CREW WORKSHOP</p><h1>Choose your department.</h1><p>Learn the trade, take on a full event or browse the equipment. Everything in its place.</p></div><div class="department-grid workshop-department-grid">${this.departmentCardsHtml()}</div><p class="page-footnote">Each department uses the same kit and game progress.</p>`;return;}
+    const led=this.workshopLed&&group.id==='production';
+    screen.innerHTML=`<div class="workshop-breadcrumb"><button type="button" data-action="${led?'workshop-group':'workshop-overview'}"${led?' data-group="production"':''} class="workshop-back">‹ ${led?'Show production':'All departments'}</button><span>${esc(group.title)}${led?' / LED':''}</span></div><div class="page-head workshop-heading"><span class="department-icon" style="--department-accent:${group.accent}">${menuIcon(led?'led':group.icon)}</span><div><p class="eyebrow">${led?'LED WALL CREW':'CREW WORKSHOP'}</p><h1>${led?'LED Technician':esc(group.title)}</h1><p>${led?'Three ways to build and power a video wall.':esc(group.caption)}</p></div></div><div class="workshop-jobs-grid">${(led?LED_JOBS:group.jobs).map(j=>this.workshopJobHtml(j,group.accent)).join('')}${!led&&group.id==='production'?'<button type="button" class="workshop-job-card led-menu-card" data-action="open-led-menu" style="--department-accent:#7dcaff"><span class="workshop-job-art">'+menuIcon('led')+'</span><span class="workshop-job-copy"><span class="eyebrow">3 LED SHIFTS</span><strong>LED Technician</strong><small>Panel build · ground stack · flown wall</small></span><span class="workshop-arrow" aria-hidden="true">›</span></button>':''}</div>${group.id==='logistics'&&readDelivery()?'<button type="button" class="secondary-button workshop-resume" data-action="resume-delivery-workshop">Resume delivery →</button>':''}`;
   }
 
   private renderCareerScreen(): void {
@@ -1369,6 +1420,7 @@ export class LoadOutApp {
     const screen = this.byId('screen-crew');
     const livery = activeLivery(this.save);
     const kit = activeCrewKit(this.save);
+    const qualification=creativeCareer(totalStars(this.save),readTraining());
     const unlockedVehicles = VEHICLES.filter((v) => isVehicleUnlocked(this.save, v.unlockLevel)).length;
     const vehicles = VEHICLES.map((vehicle) => {
       const unlocked = isVehicleUnlocked(this.save, vehicle.unlockLevel);
@@ -1421,9 +1473,11 @@ export class LoadOutApp {
         ${this.statCard('Truck Tetris best', String(this.save.stats.tetrisBest), '#8d66ff')}
         ${this.statCard('Daily streak', `${this.save.stats.dailyStreak} day${this.save.stats.dailyStreak === 1 ? '' : 's'}`, '#ff7d48')}
       </div>
+      <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">EVENT BUILDER CAREER</span><h2>Crew qualifications</h2></div><span class="tiny-note">${qualification.trained.length} / ${DEPARTMENTS.length}</span></div><div class="crew-training-grid">${DEPARTMENTS.map(d=>`<span class="training-chip${qualification.trained.includes(d)?' done':''}">${qualification.trained.includes(d)?'✓':'○'} ${esc(d)}</span>`).join('')}</div><p class="page-footnote">${qualification.unlocked?'Own Your Event career unlocked.':'Earn eight career stars and complete every department to unlock Own Your Event career mode.'}</p><button type="button" class="secondary-button" data-action="workshop-overview">Go to Workshop →</button></section>
       <section class="locker-section">
         <div class="section-heading"><div><span class="eyebrow">THE FLEET</span><h2>Five British motors</h2></div><span class="tiny-note">${unlockedVehicles} / ${VEHICLES.length} unlocked</span></div>
         <div class="vehicle-grid">${vehicles}</div>
+        <button type="button" class="secondary-button locker-showroom-link" data-action="workshop-group" data-group="showrooms">Open fleet &amp; kit showrooms →</button>
       </section>
       <section class="locker-section">
         <div class="section-heading"><div><span class="eyebrow">PAINT SHOP</span><h2>Liveries</h2></div><span class="tiny-note">${unlockedLiveries(this.save).length} / ${LIVERIES.length} unlocked</span></div>
@@ -1500,15 +1554,17 @@ export class LoadOutApp {
         ${this.rangeRow('musicVolume', 'Music', 'UK Garage for menus, Funky Breaks for standard loads, Drum & Bass for timed shifts.', this.save.settings.musicVolume)}
         ${this.rangeRow('sfxVolume', 'Machinery & effects', 'Engines, forks, impacts, ratchets, doors and horns.', this.save.settings.sfxVolume)}
         ${this.rangeRow('ambienceVolume', 'Environmental volume', 'Venue atmosphere: warehouse, arena, festival field and rain.', this.save.settings.ambienceVolume)}
+        </section>
+      <section class="settings-card"><h2>The Gaffer &amp; captions</h2>
         ${this.rangeRow('voiceVolume', 'Gaffer voice', 'Spoken cues and banter from the Gaffer 100 pack.', this.save.settings.voiceVolume)}
         ${this.selectRow('banterFrequency', 'Banter frequency', 'Choose how much optional Gaffer chatter you want.', BANTER_OPTIONS, this.save.settings.banterFrequency)}
         ${this.switchRow('subtitles', 'Subtitles', 'Show captions for the Gaffer’s spoken lines. Off hides dialogue captions, not game instructions.')}
         ${this.switchRow('voiceEnabled', 'Voiceovers', 'Play the Gaffer’s bundled voice cues. Captions follow the Subtitles switch.')}
         ${this.switchRow('familyFriendly', 'Family-friendly language', 'Keeps the Gaffer’s cheekiest secret lines in the cupboard.')}
-        ${this.switchRow('haptics', 'Haptic feedback', 'Short vibrations on phones that support them.')}
       </section>
       <section class="settings-card">
         <h2>Comfort</h2>
+        ${this.switchRow('haptics', 'Haptic feedback', 'Short vibrations on phones that support them.')}
         ${this.switchRow('reducedMotion', 'Reduce motion', 'Turns off UI movement and camera drift. Gameplay stays the same.')}
       </section>
       <section class="settings-card">
@@ -1530,8 +1586,8 @@ export class LoadOutApp {
       </section>
       <section class="settings-card danger-card">
         <h2>Save data</h2>
-        <p>Progress, stars, achievements and settings live in this browser. Clearing site data will remove them.</p>
-        <button type="button" class="secondary-button danger-button" data-action="ask-reset">Reset all progress</button>
+        <p>Progress, stars, achievements and settings live in this browser. Resetting the loading career does not erase separate Workshop or Own Your Event saves. Clearing site data removes all local saves.</p>
+        <button type="button" class="secondary-button danger-button" data-action="ask-reset">Reset loading career progress</button>
       </section>`;
   }
 
@@ -1868,10 +1924,10 @@ export class LoadOutApp {
       ${this.closeButtonHtml()}
       <p class="modal-kicker">RESET SAVE</p>
       <h2 class="modal-title">Start from Newbie again?</h2>
-      <p class="modal-brief">This clears your active shift, stars, records, achievements, daily results and unlocked cosmetics on this device. It cannot be undone.</p>
+      <p class="modal-brief">This clears your active shift, stars, records, achievements, daily results, unlocked cosmetics and loading settings on this device. Workshop and Own Your Event saves are kept. This cannot be undone.</p>
       <div class="modal-actions">
         <button type="button" class="secondary-button" data-action="close-modal" data-autofocus>Keep my progress</button>
-        <button type="button" class="primary-button danger-button" data-action="confirm-reset">Reset everything</button>
+        <button type="button" class="primary-button danger-button" data-action="confirm-reset">Reset loading career</button>
       </div>`, 'confirm-reset', { dismissible: true, dismissBehavior: 'close' });
   }
 
@@ -2113,16 +2169,20 @@ export class LoadOutApp {
   /** Modal overlays own the screen: make the shell inert and move focus inside. */
   private activateOverlay(root: HTMLElement | null, label: string, returnAction: string): void {
     this.inertShell = Array.from(this.appEl.children).filter(
-      (el): el is HTMLElement => el instanceof HTMLElement && !el.matches('.ff-root, .vs-root, .tm-root, .audio-subtitle-layer'),
+      (el): el is HTMLElement => el instanceof HTMLElement && el !== root && !el.matches('.ff-root, .vs-root, .tm-root, .tele-job, .fs-job, .bc-shift, .bc-hub, .audio-subtitle-layer'),
     );
     for (const el of this.inertShell) el.inert = true;
     this.appEl.classList.add('has-overlay');
     // Subtitle placement differs per overlay: expose which one is on top.
-    this.appEl.classList.remove('overlay-forklift', 'overlay-truss', 'overlay-showroom');
+    this.appEl.classList.remove('overlay-forklift', 'overlay-truss', 'overlay-showroom', 'overlay-telehandler', 'overlay-followspot');
     if (root?.matches('.ff-root')) this.appEl.classList.add('overlay-forklift');
     else if (root?.matches('.tm-root')) this.appEl.classList.add('overlay-truss');
     else if (root?.matches('.vs-root')) this.appEl.classList.add('overlay-showroom');
+    else if (root?.matches('.tele-job')) this.appEl.classList.add('overlay-telehandler');
+    else if (root?.matches('.fs-job')) this.appEl.classList.add('overlay-followspot');
     this.overlayReturnAction = returnAction;
+    this.overlayReturnScreen=this.screen==='game'?'workshop':this.screen;
+    if(this.overlayReturnScreen==='workshop'){this.workshopGroup=groupForAction(returnAction)??this.workshopGroup;this.workshopLed=LED_JOBS.some(j=>j.action===returnAction);}
     if (!root) return;
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
@@ -2134,17 +2194,241 @@ export class LoadOutApp {
   private deactivateOverlay(): void {
     for (const el of this.inertShell) el.inert = false;
     this.inertShell = [];
-    this.appEl.classList.remove('has-overlay', 'overlay-forklift', 'overlay-truss', 'overlay-showroom');
+    this.appEl.classList.remove('has-overlay', 'overlay-forklift', 'overlay-truss', 'overlay-showroom', 'overlay-telehandler', 'overlay-followspot');
     const action = this.overlayReturnAction;
     this.overlayReturnAction = null;
     if (!action) return;
+    this.showScreen(this.overlayReturnScreen);
     window.requestAnimationFrame(() => {
-      this.appEl.querySelector<HTMLElement>(`[data-action="${action}"]`)?.focus({ preventScroll: true });
+      const target=[...this.appEl.querySelectorAll<HTMLElement>(`[data-action="${action}"]`)].find(el=>el.offsetParent!==null)??this.appEl.querySelector<HTMLElement>('.nav-item.is-active');target?.focus({preventScroll:false});
     });
   }
 
+  private async openTelehandler(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();
+    this.overlayOpening = 'telehandler';
+    this.audio.stopVoice();
+    try {
+      const { TelehandlerSideJob } = await import('../telehandler/side-job');
+      this.telehandler = new TelehandlerSideJob(this.appEl, {
+        voice: cue => {
+          const event = {
+            start: 'telehandler.start',
+            reach: 'telehandler.reach',
+            target: 'telehandler.target',
+            return: 'telehandler.return',
+          } as const;
+          this.requestCues([event[cue]], { force: true });
+        },
+        stopVoice: () => this.audio.stopVoice(),
+        onExit: () => {
+          this.telehandler?.destroy();
+          this.telehandler = null;
+          this.deactivateOverlay();
+        },
+      });
+      this.activateOverlay(this.telehandler.root, 'Telehandler side job: Over the barrier', 'open-telehandler');
+    } catch (error) {
+      console.error('Telehandler could not open', error);
+      this.toast('Telehandler could not open. Try again.');
+    } finally {
+      this.overlayOpening = null;
+    }
+  }
+
+  private async openBarrierCrew(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();
+    this.overlayOpening = 'barrier';
+    this.audio.stopVoice();
+    try {
+      const { openBarrierShift } = await import('../barrier/barrier-shift');
+      this.barrierShift = await openBarrierShift(this.appEl, this.audio, () => {
+        this.barrierShift?.destroy();
+        this.barrierShift = null;
+        this.deactivateOverlay();
+      });
+      this.activateOverlay(this.barrierShift.root, 'Barrier Crew side job', 'open-barrier-shift');
+    } catch (error) {
+      console.error('Barrier Crew could not open', error);
+      this.toast('Barrier Crew could not open. Try again.');
+    } finally {
+      this.overlayOpening = null;
+    }
+  }
+
+  private async openCableCrew(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();this.overlayOpening = 'cable';this.audio.stopVoice();
+    try {
+      const { openCableCrew } = await import('../cable/cable-crew');
+      this.cableCrew = await openCableCrew(this.appEl, this.audio, () => {
+        this.cableCrew?.destroy();this.cableCrew = null;this.deactivateOverlay();
+      });
+      this.activateOverlay(this.cableCrew.root, 'Cable Crew side job', 'open-cable-crew');
+    } catch (error) {
+      console.error('Cable Crew could not open',error);this.toast('Cable Crew could not open. Try again.');
+    } finally {this.overlayOpening = null;}
+  }
+  private openDispatchPicker():void{
+    const rows=DISPATCH_JOBS.map(j=>`<button type="button" class="festival-card" data-action="open-dispatch" data-dispatch="${esc(j.id)}"><span class="festival-icon" aria-hidden="true">▣</span><span class="festival-copy"><span class="eyebrow">${j.manifest.length} CARGO ITEMS · ${esc(vehicleDef(j.vehicleId).short)}</span><strong>${esc(j.title)}</strong><small>${esc(j.client)}</small></span></button>`).join('');
+    this.showModal(`${this.closeButtonHtml()}<p class="modal-kicker">LOAD OUT / TOURING</p><h2 class="modal-title">Touring Deliveries</h2><p class="modal-brief">Load, send and check the exact packed stock. Use received parts in Blueprint Studio.</p><div class="festival-list">${rows}</div>`,'mode-picker',{dismissible:true,dismissBehavior:'close',className:'picker-modal'});
+  }
+  private async openDispatchBrief(id:string):Promise<void>{
+    const level=dispatchJob(id);if(!level)return;
+    // Ensure the supplied closed cases are available before entering the real cargo scene.
+    this.openLevelBrief(level,'tea');
+  }
+  private async openDelivery(receipt:DeliveryReceipt):Promise<void>{
+    if(this.receivingJob||this.overlayOpening)return;
+    const origin=this.screen;this.overlayOpening='receiving';this.audio.stopVoice();
+    if(origin==='game'){this.goHome();this.workshopGroup='logistics';this.workshopLed=false;this.showScreen('workshop');}else this.closeModalInternal();
+    try{const {DeliveryReceiving}=await import('../dispatch/receiving');
+      const close=()=>{this.receivingJob?.destroy();this.receivingJob=null;this.deactivateOverlay();};
+      this.receivingJob=new DeliveryReceiving(this.appEl,receipt,this.audio,close,(stock,name)=>{close();void this.openTrussMaster({stock,name});});
+      this.activateOverlay(this.receivingJob.root,'Venue Receiving',this.screen==='home'?'resume-delivery':origin==='workshop'?'resume-delivery-workshop':'open-dispatch-picker');
+    }catch(err){console.error(err);this.toast('Could not open delivery. Resume from Home.');}finally{this.overlayOpening=null;}
+  }
+  private async openSiteAccess():Promise<void>{
+    if(this.kitShowroom||this.venueJob||this.festivalJob||this.gafferCinematic||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='site-access';this.audio.stopVoice();
+    try{const {openSiteAccess}=await import('../site-access/site-access');
+      this.siteAccessJob=await openSiteAccess(this.appEl,this.audio,()=>{this.siteAccessJob?.destroy();this.siteAccessJob=null;this.deactivateOverlay();});
+      this.activateOverlay(this.siteAccessJob.root,'Site Access Crew side job','open-site-access');
+    }catch(error){console.error('Site Access Crew could not open',error);this.toast('Site Access Crew could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+  private async openRigPrep():Promise<void>{
+    if(this.kitShowroom||this.venueJob||this.festivalJob||this.gafferCinematic||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='rig-prep';this.audio.stopVoice();
+    try{const {openRigPrep}=await import('../rig-prep/rig-prep');
+      this.rigPrepJob=await openRigPrep(this.appEl,this.audio,()=>{this.rigPrepJob?.destroy();this.rigPrepJob=null;this.deactivateOverlay();});
+      this.activateOverlay(this.rigPrepJob.root,'Rigging Prep side job','open-rig-prep');
+    }catch(error){console.error('Rigging Prep could not open',error);this.toast('Rigging Prep could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+  private async openPatchCrew():Promise<void>{
+    if(this.kitShowroom||this.venueJob||this.festivalJob||this.gafferCinematic||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='patch-crew';this.audio.stopVoice();
+    try{const {openPatchCrew}=await import('../patch-crew/patch-crew');
+      this.patchCrewJob=await openPatchCrew(this.appEl,this.audio,()=>{this.patchCrewJob?.destroy();this.patchCrewJob=null;this.deactivateOverlay();});
+      this.activateOverlay(this.patchCrewJob.root,'Patch Crew side job','open-patch-crew');
+    }catch(error){console.error('Patch Crew could not open',error);this.toast('Patch Crew could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+  private async openSoundcheck():Promise<void>{
+    if(this.kitShowroom||this.venueJob||this.festivalJob||this.gafferCinematic||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='soundcheck';this.audio.stopVoice();
+    try{const {openSoundcheck}=await import('../soundcheck/soundcheck');
+      this.soundcheckJob=await openSoundcheck(this.appEl,this.audio,()=>{this.soundcheckJob?.destroy();this.soundcheckJob=null;this.deactivateOverlay();});
+      this.activateOverlay(this.soundcheckJob.root,'Soundcheck and Comms side job','open-soundcheck');
+    }catch(error){console.error('Soundcheck could not open',error);this.toast('Soundcheck could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+  private async openShowControl():Promise<void>{
+    if(this.kitShowroom||this.venueJob||this.festivalJob||this.gafferCinematic||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='show-control';this.audio.stopVoice();
+    try{const {openShowControl}=await import('../show-control/show-control');
+      this.showControlJob=await openShowControl(this.appEl,this.audio,()=>{this.showControlJob?.destroy();this.showControlJob=null;this.deactivateOverlay();});
+      this.activateOverlay(this.showControlJob.root,'Show Control side job','open-show-control');
+    }catch(error){console.error('Show Control could not open',error);this.toast('Show Control could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+  private async openLedTechnician(rigMode:import('../led/led-rigging-kit').LedRigMode='classic'): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();this.overlayOpening = 'led';this.audio.stopVoice();
+    try{
+      const { openLedTechnician } = await import('../led/led-technician');
+      this.ledTechnician = await openLedTechnician(this.appEl,this.audio,()=>{
+        this.ledTechnician?.destroy();this.ledTechnician=null;this.deactivateOverlay();
+      },rigMode);
+      this.activateOverlay(this.ledTechnician.root,'LED Technician side job',rigMode==='ground'?'open-led-ground-stack':rigMode==='flown'?'open-led-flown':'open-led-technician');
+    }catch(error){console.error('LED Technician could not open',error);this.toast('LED Technician could not open. Try again.');}
+    finally {this.overlayOpening=null;}
+  }
+  private async openSeatingCrew(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();this.overlayOpening='seating';this.audio.stopVoice();
+    try {
+      const {openSeatingCrew}=await import('../seating/seating-crew');
+      this.seatingCrew=await openSeatingCrew(this.appEl,this.audio,()=>{
+        this.seatingCrew?.destroy();this.seatingCrew=null;this.deactivateOverlay();
+      });
+      this.activateOverlay(this.seatingCrew.root,'Seating Crew side job','open-seating-crew');
+    }catch(error){console.error('Seating Crew could not open',error);this.toast('Seating Crew could not open. Try again.');}
+    finally{this.overlayOpening=null;}
+  }
+  private async openFlooringCrew(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();this.overlayOpening='flooring';this.audio.stopVoice();
+    try {
+      const {openFlooringCrew}=await import('../flooring/flooring-crew');
+      this.flooringCrew=await openFlooringCrew(this.appEl,this.audio,()=>{
+        this.flooringCrew?.destroy();this.flooringCrew=null;this.deactivateOverlay();
+      });
+      this.activateOverlay(this.flooringCrew.root,'Flooring Crew side job','open-flooring-crew');
+    }catch(error){console.error('Flooring Crew could not open',error);this.toast('Flooring Crew could not open. Try again.');}
+    finally{this.overlayOpening=null;}
+  }
+  private async openPowerCrew(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();this.overlayOpening='power';this.audio.stopVoice();
+    try {
+      const {openPowerCrew}=await import('../power/power-crew');
+      this.powerCrew=await openPowerCrew(this.appEl,this.audio,()=>{
+        this.powerCrew?.destroy();this.powerCrew=null;this.deactivateOverlay();
+      });
+      this.activateOverlay(this.powerCrew.root,'Power Crew side job','open-power-crew');
+    }catch(error){console.error('Power Crew could not open',error);this.toast('Power Crew could not open. Try again.');}
+    finally{this.overlayOpening=null;}
+  }
+  private async openVenueTakeover(seed?:number,family?:VenueFamily,creative=false,originAction?:string):Promise<void>{
+    if(this.venueJob||this.kitShowroom||this.festivalJob||this.telehandler||this.followspot||this.barrierShift||this.cableCrew||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.truss||this.forklift||this.showroom||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
+    try{const {VenueTakeover}=await import('../venues/venue-job');const close=()=>{this.venueJob?.destroy();this.venueJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();};
+      if(creative){const {CreativeEvent}=await import('../venues/creative-event');this.venueJob=new CreativeEvent(this.appEl,this.audio,{onExit:close,onShow:live=>this.setMusic(live?'timed':'menu')});}else this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f,false,originAction);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
+      this.activateOverlay(this.venueJob.root,creative?'Own Your Event creative builder':'Generated event venue build',originAction??(creative?'open-own-event':'open-venue-takeover'));
+    }catch(error){console.error('Venue takeover could not open',error);this.toast('Venue takeover could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
+  private async openFieldToFestival(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal(); this.overlayOpening = 'festival'; this.audio.stopVoice();
+    try {
+      const { FieldToFestivalJob } = await import('../festival/field-to-festival');
+      this.festivalJob = new FieldToFestivalJob(this.appEl, this.audio, {
+        onExit: () => { this.festivalJob?.destroy(); this.festivalJob = null; this.deactivateOverlay(); },
+      });
+      this.activateOverlay(this.festivalJob.root, 'Field to Festival flagship job', 'open-field-to-festival');
+    } catch (error) { console.error('Field to Festival could not open', error); this.toast('Field to Festival could not open. Try again.'); }
+    finally { this.overlayOpening = null; }
+  }
+
+  private async openFollowspot(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();
+    this.overlayOpening = 'followspot';
+    this.audio.stopVoice();
+    try {
+      const { FollowspotJob } = await import('../followspot/followspot-job');
+      this.followspot = new FollowspotJob(this.appEl, {
+        preferences:()=>this.save.settings,
+        onVoiceActive:(active)=>this.audio.setVoiceActive(active),
+        onShowStart:()=>this.setMusic('timed'),
+        onExit: () => {
+          this.followspot?.destroy();
+          this.followspot = null;
+          this.setMusic('menu');
+          this.deactivateOverlay();
+        },
+      });
+      this.activateOverlay(this.followspot.root, 'Followspot Operator side job', 'open-followspot');
+    } catch (error) {
+      console.error('Followspot Operator could not open', error);
+      this.toast('Followspot Operator could not open. Try again.');
+    } finally {
+      this.overlayOpening = null;
+    }
+  }
+
   private openForkliftFrenzy(): void {
-    if (this.forklift || this.truss || this.showroom || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     // The garage/hub is a menu space; Forklift Frenzy switches to the loading
     // bed when a shift starts and back to menu when it returns to the hub.
@@ -2152,6 +2436,7 @@ export class LoadOutApp {
     this.forklift = new ForkliftFrenzy(this.appEl, {
       audio: this.audio,
       onExit: () => this.closeForkliftFrenzy(),
+      onTelehandler:()=>{this.closeForkliftFrenzy();void this.openTelehandler();},
     });
     this.activateOverlay(this.appEl.querySelector<HTMLElement>('.ff-root'), 'Forklift Frenzy: Flatbed Challenge', 'open-forklift-frenzy');
   }
@@ -2161,11 +2446,10 @@ export class LoadOutApp {
     this.forklift.destroy();
     this.forklift = null;
     this.deactivateOverlay();
-    this.showScreen('home');
   }
 
-  private async openTrussMaster(): Promise<void> {
-    if (this.truss || this.showroom || this.forklift || this.overlayOpening || this.screen === 'game') return;
+  private async openTrussMaster(delivery?:{stock:Record<string,number>;name:string}): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.truss || this.showroom || this.forklift || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.setMusic('menu');
     this.overlayOpening = 'truss';
@@ -2176,6 +2460,7 @@ export class LoadOutApp {
         onExit: () => this.closeTrussMaster(),
       });
       this.activateOverlay(this.appEl.querySelector<HTMLElement>('.tm-root'), 'Truss Master and Blueprint Studio', 'open-truss-master');
+      if(delivery)this.truss.openDeliveredStudio(delivery.name,delivery.stock);
     } catch (error) {
       console.error('Truss Master could not open', error);
       this.toast('Truss Master could not open. Try again.');
@@ -2189,11 +2474,27 @@ export class LoadOutApp {
     this.truss.destroy();
     this.truss = null;
     this.deactivateOverlay();
-    this.showScreen('home');
+  }
+
+  private async openKitShowroom(): Promise<void> {
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.showroom || this.truss || this.forklift || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();
+    this.setMusic('menu');
+    this.overlayOpening = 'kit-showroom';
+    try {
+      const { KitShowroom } = await import('../showroom/kit-showroom');
+      this.kitShowroom = new KitShowroom(this.appEl, { onExit: () => {
+        this.kitShowroom?.destroy(); this.kitShowroom = null; this.deactivateOverlay();
+      }});
+      this.activateOverlay(this.kitShowroom.root, 'Kit Showroom', 'open-kit-showroom');
+    } catch (error) {
+      console.error('Kit Showroom could not open', error);
+      this.toast('Kit Showroom could not open. Try again.');
+    } finally { this.overlayOpening = null; }
   }
 
   private async openVehicleShowroom(): Promise<void> {
-    if (this.showroom || this.truss || this.forklift || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.showroom || this.truss || this.forklift || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.setMusic('menu');
     this.overlayOpening = 'showroom';
@@ -2217,7 +2518,6 @@ export class LoadOutApp {
     this.showroom.destroy();
     this.showroom = null;
     this.deactivateOverlay();
-    this.showScreen('home');
   }
 
   private goHome(): void {
@@ -2238,7 +2538,7 @@ export class LoadOutApp {
     this.screen = 'home';
     this.appEl.dataset.screen = 'home';
     this.byId('menu-layer').classList.remove('subpage');
-    for (const name of ['home', 'career', 'crew', 'settings'] as MenuScreen[]) this.byId(`screen-${name}`).hidden = name !== 'home';
+    for (const name of ['home', 'career', 'workshop', 'crew', 'settings'] as MenuScreen[]) this.byId(`screen-${name}`).hidden = name !== 'home';
     this.renderHomeScreen();
     this.updateNav('home');
     this.scene.showHome(this.previewLevel(), activeLivery(this.save), activeCrewKit(this.save));
@@ -2632,6 +2932,13 @@ export class LoadOutApp {
       case 'nav-career':
         this.showScreen('career');
         return;
+      case 'nav-workshop':
+      case 'workshop-overview':
+        this.workshopGroup=null;this.workshopLed=false;this.showScreen('workshop');return;
+      case 'workshop-group':
+        if(WORKSHOP_GROUPS.some(g=>g.id===dataset.group)){this.workshopGroup=dataset.group as WorkshopGroupId;this.workshopLed=false;this.showScreen('workshop');}return;
+      case 'open-led-menu':
+        this.workshopGroup='production';this.workshopLed=true;this.showScreen('workshop');return;
       case 'nav-crew':
         this.showScreen('crew');
         return;
@@ -2641,17 +2948,79 @@ export class LoadOutApp {
       case 'open-next':
         this.openLevelBrief(this.previewLevel(), 'career');
         return;
+      case 'open-dispatch-picker':
+        this.openDispatchPicker();return;
+      case 'open-dispatch':
+        void this.openDispatchBrief(dataset.dispatch??'');return;
+      case 'resume-delivery-workshop':
+      case 'resume-delivery': {
+        const receipt=readDelivery();if(receipt)void this.openDelivery(receipt);return;
+      }
+      case 'receive-dispatch': {
+        const ctx=this.resultContext;if(!ctx||!dispatchJob(ctx.level.id))return;
+        const receipt={jobId:ctx.level.id,checked:0};writeDelivery(receipt);void this.openDelivery(receipt);return;
+      }
       case 'open-lighting-rig':
         this.openLevelBrief(LIGHTING_RIG, 'tea');
         return;
       case 'open-scenic-shift':
         this.openLevelBrief(SCENIC_SHIFT, 'tea');
         return;
+      case 'open-telehandler':
+        void this.openTelehandler();
+        return;
+      case 'open-power-crew':
+        void this.openPowerCrew();
+        break;
+      case 'open-flooring-crew':
+        void this.openFlooringCrew();
+        break;
+      case 'open-seating-crew':
+        void this.openSeatingCrew();
+        break;
+      case 'open-led-ground-stack':
+        void this.openLedTechnician('ground');return;
+      case 'open-led-flown':
+        void this.openLedTechnician('flown');return;
+      case 'open-site-access':
+        void this.openSiteAccess();return;
+      case 'open-rig-prep':
+        void this.openRigPrep();return;
+      case 'open-patch-crew':
+        void this.openPatchCrew();return;
+      case 'open-soundcheck':
+        void this.openSoundcheck();return;
+      case 'open-show-control':
+        void this.openShowControl();return;
+      case 'open-led-technician':
+        void this.openLedTechnician();
+        return;
+      case 'open-cable-crew':
+        void this.openCableCrew();
+        return;
+      case 'open-barrier-shift':
+        void this.openBarrierCrew();
+        return;
+      case 'open-followspot':
+        void this.openFollowspot();
+        return;
+      case 'open-own-event':
+        void this.openVenueTakeover(undefined,undefined,true);return;
+      case 'open-exhibition-crew':
+        void this.openVenueTakeover(42,'expo',false,'open-exhibition-crew');return;
+      case 'open-venue-takeover':
+        void this.openVenueTakeover();return;
+      case 'open-field-to-festival':
+        void this.openFieldToFestival();
+        return;
       case 'open-forklift-frenzy':
         this.openForkliftFrenzy();
         return;
       case 'open-truss-master':
         void this.openTrussMaster();
+        return;
+      case 'open-kit-showroom':
+        void this.openKitShowroom();
         return;
       case 'open-vehicle-showroom':
         void this.openVehicleShowroom();
@@ -2879,9 +3248,16 @@ export class LoadOutApp {
       </div>`, 'brief', { dismissible: true, dismissBehavior: 'close' });
   }
 
-  private confirmPendingBrief(): void {
+  private async confirmPendingBrief(): Promise<void> {
     const pending = this.pendingBrief;
     if (!pending) return;
+    if(dispatchJob(pending.level.id)){
+      const button=this.appEl.querySelector<HTMLButtonElement>('[data-action="confirm-start"]');if(button?.disabled)return;
+      if(button){button.disabled=true;button.textContent='Preparing 3D cargo…';}
+      try{const kit=await import('../truss/kit-models');await kit.loadKitModels();}
+      catch(err){console.warn(err);}
+      if(this.pendingBrief!==pending)return;
+    }
     this.pendingBrief = null;
     this.closeModalInternal();
     this.replaceParked(() => {
@@ -3239,6 +3615,9 @@ export class LoadOutApp {
     this.logAudio('yard', 'kit.ratchet');
     // Send-off line at the doors; the reward cue is queued behind it if it starts.
     this.requestCues(['truck.dispatch']);
+    // Trigger the Jim dispatch wave on valid Strap & Send only; it is non-modal and
+    // ends before the result sheet's own buttons are shown.
+    void this.playGafferDispatchCinematic();
     this.scene.playSuccess(pieces);
     this.haptic([18, 28, 18, 40, 70]);
     const tokenPlay = this.play;
@@ -3257,6 +3636,21 @@ export class LoadOutApp {
       if (this.play !== tokenPlay) return;
       this.playSound('complete');
     }, 1560);
+  }
+
+  private async playGafferDispatchCinematic(): Promise<void> {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const token = this.play;
+    try {
+      const { GafferCinematic } = await import('./gaffer-cinematic');
+      const visibleModal = document.querySelector<HTMLElement>('.result-modal');
+      if (this.play !== token || this.gafferCinematic || (visibleModal && visibleModal.offsetParent !== null)) return;
+      const cine = new GafferCinematic(document.body, 'dispatch', () => { if (this.gafferCinematic === cine) this.gafferCinematic = null; });
+      this.gafferCinematic = cine;
+      if (this.play !== token) cine.finish();
+    } catch (error) {
+      console.warn('Gaffer dispatch cinematic unavailable', error);
+    }
   }
 
   private handleCompletedRun(result: import('../game/types').RunResult, session: LevelSession, level: LevelDef, mode: GameMode): void {
@@ -3370,6 +3764,8 @@ export class LoadOutApp {
   private showResultModal(): void {
     const ctx = this.resultContext;
     if (!ctx) return;
+    // Never let the dispatch wide-shot caption sit over the result sheet controls.
+    if (this.gafferCinematic) { this.gafferCinematic.finish(); this.gafferCinematic = null; }
     if (ctx.festivalStage && ctx.festival) {
       const html = `
         <p class="modal-kicker">FESTIVAL CHAOS · TRUCK ${ctx.festival.index + 1} OF ${ctx.festival.jobs.length}</p>
@@ -3432,7 +3828,7 @@ export class LoadOutApp {
       ${ctx.festivalFinal && ctx.festival ? `<div class="festival-summary">${ctx.festival.jobs.map((job, i) => `<span><b>${i + 1}</b>${esc(job.title)} ${starRow(ctx.festival!.results[i]?.stars ?? 0)}</span>`).join('')}</div>` : ''}
       ${stats}
       ${this.resultExtrasHtml(ctx)}
-      <div class="modal-actions">${actions}</div>`;
+      <div class="modal-actions">${dispatchJob(ctx.level.id)?'<button type="button" class="primary-button" data-action="receive-dispatch">Receive at venue →</button>':''}${actions}</div>`;
     this.showModal(html, 'result', { dismissible: ctx.mode !== 'tetris' && !ctx.festivalFinal, dismissBehavior: 'home', className: 'result-modal' });
     this.queueResultCues();
   }
@@ -3921,10 +4317,25 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.forklift || this.truss || this.showroom) {
+      if (this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
+        this.telehandler?.update(dt);
+        this.followspot?.update(dt);
+        this.barrierShift?.update(dt);
+        this.cableCrew?.update(dt);
+        this.receivingJob?.update(dt);
+        this.siteAccessJob?.update(dt);
+        this.rigPrepJob?.update(dt);
+        this.patchCrewJob?.update(dt);
+        this.soundcheckJob?.update(dt);
+        this.showControlJob?.update(dt);
+        this.ledTechnician?.update(dt);
+        this.seatingCrew?.update(dt);
+        this.flooringCrew?.update(dt);
+        this.powerCrew?.update(dt);
         this.forklift?.update(dt);
         this.truss?.update(dt);
         this.showroom?.update(dt);
+        this.kitShowroom?.update(dt);
         this.rafHandle = window.requestAnimationFrame(frame);
         return;
       }
@@ -4251,6 +4662,7 @@ export class LoadOutApp {
     this.persist();
     if (this.screen === 'home') this.renderHomeScreen();
     else if (this.screen === 'career') this.renderCareerScreen();
+    else if (this.screen === 'workshop') this.renderWorkshopScreen();
     else if (this.screen === 'crew') this.renderCrewScreen();
   }
 

@@ -2803,3 +2803,97 @@
 }
 .tm-import-card > * { flex-shrink: 0; }
 .tm-import-card textarea { font-size: max(16px, 1em); }
+
+/* Offline Blueprint power-on prototype: keep only the reveal and its Skip over the rig. */
+.tm-root.is-power-on .tm-result-layer,
+.tm-root.is-power-on .tm-palette,
+.tm-root.is-power-on .tm-toolbar,
+.tm-root.is-power-on .tm-studio,
+.tm-root.is-power-on .tm-hud,
+.tm-root.is-power-on .tm-gaffer,
+.tm-root.is-power-on .tm-toast { visibility: hidden; }
+.tm-power-on {
+  position: absolute; inset: 0; z-index: 19; pointer-events: auto;
+}
+.tm-power-on[hidden] { display: none; }
+.tm-power-on > div {
+  position: absolute; inset-inline-start: max(16px, env(safe-area-inset-left)); bottom: max(20px, env(safe-area-inset-bottom));
+  display: grid; gap: 4px; padding: 8px 15px; background: #071529e8;
+  border-radius: 10px; border: 1px solid #4e7ba6; color: #f2fbff;
+}
+.tm-power-on span { color: #81e3ff; letter-spacing: .12em; font-size: 11px; font-weight: 800; }
+.tm-power-on strong { font-size: clamp(22px, 4vw, 36px); letter-spacing: .025em; }
+.tm-power-on button {
+  position: absolute; inset-inline-end: max(16px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom));
+  min-width: 72px; min-height: 44px; background: #152e4d; color: #fff;
+}
+
+/* Handover 3D-kit artwork on the build-bench part buttons. */
+.tm-part-glyph.has-thumbnail {
+  display: grid;
+  flex-basis: 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #deebf7;
+  opacity: 1;
+}
+.tm-part-glyph.has-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Handover clip-paced 32-beat Power On replay. */
+.tm-power-demo { position: absolute; inset: 0; z-index: 18; pointer-events: none; }
+.tm-power-demo[hidden] { display: none; }
+.tm-demo-card {
+  position: absolute;
+  left: max(14px, env(safe-area-inset-left));
+  top: calc(max(10px, env(safe-area-inset-top)) + 78px);
+  display: grid;
+  gap: 3px;
+  max-width: min(350px, calc(100vw - 28px));
+  padding: 10px 15px 11px;
+  border-radius: 12px;
+  background: #061a3dde;
+  border: 1px solid #5c88b9;
+  box-shadow: 0 5px 18px #020c1d66;
+  color: #f0f9ff;
+}
+.tm-demo-card > span { font-size: 10px; font-weight: 900; letter-spacing: .13em; color: #80d9ff; }
+.tm-demo-card > strong { font-size: clamp(20px, 4.3vw, 34px); line-height: 1.04; letter-spacing: .02em; font-weight: 1000; }
+.tm-demo-progress { display: block; width: 100%; height: 4px; margin-top: 4px; border-radius: 99px; background: #ffffff22; overflow: hidden; }
+.tm-demo-progress b { display: block; width: 0%; height: 100%; border-radius: inherit; background: #4cdbff; transition: width .18s linear; }
+.tm-demo-controls { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; gap: 8px; pointer-events: auto; }
+.tm-demo-controls .tm-btn { min-height: 44px; }
+.tm-theme-demo-hint { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 50px); color: #a9c6e4; font-size: 11px; text-align: right; }
+.tm-root.is-power-on .tm-power-demo { visibility: hidden; }
+
+/* Show Ready — unload the four actual truck loads before the one-piece build. */
+.tm-showready-unload { pointer-events: auto; margin-top: 8px; padding-top: 8px; border-top: 1px solid #5c88b966; }
+.tm-showready-unload[hidden] { display: none; }
+.tm-showready-unload > p { margin: 3px 0 4px; color: #b8d7f3; font-size: 11px; line-height: 1.35; }
+.tm-showready-loads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tm-showready-loads .tm-btn { min-height: 44px; width: 100%; justify-content: flex-start; text-align: left; font-size: 11px; }
+.tm-showready-loads .tm-btn:disabled { opacity: .72; border-color: #57d7ad; color: #b7ffe1; }
+@media (max-width: 600px) { .tm-showready-loads { grid-template-columns: 1fr; } }
+
+/* Mobile stock cards: reserve room for the thumbnail, human-readable name and
+   count. The old three-column grid squeezed long labels into one letter per row. */
+@media (max-width: 600px) {
+  .tm-root[data-screen='studio'] .tm-parts, .tm-parts {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    max-height: 27vh;
+  }
+  .tm-part { min-height: 46px; gap: 5px; padding: 5px; overflow: hidden; }
+  .tm-part-name { font-size: 11px; line-height: 1.2; overflow-wrap: break-word; word-break: normal; }
+  .tm-part-stock { flex-shrink: 0; padding: 2px 3px; }
+  .tm-part-glyph.has-thumbnail { flex-basis: 32px; width: 32px; height: 32px; }
+}
+@media (max-width: 345px) {
+  .tm-root[data-screen='studio'] .tm-parts, .tm-parts { grid-template-columns: minmax(0,1fr); }
+}

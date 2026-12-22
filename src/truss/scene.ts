@@ -9,6 +9,8 @@
  * raycast, rendering modes and celebration animation.
  */
 import * as THREE from 'three';
+import { BOX_TRUSS_CHORD_OFFSET, BOX_TRUSS_CORNER_PORT_DEPTH } from './box-truss-art-profile';
+import { BlueprintPowerOn, POWER_ON_CENTRE_AT, POWER_ON_PUSH_AT, POWER_ON_SECONDS } from './power-on';
 import {
   basisFor,
   canonicalizePlacement,
@@ -19,6 +21,9 @@ import {
 } from './components';
 import { rigCenter, explodedOffset, dimensionsOf } from './drawings';
 import { normalizedPieces, placementExtent } from './placement';
+import { KIT_COMPONENT_MODELS, blueprintKitAsset, type KitModelId } from './kit-bench';
+import { kitModel, kitModelsReady, loadKitModels } from './kit-models';
+import { HAZER_NOZZLE_LOCAL } from './kit-models';
 import type { ComponentDef, Family, GridSize, PlacedPiece, StageTheme, Vec3 } from './types';
 
 const GRID_M = 0.5;
@@ -43,6 +48,15 @@ export interface CameraDebug {
   ortho: boolean;
   autoRotate: boolean;
   celebrating: boolean;
+}
+
+/** Loose handover-kit prop shown only by the guided Power On replay. */
+export interface CinematicPropSpec {
+  id: string;
+  model: KitModelId;
+  position: [number, number, number];
+  yaw?: number;
+  scale?: number;
 }
 
 interface ThemeEnv {
@@ -298,9 +312,9 @@ interface Palette {
   dark: string;
 }
 const FAMILY_PALETTE: Record<Family, Palette> = {
-  box: { chord: '#c9d7e8', brace: '#7e96b2', dark: '#485c76' },
-  tri: { chord: '#f2c879', brace: '#b88a36', dark: '#6f521c' },
-  ladder: { chord: '#a9e2c1', brace: '#5e9c7e', dark: '#2f5a48' },
+  box: { chord: '#b8c4c9', brace: '#9ba8af', dark: '#5c6b74' },
+  tri: { chord: '#c1bcb2', brace: '#a49e91', dark: '#69675f' },
+  ladder: { chord: '#aebdc1', brace: '#91a6a7', dark: '#526c70' },
 };
 const STEEL_DARK = '#4b5e76';
 const STEEL = '#8ea2ba';
@@ -330,7 +344,7 @@ function addTrussRun(b: GeoBuilder, start: P3, end: P3, family: Family, thicknes
   // Chord offsets in the (v, w) cross-section plane.
   let offsets: Array<[number, number]>;
   if (family === 'box') {
-    const s = 0.135;
+    const s = BOX_TRUSS_CHORD_OFFSET;
     offsets = [[-s, -s], [s, -s], [s, s], [-s, s]];
   } else if (family === 'tri') {
     const r = 0.15;
@@ -344,7 +358,16 @@ function addTrussRun(b: GeoBuilder, start: P3, end: P3, family: Family, thicknes
     start[2] + u[2] * len * t + v[2] * off[0] + w[2] * off[1],
   ];
 
-  for (const off of offsets) b.beam(at(0, off), at(1, off), thickness, thickness, pal.chord);
+  for (const off of offsets) {
+    b.tube(at(0,off),at(1,off),thickness*.5,pal.chord,14,true);
+    // Real truss has four/three/two end sleeves, not a central solid plug.
+    const inset=Math.min(.038,len*.1)/len;
+    for(const [a,c] of [[0,inset],[1-inset,1]]){
+      b.tube(at(a,off),at(c,off),thickness*.59,pal.dark,14,false);
+      const mid=at((a+c)/2,off);
+      b.tube(vadd(mid,vscale(v,-thickness*.62)),vadd(mid,vscale(v,thickness*.62)),thickness*.11,'#d4b687',8,true);
+    }
+  }
 
   const segments = Math.max(2, Math.round(len / 0.44));
   const n = offsets.length;
@@ -358,30 +381,89 @@ function addTrussRun(b: GeoBuilder, start: P3, end: P3, family: Family, thicknes
       const pa = at(t0, flip ? a : c);
       const pc = at(t1, flip ? c : a);
       if (family === 'ladder' && f === 1) continue; // two chords: one zigzag plane each side
-      b.tube(pa, pc, 0.015, pal.brace, 4);
+      b.tube(pa, pc, 0.014, pal.brace, 8);
     }
     if (family === 'ladder') {
-      b.tube(at(t0, offsets[0]), at(t0, offsets[1]), 0.016, pal.brace, 4);
+      b.tube(at(t0, offsets[0]), at(t0, offsets[1]), 0.015, pal.brace, 8);
     } else if (family === 'tri') {
       // small cross-brace from the top chord to the bottom chord on alternating sides
       const side = i % 2 === 0 ? 1 : 2;
-      b.tube(at(t0, offsets[0]), at(t1, offsets[side]), 0.014, pal.brace, 4);
+      b.tube(at(t0, offsets[0]), at(t1, offsets[side]), 0.013, pal.brace, 8);
     }
   }
-  if (family === 'ladder') b.tube(at(1, offsets[0]), at(1, offsets[1]), 0.016, pal.brace, 4);
+  if (family === 'ladder') b.tube(at(1, offsets[0]), at(1, offsets[1]), 0.015, pal.brace, 8);
 
   // End frames (spigot plates).
   const frame = (t: number) => {
     if (family === 'box') {
-      for (let f = 0; f < 4; f += 1) b.beam(at(t, offsets[f]), at(t, offsets[(f + 1) % 4]), 0.034, 0.034, pal.dark);
+      for (let f = 0; f < 4; f += 1) b.tube(at(t, offsets[f]), at(t, offsets[(f + 1) % 4]), .016, pal.dark, 10);
     } else if (family === 'tri') {
-      for (let f = 0; f < 3; f += 1) b.beam(at(t, offsets[f]), at(t, offsets[(f + 1) % 3]), 0.032, 0.032, pal.dark);
+      for (let f = 0; f < 3; f += 1) b.tube(at(t, offsets[f]), at(t, offsets[(f + 1) % 3]), .015, pal.dark, 10);
     } else {
-      b.beam(at(t, offsets[0]), at(t, offsets[1]), 0.03, 0.03, pal.dark);
+      b.tube(at(t, offsets[0]), at(t, offsets[1]), .015, pal.dark, 10);
     }
   };
   frame(0.012);
   frame(0.988);
+}
+
+/** Square four-chord cage for the 90° box-truss parts. Render only: sockets stay put. */
+function addSquareCorner(b: GeoBuilder, comp: ComponentDef): void {
+  const pal = FAMILY_PALETTE.box;
+  const s = BOX_TRUSS_CHORD_OFFSET;
+  const depth = BOX_TRUSS_CORNER_PORT_DEPTH;
+  // Twelve straight chord segments define the open junction, rather than a ball
+  // and a single round stub. Square rails match the standard truss cross-section.
+  for (const a of [-s, s]) for (const c of [-s, s]) {
+    b.tube([-s,a,c],[s,a,c],.022,pal.chord,14,true);
+    b.tube([a,-s,c],[a,s,c],.022,pal.chord,14,true);
+    b.tube([a,c,-s],[a,c,s],.022,pal.chord,14,true);
+  }
+  for (const p of comp.ports) {
+    const d: P3 = [p.dir[0], p.dir[1], p.dir[2]];
+    const ref: P3 = Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0];
+    const u = vnorm(vcross(ref, d));
+    const v = vcross(d, u);
+    const edge = (h: number, x: number, y: number) => vadd(vscale(d,h),vadd(vscale(u,x),vscale(v,y)));
+    const corners = [[-s,-s],[s,-s],[s,s],[-s,s]];
+    for (let i=0; i<4; i+=1) {
+      const [x,y] = corners[i];
+      const [nx,ny] = corners[(i+1)%4];
+      const end = edge(depth,x,y);
+      b.tube(edge(s,x,y),end,.026,pal.chord,14,true);
+      b.tube(end,edge(depth,nx,ny),.014,pal.brace,10);
+      b.tube(edge(s,x,y),edge(depth,nx,ny),.012,pal.brace,8);
+      b.tube(edge(depth-.032,x,y),end,.027,pal.dark,14,false);
+      const mid=edge(depth-.015,x,y);
+      b.tube(vadd(mid,vscale(u,-.027)),vadd(mid,vscale(u,.027)),.005,'#d4b687',8,true);
+    }
+  }
+}
+
+/** Compact chamfered cast housing: bevels catch light without excessive polygons. */
+function addCastHousing(b:GeoBuilder,c:P3,w:number,h:number,d:number,bevel:number,color:string,edge:string):void{
+  const ring=(y:number,wi:number,di:number):P3[]=>[
+    [-wi+bevel,y,-di], [wi-bevel,y,-di],[wi,y,-di+bevel],[wi,y,di-bevel],
+    [wi-bevel,y,di],[-wi+bevel,y,di],[-wi,y,di-bevel],[-wi,y,-di+bevel]
+  ].map(v=>vadd(c,v as P3));
+  const rings=[ring(-h/2,w/2-bevel*.6,d/2-bevel*.6),ring(-h/2+bevel,w/2,d/2),ring(h/2-bevel,w/2,d/2),ring(h/2,w/2-bevel*.6,d/2-bevel*.6)];
+  for(let j=0;j<3;j++)for(let i=0;i<8;i++){const a=rings[j],z=rings[j+1],n=(i+1)%8;b.quad(a[i],a[n],z[n],z[i],j===1?color:edge,vsub(a[i],c));}
+  for(let i=0;i<8;i++){const n=(i+1)%8;b.tri([c[0],c[1]-h/2,c[2]],rings[0][i],rings[0][n],color,[0,-1,0]);b.tri([c[0],c[1]+h/2,c[2]],rings[3][i],rings[3][n],edge,[0,1,0]);}
+}
+
+/** Round telescopic deck leg with an open socket end, locking pin and rubber foot.
+ * Visual art only: the gameplay socket/grid remains unchanged. */
+function addDeckLegDetail(b:GeoBuilder,h:number,r:number):void{
+  const black='#22292e',steel='#aeb8bf',edge='#d7dfe2',dark='#57646e';
+  b.tube([0,.002,0],[0,h*.05,0],r*1.48,black,20,true);
+  b.tube([0,h*.05,0],[0,h*.09,0],r*1.25,dark,20,true);
+  b.tube([0,h*.09,0],[0,h*.72,0],r,steel,20,true);
+  b.tube([0,h*.64,0],[0,h*.77,0],r*1.12,dark,20,true);
+  b.tube([0,h*.73,0],[0,h*.94,0],r*.78,edge,20,true);
+  b.tube([0,h*.94,0],[0,h,0],r*.86,dark,20,false);
+  b.tube([-r*1.35,h*.70,0],[r*1.65,h*.70,0],r*.24,'#d3a446',12,true);
+  b.tube([r*1.62,h*.70,0],[r*1.62,h*.70+h*.05,0],r*.12,'#d3a446',10,true);
+  for(const t of [.49,.57,.82,.89]){const y=h*t;b.tube([0,y,r*.78],[0,y,r*1.015],r*.15,'#334048',10,true);}
 }
 
 function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
@@ -395,9 +477,12 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
     case 'truss': {
       const len = (comp.span ?? 1) * M;
       addTrussRun(b, [0.03, 0, 0], [len - 0.03, 0, 0], fam, 0.046);
-      // spigot collars at both ends
-      b.tube([0, 0, 0], [0.035, 0, 0], 0.085, pal.dark, 8, true);
-      b.tube([len - 0.035, 0, 0], [len, 0, 0], 0.085, pal.dark, 8, true);
+      // Chord-specific collars extend exactly to the virtual end sockets.
+      const ends=fam==='box'?[[-.135,-.135],[-.135,.135],[.135,-.135],[.135,.135]]:fam==='tri'?[[.15,0],[-.075,-.13],[-.075,.13]]:[[-.13,0],[.13,0]];
+      for(const [y,z] of ends){
+        b.tube([0,y,z],[.035,y,z],.024,pal.dark,14,false);
+        b.tube([len-.035,y,z],[len,y,z],.024,pal.dark,14,false);
+      }
       break;
     }
     case 'tower': {
@@ -405,53 +490,58 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       b.box([0, 0.045, 0], [0.66, 0.09, 0.66], STEEL_DARK);
       b.box([0, 0.1, 0], [0.46, 0.04, 0.46], '#b9c9dc');
       addTrussRun(b, [0, 0.12, 0], [0, h - 0.03, 0], 'box', 0.05);
-      b.tube([0, 0.12, 0], [0, 0.22, 0], 0.085, pal.dark, 8, true);
-      b.tube([0, h - 0.1, 0], [0, h, 0], 0.085, pal.dark, 8, true);
+      for(const x of [-.135,.135])for(const z of [-.135,.135]){
+        b.tube([x,.095,z],[x,.15,z],.027,pal.dark,14,true);
+        b.tube([x,h-.06,z],[x,h,z],.027,pal.dark,14,false);
+      }
       break;
     }
     case 'junction': {
-      const v = comp.variant ?? 'corner-2way';
-      b.sphere([0, 0, 0], 0.15, STEEL_DARK, 5, 8);
-      for (const p of comp.ports) {
-        const dir = p.dir as Vec3;
-        const len = v === 'tee' || v === 'cross' ? 0.24 : 0.24;
-        const end: P3 = [dir[0] * len, dir[1] * len, dir[2] * len];
-        b.tube([0, 0, 0], end, 0.075, pal.chord, 7, true);
-        b.tube(vscale(end as P3, 0.82), end, 0.095, pal.dark, 8, false);
+      if (fam === 'box') {
+        addSquareCorner(b, comp);
+        break;
       }
-      if (v === 'corner-3way') {
-        b.box([0, -0.09, 0], [0.22, 0.08, 0.22], pal.dark);
+      // Tri and ladder retain their own open rail profiles. Former solid ball
+      // junctions were placeholder artwork; connections remain data-driven.
+      for (const p of comp.ports) {
+        const d=p.dir as Vec3;
+        const end:P3=[d[0]*.24,d[1]*.24,d[2]*.24];
+        addTrussRun(b,[0,0,0],end,fam,.038);
       }
       break;
     }
     case 'curve': {
-      // The arc bridges a beam running +X from the origin and one running +Z.
-      const R = 0.5;
-      const cx = R;
-      const cz = R;
-      const pts: P3[] = [];
-      const steps = 8;
-      for (let i = 0; i <= steps; i += 1) {
-        const ang = Math.PI + (i / steps) * (Math.PI / 2);
-        pts.push([cx + Math.cos(ang) * R, 0, cz + Math.sin(ang) * R]);
-      }
-      for (let i = 0; i < pts.length - 1; i += 1) {
-        for (const dy of [-0.13, 0.13]) {
-          b.tube([pts[i][0], pts[i][1] + dy, pts[i][2]], [pts[i + 1][0], pts[i + 1][1] + dy, pts[i + 1][2]], 0.028, pal.chord, 5);
+      // Only purpose-built swept fittings are curved. Full family cross-section
+      // follows the 90-degree arc; no circular central node or extra stub.
+      const R=.31,n=12;
+      const off=fam==='box'?[[-.135,-.135],[-.135,.135],[.135,.135],[.135,-.135]]:fam==='tri'?[[0,.15],[-.13,-.075],[.13,-.075]]:[[0,-.13],[0,.13]];
+      const p=(i:number,k:number):P3=>{const a=Math.PI+i*Math.PI/(2*n);const [rad,y]=off[k];return [R+(R+rad)*Math.cos(a),y,R+(R+rad)*Math.sin(a)];};
+      for(let k=0;k<off.length;k++){
+        for(let i=0;i<n;i++)b.tube(p(i,k),p(i+1,k),.022,pal.chord,12,true);
+        for(const a of [0,n]){
+          const z=p(a,k);const inside=p(a===0?1:n-1,k);
+          b.tube(z,vadd(z,vscale(vnorm(vsub(inside,z)),.033)),.028,pal.dark,14,false);
         }
-        b.tube([pts[i][0], pts[i][1] + 0.13, pts[i][2]], [pts[i + 1][0], pts[i + 1][1] - 0.13, pts[i + 1][2]], 0.014, pal.brace, 4);
-        if (i % 2 === 0) b.tube([pts[i][0], pts[i][1] - 0.13, pts[i][2]], [pts[i + 1][0], pts[i + 1][1] + 0.13, pts[i + 1][2]], 0.014, pal.brace, 4);
       }
-      b.sphere([0, 0, 0], 0.15, STEEL_DARK, 5, 8);
-      b.tube([0, 0, 0], [0.24, 0, 0], 0.075, pal.chord, 7, true);
-      b.tube([0, 0, 0], [0, 0, 0.24], 0.075, pal.chord, 7, true);
+      for(let i=0;i<n;i+=2)for(let k=0;k<off.length;k++){
+        if(fam==='ladder'&&k===1)continue;
+        const next=(k+1)%off.length;
+        b.tube(p(i,k),p(i+2,next),.013,pal.brace,8);
+        b.tube(p(i,k),p(i,next),.012,pal.dark,8);
+      }
+      for(let k=0;k<off.length;k++)if(fam!=='ladder'||k===0)b.tube(p(n,k),p(n,(k+1)%off.length),.016,pal.dark,10);
       break;
     }
     case 'coupler': {
-      b.tube([-0.16, 0, 0], [0.16, 0, 0], 0.085, pal.chord, 8, true);
-      b.tube([-0.16, 0, 0], [-0.11, 0, 0], 0.105, pal.dark, 8, true);
-      b.tube([0.11, 0, 0], [0.16, 0, 0], 0.105, pal.dark, 8, true);
-      b.box([0, 0.085, 0], [0.06, 0.05, 0.06], YELLOW);
+      const rails=fam==='box'?[[-.135,-.135],[-.135,.135],[.135,-.135],[.135,.135]]:fam==='tri'?[[.15,0],[-.075,-.13],[-.075,.13]]:[[-.13,0],[.13,0]];
+      for(const [y,z] of rails){
+        b.tube([-.08,y,z],[.08,y,z],.025,pal.chord,16,false);
+        b.tube([-.025,y,z],[.025,y,z],.031,pal.dark,16,false);
+        for(const x of [-.05,.05]){
+          b.tube([x,y-.033,z],[x,y+.033,z],.006,'#bca175',10,true);
+          b.tube([x,y+.029,z],[x+.015,y+.04,z],.004,'#c8d2d7',8,true);
+        }
+      }
       break;
     }
     case 'base': {
@@ -464,33 +554,47 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       break;
     }
     case 'outrigger': {
-      const len = (comp.occupancy.kind === 'outrigger' ? comp.occupancy.length : 3) * M;
-      b.beam([0.22, 0.08, 0], [len - 0.12, 0.08, 0], 0.09, 0.075, ORANGE);
-      b.tube([0.34, 0.08, 0], [0.22, 0.42, 0], 0.028, STEEL, 5);
-      b.tube([0.24, 0.42, 0], [0.6, 0.08, 0], 0.028, STEEL, 5);
-      b.tube([len - 0.18, 0.045, 0], [len - 0.18, 0.11, 0], 0.2, '#3c3f4a', 10, true);
-      b.tube([len - 0.18, 0.11, 0], [len - 0.18, 0.15, 0], 0.1, ORANGE, 8, true);
-      b.box([0.14, 0.11, 0], [0.24, 0.16, 0.16], STEEL_DARK);
+      const len=(comp.occupancy.kind==='outrigger'?comp.occupancy.length:3)*M;
+      addCastHousing(b,[.14,.105,0],.24,.16,.14,.013,'#434c51','#77858b');
+      b.beam([.22,.10,0],[len-.30,.10,0],.087,.083,'#89999f');
+      b.beam([len-.55,.10,0],[len-.10,.10,0],.064,.063,'#b8c4c9');
+      b.tube([.18,.32,0],[.65,.1,0],.023,'#8f9da4',12,true);
+      b.tube([.18,.10,0],[.18,.32,0],.024,'#69777d',12,true);
+      b.tube([len-.17,.031,0],[len-.17,.26,0],.025,'#c4ccd0',14,true);
+      b.tube([len-.17,.018,0],[len-.17,.043,0],.16,'#3a4247',18,true);
+      b.tube([len-.17,.255,-.105],[len-.17,.255,.105],.013,'#b9c6c9',12,true);
+      b.tube([len-.48,.10,-.055],[len-.48,.10,.055],.009,'#d7ad55',10,true);
       break;
     }
     case 'ballast': {
-      b.box([0, 0.14, 0], [0.44, 0.26, 0.44], '#5b3c16');
-      b.box([0, 0.2, 0], [0.448, 0.055, 0.448], ORANGE);
-      b.box([0, 0.03, 0], [0.48, 0.04, 0.48], '#3a2a12');
-      b.box([0, 0.285, 0], [0.2, 0.05, 0.06], '#2a1d0c');
+      // Stackable cast-steel stage weight, with two recessed carry handles.
+      const iron='#282e33',edge='#515b61',foot='#171b20',plate='#c3c8c4';
+      addCastHousing(b,[0,.092,0],.43,.165,.39,.023,iron,edge);
+      for(const x of [-.157,.157])for(const z of [-.135,.135])
+        addCastHousing(b,[x,.012,z],.092,.024,.084,.007,foot,edge);
+      // Raised rim, open centre grip and recessed dark label, not an orange crate.
+      for(const x of [-.145,.145]){
+        addCastHousing(b,[x,.182,0],.076,.025,.22,.008,iron,edge);
+        b.tube([x,.187,-.095],[x,.259,-.071],.018,edge,12);
+        b.tube([x,.259,-.071],[x,.259,.071],.017,edge,14,true);
+        b.tube([x,.259,.071],[x,.187,.095],.018,edge,12);
+      }
+      addCastHousing(b,[0,.174,0],.155,.012,.10,.008,'#1c242a',edge);
+      b.box([0,.182,0],[.092,.004,.034],plate);
+      for(const x of [-.035,.035])b.box([x,.186,0],[.018,.003,.018],'#454b50');
       break;
     }
     case 'clamp': {
-      // half-coupler ring around the truss chord
-      for (let i = 0; i < 8; i += 1) {
-        const a0 = (i / 8) * Math.PI * 2;
-        const a1 = ((i + 1) / 8) * Math.PI * 2;
-        const p0: P3 = [Math.cos(a0) * 0.13, 0, Math.sin(a0) * 0.13];
-        const p1: P3 = [Math.cos(a1) * 0.13, 0, Math.sin(a1) * 0.13];
-        b.tube(p0, p1, 0.03, YELLOW, 5);
+      const alloy='#aebac2',dark='#58656f';
+      for(let i=0;i<22;i++){
+        const a=i*Math.PI*2/22,c=(i+1)*Math.PI*2/22;
+        for(const y of [-.016,.016])b.tube([Math.cos(a)*.105,y,Math.sin(a)*.105],[Math.cos(c)*.105,y,Math.sin(c)*.105],.019,alloy,8);
       }
-      b.box([0, 0.055, 0], [0.09, 0.1, 0.09], '#b98f2a');
-      b.box([0, -0.07, 0], [0.07, 0.04, 0.07], '#e8c35a');
+      addCastHousing(b,[.117,.025,0],.075,.075,.075,.008,dark,alloy);
+      b.tube([.12,-.035,0],[.12,.092,0],.012,'#87939b',12,true);
+      b.beam([.07,.093,0],[.17,.093,0],.025,.015,'#c3cdd3');
+      b.tube([0,-.05,0],[0,-.11,0],.027,dark,12,true);
+      b.tube([0,-.105,0],[0,-.121,0],.045,alloy,12,true);
       break;
     }
     case 'light-par': {
@@ -522,35 +626,48 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       break;
     }
     case 'led': {
-      // 2 m x 1 m panel hanging below the anchor (top centre).
-      b.box([0, -0.5, 0], [2.0, 1.0, 0.07], '#102b44');
-      b.box([0, -0.02, 0], [2.02, 0.06, 0.11], '#4b7ea8');
-      b.box([0, -0.98, 0], [2.02, 0.06, 0.11], '#4b7ea8');
-      b.box([-0.99, -0.5, 0], [0.05, 1.04, 0.11], '#35698f');
-      b.box([0.99, -0.5, 0], [0.05, 1.04, 0.11], '#35698f');
-      b.box([0, -0.04, 0], [0.3, 0.1, 0.16], STEEL_DARK);
-      glow = new GeoBuilder();
-      glow.box([0, -0.5, 0.042], [1.88, 0.88, 0.02], '#bff6ff');
-      // subtle scanlines
-      for (let i = 0; i < 5; i += 1) glow.box([0, -0.16 - i * 0.17, 0.054], [1.8, 0.018, 0.008], '#7ad8ff');
-      glowType = 'led';
+      // Legacy 2 x 1 m panel: still one stock item, but visually an assembled
+      // eight-cabinet touring screen with real seams and serviceable backs.
+      const black='#20272e',metal='#586470';
+      for(let col=0;col<4;col++)for(let row=0;row<2;row++){
+        const x=-.75+col*.5,y=-.25-row*.5;
+        addCastHousing(b,[x,y,-.014],.496,.496,.088,.006,black,metal);
+        b.box([x,y,-.065],[.21,.24,.045],'#29313b');
+        for(const dx of [-.17,.17]){
+          b.tube([x+dx,y-.097,-.072],[x+dx,y+.097,-.072],.012,metal,10,true);
+          b.tube([x+dx,y-.097,-.062],[x+dx,y-.097,-.083],.01,metal,10,true);
+          b.tube([x+dx,y+.097,-.062],[x+dx,y+.097,-.083],.01,metal,10,true);
+        }
+        for(let i=0;i<5;i++)b.box([x,y+.07-i*.025,-.091],[.12,.009,.006],'#111820');
+        for(const dx of [-.055,.055]){
+          b.tube([x+dx,y-.095,-.089],[x+dx,y-.095,-.103],.018,dx<0?'#b3a15a':'#4b849d',12,true);
+        }
+        for(const dx of [-.206,.206])for(const dy of [-.208,.208])b.box([x+dx,y+dy,-.061],[.026,.025,.016],'#c2a35b');
+      }
+      glow=new GeoBuilder();
+      for(let col=0;col<4;col++)for(let row=0;row<2;row++){
+        const x=-.75+col*.5,y=-.25-row*.5;
+        glow.box([x,y,.038],[.483,.483,.016],'#bff6ff');
+        for(let k=1;k<5;k++)glow.box([x,y-.24+k*.096,.049],[.483,.005,.005],'#79d8ef');
+      }
+      glowType='led';
       break;
     }
     case 'ring': {
       const R = 0.75;
       const cy = -1.05;
-      for (let i = 0; i < 20; i += 1) {
-        const a0 = (i / 20) * Math.PI * 2;
-        const a1 = ((i + 1) / 20) * Math.PI * 2;
-        b.tube([Math.cos(a0) * R, cy + Math.sin(a0) * R, 0], [Math.cos(a1) * R, cy + Math.sin(a1) * R, 0], 0.036, '#2b4a68', 6);
+      for (let i = 0; i < 48; i += 1) {
+        const a0 = (i / 48) * Math.PI * 2;
+        const a1 = ((i + 1) / 48) * Math.PI * 2;
+        b.tube([Math.cos(a0) * R, cy + Math.sin(a0) * R, 0], [Math.cos(a1) * R, cy + Math.sin(a1) * R, 0], 0.036, '#35404a', 12);
       }
       b.tube([0, 0, 0], [0, -0.08, 0], 0.04, STEEL_DARK, 6);
       b.tube([0, -0.08, 0], [0, cy + R, 0], 0.025, STEEL, 5);
       glow = new GeoBuilder();
-      for (let i = 0; i < 20; i += 1) {
-        const a0 = (i / 20) * Math.PI * 2;
-        const a1 = ((i + 1) / 20) * Math.PI * 2;
-        glow.tube([Math.cos(a0) * R, cy + Math.sin(a0) * R, 0.04], [Math.cos(a1) * R, cy + Math.sin(a1) * R, 0.04], 0.02, '#ffc2f4', 5);
+      for (let i = 0; i < 48; i += 1) {
+        const a0 = (i / 48) * Math.PI * 2;
+        const a1 = ((i + 1) / 48) * Math.PI * 2;
+        glow.tube([Math.cos(a0) * R, cy + Math.sin(a0) * R, 0.04], [Math.cos(a1) * R, cy + Math.sin(a1) * R, 0.04], 0.02, '#ffc2f4', 10);
       }
       glowType = 'hoop';
       break;
@@ -593,12 +710,17 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       break;
     }
     case 'chain-motor': {
-      b.box([0, -0.2, 0], [0.24, 0.26, 0.19], '#1e2430');
-      b.box([0, -0.08, 0], [0.3, 0.05, 0.22], '#465367');
-      for (let i = 0; i < 6; i += 1) b.tube([0, -0.36 - i * 0.085, 0], [0, -0.4 - i * 0.085, 0], 0.017, '#8d9aad', 5);
-      b.tube([0, -0.87, 0], [0.07, -0.94, 0], 0.03, '#b8322d', 6);
-      b.tube([0.07, -0.94, 0], [0, -1.0, 0], 0.03, '#b8322d', 6);
-      b.box([0.1, -0.46, 0.08], [0.14, 0.22, 0.14], '#252c3a');
+      const body='#1b232b',side='#3a464f',metal='#a9b6bf',red='#b43830';
+      addCastHousing(b,[0,-.2,0],.28,.23,.20,.022,body,side);
+      b.tube([-.14,-.20,0],[-.22,-.20,0],.086,body,16,true);
+      for(let i=0;i<12;i++){const a=i*Math.PI/6;b.tube([-.22,-.20+Math.cos(a)*.067,Math.sin(a)*.067],[-.235,-.20+Math.cos(a)*.067,Math.sin(a)*.067],.007,side,8,true);}
+      b.tube([0,-.045,0],[0,-.1,0],.035,metal,12,true);
+      addCastHousing(b,[0,-.18,.108],.085,.05,.013,.006,'#c3a34e','#dec273');
+      for(let i=0;i<13;i++){const cy=-.345-i*.044;const rot=i%2===0;for(let j=0;j<12;j++){const a=j*Math.PI/6,z=(j+1)*Math.PI/6;const pt=(q:number):P3=>rot?[Math.cos(q)*.013,cy+Math.sin(q)*.023,0]:[0,cy+Math.sin(q)*.023,Math.cos(q)*.013];b.tube(pt(a),pt(z),.005,metal,6);}}
+      const hook=(t:number):P3=>[.048*Math.cos(t),-.94+.065*Math.sin(t),0];for(let i=0;i<14;i++){const a=-Math.PI*.92+i*Math.PI*1.5/14;b.tube(hook(a),hook(a+Math.PI*1.5/14),.013,red,9,true);}
+      b.tube([.017,-.92,0],[.05,-.972,0],.007,metal,8,true);
+      addCastHousing(b,[.205,-.44,.025],.19,.25,.19,.023,'#20262b','#3a444b');
+      for(const x of [.135,.275])b.beam([x,-.34,.025],[x,-.22,.025],.023,.018,'#434f59');
       break;
     }
     case 'pa-frame': {
@@ -649,18 +771,29 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       break;
     }
     case 'deck': {
-      const occ = comp.occupancy.kind === 'block' ? comp.occupancy : { width: 4, depth: 2 };
-      const w = occ.width * M;
-      const d = occ.depth * M;
-      b.box([w / 2, 0.045, d / 2], [w - 0.025, 0.075, d - 0.025], '#2b3040');
-      b.box([w / 2, 0.087, d / 2], [w - 0.06, 0.012, d - 0.06], '#444b5d');
-      for (const x of [0.08, w - 0.08]) for (const z of [0.08, d - 0.08]) b.box([x, 0.02, z], [0.08, 0.05, 0.08], '#8e9aad');
+      const occ=comp.occupancy.kind==='block'?comp.occupancy:{width:4,depth:2};
+      const w=occ.width*M,d=occ.depth*M;
+      const steel=comp.id==='steel-deck-8x4'?'#48515a':'#a7b7c1';
+      const edge=comp.id==='steel-deck-8x4'?'#84919b':'#d0d9dc';
+      addCastHousing(b,[w/2,.079,d/2],w-.025,.035,d-.025,.006,'#272c31','#42484d');
+      for(const z of [.028,d-.028])b.box([w/2,.034,z],[w-.032,.065,.042],steel);
+      for(const x of [.028,w-.028])b.box([x,.034,d/2],[.042,.065,d-.078],steel);
+      for(let z=.23;z<d-.15;z+=.26)b.box([w/2,.032,z],[w-.11,.035,.042],steel);
+      for(const x of [.035,w-.035])for(const z of [.035,d-.035]){
+        b.tube([x,.002,z],[x,.065,z],.045,edge,14,false);
+        b.tube([x,.002,z],[x,.012,z],.055,steel,14,false);
+        b.tube([x-.055,.04,z],[x+.055,.04,z],.008,'#b3a16c',10,true);
+      }
+      for(const z of [.02,d-.02])b.box([w/2,.075,z],[w-.035,.012,.013],edge);
+      for(const x of [.02,w-.02])b.box([x,.075,d/2],[.013,.012,d-.035],edge);
       break;
     }
     case 'stage-leg': {
-      b.tube([0, 0.04, 0], [0, 0.46, 0], 0.036, '#9aa7b8', 8, true);
-      b.box([0, 0.02, 0], [0.16, 0.035, 0.16], '#445267');
-      b.box([0, 0.46, 0], [0.12, 0.035, 0.12], '#b7c4d5');
+      addDeckLegDetail(b,.5,.033);
+      break;
+    }
+    case 'short-deck-leg': {
+      addDeckLegDetail(b,.1235,.0175);
       break;
     }
     case 'steps': {
@@ -708,6 +841,20 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
   };
 }
 
+/** Actual procedural Blueprint render for the inventory inspector. Owned geometry
+ * and materials belong to the caller. No dummy geometry or socket changes. */
+export function buildBlueprintInspectionModel(id:string):THREE.Group{
+ const comp=requireComponent(id),geo=buildPieceGeometry(comp),g=new THREE.Group();
+ const body=new THREE.Mesh(geo.body,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.32}));
+ body.castShadow=true;body.receiveShadow=false;g.add(body);
+ if(geo.glow&&geo.glowType){
+   const colors={led:[0x0a2e46,0x1ed7ff],lamp:[0xfff3c4,0xffd166],hoop:[0x3a1740,0xff8fe8]} as const;
+   const [color,emissive]=colors[geo.glowType];
+   g.add(new THREE.Mesh(geo.glow,new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:1.35,roughness:.3,metalness:0})));
+ }
+ return g;
+}
+
 /* ========================================================================== */
 /* Scene                                                                      */
 /* ========================================================================== */
@@ -746,6 +893,8 @@ export class TrussScene {
   };
   private readonly previewGroup = new THREE.Group();
   private readonly hintGroup = new THREE.Group();
+  private readonly cinematicGroup = new THREE.Group();
+  private cinematicProps: CinematicPropSpec[] = [];
   private readonly items: Record<GroupKind, PieceItem[]> = { placed: [], ghost: [], target: [] };
   private readonly geoCache = new Map<string, PieceGeometry>();
   private readonly bodyMat: THREE.MeshStandardMaterial;
@@ -784,6 +933,12 @@ export class TrussScene {
   private autoRotate = false;
   private celebrating = false;
   private celebrateTime = 0;
+  readonly powerOn = new BlueprintPowerOn();
+  private powerReduced = false;
+  private powerOrbit: { azimuth: number; elapsed: number; baseDist: number; centre: THREE.Vector3; focus: THREE.Vector3; pushDist: number } | null = null;
+  private powerView: { yaw: number; pitch: number; dist: number; target: THREE.Vector3;
+    hemi: number; sun: number; fill: number } | null = null;
+  private readonly logoTexture: THREE.Texture;
   private clock = 0;
   private explode = 0;
   private explodeFrom = { x: 0, z: 0 };
@@ -796,6 +951,8 @@ export class TrussScene {
   private lastTargetSig = '';
   private targetColourMode = false;
   private ghostStrong = false;
+  private lastPreview: { piece: PlacedPiece; valid: boolean } | null = null;
+  private lastHintPiece: PlacedPiece | null = null;
 
   constructor(options: TrussSceneOptions) {
     const canvas = options.canvas;
@@ -811,6 +968,8 @@ export class TrussScene {
 
     this.perspective = new THREE.PerspectiveCamera(38, 1, 0.1, 220);
     this.ortho = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 220);
+    this.logoTexture = new THREE.TextureLoader().load(blueprintKitAsset('images/cockney-entertainment-led-wall.png'));
+    this.logoTexture.colorSpace = THREE.SRGBColorSpace;
 
     this.hemi = new THREE.HemisphereLight(0xa8d4ff, 0x243a5c, 1.35);
     this.scene.add(this.hemi);
@@ -887,6 +1046,7 @@ export class TrussScene {
     }
     this.scene.add(this.previewGroup);
     this.scene.add(this.hintGroup);
+    this.scene.add(this.cinematicGroup);
     this.previewGroup.visible = false;
     this.hintGroup.visible = false;
 
@@ -931,6 +1091,9 @@ export class TrussScene {
     }
     if (this.confetti.instanceColor) this.confetti.instanceColor.needsUpdate = true;
 
+    void loadKitModels().then(() => {
+      if (!this.disposed) this.refreshKitModels();
+    });
     this.applyCamera();
   }
 
@@ -1007,6 +1170,81 @@ export class TrussScene {
     return g;
   }
 
+  private kitModelFor(comp: ComponentDef): THREE.Group | undefined {
+    const id = KIT_COMPONENT_MODELS[comp.id];
+    return id ? kitModel(id) : undefined;
+  }
+
+  private applyModelMaterial(root: THREE.Object3D, material: THREE.Material): void {
+    root.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) (child as THREE.Mesh).material = material;
+    });
+  }
+
+  private modelObject(comp: ComponentDef, material?: THREE.Material): THREE.Group | null {
+    const template = this.kitModelFor(comp);
+    if (!template) return null;
+    const visual = template.clone(true);
+    if (material) this.applyModelMaterial(visual, material);
+    return visual;
+  }
+
+  /** Swap fallback procedural figures for the handover GLBs once they land. */
+  private refreshKitModels(): void {
+    if (!kitModelsReady()) return;
+    const placed = this.items.placed.map((item) => item.piece);
+    const ghost = this.items.ghost.map((item) => item.piece);
+    const target = this.items.target.map((item) => item.piece);
+    const vis = { placed: this.groups.placed.visible, ghost: this.groups.ghost.visible, target: this.groups.target.visible };
+    if (placed.length) this.buildGroup('placed', placed, { ghost: false });
+    if (ghost.length) this.buildGroup('ghost', ghost, { ghost: true, opacity: this.ghostStrong ? 'strong' : 'soft' });
+    if (target.length) this.buildGroup('target', target, { ghost: false });
+    this.groups.placed.visible = vis.placed;
+    this.groups.ghost.visible = vis.ghost;
+    this.groups.target.visible = vis.target;
+    if (this.lastPreview) this.setPreview(this.lastPreview.piece, this.lastPreview.valid);
+    if (this.lastHintPiece) this.setHint(this.lastHintPiece);
+    this.refreshKitProps();
+  }
+
+  /** Loose kit props for the guided replay: positioned in metres, not on the build grid. */
+  setCinematicProps(props: readonly CinematicPropSpec[]): void {
+    this.cinematicProps = props.map((prop) => ({
+      ...prop,
+      position: [...prop.position] as [number, number, number],
+    }));
+    this.rebuildCinematicProps();
+  }
+
+  private rebuildCinematicProps(): void {
+    while (this.cinematicGroup.children.length) this.cinematicGroup.remove(this.cinematicGroup.children[this.cinematicGroup.children.length - 1]);
+    for (const prop of this.cinematicProps) {
+      const template = kitModel(prop.model);
+      if (!template) continue;
+      const wrapper = new THREE.Group();
+      wrapper.name = `cinematic:${prop.id}`;
+      wrapper.userData.cinematicId = prop.id;
+      wrapper.userData.cinematicModel = prop.model;
+      wrapper.position.set(prop.position[0], prop.position[1], prop.position[2]);
+      wrapper.rotation.y = prop.yaw ?? 0;
+      if (prop.scale) wrapper.scale.setScalar(prop.scale);
+      wrapper.add(template.clone(true));
+      this.cinematicGroup.add(wrapper);
+    }
+  }
+
+  private refreshKitProps(): void {
+    this.rebuildCinematicProps();
+  }
+
+  cinematicPropIds(): string[] {
+    return this.cinematicProps.map((prop) => prop.id);
+  }
+
+  cinematicGroupObject(): THREE.Group {
+    return this.cinematicGroup;
+  }
+
   private quaternionFor(piece: PlacedPiece): THREE.Quaternion {
     const comp = requireComponent(piece.componentId);
     const b = basisFor(comp.orientationMode, piece.orientation);
@@ -1021,6 +1259,14 @@ export class TrussScene {
   private buildPieceObject(piece: PlacedPiece, kind: GroupKind, ghost: boolean): THREE.Group | null {
     const comp = getComponent(piece.componentId);
     if (!comp) return null;
+    const model = this.modelObject(comp, ghost ? this.ghostMat : undefined);
+    if (model) {
+      const g = new THREE.Group();
+      g.add(model);
+      g.quaternion.copy(this.quaternionFor(piece));
+      g.userData.kind = kind;
+      return g;
+    }
     const geo = this.geometryFor(comp);
     const g = new THREE.Group();
     const bodyMesh = new THREE.Mesh(geo.body, ghost ? (kind === 'ghost' ? this.ghostMat : this.previewMat) : this.bodyMat);
@@ -1094,6 +1340,7 @@ export class TrussScene {
   setPlaced(pieces: PlacedPiece[]): void {
     const s = this.sig(pieces);
     if (s === this.lastPlacedSig) return;
+    this.stopPowerOn();
     this.lastPlacedSig = s;
     this.explodeFrom = rigCenter(pieces);
     this.buildGroup('placed', pieces, { ghost: false });
@@ -1135,17 +1382,22 @@ export class TrussScene {
   }
 
   setPreview(piece: PlacedPiece | null, valid = true): void {
+    this.lastPreview = piece ? { piece, valid } : null;
     while (this.previewGroup.children.length) this.previewGroup.remove(this.previewGroup.children[this.previewGroup.children.length - 1]);
     this.previewGroup.visible = false;
     this.previewKey = null;
     if (!piece) return;
     const comp = getComponent(piece.componentId);
     if (!comp) return;
-    const geo = this.geometryFor(comp);
     const g = new THREE.Group();
-    const mesh = new THREE.Mesh(geo.body, valid ? this.previewMat : this.previewBadMat);
-    g.add(mesh);
-    if (geo.glow) g.add(new THREE.Mesh(geo.glow, valid ? this.previewMat : this.previewBadMat));
+    const model = this.modelObject(comp, valid ? this.previewMat : this.previewBadMat);
+    if (model) g.add(model);
+    else {
+      const geo = this.geometryFor(comp);
+      const mesh = new THREE.Mesh(geo.body, valid ? this.previewMat : this.previewBadMat);
+      g.add(mesh);
+      if (geo.glow) g.add(new THREE.Mesh(geo.glow, valid ? this.previewMat : this.previewBadMat));
+    }
     g.quaternion.copy(this.quaternionFor(piece));
     g.position.set(piece.anchor[0] * M, piece.anchor[1] * M, piece.anchor[2] * M);
     this.previewGroup.add(g);
@@ -1154,16 +1406,21 @@ export class TrussScene {
   }
 
   setHint(piece: PlacedPiece | null): void {
+    this.lastHintPiece = piece;
     while (this.hintGroup.children.length) this.hintGroup.remove(this.hintGroup.children[this.hintGroup.children.length - 1]);
     this.hintGroup.visible = false;
     this.hintKey = null;
     if (!piece) return;
     const comp = getComponent(piece.componentId);
     if (!comp) return;
-    const geo = this.geometryFor(comp);
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(geo.body, this.hintMat));
-    if (geo.glow) g.add(new THREE.Mesh(geo.glow, new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.7, depthWrite: false })));
+    const model = this.modelObject(comp, this.hintMat);
+    if (model) g.add(model);
+    else {
+      const geo = this.geometryFor(comp);
+      g.add(new THREE.Mesh(geo.body, this.hintMat));
+      if (geo.glow) g.add(new THREE.Mesh(geo.glow, new THREE.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, opacity: 0.7, depthWrite: false })));
+    }
     g.quaternion.copy(this.quaternionFor(piece));
     g.position.set(piece.anchor[0] * M, piece.anchor[1] * M, piece.anchor[2] * M);
     g.userData.hint = true;
@@ -1401,6 +1658,108 @@ export class TrussScene {
 
   /* ---- Celebration ---- */
 
+  /** Nozzle world position and outward direction for whichever stage hazer is on the set. */
+  private findHazeSource(): { origin: THREE.Vector3; direction: THREE.Vector3 } | null {
+    this.scene.updateMatrixWorld(true);
+    let group: THREE.Object3D | undefined = this.cinematicGroup.children.find((child) => child.userData.cinematicModel === 'stage-hazer');
+    if (!group) {
+      const item = this.items.placed.find((entry) => getComponent(entry.piece.componentId)?.shape === 'stage-hazer');
+      group = item?.group;
+    }
+    if (!group) return null;
+    const origin = group.localToWorld(new THREE.Vector3(...HAZER_NOZZLE_LOCAL));
+    const direction = new THREE.Vector3(-1, 0, 0).applyQuaternion(group.getWorldQuaternion(new THREE.Quaternion()));
+    return { origin, direction };
+  }
+
+  startPowerOn(reduced: boolean): boolean {
+    this.stopCelebration();
+    this.powerReduced = reduced;
+    const haze = this.findHazeSource();
+    if (!this.powerOn.start(this.scene, this.items.placed, reduced, { logo: this.logoTexture, haze })) return false;
+    if (!reduced) {
+      this.powerView = { yaw: this.yaw, pitch: this.pitch, dist: this.dist, target: this.target.clone(),
+        hemi: this.hemi.intensity, sun: this.sun.intensity, fill: this.fill.intensity };
+      const b = new THREE.Box3().setFromObject(this.groups.placed);
+      if (this.cinematicGroup.children.length) b.union(new THREE.Box3().setFromObject(this.cinematicGroup));
+      if (!b.isEmpty()) {
+        const size = b.getSize(new THREE.Vector3());
+        const centre = b.getCenter(new THREE.Vector3());
+        const led = this.items.placed.find(i => getComponent(i.piece.componentId)?.shape === 'led-cabinet');
+        const ledBox = new THREE.Box3();
+        for (const item of this.items.placed) {
+          if (getComponent(item.piece.componentId)?.shape === 'led-cabinet') ledBox.expandByObject(item.group);
+        }
+        if (ledBox.isEmpty()) ledBox.copy(b);
+        const focus = ledBox.getCenter(new THREE.Vector3());
+        const face = new THREE.Vector3(0,0,1).applyQuaternion(led?.group.quaternion ?? new THREE.Quaternion());
+        this.powerOrbit = { azimuth: Math.atan2(face.x, face.z), elapsed: 0, baseDist: 0, centre, focus, pushDist: 0 };
+        const half = Math.tan(THREE.MathUtils.degToRad(this.perspective.fov/2));
+        // Size for the whole swing once, so framing doesn't pulse as the view crosses centre.
+        const frontSpan = Math.hypot(size.x, size.z);
+        this.powerOrbit.baseDist = Math.max(4.4,Math.max(size.y/0.57,frontSpan/(0.74*this.perspective.aspect))/(2*half) + Math.min(1.6,(size.x+size.z)*0.20));
+        const wallWidth = ledBox.getSize(new THREE.Vector3()).x;
+        this.powerOrbit.pushDist = Math.max(2.4, (wallWidth * 1.05) / (2 * half * Math.max(0.3, this.perspective.aspect)));
+        this.target.copy(centre);
+        this.dist = this.powerOrbit.baseDist;
+        this.stepPowerOrbit(0);
+      }
+      this.hemi.intensity *= 0.77;
+      this.sun.intensity *= 0.55;
+      this.fill.intensity *= 0.68;
+    }
+    return true;
+  }
+
+  private stepPowerOrbit(dt: number): void {
+    const orbit = this.powerOrbit;
+    if (!orbit) return;
+    orbit.elapsed += dt;
+    // Wide two-angle swing, a settle to dead centre, then a push past the mic
+    // onto the logo. The original studio camera is restored by stopPowerOn().
+    const t = orbit.elapsed;
+    const swingEnd = 4.2;
+    let relYaw = 0;
+    let pitch = 0.32;
+    if (t < swingEnd) {
+      const e = THREE.MathUtils.smoothstep(t, 0, swingEnd);
+      relYaw = 40 - 80 * e;
+      pitch = 0.32 + 0.09 * Math.sin(Math.PI * e);
+    } else if (t < POWER_ON_CENTRE_AT) {
+      const e = THREE.MathUtils.smoothstep(t, swingEnd, POWER_ON_CENTRE_AT);
+      relYaw = -40 * (1 - e);
+    }
+    this.yaw = orbit.azimuth + THREE.MathUtils.degToRad(relYaw);
+    this.pitch = pitch;
+    if (t >= POWER_ON_PUSH_AT) {
+      const e = THREE.MathUtils.smoothstep(t, POWER_ON_PUSH_AT, POWER_ON_SECONDS - 0.25);
+      this.dist = orbit.baseDist + (orbit.pushDist - orbit.baseDist) * e;
+      this.target.copy(orbit.centre).lerp(orbit.focus, e);
+      // The final push crosses the mic position; clear its foreground stem so
+      // the approved logo stays readable rather than having a black bar over it.
+      for (const child of this.cinematicGroup.children) {
+        if (child.userData.cinematicModel === 'boom-mic-stand') child.visible = t < POWER_ON_PUSH_AT + 0.3;
+      }
+    } else {
+      this.dist = orbit.baseDist;
+      this.target.copy(orbit.centre);
+    }
+    this.applyCamera();
+  }
+
+  stopPowerOn(): void {
+    this.powerOn.stop();
+    this.powerOrbit = null;
+    const old = this.powerView;
+    if (!old) return;
+    this.powerView = null;
+    this.target.copy(old.target);
+    this.yaw = old.yaw; this.pitch = old.pitch; this.dist = old.dist;
+    this.hemi.intensity = old.hemi; this.sun.intensity = old.sun; this.fill.intensity = old.fill;
+    for (const child of this.cinematicGroup.children) child.visible = true;
+    this.applyCamera();
+  }
+
   startCelebration(pieces: PlacedPiece[]): void {
     this.stopCelebration();
     this.celebrating = true;
@@ -1474,6 +1833,7 @@ export class TrussScene {
   }
 
   stopCelebration(): void {
+    this.stopPowerOn();
     this.celebrating = false;
     this.celebrateTime = 0;
     this.autoRotate = false;
@@ -1493,7 +1853,9 @@ export class TrussScene {
     if (this.disposed) return;
     const step = Math.max(0, Math.min(0.05, dt));
     this.clock += step;
-    if (this.autoRotate && !this.celebrating) {
+    this.powerOn.step(step, this.powerReduced);
+    if (this.powerOrbit) this.stepPowerOrbit(step);
+    else if (this.autoRotate && !this.celebrating) {
       if (this.camKind === 'showcase') {
         this.yaw += step * 0.28;
       } else if (this.camKind === 'viewer' && this.view === 'iso') {
@@ -1578,6 +1940,7 @@ export class TrussScene {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.stopPowerOn();
     this.stopCelebration();
     this.clearGroup('placed');
     this.clearGroup('ghost');

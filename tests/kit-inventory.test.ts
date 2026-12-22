@@ -65,7 +65,11 @@ describe('Combined Kit Inventory — real LED wall and stage rules', () => {
   it('builds a 2 × 1 m wall from exactly eight led-cabinet-500 units and passes every placement rule in order', () => {
     expect(LED_WALL_CABINET_COUNT).toBe(8);
     const design = ledWallStarterDesign([], 0);
-    expect(design.pieces.filter((piece) => piece.componentId === 'led-cabinet-500')).toHaveLength(8);
+    const wall = design.pieces.filter((piece) => piece.componentId === 'led-cabinet-500');
+    expect(wall).toHaveLength(8);
+    const legs = design.pieces.filter((piece) => piece.componentId === 'base-plate').map(piece => piece.anchor[0]);
+    const wallStarts = wall.map(piece => piece.anchor[0]);
+    expect(Math.min(...wallStarts) + Math.max(...wallStarts) + 1).toBe(Math.min(...legs) + Math.max(...legs));
     expect(design.pieces.some((piece) => piece.componentId === 'led-panel')).toBe(false);
     const validation = validateDesign(design);
     expect(validation.errors).toEqual([]);
@@ -108,7 +112,7 @@ describe('Combined Kit Inventory — truck inventory', () => {
     const dolly = equipmentDef('led_dolly');
     expect(dolly.name).toBe('LED Panel Dolly');
     expect(dolly.blueprintKit).toEqual({ componentId: 'led-cabinet-500', count: 8 });
-    expect(EQUIPMENT.filter((item) => item.blueprintKit).map((item) => item.id)).toEqual(['led_dolly']);
+    expect(EQUIPMENT.filter((item) => item.blueprintKit).map((item) => item.id)).toEqual(['led_dolly', 'base_plate_dolly']);
     expect(EQUIPMENT.some((item) => item.id === 'led-panel')).toBe(false);
     expect(EQUIPMENT.some((item) => item.id === 'cable-trunk')).toBe(false);
     expect(equipmentDef('touring_rack').unlockAt).toBe(101);

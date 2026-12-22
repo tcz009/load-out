@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { boot } from './helpers';
 
@@ -12,7 +13,7 @@ async function phoneFrame(page: Page, width: number, height: number, [top, right
 
 async function openTruss(page: Page) {
   await boot(page);
-  await page.locator('[data-action="open-truss-master"]').click();
+  await openWorkshopJob(page,'open-truss-master');
   await expect(page.getByTestId('truss-root')).toBeVisible();
 }
 

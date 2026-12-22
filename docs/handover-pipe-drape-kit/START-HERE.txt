@@ -1,0 +1,23 @@
+LOAD OUT • PIPE & DRAPE COMPLETE KIT
+This polish pass supersedes both earlier pipe-and-drape ZIPs. Nothing is installed or deployed.
+
+Blueprint Parts: four independently placeable models + thumbnails.
+Truck Cargo: three independently loadable cargo models + thumbnails.
+Read both manifest.json files for exact IDs, dimensions and contents.
+
+One bay = three cargo units:
+  1 x cargo-pipe-drape-pole-case → 2 uprights + 1 crossbar.
+  1 x cargo-pipe-drape-bag → 1 folded black drape.
+  1 x cargo-pipe-drape-base-trolley → 2 masking-system weighted bases.
+
+The trolley shows two plates; it is not the four-plate truss dolly.
+For a one-bay pack-down there are no spares. Use packed dimensions
+from Truck Cargo/manifest.json, not the deployed Blueprint dimensions.
+Do not double-count packed cargo and unpacked parts.
+
+DeepSeek: keep Cargo and Blueprint IDs distinct. Match the supplied
+PNG and GLB for each. If a cargo-to-Blueprint unpacking mechanic isn't
+in scope, link the contents in the manifest as metadata only. Preserve
+existing saves and other cases. Test pictures and 3D assets at the game
+entry point, with saves and portrait/desktop layout checks. No deployment
+without Tommy's approval. These are game visuals, not load-rating specs.

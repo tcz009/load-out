@@ -1,3 +1,4 @@
+import {openWorkshopJob,workshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
 
@@ -17,8 +18,8 @@ test.describe('v2.1 Fleet Showroom', () => {
     await expect(wordmark).toHaveAttribute('src', /assets\/brand\/load-out-wordmark\.(?:svg|webp)(?:\?|$)/);
     await expect.poll(async () => wordmark.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(100);
 
-    const launch = page.locator('[data-action="open-vehicle-showroom"]');
-    await expect(launch).toContainText('FLEET SHOWROOM');
+    const launch=await workshopJob(page,'open-vehicle-showroom');
+    await expect(launch).toContainText('Fleet Showroom');
     await launch.click();
     await page.waitForFunction(() => (window as any).__loadout.showroom?.getDebugState().ready === true, undefined, { timeout: 60_000 });
     await expect(page.locator('[data-vs-root]')).toBeVisible();
@@ -106,7 +107,7 @@ test.describe('v2.1 Fleet Showroom', () => {
     await expect.poll(async () => page.evaluate(() => (window as any).__loadout.showroom.getDebugState().cleanMode)).toBe(false);
     await page.locator('[data-vs-action="exit"]').click();
     await page.waitForFunction(() => (window as any).__loadout.showroom === null);
-    await expect(page.locator('#screen-home')).toBeVisible();
+    await expect(page.locator('#screen-workshop')).toBeVisible();
     await expect.poll(async () => page.evaluate(() => (document.getElementById('menu-layer') as HTMLElement).inert)).toBe(false);
     await expect.poll(async () => page.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('data-action'))).toBe('open-vehicle-showroom');
     expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2)).toBe(false);
@@ -123,7 +124,7 @@ test.describe('v2.1 Fleet Showroom', () => {
       route.fulfill({ status: 200, contentType: 'model/gltf-binary', body: 'definitely-not-a-binary-glTF-payload'.repeat(4) }),
     );
     await boot(page);
-    await page.locator('[data-action="open-vehicle-showroom"]').click();
+    await openWorkshopJob(page,'open-vehicle-showroom');
     await page.waitForFunction(() => (window as any).__loadout.showroom?.getDebugState().ready === true, undefined, { timeout: 60_000 });
 
     // Missing GLB -> handled fallback: the procedural rig stays, with an honest state.
@@ -179,7 +180,7 @@ test.describe('v2.1 Fleet Showroom', () => {
 
     await page.locator('[data-vs-action="exit"]').click();
     await page.waitForFunction(() => (window as any).__loadout.showroom === null);
-    await expect(page.locator('#screen-home')).toBeVisible();
+    await expect(page.locator('#screen-workshop')).toBeVisible();
     expect(errors).toEqual([]);
   });
 });

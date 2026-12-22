@@ -1,3 +1,5 @@
+import {markCrew} from '../venues/creative-career';
+import { remainingDeliveryStock } from './studio';
 /**
  * Truss Master + Blueprint Studio — the full-screen overlay.
  *
@@ -11,6 +13,7 @@
  * own CSS (`truss.css`), its own localStorage keys and its own UI screens
  * (hub, play, Blueprint Studio, blueprint viewer, result).
  */
+import { canPowerOn } from './power-on';
 import './truss.css';
 import type { AudioEngine, SfxName } from '../game/audio';
 import { ambienceForTrussTheme, analyseTrussTarget, classifyTrussPlacement, freshCues, impactVolume, musicCueForTrussMode, nextImpactVariant, trussCompletionCue, yardFallback } from '../ui/audio-mapping';
@@ -67,7 +70,23 @@ import {
   type ViewId,
 } from './drawings';
 import { diffPlacement, keyOfCanonical, normalizedPieces, placementExtent, validateStructure } from './placement';
-import { TrussScene, type RayHit } from './scene';
+import { TrussScene, type CinematicPropSpec, type RayHit } from './scene';
+import { KIT_COMPONENT_THUMBNAILS, blueprintKitAsset } from './kit-bench';
+import { kitModelsReady } from './kit-models';
+import {
+  POWER_ON_DEMO_BUILD_SECONDS,
+  POWER_ON_DEMO_REAL_PIECES,
+  POWER_ON_DEMO_STEPS,
+  POWER_ON_DEMO_STEP_COUNT,
+  type DemoBuildStep,
+} from './power-on-demo';
+
+const SHOW_READY_LOADS = [
+  { id: 'led-dolly', label: 'LED dolly', detail: '8 LED cabinets' },
+  { id: 'truss-frame', label: 'Truss frame', detail: '14 rig pieces' },
+  { id: 'stage-kit', label: 'Stage kit', detail: '4 legs · deck · mic' },
+  { id: 'front-kit', label: 'Front kit', detail: '3 barriers · hazer' },
+] as const;
 import {
   createDesign,
   deleteDesign,
@@ -78,6 +97,7 @@ import {
   exportLevelJson,
   importAnyBlueprint,
   ledWallStarterDesign,
+  pipeDrapeBayDesign,
   loadDesigns,
   nextDesignId,
   saveDesigns,
@@ -104,7 +124,7 @@ export interface TrussMasterOptions {
 }
 
 export interface TrussMasterDebugState {
-  screen: 'hub' | 'play' | 'studio';
+  screen: 'hub' | 'play' | 'studio' | 'demo';
   phase: 'preview' | 'playing' | 'ready-exit' | 'result';
   blueprintOpen: boolean;
   mode: TrussModeId | null;
@@ -185,6 +205,10 @@ export interface TrussMasterDebugState {
   camera: ReturnType<TrussScene['getCameraDebug']>;
   hubMode: TrussModeId;
   palette: Array<{ id: string; name: string; stock: number | null }>;
+  powerOn: { active: boolean; panels: number; beams: number; lit: number; elapsed: number; hazeActive: boolean; hazePuffs: number; hazeOrigin: number[] | null; hazeDirection: number[]; logo: boolean };
+  demo: { phase: 'idle' | 'unload' | 'build' | 'reveal' | 'done'; elapsed: number; step: number; total: number; group: string; label: string; placed: number; props: string[]; kitModelsReady: boolean; showReady: boolean; unloaded: string[]; dollyCabinetsRemaining: number } | null;
+  kitBench: { modelsReady: boolean; thumbnails: number };
+  kitSpots: string[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -341,13 +365,16 @@ export class TrussMaster {
   private readonly studioEl: HTMLElement;
   private readonly viewerEl: HTMLElement;
   private readonly resultEl: HTMLElement;
+  private readonly revealEl: HTMLElement;
+  private readonly demoEl: HTMLElement;
+  private revealFocus: HTMLElement | null = null;
   private readonly toastEl: HTMLElement;
   private readonly gafferEl: HTMLElement;
   private readonly importEl: HTMLElement;
   private readonly fileInput: HTMLInputElement;
 
   private progress: TrussProgress;
-  private screen: 'hub' | 'play' | 'studio' = 'hub';
+  private screen: 'hub' | 'play' | 'studio' | 'demo' = 'hub';
   private phase: 'preview' | 'playing' | 'ready-exit' | 'result' = 'playing';
   private blueprintOpen = false;
   private hubMode: TrussModeId = 'build';
@@ -380,6 +407,7 @@ export class TrussMaster {
   private trussImpactVariant: 1 | 2 | 0 = 0;
   private lastTrussImpactAt = 0;
   private lastTrussImpactId: string | null = null;
+  private kitSpotLog: string[] = [];
   private trussVoiceActive(): boolean {
     try {
       return this.audio.getAudioDebugState().voice.active;
@@ -423,6 +451,16 @@ export class TrussMaster {
   } | null = null;
   private importText = '';
   private importError = '';
+  // Handover clip-paced replay. This never touches the player's studio engine,
+  // saved designs or run results: it only feeds the presentation scene.
+  private demoElapsed = 0;
+  private demoNextStep = 0;
+  private demoPhase: 'idle' | 'unload' | 'build' | 'reveal' | 'done' = 'idle';
+  private showReady = false;
+  private showReadyUnloaded: string[] = [];
+  private showReadyDollyRemaining = 0;
+  private demoPlaced: PlacedPiece[] = [];
+  private demoPropSpecs: CinematicPropSpec[] = [];
 
   // Pointer / gesture state.
   private readonly pointers = new Map<number, PointerInfo>();
@@ -462,6 +500,26 @@ export class TrussMaster {
         <aside class="tm-studio" id="tm-studio" data-testid="truss-studio" aria-label="Blueprint Studio" hidden></aside>
         <div class="tm-viewer" id="tm-viewer" data-testid="truss-viewer" hidden></div>
         <div class="tm-result-layer" id="tm-result-layer" data-testid="truss-result-layer" hidden></div>
+        <div class="tm-power-on" data-testid="truss-power-on" hidden>
+          <div><span>BLUEPRINT COMPLETE</span><strong>POWER ON</strong></div>
+          <button class="tm-btn" type="button" data-action="power-on-skip" data-testid="truss-power-on-skip">Skip</button>
+        </div>
+        <div class="tm-power-demo" data-testid="truss-power-demo" hidden>
+          <div class="tm-demo-card" aria-live="polite">
+            <span data-testid="truss-demo-kicker">BUILD THE FRAME · 01 / 32</span>
+            <strong data-testid="truss-demo-label">BASE PLATE 1/2</strong>
+            <i class="tm-demo-progress"><b data-testid="truss-demo-progress"></b></i>
+          </div>
+          <div class="tm-showready-unload" data-testid="truss-showready-unload" hidden>
+            <span class="tm-eyebrow">SHOW READY JOB · UNLOAD THE TRUCK</span>
+            <p>Unload all four loads first. The LED dolly holds the actual eight cabinets used in the 4 × 2 wall — no extra compartments are spawned.</p>
+            <div class="tm-showready-loads">${SHOW_READY_LOADS.map((load) => `<button class="tm-btn tm-btn-sm" type="button" data-action="showready-unload" data-load="${load.id}" data-testid="truss-showready-load-${load.id}">${load.label} · ${load.detail}</button>`).join('')}</div>
+          </div>
+          <div class="tm-demo-controls">
+            <button class="tm-btn tm-btn-primary" type="button" data-action="demo-replay" data-testid="truss-demo-replay" hidden>↺ Replay build</button>
+            <button class="tm-btn" type="button" data-action="demo-exit" data-testid="truss-demo-exit">Back to hub</button>
+          </div>
+        </div>
         <div class="tm-gaffer" id="tm-gaffer" data-testid="truss-gaffer" aria-live="polite"></div>
         <div class="tm-toast" id="tm-toast" data-testid="truss-toast" role="status" aria-live="polite"></div>
       </main>
@@ -479,6 +537,8 @@ export class TrussMaster {
     this.studioEl = this.root.querySelector<HTMLElement>('#tm-studio')!;
     this.viewerEl = this.root.querySelector<HTMLElement>('#tm-viewer')!;
     this.resultEl = this.root.querySelector<HTMLElement>('#tm-result-layer')!;
+    this.revealEl = this.root.querySelector<HTMLElement>('.tm-power-on')!;
+    this.demoEl = this.root.querySelector<HTMLElement>('.tm-power-demo')!;
     this.toastEl = this.root.querySelector<HTMLElement>('#tm-toast')!;
     this.gafferEl = this.root.querySelector<HTMLElement>('#tm-gaffer')!;
     this.importEl = this.root.querySelector<HTMLElement>('#tm-import-layer')!;
@@ -521,7 +581,9 @@ export class TrussMaster {
     if (this.destroyed) return;
     const step = Math.max(0, Math.min(0.05, Number.isFinite(dt) ? dt : 0));
     this.tickTimers(step);
+    if (this.screen === 'demo') this.updatePowerOnDemo(step);
     this.scene.update(step);
+    if (!this.revealEl.hidden && !this.scene.powerOn.active) this.endPowerOn();
     this.scene.render();
   }
 
@@ -578,6 +640,40 @@ export class TrussMaster {
     } catch {
       // audio must never break the game
     }
+  }
+
+  /** Play one supplied handover spot effect, respecting both sound switches and mixer gains. */
+  private playKitSpot(id: 'base-plate-clang' | 'truss-snap' | 'led-panel-snap' | 'hazer-puff' | 'rig-power-on', volume = 1): void {
+    if (!this.progress.settings.sound || typeof Audio === 'undefined') return;
+    let gain = 1;
+    try {
+      const debug = this.audio.getAudioDebugState();
+      if (debug.settings.muteAll) return;
+      gain = debug.gainsBase?.sfx ?? debug.gains?.sfx ?? 1;
+    } catch {
+      // The optional sound must never hold up the build.
+    }
+    const level = Math.max(0, Math.min(1, volume * gain));
+    if (level <= 0.001) return;
+    this.kitSpotLog.push(id);
+    if (this.kitSpotLog.length > 24) this.kitSpotLog.shift();
+    try {
+      const audio = new Audio(blueprintKitAsset(`audio/${id}.wav`));
+      audio.preload = 'auto';
+      audio.volume = level;
+      void audio.play().catch(() => {});
+    } catch {
+      // Sound is a garnish; a blocked media element never breaks the demo.
+    }
+  }
+
+  private playKitSpotForPiece(piece: PlacedPiece): void {
+    const comp = getComponent(piece.componentId);
+    if (!comp) return;
+    if (comp.id === 'base-plate') this.playKitSpot('base-plate-clang', 0.55);
+    else if (comp.id === 'led-cabinet-500' || comp.id === 'led-cabinet-1000') this.playKitSpot('led-panel-snap', 0.62);
+    else if (comp.shape === 'stage-hazer') this.playKitSpot('hazer-puff', 0.62);
+    else if (comp.category === 'truss' || comp.category === 'junction' || comp.category === 'coupler') this.playKitSpot('truss-snap', 0.47);
   }
 
   private unlockAudio(): void {
@@ -641,6 +737,7 @@ export class TrussMaster {
 
   /** Valid placement: kit impact + spigot/pin only when it really connected, plus blueprint cues. */
   private playTrussPlaced(piece: PlacedPiece): void {
+    this.playKitSpotForPiece(piece);
     const now = performance.now();
     if (now - this.lastTrussImpactAt >= 150) {
       this.lastTrussImpactAt = now;
@@ -780,17 +877,213 @@ export class TrussMaster {
   /* Screens + shared chrome                                                */
   /* ====================================================================== */
 
+  private reducedPowerOn(): boolean {
+    return this.root.closest('.reduce-motion') !== null || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  private beginPowerOn(manual: boolean, trigger?: HTMLElement): boolean {
+    const reduced = this.reducedPowerOn();
+    if (!manual && reduced) return false;
+    if (!this.scene.startPowerOn(reduced)) return false;
+    this.playKitSpot('rig-power-on', 0.85);
+    this.revealEl.querySelector('span')!.textContent = manual ? 'BLUEPRINT STUDIO' : 'BLUEPRINT COMPLETE';
+    this.revealEl.hidden = false;
+    this.root.classList.add('is-power-on');
+    this.revealFocus = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    this.revealEl.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+    return true;
+  }
+
+  private endPowerOn(restoreFocus = false): void {
+    const skipped = restoreFocus || this.revealEl.contains(document.activeElement);
+    this.scene.stopPowerOn();
+    this.revealEl.hidden = true;
+    this.root.classList.remove('is-power-on');
+    if (skipped && this.screen === 'studio') this.revealFocus?.focus({ preventScroll: true });
+    if (skipped && this.screen === 'play' && !this.blueprintOpen && this.phase === 'result') {
+      this.resultEl.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
+    }
+    this.revealFocus = null;
+  }
+
+  /* ---- Handover clip-paced Power On demo -------------------------------- */
+
+  private startPowerOnDemo(showReady = false): void {
+    this.gafferTimer = 0;
+    this.gafferEl.classList.remove('is-visible');
+    this.scene.stopCelebration();
+    this.blueprintOpen = false;
+    this.screen = 'demo';
+    this.phase = 'playing';
+    this.cfg = null;
+    this.engine = null;
+    this.studioRun = false;
+    this.lastResult = null;
+    this.banner.timer = 0;
+    this.toast.timer = 0;
+    this.audio.setMusicCue('menu');
+    this.stopTrussSceneAudio();
+    this.scene.setViewHost('play');
+    this.scene.setTheme('warehouse');
+    this.scene.setExplode(0);
+    this.scene.setAutoRotate(false);
+    this.scene.setTarget([], false);
+    this.scene.setGhost([], { visible: false });
+    this.scene.setHint(null);
+    this.scene.setPreview(null);
+    this.scene.setSelection(null);
+    this.scene.setVisibility({ placed: true, ghost: false, target: false });
+    this.scene.setCinematicProps([]);
+    this.scene.setPlaced([]);
+    this.scene.setView('iso');
+    this.showReady = showReady;
+    this.showReadyUnloaded = [];
+    this.showReadyDollyRemaining = showReady ? 8 : 0;
+    this.demoElapsed = showReady ? 0 : (POWER_ON_DEMO_STEPS[0]?.at ?? 0.12);
+    this.demoNextStep = 0;
+    this.demoPhase = showReady ? 'unload' : 'build';
+    this.demoPlaced = [];
+    this.demoPropSpecs = [];
+    if (showReady) this.renderShowReadyUnload();
+    else this.applyPowerOnDemoStep(0);
+    this.renderTopbar();
+    this.renderDemoHud();
+    this.applyScreenVisibility();
+    this.sfx('click');
+  }
+
+  private renderShowReadyUnload(): void {
+    if (this.screen !== 'demo' || !this.showReady) return;
+    const countsLabel = `${this.showReadyUnloaded.length} / ${SHOW_READY_LOADS.length}`;
+    const kicker = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-kicker"]');
+    const label = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-label"]');
+    const progress = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-progress"]');
+    const replay = this.demoEl.querySelector<HTMLButtonElement>('[data-testid="truss-demo-replay"]');
+    if (kicker) kicker.textContent = `SHOW READY · UNLOAD THE TRUCK · ${countsLabel}`;
+    if (label) label.textContent = this.showReadyUnloaded.includes('led-dolly') ? `LED DOLLY UNLOADED · ${this.showReadyDollyRemaining} CABINETS STOCK` : 'LED DOLLY · 8 CABINETS';
+    if (progress) progress.style.width = `${Math.round((this.showReadyUnloaded.length / SHOW_READY_LOADS.length) * 100)}%`;
+    if (replay) replay.hidden = true;
+  }
+
+  private unloadShowReadyLoad(id: string): void {
+    if (this.screen !== 'demo' || !this.showReady || this.demoPhase !== 'unload') return;
+    if (!SHOW_READY_LOADS.some((load) => load.id === id) || this.showReadyUnloaded.includes(id)) return;
+    this.showReadyUnloaded.push(id);
+    if (this.showReadyUnloaded.length === SHOW_READY_LOADS.length) {
+      this.demoPhase = 'build';
+      this.demoElapsed = POWER_ON_DEMO_STEPS[0]?.at ?? 0.12;
+      this.demoNextStep = 0;
+      this.demoPlaced = [];
+      this.demoPropSpecs = [];
+      this.scene.setPlaced([]);
+      this.applyPowerOnDemoStep(0);
+      this.showToast('All four loads unloaded. Build the rig in order.', 'success', 2.6);
+    } else this.renderShowReadyUnload();
+    this.renderDemoHud();
+  }
+
+  private applyPowerOnDemoStep(index: number): void {
+    const step = POWER_ON_DEMO_STEPS[index];
+    if (!step) return;
+    this.demoNextStep = Math.max(this.demoNextStep, index + 1);
+    if (step.piece) {
+      this.demoPlaced.push(step.piece);
+      if (step.kind === 'led-cabinet-500' && this.showReady && this.showReadyDollyRemaining > 0) this.showReadyDollyRemaining -= 1;
+      this.scene.setPlaced(this.demoPlaced);
+      // Frame the growing rig as the clip does, instead of fixing one wide view.
+      this.scene.fit(this.demoPlaced);
+      // The scene fit is authored for landscape; on a portrait phone pull back
+      // by the narrower aspect so the whole build stays in frame.
+      const aspect = this.canvas.clientWidth / Math.max(1, this.canvas.clientHeight);
+      this.scene.zoomBy(0.5 * (1.6 / Math.max(0.4, aspect)));
+      this.playKitSpotForStep(step);
+    } else if (step.prop) {
+      this.demoPropSpecs.push(step.prop);
+      this.scene.setCinematicProps(this.demoPropSpecs);
+      this.playKitSpotForStep(step);
+    }
+    this.renderDemoHud();
+  }
+
+  private updatePowerOnDemo(step: number): void {
+    if (this.screen !== 'demo') return;
+    if (this.demoPhase === 'unload') { this.renderShowReadyUnload(); return; }
+    if (this.demoPhase === 'build') {
+      this.demoElapsed += step;
+      while (this.demoNextStep < POWER_ON_DEMO_STEP_COUNT && this.demoElapsed >= POWER_ON_DEMO_STEPS[this.demoNextStep]!.at) {
+        this.applyPowerOnDemoStep(this.demoNextStep);
+      }
+      this.renderDemoHud();
+      if (this.demoElapsed >= POWER_ON_DEMO_BUILD_SECONDS) {
+        if (this.beginPowerOn(false)) this.demoPhase = 'reveal';
+        else {
+          this.demoPhase = 'done';
+          this.renderDemoHud();
+        }
+      }
+    } else if (this.demoPhase === 'reveal' && this.revealEl.hidden) {
+      this.demoPhase = 'done';
+      this.renderDemoHud();
+    }
+  }
+
+  private renderDemoHud(): void {
+    if (this.screen !== 'demo') return;
+    const unload = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-showready-unload"]');
+    if (unload) unload.hidden = !(this.showReady && this.demoPhase === 'unload');
+    if (unload && this.showReady) {
+      for (const button of unload.querySelectorAll<HTMLButtonElement>('[data-load]')) {
+        const done = this.showReadyUnloaded.includes(button.dataset.load ?? '');
+        button.disabled = done;
+        button.setAttribute('aria-pressed', String(done));
+        if (done && !button.textContent!.startsWith('✓')) button.textContent = `✓ ${button.textContent}`;
+      }
+    }
+    if (this.showReady && this.demoPhase === 'unload') { this.renderShowReadyUnload(); return; }
+    const last = POWER_ON_DEMO_STEPS[Math.max(0, Math.min(POWER_ON_DEMO_STEP_COUNT - 1, this.demoNextStep - 1))]!;
+    const kicker = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-kicker"]');
+    const label = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-label"]');
+    const progress = this.demoEl.querySelector<HTMLElement>('[data-testid="truss-demo-progress"]');
+    const replay = this.demoEl.querySelector<HTMLButtonElement>('[data-testid="truss-demo-replay"]');
+    const done = this.demoPhase === 'done';
+    if (kicker) kicker.textContent = done ? (this.showReady ? 'SHOW READY COMPLETE' : 'BLUEPRINT COMPLETE') : `${last.group} · ${String(last.index).padStart(2, '0')} / ${POWER_ON_DEMO_STEP_COUNT}`;
+    if (label) label.textContent = done ? (this.showReady ? 'SHOW READY' : 'POWER ON') : last.label;
+    if (progress) progress.style.width = `${Math.round(((done ? POWER_ON_DEMO_STEP_COUNT : last.index) / POWER_ON_DEMO_STEP_COUNT) * 100)}%`;
+    if (replay) replay.hidden = !done;
+  }
+
+  private playKitSpotForStep(step: DemoBuildStep): void {
+    if (step.kind === 'base-plate') this.playKitSpot('base-plate-clang', 0.55);
+    else if (step.kind === 'led-cabinet-500') this.playKitSpot('led-panel-snap', 0.62);
+    else if (step.kind === 'hazer') this.playKitSpot('hazer-puff', 0.62);
+    else if (step.kind === 'light-moving-wash' || step.kind === 'light-audience-blinder' || step.kind === 'mic' || step.kind === 'barrier' || step.kind === 'leg' || step.kind === 'deck') return;
+    else this.playKitSpot('truss-snap', 0.47);
+  }
+
   private applyScreenVisibility(): void {
+    if (this.screen !== 'demo' && (this.demoPhase !== 'idle' || this.scene.cinematicPropIds().length > 0)) {
+      this.demoPhase = 'idle';
+      this.showReady = false;
+      this.showReadyUnloaded = [];
+      this.showReadyDollyRemaining = 0;
+      this.demoElapsed = 0;
+      this.demoNextStep = 0;
+      this.demoPlaced = [];
+      this.demoPropSpecs = [];
+      this.scene.setCinematicProps([]);
+    }
+    if (!this.revealEl.hidden) this.endPowerOn();
     this.root.dataset.screen = this.screen;
     this.root.dataset.phase = this.phase;
     this.root.classList.toggle('is-blueprint-open', this.blueprintOpen);
     this.hubEl.hidden = this.screen !== 'hub';
     this.hudEl.hidden = this.screen !== 'play' || this.blueprintOpen;
-    this.paletteEl.hidden = this.screen === 'hub' || this.blueprintOpen;
-    this.toolbarEl.hidden = this.screen === 'hub' || this.blueprintOpen;
+    this.paletteEl.hidden = this.screen === 'hub' || this.screen === 'demo' || this.blueprintOpen;
+    this.toolbarEl.hidden = this.screen === 'hub' || this.screen === 'demo' || this.blueprintOpen;
     this.studioEl.hidden = this.screen !== 'studio' || this.blueprintOpen;
     this.viewerEl.hidden = !this.blueprintOpen;
     this.resultEl.hidden = !(this.screen === 'play' && this.phase === 'result' && !this.blueprintOpen);
+    this.demoEl.hidden = this.screen !== 'demo';
     if (this.screen === 'hub') {
       this.viewerEl.hidden = true;
       this.resultEl.hidden = true;
@@ -819,6 +1112,14 @@ export class TrussMaster {
           <span class="tm-chip tm-chip-ghost" title="Career progress"><span aria-hidden="true">★</span> ${totalStars(p)} / ${LEVELS.length * 3}</span>
           <span class="tm-chip tm-chip-ghost">Rigs ${levelsCompleted(p)} / ${LEVELS.length}</span>
         </div>`;
+    } else if (this.screen === 'demo') {
+      html = `
+        <div class="tm-topbar-left">
+          <button class="tm-iconbtn" data-action="demo-exit" data-testid="truss-demo-top-exit" title="Close the Power On demo" aria-label="Close the Power On demo">←</button>
+          <div class="tm-brand tm-brand-compact">${brand}</div>
+          <div class="tm-runid"><span class="tm-runid-mode">🎬 POWER ON REPLAY</span><strong>32-beat clip build</strong></div>
+        </div>
+        <div class="tm-topbar-right"></div>`;
     } else if (this.screen === 'play' && this.cfg) {
       const mode = getMode(this.cfg.mode);
       const level = this.cfg.level;
@@ -1016,6 +1317,23 @@ export class TrussMaster {
             <p>Place, move and rotate parts on the grid with real connection rules. Save locally, preview in 3D and 2D drawings, generate an equipment list with weights, export or import JSON, and play your design as a Build It challenge.</p>
           </div>
           <button class="tm-btn tm-btn-primary tm-btn-big" data-action="open-studio" data-testid="truss-open-studio">Open Blueprint Studio ✏️</button>
+        </div>
+
+        <div class="tm-studio-cta tm-demo-cta">
+          <div>
+            <span class="tm-eyebrow">POWER ON DEMO · HANDOVER CLIP REPLAY</span>
+            <h3>Watch the 32-beat build. Then watch it power on.</h3>
+            <p>One piece per cue, in the clip's order: both base plates first, eight separate LED cabinets, the full 22-piece wall and PA — then the ten loose set-dressing props and the blue-wash Power On finish. This replays the reference layout only; it never edits or builds a saved design.</p>
+          </div>
+          <button class="tm-btn tm-btn-big" data-action="start-power-on-demo" data-testid="truss-power-on-demo">▶ Play Power On demo</button>
+        </div>
+        <div class="tm-studio-cta tm-demo-cta">
+          <div>
+            <span class="tm-eyebrow">SHOW READY · COMPLETE STAGE JOB</span>
+            <h3>Unload the dolly. Build the stage. Bring the show up.</h3>
+            <p>Unload all four truck loads first, then place the actual 32 kit pieces one at a time — eight individual LED cabinets included — and finish with the centred Cockney Entertainment Power On reveal.</p>
+          </div>
+          <button class="tm-btn tm-btn-primary tm-btn-big" data-action="start-show-ready" data-testid="truss-show-ready">▶ Play Show Ready job</button>
         </div>
 
         <div class="tm-section-head"><h2>Achievements</h2><span>${p.achievements.length} of ${ACHIEVEMENTS.length} earned</span></div>
@@ -1319,7 +1637,7 @@ export class TrussMaster {
       return s === null || s > 0;
     });
     const selected = this.selectedComponent ? getComponent(this.selectedComponent) : undefined;
-    const tabs = PALETTE_GROUPS.map((g) => {
+    const tabs = PALETTE_GROUPS.filter(g=>!this.studioDesign?.deliveryStock||this.screen!=='studio'||this.groupHasStock(g.id)||g.id===this.paletteGroup).map((g) => {
       const has = !stockMode || this.groupHasStock(g.id);
       return `<button class="tm-tab ${g.id === this.paletteGroup ? 'is-active' : ''}" data-action="palette-tab" data-group="${g.id}" data-testid="truss-tab-${g.id}" ${has ? '' : 'disabled'} aria-pressed="${g.id === this.paletteGroup}">${esc(g.short)}</button>`;
     }).join('');
@@ -1329,7 +1647,7 @@ export class TrussMaster {
         const isActive = this.selectedComponent === c.id;
         const disabled = stock !== null && stock <= 0;
         return `<button class="tm-part ${isActive ? 'is-active' : ''}" data-action="select-part" data-part="${c.id}" data-testid="truss-part-${c.id}" title="${esc(c.description)}" aria-pressed="${isActive}" ${disabled ? 'disabled' : ''}>
-            <span class="tm-part-glyph" aria-hidden="true">${PALETTE_GLYPH[c.shape] ?? PALETTE_GLYPH[c.category] ?? '◆'}</span>
+            <span class="tm-part-glyph ${KIT_COMPONENT_THUMBNAILS[c.id] ? 'has-thumbnail' : ''}" aria-hidden="true">${KIT_COMPONENT_THUMBNAILS[c.id] ? `<img src="${esc(KIT_COMPONENT_THUMBNAILS[c.id])}" alt="" draggable="false" loading="lazy" />` : PALETTE_GLYPH[c.shape] ?? PALETTE_GLYPH[c.category] ?? '◆'}</span>
             <span class="tm-part-name">${esc(c.short)}</span>
             ${stock !== null ? `<span class="tm-part-stock">×${stock}</span>` : ''}
           </button>`;
@@ -1561,6 +1879,7 @@ export class TrussMaster {
     // Next blueprint (career only).
     let nextLevelId: string | null = null;
     if (completed && !this.studioRun && cfg.mode !== 'daily' && level.kind === 'career') {
+      markCrew('Truss construction');
       const idx = LEVELS.findIndex((l) => l.id === level.id);
       if (idx >= 0 && idx + 1 < LEVELS.length) nextLevelId = LEVELS[idx + 1].id;
     }
@@ -1638,7 +1957,7 @@ export class TrussMaster {
       this.scene.setSelection(null);
       this.scene.setPreview(null);
       this.scene.setGhost([], { visible: false });
-      this.scene.startCelebration(this.engine.pieces);
+      if (!canPowerOn(this.engine.pieces) && !this.reducedPowerOn()) this.scene.startCelebration(this.engine.pieces);
       this.sfx('complete');
       this.sfx('star');
     } else {
@@ -1660,6 +1979,7 @@ export class TrussMaster {
     this.applyScreenVisibility();
     this.renderResult();
     this.updateToolbarState();
+    if (completed && canPowerOn(this.engine.pieces)) this.beginPowerOn(false);
   }
 
   private renderResult(): void {
@@ -1935,6 +2255,7 @@ export class TrussMaster {
     }
     if (this.screen === 'studio') {
       this.sfx('place');
+      this.playKitSpotForPiece(placement);
       this.studioSelectedKey = null;
       this.afterStudioMutation();
     } else {
@@ -2344,6 +2665,13 @@ export class TrussMaster {
   /* Blueprint Studio                                                       */
   /* ====================================================================== */
 
+  /** Open a separate draft, with no more stock than the checked delivery. */
+  openDeliveredStudio(name:string,stock:Record<string,number>):void{
+    this.openStudio();
+    const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:(name+' · Delivered kit').slice(0,60),description:'Limited to the exact received truck manifest.',theme:'warehouse',deliveryStock:stock,now:this.nowFn().getTime()});
+    this.studioDirty=true;this.studioCollapsed=true;this.paletteOpen=true;this.loadStudioDesign(design);this.renderPalette();this.renderToolbar();this.renderStudio();this.updateStudioTitle();
+    this.showToast('Delivered kit only. Save the build to keep the stock limits.', 'success',4);
+  }
   private openStudio(designId?: string | null): void {
     this.gafferTimer = 0;
     this.gafferEl.classList.remove('is-visible');
@@ -2398,7 +2726,7 @@ export class TrussMaster {
     this.hint = null;
     this.studioDrag = null;
     this.studioDragPending = null;
-    this.engine = new ConstructionEngine({ grid: design.grid, initialPieces: design.pieces });
+    this.engine = new ConstructionEngine({ grid: design.grid, initialPieces: design.pieces, stock: remainingDeliveryStock(design) });
     if (this.studioDirty === false) this.studioDirty = false;
     this.paletteGroup = design.pieces.length === 0 ? 'support' : this.paletteGroup;
     if (this.screen !== 'studio') return;
@@ -2517,6 +2845,7 @@ export class TrussMaster {
           <button class="tm-btn tm-btn-primary tm-btn-sm" data-action="studio-save" data-testid="truss-studio-save">💾 Save</button>
           <button class="tm-btn tm-btn-sm" data-action="studio-validate" data-testid="truss-studio-validate">✓ Validate</button>
           <button class="tm-btn tm-btn-sm" data-action="studio-preview" data-testid="truss-studio-preview">👁 Preview</button>
+          <button class="tm-btn tm-btn-sm" data-action="studio-power-on" data-testid="truss-studio-power-on" ${validation.ok && canPowerOn(d.pieces) ? '' : 'disabled'}>⚡ Power on</button>
           <button class="tm-btn tm-btn-accent tm-btn-sm" data-action="studio-play" data-testid="truss-studio-play" ${validation.canPlay ? '' : 'disabled'}>▶ Play challenge</button>
         </div>
         <div class="tm-studio-actions tm-studio-actions-sub">
@@ -2525,7 +2854,9 @@ export class TrussMaster {
           <button class="tm-linkbtn" data-action="studio-duplicate" data-testid="truss-studio-duplicate">⧉ Duplicate</button>
           <button class="tm-linkbtn" data-action="studio-delete" data-testid="truss-studio-delete">🗑 Delete</button>
           <button class="tm-linkbtn" data-action="studio-import" data-testid="truss-studio-import">⇧ Import JSON</button>
+          <button class="tm-linkbtn" data-action="studio-barrier-review" data-testid="truss-studio-barrier-review">Barrier kit review</button>
           <button class="tm-linkbtn" data-action="studio-led-wall" data-testid="truss-studio-led-wall">▦ LED wall kit (8 cabinets)</button>
+          <button class="tm-linkbtn" data-action="studio-pipe-drape-bay" data-testid="truss-studio-pipe-drape-bay">▥ Pipe &amp; drape bay (6 pieces)</button>
           <button class="tm-linkbtn" data-action="studio-export-design" data-testid="truss-studio-export-design">⇩ Design JSON</button>
           <button class="tm-linkbtn" data-action="studio-export-level" data-testid="truss-studio-export-level">⇩ Level JSON</button>
           <button class="tm-linkbtn" data-action="studio-export-csv" data-testid="truss-studio-export-csv">⇩ Equipment CSV</button>
@@ -2612,6 +2943,45 @@ export class TrussMaster {
     this.renderStudio();
     this.updateStudioTitle();
     this.showToast('Loaded 8 led-cabinet-500 units from the LED dolly. Save to keep this wall.', 'success', 3.4);
+    this.sfx('place');
+  }
+
+  private loadBarrierKitReview(): void {
+    if (this.screen !== 'studio') return;
+    const design = ledWallStarterDesign(this.studioDesigns.map((d) => d.id), this.nowFn().getTime());
+    design.name = 'Barrier Crew · kit review';
+    design.description = 'Deployed bars and packed carrier models with the existing pit barrier and square-corner LED rig.';
+    design.grid.depth = 24;
+    const props: PlacedPiece[] = [
+      { componentId: 'mojo-front-barrier', anchor: [15, 0, 12], orientation: 0 },
+      { componentId: 'review-ped-barrier', anchor: [10, 0, 15], orientation: 0 },
+      { componentId: 'review-chapter-8', anchor: [15, 0, 15], orientation: 0 },
+      { componentId: 'review-met-barrier', anchor: [20, 0, 15], orientation: 0 },
+      { componentId: 'review-ped-stack', anchor: [11, 0, 19], orientation: 0 },
+      { componentId: 'review-met-stillage', anchor: [19, 0, 19], orientation: 0 },
+    ];
+    design.pieces = [...design.pieces, ...props];
+    this.studioDirty = true;
+    this.studioLibraryOpen = false;
+    this.loadStudioDesign(design);
+    this.renderPalette();
+    this.renderToolbar();
+    this.renderStudio();
+    this.updateStudioTitle();
+  }
+
+  private addPipeDrapeBayStarter(): void {
+    if (this.screen !== 'studio') return;
+    const design = pipeDrapeBayDesign(this.studioDesigns.map((d) => d.id), this.nowFn().getTime());
+    this.studioDirty = true;
+    this.studioSelectedKey = null;
+    this.studioLibraryOpen = false;
+    this.loadStudioDesign(design);
+    this.renderPalette();
+    this.renderToolbar();
+    this.renderStudio();
+    this.updateStudioTitle();
+    this.showToast('Loaded one pipe & drape bay: bases, uprights, crossbar, drape. Save to keep it.', 'success', 3.4);
     this.sfx('place');
   }
 
@@ -2926,6 +3296,21 @@ export class TrussMaster {
       case 'open-studio':
         this.openStudio();
         return;
+      case 'start-power-on-demo':
+        this.startPowerOnDemo();
+        return;
+      case 'start-show-ready':
+        this.startPowerOnDemo(true);
+        return;
+      case 'showready-unload':
+        this.unloadShowReadyLoad(el.dataset.load ?? '');
+        return;
+      case 'demo-replay':
+        this.startPowerOnDemo(this.showReady);
+        return;
+      case 'demo-exit':
+        this.showHub();
+        return;
       case 'toggle-ghost':
         this.toggleGhost();
         return;
@@ -3094,6 +3479,14 @@ export class TrussMaster {
         this.sfx(v.ok ? 'select' : 'invalid');
         return;
       }
+      case 'power-on-skip':
+        this.endPowerOn(true);
+        return;
+      case 'studio-power-on': {
+        const d = this.currentDesign();
+        if (this.screen === 'studio' && d && validateDesign(d).ok && canPowerOn(d.pieces)) this.beginPowerOn(true, el);
+        return;
+      }
       case 'studio-preview':
         this.openBlueprint();
         return;
@@ -3148,8 +3541,14 @@ export class TrussMaster {
       case 'studio-import':
         this.openImport();
         return;
+      case 'studio-barrier-review':
+        this.loadBarrierKitReview();
+        return;
       case 'studio-led-wall':
         this.addLedWallStarter();
+        return;
+      case 'studio-pipe-drape-bay':
+        this.addPipeDrapeBayStarter();
         return;
       case 'studio-close-import':
         this.closeImport();
@@ -3480,6 +3879,7 @@ export class TrussMaster {
   };
 
   private onContextLost = (ev: Event): void => {
+    if (!this.revealEl.hidden) this.endPowerOn();
     ev.preventDefault();
     this.showToast('Graphics context lost — attempting to recover…', 'info', 3.2);
   };
@@ -3531,6 +3931,16 @@ export class TrussMaster {
   }
 
   private onKeyDown = (ev: KeyboardEvent): void => {
+    if (!this.revealEl.hidden && ev.key === 'Escape') {
+      ev.preventDefault();
+      this.endPowerOn(true);
+      return;
+    }
+    if (this.screen === 'demo' && ev.key === 'Escape') {
+      ev.preventDefault();
+      this.showHub();
+      return;
+    }
     if (this.destroyed) return;
     if (ev.key === 'Escape') {
       if (!this.importEl.hidden) {
@@ -3704,6 +4114,11 @@ export class TrussMaster {
     return this.getDebugState();
   }
 
+  debugStartPowerOnDemo(): TrussMasterDebugState {
+    this.startPowerOnDemo();
+    return this.getDebugState();
+  }
+
   debugSaveDesign(): TrussMasterDebugState {
     this.studioSave();
     return this.getDebugState();
@@ -3738,6 +4153,9 @@ export class TrussMaster {
     const ds = this.hudEl.querySelector<HTMLElement>('#tm-issues');
     const today = this.todayKey();
     const studyPieces = this.screen === 'studio' ? engine?.pieces ?? [] : cfg?.target ?? [];
+    const demoStep = POWER_ON_DEMO_STEPS[Math.max(0, Math.min(POWER_ON_DEMO_STEP_COUNT - 1, this.demoNextStep - 1))]!;
+    const powerDebug = this.scene.powerOn.debug;
+    const hazeDebug = this.scene.powerOn.hazeDebug;
     const stockMode = Boolean(engine?.stock);
     const palette = this.screen === 'hub' || !engine
       ? []
@@ -3822,6 +4240,34 @@ export class TrussMaster {
       camera: this.scene.getCameraDebug(),
       hubMode: this.hubMode,
       palette,
+      powerOn: {
+        active: this.scene.powerOn.active,
+        ...powerDebug,
+        elapsed: Math.round(this.scene.powerOn.elapsedSeconds * 100) / 100,
+        hazeActive: hazeDebug.active,
+        hazePuffs: hazeDebug.puffs,
+        hazeOrigin: hazeDebug.origin,
+        hazeDirection: hazeDebug.direction,
+        logo: hazeDebug.settled,
+      },
+      demo: this.screen === 'demo'
+        ? {
+            phase: this.demoPhase,
+            elapsed: Math.round(this.demoElapsed * 100) / 100,
+            step: this.demoNextStep,
+            total: POWER_ON_DEMO_STEP_COUNT,
+            group: demoStep.group,
+            label: demoStep.label,
+            placed: this.demoPlaced.length,
+            props: this.demoPropSpecs.map((prop) => prop.id),
+            kitModelsReady: kitModelsReady(),
+            showReady: this.showReady,
+            unloaded: [...this.showReadyUnloaded],
+            dollyCabinetsRemaining: this.showReadyDollyRemaining,
+          }
+        : null,
+      kitBench: { modelsReady: kitModelsReady(), thumbnails: Object.keys(KIT_COMPONENT_THUMBNAILS).length },
+      kitSpots: [...this.kitSpotLog],
     };
   }
 

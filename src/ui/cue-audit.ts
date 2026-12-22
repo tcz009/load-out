@@ -160,10 +160,10 @@ export const CUE_AUDIT: Readonly<Record<string, CueAuditEntry>> = {
     status: 'triggered',
     trigger: 'forklift-frenzy.ts tryRelease — pallet successfully loaded with acceptable balance',
   },
-  'telehandler.start': { status: 'unused', reason: 'Telehandler is future:true (unlockLevel 99) and no playable Forklift Frenzy level selects it.' },
-  'telehandler.reach': { status: 'unused', reason: 'No playable telehandler level exists; reach/boom mechanics are not reachable in current gameplay.' },
-  'telehandler.target': { status: 'unused', reason: 'No playable telehandler level exists; there is no telehandler reach target state to reward.' },
-  'telehandler.return': { status: 'unused', reason: 'No playable telehandler level exists; the boom-return state cannot occur.' },
+  'telehandler.start': { status: 'triggered', trigger: 'Telehandler side job starts after loading the workshop scene.' },
+  'telehandler.reach': { status: 'triggered', trigger: 'Telehandler side job first raises the loaded boom clear for the reach.' },
+  'telehandler.target': { status: 'triggered', trigger: 'Telehandler side job lands the pallet in the marked drop zone.' },
+  'telehandler.return': { status: 'triggered', trigger: 'Telehandler side job releases the pallet and prompts empty boom retraction.' },
 
   /* ----- Career truck tips (15; 13 wired, 2 unused) ---------------------- */
   'truck.start': {

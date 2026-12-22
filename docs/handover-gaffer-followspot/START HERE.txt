@@ -1,0 +1,5 @@
+LOAD OUT | The Gaffer: Followspot Cues
+
+Eight new spoken cues. The ElevenLabs voice ID and model match the approved Jim - Cockney London voice. No legacy voice clips were mixed in.
+
+Use HEADSET clips OR use DRY clips with your own game comms processing. Do not apply the filter twice. Keep captions tied to the cue event. Let GO anchor gameplay and scoring at the spoken word, not the start of the spoken address. No early playback of mandatory calls during an optional cue. The audition is an example sequence, not the side-job timeline. No game files were modified.

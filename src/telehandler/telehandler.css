@@ -1,0 +1,68 @@
+
+.tele-job{position:fixed;inset:0;z-index:820;background:#0e1930;color:#eef6ff;font-family:inherit;display:flex;flex-direction:column;min-height:0;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));gap:8px;height:100dvh;width:100%;box-sizing:border-box}
+.tele-job *, .tele-job *::before,.tele-job *::after{box-sizing:border-box}
+.tele-top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0;padding:2px 0}
+.tele-top small,.tele-status span,.tele-view-label{color:#ffcf54;font-size:.68rem;font-weight:900;letter-spacing:.10em}
+.tele-top h2{font-size:clamp(1.24rem,4.5vw,2.3rem);line-height:1.05;margin:3px 0;color:#fff}
+.tele-job button{border:1px solid #526683;border-radius:10px;background:#203854;color:#f4f8ff;min-height:44px;padding:5px 9px;font:inherit;font-size:.82rem;font-weight:800;touch-action:manipulation;cursor:pointer}
+.tele-job button:focus-visible{outline:3px solid #72e4ee;outline-offset:-3px}
+.tele-job button:active{background:#426386}
+.tele-job button:disabled{opacity:.48;cursor:default}
+.tele-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(270px,350px);gap:10px;min-height:0;flex:1}
+.tele-field{position:relative;background:#506f89;border:1px solid #526987;border-radius:14px;overflow:hidden;min-height:160px;min-width:0}
+.tele-field canvas{display:block;width:100%;height:100%}
+.tele-view-label{position:absolute;top:8px;left:8px;padding:6px 8px;border-radius:6px;background:#10223be8;pointer-events:none}
+.tele-camera{position:absolute;right:8px;bottom:8px;background:#10223bea!important}
+.tele-desk{padding:12px;min-width:0;overflow:auto;background:#162743;border:1px solid #364f72;border-radius:14px;display:flex;align-content:start;flex-direction:column;gap:7px}
+.tele-status strong{display:block;font-size:.92rem;line-height:1.23;margin-top:3px}
+.tele-status p{font-size:.76rem;color:#b3ddf5;margin:5px 0 0;min-height:2.5em;line-height:1.22}
+.tele-readout{display:grid;grid-template-columns:.83fr .83fr 1.3fr;gap:4px;font-size:.64rem;color:#b3cbea}
+.tele-readout span{background:#10203a;border-radius:7px;padding:4px 5px}
+.tele-readout b{display:block;color:white;font-size:.72rem;line-height:1.16}
+.tele-controls{display:grid;grid-template-columns:1fr 1fr;gap:5px;min-width:0}
+.tele-controls button{touch-action:none}
+.tele-controls .tele-pallet{background:#ffcf54;color:#192445;border-color:#ffe486}
+.tele-keyboard{font-size:.72rem;line-height:1.18;color:#b3cbea;margin:0}
+.tele-job[data-phase=complete] .tele-status span{color:#72e6b1}
+@media (max-width:650px) and (orientation:portrait){.tele-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:7px}.tele-desk{padding:7px;max-height:52dvh}.tele-keyboard{display:none}.tele-status p{min-height:1.1em}.tele-status strong{font-size:.78rem}.tele-job button{font-size:.77rem}}
+@media (max-height:520px) and (orientation:landscape){.tele-job{gap:5px;padding-top:max(4px,env(safe-area-inset-top))}.tele-top h2{font-size:1.15rem}.tele-desk{padding:7px;gap:4px}.tele-keyboard{display:none}.tele-status p{min-height:0}.tele-controls{grid-template-columns:repeat(4,1fr)}}
+
+.tele-chooser{display:flex;align-items:center;justify-content:space-between;gap:7px;color:#b6cee5;font-size:11px;font-weight:800}
+.tele-chooser label{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.tele-job select{min-height:40px;color:#eef6ff;border:1px solid #54708e;border-radius:8px;background:#1c3656;padding:5px;font:inherit;width:100%;min-width:0}
+.tele-chooser span{white-space:nowrap;color:#ffcf54}
+.tele-camera-controls{display:flex;gap:4px;position:absolute;right:8px;bottom:8px;align-items:center}
+.tele-camera-controls .tele-camera{position:static}
+.tele-camera-controls select{width:auto}
+.tele-time{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#ffdb7d;font-size:11px}
+.tele-time button{min-height:36px}
+.tele-next{grid-column:1/-1;background:#7ce5ae!important;color:#163a2d!important}
+.tele-next[hidden]{display:none!important}
+.tele-job[data-paused=true] .tele-field:after{content:'PAUSED';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#10203ae8;color:#fff;padding:14px 18px;border-radius:12px;font-weight:900;pointer-events:none}
+@media(max-width:650px) and (orientation:portrait){.tele-job{gap:5px}.tele-chooser select{min-height:34px}.tele-desk{max-height:54dvh}.tele-field{min-height:125px}.tele-controls button{min-height:42px}.tele-time button{min-height:32px}.tele-view-label{font-size:9px}.tele-camera-controls select{min-height:36px}}
+@media(max-height:520px) and (orientation:landscape){.tele-chooser select{min-height:32px}.tele-field{min-height:120px}.tele-desk{overflow:auto}.tele-controls .tele-next{grid-column:1/-1}}
+
+/* Comms sit in the viewing area, never on the driving/boom controls or actions. */
+.app.overlay-telehandler .audio-subtitle-layer{
+  left:calc((100vw - 350px)/2); top:calc(max(8px,env(safe-area-inset-top)) + 120px);
+  bottom:auto;max-width:min(48vw,330px);padding:5px 9px;border-radius:10px
+}
+.app.overlay-telehandler .audio-subtitle-text{font-size:11px;line-height:1.2}
+.app.overlay-telehandler .audio-subtitle-portrait{width:30px;flex-basis:30px}
+@media(max-width:650px) and (orientation:portrait){
+  .app.overlay-telehandler .audio-subtitle-layer{left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 116px);max-width:calc(100vw - 36px)}
+}
+.tele-field canvas{touch-action:none;cursor:grab}.tele-field canvas:active{cursor:grabbing}
+.tele-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:650px) and (orientation:portrait){
+ .tele-body{grid-template-rows:minmax(145px,1fr) auto}.tele-desk{max-height:47dvh}
+ .tele-controls{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .tele-controls [data-tel-action=pallet],.tele-controls [data-tel-action=restart]{grid-column:span 2}
+ .tele-controls [data-tel-action=next]{grid-column:1/-1}
+ .tele-controls button{min-height:44px;padding-block:4px}
+ .tele-status p{min-height:0;font-size:10px}.tele-status strong{font-size:11px}
+ .tele-view-label{font-size:9px}
+}
+
+.tele-camera-controls button[data-tel-action^=zoom]{min-width:38px;font-size:20px;padding-inline:5px}
+@media(max-width:650px) and (orientation:portrait){.tele-camera-controls{left:7px;right:7px;justify-content:center;gap:4px}.tele-camera-controls label{min-width:0;flex:1}.tele-camera-controls select{width:100%;font-size:11px}.tele-camera-controls button{min-height:42px}.tele-camera-controls button[data-tel-action^=zoom]{min-width:35px}}

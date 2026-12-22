@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -143,7 +144,7 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await ready(page);
-    await page.locator('[data-action="open-forklift-frenzy"]').click();
+    await openWorkshopJob(page,'open-forklift-frenzy');
     await expect(page.locator('.ff-hub')).toBeVisible();
     // Start shift 1 through the real hub card; later shifts use the debug startLevel.
     await page.locator('.ff-level[data-index="0"]').click();
@@ -282,7 +283,7 @@ test.describe('Fleet v2.3 bay fit and flatbed alignment', () => {
     });
 
     await ready(page);
-    await page.locator('[data-action="open-forklift-frenzy"]').click();
+    await openWorkshopJob(page,'open-forklift-frenzy');
     await expect(page.locator('.ff-hub')).toBeVisible();
     await page.evaluate(() => (window as any).__loadout.forklift.startLevel(9));
     await page.waitForFunction(() => {

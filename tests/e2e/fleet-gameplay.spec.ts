@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 /**
@@ -35,7 +36,7 @@ test.describe('Fleet v1.1 gameplay GLB integration', () => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await ready(page);
-    await page.locator('[data-action="open-forklift-frenzy"]').click();
+    await openWorkshopJob(page,'open-forklift-frenzy');
     await expect(page.locator('.ff-hub')).toBeVisible();
     // Open the first shift through the real UI, the rest through the debug method.
     await page.locator('.ff-level[data-index="0"]').click();
@@ -187,7 +188,7 @@ test.describe('Fleet v1.1 gameplay GLB integration', () => {
       void url;
     });
     await ready(page);
-    await page.locator('[data-action="open-forklift-frenzy"]').click();
+    await openWorkshopJob(page,'open-forklift-frenzy');
     await expect(page.locator('.ff-hub')).toBeVisible();
     await page.locator('.ff-level[data-index="0"]').click();
     await page.waitForFunction(() => (window as any).__loadout.forklift?.mode === 'play', undefined, { timeout: 30_000 });

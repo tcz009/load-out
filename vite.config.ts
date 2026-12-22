@@ -49,8 +49,19 @@ export default defineConfig({
         // procedural rig fallback. Gaffer's smaller bundled GLB stays precached.
         // The developer diagnostics panel is a lazy, opt-in chunk (?diag=1) and must
         // not be install-time precached: normal players never fetch or execute it.
-        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'audio/packs/**', 'audio/voice/**', '**/diagnostics-*'],
+        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/*-case-open.glb', 'assets/blueprint-kit/models/control-*-rack-open.glb', 'assets/blueprint-kit/models/*-trunk-open.glb', '**/diagnostics-*'],
         runtimeCaching: [
+          {
+            // Packed inspection-only cases are not required by any playable shift.
+            // Fetch on first opening, retain for subsequent offline inspection.
+            urlPattern: ({ url }) => /\/assets\/blueprint-kit\/models\/[^/]+-(case|rack|trunk)-open\.glb$/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'loadout-kit-inspection-v1',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 12, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
           {
             urlPattern: ({ url }) => /\/assets\/models\/(vehicles|forklifts|flatbeds|telehandlers)\/[^/]+\.glb$/.test(url.pathname),
             handler: 'CacheFirst',
@@ -58,6 +69,24 @@ export default defineConfig({
               cacheName: 'loadout-fleet-glb-v2.1.0',
               cacheableResponse: { statuses: [200] },
               expiration: { maxEntries: 24, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+          {
+            urlPattern: ({ url }) => /\/assets\/models\/gaffer\/[^/]+\.glb$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'loadout-gaffer-cinematics-v1',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 2, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+          {
+            urlPattern: ({ url }) => /\/assets\/festival-kit\/(models|images)\/[^/]+\.(glb|png)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'loadout-festival-kit-v1',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 300, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
           {
@@ -69,7 +98,7 @@ export default defineConfig({
             options: {
               cacheName: 'loadout-audio-packs-v1',
               cacheableResponse: { statuses: [200] },
-              expiration: { maxEntries: 280, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              expiration: { maxEntries: 360, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
         ],

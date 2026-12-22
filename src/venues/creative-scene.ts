@@ -1,0 +1,125 @@
+import * as T from 'three';
+import {audienceMesh,easeReveal} from '../render/event-scenery';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {KIT_COMPONENT_MODELS,KIT_MODEL_URLS} from '../truss/kit-bench';
+import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
+import {buildBlueprintInspectionModel} from '../truss/scene';
+import {equipmentSnapshotGroup} from '../render/equipment-models';
+import {partsFor,CREATIVE_BY_ID,isExpoStand,type CreativeDraft,type CreativeItem} from './creative-plan';
+import {seedVenue,expoBays} from './venue-plan';
+import {exhibitionTV,boothWash,boothWashTexture} from './exhibition-visuals';
+import {CreativeLogisticsScene} from './creative-logistics-scene';
+import type {LogisticsState} from './creative-logistics';
+import type {Placement} from '../festival/festival-layout';
+export type CreativeModel={shared:boolean;root:T.Group;size:T.Vector3;meshes:{geometry:T.BufferGeometry;material:T.Material|T.Material[];matrix:T.Matrix4}[]};
+type Model=CreativeModel;
+const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+export class CreativeScene{
+ readonly group=new T.Group();private items=new Map<number,{group:T.Group; batches:{indices:number[];meshes:T.InstancedMesh[]}[];partCount:number;visible:number}>();private desired=new Map<number,number>();private revisions=new Map<number,number>();private logistics=new CreativeLogisticsScene(id=>this.model(id));private models=new Map<string,Promise<Model>>();private dead=false;private readonly loader=new GLTFLoader();private effects=new T.Group();private beams:{mesh:T.Mesh;source:T.Vector3;target:T.Vector3;phase:number}[]=[];private logo?:T.Texture;private showStart:number|null=null;private revealPanels:T.Mesh[]=[];private audience?:ReturnType<typeof audienceMesh>;private showLights:T.PointLight[]=[];private expoWashes:T.Mesh[]=[];private expoWashMap?:T.Texture;private expoShow=false;private haze:T.Mesh[]=[];
+ constructor(){this.group.add(this.effects,this.logistics.group);}
+ async model(id:string){let pending=this.models.get(id);if(pending)return pending;pending=(async()=>{const modelId=KIT_COMPONENT_MODELS[id]??id,url=FESTIVAL_MODEL_URLS[id]??(KIT_MODEL_URLS as Record<string,string>)[modelId];let root:T.Group;
+ if(['heras_fence','fence_foot','cable_ramp'].includes(id))root=equipmentSnapshotGroup(id);else if(url){try{root=(await this.loader.loadAsync(url)).scene;}catch{root=buildBlueprintInspectionModel(id);}}else root=buildBlueprintInspectionModel(id);
+ const box=new T.Box3().setFromObject(root),size=box.getSize(vec());root.position.sub(vec((box.min.x+box.max.x)/2,box.min.y,(box.min.z+box.max.z)/2));root.updateMatrixWorld(true);
+ const meshes:Model['meshes']=[];root.traverse(o=>{if(o instanceof T.Mesh)meshes.push({geometry:o.geometry,material:o.material,matrix:o.matrixWorld.clone()});});const m={root,size,meshes,shared:['heras_fence','fence_foot','cable_ramp'].includes(id)};return m;})();this.models.set(id,pending);pending.catch(()=>this.models.delete(id));return pending;}
+ async build(item:CreativeItem,visibleCount=Infinity){
+ const revision=(this.revisions.get(item.key)??0)+1;this.revisions.set(item.key,revision);this.desired.set(item.key,visibleCount);
+ const parts=partsFor(item),by=new Map<string,{part:Placement;ordinal:number}[]>();
+ parts.forEach((part,ordinal)=>{const list=by.get(part.id)??[];list.push({part,ordinal});by.set(part.id,list);});
+ const g=new T.Group(),batches:{indices:number[];meshes:T.InstancedMesh[]}[]=[];g.name=String(item.key);
+ const ids=[...by.keys()];const current=()=>!this.dead&&this.revisions.get(item.key)===revision;
+ for(let i=0;i<ids.length;i+=6){
+ await Promise.all(ids.slice(i,i+6).map(async id=>{
+ const template=await this.model(id);if(!current())return;
+ const list=by.get(id)!,dummy=new T.Object3D(),batch={indices:list.map(p=>p.ordinal),meshes:[] as T.InstancedMesh[]};
+ for(const mesh of template.meshes){
+ const im=new T.InstancedMesh(mesh.geometry,mesh.material,list.length);im.frustumCulled=false;
+ list.forEach(({part:p},i)=>{dummy.position.set(...p.p);const r=p.rotation??[0,0,0];dummy.quaternion.setFromEuler(new T.Euler(...r));if(p.size)dummy.scale.set(p.size[0]/Math.max(.001,template.size.x),p.size[1]/Math.max(.001,template.size.y),p.size[2]/Math.max(.001,template.size.z));else dummy.scale.setScalar(1);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix.clone().multiply(mesh.matrix));});
+ im.instanceMatrix.needsUpdate=true;im.count=0;g.add(im);batch.meshes.push(im);
+ }batches.push(batch);}));
+ if(!current())break;
+ }
+ if(!current()){this.disposeInstances(g);return;}
+ const old=this.items.get(item.key);if(old)this.disposeInstances(old.group);
+ this.items.set(item.key,{group:g,batches,partCount:parts.length,visible:-1});this.group.add(g);this.setInstalled(item.key,this.desired.get(item.key)??visibleCount);
+ }
+ setInstalled(key:number,count:number){
+ this.desired.set(key,count);const entry=this.items.get(key);if(!entry)return;
+ const next=Math.max(0,Math.min(entry.partCount,Math.floor(count)));if(entry.visible===next)return;entry.visible=next;
+ for(const batch of entry.batches){let lo=0,hi=batch.indices.length;while(lo<hi){const mid=(lo+hi)>>>1;if(batch.indices[mid]<next)lo=mid+1;else hi=mid;}for(const mesh of batch.meshes)mesh.count=lo;}
+ }
+ bounds(key:number){const entry=this.items.get(key);if(!entry||entry.visible===0)return undefined;const box=new T.Box3();const matrix=new T.Matrix4();for(const b of entry.batches)for(const m of b.meshes){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();if(!m.geometry.boundingBox)continue;for(let i=0;i<m.count;i++){m.getMatrixAt(i,matrix);box.union(m.geometry.boundingBox.clone().applyMatrix4(matrix));}}return box.isEmpty()?undefined:box;}
+ logisticsFocus(key:number){return this.logistics.focus(key);}
+ updateLogistics(state:LogisticsState,draft:CreativeDraft){for(const j of state.jobs)this.setInstalled(j.key,j.installed);this.logistics.update(state,draft);}
+ private disposeInstances(g:T.Group){g.traverse(m=>{if(m instanceof T.InstancedMesh)m.dispose();});g.removeFromParent();g.clear();}
+ remove(key:number){this.revisions.set(key,(this.revisions.get(key)??0)+1);this.desired.delete(key);const o=this.items.get(key);if(o){this.disposeInstances(o.group);this.items.delete(key);}}
+ clear(){for(const k of [...this.revisions.keys()])this.remove(k);this.logistics.clear();}
+ private disposeModel(m:Model){if(m.shared)return;const mats=new Set<T.Material>(),geo=new Set<T.BufferGeometry>(),tex=new Set<T.Texture>();for(const o of m.meshes){geo.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);for(const t of Object.values(mat))if(t instanceof T.Texture)tex.add(t);}}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());tex.forEach(t=>t.dispose());}
+ stopShow(){if(this.audience){this.audience.group.removeFromParent();this.audience.owned.forEach(o=>o.dispose());this.audience=undefined;}for(const m of this.effects.children){m.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();if(o.userData.logoTexture instanceof T.Texture)o.userData.logoTexture.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material])mat.dispose();}});}this.effects.clear();this.beams=[];this.revealPanels=[];this.showLights=[];this.expoWashes=[];this.expoWashMap?.dispose();this.expoWashMap=undefined;this.expoShow=false;this.haze=[];this.showStart=null;this.logo?.dispose();this.logo=undefined;}
+ show(d:CreativeDraft){this.stopShow();this.logo=new T.TextureLoader().load(import.meta.env.BASE_URL+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');this.logo.colorSpace=T.SRGBColorSpace;
+ const parts=d.items.flatMap(partsFor),stages=d.items.filter(i=>CREATIVE_BY_ID[i.assetId].tags.includes('stage')),colors=[0x6dbaff,0xffa94c,0xb683ff,0x42ffe0];
+ if(d.family==='expo'){this.showExhibition(d,parts);return;}
+ const candidates=parts.filter(p=>p.id.includes('light')&&!/desk|case|cable|stillage|stand/.test(p.id)),buckets=stages.map(()=>[] as Placement[]);
+ for(const p of candidates){if(!stages.length)break;let nearest=0,dist=Infinity;stages.forEach((s,i)=>{const d=Math.hypot(s.x-p.p[0],s.z-p.p[2]);if(d<dist){dist=d;nearest=i;}});buckets[nearest].push(p);}
+ // Interleave fixtures by stage so the secondary stage is not left dark.
+ const lights:Placement[]=[];if(stages.length){for(let r=0;lights.length<18&&buckets.some(b=>b.length>r);r++){for(const b of buckets)if(b[r]&&lights.length<18)lights.push(b[r]);}}else lights.push(...candidates.slice(0,18));
+ for(const [i,p] of lights.entries()){const source=vec(...p.p).add(vec(0,.25,0)),stage=[...stages].sort((a,b)=>Math.hypot(a.x-p.p[0],a.z-p.p[2])-Math.hypot(b.x-p.p[0],b.z-p.p[2]))[0],yaw=(stage?.angle??0)*Math.PI/180,target=source.clone().add(vec(Math.sin(yaw)*5,-Math.max(.4,p.p[1]),Math.cos(yaw)*5)),mesh=new T.Mesh(new T.ConeGeometry(1,1,16,1,true),new T.MeshBasicMaterial({color:colors[i%4],transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));this.effects.add(mesh);this.beams.push({mesh,source,target,phase:i*.9});if(i<5){const lamp=new T.PointLight(colors[i%4],0,22,1.45);lamp.position.copy(source);this.effects.add(lamp);this.showLights.push(lamp);}}
+ const panels=parts.filter(p=>p.screen||p.id.startsWith('screen-tv-')||p.id==='led-cabinet-500'||p.id==='led-cabinet-1000');for(const p of panels){const size=p.size??[1,.62,.14],t=this.logo.clone();t.needsUpdate=true;if(p.screen){t.repeat.set(1/p.screen.cols,1/p.screen.rows);t.offset.set((p.screen.panel%p.screen.cols)/p.screen.cols,Math.floor(p.screen.panel/p.screen.cols)/p.screen.rows);}const mesh=new T.Mesh(new T.PlaneGeometry(size[0]*.96,size[1]*.93),new T.MeshBasicMaterial({map:t,side:T.DoubleSide,transparent:true,opacity:0,toneMapped:false}));mesh.userData.logoTexture=t;const r=p.rotation?.[1]??0;mesh.position.set(p.p[0]+Math.sin(r)*(size[2]/2+.04),p.p[1]+size[1]/2,p.p[2]+Math.cos(r)*(size[2]/2+.04));mesh.rotation.y=r;this.effects.add(mesh);this.revealPanels.push(mesh);}
+ // Distinct audiences: standing behind the nearest local section of
+ // front-of-stage protection, and seated at the actual chairs (not a
+ // duplicated standing audience). Keep the pit clear in rotated venues.
+ const booths=d.items.filter(i=>CREATIVE_BY_ID[i.assetId].tags.includes('expo')),seats=parts.filter(p=>p.id.includes('chair')&&!p.id.includes('trolley')),people:{position:T.Vector3;seated:boolean;yaw?:number}[]=[],venue=seedVenue(d.seed,d.family);
+ const barriers=parts.filter(p=>p.id.includes('mojo')||p.id.includes('front-barrier'));
+ for(const p of [...stages,...booths]){
+ const r=p.angle*Math.PI/180,c=Math.cos(r),s=Math.sin(r),isBooth=booths.includes(p),isLounge=p.assetId==='set-lounge';
+ const local=(x:number,z:number)=>[(x-p.x)*c-(z-p.z)*s,(x-p.x)*s+(z-p.z)*c];
+ const hasLocalSeats=seats.some(q=>{const [x,z]=local(q.p[0],q.p[2]);return Math.abs(x)<10&&z>2&&z<20;});
+ if(isLounge&&hasLocalSeats)continue;
+ const distances=barriers.map(q=>local(q.p[0],q.p[2])).filter(([x,z])=>Math.abs(x)<14&&z>4&&z<24).map(([,z])=>z);
+ const start=isBooth?3.1:Math.max(8,...distances)+2,rows=isBooth?2:isLounge?3:12,cols=isBooth?5:isLounge?9:23;
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+ const x=(col-(cols-1)/2)*.85+Math.sin(col*31+row*13+p.key)*.13,z=start+row*.87+Math.cos(row*17+col*11+p.key)*.10,px=p.x+x*c+z*s,pz=p.z-x*s+z*c;
+ if(Math.abs(px)>=venue.width/2-1||Math.abs(pz)>=venue.length/2-1)continue;
+ if(seats.some(q=>Math.hypot(px-q.p[0],pz-q.p[2])<.65)||people.some(q=>Math.hypot(px-q.position.x,pz-q.position.z)<.75))continue;
+ if(stages.some(q=>{if(q===p)return false;const rr=q.angle*Math.PI/180,dx=px-q.x,dz=pz-q.z,side=dx*Math.cos(rr)-dz*Math.sin(rr),front=dx*Math.sin(rr)+dz*Math.cos(rr);return Math.abs(side)<12&&front>-8&&front<10;}))continue;
+ people.push({position:vec(px,0,pz),seated:false,yaw:r+Math.PI});}
+ }
+ for(const q of seats)people.push({position:vec(...q.p),seated:true,yaw:q.rotation?.[1]??Math.PI});
+ // A soft, low fog texture at each powered stage helps the light shafts
+ // read in the night reveal; no solid fog volumes or hard-edged puffs.
+ if(stages.length&&typeof document!=='undefined'){const canvas=document.createElement('canvas');canvas.width=128;canvas.height=128;const ctx=canvas.getContext('2d');if(ctx){const grad=ctx.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'rgba(185,205,255,.7)');grad.addColorStop(.5,'rgba(185,205,255,.25)');grad.addColorStop(1,'rgba(185,205,255,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);for(const stage of stages){const t=new T.CanvasTexture(canvas),m=new T.Mesh(new T.PlaneGeometry(stage.assetId==='set-lounge'?11:22,7),new T.MeshBasicMaterial({map:t,color:0x8dbffc,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}));m.userData.logoTexture=t;m.rotation.x=-Math.PI/2;m.rotation.z=stage.angle*Math.PI/180;m.position.set(stage.x,.48,stage.z);this.effects.add(m);this.haze.push(m);}}}
+ this.audience=audienceMesh(people,d.seed);this.effects.add(this.audience.group);
+
+ }
+ private showExhibition(d:CreativeDraft,parts:Placement[]){
+ this.expoShow=true;const venue=seedVenue(d.seed,'expo'),bays=expoBays(d.seed),seats=parts.filter(p=>p.id.includes('chair')&&!p.id.includes('trolley')),visitors:{position:T.Vector3;seated:boolean;yaw:number}[]=[];
+ // Numbered builds use their actual stand centre; legacy free builds
+ // still use their placed stand and never gain uninstalled booth stock.
+ const booths=d.items.filter(i=>isExpoStand(i.assetId)||CREATIVE_BY_ID[i.assetId].tags.includes('expo')).map(i=>({x:i.x,z:i.z,yaw:i.angle*Math.PI/180,key:i.key}));
+ if(!booths.length){for(const b of bays)if(parts.some(p=>/expo-shell-panel|pipe-drape-black|expo-fascia/.test(p.id)&&Math.hypot(p.p[0]-b.x,p.p[2]-b.z)<3.1))booths.push({x:b.x,z:b.z,yaw:0,key:b.id});}
+ for(const p of parts){const tv=exhibitionTV(p,this.logo!);if(tv){this.effects.add(tv);this.revealPanels.push(tv);}}
+ this.expoWashMap=boothWashTexture();
+ for(const [i,booth] of booths.entries()){
+ const c=Math.cos(booth.yaw),s=Math.sin(booth.yaw),inside=(p:Placement)=>Math.hypot(p.p[0]-booth.x,p.p[2]-booth.z)<3.3;
+ const fixtures=parts.filter(p=>inside(p)&&(/expo-rail-spot|light-|uplight/.test(p.id))&&!/case|stand|desk/.test(p.id));
+ if(fixtures.length){const wash=boothWash(booth.x,booth.z,this.expoWashMap);this.effects.add(wash);this.expoWashes.push(wash);if(i<5){const l=new T.PointLight(0xffefd5,0,9,1.45);l.position.set(booth.x,3.1,booth.z);this.effects.add(l);this.showLights.push(l);}}
+ for(let k=0;k<7;k++){
+ const x=(k%4-1.5)*.62+Math.sin(k*12+booth.key)*.17,z=2.9+Math.floor(k/4)*1.0+Math.cos(k*21+booth.key)*.14,px=booth.x+x*c+z*s,pz=booth.z-x*s+z*c;
+ if(Math.abs(px)>venue.width/2-6||Math.abs(pz)>venue.length/2-8)continue;
+ if(booths.some(b=>b!==booth&&Math.abs(px-b.x)<2.4&&Math.abs(pz-b.z)<2.4)||visitors.some(v=>Math.hypot(v.position.x-px,v.position.z-pz)<.6)||seats.some(q=>Math.hypot(q.p[0]-px,q.p[2]-pz)<.7))continue;
+ visitors.push({position:vec(px,0,pz),seated:false,yaw:booth.yaw+Math.PI+(k%3-1)*.24});}
+ }
+ for(const p of seats)visitors.push({position:vec(...p.p),seated:true,yaw:p.rotation?.[1]??Math.PI});
+ this.audience=audienceMesh(visitors,d.seed);this.effects.add(this.audience.group);
+ }
+ tick(t:number){
+ if(this.effects.children.length&&this.showStart===null)this.showStart=t;const elapsed=this.showStart===null?0:Math.max(0,t-this.showStart),power=easeReveal((elapsed-.65)/1.25),sweep=easeReveal((elapsed-1.2)/1.1);
+ this.revealPanels.forEach((m,i)=>{(m.material as T.MeshBasicMaterial).opacity=easeReveal((elapsed-.7-Math.min(.8,i*.018))/.8);});
+ this.audience?.reveal(easeReveal((elapsed-.25)/2.25));
+ this.showLights.forEach((l,i)=>l.intensity=power*(this.expoShow?15:i%2?35:52));this.expoWashes.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=.48*power);
+ for(const m of this.haze){(m.material as T.MeshBasicMaterial).opacity=sweep*.24;m.position.y=.4+Math.sin(t*.8)*.12;}
+ for(const b of this.beams){const end=b.target.clone().add(vec(Math.sin(t+b.phase)*4,0,Math.cos(t*.7+b.phase)*2)),v=b.source.clone().sub(end);b.mesh.position.copy(b.source).lerp(end,.5);b.mesh.quaternion.setFromUnitVectors(vec(0,1,0),v.clone().normalize());b.mesh.scale.set(1.35,v.length(),1.35);(b.mesh.material as T.MeshBasicMaterial).opacity=sweep*(.09+.018*Math.sin(t*1.5+b.phase));}
+ return this.effects.children.length>0||this.logistics.active;
+ }
+
+ dispose(){this.dead=true;this.clear();this.logistics.dispose();this.stopShow();for(const pending of this.models.values())void pending.then(m=>this.disposeModel(m)).catch(()=>{});this.group.removeFromParent();}
+}

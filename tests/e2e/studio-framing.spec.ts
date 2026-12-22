@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 
 import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
@@ -10,7 +11,7 @@ test('Studio waits for the right truck and fits the long flatbed throughout pres
   const delayed = new Promise<void>(resolve => { release = resolve; });
   await page.route(/\/luton\.glb(?:\?|$)/i, async route => { await delayed; await route.continue(); });
   await boot(page);
-  await page.locator('[data-action="open-vehicle-showroom"]').click();
+  await openWorkshopJob(page,'open-vehicle-showroom');
   const root = page.locator('[data-vs-root]');
   await expect(root).toHaveAttribute('data-fleet', 'glb', { timeout: 30_000 });
   await page.locator('[data-vs-vehicle="luton"]').click();

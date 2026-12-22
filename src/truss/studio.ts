@@ -32,6 +32,8 @@ export interface DesignDef {
   createdAt: number;
   updatedAt: number;
   tags: string[];
+  /** Optional total stock for a received delivery; parts used are deducted on load. */
+  deliveryStock?: Record<string,number>;
 }
 
 export const DEFAULT_STUDIO_GRID: GridSize = { width: 30, depth: 24, height: 16 };
@@ -71,6 +73,7 @@ export function createDesign(init: Partial<DesignDef> & { existingIds?: string[]
     createdAt: init.createdAt ?? now,
     updatedAt: init.updatedAt ?? now,
     tags: init.tags ?? [],
+    ...(init.deliveryStock?{deliveryStock:{...init.deliveryStock}}:{}),
   };
 }
 
@@ -169,6 +172,7 @@ export function validateDesign(design: DesignDef): DesignValidation {
   if (!validGrid(design.grid)) errors.push('The grid size is out of range (width/depth 10–48 cells, height 8–28 cells).');
   const { pieces, errors: pieceErrors } = validatePieceArray(design.pieces);
   errors.push(...pieceErrors);
+  if(design.deliveryStock&&parseDeliveryStock(design.deliveryStock,pieces)===null)errors.push('This design exceeds its delivered stock.');
   const grid = validGrid(design.grid) ? design.grid : DEFAULT_STUDIO_GRID;
   if (pieces.length > 0 && pieceErrors.length === 0) {
     const structure = validateStructure(pieces, grid);
@@ -321,6 +325,16 @@ export function importLevelJson(text: string): ImportResult<LevelDef> {
   return { ok: true, value: level };
 }
 
+function parseDeliveryStock(raw:unknown,pieces:PlacedPiece[]):Record<string,number>|null{
+ if(typeof raw!=='object'||raw===null||Array.isArray(raw))return null;
+ const out:Record<string,number>={};
+ for(const [id,count] of Object.entries(raw)){if(!getComponent(id)||typeof count!=='number'||!Number.isInteger(count)||count<1||count>1000)return null;out[id]=count;}
+ for(const [id,count] of Object.entries(countStock(pieces)))if(count>(out[id]??0))return null;
+ return out;
+}
+export function remainingDeliveryStock(design:DesignDef):Record<string,number>|null{
+ if(!design.deliveryStock)return null;const out={...design.deliveryStock};for(const p of design.pieces)out[p.componentId]=Math.max(0,(out[p.componentId]??0)-1);return out;
+}
 function sanitizeDesign(raw: unknown): DesignDef | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
@@ -329,6 +343,8 @@ function sanitizeDesign(raw: unknown): DesignDef | null {
   const grid = gridOf(r.grid as GridSize);
   const { pieces, errors } = validatePieceArray(r.pieces);
   if (errors.length > 0) return null;
+  const stock=r.deliveryStock===undefined?undefined:parseDeliveryStock(r.deliveryStock,pieces);
+  if(stock===null)return null;
   const now = Date.now();
   return {
     schema: DESIGN_SCHEMA,
@@ -342,6 +358,7 @@ function sanitizeDesign(raw: unknown): DesignDef | null {
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : now,
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : now,
     tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string').slice(0, 8) : [],
+    ...(stock?{deliveryStock:stock}:{}),
   };
 }
 
@@ -362,6 +379,8 @@ export function importDesignJson(text: string): ImportResult<DesignDef> {
   const { pieces, errors: pieceErrors } = validatePieceArray(r.pieces);
   errors.push(...pieceErrors);
   if (errors.length > 0) return { ok: false, errors };
+  const stock=r.deliveryStock===undefined?undefined:parseDeliveryStock(r.deliveryStock,pieces);
+  if(stock===null)return {ok:false,errors:['Invalid delivered stock or more pieces than delivered.']};
   const now = Date.now();
   const design: DesignDef = {
     schema: DESIGN_SCHEMA,
@@ -375,6 +394,7 @@ export function importDesignJson(text: string): ImportResult<DesignDef> {
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : now,
     updatedAt: now,
     tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string').slice(0, 8) : [],
+    ...(stock?{deliveryStock:stock}:{}),
   };
   return { ok: true, value: design };
 }
@@ -461,6 +481,7 @@ export function duplicateDesign(designs: DesignDef[], id: string, now = Date.now
     createdAt: now,
     updatedAt: now,
     tags: src.tags,
+    deliveryStock:src.deliveryStock,
   });
   return upsertDesign(designs, copy);
 }
@@ -511,23 +532,49 @@ export function ledWallStarterDesign(existingIds: string[] = [], now = 0): Desig
   });
   const pieces: PlacedPiece[] = [
     { componentId: 'base-plate', anchor: [11, 0, 10], orientation: 0 },
-    { componentId: 'box-2', anchor: [11, 0, 10], orientation: 4 },
-    corner([11, 4, 10], [[0, -1, 0], [1, 0, 0]]),
-    { componentId: 'box-4', anchor: [11, 4, 10], orientation: 0 },
-    corner([19, 4, 10], [[0, -1, 0], [-1, 0, 0]]),
     { componentId: 'base-plate', anchor: [19, 0, 10], orientation: 0 },
+    { componentId: 'box-2', anchor: [11, 0, 10], orientation: 4 },
     { componentId: 'box-2', anchor: [19, 0, 10], orientation: 4 },
+    corner([11, 4, 10], [[0, -1, 0], [1, 0, 0]]),
+    corner([19, 4, 10], [[0, -1, 0], [-1, 0, 0]]),
+    { componentId: 'box-4', anchor: [11, 4, 10], orientation: 0 },
     { componentId: 'clamp', anchor: [15, 4, 10], orientation: 0 },
   ];
   for (let row = 0; row < 2; row += 1) {
-    for (let col = 0; col < 4; col += 1) {
-      pieces.push({ componentId: 'led-cabinet-500', anchor: [15 + col, 4 - row, 10], orientation: 0 });
+    // Start at the centre clamp and snap outwards. The wall fills x=13 through x=17.
+    for (const x of [15, 16, 14, 13]) {
+      pieces.push({ componentId: 'led-cabinet-500', anchor: [x, 4 - row, 10], orientation: 0 });
     }
   }
   return createDesign({
     existingIds,
     name: 'LED wall · 2 × 1 m',
     description: 'Eight 500 mm LED cabinets from the LED dolly on a goalpost. The legacy LED panel is untouched.',
+    theme: 'warehouse',
+    grid: { width: 30, depth: 20, height: 14 },
+    pieces: normalizedPieces(pieces),
+    now,
+  });
+}
+
+/**
+ * Build one 2.00 m Pipe & Drape bay in clip/start order: both weighted bases,
+ * both uprights, the 2 m crossbar, then the hanging black drape. The drape has
+ * only a crossbar eye — no truss socket — so it stands behind the rig freely.
+ */
+export function pipeDrapeBayDesign(existingIds: string[] = [], now = 0): DesignDef {
+  const pieces: PlacedPiece[] = [
+    { componentId: 'pipe-drape-base', anchor: [10, 0, 10], orientation: 0 },
+    { componentId: 'pipe-drape-base', anchor: [14, 0, 10], orientation: 0 },
+    { componentId: 'pipe-drape-upright', anchor: [10, 0, 10], orientation: 2 },
+    { componentId: 'pipe-drape-upright', anchor: [14, 0, 10], orientation: 0 },
+    { componentId: 'pipe-drape-crossbar', anchor: [12, 4, 10], orientation: 0 },
+    { componentId: 'pipe-drape-black', anchor: [12, 4, 10], orientation: 0 },
+  ];
+  return createDesign({
+    existingIds,
+    name: 'Pipe & drape · one bay',
+    description: 'One 2.00 m pipe-and-drape bay: two weighted bases, two uprights, one 2 m crossbar and one pleated black drape. Packed cargo is three carriers, metadata only.',
     theme: 'warehouse',
     grid: { width: 30, depth: 20, height: 14 },
     pieces: normalizedPieces(pieces),

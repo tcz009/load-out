@@ -1,3 +1,11 @@
+import { EXPO_PARTS } from './exhibition-kit';
+import { SITE_PARTS } from './site-access-kit';
+import { LIFTING_PARTS } from './lifting-kit';
+import { SIGNAL_LEADS } from './signal-cable-kit';
+import { WIRELESS_PARTS } from './wireless-comms-kit';
+import { CONTROL_UNITS } from './show-control-kit';
+import { VOCAL_MIC } from './microphone-kit';
+import { TRUSS_HAND_TOOLS } from './rigging-hand-tools';
 /**
  * Truss Master — data-driven component library.
  *
@@ -15,6 +23,8 @@ import type {
   Vec3,
 } from './types';
 import { vAdd, vCross, vDot, vEq, vKey, vScale } from './types';
+import { LED_RIG_PARTS } from '../led/led-rigging-kit';
+import { FESTIVAL_BLUEPRINTS } from '../festival/festival-kit';
 
 /* -------------------------------------------------------------------------- */
 /* Orientation bases                                                          */
@@ -632,6 +642,167 @@ const JUNCTION_SPECS: JunctionSpec[] = [
   });
 }
 
+/* ---- Handover 3D kit: cosmetic dressing -------------------------------- */
+{
+  let order = 500;
+  for (const [id, name, short, shape, variant, orientationMode, weightKg, description] of [
+    ['low-deck-top', 'Low mic deck top', 'Low deck top', 'low-deck-top', 'deck-top', 'yaw', 5.0,
+      'Low square deck top from the handover kit. Set dressing only: the four short legs are separate cosmetic pieces and this top adds no structural rule.'],
+    ['short-deck-leg', 'Short deck leg', 'Short deck leg', 'short-deck-leg', 'short-leg', 'fixed', 1.2,
+      'Short separate deck leg from the handover kit. Set dressing only; it has no structural socket and does not replace the official stage leg.'],
+    ['boom-mic-stand', 'Boom mic stand', 'Boom mic', 'boom-mic-stand', 'boom-mic', 'yaw', 4.5,
+      'Reversed boom microphone stand for the centre of the stage. Cosmetic set dressing; no placement or inventory rule is implied.'],
+    ['review-ped-barrier', 'Galvanised pedestrian barrier', 'Ped barrier', 'mojo-barrier', 'review-ped-barrier', 'yaw', 14,
+      'Rounded galvanised frame, hooked sides and fixed splayed feet.'],
+    ['review-chapter-8', 'Chapter 8 works barrier', 'Chapter 8', 'mojo-barrier', 'review-chapter-8', 'yaw', 11,
+      'Orange moulded roadworks barrier with a reflective strip.'],
+    ['review-met-barrier', 'Met mesh barrier', 'Met barrier', 'mojo-barrier', 'review-met-barrier', 'yaw', 34,
+      'Galvanised welded mesh on an angled ground frame.'],
+    ['review-ped-stack', 'Nested pedestrian barrier stack', 'Ped stack', 'mojo-barrier', 'review-ped-stack', 'yaw', 174,
+      'Splayed-foot pedestrian barriers nested for transport.'],
+    ['review-met-stillage', 'Met barrier stillage', 'Met stillage', 'mojo-barrier', 'review-met-stillage', 'yaw', 290,
+      'Mesh barriers nested on the transport rack.'],
+    ['mojo-front-barrier', 'Front-of-stage barrier', 'Pit barrier', 'mojo-barrier', 'mojo-barrier', 'yaw', 14,
+      'The approved Front-of-stage barrier with three mesh panels. Cosmetic set dressing; no placement or inventory rule is implied.'],
+    ['stage-hazer', 'Stage hazer', 'Hazer', 'stage-hazer', 'hazer', 'yaw', 10,
+      'Front-facing stage hazer with its nozzle visible. Cosmetic set dressing; its mist starts at the actual nozzle during Power On.'],
+  ] as const) {
+    COMPONENT_LIST.push({
+      id, name, short, category: 'dressing', shape, variant,
+      description, paletteGroup: 'dressing', paletteOrder: order++, weightKg,
+      orientationMode, ports: [], occupancy: { kind: 'fixture' },
+      cosmetic: true, tags: ['handover-3d-kit', 'dressing', 'cosmetic', 'prop'],
+    });
+  }
+}
+
+/* ---- Pipe & Drape Kit v2: four independent bay parts -------------------- */
+{
+  COMPONENT_LIST.push({
+    id: 'pipe-drape-base', name: 'Weighted pipe-drape base', short: 'Drape base', category: 'support', shape: 'pipe-drape-base', variant: 'weighted-base',
+    description: 'Weighted pipe-and-drape base with one upright socket. Not the truss base plate and not the Heras fence foot. Two make one bay.',
+    paletteGroup: 'drape', paletteOrder: 0, weightKg: 8.5, orientationMode: 'yaw', support: true,
+    ports: [{ id: 'socket-upright', pos: [0, 0, 0], dir: [0, 1, 0], kind: 'pipe-drape-base', gender: 'female' }],
+    occupancy: { kind: 'ground' }, tags: ['pipe-drape', 'v2', 'support'],
+  });
+  COMPONENT_LIST.push({
+    id: 'pipe-drape-upright', name: 'Pipe-drape telescopic upright', short: 'Drape upright', category: 'rigging', shape: 'pipe-drape-upright', variant: 'upright',
+    description: '2 m telescopic upright. Plug its foot into a weighted pipe-drape base and its side socket takes one crossbar end. Two per bay.',
+    paletteGroup: 'drape', paletteOrder: 1, weightKg: 4.5, orientationMode: 'yaw',
+    ports: [
+      { id: 'socket-base', pos: [0, 0, 0], dir: [0, -1, 0], kind: 'pipe-drape-base', gender: 'male' },
+      { id: 'socket-crossbar', pos: [0, 4, 0], dir: [1, 0, 0], kind: 'pipe-drape-crossbar', gender: 'female' },
+    ],
+    occupancy: { kind: 'fixture' }, tags: ['pipe-drape', 'v2', 'upright'],
+  });
+  COMPONENT_LIST.push({
+    id: 'pipe-drape-crossbar', name: '2 m pipe-drape crossbar', short: '2 m crossbar', category: 'rigging', shape: 'pipe-drape-crossbar', variant: 'crossbar',
+    description: '2 m crossbar spanning two upright centres. Its two ends need the uprights and their bases; the centre eye carries the drape. One per bay.',
+    paletteGroup: 'drape', paletteOrder: 2, weightKg: 3.8, orientationMode: 'yaw',
+    ports: [
+      { id: 'socket-left', pos: [-2, 0, 0], dir: [1, 0, 0], kind: 'pipe-drape-crossbar', gender: 'male' },
+      { id: 'socket-right', pos: [2, 0, 0], dir: [-1, 0, 0], kind: 'pipe-drape-crossbar', gender: 'male' },
+      { id: 'socket-drape', pos: [0, 0, 0], dir: [0, -1, 0], kind: 'pipe-drape-hang', gender: 'female' },
+    ],
+    occupancy: { kind: 'fixture' }, tags: ['pipe-drape', 'v2', 'crossbar'],
+  });
+  COMPONENT_LIST.push({
+    id: 'pipe-drape-black', name: 'Pleated black drape', short: 'Black drape', category: 'stage', shape: 'pipe-drape-black', variant: 'drape',
+    description: 'Pleated black drape hanging from the crossbar centre eye. It is freestanding behind the truss and has no truss socket. One per bay.',
+    paletteGroup: 'drape', paletteOrder: 3, weightKg: 7.5, orientationMode: 'yaw',
+    ports: [{ id: 'socket-crossbar', pos: [0, 0, 0], dir: [0, 1, 0], kind: 'pipe-drape-hang', gender: 'male' }],
+    occupancy: { kind: 'fixture' }, tags: ['pipe-drape', 'v2', 'drape'],
+  });
+}
+
+/* ---- Equipment & Truss Handover: catalogue-only show kit --------------- */
+{
+  let order = 560;
+  for (const [id, name, short, weightKg, description] of [
+    ['foh-lighting-desk', 'FOH lighting desk', 'Lighting desk', 3.4, 'Open console with two displays, playback faders and cue keys.'],
+    ['foh-sound-desk', 'FOH sound desk', 'Sound desk', 4.1, 'Open sound console with channel meter banks and sound faders.'],
+    ['stand-speaker-tripod', 'Speaker tripod stand', 'Speaker stand', 4.2, 'Folding stand with telescoping post and three braced feet.'],
+    ['stand-tv-floor', 'TV floor stand', 'TV floor stand', 4.8, 'Rolling portable TV stand with twin posts and visible mounting rails.'],
+    ['screen-tv-43', 'TV screen 43″', 'TV 43"', 3.0, 'Separate 16:9 display with a rear mounting plate.'],
+    ['screen-tv-55', 'TV screen 55″', 'TV 55"', 3.8, 'Separate 16:9 display with a rear mounting plate.'],
+    ['screen-tv-65', 'TV screen 65″', 'TV 65"', 4.4, 'Separate 16:9 display with a rear mounting plate.'],
+    ['screen-tv-75', 'TV screen 75″', 'TV 75"', 5.1, 'Separate 16:9 display with a rear mounting plate.'],
+    ['light-profile-static', 'Static profile spot', 'Static profile', 1.4, 'Longer-body static spot with shutter handles; not a moving head.'],
+    ['light-followspot', 'Followspot and stand', 'Followspot', 4.4, 'Long barrel, operator handle and substantial tripod.'],
+    ['light-led-strobe', 'LED strobe', 'LED strobe', 2.0, 'Four distinctive LED rows in a wide housing.'],
+    ['light-led-uplight-bar', 'LED floor uplight bar', 'Uplight bar', 2.8, 'Low floor bar with eight separate cells.'],
+    ['dj-turntable-1210', '1210-style DJ turntable', '1210 turntable', 1.4, 'Direct-drive deck with record and visible S-shaped tonearm. Unbranded game visual.'],
+    ['dj-cdj-player', 'CDJ-style media player', 'CDJ player', 1.2, 'Digital deck with jog wheel, waveform screen and cue buttons. Pairs with the existing cdj_case.'],
+    ['dj-mixer', 'DJ mixer', 'DJ mixer', 1.3, 'Four-channel DJ mixer with a crossfader; distinct from the FOH sound desk.'],
+  ] as const) {
+    COMPONENT_LIST.push({
+      id, name, short, category: 'dressing', shape: 'handover-display', variant: 'show-kit',
+      description, paletteGroup: 'showkit', paletteOrder: order++, weightKg,
+      orientationMode: 'yaw', ports: [], occupancy: { kind: 'fixture' },
+      cosmetic: true, tags: ['equipment-truss-handover', 'show-kit', 'catalogue-only', 'review'],
+    });
+  }
+}
+
+
+/* ---- Festival & Band Complete Handover: catalogue-only festival/backline kit ---- */
+{
+  let order = 620;
+  for (const item of FESTIVAL_BLUEPRINTS) {
+    COMPONENT_LIST.push({
+      id: item.id, name: item.name, short: item.name.slice(0, 24), category: 'dressing', shape: 'handover-display', variant: 'festival-kit',
+      description: item.notes + ' Catalogue-only festival/backline display piece. No structural rule or stock claim is implied.',
+      paletteGroup: 'festival', paletteOrder: order++, weightKg: 1.5,
+      orientationMode: 'yaw', ports: [], occupancy: { kind: 'fixture' },
+      cosmetic: true, tags: ['festival-band-handover', 'festival-kit', 'catalogue-only', 'review'],
+    });
+  }
+}
+
+for(const [i,p] of LED_RIG_PARTS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.description+' Game art only; simplified game rules.',
+ category:'dressing',shape:'handover-display',variant:'led-rigging',paletteGroup:'ledrig',
+ paletteOrder:900+i,weightKg:2,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['led-rigging','catalogue-only']
+});
+for(const [i,p] of TRUSS_HAND_TOOLS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.description+' Game catalogue art.',
+ category:'dressing',shape:'handover-display',variant:'rigging-hand-tool',paletteGroup:'rigging',
+ paletteOrder:850+i,weightKg:.3,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['rigging','hand-tool','catalogue-only']
+});
+COMPONENT_LIST.push({
+ ...VOCAL_MIC,category:'dressing',shape:'handover-display',variant:'audio-hand-tool',paletteGroup:'audio',
+ paletteOrder:870,weightKg:.35,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['audio','microphone','catalogue-only']
+});
+for(const [i,p] of CONTROL_UNITS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.detail+' Individual unit used by Show Control. Game art only.',
+ category:'dressing',shape:'handover-display',variant:'show-control',paletteGroup:'control',
+ paletteOrder:950+i,weightKg:2,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['show-control',p.family,'catalogue-only']
+});
+for(const [i,p] of WIRELESS_PARTS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.description+' Separate show equipment used in the Soundcheck & Comms shift.',
+ category:'dressing',shape:'handover-display',variant:'wireless-comms',paletteGroup:'wireless',
+ paletteOrder:980+i,weightKg:.5,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['wireless-comms',p.family,'catalogue-only']
+});
+for(const [i,p] of SIGNAL_LEADS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.description+' Simplified gameplay patch route.',
+ category:'dressing',shape:'handover-display',variant:'signal-cable',paletteGroup:'signal',
+ paletteOrder:1000+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['signal',p.family,'catalogue-only']
+});
+for(const [i,p] of LIFTING_PARTS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.detail+' Game art and packing only; no lifting rating.',
+ category:'dressing',shape:'handover-display',variant:'lifting-hardware',paletteGroup:'rigging',
+ paletteOrder:1050+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['lifting-hardware',p.family,'catalogue-only']
+});
+for(const [i,p] of SITE_PARTS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.detail+' Game site and access kit; no real operating instructions.',
+ category:'dressing',shape:'handover-display',variant:'site-access',paletteGroup:'sitekit',
+ paletteOrder:1100+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['site-access',p.family,'catalogue-only']
+});
+for(const [i,p] of EXPO_PARTS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.detail+' Individual exhibition game stock.',
+ category:'dressing',shape:'handover-display',variant:'exhibition',paletteGroup:'expo',
+ paletteOrder:1200+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['exhibition','catalogue-only']
+});
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));
 
@@ -658,9 +829,19 @@ export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: s
   { id: 'tri', label: 'Tri truss', short: 'Tri' },
   { id: 'ladder', label: 'Ladder truss', short: 'Ladder' },
   { id: 'rigging', label: 'Rigging', short: 'Rigging' },
+  { id: 'expo', label: 'Exhibition equipment', short: 'Expo' },
+  { id: 'sitekit', label: 'Site & access kit', short: 'Site' },
+  { id: 'signal', label: 'Signal & fixture leads', short: 'Cables' },
+  { id: 'wireless', label: 'Wireless & crew comms', short: 'Comms' },
+  { id: 'control', label: 'Show control racks', short: 'Control' },
+  { id: 'ledrig', label: 'LED rigging', short: 'LED Rig' },
   { id: 'lighting', label: 'Lighting & LED', short: 'Lighting' },
   { id: 'audio', label: 'PA & speakers', short: 'PA' },
   { id: 'stage', label: 'Stage & access', short: 'Stage' },
+  { id: 'drape', label: 'Pipe & drape', short: 'Drape' },
+  { id: 'showkit', label: 'Show kit — catalogue only', short: 'Show kit' },
+  { id: 'festival', label: 'Festival & band kit — catalogue only', short: 'Festival' },
+  { id: 'dressing', label: 'Kit bench — set dressing', short: 'Kit bench' },
 ];
 
 export function componentsInGroup(group: string): ComponentDef[] {

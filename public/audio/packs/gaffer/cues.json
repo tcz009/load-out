@@ -470,18 +470,18 @@
   {
     "event": "forklift.start",
     "category": "forklift",
-    "caption": "Right, let's see what you can do on the forks.",
+    "caption": "Right, you're on the forks. Nice and easy, yeah?",
     "optional": false,
     "cooldownSec": 18,
     "priority": 3,
     "takes": [
       {
         "file": "A/forklift.start.mp3",
-        "seconds": 2.563
+        "seconds": 3.4
       },
       {
         "file": "B/forklift.start.mp3",
-        "seconds": 2.489
+        "seconds": 3.4
       }
     ]
   },
@@ -902,18 +902,18 @@
   {
     "event": "truck.dispatch",
     "category": "truck",
-    "caption": "Shut the doors. Driver's got a long night.",
+    "caption": "Straps on. Lovely. Send it.",
     "optional": false,
     "cooldownSec": 18,
     "priority": 3,
     "takes": [
       {
         "file": "A/truck.dispatch.mp3",
-        "seconds": 2.796
+        "seconds": 2.93
       },
       {
         "file": "B/truck.dispatch.mp3",
-        "seconds": 2.832
+        "seconds": 2.93
       }
     ]
   },

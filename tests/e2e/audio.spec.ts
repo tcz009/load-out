@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 import { applyPlacementHint, boot, solveByHints } from './helpers';
 
@@ -618,7 +619,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await boot(page);
-    await page.locator('[data-action="open-forklift-frenzy"]').click();
+    await openWorkshopJob(page,'open-forklift-frenzy');
     await expect(page.locator('.ff-hub')).toBeVisible();
     await expect.poll(async () => (await audioState(page)).musicCue, { timeout: 10_000 }).toBe('menu');
     await expect.poll(async () => (await audioState(page)).playingMusicCue, { timeout: 20_000 }).toBe('menu');
@@ -715,7 +716,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await boot(page);
-    await page.locator('[data-action="open-truss-master"]').click();
+    await openWorkshopJob(page,'open-truss-master');
     await page.waitForFunction(() => (window as any).__loadout.truss?.getDebugState().screen === 'hub', undefined, { timeout: 90_000, polling: 200 });
     await expect.poll(async () => (await audioState(page)).musicCue, { timeout: 8_000 }).toBe('menu');
 

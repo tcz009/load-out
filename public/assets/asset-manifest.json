@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "manifestVersion": "2.4.0",
+  "manifestVersion": "2.9.0",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-21",
+  "updated": "2026-12-22T13:25:00Z",
   "assets": [
     {
       "id": "brand.logo.wordmark",
@@ -91,23 +91,22 @@
     },
     {
       "id": "brand.studio.cockney-lockup",
-      "displayName": "Cockney Entertainment studio lockup",
+      "displayName": "Cockney Entertainment gold bowler mark",
       "category": "brand",
       "kind": "image",
-      "format": "svg",
-      "status": "planned",
-      "priority": "P2",
-      "targetPath": "assets/brand/cockney-entertainment-lockup.svg",
+      "format": "png",
+      "status": "production",
+      "priority": "P1",
       "dimensions": {
-        "width": 1440,
-        "height": 240
+        "width": 256,
+        "height": 227
       },
-      "aspect": "6:1",
+      "aspect": "256:227",
       "recommendedResolution": {
-        "width": 1440,
-        "height": 240
+        "width": 256,
+        "height": 227
       },
-      "transparency": "required",
+      "transparency": "optional",
       "maxBytes": 122880,
       "screens": [
         "menu-header",
@@ -115,17 +114,19 @@
         "promo"
       ],
       "purpose": "Designed Cockney Entertainment studio lockup to replace the text-only CE brand line in the menu header.",
-      "direction": "Playful premium production-company stamp: CE monogram plus COCKNEY ENTERTAINMENT wordmark, navy/cream with a sunshine-yellow accent. It must sit quietly beside the LOAD OUT wordmark and never out-shout it. Vector, transparent background.",
-      "replacement": "Supply 1440×240 SVG at public/assets/brand/cockney-entertainment-lockup.svg; set path \"assets/brand/cockney-entertainment-lockup.svg\", status \"production\", version \"1.0.0\"; bump manifestVersion; regenerate docs and run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §5).",
-      "version": "0.0.0",
-      "license": "To be recorded on delivery: supplier, tool and licence. Must permit Cockney Entertainment to ship, modify and market LOAD OUT.",
-      "source": "Planned v2.0 slot — not supplied yet.",
+      "direction": "Gold bowler and moustache on deep blue, paired with accessible studio name in the header.",
+      "replacement": "Use approved original studio artwork and retain a compact mark for the menu.",
+      "version": "1.0.0",
+      "license": "Original user-supplied Cockney Entertainment studio artwork.",
+      "source": "Golden Bowler Cockney Title Card.png, approved gold hat and moustache mark, cropped to header size.",
       "tags": [
         "logo",
         "brand",
         "studio",
         "cockney"
-      ]
+      ],
+      "path": "assets/brand/cockney-entertainment-gold.png",
+      "notes": "The LOAD OUT app icon and wordmark are unchanged."
     },
     {
       "id": "icon.app.512",
@@ -1609,6 +1610,170 @@
         "led_dolly"
       ],
       "notes": "Combined Kit Inventory — new truck stock (catalog only; not in generated career manifests)."
+    },
+    {
+      "id": "equipment.thumb.base_plate_dolly",
+      "displayName": "Base Plate Dolly thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/base_plate_dolly.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Manifest chip and cargo-picker thumbnail for the Base Plate Dolly — Four Loaded.",
+      "direction": "Crisp isometric thumbnail of the loaded four-plate base plate dolly: galvanised silver frame, four blue castors, stacked flat black plates, transparent background. 160×160 bundled thumbnail.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Blueprint and 3D kit handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "base_plate_dolly"
+      ],
+      "notes": "Handover 3D kit — one truck cargo object for the loaded dolly; each loose base plate maps to the existing base-plate Blueprint piece (catalog only; not in generated career manifests)."
+    },
+    {
+      "id": "equipment.thumb.cargo-pipe-drape-pole-case",
+      "displayName": "Wheeled Pole Case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/cargo-pipe-drape-pole-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wheeled pole case thumbnail for the Pipe & Drape carrier with two uprights and one crossbar.",
+      "direction": "Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Complete Pipe and Drape Kit v2 (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "cargo-pipe-drape-pole-case"
+      ],
+      "notes": "Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay."
+    },
+    {
+      "id": "equipment.thumb.cargo-pipe-drape-bag",
+      "displayName": "Zipped Drape Bag thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/cargo-pipe-drape-bag.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Zipped drape bag thumbnail for the Pipe & Drape carrier holding one folded black drape.",
+      "direction": "Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Complete Pipe and Drape Kit v2 (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "cargo-pipe-drape-bag"
+      ],
+      "notes": "Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay."
+    },
+    {
+      "id": "equipment.thumb.cargo-pipe-drape-base-trolley",
+      "displayName": "Two-Base Trolley thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/cargo-pipe-drape-base-trolley.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Two-base trolley thumbnail for the Pipe & Drape carrier holding two weighted bases. Not the four-plate truss dolly.",
+      "direction": "Exact supplied 160×160 bundled thumbnail from the Complete Pipe and Drape Kit v2 handover; transparent background.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Complete Pipe and Drape Kit v2 (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "cargo-pipe-drape-base-trolley"
+      ],
+      "notes": "Handover Pipe & Drape v2 — one of three cargo carriers that pack one bay."
     },
     {
       "id": "equipment.thumb.flight_large",
@@ -5074,6 +5239,2239 @@
         "smoke",
         "sprite-sheet"
       ]
+    },
+    {
+      "id": "equipment.thumb.pedestrian-barrier-stillage",
+      "displayName": "pedestrian barrier stillage thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/pedestrian-barrier-stillage.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for pedestrian-barrier-stillage.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "pedestrian-barrier-stillage"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
+    },
+    {
+      "id": "equipment.thumb.heras-stillage",
+      "displayName": "heras stillage thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/heras-stillage.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for heras-stillage.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "heras-stillage"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
+    },
+    {
+      "id": "equipment.thumb.foh-lighting-desk-case",
+      "displayName": "foh lighting desk case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/foh-lighting-desk-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for foh-lighting-desk-case.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "foh-lighting-desk-case"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
+    },
+    {
+      "id": "equipment.thumb.foh-sound-desk-case",
+      "displayName": "foh sound desk case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/foh-sound-desk-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for foh-sound-desk-case.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "foh-sound-desk-case"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
+    },
+    {
+      "id": "equipment.thumb.dj-turntable-case",
+      "displayName": "dj turntable case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/dj-turntable-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for dj-turntable-case.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "dj-turntable-case"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
+    },
+    {
+      "id": "equipment.thumb.dj-mixer-case",
+      "displayName": "dj mixer case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/dj-mixer-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for dj-mixer-case.",
+      "direction": "Supplied 160px Equipment & Truss Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Approved LOAD OUT Equipment and Truss Handover (21 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "dj-mixer-case"
+      ],
+      "notes": "Equipment & Truss Handover catalogue-only cargo carrier."
+    },
+    {
+      "id": "equipment.thumb.festoon-reel-loaded",
+      "displayName": "Packed festoon reel thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/festoon-reel-loaded.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Packed festoon reel.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "festoon-reel-loaded"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.festoon-spares-case",
+      "displayName": "Festoon spare lamp case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/festoon-spares-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Festoon spare lamp case.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "festoon-spares-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.festival-stillage",
+      "displayName": "Scaffold transport stillage thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/festival-stillage.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Scaffold transport stillage.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "festival-stillage"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-drum-case",
+      "displayName": "Bass drum road case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-drum-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Bass drum road case.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-drum-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-tom-case",
+      "displayName": "Tom & snare flight case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-tom-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Tom & snare flight case.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-tom-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-hardware-case",
+      "displayName": "Drum hardware trunk thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-hardware-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Drum hardware trunk.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-hardware-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-cymbal-case",
+      "displayName": "Cymbal road case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-cymbal-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Cymbal road case.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-cymbal-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-guitar-case",
+      "displayName": "Guitar flight case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-guitar-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Guitar flight case.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-guitar-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-bass-case",
+      "displayName": "Bass guitar flight case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-bass-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Bass guitar flight case.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-bass-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-amp-case",
+      "displayName": "Guitar combo flight case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-amp-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Guitar combo flight case.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-amp-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-bass-amp-case",
+      "displayName": "Bass stack flight case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-bass-amp-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Bass stack flight case.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-bass-amp-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-keyboard-case",
+      "displayName": "Keyboard flight case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-keyboard-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Keyboard flight case.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-keyboard-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-mic-case",
+      "displayName": "Microphone & stand trunk thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-mic-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Microphone & stand trunk.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-mic-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-pedal-case",
+      "displayName": "Pedal / DI case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-pedal-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Pedal / DI case.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-pedal-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.band-wedge-case",
+      "displayName": "Monitor flight case thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/band-wedge-case.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Monitor flight case.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "band-wedge-case"
+      ],
+      "notes": "Stylised game asset. Not a real structural or electrical design."
+    },
+    {
+      "id": "equipment.thumb.seating-folded-chair",
+      "displayName": "Folding chair (folded) thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/seating-folded-chair.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Folding chair (folded).",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "seating-folded-chair"
+      ],
+      "notes": "Transport pose of seating-folding-chair, not additional inventory."
+    },
+    {
+      "id": "equipment.thumb.seating-vip-folded-chair",
+      "displayName": "VIP chair (folded) thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/seating-vip-folded-chair.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for VIP chair (folded).",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "seating-vip-folded-chair"
+      ],
+      "notes": "Transport pose of seating-vip-padded-chair, not additional inventory."
+    },
+    {
+      "id": "equipment.thumb.seating-chair-trolley-empty",
+      "displayName": "Empty chair trolley thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/seating-chair-trolley-empty.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Empty chair trolley.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "seating-chair-trolley-empty"
+      ],
+      "notes": "Transport carrier; no seat stock."
+    },
+    {
+      "id": "equipment.thumb.seating-chair-trolley-loaded",
+      "displayName": "Trolley · 24 folding chairs thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/seating-chair-trolley-loaded.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Trolley · 24 folding chairs.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "seating-chair-trolley-loaded"
+      ],
+      "notes": "Loaded carrier for Conference Call; exact 24-chair variant."
+    },
+    {
+      "id": "equipment.thumb.seating-vip-trolley-loaded",
+      "displayName": "Trolley · 24 VIP chairs thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/seating-vip-trolley-loaded.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Trolley · 24 VIP chairs.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "seating-vip-trolley-loaded"
+      ],
+      "notes": "Loaded carrier for VIP shift; exact 24-chair variant."
+    },
+    {
+      "id": "equipment.thumb.seating-grandstand-seat-stillage",
+      "displayName": "Stillage · 24 tip-up seats thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/seating-grandstand-seat-stillage.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Stillage · 24 tip-up seats.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "seating-grandstand-seat-stillage"
+      ],
+      "notes": "Proposed transport asset: six banks of four existing tip-up seat models; no separate cargo stock until assigned."
+    },
+    {
+      "id": "equipment.thumb.seating-grandstand-tier-pack",
+      "displayName": "Carrier · 3 tier modules thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/seating-grandstand-tier-pack.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Carrier · 3 tier modules.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "seating-grandstand-tier-pack"
+      ],
+      "notes": "Stylized nested module transport reference, not a real load plan; one of each existing tier."
+    },
+    {
+      "id": "equipment.thumb.flooring-pallet-empty",
+      "displayName": "Empty flooring pallet thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/flooring-pallet-empty.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Empty flooring pallet.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "flooring-pallet-empty"
+      ],
+      "notes": "Carrier reference only."
+    },
+    {
+      "id": "equipment.thumb.flooring-pedestrian-pallet-loaded",
+      "displayName": "Pallet · 8 white sheets thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/flooring-pedestrian-pallet-loaded.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Pallet · 8 white sheets.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "flooring-pedestrian-pallet-loaded"
+      ],
+      "notes": "Eight actual sheet models, not separate stock."
+    },
+    {
+      "id": "equipment.thumb.flooring-heavy-pallet-loaded",
+      "displayName": "Pallet · 5 trackway mats thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/flooring-heavy-pallet-loaded.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Pallet · 5 trackway mats.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "flooring-heavy-pallet-loaded"
+      ],
+      "notes": "Five actual mat models, not separate stock."
+    },
+    {
+      "id": "equipment.thumb.flooring-pedestrian-ramp-stack",
+      "displayName": "Stack · 2 pedestrian ramps thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/flooring-pedestrian-ramp-stack.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Stack · 2 pedestrian ramps.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "flooring-pedestrian-ramp-stack"
+      ],
+      "notes": "Two actual edge ramps."
+    },
+    {
+      "id": "equipment.thumb.flooring-heavy-ramp-stack",
+      "displayName": "Stack · 2 heavy ramps thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/flooring-heavy-ramp-stack.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Stack · 2 heavy ramps.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "flooring-heavy-ramp-stack"
+      ],
+      "notes": "Two actual edge ramps."
+    },
+    {
+      "id": "equipment.thumb.power-cable-reel",
+      "displayName": "Cable reel thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/power-cable-reel.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Cable reel.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "power-cable-reel"
+      ],
+      "notes": "Reusable cable carrier art; do not duplicate existing cable equipment."
+    },
+    {
+      "id": "equipment.thumb.power-cable-basket-loaded",
+      "displayName": "Loaded power cable basket thumbnail",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "src/render/equipment-thumbs/power-cable-basket-loaded.png",
+      "bundled": true,
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Inventory thumbnail for Loaded power cable basket.",
+      "direction": "Supplied 160px Festival & Band Complete Handover PNG.",
+      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/cable_trunk.png; set path to \"assets/equipment/thumbs/cable_trunk.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Festival & Band Complete DeepSeek Handover (22 Dec 2026).",
+      "tags": [
+        "equipment",
+        "thumbnail",
+        "power-cable-basket-loaded"
+      ],
+      "notes": "Transport bundle only, not extra lead stock."
+    },
+    {
+      "id": "equipment.thumb.led-stack-hardware-stillage",
+      "displayName": "LED ground support stillage",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/led-stack-hardware-stillage.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "LED rigging cargo thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT LED rigging artwork",
+      "tags": [
+        "led-stack-hardware-stillage"
+      ],
+      "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "equipment.thumb.led-flying-hardware-case",
+      "displayName": "LED flying hardware flight case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/led-flying-hardware-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "LED rigging cargo thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT LED rigging artwork",
+      "tags": [
+        "led-flying-hardware-case"
+      ],
+      "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "equipment.thumb.rig-motor-compact-case",
+      "displayName": "Compact chain motor flight case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-motor-compact-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "LED rigging cargo thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT LED rigging artwork",
+      "tags": [
+        "rig-motor-compact-case"
+      ],
+      "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "equipment.thumb.rig-motor-standard-case",
+      "displayName": "Standard chain motor flight case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-motor-standard-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "LED rigging cargo thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT LED rigging artwork",
+      "tags": [
+        "rig-motor-standard-case"
+      ],
+      "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "equipment.thumb.rig-motor-heavy-case",
+      "displayName": "Large touring chain motor flight case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-motor-heavy-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "LED rigging cargo thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT LED rigging artwork",
+      "tags": [
+        "rig-motor-heavy-case"
+      ],
+      "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "equipment.thumb.rig-truss-hardware-case",
+      "displayName": "Truss hardware flightcase",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-truss-hardware-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Compact truss hardware flightcase thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT hand tool artwork",
+      "tags": [
+        "rig-truss-hardware-case"
+      ],
+      "notes": "One carrier links pins, R-clips and hammer; open view adds no stock."
+    },
+    {
+      "id": "equipment.thumb.audio-microphone-case",
+      "displayName": "Microphone flightcase",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/audio-microphone-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Six-slot microphone flightcase thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT microphone artwork",
+      "tags": [
+        "audio-microphone-case"
+      ],
+      "notes": "One carrier links six handheld vocal microphones; open view adds no stock."
+    },
+    {
+      "id": "equipment.thumb.control-audio-rack",
+      "displayName": "Audio control flight rack",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/control-audio-rack.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Show-control rack thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT show-control artwork",
+      "tags": [
+        "control-audio-rack"
+      ],
+      "notes": "One rack links individual electronic modules, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.control-lighting-rack",
+      "displayName": "Lighting & motor control flight rack",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/control-lighting-rack.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Show-control rack thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT show-control artwork",
+      "tags": [
+        "control-lighting-rack"
+      ],
+      "notes": "One rack links individual electronic modules, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.control-video-rack",
+      "displayName": "Video control flight rack",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/control-video-rack.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Show-control rack thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT show-control artwork",
+      "tags": [
+        "control-video-rack"
+      ],
+      "notes": "One rack links individual electronic modules, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.wireless-performer-case",
+      "displayName": "Wireless performer microphone case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/wireless-performer-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wireless and crew comms case thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT comms artwork",
+      "tags": [
+        "wireless-performer-case"
+      ],
+      "notes": "One carrier links individual equipment, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.wireless-aerial-case",
+      "displayName": "RF paddle aerial twin case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/wireless-aerial-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wireless and crew comms case thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT comms artwork",
+      "tags": [
+        "wireless-aerial-case"
+      ],
+      "notes": "One carrier links individual equipment, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.wireless-iem-case",
+      "displayName": "In-ear monitor flightcase",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/wireless-iem-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wireless and crew comms case thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT comms artwork",
+      "tags": [
+        "wireless-iem-case"
+      ],
+      "notes": "One carrier links individual equipment, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.comms-radio-case",
+      "displayName": "Crew radio and charger case",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/comms-radio-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wireless and crew comms case thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT comms artwork",
+      "tags": [
+        "comms-radio-case"
+      ],
+      "notes": "One carrier links individual equipment, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.comms-intercom-case",
+      "displayName": "Crew intercom flightcase",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/comms-intercom-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Wireless and crew comms case thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT comms artwork",
+      "tags": [
+        "comms-intercom-case"
+      ],
+      "notes": "One carrier links individual equipment, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.signal-audio-trunk",
+      "displayName": "Audio signal cable trunk",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/signal-audio-trunk.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed signal cable trunk thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT signal cable artwork",
+      "tags": [
+        "signal-audio-trunk"
+      ],
+      "notes": "One carrier links individual leads; open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.signal-lighting-trunk",
+      "displayName": "Lighting cable trunk",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/signal-lighting-trunk.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed signal cable trunk thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT signal cable artwork",
+      "tags": [
+        "signal-lighting-trunk"
+      ],
+      "notes": "One carrier links individual leads; open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.signal-video-trunk",
+      "displayName": "Video & network cable trunk",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/signal-video-trunk.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed signal cable trunk thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT signal cable artwork",
+      "tags": [
+        "signal-video-trunk"
+      ],
+      "notes": "One carrier links individual leads; open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.rig-sling-trunk",
+      "displayName": "Sling and safety bond trunk",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-sling-trunk.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed rigging hardware flightcase thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT lifting accessory artwork",
+      "tags": [
+        "rig-sling-trunk"
+      ],
+      "notes": "One carrier links individual game equipment; open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.rig-lifting-hardware-case",
+      "displayName": "Lifting hardware flightcase",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-lifting-hardware-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed rigging hardware flightcase thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT lifting accessory artwork",
+      "tags": [
+        "rig-lifting-hardware-case"
+      ],
+      "notes": "One carrier links individual game equipment; open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.rig-motor-accessory-case",
+      "displayName": "Motor accessory flightcase",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-motor-accessory-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed rigging hardware flightcase thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT lifting accessory artwork",
+      "tags": [
+        "rig-motor-accessory-case"
+      ],
+      "notes": "One carrier links individual game equipment; open view adds no separate stock."
     }
   ]
 }

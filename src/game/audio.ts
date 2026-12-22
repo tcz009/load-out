@@ -1,4 +1,5 @@
 import cuesJson from './audio-data/cues.json';
+import crewVoiceCuesJson from './audio-data/crew-voice-cues.json';
 import soundsJson from './audio-data/sounds.json';
 import tracksJson from './audio-data/tracks.json';
 import { GAFFER_VOICE_CLIPS, GAFFER_VOICE_COUNT } from './voice-clips';
@@ -117,10 +118,13 @@ export const DEFAULT_LEGACY_SFX_MAP: Readonly<Partial<Record<SfxName, readonly s
 // ---------------------------------------------------------------------------
 
 export const GAFFER_CUES: readonly GafferCue[] = cuesJson as unknown as GafferCue[];
+/** Approved Jim takes for the seven Crew Workshop shifts (single-take events). */
+export const CREW_GAFFER_CUES: readonly GafferCue[] = crewVoiceCuesJson as unknown as GafferCue[];
+export const ALL_GAFFER_CUES: readonly GafferCue[] = [...GAFFER_CUES, ...CREW_GAFFER_CUES];
 export const YARD_SOUNDS: readonly YardSoundRow[] = soundsJson as unknown as YardSoundRow[];
 export const MUSIC_TRACKS_PACK: readonly MusicTrackRow[] = tracksJson as unknown as MusicTrackRow[];
 
-const GAFFER_CUE_BY_EVENT: ReadonlyMap<string, GafferCue> = new Map(GAFFER_CUES.map((cue) => [cue.event, cue]));
+const GAFFER_CUE_BY_EVENT: ReadonlyMap<string, GafferCue> = new Map(ALL_GAFFER_CUES.map((cue) => [cue.event, cue]));
 const GAFFER_CUE_EVENTS: readonly string[] = GAFFER_CUES.map((cue) => cue.event);
 
 const MUSIC_FADE_SEC = 0.48;
@@ -678,7 +682,7 @@ export class AudioEngine {
     if (options.legacySfxMapping) this.applyLegacySfxMapping(options.legacySfxMapping);
     // Gameplay uses one edition throughout a session and across shifts.
     // The full manifest (including B) remains available for explicit auditions.
-    this.director = createGafferDirector(GAFFER_CUES.map((cue) => ({ ...cue, takes: cue.takes.slice(0, 1) })), this.random);
+    this.director = createGafferDirector(ALL_GAFFER_CUES.map((cue) => ({ ...cue, takes: cue.takes.slice(0, 1) })), this.random);
     this.yard = new YardController(
       {
         getContext: () => this.ctx,
@@ -1898,7 +1902,7 @@ export class AudioEngine {
     if (force && this.voicePlaying) this.stopVoice();
     const familyFriendly = options.familyFriendly ?? this.settings.familyFriendly;
     let eligible: readonly string[] = Array.isArray(eligibleEvents) ? eligibleEvents : [];
-    if (familyFriendly) eligible = filterEligibleByFamilyFriendly(GAFFER_CUES, eligible, true);
+    if (familyFriendly) eligible = filterEligibleByFamilyFriendly(ALL_GAFFER_CUES, eligible, true);
     const now = this.clock();
     const choice = this.director.choose(eligible, now, mode, { force });
     if (!choice) return null;

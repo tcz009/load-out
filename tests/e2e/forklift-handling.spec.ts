@@ -1,9 +1,10 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 
 test('reverse stays clear of the yard wall, Fork View aligns a pallet, and creep brakes', async ({ page }, info) => {
   await page.setViewportSize({ width: 402, height: 812 });
   await page.goto('/');
-  await page.locator('[data-action="open-forklift-frenzy"]').click();
+  await openWorkshopJob(page,'open-forklift-frenzy');
   await page.locator('.ff-level[data-index="0"]').click();
   await page.evaluate(() => {
     const ff = (window as any).__loadout.forklift;

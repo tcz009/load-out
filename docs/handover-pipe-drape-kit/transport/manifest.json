@@ -1,0 +1,53 @@
+{
+  "schema": "loadout.pipe-drape.transport-pack.v1",
+  "units": "metres",
+  "up": "+Y",
+  "models": {
+    "cargo-pipe-drape-pole-case": {
+      "model": "Models/cargo-pipe-drape-pole-case.glb",
+      "thumbnail": "Images/cargo-pipe-drape-pole-case.png",
+      "label": "WHEELED POLE CASE",
+      "pivot": "ground-centre",
+      "tris": 15134,
+      "contains": {
+        "pipe-drape-upright": 2,
+        "pipe-drape-crossbar": 1
+      },
+      "size": [
+        2.2600000022649764,
+        0.4277100010067224,
+        0.4853900007009506
+      ]
+    },
+    "cargo-pipe-drape-bag": {
+      "model": "Models/cargo-pipe-drape-bag.glb",
+      "thumbnail": "Images/cargo-pipe-drape-bag.png",
+      "label": "ZIPPED DRAPE BAG",
+      "pivot": "ground-centre",
+      "tris": 11494,
+      "contains": {
+        "pipe-drape-black": 1
+      },
+      "size": [
+        0.7799999713897705,
+        0.3417483940720558,
+        0.393087326006345
+      ]
+    },
+    "cargo-pipe-drape-base-trolley": {
+      "model": "Models/cargo-pipe-drape-base-trolley.glb",
+      "thumbnail": "Images/cargo-pipe-drape-base-trolley.png",
+      "label": "TWO-BASE TROLLEY",
+      "pivot": "ground-centre",
+      "tris": 16498,
+      "contains": {
+        "pipe-drape-base": 2
+      },
+      "size": [
+        0.5644999742507935,
+        0.6774233412444592,
+        0.5865000024735927
+      ]
+    }
+  }
+}

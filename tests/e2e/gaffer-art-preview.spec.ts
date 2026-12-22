@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 
 for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
@@ -18,7 +19,7 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
     }, touchIcon);
     expect(iconWidth).toBe(180);
     if (height === 844) await page.screenshot({ path: info.outputPath('home.png') });
-    await page.locator('[data-action="open-forklift-frenzy"]').click();
+    await openWorkshopJob(page,'open-forklift-frenzy');
     await page.locator('.ff-level[data-index="0"]').click();
     const subtitle = page.locator('.audio-subtitle-layer');
     await expect(subtitle).toHaveAttribute('data-visible', 'true');

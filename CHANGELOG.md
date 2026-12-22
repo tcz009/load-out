@@ -1,7 +1,56 @@
 # Changelog
 
+## 2.9.0 — Managed Events & Exhibition Crew (review candidate)
+
+- Adds exact hire orders, staged delivery and progressive installation, department staffing, wage accounting, simulation speeds and persistent order progress to Own Your Event. Instant building remains available.
+- Improves festival 3D scenery, camera-follow, compact mobile console and staged showtime reveal.
+- Corrects managed vehicle choreography: fork-socket-attached grouped loads, visible loaded stage stillage, straight reverse clearance before steering, stock handoff only after unload, stage-centred wider camera and perimeter crew positions.
+- Adds managed numbered exhibition bays, shell and drape stands, separate Exhibition Crew staffing, indoor distribution, aisle protection, hall entry/berth routes and a powered visitor reveal. Preserves legacy layouts.
+- Reuses registered models including existing cable ramps; no approved asset bytes or audio changed. See [QA review](docs/CREATIVE-EVENT-MANAGEMENT-QA.md). Physical iPhone and full release E2E remain acceptance gates.
+
+## Unreleased — 3D Kit Showroom and Crew Gameplay
+
+- Replaces the flat Followspot Operator board with the real festival main-stage rig, audience, live performer, cinematic fly-in to front of house, true aim-controlled 3D light, optional optical zoom and independent brightness/blackout controls. Retains the approved Jim cue sequence and separates tracking accuracy from intensity timing.
+- Adds a searchable read-only inventory with 86 truck items, 199 Blueprint pieces and 16 separately labelled reference models. Inspect actual 3D assets, orbit/zoom and compare supplied artwork without changing stock or saves.
+- Reworks 50 additional truss, PA, LED and support visuals. Actual cabinets use the supplied GLBs with mobile-friendly mesh batching and the Power On reveal uses the real pixel faces.
+- Restores 22 missing Blueprint pictures and removes obsolete rounded junction placeholders. Reconnects the supplied electric hoist and six fixtures, improves their close-up detailing, and rebuilds ballast, deck legs, clamps and deck art. See [3D Kit Inventory Audit](docs/3D-KIT-INVENTORY-AUDIT.md).
+
+## 2.8.0 — Gaffer Festival Voiceover
+
+- Appends 38 approved Jim festival/seating/flooring/power cues (63 Crew/Festival cues total; advert excluded).
+- Replaces the 2D Field to Festival board with a Three.js scene built from the registered GLBs, T9 telehandler, orbit camera and a night-time lighting reveal; keeps step saves; lazy-caches the large art set.
+- Adds pickup + projected 3D target placement and a playable T9 drive pad for the unload step (target unlocks on reaching the landing ring).
+- Loads only the 31 distinct festival GLBs required by the build plan, and adds animated crowd silhouettes plus the night-show camera.
+- Field to Festival uses its exact 18 cues with one-shot briefing, no forced generic cues, resume without earlier briefings, Mojo complete after four barriers, show and complete in order. Seating/Flooring/Power wired to their own start/complete/wrong cues.
+
+## 2.7.0 — Festival & Band kit catalogue
+
+- Registers all 145 festival/backline candidates: 101 cosmetic show-kit Blueprint entries and 29 transport carriers with manifest-linked contents; references stay out of stock.
+- Adds the playable Field to Festival 45-step board (Mojo pit, Gaffer cues, save/resume, night finale) as a 2D site-build prototype; full 3D flagship integration remains pending.
+
+## 2.6.0 — Festival Expansion: Seating, Flooring & Power Crew
+
+- Adds three Seating Crew shifts, two Flooring Crew shifts and Power Crew with staged power-up/replay.
+- Applies the supplied Festival Expansion six-playable-shift patch; 72 review-only Festival assets remain unshipped review candidates.
+
+## 2.5.0 — Complete Crew Workshop candidate
+
+- Final Crew Workshop handover: five Barrier Crew shifts, Cable Crew, LED Technician (8-cabinet plan, rear daisy-chain and optional fault repair), with 25 approved Jim Crew voice recordings.
+- Includes all prior next-pass work: Show Ready, Followspot Operator, Gaffer cinematics and audit fixes.
+
 ## Unreleased — Combined Kit Inventory
 
+- **Complete handover candidate:** applies the Over the Barrier telehandler side job; links all 81 Equipment & Truss handover thumbnails, adds 15 catalogue-only Show kit Blueprint parts with exact GLBs, six catalogue-only cargo carriers, and swaps the forklift intro/dispatch voice takes to Full Jim. Show Ready is now a playable unload → 32-beat build → centred Power On job using all eight actual LED-dolly cabinets. Followspot Operator is now a playable Crew Workshop side job with monitor aim, brightness fader, Blackout/Restore, Jim headset cues and a non-overlapping caption schedule. Full Jim walk-in and dispatch-wave cinematics are now wired via the lazy-loaded `gaffer-cinematics.glb` with Jim captions; physical iPhone acceptance remains pending. See [COMPLETE-HANDOVER-CANDIDATE.md](docs/COMPLETE-HANDOVER-CANDIDATE.md). Verified carry-over: forklift dropside e2e 1/1 and pipe/drape + carriers e2e 2/2 Chromium.
+- **Pipe & Drape Kit v2:** adds four independent Blueprint bay parts (`pipe-drape-base`, `pipe-drape-upright`, `pipe-drape-crossbar`, `pipe-drape-black`) with the supplied GLBs/PNGs, a six-piece Studio starter, and three catalog-only truck carriers (`cargo-pipe-drape-pole-case`, `cargo-pipe-drape-bag`, `cargo-pipe-drape-base-trolley`) whose metadata packs exactly one bay. The old `pipe_drape` bundle and Heras fence/foot are unchanged. See [PIPE-DRAPE-KIT-V2.md](docs/PIPE-DRAPE-KIT-V2.md).
+- **Blueprint & 3D kit handover:** adds the clip-paced 32-beat Power On demo
+  (22 validated LED-wall/PA placements then ten loose cinematic props), the
+  supplied LED wall logo finish with blue wash, warm blinder and nozzle haze,
+  and the new kit bench dressing pieces with thumbnails. The existing
+  `base-plate` gets the flat-black art at its existing socket/footprint;
+  the square box-truss corners use the corrected procedural art. A loaded
+  four-plate dolly is one catalog-only truck cargo item (`base_plate_dolly`)
+  mapping to four single `base-plate` Blueprint pieces. See
+  [BLUEPRINT-3D-KIT-HANDOVER.md](docs/BLUEPRINT-3D-KIT-HANDOVER.md).
 - **Forklift Frenzy manual camera:** drag the scene to orbit around the forklift
   and look where you are going. Orbit is independent of the steering heading,
   so the view no longer swings with the truck while reversing or turning; tap

@@ -1,0 +1,138 @@
+{
+  "schema": "loadout.pipe-drape.asset-pack.v1",
+  "units": "metres",
+  "up": "+Y",
+  "models": {
+    "pipe-drape-base": {
+      "model": "Models/pipe-drape-base.glb",
+      "thumbnail": "Images/pipe-drape-base.png",
+      "label": "WEIGHTED BASE",
+      "pivot": "ground-centre",
+      "tris": 416,
+      "sockets": {
+        "socket_upright": [
+          0,
+          0.039,
+          0
+        ]
+      },
+      "min": [
+        -0.2199999988079071,
+        -5.2154064053566707e-11,
+        -0.2199999988079071
+      ],
+      "max": [
+        0.2199999988079071,
+        0.1450000001899898,
+        0.2199999988079071
+      ],
+      "size": [
+        0.4399999976158142,
+        0.14500000024214385,
+        0.4399999976158142
+      ]
+    },
+    "pipe-drape-upright": {
+      "model": "Models/pipe-drape-upright.glb",
+      "thumbnail": "Images/pipe-drape-upright.png",
+      "label": "TELESCOPIC UPRIGHT",
+      "pivot": "bottom-centre",
+      "tris": 784,
+      "sockets": {
+        "socket_base": [
+          0,
+          0,
+          0
+        ],
+        "socket_crossbar": [
+          0,
+          2,
+          0
+        ]
+      },
+      "min": [
+        -0.03412247821688652,
+        1.4305114759416426e-8,
+        -0.03500000014901161
+      ],
+      "max": [
+        0.06599999938905239,
+        2.004500001490116,
+        0.03500000014901161
+      ],
+      "size": [
+        0.10012247760593891,
+        2.0044999871850013,
+        0.07000000029802322
+      ]
+    },
+    "pipe-drape-crossbar": {
+      "model": "Models/pipe-drape-crossbar.glb",
+      "thumbnail": "Images/pipe-drape-crossbar.png",
+      "label": "2 M CROSSBAR",
+      "pivot": "bar-centre",
+      "tris": 216,
+      "sockets": {
+        "socket_left": [
+          -1,
+          0,
+          0
+        ],
+        "socket_right": [
+          1,
+          0,
+          0
+        ],
+        "socket_drape": [
+          0,
+          0,
+          0
+        ]
+      },
+      "min": [
+        -1.0260000008642673,
+        -0.0435000007301569,
+        -0.02500000037252903
+      ],
+      "max": [
+        1.0260000008642673,
+        0.031000000052154066,
+        0.02500000037252903
+      ],
+      "size": [
+        2.0520000017285347,
+        0.07450000078231096,
+        0.05000000074505806
+      ]
+    },
+    "pipe-drape-black": {
+      "model": "Models/pipe-drape-black.glb",
+      "thumbnail": "Images/pipe-drape-black.png",
+      "label": "BLACK DRAPE",
+      "pivot": "top-centre",
+      "tris": 3068,
+      "sockets": {
+        "socket_crossbar": [
+          0,
+          0,
+          0
+        ]
+      },
+      "min": [
+        -0.9975000023841858,
+        -1.9700000286102295,
+        -0.06270653009414673
+      ],
+      "max": [
+        0.9975000023841858,
+        0.011348125025630219,
+        0.06270653009414673
+      ],
+      "size": [
+        1.9950000047683716,
+        1.9813481536358597,
+        0.12541306018829346
+      ]
+    }
+  }
+}

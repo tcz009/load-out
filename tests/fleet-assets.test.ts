@@ -72,7 +72,7 @@ describe('Fleet v1.1 asset map', () => {
     expect(ASSET_MANIFEST.manifestVersion).toBe(readFileSync(join(ROOT, 'VERSION'), 'utf8').trim());
     expect(ASSET_MANIFEST.targetGameVersion).toBe('2.2.0');
     expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(24);
-    expect(ASSET_MANIFEST.assets.filter((entry) => entry.status === 'planned')).toHaveLength(41);
+    expect(ASSET_MANIFEST.assets.filter((entry) => entry.status === 'planned')).toHaveLength(40);
     for (const slot of slots) {
       const entry = getAsset(slot.id as never);
       expect(entry.status, slot.id).toBe('production');
@@ -104,7 +104,7 @@ describe('Fleet v1.1 asset map', () => {
 
   it('keeps the remaining planned artwork inventory available for the next graphics delivery', () => {
     const planned = ASSET_MANIFEST.assets.filter((entry) => entry.status === 'planned');
-    expect(planned.length).toBe(41);
+    expect(planned.length).toBe(40);
     expect(planned.every((entry) => entry.targetPath && !entry.path && entry.version === '0.0.0')).toBe(true);
     // No vehicle model is still waiting for its supplied GLB.
     expect(planned.some((entry) => entry.kind === 'model')).toBe(false);

@@ -1,3 +1,4 @@
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 import { boot, debugState, solveByHints } from './helpers';
 import { equipmentDef } from '../../src/game/equipment';
@@ -56,7 +57,7 @@ test('compact CDJ and laptop cases can tip, rotate and drop from the touch contr
 
 test('wheeled lighting case can cycle all three Flip poses from the loading bay', async ({ page }) => {
   await boot(page);
-  await page.locator('[data-action="open-scenic-shift"]').tap();
+  await openWorkshopJob(page,'open-scenic-shift');
   await page.locator('[data-action="confirm-start"]').tap();
   await page.locator('.manifest-chip[data-type-id="lighting_case"]').tap();
   await expect(page.locator('#tip-btn')).toBeEnabled();

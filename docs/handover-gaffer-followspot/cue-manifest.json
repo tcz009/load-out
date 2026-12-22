@@ -1,0 +1,80 @@
+{
+  "voice": "Jim - Cockney London",
+  "voiceId": "sQGQZsvZ9uPuxtTy1uNh",
+  "model": "eleven_v4",
+  "sourceSha256": "478d8bb15f09a140ce968b3a16d9e27b3cfdee9fef12045a1a6f3696b84215cf",
+  "cues": [
+    {
+      "id": "gaffer.followspot.briefing",
+      "caption": "Right, spot one. Keep it dark till I say go.",
+      "speaker": "Jim - Cockney London",
+      "durationSec": 3.65,
+      "dry": "dry/gaffer.followspot.briefing.mp3",
+      "headset": "headset/gaffer.followspot.briefing.mp3",
+      "hook": "On station entry; no live cue."
+    },
+    {
+      "id": "gaffer.followspot.standby",
+      "caption": "Spot one, standby. Singer at the wing on your left.",
+      "speaker": "Jim - Cockney London",
+      "durationSec": 3.85,
+      "dry": "dry/gaffer.followspot.standby.mp3",
+      "headset": "headset/gaffer.followspot.standby.mp3",
+      "hook": "Arm the cue after this finishes."
+    },
+    {
+      "id": "gaffer.followspot.go",
+      "caption": "Spot one, go.",
+      "speaker": "Jim - Cockney London",
+      "durationSec": 1.54,
+      "dry": "dry/gaffer.followspot.go.mp3",
+      "headset": "headset/gaffer.followspot.go.mp3",
+      "hook": "Fire alone on live GO. Actual optical GO anchor is roughly 1.01 s into this clip."
+    },
+    {
+      "id": "gaffer.followspot.half_up",
+      "caption": "Half up. Lovely.",
+      "speaker": "Jim - Cockney London",
+      "durationSec": 1.76,
+      "dry": "dry/gaffer.followspot.half_up.mp3",
+      "headset": "headset/gaffer.followspot.half_up.mp3",
+      "hook": "Play after GO finishes without changing the live cue anchor."
+    },
+    {
+      "id": "gaffer.followspot.chorus_up",
+      "caption": "Stay with the singer. Take it up nice and easy.",
+      "speaker": "Jim - Cockney London",
+      "durationSec": 3.0,
+      "dry": "dry/gaffer.followspot.chorus_up.mp3",
+      "headset": "headset/gaffer.followspot.chorus_up.mp3",
+      "hook": "Chorus dimmer cue."
+    },
+    {
+      "id": "gaffer.followspot.recover",
+      "caption": "Other one, mate. Back on the singer.",
+      "speaker": "Jim - Cockney London",
+      "durationSec": 1.96,
+      "dry": "dry/gaffer.followspot.recover.mp3",
+      "headset": "headset/gaffer.followspot.recover.mp3",
+      "hook": "Optional hint only; suppress near a required cue."
+    },
+    {
+      "id": "gaffer.followspot.fade_out",
+      "caption": "Spot one, fade out.",
+      "speaker": "Jim - Cockney London",
+      "durationSec": 1.78,
+      "dry": "dry/gaffer.followspot.fade_out.mp3",
+      "headset": "headset/gaffer.followspot.fade_out.mp3",
+      "hook": "Begin the exit fade."
+    },
+    {
+      "id": "gaffer.followspot.out",
+      "caption": "And out.",
+      "speaker": "Jim - Cockney London",
+      "durationSec": 1.01,
+      "dry": "dry/gaffer.followspot.out.mp3",
+      "headset": "headset/gaffer.followspot.out.mp3",
+      "hook": "Final close."
+    }
+  ]
+}

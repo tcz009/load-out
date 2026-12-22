@@ -1,0 +1,12 @@
+LOAD OUT | Equipment and Truss Handover
+======================================
+1. Unzip and open OPEN EQUIPMENT CATALOGUE.html. Search by part name or ID.
+2. NEW models are offline review assets, not yet shipped or wired into gameplay.
+3. Read DEEPSEEK HANDOVER.md before integration.
+4. Each image and reusable GLB has the exact ID in Asset Register.json.
+5. Files in Thumbnails are the small PNGs; Pictures holds the full-size art.
+
+The visual dimensions are model bounds, not real-world rigging or safety data.
+The Met-style panel is a visual proposal and needs your reference for exact shape.
+
+Followspot side job: see FOLLOWSPOT OPERATOR - SIDE JOB.md for the prototype brief.

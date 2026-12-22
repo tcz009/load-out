@@ -1,0 +1,48 @@
+import AxeBuilder from '@axe-core/playwright';
+import {expect,test} from '@playwright/test';
+import {boot,workshopJob} from './helpers';
+import {WORKSHOP_GROUPS,LED_JOBS} from '../../src/ui/workshop-menu';
+test.use({serviceWorkers:'block'});
+test('Home, workshops, LED subpage and all menu destinations stay ordered and fit phone screens',async({page},info)=>{
+ await boot(page);
+ await expect(page.locator('.menu-brand .studio-mark')).toHaveAttribute('src',/cockney-entertainment-gold\.png/);
+ await expect.poll(()=>page.locator('.studio-mark').evaluate((img:HTMLImageElement)=>img.naturalWidth)).toBe(256);
+ await expect(page.locator('.menu-nav .nav-item')).toHaveCount(5);
+ await expect(page.locator('[data-action="open-next"]')).toBeVisible();
+ await expect(page.locator('#screen-home .department-card')).toHaveCount(6);
+ await page.screenshot({path:info.outputPath('home-organised.png'),fullPage:true});
+ await page.locator('[data-action="nav-workshop"]').first().click();await expect(page.locator('#screen-workshop .department-card')).toHaveCount(6);
+ await page.screenshot({path:info.outputPath('workshop.png'),fullPage:true});
+ const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();expect(axe.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);
+ for(const group of WORKSHOP_GROUPS){
+  await page.locator('#screen-workshop [data-group="'+group.id+'"]').click();
+  for(const job of group.jobs)await expect(page.locator('#screen-workshop [data-action="'+job.action+'"]')).toBeVisible();
+  if(group.id==='production'){
+   await expect(page.locator('#screen-workshop [data-action=open-led-menu]')).toHaveCount(1);
+   await expect(page.locator('#screen-workshop [data-action=open-led-ground-stack]')).toHaveCount(0);
+   await page.locator('[data-action=open-led-menu]').click();
+   for(const job of LED_JOBS)await expect(page.locator('#screen-workshop [data-action="'+job.action+'"]')).toBeVisible();
+   await expect.poll(()=>page.locator('#screen-workshop .workshop-job-art img').evaluateAll(images=>images.every(img=>(img as HTMLImageElement).complete&&(img as HTMLImageElement).naturalWidth>0))).toBe(true);await page.screenshot({path:info.outputPath('led-three-shifts.png'),fullPage:true});
+   await page.locator('#screen-workshop .workshop-back').click();
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+  await page.locator('#screen-workshop [data-action=workshop-overview]').click();
+ }
+ await page.locator('[data-action=nav-career]').click();await expect(page.locator('#screen-career')).toBeVisible();
+ await page.locator('[data-action=nav-crew]').click();await expect(page.locator('#screen-crew .training-chip')).toHaveCount(16);
+ await page.locator('[data-action=nav-settings]').click();await expect(page.locator('#screen-settings')).toBeVisible();
+ await page.locator('[data-action=nav-home]').click();await expect(page.locator('#screen-home')).toBeVisible();
+});
+test('real LED and showroom routes return to the correct department',async({page})=>{
+ test.setTimeout(180000);await boot(page);
+ await (await workshopJob(page,'open-led-ground-stack')).click();await expect(page.locator('.lt-shift')).toBeVisible({timeout:60000});
+ // normal close control, then navigation retains the LED department
+ await page.locator('.lt-shift [data-lt=exit]').first().click();
+ await expect(page.locator('#screen-workshop [data-action=open-led-ground-stack]')).toBeVisible();
+ await (await workshopJob(page,'open-kit-showroom')).click();
+ await expect(page.locator('[aria-label="Kit Showroom"]')).toBeVisible({timeout:60000});
+});
+
+test('Exhibition Crew opens its existing indoor build and returns to site department',async({page})=>{
+ test.setTimeout(120000);await boot(page);await (await workshopJob(page,'open-exhibition-crew')).click();const job=page.locator('[data-testid=venue-takeover]');await expect(job).toHaveAttribute('data-family','expo',{timeout:60000});await expect(job).toHaveAttribute('data-ready','true',{timeout:60000});await job.getByRole('button',{name:'Back to Home'}).click();await expect(page.locator('#screen-workshop [data-action=open-exhibition-crew]')).toBeVisible();
+});

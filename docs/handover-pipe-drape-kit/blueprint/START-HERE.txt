@@ -1,0 +1,41 @@
+LOAD OUT • PIPE & DRAPE
+Art and integration handover. Nothing is installed or deployed.
+
+Four separate modular GLB models, four clean PNG inventory thumbnails, an
+assembled-bay preview and a manifest of the measured dimensions and snap
+nodes. Original art made for LOAD OUT. No third-party asset dependencies.
+All models reloaded after export; mesh bounds and socket nodes verified.
+
+One in-game 2.00 m bay uses:
+  2 x pipe-drape-base      weighted base
+  2 x pipe-drape-upright   telescopic upright, extended to 2.00 m
+  1 x pipe-drape-crossbar  2.00 m between upright centres
+  1 x pipe-drape-black     pleated black drape
+
+BUILD ORDER / BLUEPRINT
+  Bases → uprights → crossbar → drape. The drape is supported by the
+  crossbar, never by truss. The crossbar needs both uprights and their bases.
+  Give each of the four pieces its own stable ID and thumbnail. Preserve
+  existing IDs and saved builds. Do not alias the weighted pipe-and-drape
+  base to the existing truss base plate.
+
+ASSET COORDINATES (authoring metre units, +Y up; front is +Z)
+  Example single bay, local floor Y = 0:
+    Base positions       (-1.0,0,0) and (1.0,0,0).
+    Upright positions    (-1.0,.039,0) and (1.0,.039,0).
+    Crossbar and drape   (0,2.039,0), same yaw.
+  Rotate as a single local group for placement behind the rig.
+  Optional two-bay stage background: 3 bases, 3 uprights, 2 crossbars,
+  2 drapes. Share the middle support; don't double-count it.
+  Keep installed vs cargo dimensions separate if adding truck inventory:
+  the cloth packs folded and the upright collapses. These meshes show the
+  installed shapes. Do not use their deployed bounds as packed dimensions.
+
+DEEPSEEK ACCEPTANCE CHECK
+  Install the exact PNG and GLB for each model in manifest.json.
+  Open the real inventory in regular entry flow; verify four separate cards
+  and that each card instantiates its matching 3D model.
+  Build a bay with the order above; reject a missing support, then validate
+  the assembled bay and check that save/reload preserves all six placements.
+  Check narrow portrait at iPhone width and desktop. Keep live NAS unchanged
+  until Tommy approves deployment.

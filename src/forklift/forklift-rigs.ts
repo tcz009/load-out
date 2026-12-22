@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
+import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import { buildEquipmentModel } from '../render/equipment-models';
 import { equipmentDef } from '../game/equipment';
 import {
@@ -380,10 +383,9 @@ export function buildForklift(spec: ForkliftSpec): ForkliftRig {
       fleetState.reason = `No fleet mapping for ${spec.id}`;
       return Promise.resolve();
     }
-    // T9 is a showroom-only reference for the future telehandler slot: never
-    // fetch or show it in gameplay even if a future rig is constructed early.
-    if (spec.future) {
-      fleetState.reason = 'Future machine: showroom only';
+    // T9 is playable in Telehandler Crew, but not in a flatbed forklift shift.
+    if (spec.future||spec.separateJob) {
+      fleetState.reason = 'Dedicated machine: Telehandler Crew';
       return Promise.resolve();
     }
     const token = ++fleetToken;
@@ -820,6 +822,7 @@ export interface CargoVisual {
   group: THREE.Group;
   model: THREE.Object3D;
   dims: [number, number, number];
+  loadArt:()=>Promise<void>;disposeArt:()=>void;artState:'procedural'|'loading'|'glb'|'fallback';
 }
 
 /** Existing kit model wrapped in a bright pallet, scaled from LOAD OUT cells to forklift world metres. */
@@ -839,5 +842,9 @@ export function buildCargoVisual(load: ForkliftLoadDef): CargoVisual {
     outer.add(second);
   }
   outer.add(model);
-  return { group: outer, model, dims: [w, h, d] };
+  const assetId=load.equipmentType==='base_plate_dolly'?'base-plate-dolly':load.equipmentType;
+  const url=FESTIVAL_MODEL_URLS[assetId]??(KIT_MODEL_URLS as Record<string,string>)[assetId];
+  let alive=true,owned:THREE.Group|null=null;
+  const dispose=(g:THREE.Group)=>{const geos=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();g.traverse(o=>{if(o instanceof THREE.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const v of Object.values(m))if(v instanceof THREE.Texture)textures.add(v);}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());};
+  const art:CargoVisual={group:outer,model,dims:[w,h,d],artState:'procedural',async loadArt(){if(!url||!alive)return;art.artState='loading';try{const root=(await new GLTFLoader().loadAsync(url)).scene;if(!alive){dispose(root);return;}const b=new THREE.Box3().setFromObject(root),size=b.getSize(new THREE.Vector3()),centre=b.getCenter(new THREE.Vector3()),scale=Math.min(w/Math.max(.001,size.x),h/Math.max(.001,size.y),d/Math.max(.001,size.z));root.position.sub(centre).multiplyScalar(scale);root.scale.multiplyScalar(scale);root.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});model.visible=false;pallet.visible=false;outer.add(root);owned=root;art.artState='glb';}catch{if(alive)art.artState='fallback';}},disposeArt(){alive=false;if(owned){owned.removeFromParent();dispose(owned);owned=null;}}};return art;
 }

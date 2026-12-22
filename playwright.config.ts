@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = 4173;
+const PORT = Number(process.env.LOADOUT_TEST_PORT ?? 4173);
 const PREBUILT = process.env.PLAYWRIGHT_PREBUILT === '1';
 const PREVIEW = `./node_modules/.bin/vite preview --host 127.0.0.1 --port ${PORT} --strictPort`;
 const WEB_SERVER_COMMAND = PREBUILT ? PREVIEW : `./node_modules/.bin/vite build && ${PREVIEW}`;

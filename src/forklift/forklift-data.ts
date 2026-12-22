@@ -1,3 +1,4 @@
+import type {TerrainCourse} from './terrain';
 import type { VehicleDef } from '../game/types';
 
 export type ForkliftKind = 'counterbalance' | 'electric' | 'heavy' | 'rough' | 'telehandler';
@@ -22,6 +23,7 @@ export interface ForkliftSpec {
   forkLength: number;
   wheelbase: number;
   future?: boolean;
+  separateJob?: boolean;
 }
 
 /** The fleet follows the progression in the briefing: little electric, heavy, rough-ground, then telehandler. */
@@ -111,7 +113,7 @@ export const FORKLIFTS: ForkliftSpec[] = [
     name: 'Telehandler',
     short: 'Telehandler',
     kind: 'telehandler',
-    blurb: 'A telescopic boom for the biggest festival builds. Arriving in a future shift.',
+    blurb: 'A telescopic boom for dedicated reach and placement challenges. Choose Telehandler Crew.',
     badge: '05',
     color: '#fa5c43',
     accent: '#20475a',
@@ -125,7 +127,7 @@ export const FORKLIFTS: ForkliftSpec[] = [
     mastHeight: 4.6,
     forkLength: 1.7,
     wheelbase: 2.5,
-    future: true,
+    separateJob: true,
   },
 ];
 
@@ -300,7 +302,7 @@ export const FORKLIFT_LOADS: Record<string, ForkliftLoadDef> = {
   fence_feet: { id: 'fence_feet', label: 'Fence feet pallet', equipmentType: 'fence_foot', hint: 'Heavy little blocks on a pallet.', stackNote: 'Base' },
   aluminium_truss: { id: 'aluminium_truss', label: 'Aluminium truss', equipmentType: 'truss_short', hint: 'Light but long. Mind the span.', stackNote: 'Top' },
   long_truss: { id: 'long_truss', label: '4m aluminium truss', equipmentType: 'truss_long', hint: 'Longer truss — turn it to fit.', stackNote: 'Top' },
-  mojo_barrier: { id: 'mojo_barrier', label: 'Mojo barrier', equipmentType: 'pedestrian_barrier', hint: 'Heavy base. Keep it low.', stackNote: 'Base' },
+  mojo_barrier: { id: 'mojo_barrier', label: 'Front-of-stage barrier', equipmentType: 'pedestrian_barrier', hint: 'Heavy base. Keep it low.', stackNote: 'Base' },
   deck_legs: { id: 'deck_legs', label: 'Deck legs bundle', equipmentType: 'deck_legs_short', hint: 'Short leg tube bundle.', stackNote: 'Top' },
   cable_ramp: { id: 'cable_ramp', label: 'Cable ramp', equipmentType: 'cable_ramp', hint: 'Yellow cable protector. Needs its own bay.', stackNote: 'Floor' },
   trackway_panel: { id: 'trackway_panel', label: 'Trackway panel', equipmentType: 'cable_ramp', hint: 'Flat ground-protection panel.', stackNote: 'Floor' },
@@ -308,6 +310,11 @@ export const FORKLIFT_LOADS: Record<string, ForkliftLoadDef> = {
   concrete_ballast: { id: 'concrete_ballast', label: 'Concrete ballast', equipmentType: 'pallet', hint: 'Concrete blocks on a pallet. Very heavy.', stackNote: 'Base' },
   generator: { id: 'generator', label: 'Generator', equipmentType: 'equipment_crate', hint: 'Generator in its site crate. Keep flat.', stackNote: 'Base' },
   flight_case: { id: 'flight_case', label: 'Flight case', equipmentType: 'flight_large', hint: 'Hard case with wheels.', stackNote: 'Base' },
+  trackway_stillage: {id:'trackway_stillage',label:'Five heavy trackway mats',equipmentType:'flooring-heavy-pallet-loaded',hint:'Real heavy mat pallet. Take the firm route.',stackNote:'Base'},
+  pedestrian_sheets: {id:'pedestrian_sheets',label:'Eight pedestrian floor sheets',equipmentType:'flooring-pedestrian-pallet-loaded',hint:'Floor protection on a real pallet.',stackNote:'Base'},
+  base_plate_trolley: {id:'base_plate_trolley',label:'Base plate dolly · four plates',equipmentType:'base_plate_dolly',hint:'Four plates in the carrier.',stackNote:'Base'},
+  led_dolly: {id:'led_dolly',label:'LED cabinet dolly',equipmentType:'led_dolly',hint:'Loaded video dolly. Keep it upright.',stackNote:'Base'},
+  touring_rack: {id:'touring_rack',label:'Touring control rack',equipmentType:'touring_rack',hint:'Loaded equipment rack.',stackNote:'Base'},
   equipment_stillage: { id: 'equipment_stillage', label: 'Equipment stillage', equipmentType: 'stillage', hint: 'Blue stillage. Stackable when empty.', stackNote: 'Base' },
 };
 
@@ -328,6 +335,7 @@ export interface ForkliftLevel {
   client: string;
   brief: string;
   environment: ForkliftEnvironment;
+  terrain?: TerrainCourse;
   forkliftId: string;
   trucks: ForkliftLevelTruck[];
   parTime: number;
@@ -380,7 +388,7 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
   {
     id: 'FF006', number: 6, title: 'Rough Ground, Soft Hands', client: 'Latitude Festival',
     brief: 'Grass underfoot and a big site to cross. Trackway panels, ballast and a generator.',
-    environment: 'festival_field', forkliftId: 'rough-terrain', unlockStars: 12,
+    environment: 'festival_field', forkliftId: 'rough-terrain', terrain:'field', unlockStars: 12,
     parTime: 260, balanceMin: 20,
     trucks: [{ flatbedId: 'rigid18', cargo: [{ loadId: 'trackway_panel', count: 2 }, { loadId: 'generator', count: 1 }, { loadId: 'concrete_ballast', count: 1 }] }],
     newThing: 'Rough-terrain forklift',
@@ -415,11 +423,16 @@ export const FORKLIFT_LEVELS: ForkliftLevel[] = [
   {
     id: 'FF010', number: 10, title: 'The Step-Frame Showstopper', client: 'Royal Albert Hall',
     brief: 'The grand finale: long truss, heavy decks, cases and a step-frame trailer fit for the West End.',
-    environment: 'festival_field', forkliftId: 'rough-terrain', unlockStars: 25,
+    environment: 'festival_field', forkliftId: 'rough-terrain', terrain:'field', unlockStars: 25,
     parTime: 380, balanceMin: 20, timeLimit: 620,
     trucks: [{ flatbedId: 'stepframe', cargo: [{ loadId: 'steeldeck_8x4', count: 2 }, { loadId: 'steeldeck_4x4', count: 2 }, { loadId: 'long_truss', count: 2 }, { loadId: 'flight_case', count: 2 }, { loadId: 'deck_legs', count: 2 }] }],
     newThing: 'Step-frame trailer finale',
   },
+  {id:'FF011',number:11,title:'Mud, Mats and a Mission',client:'Meadow Festival',brief:'The field is soft. Use the silver trackway across the muddy band and load the actual mat stillage.',environment:'festival_field',terrain:'mud-lane',forkliftId:'rough-terrain',unlockStars:28,parTime:300,balanceMin:15,trucks:[{flatbedId:'rigid18',cargo:[{loadId:'trackway_stillage',count:1},{loadId:'pedestrian_sheets',count:1},{loadId:'base_plate_trolley',count:1}]}],newThing:'Mud and a firm trackway crossing'},
+  {id:'FF012',number:12,title:'The Trackway Detour',client:'Riverside Weekender',brief:'The crossing has moved north. Drive around the wet strip with the LED dolly and control stock.',environment:'festival_field',terrain:'trackway',forkliftId:'rough-terrain',unlockStars:31,parTime:300,balanceMin:15,trucks:[{flatbedId:'rigid18',cargo:[{loadId:'led_dolly',count:1},{loadId:'touring_rack',count:1},{loadId:'flight_case',count:2}]}],newThing:'Protected route with AV stock'},
+  {id:'FF013',number:13,title:'Gravel, Gates and Gear',client:'County Show Crew',brief:'Mixed footing, a muddy pocket and a gravel route. Bring fence feet, deck stacks and a generator back to the bed.',environment:'festival_field',terrain:'gravel',forkliftId:'rough-terrain',unlockStars:34,parTime:320,balanceMin:15,trucks:[{flatbedId:'rigid26',cargo:[{loadId:'fence_feet',count:2},{loadId:'steeldeck_8x4',count:2},{loadId:'generator',count:1},{loadId:'heras_stillage',count:1}]}],newThing:'Mixed surfaces and heavier loads'},
+  {id:'FF014',number:14,title:'Last Truck off the Field',client:'Festival Strike',brief:'Two trucks, two manifests, a wet crossing and touring kit to send home. Keep the route clear and finish both loads.',environment:'festival_field',terrain:'mud-lane',forkliftId:'rough-terrain',unlockStars:37,parTime:420,timeLimit:720,balanceMin:15,trucks:[{flatbedId:'rigid18',cargo:[{loadId:'trackway_stillage',count:1},{loadId:'base_plate_trolley',count:1},{loadId:'steeldeck_4x4',count:2}]},{flatbedId:'rigid26',cargo:[{loadId:'led_dolly',count:1},{loadId:'touring_rack',count:1},{loadId:'flight_case',count:2},{loadId:'pedestrian_sheets',count:1}]}],newThing:'Rough-ground two-truck finale'},
+
 ];
 
 export function forkliftSpec(id: string): ForkliftSpec {
@@ -427,5 +440,5 @@ export function forkliftSpec(id: string): ForkliftSpec {
 }
 
 export function forkliftUnlocked(levelUnlocked: number, spec: ForkliftSpec): boolean {
-  return !spec.future && levelUnlocked >= spec.unlockLevel;
+  return !spec.future && !spec.separateJob && levelUnlocked >= spec.unlockLevel;
 }
