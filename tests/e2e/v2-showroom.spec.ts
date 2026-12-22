@@ -19,7 +19,7 @@ test.describe('v2.1 Fleet Showroom', () => {
     await expect.poll(async () => wordmark.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(100);
 
     const launch=await workshopJob(page,'open-vehicle-showroom');
-    await expect(launch).toContainText('FLEET SHOWROOM');
+    await expect(launch).toContainText('Fleet Showroom');
     await launch.click();
     await page.waitForFunction(() => (window as any).__loadout.showroom?.getDebugState().ready === true, undefined, { timeout: 60_000 });
     await expect(page.locator('[data-vs-root]')).toBeVisible();

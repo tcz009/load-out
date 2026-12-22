@@ -36,7 +36,7 @@ test.describe('v2.0 Truss Master + Blueprint Studio', () => {
     await boot(page);
 
     const launch=await workshopJob(page,'open-truss-master');
-    await expect(launch).toContainText('TRUSS MASTER');
+    await expect(launch).toContainText('Truss Master');
     await launch.click();
     await page.waitForFunction(() => (window as any).__loadout.truss?.getDebugState().screen === 'hub', undefined, { timeout: 60_000 });
     await expect(page.locator('[data-testid="truss-root"]')).toBeVisible();

@@ -68,9 +68,13 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
 
     // Hold the keyboard lift control and verify the hydraulic carriage rises.
     await page.keyboard.down('r');
-    await page.waitForTimeout(450);
-    await page.keyboard.up('r');
-    expect(await page.evaluate(() => (window as any).__loadout.forklift.fork.lift)).toBeGreaterThan(0.15);
+    try {
+      // Slow software-rendered WebKit frames clamp simulation delta time.
+      // Keep the real key held until the measured hydraulic lift moves.
+      await expect.poll(() => page.evaluate(() => (window as any).__loadout.forklift.fork.lift), { timeout: 15_000 }).toBeGreaterThan(0.15);
+    } finally {
+      await page.keyboard.up('r');
+    }
 
     // Camera button cycles through the four viewpoints.
     await page.locator('[data-ff="camera"]').click();
