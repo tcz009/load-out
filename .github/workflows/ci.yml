@@ -85,12 +85,18 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  # Download Playwright browsers once, then let every test shard restore them.
+  # Validate the exact prebuilt browser/OS image once. Every browser shard
+  # uses that same pinned image, eliminating slow independent apt downloads.
   browser-cache:
     name: "Prepare Playwright browser cache"
     needs: candidate-proof
     if: ${{ needs.candidate-proof.outputs.verified != 'true' && (github.event_name != 'workflow_dispatch' || inputs.tier != 'fast') }}
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      options: --ipc=host
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -100,15 +106,9 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ${{ github.workspace }}/.pw-browsers
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-1.64.1-v1
-      - name: Install Playwright browsers on cache miss
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium webkit
+      - name: Verify prebuilt Chromium and WebKit launch
+        run: |
+          node --input-type=module -e 'import { chromium, webkit } from "playwright"; for (const engine of [chromium, webkit]) { const browser = await engine.launch(); try { const page = await browser.newPage(); await page.setContent("<h1>Browser ready</h1>"); if (await page.locator("h1").textContent() !== "Browser ready") throw new Error("Browser smoke failed"); console.log(engine.name(), browser.version()); } finally { await browser.close(); } }'
 
   # Tier 2 - targeted gameplay on pull requests: core loading loop, Forklift
   # Frenzy and cold-start offline resilience, in Chromium and WebKit.
@@ -117,9 +117,13 @@ jobs:
     needs: [fast, browser-cache]
     if: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.tier == 'targeted') }}
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      options: --ipc=host
     timeout-minutes: 25
     env:
       PLAYWRIGHT_PREBUILT: "1"
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -133,18 +137,6 @@ jobs:
         with:
           name: app-dist
           path: dist
-      - name: Restore Playwright browser cache
-        id: playwright-cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ${{ github.workspace }}/.pw-browsers
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-1.64.1-v1
-      - name: Install Playwright browsers on cache miss
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium webkit
-      - name: Install Playwright OS dependencies on cache hit
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium webkit
       - name: Run targeted gameplay tier
         run: npm run test:gameplay
       - name: Upload targeted Playwright report
@@ -164,6 +156,9 @@ jobs:
     needs: [fast, browser-cache, candidate-proof]
     if: ${{ needs.candidate-proof.outputs.verified != 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.tier == 'full')) }}
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      options: --ipc=host
     # Runner package mirrors can consume much of the setup time. Do not
     # cancel a passing browser suite before its report and final job finish.
     timeout-minutes: 45
@@ -173,6 +168,7 @@ jobs:
         shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     env:
       PLAYWRIGHT_PREBUILT: "1"
+      PLAYWRIGHT_BROWSERS_PATH: /ms-playwright
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -186,18 +182,6 @@ jobs:
         with:
           name: app-dist
           path: dist
-      - name: Restore Playwright browser cache
-        id: playwright-cache
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: ${{ github.workspace }}/.pw-browsers
-          key: ${{ runner.os }}-ubuntu-24.04-playwright-1.64.1-v1
-      - name: Install Playwright browsers on cache miss
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium webkit
-      - name: Install Playwright OS dependencies on cache hit
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium webkit
       - name: Download verified test lists
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:

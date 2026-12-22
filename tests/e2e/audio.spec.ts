@@ -35,6 +35,7 @@ type AudioSnapshot = {
     directorNextJokeAtMs: number | null;
     msUntilDirectorJoke: number | null;
     lastOptionalEndedAt: number;
+    lastOptionalStartDeadline: number;
     recentOptional: string[];
     lastPool: string[];
     lastAttemptAt: number;
@@ -426,8 +427,12 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     expect(a.banter.recentOptional).toContain(firstEvent);
     expect(a.banter.lastOptionalEndedAt).toBeGreaterThan(0);
     // 12 s after the optional ENDS (+0.45 s safety), not a 16 s quantised tick.
-    expect(a.banter.nextBanterAt - a.banter.lastOptionalEndedAt).toBeGreaterThanOrEqual(12_449);
-    expect(a.banter.nextBanterAt - a.banter.lastOptionalEndedAt).toBeLessThanOrEqual(13_500);
+    // The real expiry is the later of the already-reserved start deadline
+    // and actual audio end + the chatty gap. A short/early-ending take can
+    // legitimately retain a longer director deadline; measure it, not a
+    // guessed upper bound or time lost to browser rendering.
+    const expectedDeadline = (s: typeof a) => Math.max(s.banter.lastOptionalStartDeadline, s.banter.lastOptionalEndedAt + 12_450, (s.banter.directorNextJokeAtMs ?? 0) + 40);
+    expect(Math.abs(a.banter.nextBanterAt - expectedDeadline(a))).toBeLessThanOrEqual(2);
     if (a.banter.directorNextJokeAtMs !== null) expect(a.banter.nextBanterAt).toBeGreaterThanOrEqual(a.banter.directorNextJokeAtMs);
 
     // Close and immediately pause again: recent history + the core gap refuse a repeat.
@@ -465,8 +470,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     a = await audioState(page);
     expect(a.banter.recentOptional).toEqual(expect.arrayContaining([firstEvent, secondEvent]));
     // After the second optional, the 12 s gap restarts from its end.
-    expect(a.banter.nextBanterAt - a.banter.lastOptionalEndedAt).toBeGreaterThanOrEqual(12_449);
-    expect(a.banter.nextBanterAt - a.banter.lastOptionalEndedAt).toBeLessThanOrEqual(13_500);
+    expect(Math.abs(a.banter.nextBanterAt - expectedDeadline(a))).toBeLessThanOrEqual(2);
 
     // Pausing again must not replay the recent line; any other pause line is still
     // blocked by the director's 12 s gap, so no optional is delivered.

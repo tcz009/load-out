@@ -386,6 +386,7 @@ export class LoadOutApp {
   private optionalHistory: OptionalHistoryEntry[] = [];
   private optionalInFlight: string | null = null;
   private lastOptionalEndedAt = 0;
+  private lastOptionalStartDeadline = 0;
   private lastBanterPool: string[] = [];
   private lastBanterAttemptAt = 0;
   private castorMoveAt = 0;
@@ -838,6 +839,7 @@ export class LoadOutApp {
           this.nextBanterAt,
           performance.now() + (delivery.seconds + 0.35) * 1000 + banterGapMs(mode) + 450,
         );
+        this.lastOptionalStartDeadline = this.nextBanterAt;
       }
     }
   }
@@ -4633,6 +4635,7 @@ export class LoadOutApp {
           directorNextJokeAtMs: schedule ? Math.round(schedule.nextJokeAtMs) : null,
           msUntilDirectorJoke: schedule ? Math.round(schedule.nextJokeAtMs - performance.now()) : null,
           lastOptionalEndedAt: Math.round(this.lastOptionalEndedAt),
+          lastOptionalStartDeadline: Math.round(this.lastOptionalStartDeadline),
           recentOptional: recentOptionalEvents(this.optionalHistory, Date.now()),
           lastPool: [...this.lastBanterPool],
           lastAttemptAt: Math.round(this.lastBanterAttemptAt),
