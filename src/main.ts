@@ -107,6 +107,18 @@ try {
   window.__loadout = app;
   window.__loadoutReady = true;
   document.documentElement.classList.add('loadout-ready');
+
+  const openPreviewJob = (): void => {
+    const action = location.hash === '#barrier-crew' ? 'open-barrier-shift' : location.hash === '#cable-crew' ? 'open-cable-crew' : location.hash === '#led-technician' ? 'open-led-technician' : null;
+    if (!action) return;
+    const button = appRoot.querySelector<HTMLButtonElement>('[data-action="'+action+'"]');
+    if (!button) return;
+    history.replaceState(history.state, '', location.pathname + location.search);
+    button.click();
+  };
+  window.addEventListener('hashchange', openPreviewJob);
+  openPreviewJob();
+
   // Only after the game is ready: honour the opt-in and lazy-load the dev panel.
   const request = readDiagnosticsRequest();
   if (request.enabled) enableDiagnostics(request.soakSeconds);

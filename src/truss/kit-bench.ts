@@ -15,6 +15,11 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'review-ped-barrier': blueprintKitAsset('images/review-ped-barrier.png'),
+  'review-chapter-8': blueprintKitAsset('images/review-chapter-8.png'),
+  'review-met-barrier': blueprintKitAsset('images/review-met-barrier.png'),
+  'review-ped-stack': blueprintKitAsset('images/review-ped-stack.png'),
+  'review-met-stillage': blueprintKitAsset('images/review-met-stillage.png'),
   'base-plate': blueprintKitAsset('images/base-plate.png'),
   'box-corner-2way': blueprintKitAsset('images/square-corner-2way.png'),
   'box-corner-3way': blueprintKitAsset('images/square-corner-3way.png'),
@@ -34,6 +39,11 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, HANDOVER_EQUIP
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'review-ped-barrier': blueprintKitAsset('models/review-ped-barrier.glb'),
+  'review-chapter-8': blueprintKitAsset('models/review-chapter-8.glb'),
+  'review-met-barrier': blueprintKitAsset('models/review-met-barrier.glb'),
+  'review-ped-stack': blueprintKitAsset('models/review-ped-stack.glb'),
+  'review-met-stillage': blueprintKitAsset('models/review-met-stillage.glb'),
   'base-plate': blueprintKitAsset('models/base-plate.glb'),
   'low-deck-top': blueprintKitAsset('models/low-deck-top.glb'),
   'short-deck-leg': blueprintKitAsset('models/short-deck-leg.glb'),
@@ -76,6 +86,11 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'review-ped-barrier': 'review-ped-barrier',
+  'review-chapter-8': 'review-chapter-8',
+  'review-met-barrier': 'review-met-barrier',
+  'review-ped-stack': 'review-ped-stack',
+  'review-met-stillage': 'review-met-stillage',
   'base-plate': 'base-plate',
   'low-deck-top': 'low-deck-top',
   'short-deck-leg': 'short-deck-leg',

@@ -2844,6 +2844,7 @@ export class TrussMaster {
           <button class="tm-linkbtn" data-action="studio-duplicate" data-testid="truss-studio-duplicate">⧉ Duplicate</button>
           <button class="tm-linkbtn" data-action="studio-delete" data-testid="truss-studio-delete">🗑 Delete</button>
           <button class="tm-linkbtn" data-action="studio-import" data-testid="truss-studio-import">⇧ Import JSON</button>
+          <button class="tm-linkbtn" data-action="studio-barrier-review" data-testid="truss-studio-barrier-review">Barrier kit review</button>
           <button class="tm-linkbtn" data-action="studio-led-wall" data-testid="truss-studio-led-wall">▦ LED wall kit (8 cabinets)</button>
           <button class="tm-linkbtn" data-action="studio-pipe-drape-bay" data-testid="truss-studio-pipe-drape-bay">▥ Pipe &amp; drape bay (6 pieces)</button>
           <button class="tm-linkbtn" data-action="studio-export-design" data-testid="truss-studio-export-design">⇩ Design JSON</button>
@@ -2933,6 +2934,30 @@ export class TrussMaster {
     this.updateStudioTitle();
     this.showToast('Loaded 8 led-cabinet-500 units from the LED dolly. Save to keep this wall.', 'success', 3.4);
     this.sfx('place');
+  }
+
+  private loadBarrierKitReview(): void {
+    if (this.screen !== 'studio') return;
+    const design = ledWallStarterDesign(this.studioDesigns.map((d) => d.id), this.nowFn().getTime());
+    design.name = 'Barrier Crew · kit review';
+    design.description = 'Deployed bars and packed carrier models with the existing Mojo and square-corner LED rig.';
+    design.grid.depth = 24;
+    const props: PlacedPiece[] = [
+      { componentId: 'mojo-front-barrier', anchor: [15, 0, 12], orientation: 0 },
+      { componentId: 'review-ped-barrier', anchor: [10, 0, 15], orientation: 0 },
+      { componentId: 'review-chapter-8', anchor: [15, 0, 15], orientation: 0 },
+      { componentId: 'review-met-barrier', anchor: [20, 0, 15], orientation: 0 },
+      { componentId: 'review-ped-stack', anchor: [11, 0, 19], orientation: 0 },
+      { componentId: 'review-met-stillage', anchor: [19, 0, 19], orientation: 0 },
+    ];
+    design.pieces = [...design.pieces, ...props];
+    this.studioDirty = true;
+    this.studioLibraryOpen = false;
+    this.loadStudioDesign(design);
+    this.renderPalette();
+    this.renderToolbar();
+    this.renderStudio();
+    this.updateStudioTitle();
   }
 
   private addPipeDrapeBayStarter(): void {
@@ -3505,6 +3530,9 @@ export class TrussMaster {
         return;
       case 'studio-import':
         this.openImport();
+        return;
+      case 'studio-barrier-review':
+        this.loadBarrierKitReview();
         return;
       case 'studio-led-wall':
         this.addLedWallStarter();

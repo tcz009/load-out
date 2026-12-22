@@ -1,0 +1,352 @@
+[
+  {
+    "event": "gaffer.barrier.ped_intro",
+    "category": "crew",
+    "caption": "Four peds along that line, mate. Let’s get ’em in.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.barrier.ped_intro.mp3",
+        "seconds": 3.082
+      }
+    ]
+  },
+  {
+    "event": "gaffer.barrier.ped_done",
+    "category": "crew",
+    "caption": "Lovely. Look at ’em using your queue.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.barrier.ped_done.mp3",
+        "seconds": 3.082
+      }
+    ]
+  },
+  {
+    "event": "gaffer.barrier.mojo_intro",
+    "category": "crew",
+    "caption": "Keep that front-of-stage line tight. Four Mojos, nice and straight.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.barrier.mojo_intro.mp3",
+        "seconds": 5.329
+      }
+    ]
+  },
+  {
+    "event": "gaffer.barrier.mojo_done",
+    "category": "crew",
+    "caption": "That’s the front secure. Bring up the lights!",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.barrier.mojo_done.mp3",
+        "seconds": 3.161
+      }
+    ]
+  },
+  {
+    "event": "gaffer.barrier.chapter_intro",
+    "category": "crew",
+    "caption": "Two each side of the crossing. Leave the middle clear.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.barrier.chapter_intro.mp3",
+        "seconds": 3.866
+      }
+    ]
+  },
+  {
+    "event": "gaffer.barrier.chapter_done",
+    "category": "crew",
+    "caption": "That’s it. Pedestrians can cross now.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.barrier.chapter_done.mp3",
+        "seconds": 2.691
+      }
+    ]
+  },
+  {
+    "event": "gaffer.barrier.met_intro",
+    "category": "crew",
+    "caption": "Keep the delivery lane clear. Run the Mets up and round the corner.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.barrier.met_intro.mp3",
+        "seconds": 4.754
+      }
+    ]
+  },
+  {
+    "event": "gaffer.barrier.met_done",
+    "category": "crew",
+    "caption": "Lovely. Delivery lane clear and the kit bay fenced off.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.barrier.met_done.mp3",
+        "seconds": 4.519
+      }
+    ]
+  },
+  {
+    "event": "gaffer.barrier.heras_intro",
+    "category": "crew",
+    "caption": "Feet first, mate. Then slot the two Heras panels into their bases.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.barrier.heras_intro.mp3",
+        "seconds": 5.068
+      }
+    ]
+  },
+  {
+    "event": "gaffer.barrier.heras_done",
+    "category": "crew",
+    "caption": "Both fence panels seated. Nice tidy perimeter.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.barrier.heras_done.mp3",
+        "seconds": 3.971
+      }
+    ]
+  },
+  {
+    "event": "gaffer.cable.intro",
+    "category": "crew",
+    "caption": "Run the cable from front of house to the stage. Keep the walkway clear.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.cable.intro.mp3",
+        "seconds": 5.146
+      }
+    ]
+  },
+  {
+    "event": "gaffer.cable.shortcut",
+    "category": "crew",
+    "caption": "Keep the cable on the marked run. Leave the public walkway clear.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.cable.shortcut.mp3",
+        "seconds": 5.146
+      }
+    ]
+  },
+  {
+    "event": "gaffer.cable.ramps",
+    "category": "crew",
+    "caption": "Cable’s down. Cover both halves of the crossing.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.cable.ramps.mp3",
+        "seconds": 3.396
+      }
+    ]
+  },
+  {
+    "event": "gaffer.cable.early",
+    "category": "crew",
+    "caption": "Not yet, mate. Finish the cable route and cover the crossing.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.cable.early.mp3",
+        "seconds": 3.866
+      }
+    ]
+  },
+  {
+    "event": "gaffer.cable.done",
+    "category": "crew",
+    "caption": "Lovely. Crossing clear, lights on, show ready!",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.cable.done.mp3",
+        "seconds": 3.971
+      }
+    ]
+  },
+  {
+    "event": "gaffer.led.build_intro",
+    "category": "crew",
+    "caption": "Build from the bottom row, mate. Follow the plan, one cabinet at a time.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.led.build_intro.mp3",
+        "seconds": 5.251
+      }
+    ]
+  },
+  {
+    "event": "gaffer.led.build_wrong",
+    "category": "crew",
+    "caption": "Follow the plan from the bottom row. Check which cabinet’s next.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.led.build_wrong.mp3",
+        "seconds": 4.441
+      }
+    ]
+  },
+  {
+    "event": "gaffer.led.rear",
+    "category": "crew",
+    "caption": "Wall up. Let’s go round the back, follow the signal plan.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.led.rear.mp3",
+        "seconds": 4.127
+      }
+    ]
+  },
+  {
+    "event": "gaffer.led.link_wrong",
+    "category": "crew",
+    "caption": "That skips a link. Follow the labelled signal path on the plan.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.led.link_wrong.mp3",
+        "seconds": 4.833
+      }
+    ]
+  },
+  {
+    "event": "gaffer.led.power",
+    "category": "crew",
+    "caption": "All eight cabinets linked. Ready for the big power-up.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.led.power.mp3",
+        "seconds": 4.206
+      }
+    ]
+  },
+  {
+    "event": "gaffer.led.done",
+    "category": "crew",
+    "caption": "Lovely. Full wall built, linked and powered up!",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.led.done.mp3",
+        "seconds": 4.284
+      }
+    ]
+  },
+  {
+    "event": "gaffer.led.fault_intro",
+    "category": "crew",
+    "caption": "One of these cabinets is playing up. Run the test pattern.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.led.fault_intro.mp3",
+        "seconds": 3.866
+      }
+    ]
+  },
+  {
+    "event": "gaffer.led.fault_wrong",
+    "category": "crew",
+    "caption": "That one matches the healthy panels. Have another look.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.led.fault_wrong.mp3",
+        "seconds": 3.474
+      }
+    ]
+  },
+  {
+    "event": "gaffer.led.fault_isolate",
+    "category": "crew",
+    "caption": "That’s the one. Isolate the wall before swapping it.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.led.fault_isolate.mp3",
+        "seconds": 3.788
+      }
+    ]
+  },
+  {
+    "event": "gaffer.led.fault_done",
+    "category": "crew",
+    "caption": "Lovely. All eight firing. Show ready, mate!",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.led.fault_done.mp3",
+        "seconds": 3.709
+      }
+    ]
+  }
+]

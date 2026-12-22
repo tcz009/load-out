@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.5.0 — Complete Crew Workshop candidate
+
+- Final Crew Workshop handover: five Barrier Crew shifts, Cable Crew, LED Technician (8-cabinet plan, rear daisy-chain and optional fault repair), with 25 approved Jim Crew voice recordings.
+- Includes all prior next-pass work: Show Ready, Followspot Operator, Gaffer cinematics and audit fixes.
+
 ## Unreleased — Combined Kit Inventory
 
 - **Complete handover candidate:** applies the Over the Barrier telehandler side job; links all 81 Equipment & Truss handover thumbnails, adds 15 catalogue-only Show kit Blueprint parts with exact GLBs, six catalogue-only cargo carriers, and swaps the forklift intro/dispatch voice takes to Full Jim. Show Ready is now a playable unload → 32-beat build → centred Power On job using all eight actual LED-dolly cabinets. Followspot Operator is now a playable Crew Workshop side job with monitor aim, brightness fader, Blackout/Restore, Jim headset cues and a non-overlapping caption schedule. Full Jim walk-in and dispatch-wave cinematics are now wired via the lazy-loaded `gaffer-cinematics.glb` with Jim captions; physical iPhone acceptance remains pending. See [COMPLETE-HANDOVER-CANDIDATE.md](docs/COMPLETE-HANDOVER-CANDIDATE.md). Verified carry-over: forklift dropside e2e 1/1 and pipe/drape + carriers e2e 2/2 Chromium.

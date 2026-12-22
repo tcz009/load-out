@@ -1,7 +1,10 @@
+import type { LedTechnician } from '../led/led-technician';
+import type { CableCrew } from '../cable/cable-crew';
+import type { BarrierShift } from '../barrier/barrier-shift';
 import type { TelehandlerSideJob } from '../telehandler/side-job';
 import type { FollowspotJob } from '../followspot/followspot-job';
 import type { GafferCinematic } from './gaffer-cinematic';
-import { AudioEngine, GAFFER_CUES, type SfxName } from '../game/audio';
+import { AudioEngine, ALL_GAFFER_CUES, type SfxName } from '../game/audio';
 import { isBanterFrequency, type AudioPreferences, type BanterFrequency } from '../game/audio-preferences';
 import {
   BANTER_OPTIONS,
@@ -238,7 +241,7 @@ type VoiceDelivery = NonNullable<ReturnType<AudioEngine['requestVoice']>>;
 type YardLoopHandle = ReturnType<AudioEngine['startYardLoop']>;
 
 /** Manifest captions, used only for the text fallback when a new cue cannot be delivered. */
-const CUE_CAPTIONS: ReadonlyMap<string, string> = new Map(GAFFER_CUES.map((cue) => [cue.event, cue.caption]));
+const CUE_CAPTIONS: ReadonlyMap<string, string> = new Map(ALL_GAFFER_CUES.map((cue) => [cue.event, cue.caption]));
 
 function esc(value: unknown): string {
   return String(value)
@@ -383,9 +386,12 @@ export class LoadOutApp {
   private truss: TrussMasterInstance | null = null;
   private showroom: VehicleShowroomInstance | null = null;
   private telehandler: TelehandlerSideJob | null = null;
+  private barrierShift: BarrierShift | null = null;
+  private cableCrew: CableCrew | null = null;
+  private ledTechnician: LedTechnician | null = null;
   private followspot: FollowspotJob | null = null;
   private gafferCinematic: GafferCinematic | null = null;
-  private overlayOpening: 'truss' | 'showroom' | 'telehandler' | 'followspot' | null = null;
+  private overlayOpening: 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
 
@@ -1302,6 +1308,18 @@ export class LoadOutApp {
             <span class="home-more-icon" aria-hidden="true">↗</span>
             <span class="home-more-copy"><span class="home-more-eyebrow">TELEHANDLER SIDE JOB</span><strong>Over the barrier</strong><small>9 m machine · lift, reach & land</small></span>
           </button>
+          <button type="button" class="home-more-card" data-action="open-barrier-shift" style="--more-accent:#ffae68">
+            <span class="home-more-icon" aria-hidden="true">▥</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">FESTIVAL SIDE JOB</span><strong>Barrier Crew</strong><small>Five shifts · peds, Mojo, Chapter 8, Met and Heras</small></span>
+          </button>
+          <button type="button" class="home-more-card" data-action="open-cable-crew" style="--more-accent:#66dcdb">
+            <span class="home-more-icon" aria-hidden="true">↝</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">SITE SIDE JOB</span><strong>Cable Crew</strong><small>Run the cable · cover the crossing · power up</small></span>
+          </button>
+          <button type="button" class="home-more-card" data-action="open-led-technician" style="--more-accent:#83bfff">
+            <span class="home-more-icon" aria-hidden="true">▦</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">SHOW SIDE JOB</span><strong>LED Technician</strong><small>Build from the plan · link the rear · power on</small></span>
+          </button>
           <button type="button" class="home-more-card" data-action="open-followspot" style="--more-accent:#ffd267">
             <span class="home-more-icon" aria-hidden="true">◎</span>
             <span class="home-more-copy"><span class="home-more-eyebrow">FOLLOWSPOT SIDE JOB</span><strong>Followspot Operator</strong><small>Monitor aim · brightness · Jim headset cues</small></span>
@@ -2127,7 +2145,7 @@ export class LoadOutApp {
   /** Modal overlays own the screen: make the shell inert and move focus inside. */
   private activateOverlay(root: HTMLElement | null, label: string, returnAction: string): void {
     this.inertShell = Array.from(this.appEl.children).filter(
-      (el): el is HTMLElement => el instanceof HTMLElement && !el.matches('.ff-root, .vs-root, .tm-root, .tele-job, .fs-job, .audio-subtitle-layer'),
+      (el): el is HTMLElement => el instanceof HTMLElement && el !== root && !el.matches('.ff-root, .vs-root, .tm-root, .tele-job, .fs-job, .bc-shift, .bc-hub, .audio-subtitle-layer'),
     );
     for (const el of this.inertShell) el.inert = true;
     this.appEl.classList.add('has-overlay');
@@ -2160,7 +2178,7 @@ export class LoadOutApp {
   }
 
   private async openTelehandler(): Promise<void> {
-    if (this.telehandler || this.followspot || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
+    if (this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.ledTechnician || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.overlayOpening = 'telehandler';
     this.audio.stopVoice();
@@ -2193,8 +2211,55 @@ export class LoadOutApp {
     }
   }
 
+  private async openBarrierCrew(): Promise<void> {
+    if (this.gafferCinematic || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();
+    this.overlayOpening = 'barrier';
+    this.audio.stopVoice();
+    try {
+      const { openBarrierShift } = await import('../barrier/barrier-shift');
+      this.barrierShift = await openBarrierShift(this.appEl, this.audio, () => {
+        this.barrierShift?.destroy();
+        this.barrierShift = null;
+        this.deactivateOverlay();
+        this.showScreen('home');
+      });
+      this.activateOverlay(this.barrierShift.root, 'Barrier Crew side job', 'open-barrier-shift');
+    } catch (error) {
+      console.error('Barrier Crew could not open', error);
+      this.toast('Barrier Crew could not open. Try again.');
+    } finally {
+      this.overlayOpening = null;
+    }
+  }
+
+  private async openCableCrew(): Promise<void> {
+    if (this.gafferCinematic || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();this.overlayOpening = 'cable';this.audio.stopVoice();
+    try {
+      const { openCableCrew } = await import('../cable/cable-crew');
+      this.cableCrew = await openCableCrew(this.appEl, this.audio, () => {
+        this.cableCrew?.destroy();this.cableCrew = null;this.deactivateOverlay();this.showScreen('home');
+      });
+      this.activateOverlay(this.cableCrew.root, 'Cable Crew side job', 'open-cable-crew');
+    } catch (error) {
+      console.error('Cable Crew could not open',error);this.toast('Cable Crew could not open. Try again.');
+    } finally {this.overlayOpening = null;}
+  }
+  private async openLedTechnician(): Promise<void> {
+    if (this.gafferCinematic || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();this.overlayOpening = 'led';this.audio.stopVoice();
+    try{
+      const { openLedTechnician } = await import('../led/led-technician');
+      this.ledTechnician = await openLedTechnician(this.appEl,this.audio,()=>{
+        this.ledTechnician?.destroy();this.ledTechnician=null;this.deactivateOverlay();this.showScreen('home');
+      });
+      this.activateOverlay(this.ledTechnician.root,'LED Technician side job','open-led-technician');
+    }catch(error){console.error('LED Technician could not open',error);this.toast('LED Technician could not open. Try again.');}
+    finally {this.overlayOpening=null;}
+  }
   private async openFollowspot(): Promise<void> {
-    if (this.telehandler || this.followspot || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
+    if (this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.ledTechnician || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.overlayOpening = 'followspot';
     this.audio.stopVoice();
@@ -2218,7 +2283,7 @@ export class LoadOutApp {
   }
 
   private openForkliftFrenzy(): void {
-    if (this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     // The garage/hub is a menu space; Forklift Frenzy switches to the loading
     // bed when a shift starts and back to menu when it returns to the hub.
@@ -2239,7 +2304,7 @@ export class LoadOutApp {
   }
 
   private async openTrussMaster(): Promise<void> {
-    if (this.truss || this.showroom || this.forklift || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.truss || this.showroom || this.forklift || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.setMusic('menu');
     this.overlayOpening = 'truss';
@@ -2267,7 +2332,7 @@ export class LoadOutApp {
   }
 
   private async openVehicleShowroom(): Promise<void> {
-    if (this.showroom || this.truss || this.forklift || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.showroom || this.truss || this.forklift || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.setMusic('menu');
     this.overlayOpening = 'showroom';
@@ -2723,6 +2788,15 @@ export class LoadOutApp {
         return;
       case 'open-telehandler':
         void this.openTelehandler();
+        return;
+      case 'open-led-technician':
+        void this.openLedTechnician();
+        return;
+      case 'open-cable-crew':
+        void this.openCableCrew();
+        return;
+      case 'open-barrier-shift':
+        void this.openBarrierCrew();
         return;
       case 'open-followspot':
         void this.openFollowspot();
@@ -4021,9 +4095,12 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.forklift || this.truss || this.showroom || this.telehandler || this.followspot) {
+      if (this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.ledTechnician) {
         this.telehandler?.update(dt);
         this.followspot?.update(dt);
+        this.barrierShift?.update(dt);
+        this.cableCrew?.update(dt);
+        this.ledTechnician?.update(dt);
         this.forklift?.update(dt);
         this.truss?.update(dt);
         this.showroom?.update(dt);

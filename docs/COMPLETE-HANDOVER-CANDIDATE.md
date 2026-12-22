@@ -77,3 +77,8 @@ candidate for review, not a claim that every pack is finished.
 ## Code audit
 
 See [CODE-AUDIT-2026-12-22.md](CODE-AUDIT-2026-12-22.md). Four findings were fixed after the c9f8607 snapshot (phone cinematic aspect, stale-modal guard, result-sheet overlap cleanup, Followspot arrow-key capture); optional Followspot volume/mute centralisation and a direct aspect assertion remain as noted risks.
+
+
+## Final Crew Workshop pass (2.5.0)
+
+See [FINAL-CREW-WORKSHOP.md](FINAL-CREW-WORKSHOP.md). Adds five Barrier Crew shifts, Cable Crew, LED Technician and 25 Jim Crew voices; supersedes the earlier single-queue Barrier Crew package. Physical iPhone remains pending.

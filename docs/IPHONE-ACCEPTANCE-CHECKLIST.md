@@ -43,3 +43,11 @@ This cannot be completed by Chromium or WebKit emulation. Use the candidate prev
 - Photos/screen recordings of: Home Screen icon, Home after launch, Show Ready unload + reveal, Followspot GO + chorus, Gaffer intro/wave.
 - Note device model, iOS version, whether it was Home Screen or Safari, and any safe-area/touch/FPS issue.
 - Until this is done the candidate is **pending physical iPhone acceptance** and must not be called release ready.
+
+## 2.5.0 Crew Workshop additions
+
+- From the installed Home Screen icon, open Crew Workshop and run all five Barrier Crew shifts: pick/fit order, undo, gate/crowd/lights reveal, replay, return.
+- Run Cable Crew: start route, try the blocked shortcut (should not advance), pull 3 runs, fit 2 ramps, try premature test (rejected), power up, replay.
+- Run LED Technician: follow the 4×2 plan bottom row, inspect the rear link plan (8 links), reject a wrong cabinet/link, power up to the Cockney wall, run the optional fault test through isolate/swap/retest, rebuild.
+- Confirm each Crew shift’s GAFFER · COMMS caption does not overlap its controls and that the approved Jim voice is heard once per event (no old voice).
+- Update the existing installed PWA at the same NAS origin; confirm the service worker updates and existing save/progress remains.
