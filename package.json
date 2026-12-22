@@ -1,7 +1,7 @@
 {
   "name": "load-out",
   "private": true,
-  "version": "2.7.0",
+  "version": "2.8.0",
   "type": "module",
   "description": "LOAD OUT – Event Crew Simulator. A Cockney Entertainment game.",
   "scripts": {

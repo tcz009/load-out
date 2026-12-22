@@ -48,3 +48,7 @@ All 145 candidate assets are now registered: 101 festival/backline Blueprint ent
 Home → Crew Workshop → Field to Festival now runs a 45-piece single-step build board: site plan, trackway, Heras perimeter, telehandler delivery, headline stage, seated lounge, LED/lights/PA, backline, festoon, camping, welfare, food/bar, two power feeds, four individual Mojo barriers with a labelled clear pit and crowd outside, then power-up night finale. Progress is saved at every step in localStorage and resumes after reload; Restart and Exit work. Existing approved Gaffer cues/captions and audio effects are used at stage starts/finale. Chromium + WebKit e2e passed (45 tasks, resume at step 12, Mojo stage, finale, restart, Home).
 
 This is a 2D site-build board: it uses the new catalogue labels/visual programme but not the full 3D asset set inside the job, and does not simulate crane/vehicle paths. It is not yet the full AAA 3D flagship described in the brief.
+
+## 2.8.0 — Gaffer Festival Voiceover
+
+All 38 approved Jim recordings are installed (63 crew/festival cues; advert excluded). Field to Festival now uses the approved festival briefing, resume, per-group, Mojo-complete, show and complete cues; temporary unrelated cues are removed and the Mojo count is four. Seating/Flooring/Power have their approved start/complete and wrong-option cues. Missing: actual audible playback, mute/ducking, offline and all-settings device tests; physical iPhone; full 3D flagship still pending.

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.8.0 — Gaffer Festival Voiceover
+
+- Appends 38 approved Jim festival/seating/flooring/power cues (63 Crew/Festival cues total; advert excluded).
+- Field to Festival uses its exact 18 cues with one-shot briefing, no forced generic cues, resume without earlier briefings, Mojo complete after four barriers, show and complete in order. Seating/Flooring/Power wired to their own start/complete/wrong cues.
+
 ## 2.7.0 — Festival & Band kit catalogue
 
 - Registers all 145 festival/backline candidates: 101 cosmetic show-kit Blueprint entries and 29 transport carriers with manifest-linked contents; references stay out of stock.

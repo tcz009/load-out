@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.7.0` · 161 assets (41 planned slots + 120 shipped assets that can be upgraded).
+Manifest version `2.8.0` · 161 assets (41 planned slots + 120 shipped assets that can be upgraded).
 
 ## How to use this list
 

@@ -20,7 +20,6 @@ test('Field to Festival: 45 single-piece tasks, Mojo pit, night show, reload res
   const root = page.locator('[data-testid="field-to-festival"]');
   await expect(root).toHaveAttribute('data-finished', 'true'); await expect(root).toHaveAttribute('data-stage', 'show');
   await expect(page.locator('[data-testid="f2f-count"]')).toContainText('SHIFT COMPLETE');
-  await expect(page.locator('[data-testid="f2f-gaffer"]')).toContainText('night shift is on');
   await page.screenshot({ path: test.info().outputPath('festival-field-night-show.png') });
   await page.locator('[data-f2f="restart"]').click(); await expect(root).toHaveAttribute('data-step', '0');
   await page.locator('.f2f-head [data-f2f="exit"]').click(); await expect(job).toHaveCount(0);

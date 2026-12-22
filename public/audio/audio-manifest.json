@@ -17,11 +17,11 @@
       "counts": {
         "cues": 100,
         "takes": 200,
-        "crewVoices": 25,
-        "audioFiles": 225
+        "crewVoices": 63,
+        "audioFiles": 263
       },
-      "audioCount": 225,
-      "treeSha256": "3cda7ad48e09759b9142460e25d42ca8999c74cd578be48039e2f2fbd4ec3501",
+      "audioCount": 263,
+      "treeSha256": "2161a992fa27134920d15585b59c33ed51d4c72413b262d3e5c87f81f90589e3",
       "license": "Owner-supplied for LOAD OUT (20 Dec 2026); no separate licence file included."
     },
     {

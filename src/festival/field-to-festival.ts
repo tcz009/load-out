@@ -54,24 +54,42 @@ export class FieldToFestivalJob {
     this.root.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') this.options.onExit(); }, { signal: this.ac.signal });
     this.raf = requestAnimationFrame(this.tick);
     this.render();
+    if (this.finished) this.gaffer('gaffer.festival.complete', '');
+    else if (this.step === 0) {
+      const seconds = this.gaffer('gaffer.festival.briefing', '');
+      if (seconds > 0 && this.current()?.index === 1) this.afterVoice('gaffer.festival.plan', seconds, () => this.step === 0 && !this.finished);
+    } else {
+      this.gaffer('gaffer.festival.resume', '');
+    }
   }
-  private gaffer(event: string, text: string) { try { this.audio.requestVoice([event], { force: true }); } catch { /* captions still render */ } const el = this.root.querySelector<HTMLElement>('[data-testid="f2f-gaffer"]'); if (el) el.textContent = text; }
+  private voiceTimer = 0;
+  private said = new Set<string>();
+  private cueFor(group: string) { return group === 'show' ? 'gaffer.festival.show' : `gaffer.festival.${group}`; }
+  private gaffer(event: string, _text: string) {
+    if (this.said.has(event)) return 0;
+    try { const d = this.audio.requestVoice([event]); if (d) this.said.add(event); if (d) { const el = this.root.querySelector<HTMLElement>('[data-testid="f2f-gaffer"]'); if (el) el.textContent = d.caption; return d.seconds; } } catch { /* settings/captions are owned by the audio director */ }
+    return 0;
+  }
+  private afterVoice(event: string, seconds: number, when: () => boolean) { clearTimeout(this.voiceTimer); this.voiceTimer = window.setTimeout(() => { if (this.root.isConnected && when()) this.gaffer(event, ''); }, seconds * 1000 + 200); }
   private store() { try { localStorage.setItem(KEY, JSON.stringify({ step: this.step, savedAt: Date.now() })); } catch { /* storage optional */ } }
   private advance() {
     if (this.finished) return;
     const task = TASKS[this.step]; if (!task) return;
     this.step += 1; this.done = this.step;
     this.audio.play('place'); this.eta = 1;
-    if (task.index === 1) {
-      if (task.group.id === 'show') this.gaffer('truss.complete', 'All eight Mojo barriers set, both stages live. Ladies and gentlemen — the night shift is on!');
-      else if (task.group.id === 'mojo') this.gaffer('truck.space', 'Mojo one. Keep that pit clear, the crowd stays outside.');
-      else if (task.group.id === 'power') this.gaffer('telehandler.reach', 'Main feed live. Now the lounge stage feed.');
-      else this.gaffer('truss.start', `${task.group.label}: ${task.group.note}`);
-    } else this.audio.play('click');
+    if (this.step === 1) this.gaffer('gaffer.festival.plan', '');
+    if (this.step > 0 && this.step < MAX) {
+      const next = this.current();
+      if (next?.index === 1) this.gaffer(this.cueFor(next.group.id), '');
+    }
+    if (this.step === 44) {
+      this.gaffer('gaffer.festival.mojo_complete', '');
+      this.afterVoice('gaffer.festival.show', 4.2, () => this.step === 44 && !this.finished);
+    }
     if (this.step >= MAX) this.finish(); else this.store();
     this.render();
   }
-  private finish() { this.finished = true; this.store(); this.audio.play('complete'); }
+  private finish() { this.finished = true; this.store(); this.audio.play('complete'); this.gaffer('gaffer.festival.complete', ''); }
   private restart() { this.step = 0; this.done = 0; this.finished = false; this.store(); this.render(); }
   private current() { return TASKS[this.step]; }
   private render() {
@@ -111,5 +129,5 @@ export class FieldToFestivalJob {
     c.fillStyle='#eaf6ff'; c.font='700 18px system-ui'; c.fillText(this.finished ? 'Show ready — the field is alive!' : (this.current()?.group.note ?? ''), 20, 30);
   }
   private tick = () => { if (!this.root.isConnected) return; if (this.eta > 0) this.eta = Math.max(0,this.eta-.016); if (this.finished) this.draw(); this.raf=requestAnimationFrame(this.tick); };
-  destroy() { cancelAnimationFrame(this.raf); this.ac.abort(); this.root.remove(); }
+  destroy() { cancelAnimationFrame(this.raf); clearTimeout(this.voiceTimer); this.ac.abort(); this.root.remove(); }
 }

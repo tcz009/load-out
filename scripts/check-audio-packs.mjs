@@ -60,7 +60,7 @@ for (const cue of cues) {
     takeCount += 1;
   }
 }
-check(crewCues.length === 25, `expected 25 Crew Workshop voice cues, got ${crewCues.length}`);
+check(crewCues.length === 63, `expected 63 Crew Workshop/Festival voice cues, got ${crewCues.length}`);
 for (const cue of crewCues) {
   check(typeof cue.event === 'string' && cue.event.startsWith('gaffer.') && !cueEvents.has(cue.event), `duplicate/invalid Crew cue ${cue.event}`);
   cueEvents.add(cue.event);
@@ -91,7 +91,7 @@ for (const old of ['public/audio/music/doors-horn-lovely.mp3', 'public/audio/mus
   check(fs.existsSync(path.join(ROOT, old)), `old audio fallback missing: ${old}`);
 }
 const packSpecs = [
-  { id: 'gaffer-100', title: 'LOAD OUT / The Gaffer 100', archive: 'Gaffer-100-MP3.zip', archiveSha256: 'ac05a5f6bb61eef99af8628b5c1a4b046b374ac2e381fd49c2f1c1acad1382f7', archiveBytes: 7116619, directory: 'public/audio/packs/gaffer', manifest: 'cues.json', counts: { cues: 100, takes: takeCount, crewVoices: 25, audioFiles: 225 }, license: 'Owner-supplied for LOAD OUT (20 Dec 2026); no separate licence file included.' },
+  { id: 'gaffer-100', title: 'LOAD OUT / The Gaffer 100', archive: 'Gaffer-100-MP3.zip', archiveSha256: 'ac05a5f6bb61eef99af8628b5c1a4b046b374ac2e381fd49c2f1c1acad1382f7', archiveBytes: 7116619, directory: 'public/audio/packs/gaffer', manifest: 'cues.json', counts: { cues: 100, takes: takeCount, crewVoices: 63, audioFiles: 263 }, license: 'Owner-supplied for LOAD OUT (20 Dec 2026); no separate licence file included.' },
   { id: 'yard-mobile', title: 'LOAD OUT / The Yard — Sound library 01', archive: 'LOAD-OUT-Yard-Mobile.zip', archiveSha256: '7992c89a2440f823b7949ed03028c25ce3c753e72db9cb9b97ea246e3e76e50d', archiveBytes: 11260306, directory: 'public/audio/packs/yard', manifest: 'sounds.json', counts: { sounds: 64, loops: 24, oneShots: 40, venueBeds: 8, machineSounds: 24, kitSounds: 32, audioFiles: 64 }, license: 'Owner-supplied for LOAD OUT (20 Dec 2026); no separate licence file included.' },
   { id: 'music-mobile', title: 'LOAD OUT / Night Shift — original instrumental soundtrack 01', archive: 'LOAD-OUT-Music-Mobile.zip', archiveSha256: '2fecbf3d03c812c99e6be7fe742a8029a307249956eae42ed2e44e207a9643f4', archiveBytes: 4277965, directory: 'public/audio/packs/music', manifest: 'tracks.json', counts: { tracks: 3, audioFiles: 3 }, license: 'Owner-supplied original soundtrack for LOAD OUT (20 Dec 2026); no separate licence file included.' },
 ];
@@ -113,12 +113,12 @@ if (process.argv.includes('--write')) {
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   fs.writeFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), renderDocs());
-  console.log(`Wrote audio manifest: 100 cues / 200 takes + 25 Crew voice cues / 64 sounds / 3 tracks; 292 audio files.`);
+  console.log(`Wrote audio manifest: 100 cues / 200 takes + 63 Crew/Festival voice cues / 64 sounds / 3 tracks; 330 audio files.`);
 } else {
   check(fs.existsSync(manifestPath) && fs.readFileSync(manifestPath, 'utf8') === `${JSON.stringify(manifest, null, 2)}\n`, 'public/audio/audio-manifest.json is stale — run npm run audio:generate');
   check(fs.existsSync(path.join(ROOT, 'docs/AUDIO-PACKS.md')) && fs.readFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), 'utf8') === renderDocs(), 'docs/AUDIO-PACKS.md is stale — run npm run audio:generate');
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-  console.log(`Audio pack check passed: 100 cues / 200 takes + 25 Crew voice cues / 64 sounds / 3 tracks; 292 audio files; manifest and register in sync.`);
+  console.log(`Audio pack check passed: 100 cues / 200 takes + 63 Crew/Festival voice cues / 64 sounds / 3 tracks; 330 audio files; manifest and register in sync.`);
 }
 function renderDocs() {
   const lines = [];

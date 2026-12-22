@@ -348,5 +348,537 @@
         "seconds": 3.709
       }
     ]
+  },
+  {
+    "event": "gaffer.festival.briefing",
+    "category": "crew",
+    "caption": "Right, crew. We've got one empty field and two stages to build. Let's turn this place into a proper festival.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.briefing.mp3",
+        "seconds": 7.36
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.plan",
+    "category": "crew",
+    "caption": "First things first. Mark out the site, leave a clear way in, and follow the plan.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.plan.mp3",
+        "seconds": 6.16
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.ground",
+    "category": "crew",
+    "caption": "Trackway for the trucks, flooring for the punters. Keep those joints lined up.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.ground.mp3",
+        "seconds": 5.28
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.perimeter",
+    "category": "crew",
+    "caption": "Heras round the outside. Follow that fence line, mate.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.perimeter.mp3",
+        "seconds": 3.44
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.unload",
+    "category": "crew",
+    "caption": "Right, on the telehandler. Get that stillage over to the marked build zone.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.unload.mp3",
+        "seconds": 5.04
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.stage",
+    "category": "crew",
+    "caption": "Main stage next. One piece at a time, starting with the bases. That's where the big show goes.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.stage.mp3",
+        "seconds": 7.28
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.lounge",
+    "category": "crew",
+    "caption": "Little stage this side. Get the seating in and leave that centre aisle clear.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.lounge.mp3",
+        "seconds": 5.6
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.production",
+    "category": "crew",
+    "caption": "Screen, lights and flying P A. Follow the build plan, no cutting corners.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.production.mp3",
+        "seconds": 6.16
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.backline",
+    "category": "crew",
+    "caption": "Drums, amps, keys and mics. Let's get the band set up before they start moaning.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.backline.mp3",
+        "seconds": 6.16
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.festoon",
+    "category": "crew",
+    "caption": "Festoon next, mate. Let's light up those walkways.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.festoon.mp3",
+        "seconds": 3.6
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.marquees",
+    "category": "crew",
+    "caption": "Big top, pagodas and camping. Give the punters somewhere to kip.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.marquees.mp3",
+        "seconds": 4.96
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.welfare",
+    "category": "crew",
+    "caption": "Cabins, loos and showers. The crew deserve a bit of luxury, don't they?",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.welfare.mp3",
+        "seconds": 5.2
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.food",
+    "category": "crew",
+    "caption": "Food vans and bars next. No stopping for a burger till we've finished!",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.food.mp3",
+        "seconds": 4.64
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.power",
+    "category": "crew",
+    "caption": "Two stage feeds, two separate checks. Follow the game's plan, then we'll bring the show to life.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.power.mp3",
+        "seconds": 6.96
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.mojo",
+    "category": "crew",
+    "caption": "Mojo across the front. One barrier at a time, and keep the pit clear. Crowd stays on the other side.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.mojo.mp3",
+        "seconds": 7.52
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.mojo_complete",
+    "category": "crew",
+    "caption": "Four Mojo barriers in, pit clear. Lovely job.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.mojo_complete.mp3",
+        "seconds": 4.08
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.show",
+    "category": "crew",
+    "caption": "Both stages ready? Right then, bring up the lights. Let's have it!",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.show.mp3",
+        "seconds": 4.4
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.complete",
+    "category": "crew",
+    "caption": "Look at that! Empty field this morning, proper festival tonight. Take a bow, crew. You've earned it.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.complete.mp3",
+        "seconds": 7.76
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.resume",
+    "category": "crew",
+    "caption": "Right, where were we? Back to the plan, mate.",
+    "optional": true,
+    "cooldownSec": 25,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.resume.mp3",
+        "seconds": 3.36
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.invalid",
+    "category": "crew",
+    "caption": "Not there, mate. Check the highlighted spot and have another go.",
+    "optional": true,
+    "cooldownSec": 25,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.invalid.mp3",
+        "seconds": 4.08
+      }
+    ]
+  },
+  {
+    "event": "gaffer.festival.banter",
+    "category": "crew",
+    "caption": "You're making this look easy. Don't tell the office or they'll give us another job.",
+    "optional": true,
+    "cooldownSec": 25,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "crew/gaffer.festival.banter.mp3",
+        "seconds": 5.12
+      }
+    ]
+  },
+  {
+    "event": "gaffer.seating.conference_start",
+    "category": "crew",
+    "caption": "Twenty-four chairs, six banks. Follow the plan and keep the gaps tidy.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.seating.conference_start.mp3",
+        "seconds": 5.76
+      }
+    ]
+  },
+  {
+    "event": "gaffer.seating.conference_complete",
+    "category": "crew",
+    "caption": "That's a proper conference layout. Lovely and straight.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.seating.conference_complete.mp3",
+        "seconds": 4.08
+      }
+    ]
+  },
+  {
+    "event": "gaffer.seating.grandstand_start",
+    "category": "crew",
+    "caption": "Grandstand next. Follow the tier plan, then fit the seats, steps and rails.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.seating.grandstand_start.mp3",
+        "seconds": 6.32
+      }
+    ]
+  },
+  {
+    "event": "gaffer.seating.grandstand_complete",
+    "category": "crew",
+    "caption": "That's a cracking grandstand. Best seat in the house!",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.seating.grandstand_complete.mp3",
+        "seconds": 3.92
+      }
+    ]
+  },
+  {
+    "event": "gaffer.seating.vip_start",
+    "category": "crew",
+    "caption": "VIP lounge, mate. Nice chairs and a clear centre aisle. Make it look smart.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.seating.vip_start.mp3",
+        "seconds": 6.24
+      }
+    ]
+  },
+  {
+    "event": "gaffer.seating.vip_complete",
+    "category": "crew",
+    "caption": "Lovely. Looks like we've got some posh customers coming in.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.seating.vip_complete.mp3",
+        "seconds": 4.0
+      }
+    ]
+  },
+  {
+    "event": "gaffer.seating.wrong_bay",
+    "category": "crew",
+    "caption": "Wrong bay, mate. Follow the highlighted bit of the plan.",
+    "optional": true,
+    "cooldownSec": 25,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "crew/gaffer.seating.wrong_bay.mp3",
+        "seconds": 3.84
+      }
+    ]
+  },
+  {
+    "event": "gaffer.flooring.walkway_start",
+    "category": "crew",
+    "caption": "Right, pedestrian flooring first. Join it up and finish off with the ramps.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.flooring.walkway_start.mp3",
+        "seconds": 5.68
+      }
+    ]
+  },
+  {
+    "event": "gaffer.flooring.walkway_complete",
+    "category": "crew",
+    "caption": "Walkway's in. Nice and tidy, no missing bits.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.flooring.walkway_complete.mp3",
+        "seconds": 3.76
+      }
+    ]
+  },
+  {
+    "event": "gaffer.flooring.road_start",
+    "category": "crew",
+    "caption": "Heavy trackway this time. Follow the highlighted mats and finish the access road.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.flooring.road_start.mp3",
+        "seconds": 5.6
+      }
+    ]
+  },
+  {
+    "event": "gaffer.flooring.road_complete",
+    "category": "crew",
+    "caption": "Road's ready. Bring on the next delivery.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.flooring.road_complete.mp3",
+        "seconds": 2.72
+      }
+    ]
+  },
+  {
+    "event": "gaffer.flooring.rotate",
+    "category": "crew",
+    "caption": "Give that panel a quarter turn so the joints line up.",
+    "optional": true,
+    "cooldownSec": 25,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "crew/gaffer.flooring.rotate.mp3",
+        "seconds": 3.68
+      }
+    ]
+  },
+  {
+    "event": "gaffer.power.briefing",
+    "category": "crew",
+    "caption": "Generator, distro and two stage feeds. Follow the game plan and get those cable covers in.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.power.briefing.mp3",
+        "seconds": 6.56
+      }
+    ]
+  },
+  {
+    "event": "gaffer.power.routes",
+    "category": "crew",
+    "caption": "That's the kit laid out. Now follow the coloured routes on the plan.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.power.routes.mp3",
+        "seconds": 4.32
+      }
+    ]
+  },
+  {
+    "event": "gaffer.power.check",
+    "category": "crew",
+    "caption": "Hold it there. Do the crew check before we switch anything on.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.power.check.mp3",
+        "seconds": 4.32
+      }
+    ]
+  },
+  {
+    "event": "gaffer.power.complete",
+    "category": "crew",
+    "caption": "Both stages lit up. That's what I call a lovely job.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.power.complete.mp3",
+        "seconds": 4.24
+      }
+    ]
+  },
+  {
+    "event": "gaffer.power.invalid",
+    "category": "crew",
+    "caption": "Not that connection, mate. Back to the highlighted route.",
+    "optional": true,
+    "cooldownSec": 25,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "crew/gaffer.power.invalid.mp3",
+        "seconds": 3.68
+      }
+    ]
   }
 ]
