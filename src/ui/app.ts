@@ -1395,7 +1395,7 @@ export class LoadOutApp {
           </button>
           <button type="button" class="home-more-card" data-action="open-followspot" style="--more-accent:#ffd267">
             <span class="home-more-icon" aria-hidden="true">◎</span>
-            <span class="home-more-copy"><span class="home-more-eyebrow">FOLLOWSPOT SIDE JOB</span><strong>Followspot Operator</strong><small>Monitor aim · brightness · Jim headset cues</small></span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">FOLLOWSPOT SIDE JOB</span><strong>Followspot Operator</strong><small>Main stage fly-in · FOH controls · Jim comms</small></span>
           </button>
           <button type="button" class="home-more-card" data-action="open-truss-master" style="--more-accent:#b89bff">
             <span class="home-more-icon" aria-hidden="true">△</span>
@@ -2454,9 +2454,13 @@ export class LoadOutApp {
     try {
       const { FollowspotJob } = await import('../followspot/followspot-job');
       this.followspot = new FollowspotJob(this.appEl, {
+        preferences:()=>this.save.settings,
+        onVoiceActive:(active)=>this.audio.setVoiceActive(active),
+        onShowStart:()=>this.setMusic('timed'),
         onExit: () => {
           this.followspot?.destroy();
           this.followspot = null;
+          this.setMusic('menu');
           this.deactivateOverlay();
           this.showScreen('home');
         },

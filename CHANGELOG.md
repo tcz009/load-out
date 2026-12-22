@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased — 3D Kit Showroom
+## Unreleased — 3D Kit Showroom and Crew Gameplay
 
+- Replaces the flat Followspot Operator board with the real festival main-stage rig, audience, live performer, cinematic fly-in to front of house, true aim-controlled 3D light, optional optical zoom and independent brightness/blackout controls. Retains the approved Jim cue sequence and separates tracking accuracy from intensity timing.
 - Adds a searchable read-only inventory with 86 truck items, 199 Blueprint pieces and 16 separately labelled reference models. Inspect actual 3D assets, orbit/zoom and compare supplied artwork without changing stock or saves.
 - Reworks 50 additional truss, PA, LED and support visuals. Actual cabinets use the supplied GLBs with mobile-friendly mesh batching and the Power On reveal uses the real pixel faces.
 - Restores 22 missing Blueprint pictures and removes obsolete rounded junction placeholders. Reconnects the supplied electric hoist and six fixtures, improves their close-up detailing, and rebuilds ballast, deck legs, clamps and deck art. See [3D Kit Inventory Audit](docs/3D-KIT-INVENTORY-AUDIT.md).
