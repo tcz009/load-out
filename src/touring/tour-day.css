@@ -1,0 +1,19 @@
+.tour-job .tour-view{min-height:300px}
+.tour-cameras{position:absolute;bottom:8px;left:8px;right:8px;display:flex;gap:5px;justify-content:center}
+.tour-cameras button{background:#142945eb}
+.tour-scene-loading{position:absolute;inset:37% 18%;padding:12px;background:#102540ea;border:1px solid #728ba9;border-radius:10px;display:grid;place-items:center;text-align:center;z-index:4}
+.tour-scene-loading[hidden]{display:none}
+.tour-brief small{color:#ffd36b;font-size:11px;letter-spacing:.08em;font-weight:900}
+.tour-timetable{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.tour-timetable span{border-radius:7px;padding:7px;font-size:11px;background:#12243a;border:1px solid #4e647c;color:#b3c5da}
+.tour-timetable span.current{border-color:#ffda70;color:#ffe8a9}.tour-timetable span.done{background:#24483a;color:#baf1c6}
+.tour-counters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.tour-counters div{background:#0e2035;padding:5px;border-radius:6px;text-align:center}.tour-counters small{font-size:9px;color:#b6c9df;display:block}.tour-counters strong{font-size:16px;color:#ffd776}
+.tour-message{min-height:20px;color:#fff1b8!important}
+.tour-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:220px;overflow:auto;overscroll-behavior:contain}
+.tour-choices button{display:flex;align-items:center;gap:5px;text-align:left;min-width:0;font-size:11px;line-height:1.15;min-height:54px}
+.tour-choices img{width:42px;height:38px;object-fit:contain}.tour-choices button span{overflow-wrap:anywhere}.tour-choices button[aria-pressed=true]{border:2px solid #ffd05a;background:#32495e}.tour-kit-icon{color:#ffd776;font-size:24px}
+.tour-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}.tour-actions button:last-child{grid-column:1/-1;background:#ffd36b;color:#10223e;font-size:15px;min-height:48px}
+.tour-footnote{font-size:10px!important;color:#a9c4dc!important}.tour-panel [data-tour=manifest] p{margin:5px 0}
+@media(max-width:760px){.tour-job .tour-view{min-height:290px;max-height:42svh}.tour-choices{max-height:166px}.tour-body{padding-bottom:8px}.tour-panel{min-height:auto}}
+
+.tour-cameras button{min-width:0;padding-inline:8px;font-size:12px;white-space:nowrap}

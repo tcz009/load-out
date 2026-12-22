@@ -1,0 +1,19 @@
+# LOAD OUT v3 — Gaffer voice brief
+**State: scripted only, not recorded, approved, wired or deployed.** 146 stable trigger hooks (120 fresh scripts; 26 mappings to existing approved recordings). Record in **Jim – Cockney London, Eleven v4, same approved Gaffer delivery**. No other voice, fallback Pocket voice, cloning, paid calls or new credit expenditure without approval. Keep the current release untouched.
+
+## Direction
+Warm East London crew chief, not cartoon screaming. Natural conversational rhythm, dry humour, short instructions. Direct radio urgency for live faults; positive, unhurried training; bigger energy only for the final headline, rave reveal and full event power-up. Speak exact CSV captions; spell out PA/LED/GO as natural speech. New lines are original scripts proposed for Tommy's review, not yet audio-approved. No real electrical or plant operating guidance: all repairs, tickets and placement targets refer only to game-state abstractions.
+
+## Integration and editorial rules
+- Each CSV **event** is a stable proposed hook, not a claim that code exists. For action `reuse`, resolve existingEvent through original cue director; keep exact caption and original audio. The file is a verified first take only; honour the currently selected approved edition/dispatch cinematic override (never play both).
+- Action `record` requires an approved recording at targetPath relative to `public/audio/packs/gaffer/`, duration metadata and a matching caption in the cue manifest. No placeholders masquerading as Jim. New lines stay caption-only until the exact recording exists.
+- Priority 4 = state transition, incident or result; 3 = task briefing/feedback; 1 = optional banter. Respect cooldown and trigger context. One voice at a time; priority 4 can queue ahead of banter but do not cut sentences. Drop obsolete calls. Suppress duplicate instructions, especially on save/resume, and use one success message per milestone. Existing alternatives are not additive. Persist tour and incident trigger state to avoid replaying completed calls.
+- Quiet mode disables optional banter; all modes retain captions if enabled. Audio off/mute must not stop gameplay; unavailable/offline audio shows the exact caption and must never substitute a different speaker. Stream/preload only upcoming cues. Duck music/effects while narration speaks; restore after matching playback end.
+- Follow the full day: morning headline setup, stage-wing hold, separately owned support vans/riders, performances and actual changes, headline reveal, strike, exact inventory return and next venue. Repeated stanza for each support act must be event-gated. Do not imply stage-wide outage on a local incident. Voice line on completion only when progress truly committed.
+- Distinct fictional plant assessments (11 tickets) and paid-job unlock/failure/hire; no real qualification. Keep old career saves. Vehicle/Fork View/Overhead control hints should only appear when those controls are visible.
+- Contract lines correspond to all 13 proposed recipes including historical-inspired club/rave jobs, not factual claims about exact venues. Historical visuals remain separate from new scripts.
+
+## Verification
+CSV validated locally against review checkout `7ed7d5f`: every existingEvent resolves in the 100-cue Gaffer pack or crew-voice-cues manifest, every referenced first-take MP3 exists, all 146 proposed IDs unique and disjoint from installed manifests, and all captions/context present and at most 25 words. No generated audio, credit use, code integration or deployment.
+
+Acceptance before release: audition each line against approved Jim reference; inspect caption spelling, truncation and duration; test fired-once state transitions, mute/subtitle-only/offline, dispatch cinematic overlap, audio ducking, no stale incident calls, all contract/vehicle routes, save/reload and physical phone listen test. Only then update audio asset registration and release evidence.

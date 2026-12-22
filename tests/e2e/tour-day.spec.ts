@@ -1,0 +1,44 @@
+import {expect,test} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+test('real 3D touring day keeps the headliner ready while the opening artist loads, plays and leaves',async({page},info)=>{
+ test.setTimeout(420000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await boot(page);
+ await openWorkshopJob(page,'open-tour-day');
+ const job=page.getByTestId('tour-day');
+ await expect(job).toHaveAttribute('data-ready','true',{timeout:60000});
+ await expect(job.locator('canvas')).toBeVisible();
+ const btn=(name:string)=>job.locator('[data-tour="'+name+'"]');
+ const phase=async(name:string)=>expect(job).toHaveAttribute('data-phase',name,{timeout:60000});
+ const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.full-shift.prototype.v1')||'null'));
+ const crew=async()=>{await expect(btn('crew')).toBeEnabled({timeout:60000});await btn('crew').click();await expect(btn('advance')).toBeEnabled({timeout:90000});};
+ const advance=async(name:string)=>{await expect(btn('advance')).toBeEnabled({timeout:90000});await btn('advance').click();await phase(name);};
+ await phase('rig');
+ await job.locator('[data-tour-action="select"]').first().click();
+ await expect(btn('manual')).toBeEnabled();await btn('manual').click();await expect.poll(async()=> (await state()).rig.filter((r:number)=>r===1).length,{timeout:60000}).toBe(1);
+ await crew();await advance('headliner-prep');await crew();
+ await expect.poll(async()=> (await state()).cases.filter((c:any)=>c.owner==='headliner'&&c.place==='protected').length).toBe(15);
+ await advance('minor-arrival');await advance('minor-load');
+ await job.locator('[data-tour-action="select"]').first().click();await btn('manual').click();
+ await expect.poll(async()=> (await state()).cases.filter((c:any)=>c.owner==='act1'&&c.place==='stage').length).toBe(1);
+ await crew();await advance('minor-ready');await advance('minor-live');
+ await expect(btn('advance')).toBeEnabled({timeout:90000});await page.waitForTimeout(1400);
+ await page.screenshot({path:info.outputPath('live-opening-act.png'),fullPage:false});
+ await advance('minor-pack');await crew();await advance('minor-dispatch');await advance('minor-arrival');
+ await expect.poll(async()=> (await state()).sentArtists).toEqual(['act1']);
+ await expect.poll(async()=> (await state()).cases.filter((c:any)=>c.owner==='headliner'&&c.place==='protected').length).toBe(15);
+ await job.locator('[data-tour-action="exit"]').click();await expect(job).toHaveCount(0);
+ await openWorkshopJob(page,'open-tour-day');await phase('minor-arrival');await expect(job).toHaveAttribute('data-act','act2');await expect(job).toHaveAttribute('data-ready','true',{timeout:90000});
+ await page.screenshot({path:info.outputPath('next-van-resume.png'),fullPage:false});
+ for(const next of ['minor-arrival','headliner-ready']){
+   await advance('minor-load');await crew();await advance('minor-ready');await advance('minor-live');
+   await advance('minor-pack');await crew();await advance('minor-dispatch');await advance(next);
+ }
+ await advance('headliner-live');await expect(btn('advance')).toBeEnabled({timeout:90000});
+ await page.waitForTimeout(1500);await page.screenshot({path:info.outputPath('headline-show.png')});
+ await advance('headliner-pack');await crew();await advance('rig-strike');await crew();await advance('tour-dispatch');await advance('complete');
+ await expect.poll(async()=> (await state()).cases.every((c:any)=>c.place==='returned')).toBe(true);
+ await expect.poll(async()=> (await state()).completedActs.length).toBe(4);
+ await expect.poll(async()=> (await state()).tourSent).toBe(true);
+ await advance('rig');await expect.poll(async()=> (await state()).venue).toBe(1);
+});

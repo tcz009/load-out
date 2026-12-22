@@ -33,6 +33,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
  ]},
  {id:'events',title:'Build an event',caption:'Put all the departments together in 3D',icon:'events',accent:'#ffd269',jobs:[
   job('open-field-to-festival','Field to Festival','FLAGSHIP JOB','From empty field to a live two-stage show','events'),
+  job('open-tour-day','The Full Shift','CAREER PROTOTYPE','Morning rig, artist vans, headline show and touring load out','events'),
   job('open-venue-takeover','Venue Generator','EVENT TAKEOVER','Stadiums, parks, fields, indoor arenas and exhibitions','events'),
   job('open-own-event','Own Your Event','CREATIVE MODE','Choose a site · hire kit · build and power up your own event','play'),
  ]},

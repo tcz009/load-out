@@ -1,0 +1,140 @@
+{
+  "id": "full-shift-tour-day",
+  "status": "proposed-not-integrated",
+  "event": "festival-main-stage",
+  "stageTheMorningFirst": [
+    "festival-deck-2x2",
+    "festival-truss-4m",
+    "festival-line-array",
+    "festival-subwoofer",
+    "festival-led-outdoor",
+    "foh-sound-desk",
+    "foh-lighting-desk",
+    "mojo-front-barrier",
+    "power-stage-distro"
+  ],
+  "sharedKit": [
+    "band-wedge",
+    "audio-handheld-mic",
+    "signal-xlr-lead",
+    "power-stage-distro"
+  ],
+  "acts": [
+    {
+      "id": "headliner",
+      "name": "Headliner touring band",
+      "vehicle": "artic",
+      "arrivalOrder": 0,
+      "headline": true,
+      "ownedCarriers": {
+        "band-drum-case": 1,
+        "band-tom-case": 1,
+        "band-hardware-case": 1,
+        "band-cymbal-case": 1,
+        "band-guitar-case": 2,
+        "band-bass-case": 1,
+        "band-amp-case": 2,
+        "band-bass-amp-case": 1,
+        "band-keyboard-case": 1,
+        "band-mic-case": 1,
+        "band-pedal-case": 1,
+        "band-wedge-case": 2
+      },
+      "performanceComponents": [
+        "band-kick",
+        "band-rack-tom",
+        "band-floor-tom",
+        "band-snare",
+        "band-hi-hat",
+        "band-crash",
+        "band-ride",
+        "band-guitar",
+        "band-bass",
+        "band-keyboard"
+      ],
+      "loadOutPolicy": "return_same_owned_carriers_and_contents"
+    },
+    {
+      "id": "act1",
+      "name": "Acoustic singer",
+      "vehicle": "transit",
+      "arrivalOrder": 1,
+      "headline": false,
+      "ownedCarriers": {
+        "band-guitar-case": 1,
+        "band-mic-case": 1,
+        "band-pedal-case": 1
+      },
+      "performanceComponents": [
+        "band-guitar",
+        "boom-mic-stand",
+        "band-di"
+      ],
+      "loadOutPolicy": "return_same_owned_carriers_and_contents"
+    },
+    {
+      "id": "act2",
+      "name": "Keyboard duo",
+      "vehicle": "luton",
+      "arrivalOrder": 2,
+      "headline": false,
+      "ownedCarriers": {
+        "band-keyboard-case": 1,
+        "band-hardware-case": 1,
+        "band-mic-case": 1
+      },
+      "performanceComponents": [
+        "band-keyboard",
+        "band-keyboard-stand",
+        "boom-mic-stand"
+      ],
+      "loadOutPolicy": "return_same_owned_carriers_and_contents"
+    },
+    {
+      "id": "act3",
+      "name": "Small live band",
+      "vehicle": "luton",
+      "arrivalOrder": 3,
+      "headline": false,
+      "ownedCarriers": {
+        "band-drum-case": 1,
+        "band-tom-case": 1,
+        "band-cymbal-case": 1,
+        "band-hardware-case": 1,
+        "band-guitar-case": 1,
+        "band-amp-case": 1,
+        "band-bass-case": 1,
+        "band-bass-amp-case": 1
+      },
+      "performanceComponents": [
+        "band-kick",
+        "band-rack-tom",
+        "band-snare",
+        "band-floor-tom",
+        "band-guitar",
+        "band-guitar-combo",
+        "band-bass",
+        "band-bass-stack"
+      ],
+      "loadOutPolicy": "return_same_owned_carriers_and_contents"
+    }
+  ],
+  "playOrder": [
+    "act1",
+    "act2",
+    "act3",
+    "headliner"
+  ],
+  "end": [
+    "strike_actual_installed_touring_kit",
+    "generate_exact_return_manifest",
+    "strap_send_artic_once",
+    "receive_same_touring_inventory_at_next_venue"
+  ],
+  "destinations": [
+    "park",
+    "stadium",
+    "field"
+  ],
+  "note": "Fictional sample game manifest. Do not interpret as real truck load plan; shared and artist-owned kit remain separate."
+}
