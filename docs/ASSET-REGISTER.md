@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `2.8.0` · schema v1 · target game version `2.2.0` · updated 2026-12-21T21:28:00Z
-- **Assets:** 167 total — 124 production, 1 fallback, 1 placeholder, 41 planned
+- **Assets:** 168 total — 125 production, 1 fallback, 1 placeholder, 41 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 92 | 92 | 0 | 0 | 0 | P0:0 P1:0 P2:92 P3:0 |
+| Equipment thumbnails (`equipment`) | 93 | 93 | 0 | 0 | 0 | P0:0 P1:0 P2:93 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **167** | **124** | **1** | **1** | **41** | P0:6 P1:24 P2:125 P3:12 |
+| **Total** | **168** | **125** | **1** | **1** | **41** | P0:6 P1:24 P2:126 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -712,6 +712,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.rig-motor-standard-case` | Standard chain motor flight case | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-motor-standard-case.png` |
 | `equipment.thumb.rig-motor-heavy-case` | Large touring chain motor flight case | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-motor-heavy-case.png` |
 | `equipment.thumb.rig-truss-hardware-case` | Truss hardware flightcase | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/rig-truss-hardware-case.png` |
+| `equipment.thumb.audio-microphone-case` | Microphone flightcase | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/audio-microphone-case.png` |
 
 ### `equipment.thumb.steeldeck_4x2` — Steeldeck 4 × 2 thumbnail
 
@@ -2184,6 +2185,22 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Matching 320px transparent render from the authored GLB model.
 - **Notes:** One carrier links pins, R-clips and hammer; open view adds no stock.
 - **Tags:** `rig-truss-hardware-case`
+
+### `equipment.thumb.audio-microphone-case` — Microphone flightcase
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/audio-microphone-case.png` (registry path `assets/blueprint-kit/images/audio-microphone-case.png`; served from the public root, 16.5 KB)
+- **Purpose:** Six-slot microphone flightcase thumbnail
+- **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Dimensions / aspect:** 320 × 320 px · 1:1
+- **Recommended resolution:** 320 × 320 px
+- **Format / transparency / max size:** PNG · transparency required · 200.0 KB max (shipped 16.5 KB)
+- **Replacement instructions:** Replace this PNG only after reviewing the matching GLB and regenerating the asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT microphone artwork
+- **Creative direction:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links six handheld vocal microphones; open view adds no stock.
+- **Tags:** `audio-microphone-case`
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 

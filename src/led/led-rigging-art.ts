@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries,mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { MIC_ART_IDS } from '../truss/microphone-kit';
 import { TRUSS_TOOL_ART_IDS } from '../truss/rigging-hand-tools';
 import { LED_RIG_PARTS,LED_RIG_CARGO } from './led-rigging-kit';
 
@@ -94,6 +95,73 @@ function tool(id:string):T.Group{
  }else throw Error('Unknown truss hand tool '+id);
  return g;
 }
+let micGrilleMaterial:T.MeshStandardMaterial|undefined;
+function microphoneGrille(){
+ if(micGrilleMaterial)return micGrilleMaterial;
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
+ const c=canvas.getContext('2d')!;c.fillStyle='#24282b';c.fillRect(0,0,512,256);
+ // Dense woven silver grille rather than a coarse wireframe cage.
+ const pitch=5;
+ for(let y=0;y<256;y+=pitch){c.fillStyle='#929b9f';c.fillRect(0,y,512,1.9);c.fillStyle='#dce3e5';c.fillRect(0,y,512,.65);}
+ for(let x=0;x<512;x+=pitch){c.fillStyle='#bcc4c7';c.fillRect(x,0,1.8,256);c.fillStyle='#e2e8e9';c.fillRect(x,0,.55,256);}
+ for(let y=0;y<256;y+=pitch)for(let x=0;x<512;x+=pitch)if((Math.floor(x/pitch)+Math.floor(y/pitch))%2===0){c.fillStyle='#879195';c.fillRect(x,y,1.8,1.8);c.fillStyle='#e0e5e6';c.fillRect(x,y,1.8,.7);}
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+ micGrilleMaterial=new T.MeshStandardMaterial({map:tex,color:0xe5eaeb,metalness:.57,roughness:.42});
+ return micGrilleMaterial;
+}
+function vocalMic(){
+ const g=new T.Group();g.name='audio-handheld-mic';
+ // Sculpted taper, textured dark grip, silver collar and the recessed XLR base.
+ const profile=[new T.Vector2(.0105,.003),new T.Vector2(.012,.013),new T.Vector2(.013,.040),new T.Vector2(.016,.115),new T.Vector2(.0175,.136),new T.Vector2(.019,.139)];
+ mesh(g,new T.LatheGeometry(profile,32),black,[0,0,0]);
+ const ring=(r:number,y:number,t:number,mat:T.Material)=>{
+  const o=mesh(g,new T.TorusGeometry(r,t,8,40),mat,[0,y,0]);o.rotation.x=Math.PI/2;return o;
+ };
+ for(const y of [.013,.125,.139])ring(y===.013?.012:.0175,y,.0013,steel);
+ // Fine woven metallic texture over the shaped capsule keeps the
+ // grille readable close up without thousands of individual wire meshes.
+ const dome=mesh(g,new T.SphereGeometry(.0256,40,24),microphoneGrille(),[0,.164,0]);dome.scale.y=1.04;
+ ring(.0205,.147,.0014,alu);
+ ring(.011,.002,.0014,alu);
+ for(const a of [0,2*Math.PI/3,4*Math.PI/3])tube(g,[Math.cos(a)*.005,.002,Math.sin(a)*.005],[Math.cos(a)*.005,.009,Math.sin(a)*.005],.0015,alu);
+ return g;
+}
+function micCase(open:boolean){
+ const g=new T.Group();g.name=open?'audio-microphone-case-open':'audio-microphone-case';
+ const w=.46,d=.285,h=.085,lidH=.034;
+ box(g,[w,.024,d],[0,.012,0],black);
+ box(g,[w-.019,.036,d-.019],[0,.042,0],rubber);
+ for(const x of [-w/2,w/2]){box(g,[.014,h,d],[x,h/2,0],black);for(const y of [.009,h-.006])box(g,[.017,.014,d],[x,y,0],alu);}
+ for(const z of [-d/2,d/2]){box(g,[w,h,.014],[0,h/2,z],black);for(const y of [.009,h-.006])box(g,[w,.014,.017],[0,y,z],alu);}
+ for(const x of [-w/2,w/2])for(const z of [-d/2,d/2]){
+  tube(g,[x,.009,z],[x,h-.007,z],.009,alu);mesh(g,new T.SphereGeometry(.013,12,8),alu,[x,.009,z]);
+ }
+ for(const x of [-.145,.145]){
+  box(g,[.035,.043,.009],[x,h-.018,d/2+.009],alu);box(g,[.025,.023,.012],[x,h-.014,d/2+.016],black);
+  pin(g,[x,h-.006,d/2+.020],'x');
+ }
+ box(g,[.095,.026,.010],[0,.046,d/2+.010],steel);
+ tube(g,[-.033,.046,d/2+.019],[.033,.046,d/2+.019],.005,alu);
+ for(const x of [-.13,.13])tube(g,[x-.026,h,-d/2],[x+.026,h,-d/2],.007,alu);
+ // One removable lid with the same footprint in both inspection states.
+ const lid=new T.Group();lid.position.set(0,h,-d/2);lid.rotation.x=open?-Math.PI*.54:0;
+ box(lid,[w,lidH,d],[0,lidH/2,d/2],black);box(lid,[w-.025,.010,d-.025],[0,-.004,d/2],rubber);
+ for(const x of [-w/2,w/2])for(const z of [0,d]){
+  mesh(lid,new T.SphereGeometry(.012,12,8),alu,[x,lidH,z]);
+ }
+ for(const x of [-w/2,w/2])box(lid,[.012,.015,d],[x,lidH-.004,d/2],alu);
+ for(const z of [0,d])box(lid,[w,.015,.012],[0,lidH-.004,z],alu);
+ g.add(lid);
+ if(open){
+  // Foam ribs separate all six identical mics. The same canonical stock is
+  // represented by each visible instrument, not a duplicate assembled item.
+  for(let i=0;i<=6;i++)box(g,[.018,.034,d-.035],[-.204+i*.068,.075,0],rubber);
+  for(let i=0;i<6;i++){
+   const mic=vocalMic();mic.rotation.x=Math.PI/2;mic.position.set(-.17+i*.068,.084,-.096);g.add(mic);
+  }
+ }
+ return g;
+}
 function supports(id:string):T.Group{
  const g=new T.Group();g.name=id;
  if(id==='led-stack-base-bar')bar(g,1);
@@ -134,6 +202,8 @@ function supports(id:string):T.Group{
  return g;
 }
 async function art(id:string):Promise<T.Group>{
+ if(id===MIC_ART_IDS[0])return vocalMic();
+ if(id===MIC_ART_IDS[1]||id===MIC_ART_IDS[2])return micCase(id===MIC_ART_IDS[2]);
  if((TRUSS_TOOL_ART_IDS as readonly string[]).includes(id))return tool(id);
  if(id!=='rig-chain-motor-compact'&&id!=='rig-chain-motor-heavy')return supports(id);
  const model=(await new GLTFLoader().loadAsync('/assets/blueprint-kit/models/rig-chain-motor.glb')).scene;

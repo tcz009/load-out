@@ -1,3 +1,4 @@
+import { VOCAL_MIC } from './microphone-kit';
 import { TRUSS_HAND_TOOLS } from './rigging-hand-tools';
 /**
  * Truss Master — data-driven component library.
@@ -761,6 +762,10 @@ for(const [i,p] of TRUSS_HAND_TOOLS.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.short,description:p.description+' Game catalogue art.',
  category:'dressing',shape:'handover-display',variant:'rigging-hand-tool',paletteGroup:'rigging',
  paletteOrder:850+i,weightKg:.3,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['rigging','hand-tool','catalogue-only']
+});
+COMPONENT_LIST.push({
+ ...VOCAL_MIC,category:'dressing',shape:'handover-display',variant:'audio-hand-tool',paletteGroup:'audio',
+ paletteOrder:870,weightKg:.35,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['audio','microphone','catalogue-only']
 });
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));

@@ -244,7 +244,8 @@ export function loadKitModels(): Promise<void> {
   pending = (async () => {
     const loader = new GLTFLoader();
     const entries = [...Object.entries(KIT_MODEL_URLS), ...Object.entries(FESTIVAL_MODEL_URLS)] as Array<[KitModelId, string]>;
-    await Promise.all(entries.map(async ([id, url]) => {
+    // Inspection-only open cases load on demand in Kit Showroom, never into the live scene.
+    await Promise.all(entries.filter(([id])=>id!=='rig-truss-hardware-case-open'&&id!=='audio-microphone-case-open').map(async ([id, url]) => {
       try {
         const gltf = await loader.loadAsync(url);
         const root = gltf.scene;

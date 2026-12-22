@@ -16,6 +16,10 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'audio-handheld-mic': blueprintKitAsset('images/audio-handheld-mic.png'),
+  'audio-microphone-case': blueprintKitAsset('images/audio-microphone-case.png'),
+  'audio-microphone-case-open': blueprintKitAsset('images/audio-microphone-case-open.png'),
+
   'truss-spigot-pin': blueprintKitAsset('images/truss-spigot-pin.png'),
   'truss-hammer': blueprintKitAsset('images/truss-hammer.png'),
   'rig-truss-hardware-case': blueprintKitAsset('images/rig-truss-hardware-case.png'),
@@ -89,6 +93,10 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'audio-handheld-mic': blueprintKitAsset('models/audio-handheld-mic.glb'),
+  'audio-microphone-case': blueprintKitAsset('models/audio-microphone-case.glb'),
+  'audio-microphone-case-open': blueprintKitAsset('models/audio-microphone-case-open.glb'),
+
   'truss-spigot-pin': blueprintKitAsset('models/truss-spigot-pin.glb'),
   'safety-clip': blueprintKitAsset('models/safety-clip.glb'),
   'truss-hammer': blueprintKitAsset('models/truss-hammer.glb'),
@@ -173,6 +181,7 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'audio-handheld-mic': 'audio-handheld-mic',
   'truss-spigot-pin': 'truss-spigot-pin',
   'safety-clip': 'safety-clip',
   'truss-hammer': 'truss-hammer',
@@ -238,6 +247,7 @@ Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEnt
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
+  'audio-microphone-case',
   'rig-truss-hardware-case',
   'led-stack-hardware-stillage',
   'led-flying-hardware-case',

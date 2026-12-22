@@ -12,7 +12,7 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
   const stage = root.locator('.ks-stage');
   await expect(root).toHaveAttribute('aria-modal', 'true');
   await expect(stage).toHaveAttribute('data-kit-state', 'ready', { timeout: 60_000 });
-  await expect(root.locator('[data-kind="all"]')).toContainText('320');
+  await expect(root.locator('[data-kind="all"]')).toContainText('322');
   const select = async (kind:string,query:string,key:string) => {
     await root.locator(`[data-kind="${kind}"]`).click();
     await root.locator('input').fill(query);
@@ -34,6 +34,16 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
   await root.getByRole('button',{name:'Close case',exact:true}).click();
   await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60000});
   await select('blueprint','truss-hammer','blueprint:truss-hammer');
+  await expect(root.locator('.ks-detail')).toContainText('Actual registered 3D asset');
+  await select('cargo','audio-microphone-case','cargo:audio-microphone-case');
+  await expect(root.locator('.ks-notes')).toContainText('6 × Handheld vocal microphone');
+  await root.getByRole('button',{name:'Open case',exact:true}).click();
+  await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60000});
+  await expect(root.locator('.ks-detail')).toContainText('Open case · actual linked contents');
+  await page.screenshot({path:test.info().outputPath('microphone-case-open.png')});
+  await root.getByRole('button',{name:'Close case',exact:true}).click();
+  await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60000});
+  await select('blueprint','audio-handheld-mic','blueprint:audio-handheld-mic');
   await expect(root.locator('.ks-detail')).toContainText('Actual registered 3D asset');
   await select('blueprint','box-tee','blueprint:box-tee');
   await expect(root.locator('.ks-detail')).toContainText('Actual game-generated');
