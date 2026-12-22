@@ -731,10 +731,8 @@ export class ForkliftFrenzy {
     this.hitCooldown = 0;
     this.autoAssist = true;
     this.cameraMode = this.preferFreeCamera?'orbit':'follow';
-    this.beforeForkView = 'follow';
-    this.orbitYaw = -Math.PI / 2;
-    this.orbitPitch = 0.62;
-    this.orbitDistance = 7;
+    this.beforeForkView = this.preferFreeCamera?'orbit':'follow';
+    if(!this.preferFreeCamera){this.orbitYaw=-Math.PI/2;this.orbitPitch=.62;this.orbitDistance=7;}
     this.cameraFov = 49;
     this.carry = null;
     this.carriedTargetTruck = -1;
@@ -1068,7 +1066,7 @@ export class ForkliftFrenzy {
       camera.dataset.cameraMode = cameraLabel;
       camera.innerHTML = `VIEW <small>${cameraLabel}</small>`;
     }
-    const free=document.getElementById('ff-free-camera');if(free)free.setAttribute('aria-pressed',String(this.cameraMode==='orbit'));const zoom=document.getElementById('ff-camera-zoom');if(zoom)zoom.hidden=this.cameraMode!=='orbit';
+    const free=document.getElementById('ff-free-camera');const freePressed=String(this.cameraMode==='orbit');if(free&&free.getAttribute('aria-pressed')!==freePressed)free.setAttribute('aria-pressed',freePressed);const zoom=document.getElementById('ff-camera-zoom');if(zoom&&zoom.hidden!==(this.cameraMode!=='orbit'))zoom.hidden=this.cameraMode!=='orbit';
     const forkView = document.getElementById('ff-fork-view');
     const forkViewPressed = String(this.cameraMode === 'forks');
     if (forkView?.getAttribute('aria-pressed') !== forkViewPressed) forkView?.setAttribute('aria-pressed', forkViewPressed);

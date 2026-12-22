@@ -48,7 +48,7 @@ export class FieldToFestivalJob {
       <div class="f2f-cameras"><button type="button" data-f2f="site">Site view</button><button type="button" data-f2f="stage">Main stage</button><button type="button" data-f2f="task">Current task</button></div><div class="f2f-machine-camera" data-testid="f2f-machine-camera" hidden><button type="button" data-f2f="free">Free camera</button><button type="button" data-f2f="forks">Fork view</button><button type="button" data-f2f="zoom-in" aria-label="Zoom camera in">＋</button><button type="button" data-f2f="zoom-out" aria-label="Zoom camera out">−</button></div>
       <p class="f2f-comms" data-testid="f2f-gaffer" aria-live="polite"></p><button class="f2f-next" type="button" data-f2f="next" data-testid="f2f-next">Pick up next kit</button>
       <div class="f2f-row"><button type="button" data-f2f="restart">Restart</button><button type="button" data-f2f="exit">Leave (saved)</button></div><p class="f2f-hint">Drag to orbit · pinch or wheel to zoom · right-drag or two-finger drag to pan.</p><details><summary>Site brief</summary><p>Game-scale build only. Not real structural, rigging, sanitation or electrical guidance. Keep the pit between the front-of-stage barrier line and main stage clear; the crowd stays outside the barriers.</p></details></aside></main>`;
-    this.viewEl=this.root.querySelector('.f2f-view')!;host.append(this.root);document.body.classList.add('has-f2f-job');
+    this.viewEl=this.root.querySelector('.f2f-view')!;const drive=this.root.querySelector('[data-testid="f2f-drive"]');const machineControls=this.root.querySelector('[data-testid="f2f-machine-camera"]');if(drive&&machineControls)machineControls.after(drive);host.append(this.root);document.body.classList.add('has-f2f-job');
     try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Number.isFinite(v.step)){this.step=clamp(Math.floor(v.step));this.finished=this.step===MAX;}}catch{/* invalid save */}
     this.root.addEventListener('click',ev=>{
       const b=(ev.target as Element).closest<HTMLElement>('[data-f2f]');if(!b)return;
@@ -63,7 +63,7 @@ export class FieldToFestivalJob {
     },{signal:this.ac.signal});
     this.root.addEventListener('keydown',ev=>{if(ev.key==='Escape')options.onExit();},{signal:this.ac.signal});
     this.render();void this.init();this.raf=requestAnimationFrame(this.tick);
-    if(this.finished)this.gaffer('gaffer.festival.complete');
+    if(this.finished)this.completeVoice();
     else if(this.step===0){const seconds=this.gaffer('gaffer.festival.briefing');if(seconds>0)this.afterVoice('gaffer.festival.plan',seconds,()=>this.step===0&&!this.finished);}
     else this.gaffer('gaffer.festival.resume');
   }
@@ -73,7 +73,7 @@ export class FieldToFestivalJob {
       this.renderer.shadowMap.enabled=!matchMedia('(max-width:760px)').matches;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;
       this.viewEl.append(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Field to Festival 3D scene');this.renderer.domElement.setAttribute('data-testid','field-to-festival-canvas');
       this.scene.add(this.world);this.camera.position.set(...SITE_CAMERA);this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.target.set(...SITE_FOCUS);this.controls.enableDamping=true;this.controls.maxPolarAngle=Math.PI*.47;this.controls.minDistance=7;this.controls.maxDistance=145;this.controls.update();this.controls.addEventListener('start',()=>{this.cameraMove=undefined;if(this.machineView==='forks')this.machineView='free';this.dirty=true;});this.controls.addEventListener('change',()=>{this.dirty=true;});
-      this.marker=new T.Mesh(new T.RingGeometry(.72,1,40),new T.MeshBasicMaterial({color:'#ffe16a',transparent:true,opacity:.95,side:T.DoubleSide,depthTest:false}));this.marker.rotation.x=-Math.PI/2;this.marker.renderOrder=4;this.marker.visible=false;this.world.add(this.marker);
+      this.marker=new T.Mesh(new T.RingGeometry(.72,1,40),new T.MeshBasicMaterial({color:'#ffe16a',transparent:true,opacity:.95,side:T.DoubleSide,depthTest:true}));this.marker.rotation.x=-Math.PI/2;this.marker.renderOrder=4;this.marker.visible=false;this.world.add(this.marker);
       this.targetButton=document.createElement('button');this.targetButton.type='button';this.targetButton.className='f2f-target';this.targetButton.dataset.f2f='place';this.targetButton.dataset.testid='f2f-target';this.targetButton.textContent='PLACE HERE';this.targetButton.setAttribute('aria-label','Place the held kit at the highlighted 3D target');this.targetButton.hidden=true;this.viewEl.append(this.targetButton);
       this.resize();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.viewEl);
       await this.visuals.init(this.scene,this.renderer,()=>this.root.isConnected);
@@ -97,11 +97,11 @@ export class FieldToFestivalJob {
   }
   private machineCamera(mode:'free'|'forks'){
     if(!this.tele||!this.controls||this.holding?.group.id!=='unload')return;
-    this.machineView=mode;this.controls.minDistance=mode==='forks'?1.7:3.0;
+    this.machineView=mode;this.controls.minDistance=mode==='forks'?2.5:3.0;
     const r=this.tele.root;r.updateMatrixWorld(true);const socket=this.tele.node('ForkSocket'),p=socket?socket.getWorldPosition(new T.Vector3()):r.position.clone().add(new T.Vector3(0,0,2).applyQuaternion(r.quaternion));
     const front=new T.Vector3(0,0,1).applyQuaternion(r.quaternion),side=new T.Vector3(1,0,0).applyQuaternion(r.quaternion);
-    const f=mode==='forks'?p.clone().addScaledVector(front,1.3).setY(.50):r.position.clone().addScaledVector(front,.45).setY(1.05);
-    const dest=mode==='forks'?p.clone().addScaledVector(front,-1.4).addScaledVector(side,1.45).setY(1.85):r.position.clone().addScaledVector(front,-4.7).addScaledVector(side,3.2).setY(4.3);
+    const f=mode==='forks'?p.clone().addScaledVector(front,.75).setY(.85):r.position.clone().addScaledVector(front,.45).setY(1.05);
+    const dest=mode==='forks'?p.clone().addScaledVector(front,-1.05).addScaledVector(side,3.60).setY(3.05):r.position.clone().addScaledVector(front,-4.7).addScaledVector(side,3.2).setY(4.3);
     this.cameraMove={start:performance.now(),from:this.camera.position.clone(),to:dest,focusFrom:this.controls.target.clone(),focusTo:f};this.dirty=true;
   }
   private zoomMachine(factor:number){if(!this.controls)return;this.machineView='free';this.cameraMove=undefined;const d=this.camera.position.clone().sub(this.controls.target);d.setLength(Math.max(2.4,Math.min(22,d.length()*factor)));this.camera.position.copy(this.controls.target).add(d);this.controls.update();this.dirty=true;}
@@ -121,6 +121,12 @@ export class FieldToFestivalJob {
   private cueFor(group:string){return group==='show'?'gaffer.festival.show':`gaffer.festival.${group}`;}
   private gaffer(event:string){if(this.said.has(event))return 0;try{const d=this.audio.requestVoice([event]);if(d){this.said.add(event);const el=this.root.querySelector<HTMLElement>('[data-testid="f2f-gaffer"]');if(el)el.textContent=d.caption;return d.seconds;}}catch{/* audio engine owns settings */}return 0;}
   private afterVoice(event:string,seconds:number,when:()=>boolean){clearTimeout(this.voiceTimer);this.voiceTimer=window.setTimeout(()=>{if(this.root.isConnected&&when())this.gaffer(event);},seconds*1000+200);}
+  private completeVoice(attempt=0){
+    if(!this.root.isConnected||!this.finished||this.said.has('gaffer.festival.complete'))return;
+    if(this.gaffer('gaffer.festival.complete')>0)return;
+    const state=this.audio.getVoiceState();if(state.mode==='off'||!state.voiceEnabled&&!state.subtitles||attempt>=40)return;
+    clearTimeout(this.voiceTimer);this.voiceTimer=window.setTimeout(()=>this.completeVoice(attempt+1),350);
+  }
   private store(){try{localStorage.setItem(KEY,JSON.stringify({step:this.step,savedAt:Date.now()}));}catch{/* optional storage */}}
   private pickup(){
     if(this.finished||this.holding||!this.ready||performance.now()<this.busyUntil)return;
@@ -146,7 +152,7 @@ export class FieldToFestivalJob {
     if(this.step===7&&this.tele){this.tele.root.position.set(...DELIVERY_START);this.tele.root.visible=true;}
     const next=this.current();if(next?.index===1&&next.group.id!=='show')this.gaffer(this.cueFor(next.group.id));
     if(this.step===44){const secs=this.gaffer('gaffer.festival.mojo_complete');this.afterVoice('gaffer.festival.show',secs||4.2,()=>this.step===44&&!this.finished);}
-    if(this.step>=MAX){this.finished=true;this.audio.play('complete');this.gaffer('gaffer.festival.complete');this.selectView('site',true);}
+    if(this.step>=MAX){this.finished=true;clearTimeout(this.voiceTimer);this.audio.play('complete');this.completeVoice();this.selectView('site',true);}
     this.render();
   }
   private restart(){

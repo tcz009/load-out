@@ -19,3 +19,9 @@ body.has-f2f-job #gaffer-subtitle, body.has-f2f-job #gaffer-bubble {visibility:h
 .f2f-machine-camera{display:grid;grid-template-columns:1fr 1fr 44px 44px;gap:5px}
 .f2f-machine-camera[hidden]{display:none}
 .f2f-machine-camera button{min-height:44px;border-radius:8px;border:1px solid #6fa9db;background:#173451;color:white;font:700 12px system-ui}
+/* Keep delivery controls off the actual scene, so they never obscure the forks. */
+.f2f-panel .f2f-drive{position:static;transform:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 5px;z-index:auto}
+.f2f-panel .f2f-drive[hidden]{display:none}
+.f2f-panel .f2f-drive b{max-width:98px;text-align:left;font-size:10px;line-height:1.2}
+.f2f-panel .f2f-pad,.f2f-panel .f2f-pad>div{display:flex;align-items:center;gap:3px}
+.f2f-panel .f2f-drive .f2f-pad button{min-width:43px;min-height:44px;margin:0;padding:0}

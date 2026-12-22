@@ -12,6 +12,7 @@ test('Forklift Frenzy: drag the scene to orbit freely, steer without the view sw
   await page.locator('.ff-level[data-index="0"]').click();
   await page.waitForFunction(() => (window as any).__loadout.forklift?.mode === 'play', undefined, { timeout: 30_000 });
   await page.waitForTimeout(300);
+  const skip=page.locator('[data-testid="gaffer-cinematic-skip"]');if(await skip.isVisible())await skip.click();
 
   let s = await state();
   expect(s.cameraMode).toBe('follow');
@@ -68,9 +69,18 @@ test('Forklift Frenzy: drag the scene to orbit freely, steer without the view sw
     return Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)));
   }), { timeout: 45_000, intervals: [100, 200, 400] }).toBeLessThan(0.06);
 
+  const distance=(await state()).cameraOrbit.distance;
+  await page.locator('[data-ff="camera-zoom-in"]').click();
+  expect((await state()).cameraOrbit.distance).toBeLessThan(distance);
+  await page.locator('[data-ff="fork-view"]').click();
+  expect((await state()).cameraMode).toBe('forks');
+  await page.locator('[data-ff="fork-view"]').click();
+  expect((await state()).cameraMode).toBe('orbit');
   await page.screenshot({ path: test.info().outputPath('forklift-orbit-camera.png') });
   await page.locator('[data-ff="camera"]').click();
   await expect.poll(async () => (await state()).cameraMode, { timeout: 10_000 }).toBe('follow');
   await expect(page.locator('[data-ff="camera"]')).toContainText('FOLLOW');
+  await page.locator('[data-ff="free-camera"]').click();
+  expect((await state()).cameraMode).toBe('orbit');
   expect(errors).toEqual([]);
 });
