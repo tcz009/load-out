@@ -121,11 +121,14 @@ export class BlueprintPowerOn {
     const ys = leds.map((item) => item.piece.anchor[1]);
     const minX = xs.length ? Math.min(...xs) : 0;
     const maxY = ys.length ? Math.max(...ys) : 0;
-    const cols = xs.length ? Math.max(1, Math.max(...xs) - minX + 1) : 1;
-    const rows = ys.length ? Math.max(1, maxY - Math.min(...ys) + 1) : 1;
+    const panelSize=(item:Item)=>{const occ=getComponent(item.piece.componentId)?.occupancy;return occ?.kind==='led'?[occ.width,occ.height]:[1,1];};
+    const cols = xs.length ? Math.max(1,Math.max(...leds.map(item=>item.piece.anchor[0]+panelSize(item)[0]))-minX) : 1;
+    const rows = ys.length ? Math.max(1,maxY-Math.min(...leds.map(item=>item.piece.anchor[1]-panelSize(item)[1]))) : 1;
 
     for (const [i, item] of leds.entries()) {
-      const mesh = item.group.children[1] as THREE.Mesh;
+      let authoredFace:THREE.Mesh|undefined;
+      item.group.traverse(o=>{if(o instanceof THREE.Mesh&&o.userData.kitLedFace)authoredFace=o;});
+      const mesh = authoredFace ?? item.group.children[1] as THREE.Mesh;
       if (!mesh?.isMesh || Array.isArray(mesh.material)) continue;
       const col = item.piece.anchor[0] - minX;
       const row = Math.round(maxY - item.piece.anchor[1]);
@@ -140,8 +143,9 @@ export class BlueprintPowerOn {
         logo.colorSpace = THREE.SRGBColorSpace;
         logo.wrapS = THREE.ClampToEdgeWrapping;
         logo.wrapT = THREE.ClampToEdgeWrapping;
-        logo.repeat.set(1 / cols, 1 / rows);
-        logo.offset.set(col / cols, 1 - (row + 1) / rows);
+        const [pw,ph]=panelSize(item);
+        logo.repeat.set(pw / cols, ph / rows);
+        logo.offset.set(col / cols, 1 - (row + ph) / rows);
         logo.needsUpdate = true;
       }
       const panel: Panel = {
@@ -167,7 +171,17 @@ export class BlueprintPowerOn {
         // Edge-to-edge panes: the approved wall image already carries the
         // cabinet seams, so the close-up must not double them with geometry gaps.
         const logoPlane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), logoMat);
-        logoPlane.position.set(w / 2, -h / 2, 0.064);
+        // The authored panels have deeper rear hardware; derive the actual
+        // front face offset in the piece's local coordinates, not a guessed depth.
+        let frontZ=.064;
+        if(authoredFace){
+          if(!authoredFace.geometry.boundingBox)authoredFace.geometry.computeBoundingBox();
+          item.group.updateWorldMatrix(true,true);
+          const b=authoredFace.geometry.boundingBox!;
+          for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])
+            frontZ=Math.max(frontZ,item.group.worldToLocal(authoredFace.localToWorld(new THREE.Vector3(x,y,z))).z+.003);
+        }
+        logoPlane.position.set(w / 2, -h / 2, frontZ);
         logoPlane.renderOrder = 4;
         logoPlane.visible = reduced;
         item.group.add(logoPlane);

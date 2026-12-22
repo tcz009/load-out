@@ -21,6 +21,16 @@ async function addRig(page: Page) {
   expect(lights).toEqual([true]);
   const lensCount=await page.evaluate(()=>{const sc=(window as any).__loadout.truss.scene;const root=sc.groups.placed;let n=0;root.traverse((o:any)=>{if(o.userData.kitLens)n++;});return n;});
   expect(lensCount).toBeGreaterThan(0);
+  const cabinets=await page.evaluate(()=>{
+    const scene=(window as any).__loadout.truss.scene;
+    return scene.groups.placed.children.filter((group:any)=>group.userData.pieceKey?.startsWith('led-cabinet-500@')).map((group:any)=>{
+      let faces=0,meshes=0;group.traverse((o:any)=>{if(o.isMesh)meshes++;if(o.userData.kitLedFace)faces++;});
+      return {faces,meshes};
+    });
+  });
+  expect(cabinets).toHaveLength(8);
+  for(const cabinet of cabinets){expect(cabinet.faces).toBe(1);expect(cabinet.meshes).toBeLessThan(18);}
+
   await expect(page.getByTestId('truss-studio-validation')).toHaveAttribute('data-valid','true');
 }
 test('validated kit powers up progressively, then Skip restores Studio and design', async ({ page }) => {

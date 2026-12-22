@@ -22,8 +22,8 @@ export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
   'review-ped-stack': blueprintKitAsset('images/review-ped-stack.png'),
   'review-met-stillage': blueprintKitAsset('images/review-met-stillage.png'),
   'base-plate': blueprintKitAsset('images/base-plate.png'),
-  'box-corner-2way': blueprintKitAsset('images/square-corner-2way.png'),
-  'box-corner-3way': blueprintKitAsset('images/square-corner-3way.png'),
+  'box-corner-2way': blueprintKitAsset('images/box-corner-2way.png'),
+  'box-corner-3way': blueprintKitAsset('images/box-corner-3way.png'),
   'low-deck-top': blueprintKitAsset('images/low-deck-top.png'),
   'short-deck-leg': blueprintKitAsset('images/audit/short-deck-leg.png'),
   'boom-mic-stand': blueprintKitAsset('images/boom-mic-stand.png'),
@@ -67,6 +67,13 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'pa-flown-array-box': blueprintKitAsset('models/pa-flown-array-box.glb'),
+  'pa-flying-frame': blueprintKitAsset('models/pa-flying-frame.glb'),
+  'pa-front-fill': blueprintKitAsset('models/pa-front-fill.glb'),
+  'pa-ground-sub': blueprintKitAsset('models/pa-ground-sub.glb'),
+  'pa-stack-adapter': blueprintKitAsset('models/pa-stack-adapter.glb'),
+  'led-cabinet-500': blueprintKitAsset('models/led-cabinet-500.glb'),
+  'led-cabinet-1000': blueprintKitAsset('models/led-cabinet-1000.glb'),
   'rig-chain-motor': blueprintKitAsset('models/rig-chain-motor.glb'),
   'light-par': blueprintKitAsset('models/light-par.glb'),
   'light-beam': blueprintKitAsset('models/light-beam.glb'),
@@ -121,6 +128,13 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'pa-flown-array-box': 'pa-flown-array-box',
+  'pa-flying-frame': 'pa-flying-frame',
+  'pa-front-fill': 'pa-front-fill',
+  'pa-ground-sub': 'pa-ground-sub',
+  'pa-stack-adapter': 'pa-stack-adapter',
+  'led-cabinet-500': 'led-cabinet-500',
+  'led-cabinet-1000': 'led-cabinet-1000',
   'rig-chain-motor': 'rig-chain-motor',
   'light-par': 'light-par',
   'light-beam': 'light-beam',
@@ -196,12 +210,12 @@ export const KIT_BENCH_ITEMS: readonly KitBenchItem[] = [
   },
   {
     id: 'corner-2way', name: 'Square 2-way box-truss corner', status: 'corrected',
-    thumbnail: blueprintKitAsset('images/square-corner-2way.png'),
+    thumbnail: blueprintKitAsset('images/box-corner-2way.png'),
     note: 'Square four-chord cage; corrected procedural art matches the handover joiner without changing sockets.',
   },
   {
     id: 'corner-3way', name: 'Square 3-way box-truss corner', status: 'corrected',
-    thumbnail: blueprintKitAsset('images/square-corner-3way.png'),
+    thumbnail: blueprintKitAsset('images/box-corner-3way.png'),
     note: 'Square four-chord cage; corrected procedural art matches the handover joiner without changing sockets.',
   },
   {

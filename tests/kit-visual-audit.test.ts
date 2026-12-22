@@ -47,6 +47,13 @@ describe('LOAD OUT 3D catalogue integrity',()=>{
      expect(i?.approvedUrl,id).toBeUndefined();
    }
  });
+ it('links the authored screen cabinets and all five individual PA parts to gameplay',()=>{
+   for(const id of ['led-cabinet-500','led-cabinet-1000','pa-flying-frame','pa-flown-array-box','pa-ground-sub','pa-front-fill','pa-stack-adapter']){
+     const i=items.find(x=>x.key==='blueprint:'+id);
+     expect(i?.source,id).toBe('glb');
+     expect(i?.modelUrl,id).toContain(id+'.glb');
+   }
+ });
  it('decodes the entire shipped GLB directory and checks embedded geometry',()=>{
    const models=walk('public/assets').filter(x=>x.endsWith('.glb'));console.log('GLB files inspected',models.length);
    for(const path of models)readGlb(path);

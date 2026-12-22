@@ -311,9 +311,9 @@ interface Palette {
   dark: string;
 }
 const FAMILY_PALETTE: Record<Family, Palette> = {
-  box: { chord: '#c9d7e8', brace: '#7e96b2', dark: '#485c76' },
-  tri: { chord: '#f2c879', brace: '#b88a36', dark: '#6f521c' },
-  ladder: { chord: '#a9e2c1', brace: '#5e9c7e', dark: '#2f5a48' },
+  box: { chord: '#b8c4c9', brace: '#9ba8af', dark: '#5c6b74' },
+  tri: { chord: '#c1bcb2', brace: '#a49e91', dark: '#69675f' },
+  ladder: { chord: '#aebdc1', brace: '#91a6a7', dark: '#526c70' },
 };
 const STEEL_DARK = '#4b5e76';
 const STEEL = '#8ea2ba';
@@ -357,7 +357,16 @@ function addTrussRun(b: GeoBuilder, start: P3, end: P3, family: Family, thicknes
     start[2] + u[2] * len * t + v[2] * off[0] + w[2] * off[1],
   ];
 
-  for (const off of offsets) b.beam(at(0, off), at(1, off), thickness, thickness, pal.chord);
+  for (const off of offsets) {
+    b.tube(at(0,off),at(1,off),thickness*.5,pal.chord,14,true);
+    // Real truss has four/three/two end sleeves, not a central solid plug.
+    const inset=Math.min(.038,len*.1)/len;
+    for(const [a,c] of [[0,inset],[1-inset,1]]){
+      b.tube(at(a,off),at(c,off),thickness*.59,pal.dark,14,false);
+      const mid=at((a+c)/2,off);
+      b.tube(vadd(mid,vscale(v,-thickness*.62)),vadd(mid,vscale(v,thickness*.62)),thickness*.11,'#d4b687',8,true);
+    }
+  }
 
   const segments = Math.max(2, Math.round(len / 0.44));
   const n = offsets.length;
@@ -371,26 +380,26 @@ function addTrussRun(b: GeoBuilder, start: P3, end: P3, family: Family, thicknes
       const pa = at(t0, flip ? a : c);
       const pc = at(t1, flip ? c : a);
       if (family === 'ladder' && f === 1) continue; // two chords: one zigzag plane each side
-      b.tube(pa, pc, 0.015, pal.brace, 4);
+      b.tube(pa, pc, 0.014, pal.brace, 8);
     }
     if (family === 'ladder') {
-      b.tube(at(t0, offsets[0]), at(t0, offsets[1]), 0.016, pal.brace, 4);
+      b.tube(at(t0, offsets[0]), at(t0, offsets[1]), 0.015, pal.brace, 8);
     } else if (family === 'tri') {
       // small cross-brace from the top chord to the bottom chord on alternating sides
       const side = i % 2 === 0 ? 1 : 2;
-      b.tube(at(t0, offsets[0]), at(t1, offsets[side]), 0.014, pal.brace, 4);
+      b.tube(at(t0, offsets[0]), at(t1, offsets[side]), 0.013, pal.brace, 8);
     }
   }
-  if (family === 'ladder') b.tube(at(1, offsets[0]), at(1, offsets[1]), 0.016, pal.brace, 4);
+  if (family === 'ladder') b.tube(at(1, offsets[0]), at(1, offsets[1]), 0.015, pal.brace, 8);
 
   // End frames (spigot plates).
   const frame = (t: number) => {
     if (family === 'box') {
-      for (let f = 0; f < 4; f += 1) b.beam(at(t, offsets[f]), at(t, offsets[(f + 1) % 4]), 0.034, 0.034, pal.dark);
+      for (let f = 0; f < 4; f += 1) b.tube(at(t, offsets[f]), at(t, offsets[(f + 1) % 4]), .016, pal.dark, 10);
     } else if (family === 'tri') {
-      for (let f = 0; f < 3; f += 1) b.beam(at(t, offsets[f]), at(t, offsets[(f + 1) % 3]), 0.032, 0.032, pal.dark);
+      for (let f = 0; f < 3; f += 1) b.tube(at(t, offsets[f]), at(t, offsets[(f + 1) % 3]), .015, pal.dark, 10);
     } else {
-      b.beam(at(t, offsets[0]), at(t, offsets[1]), 0.03, 0.03, pal.dark);
+      b.tube(at(t, offsets[0]), at(t, offsets[1]), .015, pal.dark, 10);
     }
   };
   frame(0.012);
@@ -401,13 +410,13 @@ function addTrussRun(b: GeoBuilder, start: P3, end: P3, family: Family, thicknes
 function addSquareCorner(b: GeoBuilder, comp: ComponentDef): void {
   const pal = FAMILY_PALETTE.box;
   const s = 0.135;
-  const depth = 0.224;
+  const depth = 0.31;
   // Twelve straight chord segments define the open junction, rather than a ball
   // and a single round stub. Square rails match the standard truss cross-section.
   for (const a of [-s, s]) for (const c of [-s, s]) {
-    b.beam([-s, a, c], [s, a, c], .043, .043, pal.chord);
-    b.beam([a, -s, c], [a, s, c], .043, .043, pal.chord);
-    b.beam([a, c, -s], [a, c, s], .043, .043, pal.chord);
+    b.tube([-s,a,c],[s,a,c],.022,pal.chord,14,true);
+    b.tube([a,-s,c],[a,s,c],.022,pal.chord,14,true);
+    b.tube([a,c,-s],[a,c,s],.022,pal.chord,14,true);
   }
   for (const p of comp.ports) {
     const d: P3 = [p.dir[0], p.dir[1], p.dir[2]];
@@ -420,9 +429,12 @@ function addSquareCorner(b: GeoBuilder, comp: ComponentDef): void {
       const [x,y] = corners[i];
       const [nx,ny] = corners[(i+1)%4];
       const end = edge(depth,x,y);
-      b.beam(edge(s,x,y),end,.042,.042,pal.chord);
-      b.beam(end,edge(depth,nx,ny),.028,.028,pal.brace);
-      b.box(edge(depth-.012,x,y),[.058,.058,.058],pal.chord);
+      b.tube(edge(s,x,y),end,.026,pal.chord,14,true);
+      b.tube(end,edge(depth,nx,ny),.014,pal.brace,10);
+      b.tube(edge(s,x,y),edge(depth,nx,ny),.012,pal.brace,8);
+      b.tube(edge(depth-.032,x,y),end,.027,pal.dark,14,false);
+      const mid=edge(depth-.015,x,y);
+      b.tube(vadd(mid,vscale(u,-.027)),vadd(mid,vscale(u,.027)),.005,'#d4b687',8,true);
     }
   }
 }
@@ -464,9 +476,12 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
     case 'truss': {
       const len = (comp.span ?? 1) * M;
       addTrussRun(b, [0.03, 0, 0], [len - 0.03, 0, 0], fam, 0.046);
-      // spigot collars at both ends
-      b.tube([0, 0, 0], [0.035, 0, 0], 0.085, pal.dark, 8, true);
-      b.tube([len - 0.035, 0, 0], [len, 0, 0], 0.085, pal.dark, 8, true);
+      // Chord-specific collars extend exactly to the virtual end sockets.
+      const ends=fam==='box'?[[-.135,-.135],[-.135,.135],[.135,-.135],[.135,.135]]:fam==='tri'?[[.15,0],[-.075,-.13],[-.075,.13]]:[[-.13,0],[.13,0]];
+      for(const [y,z] of ends){
+        b.tube([0,y,z],[.035,y,z],.024,pal.dark,14,false);
+        b.tube([len-.035,y,z],[len,y,z],.024,pal.dark,14,false);
+      }
       break;
     }
     case 'tower': {
@@ -474,8 +489,10 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       b.box([0, 0.045, 0], [0.66, 0.09, 0.66], STEEL_DARK);
       b.box([0, 0.1, 0], [0.46, 0.04, 0.46], '#b9c9dc');
       addTrussRun(b, [0, 0.12, 0], [0, h - 0.03, 0], 'box', 0.05);
-      b.tube([0, 0.12, 0], [0, 0.22, 0], 0.085, pal.dark, 8, true);
-      b.tube([0, h - 0.1, 0], [0, h, 0], 0.085, pal.dark, 8, true);
+      for(const x of [-.135,.135])for(const z of [-.135,.135]){
+        b.tube([x,.095,z],[x,.15,z],.027,pal.dark,14,true);
+        b.tube([x,h-.06,z],[x,h,z],.027,pal.dark,14,false);
+      }
       break;
     }
     case 'junction': {
@@ -493,33 +510,37 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       break;
     }
     case 'curve': {
-      // The arc bridges a beam running +X from the origin and one running +Z.
-      const R = 0.5;
-      const cx = R;
-      const cz = R;
-      const pts: P3[] = [];
-      const steps = 8;
-      for (let i = 0; i <= steps; i += 1) {
-        const ang = Math.PI + (i / steps) * (Math.PI / 2);
-        pts.push([cx + Math.cos(ang) * R, 0, cz + Math.sin(ang) * R]);
-      }
-      for (let i = 0; i < pts.length - 1; i += 1) {
-        for (const dy of [-0.13, 0.13]) {
-          b.tube([pts[i][0], pts[i][1] + dy, pts[i][2]], [pts[i + 1][0], pts[i + 1][1] + dy, pts[i + 1][2]], 0.028, pal.chord, 5);
+      // Only purpose-built swept fittings are curved. Full family cross-section
+      // follows the 90-degree arc; no circular central node or extra stub.
+      const R=.31,n=12;
+      const off=fam==='box'?[[-.135,-.135],[-.135,.135],[.135,.135],[.135,-.135]]:fam==='tri'?[[0,.15],[-.13,-.075],[.13,-.075]]:[[0,-.13],[0,.13]];
+      const p=(i:number,k:number):P3=>{const a=Math.PI+i*Math.PI/(2*n);const [rad,y]=off[k];return [R+(R+rad)*Math.cos(a),y,R+(R+rad)*Math.sin(a)];};
+      for(let k=0;k<off.length;k++){
+        for(let i=0;i<n;i++)b.tube(p(i,k),p(i+1,k),.022,pal.chord,12,true);
+        for(const a of [0,n]){
+          const z=p(a,k);const inside=p(a===0?1:n-1,k);
+          b.tube(z,vadd(z,vscale(vnorm(vsub(inside,z)),.033)),.028,pal.dark,14,false);
         }
-        b.tube([pts[i][0], pts[i][1] + 0.13, pts[i][2]], [pts[i + 1][0], pts[i + 1][1] - 0.13, pts[i + 1][2]], 0.014, pal.brace, 4);
-        if (i % 2 === 0) b.tube([pts[i][0], pts[i][1] - 0.13, pts[i][2]], [pts[i + 1][0], pts[i + 1][1] + 0.13, pts[i + 1][2]], 0.014, pal.brace, 4);
       }
-      b.sphere([0, 0, 0], 0.15, STEEL_DARK, 5, 8);
-      b.tube([0, 0, 0], [0.24, 0, 0], 0.075, pal.chord, 7, true);
-      b.tube([0, 0, 0], [0, 0, 0.24], 0.075, pal.chord, 7, true);
+      for(let i=0;i<n;i+=2)for(let k=0;k<off.length;k++){
+        if(fam==='ladder'&&k===1)continue;
+        const next=(k+1)%off.length;
+        b.tube(p(i,k),p(i+2,next),.013,pal.brace,8);
+        b.tube(p(i,k),p(i,next),.012,pal.dark,8);
+      }
+      for(let k=0;k<off.length;k++)if(fam!=='ladder'||k===0)b.tube(p(n,k),p(n,(k+1)%off.length),.016,pal.dark,10);
       break;
     }
     case 'coupler': {
-      b.tube([-0.16, 0, 0], [0.16, 0, 0], 0.085, pal.chord, 8, true);
-      b.tube([-0.16, 0, 0], [-0.11, 0, 0], 0.105, pal.dark, 8, true);
-      b.tube([0.11, 0, 0], [0.16, 0, 0], 0.105, pal.dark, 8, true);
-      b.box([0, 0.085, 0], [0.06, 0.05, 0.06], YELLOW);
+      const rails=fam==='box'?[[-.135,-.135],[-.135,.135],[.135,-.135],[.135,.135]]:fam==='tri'?[[.15,0],[-.075,-.13],[-.075,.13]]:[[-.13,0],[.13,0]];
+      for(const [y,z] of rails){
+        b.tube([-.08,y,z],[.08,y,z],.025,pal.chord,16,false);
+        b.tube([-.025,y,z],[.025,y,z],.031,pal.dark,16,false);
+        for(const x of [-.05,.05]){
+          b.tube([x,y-.033,z],[x,y+.033,z],.006,'#bca175',10,true);
+          b.tube([x,y+.029,z],[x+.015,y+.04,z],.004,'#c8d2d7',8,true);
+        }
+      }
       break;
     }
     case 'base': {
@@ -532,13 +553,16 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       break;
     }
     case 'outrigger': {
-      const len = (comp.occupancy.kind === 'outrigger' ? comp.occupancy.length : 3) * M;
-      b.beam([0.22, 0.08, 0], [len - 0.12, 0.08, 0], 0.09, 0.075, ORANGE);
-      b.tube([0.34, 0.08, 0], [0.22, 0.42, 0], 0.028, STEEL, 5);
-      b.tube([0.24, 0.42, 0], [0.6, 0.08, 0], 0.028, STEEL, 5);
-      b.tube([len - 0.18, 0.045, 0], [len - 0.18, 0.11, 0], 0.2, '#3c3f4a', 10, true);
-      b.tube([len - 0.18, 0.11, 0], [len - 0.18, 0.15, 0], 0.1, ORANGE, 8, true);
-      b.box([0.14, 0.11, 0], [0.24, 0.16, 0.16], STEEL_DARK);
+      const len=(comp.occupancy.kind==='outrigger'?comp.occupancy.length:3)*M;
+      addCastHousing(b,[.14,.105,0],.24,.16,.14,.013,'#434c51','#77858b');
+      b.beam([.22,.10,0],[len-.30,.10,0],.087,.083,'#89999f');
+      b.beam([len-.55,.10,0],[len-.10,.10,0],.064,.063,'#b8c4c9');
+      b.tube([.18,.32,0],[.65,.1,0],.023,'#8f9da4',12,true);
+      b.tube([.18,.10,0],[.18,.32,0],.024,'#69777d',12,true);
+      b.tube([len-.17,.031,0],[len-.17,.26,0],.025,'#c4ccd0',14,true);
+      b.tube([len-.17,.018,0],[len-.17,.043,0],.16,'#3a4247',18,true);
+      b.tube([len-.17,.255,-.105],[len-.17,.255,.105],.013,'#b9c6c9',12,true);
+      b.tube([len-.48,.10,-.055],[len-.48,.10,.055],.009,'#d7ad55',10,true);
       break;
     }
     case 'ballast': {
@@ -601,35 +625,48 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       break;
     }
     case 'led': {
-      // 2 m x 1 m panel hanging below the anchor (top centre).
-      b.box([0, -0.5, 0], [2.0, 1.0, 0.07], '#102b44');
-      b.box([0, -0.02, 0], [2.02, 0.06, 0.11], '#4b7ea8');
-      b.box([0, -0.98, 0], [2.02, 0.06, 0.11], '#4b7ea8');
-      b.box([-0.99, -0.5, 0], [0.05, 1.04, 0.11], '#35698f');
-      b.box([0.99, -0.5, 0], [0.05, 1.04, 0.11], '#35698f');
-      b.box([0, -0.04, 0], [0.3, 0.1, 0.16], STEEL_DARK);
-      glow = new GeoBuilder();
-      glow.box([0, -0.5, 0.042], [1.88, 0.88, 0.02], '#bff6ff');
-      // subtle scanlines
-      for (let i = 0; i < 5; i += 1) glow.box([0, -0.16 - i * 0.17, 0.054], [1.8, 0.018, 0.008], '#7ad8ff');
-      glowType = 'led';
+      // Legacy 2 x 1 m panel: still one stock item, but visually an assembled
+      // eight-cabinet touring screen with real seams and serviceable backs.
+      const black='#20272e',metal='#586470';
+      for(let col=0;col<4;col++)for(let row=0;row<2;row++){
+        const x=-.75+col*.5,y=-.25-row*.5;
+        addCastHousing(b,[x,y,-.014],.496,.496,.088,.006,black,metal);
+        b.box([x,y,-.065],[.21,.24,.045],'#29313b');
+        for(const dx of [-.17,.17]){
+          b.tube([x+dx,y-.097,-.072],[x+dx,y+.097,-.072],.012,metal,10,true);
+          b.tube([x+dx,y-.097,-.062],[x+dx,y-.097,-.083],.01,metal,10,true);
+          b.tube([x+dx,y+.097,-.062],[x+dx,y+.097,-.083],.01,metal,10,true);
+        }
+        for(let i=0;i<5;i++)b.box([x,y+.07-i*.025,-.091],[.12,.009,.006],'#111820');
+        for(const dx of [-.055,.055]){
+          b.tube([x+dx,y-.095,-.089],[x+dx,y-.095,-.103],.018,dx<0?'#b3a15a':'#4b849d',12,true);
+        }
+        for(const dx of [-.206,.206])for(const dy of [-.208,.208])b.box([x+dx,y+dy,-.061],[.026,.025,.016],'#c2a35b');
+      }
+      glow=new GeoBuilder();
+      for(let col=0;col<4;col++)for(let row=0;row<2;row++){
+        const x=-.75+col*.5,y=-.25-row*.5;
+        glow.box([x,y,.038],[.483,.483,.016],'#bff6ff');
+        for(let k=1;k<5;k++)glow.box([x,y-.24+k*.096,.049],[.483,.005,.005],'#79d8ef');
+      }
+      glowType='led';
       break;
     }
     case 'ring': {
       const R = 0.75;
       const cy = -1.05;
-      for (let i = 0; i < 20; i += 1) {
-        const a0 = (i / 20) * Math.PI * 2;
-        const a1 = ((i + 1) / 20) * Math.PI * 2;
-        b.tube([Math.cos(a0) * R, cy + Math.sin(a0) * R, 0], [Math.cos(a1) * R, cy + Math.sin(a1) * R, 0], 0.036, '#2b4a68', 6);
+      for (let i = 0; i < 48; i += 1) {
+        const a0 = (i / 48) * Math.PI * 2;
+        const a1 = ((i + 1) / 48) * Math.PI * 2;
+        b.tube([Math.cos(a0) * R, cy + Math.sin(a0) * R, 0], [Math.cos(a1) * R, cy + Math.sin(a1) * R, 0], 0.036, '#35404a', 12);
       }
       b.tube([0, 0, 0], [0, -0.08, 0], 0.04, STEEL_DARK, 6);
       b.tube([0, -0.08, 0], [0, cy + R, 0], 0.025, STEEL, 5);
       glow = new GeoBuilder();
-      for (let i = 0; i < 20; i += 1) {
-        const a0 = (i / 20) * Math.PI * 2;
-        const a1 = ((i + 1) / 20) * Math.PI * 2;
-        glow.tube([Math.cos(a0) * R, cy + Math.sin(a0) * R, 0.04], [Math.cos(a1) * R, cy + Math.sin(a1) * R, 0.04], 0.02, '#ffc2f4', 5);
+      for (let i = 0; i < 48; i += 1) {
+        const a0 = (i / 48) * Math.PI * 2;
+        const a1 = ((i + 1) / 48) * Math.PI * 2;
+        glow.tube([Math.cos(a0) * R, cy + Math.sin(a0) * R, 0.04], [Math.cos(a1) * R, cy + Math.sin(a1) * R, 0.04], 0.02, '#ffc2f4', 10);
       }
       glowType = 'hoop';
       break;

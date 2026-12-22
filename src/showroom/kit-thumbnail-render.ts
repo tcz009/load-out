@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { KIT_COMPONENT_MODELS, KIT_MODEL_URLS } from '../truss/kit-bench';
 import { fitRigArt } from '../truss/kit-models';
-export async function renderBlueprintThumbnails(ids:readonly string[], useRegistered=false):Promise<Record<string,string>>{
+export async function renderBlueprintThumbnails(ids:readonly string[], useRegistered=false, back=false):Promise<Record<string,string>>{
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
  renderer.setSize(320,320,false);renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
  const scene=new T.Scene(),pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment(),env=pm.fromScene(room,.04);scene.environment=env.texture;room.dispose();pm.dispose();
@@ -14,7 +14,7 @@ export async function renderBlueprintThumbnails(ids:readonly string[], useRegist
  const cam=new T.OrthographicCamera(-1,1,1,-1,.01,100),result:Record<string,string>={};
  for(const id of ids){const asset=useRegistered?KIT_MODEL_URLS[KIT_COMPONENT_MODELS[id]]:undefined;const root=asset?(await new GLTFLoader().loadAsync(asset)).scene:buildBlueprintInspectionModel(id);if(asset)fitRigArt(id,root);scene.add(root);const b=new T.Box3().setFromObject(root);
    const center=b.getCenter(new T.Vector3()),size=b.getSize(new T.Vector3());root.position.sub(center);const s=Math.max(size.x,size.y,size.z);const d=Math.max(.12,s)*2.4;
-   cam.position.set(d*.8,d*.65,d);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+   cam.position.set(d*.8,d*.65,back?-d:d);cam.lookAt(0,0,0);cam.updateMatrixWorld();
    // Project all 8 world corners to camera axes; preserve shape proportions.
    const inv=cam.matrixWorldInverse;const box=new T.Box3();
    for(const x of [-size.x/2,size.x/2])for(const y of [-size.y/2,size.y/2])for(const z of [-size.z/2,size.z/2])box.expandByPoint(new T.Vector3(x,y,z).applyMatrix4(inv));
