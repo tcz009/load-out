@@ -4,7 +4,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries,mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TRUSS_TOOL_ART_IDS } from '../truss/rigging-hand-tools';
 import { LED_RIG_PARTS,LED_RIG_CARGO } from './led-rigging-kit';
 
 type P=[number,number,number];
@@ -42,6 +43,56 @@ function caseArt(g:T.Group,w:number,h:number,d:number,col:T.MeshStandardMaterial
  for(const x of [-w/2,w/2]){box(g,[.014,.09,.17],[x,y0+height*.52,0],black);tube(g,[x,y0+height*.52,-.056],[x,y0+height*.52,.056],.012,alu);}
  for(const z of [-d/2,d/2])for(const y of [y0+.025,h-.026])box(g,[w-.022,.027,.022],[0,y,z],alu);
  box(g,[w*.26,.035,.01],[0,y0+height*.31,d/2+.008],gold);
+}
+const copper=new T.MeshStandardMaterial({color:0xb76e3e,metalness:.73,roughness:.43});
+const brightSteel=new T.MeshStandardMaterial({color:0xb9c2c4,metalness:.88,roughness:.29});
+function tool(id:string):T.Group{
+ const g=new T.Group();g.name=id;
+ if(id==='truss-spigot-pin'){
+  const shaft=mesh(g,new T.CylinderGeometry(.0068,.009,.065,20),brightSteel,[0,.010,0]);shaft.rotation.z=-Math.PI/2;
+  const head=mesh(g,new T.CylinderGeometry(.015,.014,.010,20),steel,[-.037,.010,0]);head.rotation.z=-Math.PI/2;
+  const tip=mesh(g,new T.CylinderGeometry(.003,.0068,.012,16),brightSteel,[.038,.010,0]);tip.rotation.z=-Math.PI/2;
+  for(const sign of [-1,1]){const inset=mesh(g,new T.CircleGeometry(.0032,16),black,[.026,.010,sign*.0083]);if(sign<0)inset.rotation.y=Math.PI;}
+ }else if(id==='safety-clip'){
+  const pts:P[]=[[-.037,.003,0],[-.049,.003,.012],[-.043,.003,.025],[-.025,.003,.024],[-.018,.003,.012],[-.006,.003,.017],[.006,.003,.028],[.018,.003,.021],[.028,.003,.008],[.046,.003,.011]];
+  const c=new T.CatmullRomCurve3(pts.map(v));mesh(g,new T.TubeGeometry(c,48,.0029,10,false),brightSteel,[0,0,0]);
+  tube(g,[-.037,.003,0],[.048,.003,0],.0029,brightSteel);
+ }else if(id==='truss-hammer'){
+  // Separate copper head, steel neck and ribbed rubber grip with a small end cap.
+  tube(g,[0,.019,-.14],[0,.019,.036],.009,steel);
+  tube(g,[0,.019,-.145],[0,.019,-.047],.014,black);
+  for(let z=-.135;z<-.052;z+=.012){const ring=eye(g,[0,.019,z],.0138,.0019,rubber);}
+  tube(g,[0,.019,-.154],[0,.019,-.142],.015,blue);
+  tube(g,[-.044,.027,.055],[.044,.027,.055],.021,copper);
+  for(const x of [-.049,.049])tube(g,[x-.003,.027,.055],[x+.003,.027,.055],.024,copper);
+  box(g,[.045,.039,.039],[0,.027,.055],steel);
+ }else if(id==='rig-truss-hardware-case')caseArt(g,.44,.19,.32,black,false);
+ else if(id==='rig-truss-hardware-case-open'){
+  const w=.44,d=.32,h=.10;
+  // Ribbed foam and separate compartments in a flightcase with an open lid.
+  box(g,[w,h,d],[0,h/2,0],black);box(g,[w-.03,.012,d-.03],[0,h+.007,0],rubber);
+  for(const x of [-w/2,w/2]){box(g,[.013,.04,d],[x,h+.02,0],alu);box(g,[.018,h,d],[x,h/2,0],alu);}
+  for(const z of [-d/2,d/2]){box(g,[w,.04,.013],[0,h+.02,z],alu);box(g,[w,h,.018],[0,h/2,z],steel);}
+  for(const x of [-w/2,w/2])for(const z of [-d/2,d/2])mesh(g,new T.SphereGeometry(.024,14,10),alu,[x,h,z]);
+  for(const x of [-.13,.13]){box(g,[.045,.052,.012],[x,.075,d/2+.013],alu);box(g,[.027,.026,.012],[x,.075,d/2+.021],black);}
+  box(g,[.10,.035,.016],[0,.051,d/2+.022],steel);tube(g,[-.034,.051,d/2+.032],[.034,.051,d/2+.032],.006,alu);
+  const lid=new T.Group();lid.position.set(0,h,-d/2);lid.rotation.x=-.18;
+  box(lid,[w,.26,.025],[0,.13,-.014],black);box(lid,[w-.035,.225,.012],[0,.13,.006],rubber);
+  for(const x of [-w/2,w/2])box(lid,[.015,.26,.03],[x,.13,-.014],alu);
+  for(const y of [0,.26])box(lid,[w,.015,.03],[0,y,-.014],alu);
+  for(const x of [-.13,.13])tube(g,[x-.032,h,-d/2],[x+.032,h,-d/2],.01,alu);
+  g.add(lid);
+  box(g,[.019,.036,.285],[-.09,h+.019,0],steel);box(g,[.29,.036,.016],[.065,h+.019,.034],steel);
+  // Two separate removable trays: 24 pins and 24 R clips grouped in game stock.
+  for(let k=0;k<24;k++){
+   const pinPart=tool('truss-spigot-pin');pinPart.scale.setScalar(.78);pinPart.rotation.y=k%2?Math.PI:0;
+   pinPart.position.set(-.155,h+.012+Math.floor(k/6)*.013,-.11+(k%6)*.034);g.add(pinPart);
+   const clip=tool('safety-clip');clip.scale.setScalar(.65);clip.rotation.y=k%2?Math.PI:0;
+   clip.position.set(-.025+(k%3)*.07,h+.013+Math.floor(k/12)*.006,.083+Math.floor((k%12)/3)*.017);g.add(clip);
+  }
+  const hammer=tool('truss-hammer');hammer.scale.setScalar(.87);hammer.rotation.y=Math.PI/2;hammer.position.set(.064,h+.015,-.052);g.add(hammer);
+ }else throw Error('Unknown truss hand tool '+id);
+ return g;
 }
 function supports(id:string):T.Group{
  const g=new T.Group();g.name=id;
@@ -83,6 +134,7 @@ function supports(id:string):T.Group{
  return g;
 }
 async function art(id:string):Promise<T.Group>{
+ if((TRUSS_TOOL_ART_IDS as readonly string[]).includes(id))return tool(id);
  if(id!=='rig-chain-motor-compact'&&id!=='rig-chain-motor-heavy')return supports(id);
  const model=(await new GLTFLoader().loadAsync('/assets/blueprint-kit/models/rig-chain-motor.glb')).scene;
  const scale=id==='rig-chain-motor-compact'?.76:1.24;model.scale.setScalar(scale);model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model);
@@ -94,15 +146,15 @@ async function art(id:string):Promise<T.Group>{
  return g;
 }
 function compact(g:T.Group){g.updateMatrixWorld(true);const buckets=new Map<string,{mat:T.Material,geo:T.BufferGeometry[]}>();g.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrixWorld);const k=o.material.uuid+Object.keys(geo.attributes).sort().join();const b=buckets.get(k)||{mat:o.material,geo:[] as T.BufferGeometry[]};b.geo.push(geo);buckets.set(k,b);});
- const result=new T.Group();result.name=g.name;for(const b of buckets.values()){const m=mergeGeometries(b.geo,false);b.geo.forEach(x=>x.dispose());if(!m)return g;result.add(new T.Mesh(m,b.mat));}return result;
+ const result=new T.Group();result.name=g.name;for(const b of buckets.values()){const m=mergeGeometries(b.geo,false);b.geo.forEach(x=>x.dispose());if(!m)return g;const welded=mergeVertices(m,1e-5);m.dispose();result.add(new T.Mesh(welded,b.mat));}return result;
 }
-export async function exportLedRiggingAssets(){
+export async function exportLedRiggingAssets(ids:readonly string[]=[...LED_RIG_PARTS.map(x=>x.id),...LED_RIG_CARGO.map(x=>x.id)]){
  const r=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});r.setSize(320,320,false);r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1;
  const scene=new T.Scene(),pm=new T.PMREMGenerator(r),room=new RoomEnvironment(),env=pm.fromScene(room,.04);scene.environment=env.texture;room.dispose();pm.dispose();
  scene.add(new T.HemisphereLight(0xddeeff,0x647687,1.5));const key=new T.DirectionalLight(0xffffff,2.4);key.position.set(4,7,5);scene.add(key);const fill=new T.DirectionalLight(0x96cfff,1.25);fill.position.set(-5,3,-4);scene.add(fill);
  const cam=new T.OrthographicCamera(-1,1,1,-1,.001,100),out:{id:string;glb:string;png:string}[]=[];
  const encode=(data:ArrayBuffer)=>{let s='';const b=new Uint8Array(data);for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s);};
- for(const id of [...LED_RIG_PARTS.map(x=>x.id),...LED_RIG_CARGO.map(x=>x.id)]){
+ for(const id of ids){
   const original=await art(id);const model=compact(original);const exported=await new GLTFExporter().parseAsync(model,{binary:true});
   if(!(exported instanceof ArrayBuffer))throw Error('GLB export failed '+id);
   const b=new T.Box3().setFromObject(model),c=b.getCenter(new T.Vector3()),size=b.getSize(new T.Vector3());const d=Math.max(size.x,size.y,size.z)*2.7;model.position.sub(c);scene.add(model);

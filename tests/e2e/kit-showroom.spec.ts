@@ -12,7 +12,7 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
   const stage = root.locator('.ks-stage');
   await expect(root).toHaveAttribute('aria-modal', 'true');
   await expect(stage).toHaveAttribute('data-kit-state', 'ready', { timeout: 60_000 });
-  await expect(root.locator('[data-kind="all"]')).toContainText('317');
+  await expect(root.locator('[data-kind="all"]')).toContainText('320');
   const select = async (kind:string,query:string,key:string) => {
     await root.locator(`[data-kind="${kind}"]`).click();
     await root.locator('input').fill(query);
@@ -23,6 +23,18 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
   await expect(root.locator('.ks-detail')).toContainText('Actual registered 3D asset');
   await select('cargo','led_dolly','cargo:led_dolly');
   await expect(root.locator('.ks-notes')).toContainText('8 × LED cabinet');
+  await select('cargo','rig-truss-hardware-case','cargo:rig-truss-hardware-case');
+  await expect(root.locator('.ks-notes')).toContainText('24 × Truss spigot pin');
+  await expect(root.locator('.ks-notes')).toContainText('24 × Safety clip (R-clip)');
+  await expect(root.locator('.ks-notes')).toContainText('1 × Truss hammer');
+  await root.getByRole('button',{name:'Open case',exact:true}).click();
+  await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60000});
+  await expect(root.locator('.ks-detail')).toContainText('Open case · actual linked contents');
+  await page.screenshot({path:test.info().outputPath('truss-hardware-open.png')});
+  await root.getByRole('button',{name:'Close case',exact:true}).click();
+  await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60000});
+  await select('blueprint','truss-hammer','blueprint:truss-hammer');
+  await expect(root.locator('.ks-detail')).toContainText('Actual registered 3D asset');
   await select('blueprint','box-tee','blueprint:box-tee');
   await expect(root.locator('.ks-detail')).toContainText('Actual game-generated');
   await root.locator('[data-ks="compare"]').click();

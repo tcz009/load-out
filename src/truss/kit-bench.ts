@@ -16,6 +16,11 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'truss-spigot-pin': blueprintKitAsset('images/truss-spigot-pin.png'),
+  'truss-hammer': blueprintKitAsset('images/truss-hammer.png'),
+  'rig-truss-hardware-case': blueprintKitAsset('images/rig-truss-hardware-case.png'),
+  'rig-truss-hardware-case-open': blueprintKitAsset('images/rig-truss-hardware-case-open.png'),
+
   'led-stack-base-bar': blueprintKitAsset('images/led-stack-base-bar.png'),
   'led-stack-foot': blueprintKitAsset('images/led-stack-foot.png'),
   'led-stack-rear-truss': blueprintKitAsset('images/led-stack-rear-truss.png'),
@@ -73,7 +78,7 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
   'pa-stack-adapter': blueprintKitAsset('images/audit/pa-stack-adapter.png'),
   'rig-chain-motor': blueprintKitAsset('images/audit/rig-chain-motor.png'),
   'ring-hoop': blueprintKitAsset('images/audit/ring-hoop.png'),
-  'safety-clip': blueprintKitAsset('images/audit/safety-clip.png'),
+  'safety-clip': blueprintKitAsset('images/safety-clip.png'),
   'stage-handrail': blueprintKitAsset('images/audit/stage-handrail.png'),
   'stage-leg-low': blueprintKitAsset('images/audit/stage-leg-low.png'),
   'stage-steps': blueprintKitAsset('images/audit/stage-steps.png'),
@@ -84,6 +89,12 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'truss-spigot-pin': blueprintKitAsset('models/truss-spigot-pin.glb'),
+  'safety-clip': blueprintKitAsset('models/safety-clip.glb'),
+  'truss-hammer': blueprintKitAsset('models/truss-hammer.glb'),
+  'rig-truss-hardware-case': blueprintKitAsset('models/rig-truss-hardware-case.glb'),
+  'rig-truss-hardware-case-open': blueprintKitAsset('models/rig-truss-hardware-case-open.glb'),
+
   'led-stack-base-bar': blueprintKitAsset('models/led-stack-base-bar.glb'),
   'led-stack-foot': blueprintKitAsset('models/led-stack-foot.glb'),
   'led-stack-rear-truss': blueprintKitAsset('models/led-stack-rear-truss.glb'),
@@ -162,6 +173,10 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'truss-spigot-pin': 'truss-spigot-pin',
+  'safety-clip': 'safety-clip',
+  'truss-hammer': 'truss-hammer',
+
   'led-stack-base-bar': 'led-stack-base-bar',
   'led-stack-foot': 'led-stack-foot',
   'led-stack-rear-truss': 'led-stack-rear-truss',
@@ -223,6 +238,7 @@ Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEnt
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
+  'rig-truss-hardware-case',
   'led-stack-hardware-stillage',
   'led-flying-hardware-case',
   'rig-motor-compact-case',

@@ -27,7 +27,7 @@ export function createKitCatalog():KitRecord[]{
  const cargo:KitRecord[]=EQUIPMENT.map(e=>{
    const modelUrl=(KIT_CARGO_MODEL_IDS as readonly string[]).includes(e.id)?direct(e.id):undefined;
    return {key:'cargo:'+e.id,id:e.id,name:e.name,kind:'cargo',family:CATEGORY_LABELS[e.category],description:e.blurb,
-     thumbnail:equipmentThumbs[e.id]??KIT_COMPONENT_THUMBNAILS[e.id],modelUrl,approvedUrl:modelUrl?undefined:approved(e.id),source:modelUrl?'glb':'procedural',equipment:e,
+     thumbnail:equipmentThumbs[e.id]??KIT_COMPONENT_THUMBNAILS[e.id],modelUrl,approvedUrl:e.id==='rig-truss-hardware-case'?direct('rig-truss-hardware-case-open'):modelUrl?undefined:approved(e.id),source:modelUrl?'glb':'procedural',equipment:e,
      contents:e.blueprintContents??(e.blueprintKit?[e.blueprintKit]:undefined),catalogOnly:!!e.catalogOnly};
  });
  const blueprint:KitRecord[]=COMPONENTS.map(c=>{

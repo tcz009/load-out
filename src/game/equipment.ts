@@ -1,3 +1,4 @@
+import { TRUSS_TOOL_CASE } from '../truss/rigging-hand-tools';
 import { LED_RIG_CARGO } from '../led/led-rigging-kit';
 import type { EquipmentDef } from './types';
 
@@ -722,6 +723,7 @@ export const EQUIPMENT: EquipmentDef[] = [
     blurb: "Transport bundle only, not extra lead stock.", category: 'cases', dims: [3, 2, 2], weightKg: 27, topLoadKg: 40,
     rotation: 'yaw', color: '#8297ad', accent: '#e9f4ff', catalogOnly: true, unlockAt: 101, blueprintContents: [{"componentId": "power-feeder-coil", "count": 1}, {"componentId": "power-lounge-feed-coil", "count": 1}, {"componentId": "power-main-feed-coil", "count": 1}] },
   ...LED_RIG_CARGO.map((p):EquipmentDef=>({...BASE,id:p.id,name:p.name,short:p.short,crewRole:'LED rigger',blurb:'Transport carrier with linked game stock.',category:'cases',dims:p.dims,weightKg:p.weightKg,topLoadKg:0,color:'#334968',accent:'#e9f4ff',catalogOnly:true,unlockAt:101,blueprintContents:p.contents.map(c=>({...c}))})),
+  {...BASE,id:TRUSS_TOOL_CASE.id,name:TRUSS_TOOL_CASE.name,short:TRUSS_TOOL_CASE.short,crewRole:'Truss rigger',blurb:'Compact hardware flightcase with separate truss pins, R-clips and copper-faced hammer. Open in Kit Showroom to inspect contents.',category:'cases',dims:[1,1,1],weightKg:12,topLoadKg:0,color:'#293b50',accent:'#dfe5e8',catalogOnly:true,unlockAt:101,blueprintContents:TRUSS_TOOL_CASE.contents.map(c=>({...c}))},
 ];
 
 export const EQUIPMENT_BY_ID: Record<string, EquipmentDef> = Object.fromEntries(EQUIPMENT.map((item) => [item.id, item]));

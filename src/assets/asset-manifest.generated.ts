@@ -6871,6 +6871,44 @@ export const ASSET_MANIFEST: AssetManifest = {
         "rig-motor-heavy-case"
       ],
       "notes": "Rendered from matching game model."
+    },
+    {
+      "id": "equipment.thumb.rig-truss-hardware-case",
+      "displayName": "Truss hardware flightcase",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/rig-truss-hardware-case.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Compact truss hardware flightcase thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT hand tool artwork",
+      "tags": [
+        "rig-truss-hardware-case"
+      ],
+      "notes": "One carrier links pins, R-clips and hammer; open view adds no stock."
     }
   ]
 };

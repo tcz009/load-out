@@ -1,3 +1,4 @@
+import { TRUSS_HAND_TOOLS } from './rigging-hand-tools';
 /**
  * Truss Master — data-driven component library.
  *
@@ -755,6 +756,11 @@ for(const [i,p] of LED_RIG_PARTS.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.short,description:p.description+' Game art only; simplified game rules.',
  category:'dressing',shape:'handover-display',variant:'led-rigging',paletteGroup:'ledrig',
  paletteOrder:900+i,weightKg:2,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['led-rigging','catalogue-only']
+});
+for(const [i,p] of TRUSS_HAND_TOOLS.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.description+' Game catalogue art.',
+ category:'dressing',shape:'handover-display',variant:'rigging-hand-tool',paletteGroup:'rigging',
+ paletteOrder:850+i,weightKg:.3,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['rigging','hand-tool','catalogue-only']
 });
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));

@@ -208,6 +208,7 @@ export function fitScreenPaArt(id:string,root:THREE.Group):void{
 }
 
 export function fitRigArt(id:string,root:THREE.Group):void {
+  if(id==='safety-clip'){root.position.set(.135,0,.135);return;}
   if (!RIG_ART_IDS.has(id)) {fitScreenPaArt(id,root);return;}
   detailFixture(id,root);
   if(id==='light-par'||id==='light-led-batten')root.rotation.z=Math.PI;
