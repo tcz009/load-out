@@ -29,7 +29,7 @@ function crewFor(item:CreativeItem):CrewDept{
  if(id==='set-production'||id==='set-backline'||a?.tags.some(t=>['audio','lighting','screen','backline'].includes(t))||/audio|lighting|rigging|signals/.test(group))return 'production';
  return 'site';
 }
-const durationUnload=(total:number)=>2+Math.sqrt(total)*.55;
+const durationUnload=(total:number)=>5+Math.sqrt(total)*.55;
 const durationInstall=(total:number,count:number)=>count>0?(1.8+total*.34)/(1+(count-1)*.52):Infinity;
 const durationDrive=3;
 const durationDepart=2;
@@ -163,7 +163,8 @@ export function advanceLogistics(state:LogisticsState,dtSeconds:number):Logistic
    const d=duration(state,j);
    if(j.phase==='installing')j.wages+=step*state.crew[j.dept]*CREW_RATES[j.dept];
    j.progress=Math.min(1,j.progress+step/d);
-   if(j.phase==='unloading')j.delivered=Math.min(j.total,Math.floor(j.progress*j.total+1e-8));
+   // A compressed grouped unload becomes delivered only when stock has been placed.
+   if(j.phase==='unloading')j.delivered=0;
    if(j.phase==='installing')j.installed=Math.min(j.total,Math.floor(j.progress*j.total+1e-8));
    if(j.progress>=1-1e-8){
     j.progress=0;
@@ -199,7 +200,7 @@ export function normalizeLogistics(raw:unknown):LogisticsState{
   if(phase==='queued'||phase==='staged')progress=0;
   if(phase==='complete')progress=1;
   if(phase!=='queued'&&phase!=='complete')occupied++;
-  const delivered=phase==='queued'||phase==='en-route'?0:phase==='unloading'?Math.floor(progress*total+1e-8):total;
+  const delivered=phase==='queued'||phase==='en-route'||phase==='unloading'?0:total;
   const installed=phase==='installing'?Math.floor(progress*total+1e-8):phase==='departing'||phase==='complete'?total:0;
   const wages=phase==='queued'||phase==='en-route'||phase==='unloading'?0:clamp(rawJob.wages,0,1e7);
   const dependsOn=Array.isArray(rawJob.dependsOn)?rawJob.dependsOn.filter(key=>Number.isSafeInteger(key)&&keys.has(key)):[];

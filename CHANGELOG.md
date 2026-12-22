@@ -4,6 +4,7 @@
 
 - Adds exact hire orders, staged delivery and progressive installation, department staffing, wage accounting, simulation speeds and persistent order progress to Own Your Event. Instant building remains available.
 - Improves festival 3D scenery, camera-follow, compact mobile console and staged showtime reveal.
+- Corrects managed vehicle choreography: fork-socket-attached grouped loads, visible loaded stage stillage, straight reverse clearance before steering, stock handoff only after unload, stage-centred wider camera and perimeter crew positions.
 - Adds managed numbered exhibition bays, shell and drape stands, separate Exhibition Crew staffing, indoor distribution, aisle protection, hall entry/berth routes and a powered visitor reveal. Preserves legacy layouts.
 - Reuses registered models including existing cable ramps; no approved asset bytes or audio changed. See [QA review](docs/CREATIVE-EVENT-MANAGEMENT-QA.md). Physical iPhone and full release E2E remain acceptance gates.
 

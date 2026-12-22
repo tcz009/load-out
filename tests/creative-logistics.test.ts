@@ -84,7 +84,8 @@ test('integer receipts are independent of frame splitting and mixed staffing cha
  for(let i=0;i<6000;i++)advanceLogistics(many,.01);
  for(const s of [one,many]){expect(s.jobs[0].phase).toBe('complete');expect(reservedWages(s)).toBe(12);completeOrder(s,1);expect(s.wagesPaid).toBe(12);}
  const changed=newLogistics();setCrew(changed,'seating',1);queueOrder(changed,order);
- advanceLogistics(changed,10);expect(changed.jobs[0].phase).toBe('installing');
+ for(let t=0;t<30&&changed.jobs[0].phase!=='installing';t++)advanceLogistics(changed,1);expect(changed.jobs[0].phase).toBe('installing');
+ advanceLogistics(changed,.25);expect(changed.jobs[0].progress).toBeGreaterThan(0);
  setCrew(changed,'seating',4);const reserve=reservedWages(changed);
  advanceLogistics(changed,100);completeOrder(changed,1);expect(changed.wagesPaid).toBe(reserve);
 });
@@ -129,4 +130,10 @@ test('mixed flagship stage and production orders conserve every model through a 
  const receipt=reservedWages(state),installed:CreativeItem[]=[];
  for(const job of [...state.jobs]){installed.push(job.item);completeOrder(state,job.key);}
  expect(bill(installed)).toEqual(expected);expect(state.wagesPaid).toBe(receipt);expect(state.jobs).toEqual([]);
+});
+test('grouped delivery publishes actual count only after the full unload, including resume',()=>{
+ const s=newLogistics();queueOrder(s,item(1,'set-pit',4));advanceLogistics(s,4);
+ expect(s.jobs[0].phase).toBe('unloading');expect(s.jobs[0].progress).toBeGreaterThan(0);expect(s.jobs[0].delivered).toBe(0);
+ const restored=normalizeLogistics(JSON.parse(JSON.stringify(s)));expect(restored.jobs[0].delivered).toBe(0);
+ advanceLogistics(restored,7);expect(restored.jobs[0].delivered).toBe(4);
 });
