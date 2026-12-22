@@ -1318,7 +1318,7 @@ export class LoadOutApp {
           </button>
           <button type="button" class="home-more-card" data-action="open-barrier-shift" style="--more-accent:#ffae68">
             <span class="home-more-icon" aria-hidden="true">▥</span>
-            <span class="home-more-copy"><span class="home-more-eyebrow">FESTIVAL SIDE JOB</span><strong>Barrier Crew</strong><small>Five shifts · peds, Mojo, Chapter 8, Met and Heras</small></span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">FESTIVAL SIDE JOB</span><strong>Barrier Crew</strong><small>Five shifts · peds, pit barriers, Chapter 8, Met and Heras</small></span>
           </button>
           <button type="button" class="home-more-card" data-action="open-cable-crew" style="--more-accent:#66dcdb">
             <span class="home-more-icon" aria-hidden="true">↝</span>
@@ -1326,7 +1326,7 @@ export class LoadOutApp {
           </button>
           <button type="button" class="home-more-card" data-action="open-field-to-festival" style="--more-accent:#ff8ab8">
             <span class="home-more-icon" aria-hidden="true">★</span>
-            <span class="home-more-copy"><span class="home-more-eyebrow">FLAGSHIP FESTIVAL JOB</span><strong>Field to Festival</strong><small>Site plan → stages → crew → Mojo pit → night show</small></span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">FLAGSHIP FESTIVAL JOB</span><strong>Field to Festival</strong><small>Site plan → stages → crew → front-of-stage pit → night show</small></span>
           </button>
           <button type="button" class="home-more-card" data-action="open-power-crew" style="--more-accent:#fadc67">
             <span class="home-more-icon" aria-hidden="true">ϟ</span>

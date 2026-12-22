@@ -30,14 +30,14 @@
   {
     "event": "gaffer.barrier.mojo_intro",
     "category": "crew",
-    "caption": "Keep that front-of-stage line tight. Four Mojos, nice and straight.",
+    "caption": "Keep that front-of-stage line tight. Four pit barriers, nice and straight.",
     "optional": false,
     "cooldownSec": 0,
     "priority": 3,
     "takes": [
       {
         "file": "crew/gaffer.barrier.mojo_intro.mp3",
-        "seconds": 5.329
+        "seconds": 5.33
       }
     ]
   },
@@ -548,28 +548,28 @@
   {
     "event": "gaffer.festival.mojo",
     "category": "crew",
-    "caption": "Mojo across the front. One barrier at a time, and keep the pit clear. Crowd stays on the other side.",
+    "caption": "Pit barriers across the front. One section at a time, and keep the pit clear. Crowd stays on the other side.",
     "optional": false,
     "cooldownSec": 0,
     "priority": 3,
     "takes": [
       {
         "file": "crew/gaffer.festival.mojo.mp3",
-        "seconds": 7.52
+        "seconds": 7.47
       }
     ]
   },
   {
     "event": "gaffer.festival.mojo_complete",
     "category": "crew",
-    "caption": "Four Mojo barriers in, pit clear. Lovely job.",
+    "caption": "Four pit barrier sections in, pit clear. Lovely job.",
     "optional": false,
     "cooldownSec": 0,
     "priority": 3,
     "takes": [
       {
         "file": "crew/gaffer.festival.mojo_complete.mp3",
-        "seconds": 4.08
+        "seconds": 4.21
       }
     ]
   },

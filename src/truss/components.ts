@@ -653,8 +653,8 @@ const JUNCTION_SPECS: JunctionSpec[] = [
       'Splayed-foot pedestrian barriers nested for transport.'],
     ['review-met-stillage', 'Met barrier stillage', 'Met stillage', 'mojo-barrier', 'review-met-stillage', 'yaw', 290,
       'Mesh barriers nested on the transport rack.'],
-    ['mojo-front-barrier', 'Mojo-style front barrier', 'Mojo barrier', 'mojo-barrier', 'mojo-barrier', 'yaw', 14,
-      'The approved Mojo-style front barrier with three mesh panels. Cosmetic set dressing; no placement or inventory rule is implied.'],
+    ['mojo-front-barrier', 'Front-of-stage barrier', 'Pit barrier', 'mojo-barrier', 'mojo-barrier', 'yaw', 14,
+      'The approved Front-of-stage barrier with three mesh panels. Cosmetic set dressing; no placement or inventory rule is implied.'],
     ['stage-hazer', 'Stage hazer', 'Hazer', 'stage-hazer', 'hazer', 'yaw', 10,
       'Front-facing stage hazer with its nozzle visible. Cosmetic set dressing; its mist starts at the actual nozzle during Power On.'],
   ] as const) {

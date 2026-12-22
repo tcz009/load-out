@@ -198,6 +198,8 @@ export class ForkliftFrenzy {
   private orbitDistance = 7;
   private lookPointer: number | null = null;
   private lookLast = { x: 0, y: 0 };
+  private lookTouches = new Map<number,{x:number;y:number}>();
+  private preferFreeCamera=false;
   private orbitHintShown = false;
   private creepEnabled = false;
   private guide: THREE.Group | null = null;
@@ -275,6 +277,7 @@ export class ForkliftFrenzy {
     window.removeEventListener('resize', this.onResize);
     document.removeEventListener('visibilitychange', this.onVisibility);
     window.removeEventListener('blur', this.clearInputs);
+    window.removeEventListener('pointermove',this.onPointerMove);window.removeEventListener('pointerup',this.onPointerUp);window.removeEventListener('pointercancel',this.onPointerUp);this.canvas.removeEventListener('wheel',this.onCameraWheel);
     this.stopForkliftAudio({ withStopSound: false, release: true });
     try {
       this.audio.stopVoice();
@@ -421,6 +424,7 @@ export class ForkliftFrenzy {
     window.addEventListener('pointerup', this.onPointerUp);
     window.addEventListener('pointercancel', this.onPointerUp);
     this.canvas.addEventListener('pointerdown', this.onCanvasPointerDown);
+    this.canvas.addEventListener('wheel',this.onCameraWheel,{passive:false});
   }
 
   private onResize = (): void => this.resize();
@@ -449,7 +453,7 @@ export class ForkliftFrenzy {
     this.joystick.x = 0;
     this.joystick.y = 0;
     this.joystick.pointer = null;
-    this.lookPointer = null;
+    this.lookPointer = null;this.lookTouches.clear();
     const knob = this.ui.querySelector<HTMLElement>('.ff-knob');
     if (knob) knob.style.transform = 'translate(-50%, -50%)';
   };
@@ -464,6 +468,9 @@ export class ForkliftFrenzy {
     if (event.repeat) return;
     if (key === 'v') this.cycleCamera();
     if (key === 'x') this.toggleForkView();
+    if(key==='c')this.toggleFreeCamera();
+    if(key==='+'||key==='=')this.zoomOrbit(.82);
+    if(key==='-')this.zoomOrbit(1.22);
     if (key === 'e') this.toggleCreep();
     if (key === 'h') this.horn();
     if (key === ' ' || key === 'enter') this.primaryAction();
@@ -486,6 +493,9 @@ export class ForkliftFrenzy {
       this.showHub();
     } else if (action === 'camera') {
       this.cycleCamera();
+    } else if(action==='free-camera'){this.toggleFreeCamera();
+    } else if(action==='camera-zoom-in'){this.zoomOrbit(.80);
+    } else if(action==='camera-zoom-out'){this.zoomOrbit(1.25);
     } else if (action === 'fork-view') {
       this.toggleForkView();
     } else if (action === 'creep') {
@@ -540,6 +550,12 @@ export class ForkliftFrenzy {
   }
 
   private onPointerMove = (event: PointerEvent): void => {
+    if(this.lookTouches.has(event.pointerId)){
+      const prev=[...this.lookTouches.values()];this.lookTouches.set(event.pointerId,{x:event.clientX,y:event.clientY});const next=[...this.lookTouches.values()];
+      if(prev.length===2&&next.length===2){const before=Math.hypot(prev[0].x-prev[1].x,prev[0].y-prev[1].y),after=Math.hypot(next[0].x-next[1].x,next[0].y-next[1].y);if(before>5&&after>5)this.orbitDistance=THREE.MathUtils.clamp(this.orbitDistance*before/after,3.5,16);this.lookLast={x:event.clientX,y:event.clientY};}
+      else if(event.pointerId===this.lookPointer)this.updateOrbitDrag(event);
+      event.preventDefault();return;
+    }
     if (event.pointerId === this.lookPointer) {
       this.updateOrbitDrag(event);
       event.preventDefault();
@@ -553,7 +569,7 @@ export class ForkliftFrenzy {
     if (this.mode !== 'play' || this.finishing) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (this.cameraMode === 'cab' || this.cameraMode === 'forks') return;
-    if (this.lookPointer !== null) return;
+    if(this.lookPointer!==null){if(event.pointerType==='touch'&&this.lookTouches.size<2){event.preventDefault();this.lookTouches.set(event.pointerId,{x:event.clientX,y:event.clientY});try{this.canvas.setPointerCapture(event.pointerId);}catch{/* optional */}}return;}
     event.preventDefault();
     if (this.cameraMode !== 'orbit') {
       this.captureOrbitFromCamera();
@@ -563,7 +579,7 @@ export class ForkliftFrenzy {
         this.toast('Orbit camera — drag the scene to look around. Tap VIEW to return to Follow.');
       }
     }
-    this.lookPointer = event.pointerId;
+    this.lookPointer = event.pointerId;this.lookTouches.set(event.pointerId,{x:event.clientX,y:event.clientY});
     this.lookLast.x = event.clientX;
     this.lookLast.y = event.clientY;
     try {
@@ -583,10 +599,24 @@ export class ForkliftFrenzy {
     const horizontal = Math.hypot(offset.x, offset.z);
     this.orbitYaw = Math.atan2(offset.x, offset.z);
     this.orbitPitch = THREE.MathUtils.clamp(Math.atan2(offset.y, Math.max(0.001, horizontal)), 0.16, 1.25);
-    this.orbitDistance = THREE.MathUtils.clamp(offset.length(), 5.5, 12);
-    this.cameraMode = 'orbit';
+    this.orbitDistance = THREE.MathUtils.clamp(offset.length(), 3.5, 16);
+    this.cameraMode = 'orbit';this.preferFreeCamera=true;
   }
 
+  private onCameraWheel=(event:WheelEvent):void=>{
+    if(this.mode!=='play'||this.finishing)return;event.preventDefault();this.zoomOrbit(Math.exp(THREE.MathUtils.clamp(event.deltaY,-180,180)*.0022));
+  };
+  private zoomOrbit(factor:number):void{
+    if(this.mode!=='play'||this.finishing)return;
+    if(this.cameraMode!=='orbit')this.captureOrbitFromCamera();
+    this.orbitDistance=THREE.MathUtils.clamp(this.orbitDistance*factor,3.5,16);this.updateHud();
+  }
+  private toggleFreeCamera():void{
+    if(this.mode!=='play')return;
+    if(this.cameraMode==='orbit'){this.cameraMode='follow';this.preferFreeCamera=false;this.toast('Follow camera.');}
+    else{this.captureOrbitFromCamera();this.toast('Free camera. Drag to look, pinch or use + / − to zoom.');}
+    this.updateHud();
+  }
   private updateOrbitDrag(event: PointerEvent): void {
     const dx = event.clientX - this.lookLast.x;
     const dy = event.clientY - this.lookLast.y;
@@ -616,7 +646,7 @@ export class ForkliftFrenzy {
   }
 
   private onPointerUp = (event: PointerEvent): void => {
-    if (event.pointerId === this.lookPointer) this.lookPointer = null;
+    if(this.lookTouches.has(event.pointerId))this.lookTouches.delete(event.pointerId);if(event.pointerId===this.lookPointer){const other=this.lookTouches.entries().next().value;if(other){this.lookPointer=other[0];this.lookLast={...other[1]};}else this.lookPointer=null;}else if(this.lookTouches.size===1){const other=this.lookTouches.values().next().value;if(other)this.lookLast={...other};}
     if (event.pointerId === this.joystick.pointer) {
       this.joystick.pointer = null;
       this.joystick.x = 0;
@@ -661,7 +691,7 @@ export class ForkliftFrenzy {
           <p><b>Drive:</b> left thumb joystick (or WASD / arrows). The rear wheels steer — swing wide and take it easy.</p>
           <p><b>Forks:</b> hold LIFT ▲ / ▼. Tilt the mast back or forward. Nudge the carriage SIDE ← / →. HONK is always a good idea.</p>
           <p><b>Load:</b> drive near a pallet and tap <b>PICK UP</b>. Drive to the flatbed, watch the green preview, tap <b>RELEASE</b>. Heavy low, light high. When all the kit is on, tap <b>STRAP &amp; SEND</b>.</p>
-          <p><b>Camera:</b> drag the scene while driving to orbit around the forklift and look where you need to go. Orbit stays fixed while you steer; tap VIEW to return to FOLLOW. Outside orbit, VIEW cycles ISO, FOLLOW, CAB and OVERHEAD.</p>
+          <p><b>Camera:</b> drag the scene while driving to orbit around the forklift and look where you need to go. Orbit stays fixed while you steer. Tap FREE CAM, drag to look, pinch or use + / − to zoom; tap VIEW to return to FOLLOW. FORK VIEW gives a close-up of your forks. Outside orbit, VIEW cycles ISO, FOLLOW, CAB and OVERHEAD.</p>
           <p>Keyboard: W/S drive · A/D steer · R/F lift · T/G tilt · Z/C side-shift · Space pick/release · H horn · V view · X Fork View · E creep · B assist.</p>
         </details>
         <footer class="ff-hub-foot">Pedestrians stay outside the operating zone. Bright. Colourful. Funny. Satisfying. <b>Addictive.</b></footer>
@@ -700,7 +730,7 @@ export class ForkliftFrenzy {
     this.damage = 0;
     this.hitCooldown = 0;
     this.autoAssist = true;
-    this.cameraMode = 'follow';
+    this.cameraMode = this.preferFreeCamera?'orbit':'follow';
     this.beforeForkView = 'follow';
     this.orbitYaw = -Math.PI / 2;
     this.orbitPitch = 0.62;
@@ -999,7 +1029,7 @@ export class ForkliftFrenzy {
       </section>
       <div class="ff-secondary">
         <button data-ff="horn" id="ff-horn">HONK</button>
-        <button data-ff="assist" id="ff-assist" aria-pressed="true">ASSIST ON</button>
+        <button data-ff="assist" id="ff-assist" aria-pressed="true">ASSIST ON</button><button data-ff="free-camera" id="ff-free-camera" aria-pressed="false" aria-label="Free movable camera">FREE CAM</button><div class="ff-camera-zoom" id="ff-camera-zoom" hidden><button data-ff="camera-zoom-in" aria-label="Zoom camera in">＋</button><button data-ff="camera-zoom-out" aria-label="Zoom camera out">−</button></div>
       </div>
       <div class="ff-action-dock">
         <p id="ff-status">Line up with a pallet and pick it up.</p>
@@ -1038,6 +1068,7 @@ export class ForkliftFrenzy {
       camera.dataset.cameraMode = cameraLabel;
       camera.innerHTML = `VIEW <small>${cameraLabel}</small>`;
     }
+    const free=document.getElementById('ff-free-camera');if(free)free.setAttribute('aria-pressed',String(this.cameraMode==='orbit'));const zoom=document.getElementById('ff-camera-zoom');if(zoom)zoom.hidden=this.cameraMode!=='orbit';
     const forkView = document.getElementById('ff-fork-view');
     const forkViewPressed = String(this.cameraMode === 'forks');
     if (forkView?.getAttribute('aria-pressed') !== forkViewPressed) forkView?.setAttribute('aria-pressed', forkViewPressed);
@@ -1426,13 +1457,13 @@ export class ForkliftFrenzy {
       return;
     }
     if (this.cameraMode === 'orbit') {
-      this.cameraMode = 'follow';
+      this.cameraMode = 'follow';this.preferFreeCamera=false;
       this.toast('Follow camera.');
       this.updateHud();
       return;
     }
     const order: ForkliftFrenzy['cameraMode'][] = ['iso', 'follow', 'cab', 'overhead'];
-    this.cameraMode = order[(order.indexOf(this.cameraMode) + 1) % order.length]!;
+    this.cameraMode = order[(order.indexOf(this.cameraMode) + 1) % order.length]!;this.preferFreeCamera=false;
     this.toast(`${this.cameraMode === 'cab' ? 'Driver’s view' : this.cameraMode === 'iso' ? 'Isometric overview' : this.cameraMode === 'follow' ? 'Follow camera' : 'Overhead load view'}.`);
     this.updateHud();
   }
@@ -1666,6 +1697,7 @@ export class ForkliftFrenzy {
     if (this.cameraMode === 'follow' || this.cameraMode === 'forks' || this.cameraMode === 'cab' || this.cameraMode === 'orbit') {
       this.camPos.x = THREE.MathUtils.clamp(this.camPos.x, BAY.minX + 0.23, BAY.maxX - 0.23);
       this.camPos.z = THREE.MathUtils.clamp(this.camPos.z, BAY.minZ + 0.23, BAY.maxZ - 0.23);
+      if(this.cameraMode==='follow'||this.cameraMode==='orbit'){const horizontal=Math.hypot(this.camPos.x-pos.x,this.camPos.z-pos.z);if(horizontal<2.65)this.camPos.y=Math.max(this.camPos.y,1.2+Math.sqrt(Math.max(0,3.5*3.5-horizontal*horizontal)));}
     }
     this.cameraFov += (goalFov - this.cameraFov) * easing;
     this.camera.position.copy(this.camPos);

@@ -2940,7 +2940,7 @@ export class TrussMaster {
     if (this.screen !== 'studio') return;
     const design = ledWallStarterDesign(this.studioDesigns.map((d) => d.id), this.nowFn().getTime());
     design.name = 'Barrier Crew · kit review';
-    design.description = 'Deployed bars and packed carrier models with the existing Mojo and square-corner LED rig.';
+    design.description = 'Deployed bars and packed carrier models with the existing pit barrier and square-corner LED rig.';
     design.grid.depth = 24;
     const props: PlacedPiece[] = [
       { componentId: 'mojo-front-barrier', anchor: [15, 0, 12], orientation: 0 },

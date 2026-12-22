@@ -300,7 +300,7 @@ export const FORKLIFT_LOADS: Record<string, ForkliftLoadDef> = {
   fence_feet: { id: 'fence_feet', label: 'Fence feet pallet', equipmentType: 'fence_foot', hint: 'Heavy little blocks on a pallet.', stackNote: 'Base' },
   aluminium_truss: { id: 'aluminium_truss', label: 'Aluminium truss', equipmentType: 'truss_short', hint: 'Light but long. Mind the span.', stackNote: 'Top' },
   long_truss: { id: 'long_truss', label: '4m aluminium truss', equipmentType: 'truss_long', hint: 'Longer truss — turn it to fit.', stackNote: 'Top' },
-  mojo_barrier: { id: 'mojo_barrier', label: 'Mojo barrier', equipmentType: 'pedestrian_barrier', hint: 'Heavy base. Keep it low.', stackNote: 'Base' },
+  mojo_barrier: { id: 'mojo_barrier', label: 'Front-of-stage barrier', equipmentType: 'pedestrian_barrier', hint: 'Heavy base. Keep it low.', stackNote: 'Base' },
   deck_legs: { id: 'deck_legs', label: 'Deck legs bundle', equipmentType: 'deck_legs_short', hint: 'Short leg tube bundle.', stackNote: 'Top' },
   cable_ramp: { id: 'cable_ramp', label: 'Cable ramp', equipmentType: 'cable_ramp', hint: 'Yellow cable protector. Needs its own bay.', stackNote: 'Floor' },
   trackway_panel: { id: 'trackway_panel', label: 'Trackway panel', equipmentType: 'cable_ramp', hint: 'Flat ground-protection panel.', stackNote: 'Floor' },

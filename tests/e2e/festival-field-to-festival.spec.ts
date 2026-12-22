@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { boot } from './helpers';
 test.use({ serviceWorkers: 'block' });
-test('Field to Festival: 45 single-piece tasks, Mojo pit, night show, reload resume, restart and Home', async ({ page }) => {
+test('Field to Festival: 45 build tasks, front-of-stage pit, night show, reload resume, restart and Home', async ({ page }) => {
   test.setTimeout(600_000);
   const errors: string[] = []; page.on('pageerror', (e) => errors.push(e.message));
   await boot(page); await page.locator('[data-action="open-field-to-festival"]').click();
@@ -25,7 +25,7 @@ test('Field to Festival: 45 single-piece tasks, Mojo pit, night show, reload res
   await expect(page.locator('[data-testid="field-to-festival"]')).toHaveAttribute('data-step', '12');
   for (let i = 12; i < 40; i++) await place();
   await expect(page.locator('[data-testid="field-to-festival"]')).toHaveAttribute('data-stage', 'mojo');
-  await expect(page.locator('[data-testid="f2f-count"]')).toHaveText(/40 \/ 45 pieces placed/);
+  await expect(page.locator('[data-testid="f2f-count"]')).toHaveText(/40 \/ 45 build tasks/);
   for (let i = 40; i < 45; i++) await place();
   const root = page.locator('[data-testid="field-to-festival"]');
   await expect(root).toHaveAttribute('data-finished', 'true'); await expect(root).toHaveAttribute('data-stage', 'show');

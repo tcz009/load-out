@@ -185,9 +185,9 @@ export const KIT_BENCH_ITEMS: readonly KitBenchItem[] = [
     note: 'Reversed boom mic in front of the centre of the screen. Cosmetic — no placement or inventory rule.',
   },
   {
-    id: 'barrier', name: 'Mojo-style front barrier', status: 'new',
+    id: 'barrier', name: 'Front-of-stage barrier', status: 'new',
     thumbnail: blueprintKitAsset('images/mojo-barrier.png'), model: 'mojo-front-barrier',
-    note: 'The approved three-bay Mojo-style barrier, not the generic pedestrian barrier. Cosmetic.',
+    note: 'The approved three-bay front-of-stage barrier, not the generic pedestrian barrier. Cosmetic.',
   },
   {
     id: 'hazer', name: 'Stage hazer', status: 'new',

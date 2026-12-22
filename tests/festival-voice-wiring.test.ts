@@ -22,7 +22,7 @@ describe('Gaffer Festival Voiceover Complete — exact wiring', () => {
     expect(s).toContain("'gaffer.festival.mojo_complete'");
     expect(s).toContain("'gaffer.festival.complete'");
     expect(s).not.toMatch(/eight Mojo|8 Mojo/i);
-    expect(s).toMatch(/id: 'mojo', label: 'Mojo front-of-stage', count: 4/);
+    expect(s).toMatch(/id: 'mojo', label: 'Front-of-stage barriers', count: 4/);
   });
   it('Seating / Flooring / Power reference every approved event family', () => {
     const seat = src('seating/seating-crew.ts'), floor = src('flooring/flooring-crew.ts'), power = src('power/power-crew.ts');

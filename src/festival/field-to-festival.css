@@ -4,3 +4,18 @@
 @media(max-width:760px){.f2f-body{grid-template-columns:1fr}.f2f-head h2{font-size:22px}.f2f-panel{padding:10px}.f2f-view{height:42svh;min-height:250px}}
 .f2f-target{position:absolute;transform:translate(-50%,-50%);z-index:4;border:2px solid #fff5be;border-radius:999px;background:#ffca3d;color:#152033;font:900 12px system-ui;letter-spacing:.06em;padding:10px 12px;min-height:44px;box-shadow:0 0 0 5px rgba(255,202,61,.25),0 4px 14px #0008;cursor:pointer}.f2f-target:hover{background:#ffe99a}
 .f2f-drive{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:5;background:#0e2139ee;border:1px solid #6fa9db;border-radius:12px;padding:6px 10px;color:#eaf8ff;font:700 12px system-ui;text-align:center}.f2f-drive[hidden]{display:none}.f2f-drive .f2f-pad button{min-width:46px;min-height:42px;margin:2px;border-radius:9px;border:1px solid #7ab9e9;background:#1f4e74;color:#fff;font-size:18px}
+
+/* Festival takeover: actual viewport-relative targets, no floating pane overlap. */
+.f2f-view{position:relative;background:#14263d;border-color:#435c75}
+.f2f-view canvas{position:absolute;inset:0}
+.f2f-parts{color:#a6c6df;font-size:12px;min-height:16px}
+.f2f-cameras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.f2f-cameras button{font:700 11px system-ui,sans-serif;min-height:44px;border:1px solid #456e98;border-radius:8px;background:#1a304b;color:#f4f8ff;padding:5px}
+.f2f-target[hidden]{display:none}
+.f2f-next{min-height:52px;line-height:1.2}
+@media(max-width:760px){.f2f-view{height:43svh;min-height:235px}.f2f-panel{gap:6px}.f2f-head h2{font-size:20px}.f2f-cameras button{font-size:11px}.f2f-next{font-size:14px}}
+/* One accessible caption at a time; global game bubble must not obscure festival controls. */
+body.has-f2f-job #gaffer-subtitle, body.has-f2f-job #gaffer-bubble {visibility:hidden!important}
+.f2f-machine-camera{display:grid;grid-template-columns:1fr 1fr 44px 44px;gap:5px}
+.f2f-machine-camera[hidden]{display:none}
+.f2f-machine-camera button{min-height:44px;border-radius:8px;border:1px solid #6fa9db;background:#173451;color:white;font:700 12px system-ui}
