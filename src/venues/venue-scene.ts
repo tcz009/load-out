@@ -24,7 +24,7 @@ export class VenueScene{
  private readonly shared=new Set<T.BufferGeometry|T.Material|T.Texture>();private readonly owned=new Set<{dispose():void}>();
  private readonly lamps:{mesh:T.Mesh;from:T.Vector3;to:T.Vector3;phase:number}[]=[];private readonly screens:T.Mesh[]=[];private readonly people:T.Group[]=[];
  private readonly fohPlatform=new T.Group();private readonly expoSigns:{mesh:T.Mesh;step:number}[]=[];private deckSun?:T.DirectionalLight;private hemi?:T.HemisphereLight;private rim?:T.DirectionalLight;private env?:T.WebGLRenderTarget;
- private staticLights:T.PointLight[]=[];private current=0;private age=9;private animating=false;private show=false;private disposed=false;private readonly rng;private lastNightUpdate=0;
+ private hallWalls:{group:T.Group;axis:'x'|'z';sign:number;edge:number}[]=[];private hallRoof?:T.Group;private hallHeight=0;private staticLights:T.PointLight[]=[];private current=0;private age=9;private animating=false;private show=false;private disposed=false;private readonly rng;private lastNightUpdate=0;
  private crowdHeads?:T.InstancedMesh;private crowdBodies?:T.InstancedMesh;
  private readonly day=new T.Color('#9ab9d2');private readonly night=new T.Color('#0f1c37');
  constructor(private readonly spec:VenueSpec){this.rng=makeRng(spec.seed^0xa91bfed);}
@@ -131,18 +131,22 @@ export class VenueScene{
   this.group.add(bases,backs);
   for(const x of [-w/2-16,w/2+16])for(const z of [-d/2-12,d/2+12]){const h=rows*rise*2+12;this.cylinder(this.group,[x,0,z],[x,h,z],.22,'#b7bdc4');this.box(this.group,[4.2,.28,.28],[x,h,z],'#51697b');for(let r=0;r<2;r++)for(let i=0;i<5;i++)this.box(this.group,[.68,.32,.4],[x-1.6+i*.8,h+r*.45,z+.17],'#e2e8e9');}
  }
- private indoorHall(arena=false){const w=this.spec.width+(arena?28:4),d=this.spec.length+(arena?28:4),h=arena?17:12;
+ private indoorHall(arena=false){const w=this.spec.width+(arena?28:4),d=this.spec.length+(arena?28:4),h=arena?17:12;this.hallHeight=h;
+  const wall=(axis:'x'|'z',sign:number,edge:number)=>{const g=new T.Group();this.group.add(g);this.hallWalls.push({group:g,axis,sign,edge});return g;};
   for(const sx of [-1,1]){
-   // The cutaway roof keeps the actual build and aisle visible from above.
-   this.box(this.group,[.25,h,d],[sx*w/2,h/2,0],'#6b798b');
-   for(let z=-d/2+4;z<d/2;z+=8){this.box(this.group,[.48,h+.2,.48],[sx*(w/2-.35),h/2,z],'#8fa0af');this.box(this.group,[2.0,.25,.45],[sx*(w/2-1),h-.25,z],'#48596c');}
-   this.box(this.group,[3,.24,d],[sx*(w/2-1.5),h+.1,0],'#3f5266');
-   this.sign(this.spec.name,Math.min(24,d*.4),1.15,[sx*(w/2-.19),h-2,0],sx>0?-Math.PI/2:Math.PI/2);
+   const g=wall('x',sx,w/2);
+   this.box(g,[.25,h,d],[sx*w/2,h/2,0],'#6b798b');
+   for(let z=-d/2+4;z<d/2;z+=8){this.box(g,[.48,h+.2,.48],[sx*(w/2-.35),h/2,z],'#8fa0af');this.box(g,[2.0,.25,.45],[sx*(w/2-1),h-.25,z],'#48596c');}
+   this.box(g,[3,.24,d],[sx*(w/2-1.5),h+.1,0],'#3f5266');
+   g.add(this.sign(this.spec.name,Math.min(24,d*.4),1.15,[sx*(w/2-.19),h-2,0],sx>0?-Math.PI/2:Math.PI/2));
   }
-  for(const z of [-d/2,d/2]){const gap=6;this.box(this.group,[(w-gap)/2,h,.25],[-(w+gap)/4,h/2,z],'#68798c');this.box(this.group,[(w-gap)/2,h,.25],[(w+gap)/4,h/2,z],'#68798c');this.box(this.group,[gap,4,.28],[0,h-2,z],'#50657a');}
-  for(let z=-d/2+8;z<d/2;z+=12){this.box(this.group,[w,.35,.26],[0,h-.3,z],'#6f8294');for(let x=-w/2+4;x<w/2;x+=8)this.box(this.group,[.95,.13,.35],[x,h-.53,z],'#ddeaf5');}
+  for(const z of [-d/2,d/2]){const g=wall('z',Math.sign(z),d/2),gap=6;this.box(g,[(w-gap)/2,h,.25],[-(w+gap)/4,h/2,z],'#68798c');this.box(g,[(w-gap)/2,h,.25],[(w+gap)/4,h/2,z],'#68798c');this.box(g,[gap,4,.28],[0,h-2,z],'#50657a');}
+  const roof=new T.Group();this.hallRoof=roof;this.group.add(roof);
+  for(let z=-d/2+8;z<d/2;z+=12){this.box(roof,[w,.35,.26],[0,h-.3,z],'#6f8294');for(let x=-w/2+4;x<w/2;x+=8)this.box(roof,[.95,.13,.35],[x,h-.53,z],'#ddeaf5');}
   if(!arena){for(let z=-d/2+4;z<d/2;z+=5)this.box(this.group,[w-.8,.013,.055],[0,.009,z],'#a9b7c4');}
  }
+ updateCutaway(camera:T.Vector3){let changed=false;for(const w of this.hallWalls){const visible=camera[w.axis]*w.sign<w.edge-.45;if(w.group.visible!==visible){w.group.visible=visible;changed=true;}}
+  if(this.hallRoof){const visible=camera.y<this.hallHeight-.5;if(this.hallRoof.visible!==visible){this.hallRoof.visible=visible;changed=true;}}return changed;}
  private openVenue(){const {width:w,length:d}=this.spec;const N=84,trunkGeo=new T.CylinderGeometry(.22,.32,1,7),crownGeo=new T.IcosahedronGeometry(1,1);this.owned.add(trunkGeo);this.owned.add(crownGeo);
   const trunks=new T.InstancedMesh(trunkGeo,this.material('#685946'),N),crowns=new T.InstancedMesh(crownGeo,this.material('#ffffff'),N);
   for(let i=0;i<N;i++){const side=i%4,x=side<2?(side===0?-1:1)*(w/2+6+this.rng.next()*5):(this.rng.next()-.5)*(w+8),z=side<2?(this.rng.next()-.5)*(d+8):(side===2?-1:1)*(d/2+6+this.rng.next()*5),h=4+this.rng.next()*5;
