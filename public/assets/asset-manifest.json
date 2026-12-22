@@ -7243,6 +7243,120 @@
         "comms-intercom-case"
       ],
       "notes": "One carrier links individual equipment, open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.signal-audio-trunk",
+      "displayName": "Audio signal cable trunk",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/signal-audio-trunk.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed signal cable trunk thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT signal cable artwork",
+      "tags": [
+        "signal-audio-trunk"
+      ],
+      "notes": "One carrier links individual leads; open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.signal-lighting-trunk",
+      "displayName": "Lighting cable trunk",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/signal-lighting-trunk.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed signal cable trunk thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT signal cable artwork",
+      "tags": [
+        "signal-lighting-trunk"
+      ],
+      "notes": "One carrier links individual leads; open view adds no separate stock."
+    },
+    {
+      "id": "equipment.thumb.signal-video-trunk",
+      "displayName": "Video & network cable trunk",
+      "category": "equipment",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/signal-video-trunk.png",
+      "dimensions": {
+        "width": 320,
+        "height": 320
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 320,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 204800,
+      "screens": [
+        "game-manifest",
+        "game-dock",
+        "forklift-hud",
+        "job-brief",
+        "showroom-cargo"
+      ],
+      "purpose": "Packed signal cable trunk thumbnail",
+      "direction": "Matching 320px transparent render from the authored GLB model.",
+      "replacement": "Replace this PNG only after reviewing the matching GLB and regenerating the asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT signal cable artwork",
+      "tags": [
+        "signal-video-trunk"
+      ],
+      "notes": "One carrier links individual leads; open view adds no separate stock."
     }
   ]
 }

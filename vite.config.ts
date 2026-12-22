@@ -49,12 +49,12 @@ export default defineConfig({
         // procedural rig fallback. Gaffer's smaller bundled GLB stays precached.
         // The developer diagnostics panel is a lazy, opt-in chunk (?diag=1) and must
         // not be install-time precached: normal players never fetch or execute it.
-        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/*-case-open.glb', 'assets/blueprint-kit/models/control-*-rack-open.glb', '**/diagnostics-*'],
+        globIgnores: ['assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/*-case-open.glb', 'assets/blueprint-kit/models/control-*-rack-open.glb', 'assets/blueprint-kit/models/signal-*-trunk-open.glb', '**/diagnostics-*'],
         runtimeCaching: [
           {
             // Packed inspection-only cases are not required by any playable shift.
             // Fetch on first opening, retain for subsequent offline inspection.
-            urlPattern: ({ url }) => /\/assets\/blueprint-kit\/models\/[^/]+-(case|rack)-open\.glb$/.test(url.pathname),
+            urlPattern: ({ url }) => /\/assets\/blueprint-kit\/models\/[^/]+-(case|rack|trunk)-open\.glb$/.test(url.pathname),
             handler: 'StaleWhileRevalidate',
             options: {
               cacheName: 'loadout-kit-inspection-v1',

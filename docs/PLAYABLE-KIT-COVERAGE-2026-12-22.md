@@ -4,6 +4,8 @@ Baseline Show Control audit: **338 showroom entries**: 96 cargo, 226 Blueprint a
 
 **Wireless/comms follow-up:** 355 entries (101 cargo, 238 Blueprint, 16 non-stock references). 12 additional unique devices are explicitly used in the new Soundcheck & Comms plan, bringing explicit plan coverage to 193 records. Five new carrier IDs are not yet assigned to truck jobs; the candidate assignment/verification count rises to 138, before a wider re-scan.
 
+**Patch Crew follow-up:** 369 entries (104 cargo, 249 Blueprint, 16 references). 11 additional unique leads appear in the explicit Patch Crew plan, bringing explicit plan coverage to 204. Three new carrier IDs await truck job assignment, so the provisional assignment/verification count is 141 before re-scanning all side jobs.
+
 ## What was actually checked
 
 This is a code/data audit of current runtime catalogues and explicit game manifests, not a claim that every piece has been physically tested. Catalogue-only in Blueprint means no structural simulation rule; it does not exclude use in a separate gameplay plan. Generic renderer references are intentionally not counted as player-owned stock.
@@ -21,7 +23,7 @@ Across the 322 stock/Blueprint records, **181** occur in at least one of those e
 
 ## Recommended next work
 
-1. Wireless handhelds, beltpacks, headset/lapel mics, paddle aerials, IEMs, intercom and radios are now added in Soundcheck & Comms. Remaining connecting kit: XLR/DMX/network/fibre leads and cross-job patching. Existing receiver/amp/processor/stagebox racks must not be duplicated.
+1. Wireless handhelds, beltpacks, headset/lapel mics, paddle aerials, IEMs, intercom and radios are now added in Soundcheck & Comms. XLR/DMX/network/fibre leads and a dedicated Patch Crew job are now added; cross-job integration remains. Existing receiver/amp/processor/stagebox racks must not be duplicated.
 2. Add lifting accessories and crew tools into simplified game jobs: slings, safety bonds, non-LED shackles, fence gates/clips, pallet truck and access plant; no real lifting or electrical calculations.
 3. Assign or verify remaining stock against dedicated short jobs; do not make every piece mandatory in every flagship. Verify the actual camera, placement, saved progress, voice and mobile constraints.
 4. Before release: browser regression across all job families and physical iPhone Safari, sound/subtitles and offline checks. No main/NAS deployment from this local candidate.

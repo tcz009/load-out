@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `2.8.0` · 176 assets (41 planned slots + 135 shipped assets that can be upgraded).
+Manifest version `2.8.0` · 179 assets (41 planned slots + 138 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `2.8.0` · 176 assets (41 planned slots + 135 shipped assets th
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 24 | 11 | 13 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 134 | 23 | 111 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 137 | 23 | 114 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 101 | 0 | 0 | 101 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 104 | 0 | 0 | 104 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -316,7 +316,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*134 assets · 23 planned slots · 111 optional upgrades of shipped assets.*
+*137 assets · 23 planned slots · 114 optional upgrades of shipped assets.*
 
 #### `brand.studio.cockney-lockup` — Cockney Entertainment studio lockup
 
@@ -1513,6 +1513,33 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Wireless and crew comms case thumbnail
 - **Art brief:** Matching 320px transparent render from the authored GLB model.
 - **Notes:** One carrier links individual equipment, open view adds no separate stock.
+
+#### `equipment.thumb.signal-audio-trunk` — Audio signal cable trunk
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/signal-audio-trunk.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/signal-audio-trunk.png` or add the new file at the path in the register
+- **Why:** Packed signal cable trunk thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual leads; open view adds no separate stock.
+
+#### `equipment.thumb.signal-lighting-trunk` — Lighting cable trunk
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/signal-lighting-trunk.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/signal-lighting-trunk.png` or add the new file at the path in the register
+- **Why:** Packed signal cable trunk thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual leads; open view adds no separate stock.
+
+#### `equipment.thumb.signal-video-trunk` — Video & network cable trunk
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/signal-video-trunk.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
+- **Supply:** 320 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/signal-video-trunk.png` or add the new file at the path in the register
+- **Why:** Packed signal cable trunk thumbnail
+- **Art brief:** Matching 320px transparent render from the authored GLB model.
+- **Notes:** One carrier links individual leads; open view adds no separate stock.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 

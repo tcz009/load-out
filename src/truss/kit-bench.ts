@@ -16,6 +16,24 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'signal-xlr-lead': blueprintKitAsset('images/signal-xlr-lead.png'),
+  'signal-trs-lead': blueprintKitAsset('images/signal-trs-lead.png'),
+  'signal-audio-multicore': blueprintKitAsset('images/signal-audio-multicore.png'),
+  'signal-speaker-lead': blueprintKitAsset('images/signal-speaker-lead.png'),
+  'signal-dmx-lead': blueprintKitAsset('images/signal-dmx-lead.png'),
+  'signal-locking-power-lead': blueprintKitAsset('images/signal-locking-power-lead.png'),
+  'signal-lighting-multipin': blueprintKitAsset('images/signal-lighting-multipin.png'),
+  'signal-ethernet-lead': blueprintKitAsset('images/signal-ethernet-lead.png'),
+  'signal-sdi-lead': blueprintKitAsset('images/signal-sdi-lead.png'),
+  'signal-hdmi-lead': blueprintKitAsset('images/signal-hdmi-lead.png'),
+  'signal-fibre-reel': blueprintKitAsset('images/signal-fibre-reel.png'),
+  'signal-audio-trunk': blueprintKitAsset('images/signal-audio-trunk.png'),
+  'signal-lighting-trunk': blueprintKitAsset('images/signal-lighting-trunk.png'),
+  'signal-video-trunk': blueprintKitAsset('images/signal-video-trunk.png'),
+  'signal-audio-trunk-open': blueprintKitAsset('images/signal-audio-trunk-open.png'),
+  'signal-lighting-trunk-open': blueprintKitAsset('images/signal-lighting-trunk-open.png'),
+  'signal-video-trunk-open': blueprintKitAsset('images/signal-video-trunk-open.png'),
+
   'wireless-handheld-mic': blueprintKitAsset('images/wireless-handheld-mic.png'),
   'wireless-bodypack-tx': blueprintKitAsset('images/wireless-bodypack-tx.png'),
   'wireless-lavalier': blueprintKitAsset('images/wireless-lavalier.png'),
@@ -136,6 +154,24 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
+  'signal-xlr-lead': blueprintKitAsset('models/signal-xlr-lead.glb'),
+  'signal-trs-lead': blueprintKitAsset('models/signal-trs-lead.glb'),
+  'signal-audio-multicore': blueprintKitAsset('models/signal-audio-multicore.glb'),
+  'signal-speaker-lead': blueprintKitAsset('models/signal-speaker-lead.glb'),
+  'signal-dmx-lead': blueprintKitAsset('models/signal-dmx-lead.glb'),
+  'signal-locking-power-lead': blueprintKitAsset('models/signal-locking-power-lead.glb'),
+  'signal-lighting-multipin': blueprintKitAsset('models/signal-lighting-multipin.glb'),
+  'signal-ethernet-lead': blueprintKitAsset('models/signal-ethernet-lead.glb'),
+  'signal-sdi-lead': blueprintKitAsset('models/signal-sdi-lead.glb'),
+  'signal-hdmi-lead': blueprintKitAsset('models/signal-hdmi-lead.glb'),
+  'signal-fibre-reel': blueprintKitAsset('models/signal-fibre-reel.glb'),
+  'signal-audio-trunk': blueprintKitAsset('models/signal-audio-trunk.glb'),
+  'signal-lighting-trunk': blueprintKitAsset('models/signal-lighting-trunk.glb'),
+  'signal-video-trunk': blueprintKitAsset('models/signal-video-trunk.glb'),
+  'signal-audio-trunk-open': blueprintKitAsset('models/signal-audio-trunk-open.glb'),
+  'signal-lighting-trunk-open': blueprintKitAsset('models/signal-lighting-trunk-open.glb'),
+  'signal-video-trunk-open': blueprintKitAsset('models/signal-video-trunk-open.glb'),
+
   'wireless-handheld-mic': blueprintKitAsset('models/wireless-handheld-mic.glb'),
   'wireless-bodypack-tx': blueprintKitAsset('models/wireless-bodypack-tx.glb'),
   'wireless-lavalier': blueprintKitAsset('models/wireless-lavalier.glb'),
@@ -267,6 +303,18 @@ export type KitModelId = keyof typeof KIT_MODEL_URLS;
 
 /** Blueprint component ID -> handover GLB template. */
 export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
+  'signal-xlr-lead': 'signal-xlr-lead',
+  'signal-trs-lead': 'signal-trs-lead',
+  'signal-audio-multicore': 'signal-audio-multicore',
+  'signal-speaker-lead': 'signal-speaker-lead',
+  'signal-dmx-lead': 'signal-dmx-lead',
+  'signal-locking-power-lead': 'signal-locking-power-lead',
+  'signal-lighting-multipin': 'signal-lighting-multipin',
+  'signal-ethernet-lead': 'signal-ethernet-lead',
+  'signal-sdi-lead': 'signal-sdi-lead',
+  'signal-hdmi-lead': 'signal-hdmi-lead',
+  'signal-fibre-reel': 'signal-fibre-reel',
+
   'wireless-handheld-mic': 'wireless-handheld-mic',
   'wireless-bodypack-tx': 'wireless-bodypack-tx',
   'wireless-lavalier': 'wireless-lavalier',
@@ -360,6 +408,10 @@ Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEnt
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [
+  'signal-audio-trunk',
+  'signal-lighting-trunk',
+  'signal-video-trunk',
+
   'wireless-performer-case',
   'wireless-aerial-case',
   'wireless-iem-case',
