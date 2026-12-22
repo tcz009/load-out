@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 /**
  * Handover 3D kit — art references shipped with the Blueprint Studio build.
  *
@@ -11,7 +12,7 @@ import { HANDOVER_EQUIPMENT_THUMBNAILS, HANDOVER_NEW_BLUEPRINT_IDS, HANDOVER_NEW
 import { FESTIVAL_BLUEPRINTS, FESTIVAL_MODEL_URLS, FESTIVAL_THUMBNAILS, FESTIVAL_TRANSPORT } from '../festival/festival-kit';
 
 export function blueprintKitAsset(relativePath: string): string {
-  return `${import.meta.env.BASE_URL}assets/blueprint-kit/${relativePath}`;
+  return `${PUBLIC_BASE_URL}assets/blueprint-kit/${relativePath}`;
 }
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */

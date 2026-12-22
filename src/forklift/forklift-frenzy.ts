@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {surfaceAt,surfaceGrip,SURFACE_LABEL,TERRAIN_BANDS} from './terrain';
 import {markCrew} from '../venues/creative-career';
 import * as THREE from 'three';
@@ -1043,7 +1044,7 @@ export class ForkliftFrenzy {
         ${this.level.terrain?'<p class="ff-surface" id="ff-surface">GRASS</p>':''}
         <p class="ff-metrics"><span>BALANCE <b id="ff-balance">100</b></span><span>DAMAGE <b id="ff-damage">0</b></span></p>
       </aside>
-      <div class="ff-caption" id="ff-caption"><img class="ff-gaffer-mark" src="${import.meta.env.BASE_URL}assets/characters/reactions/welcome.webp" width="38" height="38" alt="" /><p id="ff-gaffer-text"></p></div>
+      <div class="ff-caption" id="ff-caption"><img class="ff-gaffer-mark" src="${PUBLIC_BASE_URL}assets/characters/reactions/welcome.webp" width="38" height="38" alt="" /><p id="ff-gaffer-text"></p></div>
       <div class="ff-toast" id="ff-toast" role="status"></div>
       <div class="ff-prompt" id="ff-prompt"></div>
       <section class="ff-controls" aria-label="Forklift controls">
@@ -1608,7 +1609,7 @@ export class ForkliftFrenzy {
       fast: this.elapsed <= this.level.parTime * 0.6,
     }), { force: true });
     this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal ff-win" role="dialog" aria-modal="true">
-      <img class="ff-result-gaffer" src="${import.meta.env.BASE_URL}assets/characters/reactions/${stars === 3 ? "victory" : "cheeky"}.webp" alt="" width="56" height="56" />
+      <img class="ff-result-gaffer" src="${PUBLIC_BASE_URL}assets/characters/reactions/${stars === 3 ? "victory" : "cheeky"}.webp" alt="" width="56" height="56" />
       <p class="ff-kicker">SHIFT ${String(this.level.number).padStart(2, '0')} · COMPLETE</p>
       <h2>${stars === 3 ? 'Lovely jubbly!' : stars === 2 ? 'Good shift!' : 'It’s in!'}</h2>
       <div class="ff-stars" aria-label="${stars} out of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>

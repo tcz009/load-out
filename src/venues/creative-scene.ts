@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
 import {audienceMesh,easeReveal} from '../render/event-scenery';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -55,7 +56,7 @@ export class CreativeScene{
  clear(){for(const k of [...this.revisions.keys()])this.remove(k);this.logistics.clear();}
  private disposeModel(m:Model){if(m.shared)return;const mats=new Set<T.Material>(),geo=new Set<T.BufferGeometry>(),tex=new Set<T.Texture>();for(const o of m.meshes){geo.add(o.geometry);for(const mat of Array.isArray(o.material)?o.material:[o.material]){mats.add(mat);for(const t of Object.values(mat))if(t instanceof T.Texture)tex.add(t);}}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());tex.forEach(t=>t.dispose());}
  stopShow(){if(this.audience){this.audience.group.removeFromParent();this.audience.owned.forEach(o=>o.dispose());this.audience=undefined;}for(const m of this.effects.children){m.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();if(o.userData.logoTexture instanceof T.Texture)o.userData.logoTexture.dispose();for(const mat of Array.isArray(o.material)?o.material:[o.material])mat.dispose();}});}this.effects.clear();this.beams=[];this.revealPanels=[];this.showLights=[];this.expoWashes=[];this.expoWashMap?.dispose();this.expoWashMap=undefined;this.expoShow=false;this.haze=[];this.showStart=null;this.logo?.dispose();this.logo=undefined;}
- show(d:CreativeDraft){this.stopShow();this.logo=new T.TextureLoader().load(import.meta.env.BASE_URL+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');this.logo.colorSpace=T.SRGBColorSpace;
+ show(d:CreativeDraft){this.stopShow();this.logo=new T.TextureLoader().load(PUBLIC_BASE_URL+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');this.logo.colorSpace=T.SRGBColorSpace;
  const parts=d.items.flatMap(partsFor),stages=d.items.filter(i=>CREATIVE_BY_ID[i.assetId].tags.includes('stage')),colors=[0x6dbaff,0xffa94c,0xb683ff,0x42ffe0];
  if(d.family==='expo'){this.showExhibition(d,parts);return;}
  const candidates=parts.filter(p=>p.id.includes('light')&&!/desk|case|cable|stillage|stand/.test(p.id)),buckets=stages.map(()=>[] as Placement[]);

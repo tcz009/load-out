@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import './gaffer-cinematic.css';
@@ -53,7 +54,7 @@ export class GafferCinematic {
   }
   private async load(): Promise<void> {
     try {
-      const { scene, animations } = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}assets/models/gaffer/gaffer-cinematics.glb`);
+      const { scene, animations } = await new GLTFLoader().loadAsync(`${PUBLIC_BASE_URL}assets/models/gaffer/gaffer-cinematics.glb`);
       if (this.finished) return;
       const clip = animations.find((animation) => animation.name === CLIPS[this.kind]);
       if (!clip) throw new Error('Gaffer cinematic clip missing');

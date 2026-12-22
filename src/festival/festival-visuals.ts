@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -10,7 +11,7 @@ import { ALL_FIELD_PARTS, FIELD_LAYOUT, MAIN, LOUNGE, LOUNGE_SEATS, PIT_Z, type 
 
 /** Approved reel scene translated into efficient, checkpoint-driven 3D. Nothing
  * here registers extra inventory types: reference assemblies are visual only. */
-const ROOT=import.meta.env.BASE_URL;
+const ROOT=PUBLIC_BASE_URL;
 const referenceIds = ['festival-big-top','festival-foh-tower','festival-delay-tower','festival-loading-dock','festival-bar-marquee','festival-street-food-stall','power-cable-cover-closed'];
 const byMaterial = new Map<string,T.MeshStandardMaterial>();
 const material=(c:string)=>{let m=byMaterial.get(c);if(!m){m=new T.MeshStandardMaterial({color:c,roughness:.83});byMaterial.set(c,m);}return m;};

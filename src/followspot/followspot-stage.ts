@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -12,7 +13,7 @@ type P=[number,number,number];
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const mat=(color:number,metalness=.1,roughness=.65)=>new T.MeshStandardMaterial({color,metalness,roughness});
 const steel=mat(0x8395a7,.6),black=mat(0x121b28,.15),navy=mat(0x263751,.1),gold=mat(0xffc65e,.1),skin=mat(0xbc8054,0),hair=mat(0x231d27),denim=mat(0x354d68);
-const ROOT=import.meta.env.BASE_URL;
+const ROOT=PUBLIC_BASE_URL;
 const models=KIT_MODEL_URLS as Record<string,string>;
 const clamp=(n:number,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const smooth=(t:number)=>{t=clamp(t);return t*t*(3-2*t);};

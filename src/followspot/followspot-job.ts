@@ -1,3 +1,4 @@
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {markCrew} from '../venues/creative-career';
 import { FollowspotStage } from './followspot-stage';
 import type {AudioPreferences} from '../game/audio-preferences';
@@ -19,7 +20,7 @@ const END_TIME = 38;
 const INTRO_TIME=5.6;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const setText=(el:Element,value:string)=>{if(el.textContent!==value)el.textContent=value;};
-const audioUrl = (id: string) => `${import.meta.env.BASE_URL}audio/followspot/gaffer.followspot.${id}.mp3`;
+const audioUrl = (id: string) => `${PUBLIC_BASE_URL}audio/followspot/gaffer.followspot.${id}.mp3`;
 
 export class FollowspotJob {
   readonly root: HTMLElement;
