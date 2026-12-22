@@ -116,7 +116,7 @@ import { SceneController, QUALITY_PROFILES, type GhostSpec, type QualityLevel } 
 import { speechClockFromVoicePlayback, type GafferVoicePlaybackLike } from '../render/gaffer-model';
 import { renderEquipmentThumbnails, type ThumbnailMap } from '../render/thumbnails';
 import { assetUrl } from '../assets';
-import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone } from '../forklift/forklift-frenzy';
+import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone, forkliftLevelCount } from '../forklift/forklift-frenzy';
 import type { TrussMaster as TrussMasterInstance } from '../truss';
 import type { KitShowroom as KitShowroomInstance } from '../showroom/kit-showroom';
 import type { VehicleShowroom as VehicleShowroomInstance } from '../showroom/vehicle-showroom';
@@ -1341,7 +1341,7 @@ export class LoadOutApp {
 
   private workshopJobHtml(j:MenuJob,accent:string):string {
     let description=j.description;
-    if(j.action==='open-forklift-frenzy')description=`${forkliftLevelsDone()} / 10 shifts done · ${forkliftStars()} ★`;
+    if(j.action==='open-forklift-frenzy')description=`${forkliftLevelsDone()} / ${forkliftLevelCount()} shifts done · ${forkliftStars()} ★`;
     if(j.action==='open-truss-master'){const truss=this.readTrussHomeSummary();description=`${truss.done} / ${V2_META.trussLevels} builds done · ${truss.stars} ★ · Blueprint Studio`;}
     if(j.action==='open-vehicle-showroom')description=`${V2_META.showroomVehicles} vehicles · liveries, mast & boom`;
     const picture=j.image?(KIT_COMPONENT_THUMBNAILS[j.image]??FESTIVAL_THUMBNAILS[j.image]):undefined;
@@ -2436,6 +2436,7 @@ export class LoadOutApp {
     this.forklift = new ForkliftFrenzy(this.appEl, {
       audio: this.audio,
       onExit: () => this.closeForkliftFrenzy(),
+      onTelehandler:()=>{this.closeForkliftFrenzy();void this.openTelehandler();},
     });
     this.activateOverlay(this.appEl.querySelector<HTMLElement>('.ff-root'), 'Forklift Frenzy: Flatbed Challenge', 'open-forklift-frenzy');
   }

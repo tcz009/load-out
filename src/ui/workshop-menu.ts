@@ -9,8 +9,8 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-dispatch-picker','Touring Deliveries','TOURING LOAD-IN','Ten truck manifests · receive the exact stock','truck'),
   job('open-lighting-rig','After Hours: Lighting Rig','BONUS LOAD','Luton · truss, ladders and DJ kit','rigging'),
   job('open-scenic-shift','Scenic Shift: The Get-In','BONUS LOAD','Luton · set flats, stage weights and touring subs','truck'),
-  job('open-forklift-frenzy','Flatbed Challenge','FORKLIFT FRENZY','Ten loading shifts · drive and load','forklift'),
-  job('open-telehandler','Over the Barrier','TELEHANDLER','Lift, reach and land with the 9 m machine','forklift'),
+  job('open-forklift-frenzy','Flatbed Challenge','FORKLIFT FRENZY','14 shifts · indoor yards and rough terrain','forklift'),
+  job('open-telehandler','Telehandler Crew','TELEHANDLER','Four real lift and reach exercises with the 9 m machine','forklift'),
  ]},
  {id:'site',title:'Site & venue crew',caption:'Prepare the site before the show',icon:'site',accent:'#9be0b1',jobs:[
   job('open-site-access','Site Access Crew','LOAD-IN & ACCESS','Set the entrance · drive the utility cart','site','site-utility-cart'),

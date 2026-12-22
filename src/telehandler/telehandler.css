@@ -27,3 +27,17 @@
 @media (max-width:650px) and (orientation:portrait){.tele-body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:7px}.tele-desk{padding:7px;max-height:52dvh}.tele-keyboard{display:none}.tele-status p{min-height:1.1em}.tele-status strong{font-size:.78rem}.tele-job button{font-size:.77rem}}
 @media (max-height:520px) and (orientation:landscape){.tele-job{gap:5px;padding-top:max(4px,env(safe-area-inset-top))}.tele-top h2{font-size:1.15rem}.tele-desk{padding:7px;gap:4px}.tele-keyboard{display:none}.tele-status p{min-height:0}.tele-controls{grid-template-columns:repeat(4,1fr)}}
 
+.tele-chooser{display:flex;align-items:center;justify-content:space-between;gap:7px;color:#b6cee5;font-size:11px;font-weight:800}
+.tele-chooser label{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.tele-job select{min-height:40px;color:#eef6ff;border:1px solid #54708e;border-radius:8px;background:#1c3656;padding:5px;font:inherit;width:100%;min-width:0}
+.tele-chooser span{white-space:nowrap;color:#ffcf54}
+.tele-camera-controls{display:flex;gap:4px;position:absolute;right:8px;bottom:8px;align-items:center}
+.tele-camera-controls .tele-camera{position:static}
+.tele-camera-controls select{width:auto}
+.tele-time{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#ffdb7d;font-size:11px}
+.tele-time button{min-height:36px}
+.tele-next{grid-column:1/-1;background:#7ce5ae!important;color:#163a2d!important}
+.tele-next[hidden]{display:none!important}
+.tele-job[data-paused=true] .tele-field:after{content:'PAUSED';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#10203ae8;color:#fff;padding:14px 18px;border-radius:12px;font-weight:900;pointer-events:none}
+@media(max-width:650px) and (orientation:portrait){.tele-job{gap:5px}.tele-chooser select{min-height:34px}.tele-desk{max-height:54dvh}.tele-field{min-height:125px}.tele-controls button{min-height:42px}.tele-time button{min-height:32px}.tele-view-label{font-size:9px}.tele-camera-controls select{min-height:36px}}
+@media(max-height:520px) and (orientation:landscape){.tele-chooser select{min-height:32px}.tele-field{min-height:120px}.tele-desk{overflow:auto}.tele-controls .tele-next{grid-column:1/-1}}

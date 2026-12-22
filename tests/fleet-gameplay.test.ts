@@ -124,13 +124,13 @@ describe('fleet gameplay mapping', () => {
     }
   });
 
-  it('never lets the showroom-only T9 telehandler into a Forklift Frenzy shift', () => {
+  it('never lets the dedicated T9 telehandler into a forklift flatbed shift', () => {
     const tele = forkliftSpec('telehandler');
-    expect(tele.future).toBe(true);
+    expect(tele.separateJob).toBe(true);
     expect(tele.unlockLevel).toBe(99);
     expect(FORKLIFT_FLEET_MODEL.telehandler).toBe('T9');
     expect(FORKLIFT_LEVELS.some((level) => level.forkliftId === 'telehandler')).toBe(false);
-    const active = FORKLIFTS.filter((spec) => !spec.future);
+    const active = FORKLIFTS.filter((spec) => !spec.future&&!spec.separateJob);
     expect(active.map((spec) => FORKLIFT_FLEET_MODEL[spec.id]).sort()).toEqual(['E18', 'F25', 'H30', 'RT']);
   });
 });
@@ -474,7 +474,7 @@ describe('forklift machine fleet GLB', () => {
     const tele = buildForklift(forkliftSpec('telehandler'));
     await tele.loadFleetModel();
     expect(tele.fleet.status).toBe('procedural');
-    expect(tele.fleet.reason).toMatch(/Future machine/i);
+    expect(tele.fleet.reason).toMatch(/Dedicated machine/i);
     expect(tele.fleetModel).toBeNull();
     expect(okFetch).not.toHaveBeenCalled();
     expect(tele.root.children.every((child) => child.visible)).toBe(true);
