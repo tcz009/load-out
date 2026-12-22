@@ -424,6 +424,7 @@ export class LoadOutApp {
   private festivalJob: FieldToFestivalJob | null = null;
   private followspot: FollowspotJob | null = null;
   private gafferCinematic: GafferCinematic | null = null;
+  private dispatchCinematicDone: Promise<void> = Promise.resolve();
   private overlayOpening: 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
@@ -1975,6 +1976,8 @@ export class LoadOutApp {
     this.voiceDelivery = null;
     this.hintNudgeMoves = null;
     this.hintNotice = null;
+    if (this.gafferCinematic) this.gafferCinematic.finish();
+    this.dispatchCinematicDone = Promise.resolve();
     this.play = null;
     this.playMode = null;
     this.playLevel = null;
@@ -2074,6 +2077,9 @@ export class LoadOutApp {
     const sceneLevel = session.vehicleId === level.vehicleId ? level : { ...level, vehicleId: session.vehicleId };
     this.scene.showLevel(sceneLevel, activeLivery(this.save), activeCrewKit(this.save));
     this.enterGameShell(level);
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      void import('./gaffer-cinematic').then(m => m.prepareGafferCinematic()).catch(() => undefined);
+    }
     this.updateHudStatic();
     const loc = locationDef(level.location);
     this.startAmbience(level.location, loc.weather);
@@ -3630,7 +3636,7 @@ export class LoadOutApp {
     this.requestCues(['truck.dispatch']);
     // Trigger the Jim dispatch wave on valid Strap & Send only; it is non-modal and
     // ends before the result sheet's own buttons are shown.
-    void this.playGafferDispatchCinematic();
+    this.dispatchCinematicDone = this.playGafferDispatchCinematic();
     this.scene.playSuccess(pieces);
     this.haptic([18, 28, 18, 40, 70]);
     const tokenPlay = this.play;
@@ -3654,16 +3660,30 @@ export class LoadOutApp {
   private async playGafferDispatchCinematic(): Promise<void> {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const token = this.play;
-    try {
-      const { GafferCinematic } = await import('./gaffer-cinematic');
-      const visibleModal = document.querySelector<HTMLElement>('.result-modal');
-      if (this.play !== token || this.gafferCinematic || (visibleModal && visibleModal.offsetParent !== null)) return;
-      const cine = new GafferCinematic(document.body, 'dispatch', () => { if (this.gafferCinematic === cine) this.gafferCinematic = null; });
-      this.gafferCinematic = cine;
-      if (this.play !== token) cine.finish();
-    } catch (error) {
-      console.warn('Gaffer dispatch cinematic unavailable', error);
-    }
+    let timedOut = false;
+    let cine: GafferCinematic | undefined;
+    let timer = 0;
+    const limit = new Promise<void>(resolve => {
+      timer = window.setTimeout(() => { timedOut = true; cine?.finish(); resolve(); }, 5500);
+    });
+    const playback = (async () => {
+      try {
+        const { GafferCinematic } = await import('./gaffer-cinematic');
+        if (timedOut || this.play !== token || this.gafferCinematic) return;
+        await new Promise<void>(resolve => {
+          cine = new GafferCinematic(document.body, 'dispatch', () => {
+            if (this.gafferCinematic === cine) this.gafferCinematic = null;
+            resolve();
+          });
+          this.gafferCinematic = cine;
+          if (this.play !== token || timedOut) cine.finish();
+        });
+      } catch (error) {
+        console.warn('Gaffer dispatch cinematic unavailable', error);
+      }
+    })();
+    await Promise.race([playback, limit]);
+    window.clearTimeout(timer);
   }
 
   private handleCompletedRun(result: import('../game/types').RunResult, session: LevelSession, level: LevelDef, mode: GameMode): void {
@@ -3733,9 +3753,11 @@ export class LoadOutApp {
 
     const token = this.play;
     const delay = mode === 'festival' && festivalStage ? 1500 : 1880;
+    const done = this.dispatchCinematicDone;
     this.later(() => {
-      if (this.play !== token) return;
-      this.showResultModal();
+      // A lazy clip must finish (or hit its bounded fallback) before exposing
+      // the result sheet; never cover the next-job controls with the caption.
+      void done.then(() => { if (this.play === token) this.showResultModal(); });
     }, delay);
   }
 

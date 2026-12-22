@@ -35,6 +35,10 @@ test.describe('modes and progression through the UI', () => {
   });
 
   test('Daily Shift is the seeded date puzzle and records its daily result', async ({ page }) => {
+    // The current date can select a large puzzle. Keep every real placement,
+    // without the optional animations taxing software renderers.
+    test.setTimeout(300_000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await boot(page);
     const dateKey = new Date().toISOString().slice(0, 10);
     await startViaMode(page, 'daily');

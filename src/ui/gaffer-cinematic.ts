@@ -1,6 +1,7 @@
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import './gaffer-cinematic.css';
 
 export type GafferCinematicKind = 'intro' | 'dispatch';
@@ -9,6 +10,16 @@ export const GAFFER_CINEMATIC_CAPTIONS: Record<GafferCinematicKind, string> = {
   dispatch: 'Straps on. Lovely. Send it.',
 };
 const CLIPS: Record<GafferCinematicKind, string> = { intro: 'gaffer_forklift_intro', dispatch: 'gaffer_dispatch_signal' };
+
+// One shared, lazily loaded source. Warm it only when entering an active shift;
+// the animation mixer and pose are always private to each cinematic.
+let source: ReturnType<GLTFLoader['loadAsync']> | undefined;
+export function prepareGafferCinematic() {
+  return source ??= new GLTFLoader().loadAsync(`${PUBLIC_BASE_URL}assets/models/gaffer/gaffer-cinematics.glb`).catch(error => {
+    source = undefined;
+    throw error;
+  });
+}
 
 /**
  * Non-blocking wide-shot Gaffer cine. The supplied GLB is lazy-loaded from the
@@ -54,13 +65,16 @@ export class GafferCinematic {
   }
   private async load(): Promise<void> {
     try {
-      const { scene, animations } = await new GLTFLoader().loadAsync(`${PUBLIC_BASE_URL}assets/models/gaffer/gaffer-cinematics.glb`);
+      const { scene: template, animations } = await prepareGafferCinematic();
       if (this.finished) return;
       const clip = animations.find((animation) => animation.name === CLIPS[this.kind]);
       if (!clip) throw new Error('Gaffer cinematic clip missing');
+      const scene = clone(template);
       this.scene.add(scene);
       this.mixer = new THREE.AnimationMixer(scene);
       const action = this.mixer.clipAction(clip); action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; action.play();
+      // Loading time is not animation time. Slow devices must see the clip.
+      this.clock.last = performance.now(); this.clock.elapsed = 0;
       this.root.dataset.state = 'playing';
       this.root.dataset.clip = clip.name;
       this.root.dataset.duration = clip.duration.toFixed(3);
@@ -71,8 +85,8 @@ export class GafferCinematic {
   }
   private tick(): void {
     if (this.finished) return;
-    const now = performance.now(); const dt = Math.min(.05, Math.max(0, (now - this.clock.last) / 1000)); this.clock.last = now; this.clock.elapsed += dt;
-    if (this.mixer) this.mixer.update(dt);
+    const now = performance.now(); const dt = Math.min(.05, Math.max(0, (now - this.clock.last) / 1000)); this.clock.last = now;
+    if (this.mixer) { this.clock.elapsed += dt; this.mixer.update(dt); }
     this.root.dataset.elapsed = this.clock.elapsed.toFixed(2);
     this.renderer.render(this.scene, this.camera);
     if (this.root.dataset.state === 'playing' && this.mixer && this.clock.elapsed >= Number(this.root.dataset.duration || 0)) this.finish();

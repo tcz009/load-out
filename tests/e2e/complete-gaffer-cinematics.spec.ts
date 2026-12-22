@@ -60,6 +60,15 @@ test('Gaffer dispatch cinematic follows a real valid Strap & Send with the Jim l
   const errors: string[] = []; const legacy: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (request) => { const u = request.url(); if (u.includes('/audio/voice/')) legacy.push(u); });
+  // Hold the real GLB response until after dispatch. This reproduces the
+  // cold/slow-load race where the scene used to be removed after 1.88 seconds.
+  let releaseModel!: () => void;
+  const modelGate = new Promise<void>(resolve => { releaseModel = resolve; });
+  await page.route('**/gaffer-cinematics.glb', async route => {
+    const response = await route.fetch();
+    await modelGate;
+    await route.fulfill({ response });
+  });
   await boot(page);
   await page.locator('[data-action="nav-settings"]').click();
   await page.evaluate(() => (window as any).__loadout.debugSetProgress(6));
@@ -69,14 +78,25 @@ test('Gaffer dispatch cinematic follows a real valid Strap & Send with the Jim l
   await page.waitForFunction(() => (window as any).__loadout.getDebugState().screen === 'game', undefined, { timeout: 60_000 });
   await solveByHints(page);
   await expect.poll(async () => (await page.evaluate(() => (window as any).__loadout.getDebugState().play)).send?.ok, { timeout: 20_000 }).toBe(true);
-  // Observe the full caption and state together during the short real clip,
-  // not through several round trips which can outlast it on software WebKit.
-  const observed = page.waitForFunction(() => {
-    const e = document.querySelector<HTMLElement>('[data-testid="gaffer-cinematic"][data-state="playing"][data-kind="dispatch"]');
-    return e ? { clip: e.dataset.clip, caption: e.querySelector('[data-testid="gaffer-cinematic-caption"]')?.textContent } : false;
-  }, undefined, { timeout: 20_000, polling: 50 });
+  // Observe actual visible playback and caption from inside the document.
+  await page.evaluate(() => {
+    const record = () => {
+      const e = document.querySelector<HTMLElement>('[data-testid="gaffer-cinematic"][data-state="playing"][data-kind="dispatch"]');
+      if (e) (window as any).__observedDispatch = {
+        clip: e.dataset.clip, caption: e.querySelector('[data-testid="gaffer-cinematic-caption"]')?.textContent,
+        resultVisible: !!document.querySelector('.result-modal'),
+      };
+    };
+    new MutationObserver(record).observe(document.body, {subtree:true,childList:true,attributes:true,attributeFilter:['data-state','data-clip']});
+  });
   await page.locator('[data-action="send"]').click();
-  expect(await (await observed).jsonValue()).toEqual({ clip: 'gaffer_dispatch_signal', caption: 'Straps on. Lovely. Send it.' });
+  await expect(layer(page)).toBeVisible({timeout: 20_000});
+  // The result must not open while the actual model is still loading.
+  await page.waitForTimeout(2100);
+  await expect(page.locator('.result-modal')).toHaveCount(0);
+  releaseModel();
+  await expect.poll(() => page.evaluate(() => (window as any).__observedDispatch), {timeout: 20_000})
+    .toEqual({clip:'gaffer_dispatch_signal', caption:'Straps on. Lovely. Send it.', resultVisible:false});
   await layer(page).waitFor({ state: 'detached', timeout: 10_000 });
   await expect(page.locator('.result-modal')).toBeVisible({ timeout: 12_000 });
   expect(legacy).toEqual([]); expect(errors).toEqual([]);
