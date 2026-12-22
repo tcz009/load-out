@@ -4,6 +4,7 @@ import { instantiateEquipment } from '../render/equipment-models';
 import { kitModel,loadKitModels } from '../truss/kit-models';
 import { LED_RIG_PARTS,rigSteps,rigCabinetOrder,type LedRigMode } from './led-rigging-kit';
 import { buildBlueprintInspectionModel } from '../truss/scene';
+import { buildLedStageFrame } from './led-stage-frame';
 import { blueprintKitAsset,type KitModelId } from '../truss/kit-bench';
 import { human,pose } from '../barrier/barrier-shift';
 import type { AudioEngine } from '../game/audio';
@@ -106,13 +107,11 @@ export class LedTechnician{
   addBox(this.scene,[60,.1,60],[0,-.07,0],'#2e4352',{shadow:false});addBox(this.scene,rigMode==='ground'?[9.5,.42,5.6]:[9.5,.42,3.45],rigMode==='ground'?[0,.22,-1.58]:[0,.22,-.5],'#1d2d40');
   addBox(this.scene,[9.5,.10,.10],[0,.46,1.19],'#53667a');
   for(const x of [-2.73,2.73]){
-   this.scene.add(fittedTruss('box-3',[.30,3.30,.30],[x,2.21,-1.77],[0,0,Math.PI/2]));
    this.scene.add(fittedTruss('base-plate',[.64,.11,.61],[x,.52,-1.77]));
    const p=normalized(instantiateEquipment('pa_speaker',true),.67);p.position.set(x*1.43,.45,-.67);this.shared.push(p);this.scene.add(p);
    const sub=normalized(instantiateEquipment('subwoofer',true),.88);sub.position.set(x*1.43,.44,.35);this.shared.push(sub);this.scene.add(sub);
-   this.scene.add(fittedTruss('box-corner-2way',[.48,.48,.32],[x,3.99,-1.77],[Math.PI/2,x>0?Math.PI:0,0]));
   }
-  for(const x of [-1.34,1.34])this.scene.add(fittedTruss('box-2.5',[2.69,.31,.31],[x,3.99,-1.77]));
+  this.scene.add(buildLedStageFrame());
   for(const x of [-1.64,-.54,.54,1.64]){
    addBox(this.scene,[.07,.27,.08],[x,3.79,-1.65],'#aebfca',{metal:.5});
    const lamp=normalized(kitModel('light-profile-static')!.clone(true),.29);lamp.position.set(x,3.47,-1.63);this.scene.add(lamp);this.shared.push(lamp);

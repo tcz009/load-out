@@ -9,6 +9,7 @@
  * raycast, rendering modes and celebration animation.
  */
 import * as THREE from 'three';
+import { BOX_TRUSS_CHORD_OFFSET, BOX_TRUSS_CORNER_PORT_DEPTH } from './box-truss-art-profile';
 import { BlueprintPowerOn, POWER_ON_CENTRE_AT, POWER_ON_PUSH_AT, POWER_ON_SECONDS } from './power-on';
 import {
   basisFor,
@@ -343,7 +344,7 @@ function addTrussRun(b: GeoBuilder, start: P3, end: P3, family: Family, thicknes
   // Chord offsets in the (v, w) cross-section plane.
   let offsets: Array<[number, number]>;
   if (family === 'box') {
-    const s = 0.135;
+    const s = BOX_TRUSS_CHORD_OFFSET;
     offsets = [[-s, -s], [s, -s], [s, s], [-s, s]];
   } else if (family === 'tri') {
     const r = 0.15;
@@ -409,8 +410,8 @@ function addTrussRun(b: GeoBuilder, start: P3, end: P3, family: Family, thicknes
 /** Square four-chord cage for the 90° box-truss parts. Render only: sockets stay put. */
 function addSquareCorner(b: GeoBuilder, comp: ComponentDef): void {
   const pal = FAMILY_PALETTE.box;
-  const s = 0.135;
-  const depth = 0.31;
+  const s = BOX_TRUSS_CHORD_OFFSET;
+  const depth = BOX_TRUSS_CORNER_PORT_DEPTH;
   // Twelve straight chord segments define the open junction, rather than a ball
   // and a single round stub. Square rails match the standard truss cross-section.
   for (const a of [-s, s]) for (const c of [-s, s]) {
