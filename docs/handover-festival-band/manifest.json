@@ -1,0 +1,672 @@
+{
+  "name": "LOAD OUT Marquee and Crew Welfare Kit",
+  "status": "review only",
+  "units": "game-scale metres; not actual structural design",
+  "assets": [
+    {
+      "id": "marquee-base",
+      "name": "Marquee foot plate",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        0.55,
+        0.2665,
+        0.55
+      ],
+      "meshes": 8,
+      "triangles": 360,
+      "opaque": 5909,
+      "transparent": 19688,
+      "mastersSha256": "b8b31d70040ff0d06030682389b21494bd13ebae5e25bbba40512acdfc51f306",
+      "imagesSha256": "31fa7aa1f409de2aa1d9fce1939bf1f60590d3a2878ba12608f1cd75730cc228",
+      "modelsSha256": "1341d155925d96f7af9ae877e2ab1fcb7c2865e6ab01c87b379b80687a2c0968"
+    },
+    {
+      "id": "marquee-upright",
+      "name": "Aluminium marquee upright",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        0.235,
+        3.235,
+        0.278
+      ],
+      "meshes": 6,
+      "triangles": 480,
+      "opaque": 1564,
+      "transparent": 24036,
+      "mastersSha256": "afad17439c5f8b68e512cdfa99bb03d579ab53011fa3af5a92a934f4a8bf9e89",
+      "imagesSha256": "97d728638ff73ff95598c43e793ec190ba1a9aa9c5e40de5b1a751fc4c843ae5",
+      "modelsSha256": "b85ceb22e4588f6c793c2e693e29b62386a7c0f69d3618d36d4eccaddfef9189"
+    },
+    {
+      "id": "marquee-rafter",
+      "name": "Long roof rafter",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        7.98,
+        0.29,
+        0.286
+      ],
+      "meshes": 10,
+      "triangles": 912,
+      "opaque": 861,
+      "transparent": 24735,
+      "mastersSha256": "105c9e2a1c2012ba46b4db39389c61117767831e436d9e1dc3129ccd0729a6ba",
+      "imagesSha256": "537dd94061cf4b0d02357b4f075d86e81d6c6f53c7287adaeefc03d71680f510",
+      "modelsSha256": "b6d29d028551287e149248a736c0c9e1ba6245ccc7214c710504822b77633ce6"
+    },
+    {
+      "id": "marquee-eave-beam",
+      "name": "Eave / purlin beam",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        5,
+        0.17,
+        0.189
+      ],
+      "meshes": 5,
+      "triangles": 372,
+      "opaque": 913,
+      "transparent": 24684,
+      "mastersSha256": "62922a327cf804b98ad190a6cdc0637126004769504c4a98427c54992bd3cd3b",
+      "imagesSha256": "c2a32182128fc34e808ab5ee56f123958304871c35fb4f447bed81dc4c4a380e",
+      "modelsSha256": "82f1ad7bb174fe0779dfc72c2198036a9e3dcd22ac5330fda1bf2f53bac52aa1"
+    },
+    {
+      "id": "marquee-apex",
+      "name": "Marquee apex fitting",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        1.5819,
+        0.5025,
+        0.286
+      ],
+      "meshes": 5,
+      "triangles": 372,
+      "opaque": 3825,
+      "transparent": 21772,
+      "mastersSha256": "94179d67c3bf8e3dc20af0836cc034b6212d431a276931de861b8722588d9ea4",
+      "imagesSha256": "19b34c6b20a642cced0070204d3a7e6c4993fd1dbf3d0f7e6ea6dd18c809eab8",
+      "modelsSha256": "3e3b237b2f6ea4cb5b8eae86507c8d8b9d04d3f45d63ec36b534894c1cc49834"
+    },
+    {
+      "id": "marquee-roof-skin",
+      "name": "White roof skin bay",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        7.98,
+        0.086,
+        4.97
+      ],
+      "meshes": 4,
+      "triangles": 144,
+      "opaque": 3710,
+      "transparent": 21889,
+      "mastersSha256": "f85c673a0f10fa4e5f350f27a287dba8937e2771c081e1f4cb9eaf64d7c36775",
+      "imagesSha256": "fa4abcb2d03b15319fb30de802ba182077c8ba1991e2870375850786bd7ac1c1",
+      "modelsSha256": "0583a8b1fffbe87c72a7d5188f1ffb41ffe4ba9d299106d02e1d2037fbcd26d2"
+    },
+    {
+      "id": "marquee-solid-wall",
+      "name": "Solid sidewall bay",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        4.98,
+        3.16,
+        0.0675
+      ],
+      "meshes": 11,
+      "triangles": 1188,
+      "opaque": 11923,
+      "transparent": 13668,
+      "mastersSha256": "74efb6c8f4dd70b2cb68399e8aecc89d418eb8af2aab4b375c7070d3abf906a8",
+      "imagesSha256": "5690e3bd54da2a03efc2124398a752935a89c4c7c5a4693df0b98856e5ad6cf5",
+      "modelsSha256": "b069e01829555f5def33022d4ced1def50a176fffe8bc90db6c35032d6ad6f6c"
+    },
+    {
+      "id": "marquee-window-wall",
+      "name": "Window sidewall bay",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        4.98,
+        3.15,
+        0.103
+      ],
+      "meshes": 22,
+      "triangles": 2376,
+      "opaque": 11941,
+      "transparent": 13659,
+      "mastersSha256": "b088d1aa5000c2b528ac957aa6624aeba8331d71a13ee874e9f3e8ab87663bd6",
+      "imagesSha256": "b6cf70517c29be4d65081e32b297366f88d5527a1ce4b8ba795bd7dcb625bbaf",
+      "modelsSha256": "29bc32dfc5686675c05e9712ff803fa3aba1dfe126395542a70a2c1cd4ea8546"
+    },
+    {
+      "id": "marquee-entrance",
+      "name": "Entrance bay",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        4.98,
+        3.155,
+        0.1035
+      ],
+      "meshes": 15,
+      "triangles": 1620,
+      "opaque": 6087,
+      "transparent": 19513,
+      "mastersSha256": "3d4767f9dc100475acf26f7c003ab2d086bd032b54c682a8812460be28c7976a",
+      "imagesSha256": "f66b982ca37ac26866783beff5362ab7b3ea58e426431cac94f1e38fc78cf0ae",
+      "modelsSha256": "7081e3c5e625ad0a45aaac590398953e7c87ba819af65195acabe98e32f689a0"
+    },
+    {
+      "id": "marquee-gable",
+      "name": "Gable infill",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        15.0234,
+        2.726,
+        0.07
+      ],
+      "meshes": 8,
+      "triangles": 338,
+      "opaque": 1800,
+      "transparent": 23799,
+      "mastersSha256": "d1b09bd1ada6b3c473dd208f9de4f07d64f06e29e043350aabce3134f09177b3",
+      "imagesSha256": "b4b627d4f2f4973cd579ad3c08bc8bc0124f18f69da519f83e229e3220662ccb",
+      "modelsSha256": "f0b38fa26855ceb1f3ba994f96e3a91c54faea450be806ed3a3fb4f70c711444"
+    },
+    {
+      "id": "marquee-clearspan-reference",
+      "name": "Clearspan event marquee",
+      "category": "reference",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        15.55,
+        6.3012,
+        20.55
+      ],
+      "meshes": 641,
+      "triangles": 54616,
+      "opaque": 6431,
+      "transparent": 19167,
+      "mastersSha256": "aeedcbe629328cb60db5c78d470d84d21dea8ae025f4267e8b14e49b24a6f52f",
+      "imagesSha256": "45b734a9c763da9119b35a4e29f20607e12dc8df0b9538247331e61f94d2c13a",
+      "modelsSha256": "682b1074fe057e0c0c4b840a3b4af4d3a061ade9d07e0db3cbb3a1e7fdd0aa90"
+    },
+    {
+      "id": "festival-pagoda",
+      "name": "High peak pagoda tent",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        7.9196,
+        4.8716,
+        7.9196
+      ],
+      "meshes": 76,
+      "triangles": 3424,
+      "opaque": 1461,
+      "transparent": 24138,
+      "mastersSha256": "df3cfa8857b0dc5876a59a9e433df7077f824e6ea547dc13d22373ca71782076",
+      "imagesSha256": "fac7d5d75a4170180937f2d994907257d3fd5a820193babe29f8437b6957d2ff",
+      "modelsSha256": "318a2b97f47171cfbf67cf7f365000a73ca56e62ad1cad457d9f3178098da820"
+    },
+    {
+      "id": "festival-big-top",
+      "name": "Striped festival big top",
+      "category": "reference",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        20.15,
+        10.8,
+        20.15
+      ],
+      "meshes": 177,
+      "triangles": 7294,
+      "opaque": 4135,
+      "transparent": 21463,
+      "mastersSha256": "d2cc842e905c3318da432b9cfb0e68104be8ca95035e2b074528776a10405bbf",
+      "imagesSha256": "52819f87fe750b525350e9931b91bfaa5d47b192e1d3259cc774e08a104338c0",
+      "modelsSha256": "4f1dbe2e0fe56d060b417e13eabcb54fb6538c2ea81fddc60b50d26152688072"
+    },
+    {
+      "id": "welfare-portable-wc",
+      "name": "Portable event toilet",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        1.125,
+        2.3475,
+        1.3
+      ],
+      "meshes": 37,
+      "triangles": 3314,
+      "opaque": 7669,
+      "transparent": 17929,
+      "mastersSha256": "ecec668612079779ebfc09b54d06d5e34cbabb399e0794ca91cc169821cc8b7a",
+      "imagesSha256": "a9fc25b57501e8b66b37fb7a04d3138d7b9998775cdabdade731f814db850600",
+      "modelsSha256": "fd95c311e2b6a7708f930912934c0ce1fb0cfefe13b09797092ea7f485f9951d"
+    },
+    {
+      "id": "welfare-access-wc",
+      "name": "Accessible portable toilet",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        1.805,
+        2.3475,
+        2.0325
+      ],
+      "meshes": 46,
+      "triangles": 4286,
+      "opaque": 10249,
+      "transparent": 15345,
+      "mastersSha256": "a9b379d7f2173de5761ff0f29282266f8e23e1a5c975be531fa82f978f6159bc",
+      "imagesSha256": "7609dc7dda9b75ce243de5b2d3bc1fb61780c346423885f4eec052203c539d0d",
+      "modelsSha256": "0f9b599320a0a36db82c6fc90cc2982898ebfbcd6a619991206214b6ba43a69d"
+    },
+    {
+      "id": "welfare-toilet-trailer",
+      "name": "Multi-cubicle toilet trailer",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        3.335,
+        3.1201,
+        7.2402
+      ],
+      "meshes": 51,
+      "triangles": 4446,
+      "opaque": 8010,
+      "transparent": 17585,
+      "mastersSha256": "8c4a902542d7c106f646b1e2e39634e9b11e1fc663d8117340d9667878ccafd3",
+      "imagesSha256": "2de0d1937d14c8d505237bb380da8ee30df95d1651e4b2ad6eeba98d19f5dc75",
+      "modelsSha256": "2df00cef872094a66cf1a8e547b6b15ca6ff46c7f9710105b64ab41560ee7965"
+    },
+    {
+      "id": "welfare-handwash-station",
+      "name": "Four-bay handwash station",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        1.62,
+        1.435,
+        0.717
+      ],
+      "meshes": 21,
+      "triangles": 2258,
+      "opaque": 8398,
+      "transparent": 17194,
+      "mastersSha256": "cf02787f1f5d1d3461d883785c1c7e9cd4d2db05948efccef6a91776d4808e84",
+      "imagesSha256": "b6e064d0759d3b8dd23d3e8702b7a29511333e136f8a2c28aafdc018d8d0adc9",
+      "modelsSha256": "5e990c136655e85a9dc0d2a966e9846dcddfc96a3b44bd7fa63a318a7a5752e2"
+    },
+    {
+      "id": "welfare-urinal-pod",
+      "name": "Privacy-screen urinal pod",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        1.65,
+        1.86,
+        1.65
+      ],
+      "meshes": 8,
+      "triangles": 1840,
+      "opaque": 7518,
+      "transparent": 18080,
+      "mastersSha256": "f8586f385518e9eb171c3d21341a5aaea0618f3c1e192ce0b6f82c4e44e531eb",
+      "imagesSha256": "6dfed1ff51ed7def7b2f1143fe8ac9385ccd5309edb9251a92c5bee810fde619",
+      "modelsSha256": "7d3bcace8f3df2f4501a32432d5e70eb7ed88b12f75fc4a644ac8b2063ee21af"
+    },
+    {
+      "id": "welfare-waste-tank",
+      "name": "Waste storage tank",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        1.85,
+        0.825,
+        1.34
+      ],
+      "meshes": 9,
+      "triangles": 762,
+      "opaque": 7861,
+      "transparent": 17731,
+      "mastersSha256": "1c4799035b4b9221067c4faa9024c5ad604319fd006d37dcf2157c983d29530a",
+      "imagesSha256": "a8ff8ce657614eb741265dc3db8a2ef103f47ecd3b3085c85c15837183d51a1c",
+      "modelsSha256": "3536c5d3f84c78a4e9b18897970f156aa5926ebccabfd58470defaf729fc8501"
+    },
+    {
+      "id": "welfare-water-ibc",
+      "name": "Fresh water IBC",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        1.254,
+        1.125,
+        1.13
+      ],
+      "meshes": 31,
+      "triangles": 1622,
+      "opaque": 12331,
+      "transparent": 13262,
+      "mastersSha256": "e9ad7cd5a6cd181f91fdf6deb8bcc498543431eea9dba357abc1a7cfd89c63ff",
+      "imagesSha256": "c613d9bb8d4c966a5b4face6ebf5b9d0c4a0ee1a12e32f6e9c79cd64731ce6f8",
+      "modelsSha256": "5f4dca59ee41560e2c0d8d250464c5f756fb05f7cf469b6efc02817fbb3f4014"
+    },
+    {
+      "id": "crew-office-cabin",
+      "name": "Production office cabin",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        3.05,
+        3.04,
+        6.316
+      ],
+      "meshes": 67,
+      "triangles": 6554,
+      "opaque": 10086,
+      "transparent": 15512,
+      "mastersSha256": "9381ad8dec9e2cefc9606d9a7e9c304b99cc4b51046ee949ba6a071dde70095e",
+      "imagesSha256": "89f9912a9089c24c9792a39bac9d73882848616f65bc7391dc914b841345dbb8",
+      "modelsSha256": "acd6da6482b274c64104c280ee715c7f7716e66676555da060c943251ef6ce15"
+    },
+    {
+      "id": "crew-welfare-cabin",
+      "name": "Crew welfare cabin",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        3.05,
+        3.04,
+        6.316
+      ],
+      "meshes": 67,
+      "triangles": 6554,
+      "opaque": 10086,
+      "transparent": 15512,
+      "mastersSha256": "514ae2f0936e697fd87159141e2d046a9acc263f7f8c3291b9f916fd65059257",
+      "imagesSha256": "443c818181d81221119a4817319ec90eff6807b22acdeaacb018b526542eff8e",
+      "modelsSha256": "a3b2a72ae0603cc7d4fc5776840ab1a33d067dea7004d2d4a8a9d6840b36149f"
+    },
+    {
+      "id": "crew-changing-cabin",
+      "name": "Crew changing cabin",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        3.05,
+        3.04,
+        6.13
+      ],
+      "meshes": 57,
+      "triangles": 6050,
+      "opaque": 10384,
+      "transparent": 15212,
+      "mastersSha256": "cd0fc64c54e1832902266edb85882ff4eee922a1412fd084733cf022ba3776d0",
+      "imagesSha256": "d76ab579adbef14172536210ea54ca1841fd56469bb166b84efe30b4a7e84789",
+      "modelsSha256": "076e6bb20a442fde45f09f0579220f25ca90c70069ef13cafc3af19748848337"
+    },
+    {
+      "id": "crew-security-cabin",
+      "name": "Security gatehouse",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        3,
+        3.04,
+        2.73
+      ],
+      "meshes": 38,
+      "triangles": 3998,
+      "opaque": 10879,
+      "transparent": 14720,
+      "mastersSha256": "eda9a03c8a0c71446539d79b98a26fcf2dbaa0c12467ef28309f93b2298ad166",
+      "imagesSha256": "0b104b7266c34e88ed7c9a2df17a9de3cc0b2c2763a87d977763d3043b58b64a",
+      "modelsSha256": "f9b62438f3c35737e80ad8bf0d70cf97df20bacce413c43d19f4ce286d99ab2a"
+    },
+    {
+      "id": "festival-burger-van",
+      "name": "Burger food van",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        3.032,
+        3.1301,
+        6.813
+      ],
+      "meshes": 41,
+      "triangles": 3666,
+      "opaque": 7632,
+      "transparent": 17967,
+      "mastersSha256": "3a4a4128301e0360ba607ff9301892423481201d1f2c26cd079a70269fd2f1e3",
+      "imagesSha256": "7d7049bb962358db0927cd4320607f085f90bc0a2d7f6df17136f8689b724ede",
+      "modelsSha256": "cda61e162aae24b86c07930c53ac8812fc6390b2f2656f89637e19ef96548752"
+    },
+    {
+      "id": "festival-coffee-van",
+      "name": "Coffee van",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        3.032,
+        3.1951,
+        6.813
+      ],
+      "meshes": 43,
+      "triangles": 3822,
+      "opaque": 7634,
+      "transparent": 17963,
+      "mastersSha256": "6052b2ed94e4ba74f463785360ba545f7001f236e1e30e4be531b28cf3310c3a",
+      "imagesSha256": "843f58cfe23b3ecabb22604e37f3b8d29f8b4ea3dba751dc32dd1faed238425c",
+      "modelsSha256": "0c64da363ed30e1b5dec5987aec35eecb0be8ff7d3f3ba3e7e701ae5a17d10eb"
+    },
+    {
+      "id": "festival-chips-trailer",
+      "name": "Chips food trailer",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        2.808,
+        3.1301,
+        5.3705
+      ],
+      "meshes": 30,
+      "triangles": 2418,
+      "opaque": 7643,
+      "transparent": 17951,
+      "mastersSha256": "7ed4644bf97dba903078a0b9b0ffa9fc36a96dbd9f95596d75d27c6af8b73154",
+      "imagesSha256": "d4b3a00c131fa140f4a679b10b919b91f495d1fc551936f8527c91b7340c8275",
+      "modelsSha256": "ad75a5252a96e18833c34f9bbdc1bbed00fe2a87ed18544e6f5081133a6201d2"
+    },
+    {
+      "id": "festival-street-food-stall",
+      "name": "Street food stall",
+      "category": "reference",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        7.9196,
+        4.8901,
+        7.9196
+      ],
+      "meshes": 90,
+      "triangles": 4830,
+      "opaque": 2071,
+      "transparent": 23526,
+      "mastersSha256": "c6f64dd9b6af38e5fc08bd02951fd86a2d10a62d917a4efe391461ca5fd221f2",
+      "imagesSha256": "d1cd03e0aa17f7a9d1ec0e8312fbb185a23d711179e40b0d06a60fcdc5c50488",
+      "modelsSha256": "5a5a7db79a30c8332bb5e7214b7a7eb0a97b09c55b841cec30267ff0e1abfe24"
+    },
+    {
+      "id": "festival-bar-counter",
+      "name": "Modular bar counter",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        2.51,
+        1.055,
+        0.84
+      ],
+      "meshes": 9,
+      "triangles": 972,
+      "opaque": 8260,
+      "transparent": 17335,
+      "mastersSha256": "04b856002f765d8e09c5223ca0c1671abefb5f864b2cbcb53edd3a6201faaa99",
+      "imagesSha256": "50285fbab56e8764505dea600730a8834f5432499e9c22b3afda2bfa55002da3",
+      "modelsSha256": "b028062ad957ccfde463af31a27002ce3b179a792dcfbc6fbfc6a0f74cbabf8d"
+    },
+    {
+      "id": "festival-bar-marquee",
+      "name": "Long festival bar tent",
+      "category": "reference",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        15.8392,
+        4.8901,
+        7.9196
+      ],
+      "meshes": 133,
+      "triangles": 7854,
+      "opaque": 1730,
+      "transparent": 23868,
+      "mastersSha256": "a38dc7a130866090543df4c860365685d4b555e1318f1b78f1fd31b358ed3963",
+      "imagesSha256": "90ce777b9f2478be7e798702903556e18841aeb4ce1e7ce8d39160d6db66a13e",
+      "modelsSha256": "9f1ebeebd1e537f66254d493cc5be1096f5c51f5954d7e29d9a2a0f7040154b5"
+    },
+    {
+      "id": "festival-bar-trailer",
+      "name": "Mobile festival bar trailer",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        2.808,
+        3.1301,
+        5.3705
+      ],
+      "meshes": 42,
+      "triangles": 2994,
+      "opaque": 7643,
+      "transparent": 17951,
+      "mastersSha256": "85d522ec5ac39463d59d20461f99c6ff1df4162ecdc53bea18d546e6780a80d1",
+      "imagesSha256": "2d21f1e7c1c4ce2e085c5a72c55e81b9435edfaf2d2920cc62545b7901c2dadd",
+      "modelsSha256": "a0fe54272948014f41438de22205631cd11f235639e190998c9fcfa205615197"
+    },
+    {
+      "id": "festival-camping-dome",
+      "name": "Two-person dome tent",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        2.55,
+        1.3964,
+        2.6622
+      ],
+      "meshes": 6,
+      "triangles": 2096,
+      "opaque": 5706,
+      "transparent": 19888,
+      "mastersSha256": "215195b3e6e60432307f93f54e639a5f406eed00572d8088fc2a4059ea269655",
+      "imagesSha256": "04ebf17dc5133913799dc43f9073d09fbe30a73d460009a16f6a0d6dc292b108",
+      "modelsSha256": "5f8d361ece245a9c7973f54404d746e47abe4d98f0a5c31c9f87d687ae42c69f"
+    },
+    {
+      "id": "festival-camping-tunnel",
+      "name": "Family tunnel tent",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        3.3126,
+        1.9725,
+        5.199
+      ],
+      "meshes": 11,
+      "triangles": 1688,
+      "opaque": 7559,
+      "transparent": 18038,
+      "mastersSha256": "cbee31f2f7127906532302956fd1e7023c42114cbde2e74d83bcc54094e7f6a9",
+      "imagesSha256": "4b6fece9a533f8eef0c39822d490fc7326ada8bff9fea6074c0e544a9ffd7b17",
+      "modelsSha256": "7ff4c205167a55a9b8bd55a0e1d069efb30ac1f8225962cde4cd20c43d28c655"
+    },
+    {
+      "id": "festival-camping-bell",
+      "name": "Glamping bell tent",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        4.5139,
+        2.5369,
+        4.5289
+      ],
+      "meshes": 61,
+      "triangles": 1520,
+      "opaque": 4788,
+      "transparent": 20809,
+      "mastersSha256": "8877baed4dce5706f3c126ee2c72fc10d4da9bf85a7074e8fe441edc4c7df25c",
+      "imagesSha256": "8e8d70c63777cbd40510cbaac00f92a2cfd751973321521b43d136d58f6770e2",
+      "modelsSha256": "6f7366d3f72ec7596dfd828353c97cb1c4253bb0189bd6a0e58f5292f2dbf7b9"
+    },
+    {
+      "id": "crew-shower-cabin",
+      "name": "Multi-cubicle shower cabin",
+      "category": "blueprint",
+      "notes": "Stylised game asset. Not a real structural or electrical design.",
+      "contains": {},
+      "dims": [
+        3.05,
+        3.06,
+        6.316
+      ],
+      "meshes": 69,
+      "triangles": 5234,
+      "opaque": 10395,
+      "transparent": 15205,
+      "mastersSha256": "2a9377896b570ece3ff47916f9d158345786b0c65f243fc0038aa41287bb3f0e",
+      "imagesSha256": "f697f7d6f4db2d8dc9d5a5867c3723579708ef5c08c9d0fffeb67e670c5e1ec3",
+      "modelsSha256": "54977384086d6212fe39d3b70aede11ffb9b3a11d37eeaf9488a965f69a5ff10"
+    }
+  ]
+}
