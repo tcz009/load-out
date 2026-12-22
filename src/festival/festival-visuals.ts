@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {grassTexture,woodland,nightSky,audienceMesh,easeReveal} from '../render/event-scenery';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { equipmentSnapshotGroup } from '../render/equipment-models';
 import { KIT_MODEL_URLS } from '../truss/kit-bench';
@@ -67,9 +68,9 @@ export class FestivalVisuals{
  private people:{x:number;y:number;z:number;seated:boolean;phase:number;color:T.Color;skin:T.Color}[]=[];
  private stagePeople:T.Group[]=[];private achieved=0;private age=5;private animating=false;private dummy=new T.Object3D();private lights:T.PointLight[]=[];
  private disposables:{dispose:()=>void}[]=[];private env?:T.Texture;
- private day=new T.Color('#a8bfca');private night=new T.Color('#203250');private fogDay=new T.Fog(this.day,105,190);private fogNight=new T.Fog(this.night,140,245);
+ private day=new T.Color('#a3c3dd');private night=new T.Color('#101f3d');private fogDay=new T.Fog(this.day,105,190);private fogNight=new T.Fog(this.night,140,245);
  private sun?:T.DirectionalLight;private hemi?:T.HemisphereLight;private rim?:T.DirectionalLight;
- private live=false;private powerRoutes:{mesh:T.Mesh;step:number}[]=[];
+ private live=false;private showAge=0;private sky?:ReturnType<typeof nightSky>;private audience?:ReturnType<typeof audienceMesh>;private twilight=new T.Color();private powerRoutes:{mesh:T.Mesh;step:number}[]=[];
  async init(scene:T.Scene,renderer:T.WebGLRenderer,active=()=>true){
   const templates=await loadTemplates();if(!active())return;this.templates=templates;
   scene.background=this.day;scene.fog=this.fogDay;scene.add(this.group,this.crowd);
@@ -96,13 +97,11 @@ export class FestivalVisuals{
   this.setCheckpoint(0,true);
  }
  private terrain(){
-   let seed=19845;const rand=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
-   const turf=texture(512,512,c=>{c.fillStyle='#647f50';c.fillRect(0,0,512,512);for(let i=0;i<9000;i++){c.fillStyle=i%2?'#203c202b':'#d3d29b25';c.fillRect(rand()*512,rand()*512,1.3,1.5);}});turf.wrapS=turf.wrapT=T.RepeatWrapping;turf.repeat.set(15,14);this.disposables.push(turf);
-   const groundMat=new T.MeshStandardMaterial({map:turf,color:'#889d72',roughness:1});
+   const turf=grassTexture(19845,22,21);this.disposables.push(turf);
+   const groundMat=new T.MeshStandardMaterial({map:turf,roughness:1});
    const g=new T.Mesh(new T.PlaneGeometry(190,180),groundMat);g.rotation.x=-Math.PI/2;g.position.y=-.035;g.receiveShadow=true;this.group.add(g);this.disposables.push(g.geometry,groundMat);
-   const trunkGeo=new T.CylinderGeometry(.22,.31,1,8),leafGeo=new T.IcosahedronGeometry(1,1),trunk=new T.InstancedMesh(trunkGeo,material('#77644c'),66),leaf=new T.InstancedMesh(leafGeo,material('#ffffff'),66);
-   for(let i=0;i<66;i++){const side=i<38?0:i<52?-1:1,x=side?side*(48+rand()*7):-62+rand()*124,z=side?-35+(i%14)*5.5:-41-rand()*9,h=4.2+rand()*4.6;this.dummy.position.set(x,h*.33,z);this.dummy.scale.set(1,h*.66,1);this.dummy.rotation.set(0,0,0);this.dummy.updateMatrix();trunk.setMatrixAt(i,this.dummy.matrix);this.dummy.position.set(x,h*.79,z);this.dummy.scale.set(h*.55,h*.62,h*.52);this.dummy.rotation.y=rand()*Math.PI;this.dummy.updateMatrix();leaf.setMatrixAt(i,this.dummy.matrix);leaf.setColorAt(i,new T.Color(['#3e6545','#537956','#66895d'][i%3]));}
-   this.group.add(trunk,leaf);this.disposables.push(trunkGeo,leafGeo);
+   const wood=woodland(88,72,19845,[42,0,8],true);this.group.add(wood.group);this.disposables.push(...wood.owned);
+   this.sky=nightSky(9874,112);this.group.add(this.sky.points);this.disposables.push(...this.sky.owned);
    // Dashed paint on the grass belongs to the site plan, not a dummy placeholder.
    const lineMat=new T.LineDashedMaterial({color:'#f7d769',dashSize:1,gapSize:.55,transparent:true,opacity:.60});
    const outline=new T.LineLoop(new T.BufferGeometry().setFromPoints([V(-42,.025,-35),V(45,.025,-35),V(45,.025,35),V(-42,.025,35)]),lineMat);outline.computeLineDistances();this.group.add(outline);this.disposables.push(outline.geometry,lineMat);
@@ -132,7 +131,7 @@ export class FestivalVisuals{
        const w=c.canvas.width,h=c.canvas.height;c.fillStyle='#09182d';c.fillRect(0,0,w,h);
        const img=logo.image as HTMLImageElement,fit=Math.min(w/img.width,h/img.height);c.drawImage(img,(w-img.width*fit)/2,(h-img.height*fit)/2,img.width*fit,img.height*fit);
        c.lineWidth=1.5;c.strokeStyle='#152840';for(let i=1;i<cols;i++){c.beginPath();c.moveTo(w*i/cols,0);c.lineTo(w*i/cols,h);c.stroke();}for(let i=1;i<rows;i++){c.beginPath();c.moveTo(0,h*i/rows);c.lineTo(w,h*i/rows);c.stroke();}
-     });const mat=new T.MeshBasicMaterial({map:tx});const o=new T.Mesh(new T.PlaneGeometry(cols*size*.98,rows*size*.965),mat);o.position.set(cx,cy+rows*size*.5,p.p[2]+.096);o.visible=false;this.group.add(o);this.screens.push(o);this.disposables.push(tx,mat,o.geometry);
+     });const mat=new T.MeshBasicMaterial({map:tx,transparent:true,opacity:0,toneMapped:false});const o=new T.Mesh(new T.PlaneGeometry(cols*size*.98,rows*size*.965),mat);o.position.set(cx,cy+rows*size*.5,p.p[2]+.096);o.visible=false;this.group.add(o);this.screens.push(o);this.disposables.push(tx,mat,o.geometry);
    }
  }
  private createLights(){
@@ -155,12 +154,7 @@ export class FestivalVisuals{
    for(const [x,y,z] of LOUNGE_SEATS)add(x,y,z,true);
    for(let r=0;r<25;r++)for(let c=0;c<26;c++){const x=MAIN.x-9.2+c*.73+(rnd()-.5)*.4,z=PIT_Z+1.05+r*.81+(rnd()-.5)*.28;if((Math.abs(x-MAIN.x)<3.1&&z>-.9&&z<5.2)||(Math.abs(x-(MAIN.x+10))<1.7&&z>1&&z<6))continue;add(x,0,z);}
    for(let i=0;i<55;i++)add(-7+(rnd()-.5)*2,0,9+rnd()*22);
-   const N=this.people.length,headGeo=new T.SphereGeometry(.17,8,6),bodyGeo=new T.CapsuleGeometry(.205,.45,3,6);
-   this.crowdHead=new T.InstancedMesh(headGeo,material('#ffffff'),N);this.crowdBody=new T.InstancedMesh(bodyGeo,material('#ffffff'),N);
-   this.disposables.push(headGeo,bodyGeo);
-   const legGeo=new T.BoxGeometry(.13,.56,.19),legs=new T.InstancedMesh(legGeo,material('#273748'),N*2);this.disposables.push(legGeo);
-   for(let i=0;i<N;i++){const p=this.people[i];this.dummy.rotation.set(0,0,0);this.dummy.scale.setScalar(1);this.dummy.position.set(p.x,p.y+(p.seated?1.17:1.42),p.z);this.dummy.updateMatrix();this.crowdHead.setMatrixAt(i,this.dummy.matrix);this.crowdHead.setColorAt(i,p.skin);this.dummy.position.set(p.x,p.y+(p.seated?.79:1.0),p.z);this.dummy.scale.set(1,p.seated?.77:1,.72);this.dummy.updateMatrix();this.crowdBody.setMatrixAt(i,this.dummy.matrix);this.crowdBody.setColorAt(i,p.color);for(let l=0;l<2;l++){this.dummy.position.set(p.x+(l===0?-.10:.10),p.y+(p.seated?.35:.3),p.z+(p.seated?-.16:0));this.dummy.rotation.x=p.seated?Math.PI/2:0;this.dummy.scale.setScalar(1);this.dummy.updateMatrix();legs.setMatrixAt(i*2+l,this.dummy.matrix);}}
-   this.crowd.add(this.crowdHead,this.crowdBody,legs);this.crowd.visible=false;
+   this.audience=audienceMesh(this.people.map(p=>({position:V(p.x,p.y,p.z),seated:p.seated,yaw:Math.PI})),46368);this.crowd.add(this.audience.group);this.disposables.push(...this.audience.owned);this.crowd.visible=false;
    const performer=(x:number,y:number,z:number)=>{const g=new T.Group();const b=new T.Mesh(new T.CapsuleGeometry(.23,.38,4,8),material('#e8b751'));b.position.y=1;g.add(b);const h=new T.Mesh(new T.SphereGeometry(.18,10,8),material('#d39d72'));h.position.y=1.45;g.add(h);for(const a of [-1,1]){const leg=new T.Mesh(new T.BoxGeometry(.15,.62,.20),material('#273748'));leg.position.set(a*.1,.4,0);g.add(leg);const arm=new T.Mesh(new T.CapsuleGeometry(.065,.3,4,6),material('#e5b17d'));arm.position.set(a*.28,1.1,0);g.add(arm);}g.position.set(x,y,z);g.visible=false;this.stagePeople.push(g);this.group.add(g);g.traverse(o=>{if(o instanceof T.Mesh)this.disposables.push(o.geometry);});};
    performer(MAIN.x,MAIN.deck+.16,MAIN.z+3.98);performer(MAIN.x-3,MAIN.deck+.16,MAIN.z+2.7);performer(MAIN.x+3,MAIN.deck+.16,MAIN.z+3.2);performer(LOUNGE.x,LOUNGE.deck+.02,LOUNGE.z+2.1);
  }
@@ -192,15 +186,25 @@ export class FestivalVisuals{
   let changed=false;
   if(this.animating){this.age+=dt;this.updateInstances();changed=true;if(this.age>1.44)this.animating=false;}
   if(finished!==this.live){
-   this.live=finished;changed=true;scene.background=finished?this.night:this.day;scene.fog=finished?this.fogNight:this.fogDay;
-   if(this.hemi)this.hemi.intensity=finished?.72:1.6;if(this.sun)this.sun.intensity=finished?.30:2.2;if(this.rim)this.rim.intensity=finished?.85:.45;
-   scene.environmentIntensity=finished?.26:.75;
+   this.live=finished;this.showAge=0;changed=true;
+   scene.background=finished?this.twilight:this.day;scene.fog=finished?this.fogNight:this.fogDay;
    this.crowd.visible=finished;for(const o of this.screens)o.visible=finished;for(const x of this.bulbs)x.visible=finished;for(const x of this.stagePeople)x.visible=finished;for(const x of this.haze)x.visible=finished;
-   for(const [i,l] of this.lights.entries())l.intensity=finished?(i===this.lights.length-1?74:22):0;
+   if(this.sky)this.sky.points.visible=finished;
   }
+  if(!finished){if(this.hemi)this.hemi.intensity=1.6;if(this.sun)this.sun.intensity=2.2;if(this.rim)this.rim.intensity=.45;scene.environmentIntensity=.75;for(const l of this.lights)l.intensity=0;}
   if(finished){
-   for(const b of this.beams){b.mesh.visible=true;const dest=b.to.clone();dest.x+=Math.sin(t*1.2+b.phase)*2.6;dest.z+=Math.cos(t*.83+b.phase)*1.0;const d=b.from.clone().sub(dest);b.mesh.position.copy(b.from).lerp(dest,.5);b.mesh.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());b.mesh.scale.set(1.55,d.length(),1.55);(b.mesh.material as T.MeshBasicMaterial).opacity=.066+.026*Math.sin(t*1.7+b.phase);}
-   for(let i=0;i<this.haze.length;i++){const h=this.haze[i];h.position.set(MAIN.x-4+i*1.7,MAIN.deck+.48+Math.sin(t*.8+i)*.16,MAIN.z+2.7+Math.sin(t*.33+i)*.5);h.scale.set(3.4,1.65,1);}
+   // The audience arrives, dusk settles, LED wall powers up then the
+   // festival lights sweep. The winning layout remains unchanged.
+   this.showAge+=dt;const age=this.showAge,dusk=easeReveal(age/2.2),power=easeReveal((age-.6)/1),beams=easeReveal((age-1.25)/1.15);
+   this.twilight.copy(this.day).lerp(this.night,dusk);this.fogNight.color.copy(this.twilight);
+   if(this.hemi)this.hemi.intensity=T.MathUtils.lerp(1.6,.66,dusk);if(this.sun)this.sun.intensity=T.MathUtils.lerp(2.2,.18,dusk);if(this.rim)this.rim.intensity=T.MathUtils.lerp(.45,.85,dusk);
+   scene.environmentIntensity=T.MathUtils.lerp(.75,.25,dusk);this.audience?.reveal(easeReveal((age-.35)/2.3));
+   if(this.sky)this.sky.mat.opacity=dusk*.82;
+   for(const [i,o]of this.screens.entries())(o.material as T.MeshBasicMaterial).opacity=easeReveal((age-.75-i*.15)/.7);
+   for(const o of this.bulbs)o.visible=age>.65;for(const o of this.stagePeople)o.visible=age>.55;
+   for(const [i,l]of this.lights.entries())l.intensity=power*(i===this.lights.length-1?74:22);
+   for(const b of this.beams){b.mesh.visible=true;const dest=b.to.clone();dest.x+=Math.sin(t*1.2+b.phase)*2.6;dest.z+=Math.cos(t*.83+b.phase)*1.0;const d=b.from.clone().sub(dest);b.mesh.position.copy(b.from).lerp(dest,.5);b.mesh.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());b.mesh.scale.set(1.55,d.length(),1.55);(b.mesh.material as T.MeshBasicMaterial).opacity=beams*(.075+.026*Math.sin(t*1.7+b.phase));}
+   for(let i=0;i<this.haze.length;i++){const h=this.haze[i];h.position.set(MAIN.x-4+i*1.7,MAIN.deck+.48+Math.sin(t*.8+i)*.16,MAIN.z+2.7+Math.sin(t*.33+i)*.5);h.scale.set(3.4,1.65,1);h.material.opacity=beams*.22;}
    for(let i=0;i<this.stagePeople.length;i++)this.stagePeople[i].rotation.z=.04*Math.sin(t*3.7+i);
   }else for(const b of this.beams)b.mesh.visible=false;
   return changed;

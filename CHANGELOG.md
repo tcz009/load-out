@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.0 — Managed Events & Exhibition Crew (review candidate)
+
+- Adds exact hire orders, staged delivery and progressive installation, department staffing, wage accounting, simulation speeds and persistent order progress to Own Your Event. Instant building remains available.
+- Improves festival 3D scenery, camera-follow, compact mobile console and staged showtime reveal.
+- Adds managed numbered exhibition bays, shell and drape stands, separate Exhibition Crew staffing, indoor distribution, aisle protection, hall entry/berth routes and a powered visitor reveal. Preserves legacy layouts.
+- Reuses registered models including existing cable ramps; no approved asset bytes or audio changed. See [QA review](docs/CREATIVE-EVENT-MANAGEMENT-QA.md). Physical iPhone and full release E2E remain acceptance gates.
+
 ## Unreleased — 3D Kit Showroom and Crew Gameplay
 
 - Replaces the flat Followspot Operator board with the real festival main-stage rig, audience, live performer, cinematic fly-in to front of house, true aim-controlled 3D light, optional optical zoom and independent brightness/blackout controls. Retains the approved Jim cue sequence and separates tracking accuracy from intensity timing.

@@ -25,3 +25,45 @@ body.has-f2f-job #gaffer-subtitle, body.has-f2f-job #gaffer-bubble {visibility:h
 .f2f-panel .f2f-drive b{max-width:98px;text-align:left;font-size:10px;line-height:1.2}
 .f2f-panel .f2f-pad,.f2f-panel .f2f-pad>div{display:flex;align-items:center;gap:3px}
 .f2f-panel .f2f-drive .f2f-pad button{min-width:43px;min-height:44px;margin:0;padding:0}
+/* A persistent preview and a separate scrollable console on handhelds. */
+.f2f-job{display:flex;flex-direction:column;overflow:hidden}
+.f2f-head{width:100%;flex:0 0 auto}
+.f2f-body{width:100%;flex:1;min-height:0}
+.f2f-view{height:100%;min-height:0;box-sizing:border-box}
+.f2f-panel{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain}
+.f2f-cameras{grid-template-columns:repeat(4,minmax(0,1fr))}
+.f2f-place{min-height:44px;border:1px solid #79c8e7;border-radius:8px;background:#28536b;color:#fff;font:800 13px system-ui;padding:5px;flex-shrink:0}
+.f2f-place[hidden]{display:none}
+.f2f-place:disabled{opacity:.65}
+.f2f-panel .f2f-next{flex-shrink:0}
+.f2f-panel .f2f-pad button{min-width:44px;min-height:44px}
+@media(max-width:760px) and (orientation:portrait){
+.f2f-job{padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+.f2f-head{gap:5px;margin-bottom:4px}
+.f2f-head h2{font-size:17px}
+.f2f-head small{font-size:9px;letter-spacing:.05em}
+.f2f-head button{font-size:11px;padding:4px 6px;min-height:44px}
+.f2f-body{display:flex;flex-direction:column;gap:5px}
+.f2f-view{flex:0 0 min(43svh,360px);min-height:174px;max-height:43svh}
+.f2f-panel{flex:1 1 0;min-height:0;padding:6px;gap:5px}
+.f2f-panel small{font-size:10px}
+.f2f-panel h3{font-size:17px;line-height:1.1}
+.f2f-panel p{font-size:11px}
+.f2f-next{min-height:44px;font-size:13px}
+.f2f-count,.f2f-parts{font-size:11px}
+.f2f-comms{min-height:0}
+.f2f-cameras button{font-size:10px;padding:2px}
+.f2f-panel .f2f-drive b{max-width:80px;font-size:10px}
+}
+@media(max-width:950px) and (orientation:landscape) and (max-height:550px){
+.f2f-job{padding:max(4px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))}
+.f2f-head{margin-bottom:3px}
+.f2f-head h2{font-size:17px}
+.f2f-head small{display:none}
+.f2f-body{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(255px,1fr);gap:5px}
+.f2f-view{height:100%;min-height:0;max-height:none}
+.f2f-panel{padding:6px;gap:5px}
+.f2f-panel h3{font-size:16px}
+.f2f-next{min-height:44px;font-size:13px}
+.f2f-panel p,.f2f-count,.f2f-parts{font-size:11px}
+}

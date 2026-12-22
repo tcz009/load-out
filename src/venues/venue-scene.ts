@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {grassTexture,woodland,nightSky,audienceMesh,easeReveal} from '../render/event-scenery';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {kitModel} from '../truss/kit-models';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
@@ -8,7 +9,8 @@ import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {equipmentSnapshotGroup} from '../render/equipment-models';
 import {makeRng} from '../game/rng';
 import type {Placement,Vec} from '../festival/festival-layout';
-import type {VenueSpec} from './venue-plan';
+import {expoBays,type VenueSpec} from './venue-plan';
+import {exhibitionFloorPlan,exhibitionTV,boothWash,boothWashTexture} from './exhibition-visuals';
 type Part=Placement&{step:number;order:number;count:number};
 type MeshTemplate={geometry:T.BufferGeometry;material:T.Material|T.Material[]};
 type Template={size:T.Vector3;meshes:MeshTemplate[];root:T.Group;shared:boolean};
@@ -25,7 +27,7 @@ export class VenueScene{
  private readonly lamps:{mesh:T.Mesh;from:T.Vector3;to:T.Vector3;phase:number}[]=[];private readonly screens:T.Mesh[]=[];private readonly people:T.Group[]=[];
  private readonly fohPlatform=new T.Group();private readonly expoSigns:{mesh:T.Mesh;step:number}[]=[];private deckSun?:T.DirectionalLight;private hemi?:T.HemisphereLight;private rim?:T.DirectionalLight;private env?:T.WebGLRenderTarget;
  private hallWalls:{group:T.Group;axis:'x'|'z';sign:number;edge:number}[]=[];private hallRoof?:T.Group;private hallHeight=0;private staticLights:T.PointLight[]=[];private current=0;private age=9;private animating=false;private show=false;private disposed=false;private readonly rng;private lastNightUpdate=0;
- private crowdHeads?:T.InstancedMesh;private crowdBodies?:T.InstancedMesh;
+ private boothWashes:T.Mesh[]=[];private sky?:ReturnType<typeof nightSky>;private audience?:ReturnType<typeof audienceMesh>;private showAge=0;private twilight=new T.Color();private visualFog?:T.Fog;
  private readonly day=new T.Color('#9ab9d2');private readonly night=new T.Color('#0f1c37');
  constructor(private readonly spec:VenueSpec,private readonly creative=false){this.rng=makeRng(spec.seed^0xa91bfed);}
  private material(c:string,metalness=0,roughness=.85){const key=c+'/'+metalness+'/'+roughness;let m=this.materials.get(key);if(!m){m=new T.MeshStandardMaterial({color:c,metalness,roughness});this.materials.set(key,m);this.owned.add(m);}return m;}
@@ -33,7 +35,7 @@ export class VenueScene{
  private cylinder(g:T.Object3D,a:Vec,b:Vec,r:number,c:string){const from=V(...a),to=V(...b),d=to.clone().sub(from),geo=new T.CylinderGeometry(r,r,d.length(),8);this.owned.add(geo);const o=new T.Mesh(geo,this.material(c,.45));o.position.copy(from).lerp(to,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());g.add(o);return o;}
  private local(x:number,y:number,z:number):Vec{const a=this.spec.stageYaw,[cx,,cz]=this.spec.stageCenter;return [cx+Math.cos(a)*x+Math.sin(a)*z,y,cz-Math.sin(a)*x+Math.cos(a)*z];}
  async init(scene:T.Scene,renderer:T.WebGLRenderer,alive:()=>boolean){
-  scene.background=this.day;scene.fog=new T.Fog(this.day,155,350);scene.add(this.group,this.crowd);
+  scene.background=this.twilight.copy(this.day);this.visualFog=new T.Fog(this.day,155,350);scene.fog=this.visualFog;scene.add(this.group,this.crowd);
   this.hemi=new T.HemisphereLight(0xe7f5ff,0x6e8965,1.4);scene.add(this.hemi);
   this.deckSun=new T.DirectionalLight(0xffe6c7,2.2);this.deckSun.position.set(-37,65,36);scene.add(this.deckSun);
   this.rim=new T.DirectionalLight(0x99b9fb,.6);this.rim.position.set(36,26,-40);scene.add(this.rim);
@@ -63,10 +65,15 @@ export class VenueScene{
  }
  private terrain(){
   const {width:w,length:d,family}=this.spec;
-  const indoor=family==='arena'||family==='expo';this.box(this.group,[w+90,.12,d+90],[0,-.095,0],indoor?'#253749':'#617e50');
-  const turf=texture(256,256,c=>{c.fillStyle=indoor?'#555f6c':'#60884b';c.fillRect(0,0,256,256);for(let i=0;i<3500;i++){c.fillStyle=indoor?(i%2?'#74808b35':'#3b475230'):(i%2?'#79964f35':'#28592d30');c.fillRect(this.rng.next()*256,this.rng.next()*256,1.5,1.5);}});
-  turf.wrapS=turf.wrapT=T.RepeatWrapping;turf.repeat.set(w/6,d/6);this.owned.add(turf);const g=new T.PlaneGeometry(w,d);this.owned.add(g);
-  const m=new T.MeshStandardMaterial({map:turf,color:indoor?'#c1c6d1':'#acc18b',roughness:1});this.owned.add(m);const pitch=new T.Mesh(g,m);pitch.rotation.x=-Math.PI/2;this.group.add(pitch);
+  const indoor=family==='arena'||family==='expo';
+  const turf=indoor?texture(256,256,c=>{c.fillStyle='#596370';c.fillRect(0,0,256,256);for(let i=0;i<3500;i++){c.fillStyle=i%2?'#74808b35':'#3b475230';c.fillRect(this.rng.next()*256,this.rng.next()*256,1.5,1.5);}}):grassTexture(this.spec.seed,w/8,d/8);
+  turf.wrapS=turf.wrapT=T.RepeatWrapping;if(indoor)turf.repeat.set(w/6,d/6);this.owned.add(turf);
+  const outer=turf.clone();outer.repeat.set((w+90)/8,(d+90)/8);this.owned.add(outer);
+  const surrounding=new T.Mesh(new T.PlaneGeometry(w+90,d+90),new T.MeshStandardMaterial({map:outer,color:indoor?'#617082':'#94ab82',roughness:1}));surrounding.rotation.x=-Math.PI/2;surrounding.position.y=-.035;this.group.add(surrounding);this.owned.add(surrounding.geometry);this.owned.add(surrounding.material);
+  const g=new T.PlaneGeometry(w,d);this.owned.add(g);
+  const m=new T.MeshStandardMaterial({map:turf,color:indoor?'#c1c6d1':'#e3e6ca',roughness:1});this.owned.add(m);const pitch=new T.Mesh(g,m);pitch.rotation.x=-Math.PI/2;pitch.receiveShadow=true;this.group.add(pitch);
+  if(!indoor){this.sky=nightSky(this.spec.seed,Math.max(w,d)*1.25);this.group.add(this.sky.points);for(const own of this.sky.owned)this.owned.add(own);}
+  if(family==='stadium'){const extra=this.spec.standRows*1.7+14;const wood=woodland(w+extra,d+extra,this.spec.seed,this.spec.serviceStart);this.group.add(wood.group);wood.owned.forEach(o=>this.owned.add(o));}
   if(family==='stadium'){
    // Mown stripes, touchlines and centre circle before the floor cover goes in.
    for(let z=-d/2+3;z<d/2-2;z+=5)this.box(this.group,[w-.6,.007,2.45],[0,.007,z],'#91aa6c');
@@ -75,6 +82,7 @@ export class VenueScene{
    const ring=new T.RingGeometry(7.9,8.02,64);this.owned.add(ring);const centre=new T.Mesh(ring,this.material(line));centre.rotation.x=-Math.PI/2;centre.position.y=.022;this.group.add(centre);
    for(const s of [-1,1]){const z=s*(d/2-11.5);this.box(this.group,[24,.009,.10],[0,.019,z],line);for(const x of [-12,12])this.box(this.group,[.10,.009,11.15],[x,.019,s*(d/2-5.9)],line);}
   }
+  if(family==='expo'){const plan=exhibitionFloorPlan(this.spec);this.group.add(plan.group);plan.owned.forEach(o=>this.owned.add(o));return;}
   const {serviceStart,serviceEnd}=this.spec;const dx=serviceStart[0]-serviceEnd[0],dz=serviceStart[2]-serviceEnd[2],a=Math.atan2(dx,dz);
   this.box(this.group,[4.3,.07,9],[serviceStart[0]+Math.sin(a)*3,.01,serviceStart[2]+Math.cos(a)*3],'#64717a',a);
   for(const s of [-1,1]){const x=serviceStart[0]+Math.cos(a)*s*2.3+Math.sin(a)*2,z=serviceStart[2]-Math.sin(a)*s*2.3+Math.cos(a)*2;this.box(this.group,[.2,3.5,.3],[x,1.75,z],'#c9d0d4');}
@@ -133,38 +141,68 @@ export class VenueScene{
  }
  private indoorHall(arena=false){const w=this.spec.width+(arena?28:4),d=this.spec.length+(arena?28:4),h=arena?17:12;this.hallHeight=h;
   const wall=(axis:'x'|'z',sign:number,edge:number)=>{const g=new T.Group();this.group.add(g);this.hallWalls.push({group:g,axis,sign,edge});return g;};
+  const wallTint=arena?'#718294':'#919da9',kickTint='#344554',beamTint='#768897';
   for(const sx of [-1,1]){
    const g=wall('x',sx,w/2);
-   this.box(g,[.25,h,d],[sx*w/2,h/2,0],'#6b798b');
-   for(let z=-d/2+4;z<d/2;z+=8){this.box(g,[.48,h+.2,.48],[sx*(w/2-.35),h/2,z],'#8fa0af');this.box(g,[2.0,.25,.45],[sx*(w/2-1),h-.25,z],'#48596c');}
+   this.box(g,[.25,h,d],[sx*w/2,h/2,0],wallTint);
+   this.box(g,[.27,.45,d],[sx*(w/2-.03),.25,0],kickTint);
+   this.box(g,[.29,.70,d],[sx*(w/2-.04),h*.72,0],'#536b7b');
+   for(let z=-d/2+4;z<d/2;z+=8){this.box(g,[.48,h+.2,.48],[sx*(w/2-.35),h/2,z],'#a9b6be');this.box(g,[2.0,.25,.45],[sx*(w/2-1),h-.25,z],beamTint);this.box(g,[.16,.12,6.8],[sx*(w/2-.22),h*.64,z],'#bec9d0');}
    this.box(g,[3,.24,d],[sx*(w/2-1.5),h+.1,0],'#3f5266');
    g.add(this.sign(this.spec.name,Math.min(24,d*.4),1.15,[sx*(w/2-.19),h-2,0],sx>0?-Math.PI/2:Math.PI/2));
   }
-  for(const z of [-d/2,d/2]){const g=wall('z',Math.sign(z),d/2),gap=6;this.box(g,[(w-gap)/2,h,.25],[-(w+gap)/4,h/2,z],'#68798c');this.box(g,[(w-gap)/2,h,.25],[(w+gap)/4,h/2,z],'#68798c');this.box(g,[gap,4,.28],[0,h-2,z],'#50657a');}
+  // The public entry and service opening are separate and the service
+  // gap is centred precisely on the route, including the far wall.
+  for(const side of [-1,1]){
+   const z=side*d/2,g=wall('z',side,d/2),doors=arena?[{x:0,w:6,label:'LOAD IN'}]:side===1?[{x:0,w:6,label:'PUBLIC ENTRY'},{x:this.spec.serviceStart[0],w:6.2,label:'CREW SERVICE DOOR'}]:[{x:0,w:4.8,label:'PUBLIC EXIT'}];
+   let cursor=-w/2;
+   for(const door of doors.sort((a,b)=>a.x-b.x)){
+    const lo=door.x-door.w/2,hi=door.x+door.w/2,head=5.5;
+    if(lo>cursor)this.box(g,[lo-cursor,h,.32],[(cursor+lo)/2,h/2,z],wallTint);
+    this.box(g,[door.w,h-head,.34],[door.x,(head+h)/2,z],wallTint);
+    for(const edge of [lo,hi])this.box(g,[.32,head,.66],[edge,head/2,z],kickTint);
+    this.box(g,[door.w+.3,.33,.60],[door.x,head,z],kickTint);
+    g.add(this.sign(door.label,door.w-.25,.68,[door.x,head+.48,z-side*.23],side===1?Math.PI:0));
+    cursor=hi;
+   }
+   if(cursor<w/2)this.box(g,[w/2-cursor,h,.32],[(cursor+w/2)/2,h/2,z],wallTint);
+  }
   const roof=new T.Group();this.hallRoof=roof;this.group.add(roof);
-  for(let z=-d/2+8;z<d/2;z+=12){this.box(roof,[w,.35,.26],[0,h-.3,z],'#6f8294');for(let x=-w/2+4;x<w/2;x+=8)this.box(roof,[.95,.13,.35],[x,h-.53,z],'#ddeaf5');}
-  if(!arena){for(let z=-d/2+4;z<d/2;z+=5)this.box(this.group,[w-.8,.013,.055],[0,.009,z],'#a9b7c4');}
+  // Bounded rigid roof spans, industrial high-bay lamps, central duct
+  // and acoustic ceiling panels. Roof geometry still cuts away for the
+  // overhead camera, rather than hiding the player's construction.
+  const lampMat=new T.MeshBasicMaterial({color:0xf6fbff,toneMapped:false});this.owned.add(lampMat);
+  for(let z=-d/2+6;z<d/2;z+=12){
+   this.box(roof,[w,.35,.35],[0,h-.3,z],beamTint);this.box(roof,[w,.12,.45],[0,h-1,z],kickTint);
+   this.box(roof,[w-.5,.18,10.7],[0,h+.25,z],'#435260');
+   for(let x=-w/2+4;x<w/2;x+=8){
+    this.box(roof,[.28,.7,.28],[x,h-.67,z],'#8797a2');
+    this.box(roof,[1.7,.18,.5],[x,h-1.18,z],'#324554');
+    const panelGeo=new T.BoxGeometry(1.42,.035,.39),panel=new T.Mesh(panelGeo,lampMat);panel.position.set(x,h-1.29,z);roof.add(panel);this.owned.add(panelGeo);
+   }
+  }
+  for(const x of [-w*.24,w*.24])this.box(roof,[.8,.6,d-.5],[x,h-.65,0],'#a0aeb5');
+  if(!arena)for(const x of [-w/2+.65,w/2-.65])this.box(this.group,[.08,.013,d-4],[x,.009,0],'#859cae');
  }
  updateCutaway(camera:T.Vector3){let changed=false;for(const w of this.hallWalls){const visible=camera[w.axis]*w.sign<w.edge-.45;if(w.group.visible!==visible){w.group.visible=visible;changed=true;}}
   if(this.hallRoof){const visible=camera.y<this.hallHeight-.5;if(this.hallRoof.visible!==visible){this.hallRoof.visible=visible;changed=true;}}return changed;}
- private openVenue(){const {width:w,length:d}=this.spec;const N=84,trunkGeo=new T.CylinderGeometry(.22,.32,1,7),crownGeo=new T.IcosahedronGeometry(1,1);this.owned.add(trunkGeo);this.owned.add(crownGeo);
-  const trunks=new T.InstancedMesh(trunkGeo,this.material('#685946'),N),crowns=new T.InstancedMesh(crownGeo,this.material('#ffffff'),N);
-  for(let i=0;i<N;i++){const side=i%4,x=side<2?(side===0?-1:1)*(w/2+6+this.rng.next()*5):(this.rng.next()-.5)*(w+8),z=side<2?(this.rng.next()-.5)*(d+8):(side===2?-1:1)*(d/2+6+this.rng.next()*5),h=4+this.rng.next()*5;
-   this.dummy.position.set(x,h*.32,z);this.dummy.rotation.set(0,0,0);this.dummy.scale.set(1,h*.64,1);this.dummy.updateMatrix();trunks.setMatrixAt(i,this.dummy.matrix);
-   this.dummy.position.set(x,h*.80,z);this.dummy.scale.set(h*.49,h*.58,h*.48);this.dummy.rotation.y=this.rng.next()*Math.PI*2;this.dummy.updateMatrix();crowns.setMatrixAt(i,this.dummy.matrix);crowns.setColorAt(i,new T.Color(['#446c49','#557d4d','#648e5b'][i%3]));}
-  this.group.add(trunks,crowns);for(const s of [-1,1])this.box(this.group,[w+10,.025,2.5],[0,.006,s*(d/2+2.2)],'#92967c');
- }
- private createExpoSigns(){for(const [i,t] of this.spec.tasks.entries()){if(!t.id.endsWith('-walls'))continue;const n=t.id.split('-')[1];const p=t.parts[0]?.p;if(!p)continue;const x=p[0]+1.5,z=p[2]+.06;const mesh=this.sign('STAND '+n.padStart(2,'0'),3.6,.38,[x,2.68,z],0);mesh.visible=false;this.expoSigns.push({mesh,step:i+1});}}
+ private openVenue(){const {width:w,length:d}=this.spec;const trees=woodland(w,d,this.spec.seed,this.spec.serviceStart);this.group.add(trees.group);trees.owned.forEach(o=>this.owned.add(o));for(const side of [-1,1])this.box(this.group,[w+10,.025,2.5],[0,.006,side*(d/2+2.2)],'#92967c');}
+ private createExpoSigns(){const bays=expoBays(this.spec.seed);for(const [i,t] of this.spec.tasks.entries()){if(!t.id.endsWith('-fascia'))continue;const bay=bays.find(b=>b.id===Number(t.id.split('-')[1]));if(!bay)continue;const mesh=this.sign('STAND '+String(bay.id).padStart(2,'0'),3.6,.31,[bay.x,2.76,bay.z+2.07],0);mesh.visible=false;this.expoSigns.push({mesh,step:i+1});}}
  private createFoh(){const [x,,z]=this.spec.foh,yaw=this.spec.stageYaw;this.box(this.fohPlatform,[5.0,.18,3.1],[x,.1,z],'#23374c',yaw);this.box(this.fohPlatform,[4.9,.11,.75],[x,.7,z],'#2f455b',yaw);for(const side of [-1,1])this.box(this.fohPlatform,[.10,.50,.10],[x+Math.cos(yaw)*side*2,.39,z-Math.sin(yaw)*side*2],'#6d8797');this.fohPlatform.visible=false;this.group.add(this.fohPlatform);}
- private createCrowd(){const p=this.spec.audience,headGeo=new T.SphereGeometry(.17,7,5),bodyGeo=new T.CapsuleGeometry(.22,.52,3,6),legGeo=new T.BoxGeometry(.15,.58,.20);this.owned.add(headGeo);this.owned.add(bodyGeo);this.owned.add(legGeo);
-  this.crowdHeads=new T.InstancedMesh(headGeo,this.material('#ffffff'),p.length);this.crowdBodies=new T.InstancedMesh(bodyGeo,this.material('#ffffff'),p.length);const legs=new T.InstancedMesh(legGeo,this.material('#25364b'),p.length*2);
-  for(const [i,s] of p.entries()){const h=1.40+this.rng.next()*.3;this.dummy.position.set(s[0],h,s[2]);this.dummy.rotation.set(0,this.spec.stageYaw,0);this.dummy.scale.setScalar(1);this.dummy.updateMatrix();this.crowdHeads.setMatrixAt(i,this.dummy.matrix);this.crowdHeads.setColorAt(i,new T.Color(['#a87151','#e3b38b','#8c6556','#d6a278'][i%4]));this.dummy.position.y=h-.46;this.dummy.scale.set(1,1,.75);this.dummy.updateMatrix();this.crowdBodies.setMatrixAt(i,this.dummy.matrix);this.crowdBodies.setColorAt(i,new T.Color(['#3b5b83','#b45d6b','#d9a955','#4f7180','#575264','#b8c8d1'][i%6]));for(let l=0;l<2;l++){this.dummy.position.set(s[0]+(l?.1:-.1),.38,s[2]);this.dummy.scale.setScalar(1);this.dummy.updateMatrix();legs.setMatrixAt(i*2+l,this.dummy.matrix);}}
-  this.crowd.add(this.crowdHeads,this.crowdBodies,legs);this.crowd.visible=false;
- }
+ private createCrowd(){this.audience=audienceMesh(this.spec.audience.map(p=>({position:V(...p),seated:false,yaw:this.spec.stageYaw+Math.PI})),this.spec.seed);this.crowd.add(this.audience.group);this.audience.owned.forEach(o=>this.owned.add(o));this.crowd.visible=false;}
  private createNightShow(){
-  if(this.spec.family==='expo'){for(const [i,t] of this.spec.tasks.filter(t=>t.phase==='Exhibitor AV').entries()){if(i>=6)break;const l=new T.PointLight(0xffe2ba,0,18,1.4);l.position.set(t.target[0],5,t.target[2]);this.staticLights.push(l);this.group.add(l);}return;}
+  if(this.spec.family==='expo'){
+   const logo=new T.TextureLoader().load(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');logo.colorSpace=T.SRGBColorSpace;this.owned.add(logo);
+   const washMap=boothWashTexture();this.owned.add(washMap);
+   for(const [i,t]of this.spec.tasks.filter(t=>t.phase==='Exhibitor AV').entries()){
+    for(const part of t.parts){const tv=exhibitionTV(part,logo);if(tv){tv.visible=false;this.group.add(tv);this.screens.push(tv);this.owned.add(tv.geometry);this.owned.add(tv.material);}}
+    const n=Number(t.id.split('-')[1]),bay=expoBays(this.spec.seed).find(b=>b.id===n);if(!bay)continue;
+    const wash=boothWash(bay.x,bay.z,washMap);wash.visible=false;this.group.add(wash);this.boothWashes.push(wash);this.owned.add(wash.geometry);this.owned.add(wash.material);
+    if(i<5){const l=new T.PointLight(0xffefd6,0,9,1.45);l.position.set(bay.x,3,bay.z);this.staticLights.push(l);this.group.add(l);}
+   }return;
+  }
   const tx=new T.TextureLoader().load(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');tx.colorSpace=T.SRGBColorSpace;this.owned.add(tx);
-  const screen=(localX:number,y:number,localZ:number,w:number,h:number)=>{const geo=new T.PlaneGeometry(w,h),mat=new T.MeshBasicMaterial({map:tx});this.owned.add(geo);this.owned.add(mat);const m=new T.Mesh(geo,mat);m.position.set(...this.local(localX,y,localZ));m.rotation.y=this.spec.stageYaw;m.visible=false;this.group.add(m);this.screens.push(m);};
+  const screen=(localX:number,y:number,localZ:number,w:number,h:number)=>{const geo=new T.PlaneGeometry(w,h),mat=new T.MeshBasicMaterial({map:tx,transparent:true,opacity:0,toneMapped:false});this.owned.add(geo);this.owned.add(mat);const m=new T.Mesh(geo,mat);m.position.set(...this.local(localX,y,localZ));m.rotation.y=this.spec.stageYaw;m.visible=false;this.group.add(m);this.screens.push(m);};
   screen(0,4.65,-5.08,7.86,4.86);if(this.spec.sideScreens){screen(-14,5.1,2.37,3.9,3.9);screen(14,5.1,2.37,3.9,3.9);}
   const colors=[0x64afff,0xffad55,0xc080ff,0x55f4e7];
   for(let i=0;i<9;i++){const geo=new T.ConeGeometry(1,1,16,1,true),mat=new T.MeshBasicMaterial({color:colors[i%4],transparent:true,opacity:.075,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});this.owned.add(geo);this.owned.add(mat);const mesh=new T.Mesh(geo,mat);mesh.visible=false;this.group.add(mesh);this.lamps.push({mesh,from:V(...this.local(-8+i*2,9.95,5.15)),to:V(...this.local(-8+i*2,.08,16)),phase:i*.7});}
@@ -180,8 +218,13 @@ export class VenueScene{
    for(const m of meshes){m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;}
   }}
  tick(scene:T.Scene,dt:number,time:number,finished:boolean){let change=false;if(this.animating){this.age+=dt;this.updateInstances();if(this.age>1.25)this.animating=false;change=true;}
-  if(this.show!==finished){this.show=finished;const night=finished&&this.spec.family!=='expo';scene.background=night?this.night:this.day;scene.fog=new T.Fog(night?this.night:this.day,145,330);if(this.hemi)this.hemi.intensity=finished?(this.spec.family==='expo'?1.05:.65):1.4;if(this.deckSun)this.deckSun.intensity=finished?(this.spec.family==='expo'?.8:.18):2.2;if(this.rim)this.rim.intensity=finished?.85:.6;scene.environmentIntensity=finished?.25:.55;this.crowd.visible=finished;this.people.forEach(p=>p.visible=finished);this.screens.forEach(s=>s.visible=finished);this.lamps.forEach(s=>s.mesh.visible=finished);this.staticLights.forEach(l=>l.intensity=finished?42:0);change=true;}
-  if(finished&&time-this.lastNightUpdate>.034){this.lastNightUpdate=time;for(const b of this.lamps){const dest=b.to.clone().add(V(Math.sin(time*.8+b.phase)*3,0,Math.cos(time*.7+b.phase)*1.5)),d=b.from.clone().sub(dest);b.mesh.position.copy(b.from).lerp(dest,.5);b.mesh.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());b.mesh.scale.set(1.7,d.length(),1.7);(b.mesh.material as T.MeshBasicMaterial).opacity=.068+.024*Math.sin(time*1.2+b.phase);}for(const [i,p] of this.people.entries())p.rotation.z=.06*Math.sin(time*3+i);change=true;}
+  if(this.show!==finished){this.show=finished;this.showAge=0;this.crowd.visible=finished;this.people.forEach(p=>p.visible=finished);this.screens.forEach(s=>s.visible=finished);this.lamps.forEach(s=>s.mesh.visible=finished);this.boothWashes.forEach(m=>m.visible=finished);if(this.sky)this.sky.points.visible=finished;change=true;}
+  const night=finished&&this.spec.family!=='expo',dusk=finished?easeReveal((this.showAge+=dt)/2.2):0,power=finished?easeReveal((this.showAge-.65)/1.4):0;
+  this.twilight.copy(this.day).lerp(this.night,night?dusk:0);if(this.visualFog)this.visualFog.color.copy(this.twilight);
+  if(this.hemi)this.hemi.intensity=T.MathUtils.lerp(1.4,this.spec.family==='expo'?1.05:.65,dusk);if(this.deckSun)this.deckSun.intensity=T.MathUtils.lerp(2.2,this.spec.family==='expo'?.8:.18,dusk);if(this.rim)this.rim.intensity=T.MathUtils.lerp(.6,.85,dusk);scene.environmentIntensity=T.MathUtils.lerp(.55,.25,dusk);
+  if(this.sky)this.sky.mat.opacity=dusk*.82;this.audience?.reveal(finished?easeReveal((this.showAge-.35)/2.3):0);this.screens.forEach((m,i)=>(m.material as T.MeshBasicMaterial).opacity=finished?easeReveal((this.showAge-.7-i*.15)/.8):0);
+  this.staticLights.forEach(l=>l.intensity=(this.spec.family==='expo'?15:42)*power);this.boothWashes.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=.48*power);if(this.spec.family==='expo'){if(this.hemi)this.hemi.intensity=1.65;if(this.deckSun)this.deckSun.intensity=1.55;if(this.rim)this.rim.intensity=.6;scene.environmentIntensity=.62;}
+  if(finished&&time-this.lastNightUpdate>.034){this.lastNightUpdate=time;for(const b of this.lamps){const dest=b.to.clone().add(V(Math.sin(time*.8+b.phase)*3,0,Math.cos(time*.7+b.phase)*1.5)),d=b.from.clone().sub(dest);b.mesh.position.copy(b.from).lerp(dest,.5);b.mesh.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());b.mesh.scale.set(1.7,d.length(),1.7);(b.mesh.material as T.MeshBasicMaterial).opacity=power*(.068+.024*Math.sin(time*1.2+b.phase));}for(const [i,p] of this.people.entries())p.rotation.z=.06*Math.sin(time*3+i);change=true;}
   return change;
  }
  dispose(){this.disposed=true;for(const item of this.owned)if(!this.shared.has(item as any))item.dispose();this.env?.dispose();this.group.removeFromParent();this.crowd.removeFromParent();}

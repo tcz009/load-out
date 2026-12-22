@@ -2,3 +2,64 @@
 .ce-coordinates{display:flex;gap:5px;margin:5px 0}.ce-coordinates label{display:flex;align-items:center;gap:5px;flex:1}.ce-coordinates input{width:100%}
 
 @media(max-width:760px){.ce-job{overflow:hidden}.ce-job .ce-body{flex:1;min-height:0;overflow:hidden}.ce-job .ce-view{flex:0 0 min(34svh,290px);min-height:180px;max-height:34svh}.ce-job .ce-panel{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain}.ce-job .ce-palette{max-height:180px}.ce-job .ce-tools button{min-height:36px}}
+.ce-management{border:1px solid #496783;border-radius:8px;padding:7px;margin-bottom:9px;background:#11243a}.ce-build-mode button{flex:1}.ce-job button[aria-pressed=true]{border-color:#ffd360;color:#ffd360;background:#233d57;box-shadow:inset 0 0 0 1px #ffd360}.ce-queue-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:9px 0 5px;color:#ffdc80;font-size:12px}.ce-queue-head span{color:#9fb7d0;font-size:11px}.ce-speed{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.ce-queue{max-height:260px;overflow:auto;scrollbar-width:thin}.ce-order{display:grid;gap:6px;padding:8px 6px;border:1px solid #446486;border-radius:8px;background:#1a314b;margin:7px 0}.ce-order strong{line-height:1.2;color:#edf5ff}.ce-order small,.ce-wages{color:#b7d3e9}.ce-queue-actions{display:flex;gap:5px}.ce-queue-actions button{flex:1}.ce-crew{margin-top:7px}.ce-crew-row{display:grid;grid-template-columns:1fr 44px 24px 44px;align-items:center;gap:3px;border-top:1px solid #3e5b78;padding:4px}.ce-crew-row span small{display:block;color:#b7d3e9}.ce-crew-row b{text-align:center;color:#ffde84}.ce-crew-row button{font-size:18px;padding:0}.ce-wages{margin-top:8px!important}.ce-quantity{display:flex;gap:10px;align-items:center;font-weight:800}.ce-quantity input{max-width:85px}.ce-quantity[hidden],[data-ce=managed-panel][hidden]{display:none!important}.ce-quote{background:#18344e;padding:7px;border-radius:6px;color:#f5d777!important;font-weight:750}.ce-queue-actions button,.ce-tools button,.ce-job .ce-tools button{min-height:44px}.ce-tools{flex-wrap:wrap;max-width:62%;justify-content:flex-end}.ce-stat strong{font-variant-numeric:tabular-nums}.ce-job .ce-panel{scrollbar-width:thin}
+@media(max-width:760px){.ce-job .ce-view{flex:0 0 min(36svh,310px);min-height:180px;max-height:36svh}.ce-tools{max-width:61%}.ce-tools button{font-size:10px}.ce-queue{max-height:220px}.ce-queue-head{font-size:11px}.ce-crew-row{padding:2px 0}.ce-order small{font-size:11px}}
+.ce-job .ce-skip{width:100%;margin:4px 0;color:#c9dbed;font-size:11px;background:#142d46}.ce-job .ce-quote{color:#f4d77d}
+/* Camera actions stay out of the preview; narrow screens retain a scrolling console. */
+.ce-job .ce-view .vt-viewtag{max-width:calc(100% - 18px);top:7px;left:7px;z-index:2}
+.ce-job .ce-tools{top:auto;bottom:7px;left:7px;right:7px;max-width:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;z-index:3}
+.ce-job .ce-tools button{padding:5px 3px;min-width:0;font-size:11px}
+.ce-view [data-ce=camera-status]{color:#f8e19b}
+.ce-job .ce-panel{min-width:0}
+.ce-job .ce-queue:not(:has(.ce-order)) + .ce-skip{display:none}
+.ce-job .ce-build-mode button{font-size:12px}
+.ce-job .ce-management{margin-bottom:6px}
+@media(max-width:760px) and (orientation:portrait){
+.ce-job .vt-head{margin-bottom:5px;gap:5px}
+.ce-job .vt-head small{font-size:9px;letter-spacing:.06em}
+.ce-job .vt-head h2{font-size:18px}
+.ce-job .ce-body{gap:6px}
+.ce-job .ce-view{flex:0 0 min(42svh,330px);max-height:42svh;min-height:174px}
+.ce-job .ce-panel{padding:6px;gap:5px}
+.ce-job .ce-stat span{padding:4px 6px}
+.ce-job .ce-stat strong{font-size:12px;line-height:1.25;margin-top:2px}
+.ce-job .ce-status{max-height:65px;padding:5px;font-size:11px}
+.ce-job .ce-management{padding:5px;margin-bottom:5px}
+.ce-job .ce-queue-head{margin:5px 0 3px}
+.ce-job .ce-palette{max-height:154px;margin:5px 0;gap:4px}
+.ce-job .ce-palette button{min-height:74px;padding:4px 2px;font-size:11px}
+.ce-job .ce-palette img{height:30px;width:42px}
+.ce-job .ce-selected{padding:6px}
+.ce-job input,.ce-job select{font-size:16px;min-height:40px}
+.ce-job .ce-tools button{font-size:10px}
+.ce-job .ce-queue{max-height:154px}
+}
+@media(max-width:950px) and (orientation:landscape) and (max-height:550px){
+.ce-job{overflow:hidden;padding:max(4px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+.ce-job .vt-head{margin-bottom:3px}
+.ce-job .vt-head small{display:none}
+.ce-job .vt-head h2{font-size:17px}
+.ce-job .ce-body{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,1fr);gap:5px}
+.ce-job .ce-view{height:auto;min-height:0;max-height:none}
+.ce-job .ce-panel{padding:6px;min-height:0;overflow:auto;gap:5px}
+.ce-job .ce-palette{max-height:130px}
+.ce-job .ce-tools button{font-size:10px}
+}
+
+.ce-view [data-ce=camera-status],.ce-view [data-ce=position]{display:block;line-height:1.25;margin-top:2px}
+/* Numbered exhibition bays share the compact event-building console. */
+.ce-expo{border:1px solid #54728c;border-radius:9px;padding:8px;margin:6px 0;background:#14283e;display:grid;gap:6px}
+.ce-expo[hidden],.ce-expo [hidden]{display:none!important}
+.ce-expo-title{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ce-expo-title strong,.ce-expo-power strong{font-size:12px;color:#ffdc80}
+.ce-expo-title span,.ce-expo p{font-size:11px;color:#c4d8ea}
+.ce-expo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.ce-expo-grid button{min-height:44px;min-width:0;white-space:normal;padding:3px;font-size:11px}
+.ce-expo-grid button[data-state=built]{background:#234c43;border-color:#64a790;color:#d0ffdd}
+.ce-expo-grid button[data-state=reserved]{background:#483f29;border-color:#b59c4e;color:#fff3b0}
+.ce-expo-grid button[aria-pressed=true]{outline:2px solid #ffd360;outline-offset:-2px}
+.ce-expo-power{display:grid;gap:4px}
+.ce-expo [data-ce=expo-bays]{max-height:145px;overflow:auto}
+.ce-expo [data-ce=expo-points]{grid-template-columns:repeat(2,minmax(0,1fr));max-height:100px;overflow:auto}
+.ce-expo-mode button{min-height:44px;font-size:11px}
+@media(max-width:760px){.ce-expo{padding:5px;gap:4px}.ce-expo-grid button{font-size:10px}.ce-expo-title span{font-size:10px}}

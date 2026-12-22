@@ -86,7 +86,8 @@ export function seedVenue(seed:number,family:VenueFamily):VenueSpec{
  }
  // Actual individual cable, power and welfare modules.
  const powerX=Math.min(across/2-7,20);
- use('generator','Power','Deliver stage generator',[part('power-generator-trailer',powerX,0,-5)],'Set the generator in the backstage service zone.');
+ if(family==='arena')use('generator','Power','Connect indoor house distribution',[part('power-site-distro',powerX,0,-5)],'Set the game house distribution in the backstage service zone.');
+ else use('generator','Power','Deliver stage generator',[part('power-generator-trailer',powerX,0,-5)],'Set the generator in the backstage service zone.');
  use('distribution','Power','Main stage and FOH distribution',[part('power-stage-distro',powerX-3,0,-4),part('power-site-distro',powerX,0,fohZ),part('power-feeder-coil',powerX-1,0,-4),part('power-main-feed-coil',powerX,0,fohZ-2)],'Position the separate game power feeds.');
  const cable:Placement[]=[];for(let z=-2;z<fohZ;z+=2.2)cable.push(part('power-cable-cover-closed',powerX-1,.01,z,undefined,[0,Math.PI/2,0]));
  use('cable-route','Power','Protect the crew cable route',cable,'Place each cable cover along the service lane.');
@@ -102,45 +103,83 @@ export function seedVenue(seed:number,family:VenueFamily):VenueSpec{
 }
 export function randomVenueSeed(){return (Date.now()^Math.floor(Math.random()*0xffffffff))>>>0;}
 
+/** Deterministic game-scale numbered exhibition bays and separate side power points. */
+export type ExpoBay={id:number;x:number;z:number;width:number;length:number};
+export type ExpoPowerPoint={id:number;x:number;z:number};
+function expoGrid(seed:number){
+ const r=makeRng(seed>>>0),width=48+r.int(6)*4,length=64+r.int(7)*4,cols=3+r.int(2),rows=2+r.int(3);
+ const bays:ExpoBay[]=[],powerPoints:ExpoPowerPoint[]=[];
+ const boothSpacingX=width/(cols+1),boothSpacingZ=(length-14)/(rows+1);
+ for(let row=0;row<rows;row++){
+  const z=-length/2+7+(row+1)*boothSpacingZ;
+  for(let col=0;col<cols;col++)bays.push({id:row*cols+col+1,x:(col-(cols-1)/2)*boothSpacingX,z,width:4.4,length:4.4});
+  for(const side of [-1,1])powerPoints.push({id:powerPoints.length+1,x:side*(width/2-8),z:z-4});
+ }
+ return {r,width,length,cols,rows,bays,powerPoints};
+}
+export function expoBays(seed:number):ExpoBay[]{return expoGrid(seed).bays;}
+export function expoPowerPoints(seed:number):ExpoPowerPoint[]{return expoGrid(seed).powerPoints;}
+type ExpoStandKind='shell'|'drape';
+type ExpoStandPhase={id:string;phase:string;label:string;parts:Placement[];note:string};
+/** One source of approved individual kit for guided and managed expo.
+ * preserveLegacyShell retains the original free-build package stock/coordinates. */
+export function expoStandPhases(kind:ExpoStandKind,opts:{screen?:string;chair?:string;preserveLegacyShell?:boolean}={}):ExpoStandPhase[]{
+ const legacy=opts.preserveLegacyShell===true&&kind==='shell',y=legacy?.02:.028;
+ const phases:ExpoStandPhase[]=[];
+ const pos=(id:string,x:number,y:number,z:number,rot=0):Placement=>({id,p:[x,y,z],rotation:[0,rot,0]});
+ const add=(id:string,phase:string,label:string,parts:Placement[],note:string)=>phases.push({id,phase,label,parts,note});
+ const carpet:Placement[]=[];
+ for(let a=0;a<4;a++)for(let b=0;b<4;b++)carpet.push(pos('expo-carpet-tile',a-1.5,.01,b-1.5));
+ add('carpet','Flooring','carpet tiles',carpet,'Lay the individual exhibition carpet tiles in the marked bay.');
+ if(kind==='shell'){
+  const posts:Placement[]=[],rails:Placement[]=[],walls:Placement[]=[],fascia:Placement[]=[];
+  for(let k=0;k<5;k++)posts.push(pos('expo-shell-post',k-2,y,-2));
+  for(const side of [-1,1]){
+   for(let k=1;k<=4;k++)posts.push(pos('expo-shell-post',side*2,y,k-2));
+   for(let k=0;k<4;k++)walls.push(pos('expo-shell-panel',side*2,y,k-1.5,Math.PI/2));
+   for(const zz of [-1,1])rails.push(pos('expo-shell-beam',side*2,2.49,zz,Math.PI/2));
+  }
+  for(let k=0;k<4;k++)walls.push(pos('expo-shell-panel',k-1.5,y,-2));
+  for(const x of [-1,1]){
+   rails.push(pos('expo-shell-beam',x,2.49,-2));
+   if(!legacy)rails.push(pos('expo-shell-beam',x,2.49,2));
+   fascia.push(pos('expo-fascia',x,2.54,2));
+  }
+  add('posts','Stands','shell scheme uprights',posts,'Install the individual slotted uprights.');
+  add('rails','Stands','cross rails',rails,'Build the modular connecting rails around the open-front stand.');
+  add('walls','Stands','white infill panels',walls,'Fit each separate shell scheme panel.');
+  add('fascia','Stands','exhibitor fascia',fascia,'Fit the fascia above the open entrance.');
+ }else{
+  const bases:Placement[]=[],posts:Placement[]=[],drape:Placement[]=[];
+  for(const x of [-2,0,2]){bases.push(pos('pipe-drape-base',x,.03,-1.9));posts.push(pos('pipe-drape-upright',x,.07,-1.9));}
+  for(const x of [-1,1])drape.push(pos('pipe-drape-crossbar',x,2.4,-1.9));
+  for(const x of [-1,1])drape.push(pos('pipe-drape-black',x,.07,-1.87));
+  add('bases','Stands','base plates',bases,'Place the weighted bases in the numbered bay.');
+  add('posts','Stands','upright frame',posts,'Fit the separate uprights.');
+  add('walls','Stands','drape walls',drape,'Fit the crossbars and drape, keeping the public aisle open.');
+ }
+ const av=[pos('stand-tv-floor',1.1,.04,-.7),pos(opts.screen??'screen-tv-55',1.1,1.3,-.7),pos('expo-counter',-1.05,.025,-.25),pos('expo-brochure-rack',1.55,.025,1.4)];
+ if(kind==='shell')av.push(pos('expo-rail-spot',-1,2.09,1.85,Math.PI),pos('expo-rail-spot',1,2.09,1.85,Math.PI));else av.push(pos('light-led-uplight-bar',0,.04,-1.65));
+ add('av','Exhibitor AV','AV and display',av,'Fit the individual display, stand, counter, literature rack and lights.');
+ if(!legacy){const chair=opts.chair??'seating-folding-chair';add('furniture','Furniture','furniture',[pos(chair,-.8,0,1.05,Math.PI),pos(chair,.2,0,1.05,Math.PI)],'Place the seats within the stand boundary.');}
+ return phases;
+}
+
 /** Indoor training venue: seeded shell-scheme and drape AV stands from individual kit. */
 function seedExpo(seed:number):VenueSpec{
- const r=makeRng(seed),width=48+r.int(6)*4,length=64+r.int(7)*4,cols=3+r.int(2),rows=2+r.int(3),tasks:VenueTask[]=[];
+ const {r,width,length,cols,rows,bays}=expoGrid(seed),tasks:VenueTask[]=[];
  const pos=(id:string,x:number,y:number,z:number,rot=0,size?:Vec):Placement=>({id,p:[x,y,z],rotation:[0,rot,0],size});
  const use=(id:string,phase:string,label:string,parts:Placement[],note:string,drive?:VenueTask['drive'])=>tasks.push({id,phase,label,kitId:parts[0]?.id??null,parts,target:parts[Math.floor(parts.length/2)]?.p??[0,0,0],note,...(drive?{drive}:{})});
  tasks.push({id:'briefing',phase:'Plan',label:'Confirm exhibition floor plan',kitId:null,parts:[],target:[0,0,0],note:'Build each stand and its AV kit according to the numbered exhibition layout. Keep the marked aisle open.'});
  const start:Vec=[width/2-4,0,length/2-3],landing:Vec=[width/2-4,0,length/2-8],mats=Array.from({length:5},(_,i)=>pos('flooring-heavy-trackway-mat',width/2-4,.01,length/2-8-i*1.54,0,[3.22,.115,1.54]));
  tasks.push({id:'delivery',phase:'Load-in',label:'Unload equipment through hall service door',kitId:'flooring-heavy-pallet-loaded',parts:mats,target:landing,note:'Bring the five protective load-in mats from the service door.',drive:{code:'E18',cargoId:'flooring-heavy-pallet-loaded',start,target:landing,count:5}});
- const audience:Vec[]=[],boothSpacingX=width/(cols+1),boothSpacingZ=(length-14)/(rows+1);
- for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-  const x=(col-(cols-1)/2)*boothSpacingX,z=-length/2+7+(row+1)*boothSpacingZ,n=row*cols+col+1;
-  const shell=r.chance(.78),carpet:Placement[]=[];for(let a=0;a<4;a++)for(let b=0;b<4;b++)carpet.push(pos('expo-carpet-tile',x-1.5+a,.01,z-1.5+b));
-  use('booth-'+n+'-carpet','Flooring','Stand '+n+' · carpet tiles',carpet,'Lay the individual exhibition carpet tiles in the marked bay.');
-  if(shell){
-   const posts:Placement[]=[],rails:Placement[]=[],walls:Placement[]=[],fascia:Placement[]=[];
-   for(let k=0;k<5;k++)posts.push(pos('expo-shell-post',x-2+k,.028,z-2));
-   for(const side of [-1,1]){for(let k=1;k<=4;k++)posts.push(pos('expo-shell-post',x+side*2,.028,z-2+k));
-    for(let k=0;k<4;k++)walls.push(pos('expo-shell-panel',x+side*2,.028,z-1.5+k,Math.PI/2));
-    for(const zz of [-1,1])rails.push(pos('expo-shell-beam',x+side*2,2.49,z+zz,Math.PI/2));}
-   for(let k=0;k<4;k++)walls.push(pos('expo-shell-panel',x-1.5+k,.028,z-2));
-   for(const xx of [-1,1]){rails.push(pos('expo-shell-beam',x+xx,2.49,z-2));rails.push(pos('expo-shell-beam',x+xx,2.49,z+2));fascia.push(pos('expo-fascia',x+xx,2.54,z+2));}
-   use('booth-'+n+'-posts','Stands','Stand '+n+' · shell scheme uprights',posts,'Install the individual slotted uprights.');
-   use('booth-'+n+'-rails','Stands','Stand '+n+' · cross rails',rails,'Build the modular connecting rails around the open-front stand.');
-   use('booth-'+n+'-walls','Stands','Stand '+n+' · white infill panels',walls,'Fit each separate shell scheme panel.');
-   use('booth-'+n+'-fascia','Stands','Stand '+n+' · exhibitor fascia',fascia,'Fit the fascia above the open entrance.');
-  }else{
-   const bases:Placement[]=[],posts:Placement[]=[],drape:Placement[]=[];
-   for(const x0 of [-2,0,2]){bases.push(pos('pipe-drape-base',x+x0,.03,z-1.9));posts.push(pos('pipe-drape-upright',x+x0,.07,z-1.9));}
-   for(const x0 of [-1,1]){drape.push(pos('pipe-drape-crossbar',x+x0,2.4,z-1.9));drape.push(pos('pipe-drape-black',x+x0,.07,z-1.87));}
-   use('booth-'+n+'-bases','Stands','Stand '+n+' · base plates',bases,'Place the weighted bases in the numbered bay.');
-   use('booth-'+n+'-posts','Stands','Stand '+n+' · upright frame',posts,'Fit the separate uprights.');
-   use('booth-'+n+'-walls','Stands','Stand '+n+' · drape walls',drape,'Fit the crossbars and drape, keeping the public aisle open.');
+ const audience:Vec[]=[];
+ for(const {id:n,x,z} of bays){
+  const shell=r.chance(.78),screen=r.pick(['screen-tv-43','screen-tv-55','screen-tv-65','screen-tv-75']),chair=r.chance(.45)?'seating-vip-padded-chair':'seating-folding-chair';
+  for(const p of expoStandPhases(shell?'shell':'drape',{screen,chair})){
+   const parts=p.parts.map(q=>({...q,p:[q.p[0]+x,q.p[1],q.p[2]+z] as Vec}));
+   use('booth-'+n+'-'+p.id,p.phase,'Stand '+n+' · '+p.label,parts,p.note);
   }
-  const screen=r.pick(['screen-tv-43','screen-tv-55','screen-tv-65','screen-tv-75']);
-  const av=[pos('stand-tv-floor',x+1.1,.04,z-.7),pos(screen,x+1.1,1.30,z-.7),pos('expo-counter',x-1.05,.025,z-.25),pos('expo-brochure-rack',x+1.55,.025,z+1.4)];
-  if(shell)av.push(pos('expo-rail-spot',x-1,2.09,z+1.85,Math.PI),pos('expo-rail-spot',x+1,2.09,z+1.85,Math.PI));else av.push(pos('light-led-uplight-bar',x,.04,z-1.65));
-  use('booth-'+n+'-av','Exhibitor AV','Stand '+n+' · AV and display',av,'Fit the individual display, stand, counter, literature rack and lights.');
-  const chair=r.chance(.45)?'seating-vip-padded-chair':'seating-folding-chair';
-  use('booth-'+n+'-furniture','Furniture','Stand '+n+' · furniture',[pos(chair,x-.8,0,z+1.05,Math.PI),pos(chair,x+.2,0,z+1.05,Math.PI)],'Place the seats within the stand boundary.');
   for(let i=0;i<7;i++)audience.push([x+(r.next()-.5)*4.5,.03,z+3+r.next()*1.5]);
  }
  const cables:Placement[]=[];for(let z=-length/2+10;z<length/2-5;z+=2.2)cables.push(pos('power-cable-cover-closed',width/2-6,.02,z,Math.PI/2));
