@@ -24,7 +24,7 @@ test('touring lighting truck completes actual delivery and receives exact new fi
  test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);
  const job=DISPATCH_JOBS.find(j=>j.id==='tour-premium-lighting')!;
  await openWorkshopJob(page,'open-dispatch-picker');await page.locator('[data-action=open-dispatch][data-dispatch=tour-premium-lighting]').click();
- await page.locator('[data-action=confirm-start]').click();await page.waitForFunction(()=>window.__loadout.getDebugState().screen==='game',undefined,{timeout:60000});
+ await page.locator('[data-action=confirm-start]').click();await page.waitForFunction(()=>window.__loadout?.getDebugState().screen==='game',undefined,{timeout:60000});
  await page.locator('#game-canvas').focus();await solveByHints(page);
  await page.screenshot({path:info.outputPath('new-lighting-load.png')});
  await page.locator('#send-btn').click();await expect(page.locator('[data-action=receive-dispatch]')).toBeVisible({timeout:60000});await page.locator('[data-action=receive-dispatch]').click();
