@@ -38,6 +38,31 @@ export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
 // The Equipment & Truss Handover supersedes pictures for every component ID it covers.
 Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, HANDOVER_EQUIPMENT_THUMBNAILS);
 Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, FESTIVAL_THUMBNAILS);
+// Accurate pictures rendered from the existing runtime models.
+Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
+  'ballast': blueprintKitAsset('images/audit/ballast.png'),
+  'box-coupler': blueprintKitAsset('images/audit/box-coupler.png'),
+  'brace-30': blueprintKitAsset('images/audit/brace-30.png'),
+  'brace-45': blueprintKitAsset('images/audit/brace-45.png'),
+  'brace-90': blueprintKitAsset('images/audit/brace-90.png'),
+  'clamp': blueprintKitAsset('images/audit/clamp.png'),
+  'ladder-coupler': blueprintKitAsset('images/audit/ladder-coupler.png'),
+  'led-cabinet-1000': blueprintKitAsset('images/audit/led-cabinet-1000.png'),
+  'led-cabinet-500': blueprintKitAsset('images/audit/led-cabinet-500.png'),
+  'led-panel': blueprintKitAsset('images/audit/led-panel.png'),
+  'light-deck-4x4': blueprintKitAsset('images/audit/light-deck-4x4.png'),
+  'outrigger': blueprintKitAsset('images/audit/outrigger.png'),
+  'pa-stack-adapter': blueprintKitAsset('images/audit/pa-stack-adapter.png'),
+  'rig-chain-motor': blueprintKitAsset('images/audit/rig-chain-motor.png'),
+  'ring-hoop': blueprintKitAsset('images/audit/ring-hoop.png'),
+  'safety-clip': blueprintKitAsset('images/audit/safety-clip.png'),
+  'stage-handrail': blueprintKitAsset('images/audit/stage-handrail.png'),
+  'stage-leg-low': blueprintKitAsset('images/audit/stage-leg-low.png'),
+  'stage-steps': blueprintKitAsset('images/audit/stage-steps.png'),
+  'steel-deck-8x4': blueprintKitAsset('images/audit/steel-deck-8x4.png'),
+  'tower-mast': blueprintKitAsset('images/audit/tower-mast.png'),
+  'tri-coupler': blueprintKitAsset('images/audit/tri-coupler.png'),
+});
 
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {

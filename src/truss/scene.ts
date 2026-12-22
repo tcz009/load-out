@@ -453,21 +453,16 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       break;
     }
     case 'junction': {
-      const v = comp.variant ?? 'corner-2way';
-      if (fam === 'box' && (v === 'corner-2way' || v === 'corner-3way')) {
+      if (fam === 'box') {
         addSquareCorner(b, comp);
         break;
       }
-      b.sphere([0, 0, 0], 0.15, STEEL_DARK, 5, 8);
+      // Tri and ladder retain their own open rail profiles. Former solid ball
+      // junctions were placeholder artwork; connections remain data-driven.
       for (const p of comp.ports) {
-        const dir = p.dir as Vec3;
-        const len = v === 'tee' || v === 'cross' ? 0.24 : 0.24;
-        const end: P3 = [dir[0] * len, dir[1] * len, dir[2] * len];
-        b.tube([0, 0, 0], end, 0.075, pal.chord, 7, true);
-        b.tube(vscale(end as P3, 0.82), end, 0.095, pal.dark, 8, false);
-      }
-      if (v === 'corner-3way') {
-        b.box([0, -0.09, 0], [0.22, 0.08, 0.22], pal.dark);
+        const d=p.dir as Vec3;
+        const end:P3=[d[0]*.24,d[1]*.24,d[2]*.24];
+        addTrussRun(b,[0,0,0],end,fam,.038);
       }
       break;
     }
@@ -753,6 +748,20 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
     glow: glow ? glow.build() : null,
     glowType: glow ? glowType : null,
   };
+}
+
+/** Actual procedural Blueprint render for the inventory inspector. Owned geometry
+ * and materials belong to the caller. No dummy geometry or socket changes. */
+export function buildBlueprintInspectionModel(id:string):THREE.Group{
+ const comp=requireComponent(id),geo=buildPieceGeometry(comp),g=new THREE.Group();
+ const body=new THREE.Mesh(geo.body,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.32}));
+ body.castShadow=true;body.receiveShadow=false;g.add(body);
+ if(geo.glow&&geo.glowType){
+   const colors={led:[0x0a2e46,0x1ed7ff],lamp:[0xfff3c4,0xffd166],hoop:[0x3a1740,0xff8fe8]} as const;
+   const [color,emissive]=colors[geo.glowType];
+   g.add(new THREE.Mesh(geo.glow,new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:1.35,roughness:.3,metalness:0})));
+ }
+ return g;
 }
 
 /* ========================================================================== */

@@ -103,6 +103,7 @@ import { renderEquipmentThumbnails, type ThumbnailMap } from '../render/thumbnai
 import { assetUrl } from '../assets';
 import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone } from '../forklift/forklift-frenzy';
 import type { TrussMaster as TrussMasterInstance } from '../truss';
+import type { KitShowroom as KitShowroomInstance } from '../showroom/kit-showroom';
 import type { VehicleShowroom as VehicleShowroomInstance } from '../showroom/vehicle-showroom';
 import { V2_META } from '../v2-meta';
 
@@ -389,6 +390,7 @@ export class LoadOutApp {
   private forklift: ForkliftFrenzy | null = null;
   private truss: TrussMasterInstance | null = null;
   private showroom: VehicleShowroomInstance | null = null;
+  private kitShowroom: KitShowroomInstance | null = null;
   private telehandler: TelehandlerSideJob | null = null;
   private barrierShift: BarrierShift | null = null;
   private cableCrew: CableCrew | null = null;
@@ -399,7 +401,7 @@ export class LoadOutApp {
   private festivalJob: FieldToFestivalJob | null = null;
   private followspot: FollowspotJob | null = null;
   private gafferCinematic: GafferCinematic | null = null;
-  private overlayOpening: 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | null = null;
+  private overlayOpening: 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
 
@@ -1356,6 +1358,10 @@ export class LoadOutApp {
             <span class="home-more-icon" aria-hidden="true">360°</span>
             <span class="home-more-copy"><span class="home-more-eyebrow">FLEET SHOWROOM</span><strong>Inspect the fleet</strong><small>${V2_META.showroomVehicles} vehicles · liveries, mast & boom</small></span>
           </button>
+          <button type="button" class="home-more-card home-more-showroom" data-action="open-kit-showroom" style="--more-accent:#ffd43b">
+            <span class="home-more-icon" aria-hidden="true">3D</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">KIT SHOWROOM</span><strong>Inspect the full inventory</strong><small>Truck kit · Blueprint · 360° models</small></span>
+          </button>
         </div>
         <p class="home-footnote">No compulsory ads. No pay-to-win. Just trucks, tea and very serious stacking.</p>
       </div>`;
@@ -1480,6 +1486,10 @@ export class LoadOutApp {
       <section class="locker-section">
         <div class="section-heading"><div><span class="eyebrow">THE FLEET</span><h2>Five British motors</h2></div><span class="tiny-note">${unlockedVehicles} / ${VEHICLES.length} unlocked</span></div>
         <div class="vehicle-grid">${vehicles}</div>
+        <button type="button" class="home-more-card home-more-showroom" data-action="open-kit-showroom" style="--more-accent:#ffd43b">
+            <span class="home-more-icon" aria-hidden="true">3D</span>
+            <span class="home-more-copy"><span class="home-more-eyebrow">KIT SHOWROOM</span><strong>Inspect the full inventory</strong><small>Truck kit · Blueprint · 360° models</small></span>
+          </button>
       </section>
       <section class="locker-section">
         <div class="section-heading"><div><span class="eyebrow">PAINT SHOP</span><h2>Liveries</h2></div><span class="tiny-note">${unlockedLiveries(this.save).length} / ${LIVERIES.length} unlocked</span></div>
@@ -2197,12 +2207,12 @@ export class LoadOutApp {
     this.overlayReturnAction = null;
     if (!action) return;
     window.requestAnimationFrame(() => {
-      this.appEl.querySelector<HTMLElement>(`[data-action="${action}"]`)?.focus({ preventScroll: true });
+      [...this.appEl.querySelectorAll<HTMLElement>(`[data-action="${action}"]`)].find(el => el.offsetParent !== null)?.focus({ preventScroll: true });
     });
   }
 
   private async openTelehandler(): Promise<void> {
-    if (this.festivalJob || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.overlayOpening = 'telehandler';
     this.audio.stopVoice();
@@ -2236,7 +2246,7 @@ export class LoadOutApp {
   }
 
   private async openBarrierCrew(): Promise<void> {
-    if (this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.overlayOpening = 'barrier';
     this.audio.stopVoice();
@@ -2258,7 +2268,7 @@ export class LoadOutApp {
   }
 
   private async openCableCrew(): Promise<void> {
-    if (this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening = 'cable';this.audio.stopVoice();
     try {
       const { openCableCrew } = await import('../cable/cable-crew');
@@ -2271,7 +2281,7 @@ export class LoadOutApp {
     } finally {this.overlayOpening = null;}
   }
   private async openLedTechnician(): Promise<void> {
-    if (this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening = 'led';this.audio.stopVoice();
     try{
       const { openLedTechnician } = await import('../led/led-technician');
@@ -2283,7 +2293,7 @@ export class LoadOutApp {
     finally {this.overlayOpening=null;}
   }
   private async openSeatingCrew(): Promise<void> {
-    if (this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening='seating';this.audio.stopVoice();
     try {
       const {openSeatingCrew}=await import('../seating/seating-crew');
@@ -2295,7 +2305,7 @@ export class LoadOutApp {
     finally{this.overlayOpening=null;}
   }
   private async openFlooringCrew(): Promise<void> {
-    if (this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening='flooring';this.audio.stopVoice();
     try {
       const {openFlooringCrew}=await import('../flooring/flooring-crew');
@@ -2307,7 +2317,7 @@ export class LoadOutApp {
     finally{this.overlayOpening=null;}
   }
   private async openPowerCrew(): Promise<void> {
-    if (this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening='power';this.audio.stopVoice();
     try {
       const {openPowerCrew}=await import('../power/power-crew');
@@ -2319,7 +2329,7 @@ export class LoadOutApp {
     finally{this.overlayOpening=null;}
   }
   private async openFieldToFestival(): Promise<void> {
-    if (this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal(); this.overlayOpening = 'festival'; this.audio.stopVoice();
     try {
       const { FieldToFestivalJob } = await import('../festival/field-to-festival');
@@ -2332,7 +2342,7 @@ export class LoadOutApp {
   }
 
   private async openFollowspot(): Promise<void> {
-    if (this.festivalJob || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.overlayOpening = 'followspot';
     this.audio.stopVoice();
@@ -2356,7 +2366,7 @@ export class LoadOutApp {
   }
 
   private openForkliftFrenzy(): void {
-    if (this.festivalJob || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     // The garage/hub is a menu space; Forklift Frenzy switches to the loading
     // bed when a shift starts and back to menu when it returns to the hub.
@@ -2377,7 +2387,7 @@ export class LoadOutApp {
   }
 
   private async openTrussMaster(): Promise<void> {
-    if (this.festivalJob || this.truss || this.showroom || this.forklift || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.truss || this.showroom || this.forklift || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.setMusic('menu');
     this.overlayOpening = 'truss';
@@ -2404,8 +2414,25 @@ export class LoadOutApp {
     this.showScreen('home');
   }
 
+  private async openKitShowroom(): Promise<void> {
+    if (this.kitShowroom || this.festivalJob || this.showroom || this.truss || this.forklift || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
+    this.closeModalInternal();
+    this.setMusic('menu');
+    this.overlayOpening = 'kit-showroom';
+    try {
+      const { KitShowroom } = await import('../showroom/kit-showroom');
+      this.kitShowroom = new KitShowroom(this.appEl, { onExit: () => {
+        this.kitShowroom?.destroy(); this.kitShowroom = null; this.deactivateOverlay();
+      }});
+      this.activateOverlay(this.kitShowroom.root, 'Kit Showroom', 'open-kit-showroom');
+    } catch (error) {
+      console.error('Kit Showroom could not open', error);
+      this.toast('Kit Showroom could not open. Try again.');
+    } finally { this.overlayOpening = null; }
+  }
+
   private async openVehicleShowroom(): Promise<void> {
-    if (this.festivalJob || this.showroom || this.truss || this.forklift || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.festivalJob || this.showroom || this.truss || this.forklift || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.ledTechnician || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.setMusic('menu');
     this.overlayOpening = 'showroom';
@@ -2891,6 +2918,9 @@ export class LoadOutApp {
         return;
       case 'open-truss-master':
         void this.openTrussMaster();
+        return;
+      case 'open-kit-showroom':
+        void this.openKitShowroom();
         return;
       case 'open-vehicle-showroom':
         void this.openVehicleShowroom();
@@ -4180,7 +4210,7 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
+      if (this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
         this.telehandler?.update(dt);
         this.followspot?.update(dt);
         this.barrierShift?.update(dt);
@@ -4192,6 +4222,7 @@ export class LoadOutApp {
         this.forklift?.update(dt);
         this.truss?.update(dt);
         this.showroom?.update(dt);
+        this.kitShowroom?.update(dt);
         this.rafHandle = window.requestAnimationFrame(frame);
         return;
       }

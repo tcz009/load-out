@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — 3D Kit Showroom
+
+- Adds a searchable read-only inventory with 86 truck items, 199 Blueprint pieces and 16 separately labelled reference models. Inspect actual 3D assets, orbit/zoom and compare supplied artwork without changing stock or saves.
+- Restores 22 missing Blueprint pictures and removes obsolete rounded junction placeholders. See [3D Kit Inventory Audit](docs/3D-KIT-INVENTORY-AUDIT.md).
+
 ## 2.8.0 — Gaffer Festival Voiceover
 
 - Appends 38 approved Jim festival/seating/flooring/power cues (63 Crew/Festival cues total; advert excluded).
