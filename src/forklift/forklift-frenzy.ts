@@ -151,7 +151,6 @@ function shortWait(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-import type { GafferCinematic } from '../ui/gaffer-cinematic';
 
 export class ForkliftFrenzy {
   readonly root: HTMLDivElement;
@@ -180,8 +179,6 @@ export class ForkliftFrenzy {
   private ghost: THREE.Group | null = null;
   private gaffer: THREE.Group | null = null;
   private gafferArm: THREE.Group | null = null;
-  private gafferCinematic: GafferCinematic | null = null;
-  private gafferIntroSeen = false;
   private gafferText = '';
   private gafferTimer = 0;
   private elapsed = 0;
@@ -773,7 +770,6 @@ export class ForkliftFrenzy {
     this.startForkliftAudio();
     // Telehandler has its own separate playable shifts; standard forklift cue here.
     // Moving to a new shift cuts off the previous shift’s result call.
-    if (!this.gafferIntroSeen) { this.gafferIntroSeen = true; void this.playGafferIntro(); }
     const startCue = this.sayCues(['forklift.start'], { force: true });
     if (!startCue && !this.forkliftVoiceActive() && this.audio.getSettings().banterFrequency !== 'off') {
       // Content fallback: deliver the opener as a static Gaffer line if the new cue
@@ -784,8 +780,6 @@ export class ForkliftFrenzy {
   }
 
   private clearLevel(): void {
-    this.gafferCinematic?.finish();
-    this.gafferCinematic = null;
     this.stopForkliftAudio({ withStopSound: false });
     if (this.mastLoop) {
       this.mastLoop.stop(0.05);
@@ -982,25 +976,6 @@ export class ForkliftFrenzy {
     });
   }
 
-  private async playGafferIntro(): Promise<void> {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    try {
-      const { GafferCinematic } = await import('../ui/gaffer-cinematic');
-      if (this.destroyed || this.mode !== 'play' || this.gafferCinematic) return;
-      // The intro is a non-modal radio/visual overlay. A driver may already
-      // be holding an accelerator or hydraulic key while the lazy clip opens
-      // or closes; clearing those inputs silently stops the machine until the
-      // player releases and presses again. Pause, blur and exit still clear.
-      const cine = new GafferCinematic(document.body, 'intro', () => {
-        if (this.gafferCinematic === cine) this.gafferCinematic = null;
-        this.lastTime = performance.now();
-      }, this.audio.getVoiceState().subtitles);
-      this.gafferCinematic = cine;
-    } catch (error) {
-      console.warn('Gaffer intro cinematic unavailable', error);
-    }
-  }
-
   private buildGaffer(): void {
     const g = new THREE.Group();
     g.name = 'Forklift Gaffer guide';
@@ -1046,7 +1021,7 @@ export class ForkliftFrenzy {
         ${this.level.terrain?'<p class="ff-surface" id="ff-surface">GRASS</p>':''}
         <p class="ff-metrics"><span>BALANCE <b id="ff-balance">100</b></span><span>DAMAGE <b id="ff-damage">0</b></span></p>
       </aside>
-      <div class="ff-caption" id="ff-caption"><img class="ff-gaffer-mark" src="${PUBLIC_BASE_URL}assets/characters/reactions/welcome.webp" width="38" height="38" alt="" /><p id="ff-gaffer-text"></p></div>
+      <div class="ff-caption" id="ff-caption"><p id="ff-gaffer-text"></p></div>
       <div class="ff-toast" id="ff-toast" role="status"></div>
       <div class="ff-prompt" id="ff-prompt"></div>
       <section class="ff-controls" aria-label="Forklift controls">
@@ -1611,7 +1586,7 @@ export class ForkliftFrenzy {
       fast: this.elapsed <= this.level.parTime * 0.6,
     }), { force: true });
     this.ui.insertAdjacentHTML('beforeend', `<div class="ff-modal-backdrop"><section class="ff-modal ff-win" role="dialog" aria-modal="true">
-      <img class="ff-result-gaffer" src="${PUBLIC_BASE_URL}assets/characters/reactions/${stars === 3 ? "victory" : "cheeky"}.webp" alt="" width="56" height="56" />
+
       <p class="ff-kicker">SHIFT ${String(this.level.number).padStart(2, '0')} · COMPLETE</p>
       <h2>${stars === 3 ? 'Lovely jubbly!' : stars === 2 ? 'Good shift!' : 'It’s in!'}</h2>
       <div class="ff-stars" aria-label="${stars} out of 3 stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>

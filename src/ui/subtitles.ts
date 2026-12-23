@@ -1,4 +1,3 @@
-import {PUBLIC_BASE_URL} from '../assets/public-base';
 /**
  * App-level dialogue caption layer for the Gaffer 100 voice pack.
  *
@@ -120,8 +119,9 @@ export class SubtitleLayer {
     this.speakerEl.textContent = options.speaker ? options.speaker : '';
     this.speakerEl.hidden = !options.speaker;
     this.textEl.textContent = options.caption;
-    this.portraitEl.hidden = !options.portrait;
-    if (options.portrait) this.portraitEl.src = `${PUBLIC_BASE_URL}assets/characters/reactions/${options.portrait}.webp`;
+    // Text radio only while no cinematic is visually approved.
+    this.portraitEl.hidden = true;
+    this.portraitEl.removeAttribute('src');
     this.el.dataset.event = options.event ?? '';
     this.el.dataset.audible = options.audible === false ? 'false' : 'true';
     this.el.dataset.visible = 'true';

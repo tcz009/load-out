@@ -30,7 +30,6 @@ import type { CableCrew } from '../cable/cable-crew';
 import type { BarrierShift } from '../barrier/barrier-shift';
 import type { TelehandlerSideJob } from '../telehandler/side-job';
 import type { FollowspotJob } from '../followspot/followspot-job';
-import type { GafferCinematic } from './gaffer-cinematic';
 import { AudioEngine, ALL_GAFFER_CUES, type SfxName } from '../game/audio';
 import { isBanterFrequency, type AudioPreferences, type BanterFrequency } from '../game/audio-preferences';
 import {
@@ -436,8 +435,6 @@ export class LoadOutApp {
   private droneJob: DroneJob | null = null;
   private pontoonJob: PontoonJob | null = null;
   private followspot: FollowspotJob | null = null;
-  private gafferCinematic: GafferCinematic | null = null;
-  private dispatchCinematicDone: Promise<void> = Promise.resolve();
   private overlayOpening: 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
@@ -606,11 +603,11 @@ export class LoadOutApp {
       <footer class="dock" id="dock" hidden>
         <div class="gaffer-slot" id="gaffer-slot">
           <div class="gaffer-idle" id="gaffer-idle" aria-hidden="true">
-            <span class="gaffer-avatar">G</span>
+
             <span class="gaffer-idle-copy"><strong>THE GAFFER</strong> · watching the load</span>
           </div>
           <div class="gaffer-bubble" id="gaffer-bubble" role="status" aria-live="polite" hidden>
-            <span class="gaffer-avatar" aria-hidden="true">G</span>
+
             <span class="gaffer-copy"><span class="gaffer-name">THE GAFFER</span> <span id="gaffer-text"></span></span>
           </div>
         </div>
@@ -2082,8 +2079,6 @@ export class LoadOutApp {
     this.voiceDelivery = null;
     this.hintNudgeMoves = null;
     this.hintNotice = null;
-    if (this.gafferCinematic) this.gafferCinematic.finish();
-    this.dispatchCinematicDone = Promise.resolve();
     this.play = null;
     this.playMode = null;
     this.playLevel = null;
@@ -2184,9 +2179,6 @@ export class LoadOutApp {
     const sceneLevel = session.vehicleId === level.vehicleId ? level : { ...level, vehicleId: session.vehicleId };
     this.scene.showLevel(sceneLevel, activeLivery(this.save), activeCrewKit(this.save));
     this.enterGameShell(level);
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      void import('./gaffer-cinematic').then(m => m.prepareGafferCinematic()).catch(() => undefined);
-    }
     this.updateHudStatic();
     const loc = locationDef(level.location);
     this.startAmbience(level.location, loc.weather);
@@ -2364,7 +2356,7 @@ export class LoadOutApp {
   }
 
   private async openBarrierCrew(): Promise<void> {
-    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
     this.overlayOpening = 'barrier';
     this.audio.stopVoice();
@@ -2385,7 +2377,7 @@ export class LoadOutApp {
   }
 
   private async openCableCrew(): Promise<void> {
-    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening = 'cable';this.audio.stopVoice();
     try {
       const { openCableCrew } = await import('../cable/cable-crew');
@@ -2417,7 +2409,7 @@ export class LoadOutApp {
     }catch(err){console.error(err);this.toast('Could not open delivery. Resume from Home.');}finally{this.overlayOpening=null;}
   }
   private async openSiteAccess():Promise<void>{
-    if(this.kitShowroom||this.venueJob||this.festivalJob||this.gafferCinematic||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
+    if(this.kitShowroom||this.venueJob||this.festivalJob||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='site-access';this.audio.stopVoice();
     try{const {openSiteAccess}=await import('../site-access/site-access');
       this.siteAccessJob=await openSiteAccess(this.appEl,this.audio,()=>{this.siteAccessJob?.destroy();this.siteAccessJob=null;this.deactivateOverlay();});
@@ -2425,7 +2417,7 @@ export class LoadOutApp {
     }catch(error){console.error('Site Access Crew could not open',error);this.toast('Site Access Crew could not open. Try again.');}finally{this.overlayOpening=null;}
   }
   private async openRigPrep():Promise<void>{
-    if(this.kitShowroom||this.venueJob||this.festivalJob||this.gafferCinematic||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
+    if(this.kitShowroom||this.venueJob||this.festivalJob||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='rig-prep';this.audio.stopVoice();
     try{const {openRigPrep}=await import('../rig-prep/rig-prep');
       this.rigPrepJob=await openRigPrep(this.appEl,this.audio,()=>{this.rigPrepJob?.destroy();this.rigPrepJob=null;this.deactivateOverlay();});
@@ -2433,7 +2425,7 @@ export class LoadOutApp {
     }catch(error){console.error('Rigging Prep could not open',error);this.toast('Rigging Prep could not open. Try again.');}finally{this.overlayOpening=null;}
   }
   private async openPatchCrew():Promise<void>{
-    if(this.kitShowroom||this.venueJob||this.festivalJob||this.gafferCinematic||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
+    if(this.kitShowroom||this.venueJob||this.festivalJob||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='patch-crew';this.audio.stopVoice();
     try{const {openPatchCrew}=await import('../patch-crew/patch-crew');
       this.patchCrewJob=await openPatchCrew(this.appEl,this.audio,()=>{this.patchCrewJob?.destroy();this.patchCrewJob=null;this.deactivateOverlay();});
@@ -2441,7 +2433,7 @@ export class LoadOutApp {
     }catch(error){console.error('Patch Crew could not open',error);this.toast('Patch Crew could not open. Try again.');}finally{this.overlayOpening=null;}
   }
   private async openSoundcheck():Promise<void>{
-    if(this.kitShowroom||this.venueJob||this.festivalJob||this.gafferCinematic||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
+    if(this.kitShowroom||this.venueJob||this.festivalJob||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='soundcheck';this.audio.stopVoice();
     try{const {openSoundcheck}=await import('../soundcheck/soundcheck');
       this.soundcheckJob=await openSoundcheck(this.appEl,this.audio,()=>{this.soundcheckJob?.destroy();this.soundcheckJob=null;this.deactivateOverlay();});
@@ -2449,7 +2441,7 @@ export class LoadOutApp {
     }catch(error){console.error('Soundcheck could not open',error);this.toast('Soundcheck could not open. Try again.');}finally{this.overlayOpening=null;}
   }
   private async openShowControl():Promise<void>{
-    if(this.kitShowroom||this.venueJob||this.festivalJob||this.gafferCinematic||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
+    if(this.kitShowroom||this.venueJob||this.festivalJob||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='show-control';this.audio.stopVoice();
     try{const {openShowControl}=await import('../show-control/show-control');
       this.showControlJob=await openShowControl(this.appEl,this.audio,()=>{this.showControlJob?.destroy();this.showControlJob=null;this.deactivateOverlay();});
@@ -2457,7 +2449,7 @@ export class LoadOutApp {
     }catch(error){console.error('Show Control could not open',error);this.toast('Show Control could not open. Try again.');}finally{this.overlayOpening=null;}
   }
   private async openLedTechnician(rigMode:import('../led/led-rigging-kit').LedRigMode='classic'): Promise<void> {
-    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening = 'led';this.audio.stopVoice();
     try{
       const { openLedTechnician } = await import('../led/led-technician');
@@ -2469,7 +2461,7 @@ export class LoadOutApp {
     finally {this.overlayOpening=null;}
   }
   private async openSeatingCrew(): Promise<void> {
-    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening='seating';this.audio.stopVoice();
     try {
       const {openSeatingCrew}=await import('../seating/seating-crew');
@@ -2481,7 +2473,7 @@ export class LoadOutApp {
     finally{this.overlayOpening=null;}
   }
   private async openFlooringCrew(): Promise<void> {
-    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening='flooring';this.audio.stopVoice();
     try {
       const {openFlooringCrew}=await import('../flooring/flooring-crew');
@@ -2493,7 +2485,7 @@ export class LoadOutApp {
     finally{this.overlayOpening=null;}
   }
   private async openPowerCrew(): Promise<void> {
-    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();this.overlayOpening='power';this.audio.stopVoice();
     try {
       const {openPowerCrew}=await import('../power/power-crew');
@@ -2558,7 +2550,7 @@ export class LoadOutApp {
   }
 
   private async openFieldToFestival(): Promise<void> {
-    if (this.kitShowroom || this.venueJob || this.festivalJob || this.gafferCinematic || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal(); this.overlayOpening = 'festival'; this.audio.stopVoice();
     try {
       const { FieldToFestivalJob } = await import('../festival/field-to-festival');
@@ -3805,9 +3797,7 @@ export class LoadOutApp {
     this.logAudio('yard', 'kit.ratchet');
     // Send-off line at the doors; the reward cue is queued behind it if it starts.
     this.requestCues(['truck.dispatch']);
-    // Trigger the Jim dispatch wave on valid Strap & Send only; it is non-modal and
-    // ends before the result sheet's own buttons are shown.
-    this.dispatchCinematicDone = this.playGafferDispatchCinematic();
+    // Use the existing send-off voice and visible truck animation only.
     this.scene.playSuccess(pieces);
     this.haptic([18, 28, 18, 40, 70]);
     const tokenPlay = this.play;
@@ -3827,35 +3817,6 @@ export class LoadOutApp {
       if (this.play !== tokenPlay) return;
       this.playSound('complete');
     }, timing.completeMs);
-  }
-
-  private async playGafferDispatchCinematic(): Promise<void> {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const token = this.play;
-    let timedOut = false;
-    let cine: GafferCinematic | undefined;
-    let timer = 0;
-    const limit = new Promise<void>(resolve => {
-      timer = window.setTimeout(() => { timedOut = true; cine?.finish(); resolve(); }, 5500);
-    });
-    const playback = (async () => {
-      try {
-        const { GafferCinematic } = await import('./gaffer-cinematic');
-        if (timedOut || this.play !== token || this.gafferCinematic) return;
-        await new Promise<void>(resolve => {
-          cine = new GafferCinematic(document.body, 'dispatch', () => {
-            if (this.gafferCinematic === cine) this.gafferCinematic = null;
-            resolve();
-          }, this.save.settings.subtitles);
-          this.gafferCinematic = cine;
-          if (this.play !== token || timedOut) cine.finish();
-        });
-      } catch (error) {
-        console.warn('Gaffer dispatch cinematic unavailable', error);
-      }
-    })();
-    await Promise.race([playback, limit]);
-    window.clearTimeout(timer);
   }
 
   private handleCompletedRun(result: import('../game/types').RunResult, session: LevelSession, level: LevelDef, mode: GameMode): void {
@@ -3925,12 +3886,7 @@ export class LoadOutApp {
 
     const token = this.play;
     const delay = mode === 'festival' && festivalStage ? 1500 : 1880;
-    const done = this.dispatchCinematicDone;
-    this.later(() => {
-      // A lazy clip must finish (or hit its bounded fallback) before exposing
-      // the result sheet; never cover the next-job controls with the caption.
-      void done.then(() => { if (this.play === token) this.showResultModal(); });
-    }, delay);
+    this.later(() => { if (this.play === token) this.showResultModal(); }, delay);
   }
 
   private scheduleTetrisResult(session: TetrisSession): void {
@@ -3972,7 +3928,6 @@ export class LoadOutApp {
     const ctx = this.resultContext;
     if (!ctx) return;
     // Never let the dispatch wide-shot caption sit over the result sheet controls.
-    if (this.gafferCinematic) { this.gafferCinematic.finish(); this.gafferCinematic = null; }
     if (ctx.festivalStage && ctx.festival) {
       const html = `
         <p class="modal-kicker">FESTIVAL CHAOS · TRUCK ${ctx.festival.index + 1} OF ${ctx.festival.jobs.length}</p>
