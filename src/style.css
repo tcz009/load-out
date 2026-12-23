@@ -4318,3 +4318,36 @@ html:has(.app.is-menu) body {
 .menu-header-actions { display:flex; align-items:center; gap:6px; flex:none; }
 .menu-help-button { margin-block:-4px; border:1px solid #a4bedb; background:#192d55; color:#fff; border-radius:10px; min-width:48px; min-height:44px; font-size:11px; font-weight:800; padding:5px 7px; cursor:pointer; }
 @media(max-width:360px) { .menu-header-actions { gap:4px; } .menu-help-button { min-width:44px; padding:4px; } .menu-brand span { overflow-wrap:anywhere; font-size:9px; } }
+
+
+/* Home: a dedicated live vehicle stage beside the title, so neither can
+   obscure the other and shift actions remain within the phone viewport. */
+.app[data-screen="home"] .canvas-wrap {
+  position: absolute;
+  height: auto;
+  border-radius: 12px;
+}
+.app[data-screen="home"] #game-canvas { transform: none; }
+.app[data-screen="home"] .menu-layer { background: transparent; }
+.app[data-screen="home"] .home-hero {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px max(12px, var(--app-safe-right)) 9px max(12px, var(--app-safe-left));
+}
+.home-hero-copy { min-width: 0; }
+.app[data-screen="home"] .hero-logo-art { width: 100%; max-width: 460px; }
+.home-hero-copy .hero-tagline { margin-top: 8px; line-height: 1.5; font-size: clamp(8px, 2vw, 12px); }
+.app[data-screen="home"] .home-scene-gap {
+  height: clamp(92px, 16svh, 146px);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.16);
+}
+@media (min-width: 760px) and (min-height: 581px) {
+  .app[data-screen="home"] .home-hero { padding: 12px 25px 14px; gap: 26px; }
+  .app[data-screen="home"] .home-scene-gap { height: clamp(160px, 23svh, 240px); }
+}
+@media (max-width: 365px), (max-height: 580px) {
+  .app[data-screen="home"] .home-scene-gap { height: clamp(76px, 15svh, 100px); }
+}

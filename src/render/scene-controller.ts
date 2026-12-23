@@ -430,7 +430,7 @@ export class SceneController {
 
   private applyViewFraming(): void {
     if (this.homeFraming) {
-      this.camera.setViewOffset(this.width, this.height, 0, this.height * 0.085, this.width, this.height);
+      this.camera.clearViewOffset();
     } else if (this.focusMode === 'hero' && this.height < 380) {
       // Short phone stages (notably 320x568 after the new Gaffer strip) need a
       // few pixels of downward guard so the top-left cargo corner clears the
@@ -452,26 +452,30 @@ export class SceneController {
     search.fov = this.camera.fov;
     search.aspect = this.camera.aspect;
     search.updateProjectionMatrix();
-    const dir = new THREE.Vector3(
-      Math.sin(this.baseAzimuth) * Math.cos(this.baseElevation),
+    const azimuths = this.homeFraming ? [-0.27, -0.135, 0, 0.135, 0.27].map(offset => this.baseAzimuth + offset) : [this.baseAzimuth];
+    const dirs = azimuths.map(azimuth => new THREE.Vector3(
+      Math.sin(azimuth) * Math.cos(this.baseElevation),
       Math.sin(this.baseElevation),
-      Math.cos(this.baseAzimuth) * Math.cos(this.baseElevation),
-    );
+      Math.cos(azimuth) * Math.cos(this.baseElevation),
+    ));
     let lo = 2;
     let hi = 140;
     const projected = new THREE.Vector3();
     for (let i = 0; i < 22; i += 1) {
       const mid = (lo + hi) / 2;
-      search.position.copy(this.target).addScaledVector(dir, mid);
-      search.lookAt(this.target);
-      search.updateMatrixWorld();
       let fits = true;
-      for (const point of this.fitPoints) {
-        projected.copy(point).project(search);
-        if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > this.fitLimit || Math.abs(projected.y) > this.fitLimit) {
-          fits = false;
-          break;
+      for (const dir of dirs) {
+        search.position.copy(this.target).addScaledVector(dir, mid);
+        search.lookAt(this.target);
+        search.updateMatrixWorld();
+        for (const point of this.fitPoints) {
+          projected.copy(point).project(search);
+          if (projected.z < -1 || projected.z > 1 || Math.abs(projected.x) > this.fitLimit || Math.abs(projected.y) > this.fitLimit) {
+            fits = false;
+            break;
+          }
         }
+        if (!fits) break;
       }
       if (fits) hi = mid;
       else lo = mid;

@@ -1326,10 +1326,12 @@ export class LoadOutApp {
     const location = locationDef(nextLevel.location);
     screen.innerHTML = `
       <div class="home-hero">
-        <h1 class="hero-logo-art"><img src="${assetUrl('brand.logo.wordmark')}" alt="Load Out – Event Crew Simulator" width="960" height="300" decoding="async" /></h1>
-        <p class="hero-tagline">LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
+        <div class="home-hero-copy">
+          <h1 class="hero-logo-art"><img src="${assetUrl('brand.logo.wordmark')}" alt="Load Out – Event Crew Simulator" width="960" height="300" decoding="async" /></h1>
+          <p class="hero-tagline">LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
+        </div>
+        <div class="home-scene-gap" aria-hidden="true"></div>
       </div>
-      <div class="home-scene-gap" aria-hidden="true"></div>
       <div class="home-sheet">
         <div class="sheet-grip" aria-hidden="true"></div>
         ${this.parked ? `<button type="button" class="next-job home-resume" data-action="resume-shift">
@@ -4428,6 +4430,18 @@ export class LoadOutApp {
 
   private layoutStage(): void {
     const wrap = this.byId('canvas-wrap');
+    if (this.screen === 'home') {
+      const slot = this.byId('screen-home').querySelector('.home-scene-gap')?.getBoundingClientRect();
+      if (slot && slot.width > 0 && slot.height > 0) {
+        const app = this.appEl.getBoundingClientRect();
+        wrap.style.top = `${slot.top - app.top}px`;
+        wrap.style.left = `${slot.left - app.left}px`;
+        wrap.style.right = `${app.right - slot.right}px`;
+        wrap.style.bottom = `${app.bottom - slot.bottom}px`;
+        this.scene.resize(wrap.clientWidth, wrap.clientHeight, window.devicePixelRatio || 1);
+        return;
+      }
+    }
     if (this.screen !== 'game') {
       wrap.style.top = '0px';
       wrap.style.left = '0px';
