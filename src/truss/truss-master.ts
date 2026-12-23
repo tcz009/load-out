@@ -1,5 +1,6 @@
+import {requestCreativeVoice,resolveCreativeVoice,type CreativeVoiceHook} from '../game/creative-voice';
 import {afterfilmSupport,recordAfterfilm,saveAfterfilm,readAfterfilm,downloadAfterfilm,DEFAULT_AFTERFILM_SHOTS,sampleAfterfilmShot,type AfterfilmShot,type Afterfilm} from '../venues/afterfilm';
-import { ROOM_PRESETS, ROOM_KIT, roomPreset, roomPlacementError, isRoomKit, type RoomPreset } from './room-blueprint';
+import { ROOM_PRESETS, roomKitFor, roomPreset, roomPlacementError, roomPiecePose, roomHasLighting, isClubRoom, isRoomKit, type RoomPreset } from './room-blueprint';
 import {markCrew} from '../venues/creative-career';
 import { remainingDeliveryStock } from './studio';
 /**
@@ -446,6 +447,7 @@ export class TrussMaster {
   private studioCollapsed = false;
   private roomPickerOpen=false;
   private roomShow=false;
+  private roomVoiceAccepted=new Set<string>();
   private roomFilmDirector='tour';
   private roomFilmEvent='';
   private roomFilmVenue='';
@@ -1342,7 +1344,7 @@ export class TrussMaster {
         </div>
 
         <div class="tm-studio-cta tm-room-cta">
-          <div><span class="tm-eyebrow">ROOM BLUEPRINT</span><h3>Corporate &amp; hotel events</h3><p>Choose a room and build it yourself, one piece at a time.</p>
+          <div><span class="tm-eyebrow">ROOM BLUEPRINT</span><h3>Hotels, conference rooms &amp; clubs</h3><p>Choose a hotel, warehouse rave or modern club, then build your own layout.</p>
           <div class="tm-room-presets">${ROOM_PRESETS.map(r=>`<button class="tm-btn tm-btn-sm" data-action="studio-room" data-room="${r.id}" data-testid="truss-room-${r.id}"><strong>${r.label}</strong><small>${r.grid.width/2} × ${r.grid.depth/2} m</small></button>`).join('')}</div></div>
         </div>
         <div class="tm-studio-cta tm-demo-cta">
@@ -1661,7 +1663,7 @@ export class TrussMaster {
     const stockMode = Boolean(this.engine.stock);
     const group = PALETTE_GROUPS.find((g) => g.id === this.paletteGroup) ?? PALETTE_GROUPS[0];
     const room = this.screen==='studio' ? roomPreset(this.studioDesign?.tags):undefined;
-    const comps = (room&&group.id==='room'?ROOM_KIT.map(requireComponent):componentsInGroup(group.id)).filter((c) => {
+    const comps = (room&&group.id==='room'?roomKitFor(room).map(requireComponent):componentsInGroup(group.id)).filter((c) => {
       const s = this.stockOf(c.id);
       return s === null || s > 0;
     });
@@ -2103,7 +2105,7 @@ export class TrussMaster {
       return;
     }
     this.selectedComponent = componentId;
-    this.paletteGroup = this.screen==='studio'&&roomPreset(this.studioDesign?.tags)&&isRoomKit(componentId)?'room':comp.paletteGroup;
+    this.paletteGroup = this.screen==='studio'&&roomPreset(this.studioDesign?.tags)&&roomKitFor(roomPreset(this.studioDesign?.tags)).includes(componentId)?'room':comp.paletteGroup;
     this.rotationOffset = 0;
     this.removeMode = false;
     this.paletteOpen = true;
@@ -2111,6 +2113,7 @@ export class TrussMaster {
     this.renderPalette();
     this.updateToolbarState();
     this.sfx('select');
+    if(this.screen==='studio')this.roomCue('gaffer.v3.blueprint.select');
     if (this.hover && this.screen === 'play' && this.phase === 'playing') this.updatePreviewAt(this.hover.x, this.hover.y);
     if (this.screen === 'studio' && this.studioSelectedKey) {
       this.studioSelectedKey = null;
@@ -2132,7 +2135,7 @@ export class TrussMaster {
     if (!this.engine) return null;
     const room=this.screen==='studio'?roomPreset(this.studioDesign?.tags):undefined;
     if(room&&isRoomKit(componentId)){
-      const p:PlacedPiece={componentId,anchor:[Math.round(hitGrid[0]),0,Math.round(hitGrid[2])],orientation:this.studioDrag?.orig.orientation??((this.rotationOffset%4+4)%4)};
+      const p=roomPiecePose(componentId,Math.round(hitGrid[0]),Math.round(hitGrid[2]),this.studioDrag?.orig.orientation??((this.rotationOffset%4+4)%4),this.engine.pieces);
       if(roomPlacementError(p,this.engine.pieces,this.engine.grid,room))return null;
       const check=this.engine.check(p);
       if(!check.ok||!check.placement)return null;
@@ -2255,7 +2258,7 @@ export class TrussMaster {
         }
         const room=roomPreset(this.studioDesign?.tags);
         if(room&&isRoomKit(this.selectedComponent)){
-          this.showToast(roomPlacementError({componentId:this.selectedComponent,anchor:[Math.round(hitGrid[0]),0,Math.round(hitGrid[2])],orientation:(this.rotationOffset%4+4)%4},this.engine.pieces,this.engine.grid,room)??'That position is unavailable.','info',2.4);
+          this.showToast(roomPlacementError(roomPiecePose(this.selectedComponent,Math.round(hitGrid[0]),Math.round(hitGrid[2]),(this.rotationOffset%4+4)%4,this.engine.pieces),this.engine.pieces,this.engine.grid,room)??'That position is unavailable.','info',2.4);
           return;
         }
       }
@@ -2300,6 +2303,7 @@ export class TrussMaster {
     }
     if (this.screen === 'studio') {
       this.playBuildImpact(res.piece ?? placement);
+      this.roomCue('gaffer.v3.blueprint.snap');
       this.studioSelectedKey = null;
       this.afterStudioMutation();
     } else {
@@ -2382,7 +2386,7 @@ export class TrussMaster {
       this.sfx('undo');
       this.hint = null;
       this.scene.setHint(null);
-      if (this.screen === 'studio') this.afterStudioMutation();
+      if (this.screen === 'studio'){this.roomCue('gaffer.v3.blueprint.undo');this.afterStudioMutation();}
       else this.afterPlayMutation('undo');
     }
   }
@@ -2778,7 +2782,7 @@ export class TrussMaster {
     this.scene.setViewHost('play');
     this.scene.setTheme(design.theme);
     const room=roomPreset(design.tags);
-    this.scene.setRoom(room?design.grid:null,room?.aisle);this.roomShow=false;
+    this.scene.setRoom(room?design.grid:null,room?.aisle,room?.id);this.roomShow=false;
     this.roomFilmEvent=design.name;this.roomFilmVenue=room?.label??'';this.roomFilm=null;this.roomFilmStatus='';this.roomFilmOpen=false;
     this.root.classList.toggle('tm-room-mode',Boolean(room));
     if(room)this.paletteGroup='room';
@@ -2900,7 +2904,7 @@ export class TrussMaster {
           <button class="tm-btn tm-btn-primary tm-btn-sm" data-action="studio-save" data-testid="truss-studio-save">💾 Save</button>
           <button class="tm-btn tm-btn-sm" data-action="studio-validate" data-testid="truss-studio-validate">✓ Validate</button>
           <button class="tm-btn tm-btn-sm" data-action="studio-preview" data-testid="truss-studio-preview">👁 Preview</button>
-          ${room?`<button class="tm-btn tm-btn-sm" data-action="studio-room-show" data-testid="truss-room-show" ${validation.ok&&d.pieces.some(p=>p.componentId==='light-led-uplight-bar')?'':'disabled'}>${this.roomShow?'Return to work lights':'Room lighting preview'}</button>`:''}
+          ${room?`<button class="tm-btn tm-btn-sm" data-action="studio-room-show" data-testid="truss-room-show" ${validation.ok&&roomHasLighting(d.pieces)?'':'disabled'}>${this.roomShow?'Return to work lights':'Room show preview'}</button>`:''}
           <button class="tm-btn tm-btn-sm" data-action="studio-power-on" data-testid="truss-studio-power-on" ${validation.ok && canPowerOn(d.pieces) ? '' : 'disabled'}>⚡ Power on</button>
           <button class="tm-btn tm-btn-accent tm-btn-sm" data-action="studio-play" data-testid="truss-studio-play" ${validation.canPlay ? '' : 'disabled'}>▶ Play challenge</button>
         </div>
@@ -2972,7 +2976,7 @@ export class TrussMaster {
     this.renderStudio();
     this.updateStudioTitle();
     this.renderTopbar();
-    this.showToast(savedOk ? `Saved “${design.name}” locally.` : 'Design updated for this session — storage is unavailable.', savedOk ? 'success' : 'info');
+    this.showToast(savedOk ? (roomPreset(design.tags)?resolveCreativeVoice('gaffer.v3.room.save').brief:`Saved “${design.name}” locally.`) : 'Design updated for this session — storage is unavailable.', savedOk ? 'success' : 'info');
     if (!savedOk) this.studioDirty = true;
     this.sfx('place');
     if (out.newAchievements.length) this.showToast(`Achievement: ${out.newAchievements.map((a) => a.name).join(', ')}`, 'success', 4);
@@ -2994,13 +2998,14 @@ export class TrussMaster {
     const d=this.currentDesign(),room=roomPreset(d?.tags);
     if(this.roomFilmAbort||!d||!room||this.studioDirty||!validateDesign(d).ok)return;
     const support=afterfilmSupport();if(!support.supported){this.roomFilmStatus=support.reason;this.updateRoomFilmPanel();return;}
+    this.audio.stopVoice();
     const owner=new AbortController();
     this.roomFilmAbort=owner;this.roomFilm=null;this.roomFilmStatus='';this.roomFilmOpen=true;this.root.classList.add('tm-room-recording');
     this.selectedComponent=null;this.studioSelectedKey=null;this.scene.setSelection(null);this.scene.setPreview(null);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const plan:readonly AfterfilmShot[]=this.roomFilmDirector==='wide'?[{id:'fly-in',weight:3},{id:'wide-orbit',weight:4},{id:'night-reveal',weight:3}]:this.roomFilmDirector==='details'?[{id:'fly-in',weight:3},{id:'detail',weight:3},{id:'wide-orbit',weight:4}]:DEFAULT_AFTERFILM_SHOTS;
     let camera:ReturnType<TrussScene['beginRoomFilm']>|undefined;
-    const originalShow=this.roomShow,canLight=d.pieces.some(p=>p.componentId==='light-led-uplight-bar');
+    const originalShow=this.roomShow,canLight=roomHasLighting(d.pieces);
     let show=originalShow;
     this.updateRoomFilmPanel(0);
     try{
@@ -3029,12 +3034,20 @@ export class TrussMaster {
     catch(e){if(!this.destroyed)this.roomFilmStatus=e instanceof Error?e.message:'Could not open local clip.';}
     if(!this.destroyed)this.updateRoomFilmPanel();
   }
+  private roomCue(hook:CreativeVoiceHook):void{
+    const room=roomPreset(this.studioDesign?.tags);if(!room||!this.studioDesign||this.roomFilmAbort)return;
+    try{requestCreativeVoice(this.audio,{hook,gate:this.studioDesign.id+':'+hook,accepted:this.roomVoiceAccepted,filmActive:!!this.roomFilmAbort});}catch{/* voice remains optional */}
+  }
+  private roomBrief(hook:CreativeVoiceHook):void{
+    const row=resolveCreativeVoice(hook);this.showToast(row.brief,'info',3.8);
+  }
   private openRoomStudio(preset:RoomPreset):void{
     if(this.screen!=='studio')this.openStudio();
     const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:preset.label,description:preset.description,grid:preset.grid,theme:'expo',tags:['room:'+preset.id], now:this.nowFn().getTime()});
     this.studioDirty=true;this.studioLibraryOpen=false;this.roomPickerOpen=false;this.studioCollapsed=true;this.paletteOpen=true;
     this.loadStudioDesign(design);this.renderPalette();this.renderToolbar();this.renderStudio();this.updateStudioTitle();
-    this.showToast('Room ready. Choose a piece from Room kit and tap the floor.', 'info',3.2);
+    const hook:CreativeVoiceHook=preset.id==='warehouse-rave'?'gaffer.v3.contract.rave':preset.id==='modern-club'?'gaffer.v3.contract.soundclub':preset.id==='conference'?'gaffer.v3.room.conference':preset.id==='gala'?'gaffer.v3.room.gala':'gaffer.v3.room.free';
+    this.roomBrief(hook);
   }
   private newStudioDesign(): void {
     if (this.screen !== 'studio') return;
@@ -3203,6 +3216,7 @@ export class TrussMaster {
       return;
     }
     this.studioSelectedKey = keyOfCanonical(placed);
+    this.roomCue('gaffer.v3.blueprint.rotate_quarter');
     this.sfx('rotate');
     this.afterStudioMutation();
   }
@@ -3630,8 +3644,9 @@ export class TrussMaster {
       case 'studio-room-film-read': void this.readRoomFilm();return;
       case 'studio-room-show': {
         const d=this.currentDesign();
-        if(d&&roomPreset(d.tags)&&validateDesign(d).ok&&d.pieces.some(p=>p.componentId==='light-led-uplight-bar')){
-          this.roomShow=!this.roomShow;this.scene.setRoomShow(this.roomShow,d.pieces);this.studioCollapsed=true;this.renderStudio();this.renderPalette();
+        if(d&&roomPreset(d.tags)&&validateDesign(d).ok&&roomHasLighting(d.pieces)){
+          this.audio.stopVoice();this.roomShow=!this.roomShow;this.scene.setRoomShow(this.roomShow,d.pieces);
+          if(this.roomShow){const preset=roomPreset(d.tags);this.roomBrief(preset?.id==='warehouse-rave'?'gaffer.v3.contract.rave_reveal':preset?.id==='modern-club'?'gaffer.v3.club.modern_reveal':'gaffer.v3.room.preview');}this.studioCollapsed=true;this.renderStudio();this.renderPalette();
         }
         return;
       }
@@ -3641,7 +3656,7 @@ export class TrussMaster {
         const preset=ROOM_PRESETS.find(p=>p.id===el.dataset.room);if(preset)this.openRoomStudio(preset);return;
       }
       case 'studio-plan-view':
-        this.scene.setView(this.scene.getView()==='plan'?'iso':'plan');return;
+        this.scene.setView(this.scene.getView()==='plan'?'iso':'plan');if(this.scene.getView()==='plan')this.roomCue('gaffer.v3.room.plan');return;
       case 'studio-new':
         this.newStudioDesign();
         return;

@@ -179,7 +179,7 @@ export function validateDesign(design: DesignDef): DesignValidation {
     const room=roomPreset(design.tags);
     const structural=room?pieces.filter(p=>!getComponent(p.componentId)?.cosmetic):pieces;
     if(room)for(let i=0;i<pieces.length;i++){
-      const error=roomPlacementError(pieces[i],pieces.slice(0,i),grid,room);
+      const error=roomPlacementError(pieces[i],pieces.filter((_,j)=>j!==i),grid,room);
       if(error&&!errors.includes(error))errors.push(error);
     }
     const structure = validateStructure(structural, grid);

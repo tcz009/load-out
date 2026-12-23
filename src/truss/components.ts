@@ -817,6 +817,13 @@ for(const [i,p] of EXPO_PARTS.entries()) COMPONENT_LIST.push({
 // Indoor room furniture, separate from touring stock and structural parts.
 for(const [i,p] of [
  {id:'room-banquet-table',name:'Round banquet table · dressed',short:'Banquet table',description:'1.8 m round table with ivory floor-length cloth. Place chairs individually.',weightKg:18},
+ {id:'room-trestle-table',name:'Folding trestle table · 6 ft',short:'Trestle table',description:'Laminate top with visible steel folding trestles; conference and service table.',weightKg:16},
+ {id:'room-poseur-table',name:'Bar-height poseur table',short:'Poseur table',description:'Round standing-height top, brushed central column and weighted foot.',weightKg:12},
+ {id:'room-buffet-table',name:'Dressed buffet table',short:'Buffet table',description:'Rectangular linen-skirted service table; catering furniture, not food stock.',weightKg:20},
+ {id:'room-dj-console',name:'DJ console · 2.4 m',short:'DJ booth',description:'Separate dark DJ booth with top surface and recessed fascia. Place existing decks and mixer on it.',weightKg:32},
+ {id:'room-horn-sub',name:'Old-school horn-loaded bass bin',short:'Horn bass bin',description:'Original period-inspired large folded-horn enclosure, game art only.',weightKg:86},
+ {id:'room-horn-top',name:'Old-school mid/high cabinet',short:'Horn mid/high',description:'Separate period-inspired mid/top cabinet that stacks on the matching horn bin.',weightKg:44},
+ {id:'room-laser-fixture',name:'Show laser fixture',short:'Laser fixture',description:'Unbranded fictional show effects unit with separate housing and aperture. Visual game prop only.',weightKg:8},
  {id:'room-dancefloor-panel',name:'Modular oak dancefloor panel · 1 m',short:'Dancefloor panel',description:'One square polished parquet panel; join the edges to build a dancefloor.',weightKg:12},
 ].entries()) COMPONENT_LIST.push({...p,category:'dressing',shape:'handover-display',variant:'room-furniture',paletteGroup:'room',paletteOrder:1300+i,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['room','furniture','catalogue-only']});
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);

@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import {sampleAfterfilmShot,DEFAULT_AFTERFILM_SHOTS,type AfterfilmShot} from '../venues/afterfilm';
-import { ROOM_KIT } from './room-blueprint';
+import { roomKitFor, ROOM_PRESETS, isClubRoom, roomFootprint } from './room-blueprint';
 import { BOX_TRUSS_CHORD_OFFSET, BOX_TRUSS_CORNER_PORT_DEPTH } from './box-truss-art-profile';
 import { BlueprintPowerOn, POWER_ON_CENTRE_AT, POWER_ON_PUSH_AT, POWER_ON_SECONDS } from './power-on';
 import {
@@ -843,6 +843,65 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
         }
         b.tube([0,.765,0],[0,.84,0],.055,'#cdab61',16,true);
         b.sphere([0,.85,0],.045,'#fff1b3',8,12);
+      }else if(comp.id==='room-trestle-table'){
+        b.box([0,.743,0],[1.8,.045,.75],'#c0b5a1');
+        b.box([0,.716,0],[1.79,.025,.74],'#6a645a');
+        for(const x of [-.65,.65]){
+          for(const z of [-.26,.26]){b.tube([x,0.04,z],[x,.72,z*.83],.019,'#7c8790',8,true);b.box([x,.033,z],[.09,.035,.085],'#30343a');}
+          b.tube([x,.22,-.26],[x,.22,.26],.019,'#949ea6',8,true);
+          b.tube([x,.20,-.26],[x,.70,.21],.014,'#6d7780',8,true);
+        }
+      }else if(comp.id==='room-poseur-table'){
+        b.tube([0,.025,0],[0,.07,0],.30,'#545b65',28,true);
+        b.tube([0,.07,0],[0,1.05,0],.035,'#a0a8b0',16,true);
+        b.tube([0,1.04,0],[0,1.095,0],.35,'#ddd4c2',36,true);
+        b.tube([0,1.03,0],[0,1.045,0],.352,'#615c53',36,true);
+      }else if(comp.id==='room-buffet-table'){
+        b.box([0,.78,0],[1.8,.055,.85],'#eee4d1');
+        for(let i=0;i<18;i++){
+          const x=-.85+i*.1;
+          for(const side of [-1,1]){
+            const z=side*(.41+(i%2)*.009);
+            b.quad([x,.045,z],[x+.10,.045,z],[x+.10,.755,side*.42],[x,.755,side*.42],i%2?'#c2b29a':'#f1e8d8',[0,0,side]);
+          }
+        }
+        for(const x of [-.9,.9])b.box([x,.40,0],[.03,.71,.83],'#e0d4c0');
+        for(const x of [-.48,.12,.53]){b.box([x,.82,0],[.42,.028,.28],'#7d858c');b.box([x,.89,0],[.37,.12,.24],'#a7b1b6');b.tube([x-.05,.96,0],[x+.05,.96,0],.015,'#535a61',8,true);}
+      }else if(comp.id==='room-dj-console'){
+        b.box([0,.51,-.38],[2.4,1.0,.12],'#1a1f28');
+        for(const x of [-1.14,1.14])b.box([x,.5,0],[.1,1,.87],'#20252c');
+        b.box([0,.975,0],[2.4,.05,1.0],'#313640');
+        b.box([0,.47,-.445],[2.16,.74,.025],'#252b37');
+        for(let i=0;i<9;i++)b.box([-1.0+i*.25,.46,-.465],[.025,.65,.015],'#68717f');
+        for(const x of [-1.19,1.19])b.box([x,.08,0],[.11,.13,.94],'#85909a');
+      }else if(comp.id==='room-horn-sub'||comp.id==='room-horn-top'){
+        const top=comp.id==='room-horn-top',h=top?.7:1.5,w=1.8,d=top?1.1:1.3;
+        const z=d*.5;
+        b.box([0,h*.5,-d*.5+.055],[w,h,.11],'#282a30');
+        for(const x of [-w*.5+.055,w*.5-.055])b.box([x,h*.5,0],[.11,h,d],'#22252b');
+        for(const y of [.055,h-.055])b.box([0,y,0],[w,.11,d],'#2b2e34');
+        for(const x of [-.75,.75])for(const y of [.12,h-.12])b.box([x,y,z-.01],[.11,.09,.08],'#6d737b');
+        if(top){
+          for(const x of [-.48,.48]){
+            b.box([x,h*.5,z-.16],[.78,.47,.08],'#080b11');
+            b.tube([x,h*.5,z-.10],[x,h*.5,z-.07],.22,'#14191d',28,true);
+            b.tube([x,h*.5,z-.055],[x,h*.5,z-.028],.12,'#343c42',20,true);
+          }
+        }else{
+          // Recessed flared horn mouth and dark internal throat.
+          b.box([0,h*.5,-.24],[.58,.62,.08],'#080b11');
+          b.quad([-.78,.14,z],[.78,.14,z],[.29,.50,-.19],[-.29,.50,-.19],'#43474d',[0,1,0]);
+          b.quad([-.78,h-.14,z],[-.29,h-.50,-.19],[.29,h-.50,-.19],[.78,h-.14,z],'#30333a',[0,-1,0]);
+          b.quad([-.78,.14,z],[-.29,.50,-.19],[-.29,h-.50,-.19],[-.78,h-.14,z],'#383d43',[1,0,0]);
+          b.quad([.78,.14,z],[.78,h-.14,z],[.29,h-.50,-.19],[.29,.50,-.19],'#383d43',[-1,0,0]);
+        }
+      }else if(comp.id==='room-laser-fixture'){
+        b.box([0,.105,0],[.36,.17,.33],'#20242b');
+        b.box([0,.10,.17],[.33,.13,.018],'#11151a');
+        b.box([.075,.105,.184],[.12,.042,.012],'#36646e');
+        b.box([-.105,.12,.185],[.06,.026,.012],'#686c75');
+        for(let i=0;i<7;i++)b.box([-.125+i*.041,.194,0],[.012,.01,.25],'#4b5159');
+        b.tube([-.2,.17,0],[-.2,.29,0],.016,'#a0a8b0',8,true);b.tube([.2,.17,0],[.2,.29,0],.016,'#a0a8b0',8,true);b.tube([-.2,.29,0],[.2,.29,0],.016,'#a0a8b0',8,true);
       }else if(comp.id==='room-dancefloor-panel'){
         b.box([0,.022,0],[.998,.044,.998],'#55392b');
         const shades=['#b8844c','#c49459','#a86f3c','#d2a16b','#bd905b'];
@@ -976,6 +1035,8 @@ export class TrussScene {
   private lastPlacedSig = '';
   private roomShell: THREE.Group | null = null;
   private roomGlow: THREE.Group | null = null;
+  private roomClub=false;
+  private roomGrid:GridSize|null=null;
   private roomWorkLight: [number,number,number] | null=null;
   private lastGhostSig = '';
   private lastTargetSig = '';
@@ -1157,7 +1218,7 @@ export class TrussScene {
   }
 
   /** Cutaway room shell is scenery, never part of the raycast or inventory. */
-  setRoom(grid: {width:number;depth:number; height:number}|null, aisle = false): void {
+  setRoom(grid: {width:number;depth:number; height:number}|null, aisle = false, roomId?:string): void {
     this.setRoomShow(false,[]);
     if(this.roomShell){
       this.scene.remove(this.roomShell);
@@ -1165,27 +1226,41 @@ export class TrussScene {
       this.roomShell=null;
     }
     this.grid.visible=!grid;
+    this.roomGrid=grid?{...grid}:null;
+    const preset=ROOM_PRESETS.find(r=>r.id===roomId);this.roomClub=isClubRoom(preset);
     const fog=this.scene.fog as THREE.Fog;fog.near=grid?90:28;fog.far=grid?170:88;
     if(!grid)return;
-    const g=new THREE.Group(),w=grid.width*.5,d=grid.depth*.5,h=Math.min(2.9,grid.height*.5);
+    const g=new THREE.Group(),w=grid.width*.5,d=grid.depth*.5,h=this.roomClub?Math.min(4.8,grid.height*.5):Math.min(2.9,grid.height*.5);
     this.roomShell=g; this.scene.add(g);
     // Prioritise the real room GLBs while the older global catalogue warms.
-    const roomIds=ROOM_KIT.map(id=>KIT_COMPONENT_MODELS[id]).filter(Boolean);
+    const roomIds=roomKitFor(preset).map(id=>KIT_COMPONENT_MODELS[id]).filter(Boolean);
     void loadKitModels(roomIds).then(()=>{if(!this.disposed&&this.roomShell===g)this.refreshKitModels();});
     const box=(x:number,y:number,z:number,sx:number,sy:number,sz:number,color:number)=>{
       const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:.78}));
       m.position.set(x,y,z);m.receiveShadow=true;g.add(m);return m;
     };
     // Carpet inset and herringbone border, two cutaway walls, doorway threshold.
-    box(w/2,-.045,d/2,w,.085,d,0x3b4b57);
+    box(w/2,-.045,d/2,w,.085,d,this.roomClub?0x343943:0x3b4b57);
     for(const [x,z,sx,sz] of [[w/2,.15,w,.3],[w/2,d-.15,w,.3],[.15,d/2,.3,d],[w-.15,d/2,.3,d]])box(x,-.008,z,sx,.009,sz,0xa78756);
-    box(w/2,h/2,-.13,w+.3,h,.2,0xddd1b4);
-    box(-.13,h/2,d/2,.2,h,d+.2,0xb7a893);
-    for(let x=.5;x<w;x+=2.5){
+    const retro=roomId==='warehouse-rave',club=this.roomClub;
+    box(w/2,h/2,-.13,w+.3,h,.2,club?(retro?0x594a48:0x373c48):0xddd1b4);
+    box(-.13,h/2,d/2,.2,h,d+.2,club?(retro?0x4c4341:0x303642):0xb7a893);
+    if(club){
+      // Warehouse pilasters and masonry courses or contemporary steel ribbing.
+      for(let x=1;x<w;x+=3.5){
+        box(x,h*.5,-.03,.20,h,.22,retro?0x3d3736:0x78808a);
+        box(x,h*.67,.025,1.32,.92,.07,retro?0x20292f:0x171f28);
+        if(retro)for(const z of [-.38,0,.38])box(x,h*.67+z,.08,1.22,.045,.05,0x6d6762);
+      }
+      for(let z=1;z<d;z+=3.5){box(-.03,h*.5,z,.22,h,.20,retro?0x3d3736:0x78808a);}
+      if(retro){for(let y=.3;y<h;y+=.35){box(w/2,y,-.025,w,.018,.02,0x3a3636);box(-.025,y,d/2,.02,.018,d,0x3a3636);}}
+      else{for(let y of [.65,2.8,4.35])box(w/2,y,.04,w,.08,.06,0x73818d);}
+    }
+    for(let x=.5;!this.roomClub&&x<w;x+=2.5){
       box(x,h*.5,-.025,.07,h,.04,0x857354);
       box(x,h-.24,.035,.22,.1,.13,0xffdb94);
     }
-    for(let z=.5;z<d;z+=2.5)box(-.025,h*.5,z,.04,h,.07,0x8b795e);
+    for(let z=.5;!this.roomClub&&z<d;z+=2.5)box(-.025,h*.5,z,.04,h,.07,0x8b795e);
     box(w/2,.12,-.005,w,.24,.07,0x6b5140);
     box(.0,.12,d/2,.07,.24,d,0x6b5140);
     // Near/right wall cut away for clear interactive access; doorway posts and
@@ -1205,18 +1280,57 @@ export class TrussScene {
 
   /** Preview the installed uplights only; cosmetic game lighting, not power validation. */
   setRoomShow(active:boolean,pieces:PlacedPiece[]):void{
-    if(this.roomGlow){this.scene.remove(this.roomGlow);this.roomGlow.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(o.material as THREE.Material).dispose();}});this.roomGlow=null;}
+    if(this.roomGlow){this.scene.remove(this.roomGlow);this.roomGlow.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.LineSegments){o.geometry.dispose();(o.material as THREE.Material).dispose();}else if(o instanceof THREE.Sprite){o.material.map?.dispose();o.material.dispose();}});this.roomGlow=null;}
     if(this.roomWorkLight){[this.hemi.intensity,this.sun.intensity,this.fill.intensity]=this.roomWorkLight;this.roomWorkLight=null;}
     if(!active||!this.roomShell)return;
     this.roomWorkLight=[this.hemi.intensity,this.sun.intensity,this.fill.intensity];
-    this.hemi.intensity=.72;this.sun.intensity=.55;this.fill.intensity=.52;
+    this.hemi.intensity=this.roomClub?.28:.72;this.sun.intensity=this.roomClub?.25:.55;this.fill.intensity=this.roomClub?.32:.52;
     const group=new THREE.Group();this.roomGlow=group;this.scene.add(group);
-    const colors=[0xfeb868,0xa77dff,0x69c5ff];
-    for(const [i,p] of pieces.filter(p=>p.componentId==='light-led-uplight-bar').slice(0,8).entries()){
+    const colors=this.roomClub?[0xe83f90,0x795cff,0x20b7ff]:[0xfeb868,0xa77dff,0x69c5ff];
+    for(const [i,p] of pieces.filter(p=>p.componentId==='light-led-uplight-bar'||p.componentId==='festival-light-profile').slice(0,8).entries()){
       const color=colors[i%colors.length],x=p.anchor[0]*.5,z=p.anchor[2]*.5;
       const lamp=new THREE.PointLight(color,12,6,1.6);lamp.position.set(x,.75,z);group.add(lamp);
-      const lens=new THREE.Mesh(new THREE.BoxGeometry(.67,.015,.13),new THREE.MeshBasicMaterial({color}));
-      lens.position.set(x,.14,z);lens.rotation.y=p.orientation*Math.PI/2;group.add(lens);
+      if(p.componentId==='light-led-uplight-bar'){const lens=new THREE.Mesh(new THREE.BoxGeometry(.67,.015,.13),new THREE.MeshBasicMaterial({color}));
+      lens.position.set(x,.14,z);lens.rotation.y=p.orientation*Math.PI/2;group.add(lens);}
+    }
+    if(this.roomClub&&this.roomGrid){
+      const w=this.roomGrid.width*.5,d=this.roomGrid.depth*.5;
+      // Decorative virtual effect fan originates only at separately placed fixtures.
+      for(const [i,p] of pieces.filter(p=>p.componentId==='room-laser-fixture').slice(0,6).entries()){
+        const origin=new THREE.Vector3(p.anchor[0]*.5,.13,p.anchor[2]*.5);
+        const fan:number[]=[];
+        for(let n=0;n<11;n++){const target=new THREE.Vector3(Math.max(.3,Math.min(w-.3,origin.x+(n-5)*1.9)),2.5+Math.abs(n-5)*.18,d-.5);
+          fan.push(origin.x,origin.y,origin.z,target.x,target.y,target.z);}
+        const lines=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(fan,3)),new THREE.LineBasicMaterial({color:[0x39ffc2,0x537fff,0xff51b7][i%3],transparent:true,opacity:.78,blending:THREE.AdditiveBlending,depthWrite:false}));
+        group.add(lines);
+      }
+      // Stylised non-physical atmospheric haze from installed hazer(s).
+      for(const p of pieces.filter(p=>p.componentId==='stage-hazer').slice(0,3)){
+        const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+        const ctx=canvas.getContext('2d');
+        if(ctx){ const grad=ctx.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'rgba(150,159,194,.60)');grad.addColorStop(.5,'rgba(150,159,194,.23)');grad.addColorStop(1,'rgba(150,159,194,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
+          const tex=new THREE.CanvasTexture(canvas);
+          const haze=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:.22,depthWrite:false,color:0xbac5ff}));
+          haze.scale.set(w*.55,d*.28,1);haze.position.set(p.anchor[0]*.5,1.5,Math.min(d-2,p.anchor[2]*.5+d*.20));group.add(haze);
+        }
+      }
+      for(const [i,p] of pieces.filter(p=>p.componentId==='festival-led-outdoor').slice(0,12).entries()){
+        const face=new THREE.Mesh(new THREE.PlaneGeometry(.88,.88),new THREE.MeshBasicMaterial({color:[0x5239be,0x4d81de,0xdb3f98][i%3],side:THREE.DoubleSide,transparent:true,opacity:.9}));
+        const yaw=p.orientation*Math.PI*.5;
+        face.position.set(p.anchor[0]*.5+Math.sin(yaw)*.13,.49,p.anchor[2]*.5+Math.cos(yaw)*.13);face.rotation.y=yaw;group.add(face);
+      }
+      if(pieces.some(p=>p.componentId==='room-dj-console')){
+        // Batched silhouettes avoid expensive individual animated people.
+        const body=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.17,.73,3,6),new THREE.MeshStandardMaterial({color:0x343341,roughness:.9}),112);
+        const heads=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,7,5),new THREE.MeshStandardMaterial({color:0x8b766e,roughness:.9}),112);
+        const matrix=new THREE.Matrix4();let num=0;
+        for(let ix=0;ix<12;ix++)for(let iz=0;iz<10;iz++){
+          const x=2+(w-4)*(ix+.3+((iz*13+ix*7)%9)/15)/12,z=5+(d-8)*(iz+.25+((ix*11+iz*9)%7)/15)/10;
+          if(num>=112||pieces.some(p=>{const r=roomFootprint(p);return r&&x>r.left-.55&&x<r.right+.55&&z>r.near-.55&&z<r.far+.55;}))continue;
+          matrix.makeTranslation(x,.7,z);body.setMatrixAt(num,matrix);matrix.makeTranslation(x,1.32,z);heads.setMatrixAt(num,matrix);num++;
+        }
+        body.count=heads.count=num;group.add(body,heads);
+      }
     }
   }
 
@@ -1984,6 +2098,9 @@ export class TrussScene {
     if (this.disposed) return;
     const step = Math.max(0, Math.min(0.05, dt));
     this.clock += step;
+    if(this.roomClub&&this.roomGlow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      for(const [i,o] of this.roomGlow.children.entries())if(o instanceof THREE.LineSegments){const m=o.material as THREE.LineBasicMaterial;m.opacity=.64+.13*Math.sin(this.clock*.9+i*.7);}
+    }
     this.powerOn.step(step, this.powerReduced);
     if (this.powerOrbit) this.stepPowerOrbit(step);
     else if (this.autoRotate && !this.celebrating) {
