@@ -128,10 +128,12 @@ class FakeSource extends FakeNode {
   startAt: number | null = null;
   stopAt: number | null = null;
   startOffset = 0;
-  start(when = 0, offset = 0): void {
+  startDuration: number | undefined;
+  start(when = 0, offset = 0, duration?:number): void {
     this.started = true;
     this.startAt = when;
     this.startOffset = offset;
+    this.startDuration = duration;
   }
   stop(when = 0): void {
     if (this.stopped) return;
@@ -633,7 +635,8 @@ describe('audio pack manifests', () => {
 
   it('every default legacy SfxName mapping targets a real yard sound', () => {
     const entries = Object.entries(DEFAULT_LEGACY_SFX_MAP);
-    expect(entries.length).toBeGreaterThanOrEqual(8);
+    expect(entries.length).toBeGreaterThanOrEqual(7);
+    expect(DEFAULT_LEGACY_SFX_MAP.tick).toBeUndefined(); // reserved short UI tick, not reverse alarm
     for (const [sfx, ids] of entries) {
       expect(ids && ids.length > 0, sfx).toBe(true);
       for (const id of ids ?? []) expect(findYardRow(YARD_SOUNDS, id), `${sfx} -> ${id}`).toBeDefined();
@@ -1774,6 +1777,14 @@ describe('AudioEngine yard one-shots and legacy mapping', () => {
     expect(h.engine.getAudioDebugState().yard.decoded).toBe(1);
   });
 
+  it('caps and fades an explicitly shortened Foley cue without changing the source asset',async()=>{
+    const h=createHarness();await h.start();
+    expect(await h.engine.playYard('kit.ratchet',{maxDuration:.5,rate:1.2})).toBe(true);
+    const src=h.ctx.sources.at(-1)!;
+    expect(src.startDuration).toBeCloseTo(.6,5);
+    const gain=h.ctx.gains.at(-1)!;expect(gain.gain.events.some(e=>e.type==='linear' && e.value===0)).toBe(true);
+  });
+
   it('uses mapped yard samples for legacy play() without doubling the synth, and falls back on failure', async () => {
     const h = createHarness({ 'machine/van_horn.mp3': { failDecode: true } });
     await h.start();
@@ -2060,7 +2071,7 @@ describe('AudioEngine yard loops and ambience', () => {
     dbg = h.engine.getAudioDebugState();
     expect(dbg.yard.ambience).toBe('venue.loading_bay');
     expect(dbg.yard.rain).toBe(false);
-    expect(h.requests).toContain('https://game.test/audio/packs/yard/venue/loading_bay.wav');
+    expect(h.requests).toContain('https://game.test/audio/packs/yard/venue/loading_bay_room.wav');
     // The two old ambience sources are fading out; only music + new bed remain active.
     const activeLoopsNow = ctx.sources.filter((source) => source.started && !source.stopped && source.loop);
     expect(activeLoopsNow).toHaveLength(2);

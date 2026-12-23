@@ -14,6 +14,9 @@ for(const kind of ['early','overtime','depart'] as const)test('Full Shift '+kind
  await expect(page.locator('.gc-panel,.jim-reaction')).toHaveCount(0);
  expect(await clip.evaluate(el=>({host:el.parentElement?.getAttribute('data-tour'),compact:el.querySelector('video')!.getBoundingClientRect().width<=54,nonmodal:!el.hasAttribute('aria-modal')}))).toEqual({host:'gaffer-media',compact:true,nonmodal:true});
  await expect(job.locator('.tour-view')).toBeVisible();
- await page.screenshot({path:info.outputPath(kind+'.png')});await clip.locator('[data-testid=gaffer-cinematic-skip]').click();await expect(clip).toHaveCount(0);
+ await page.screenshot({path:info.outputPath(kind+'.png')});
+ // This short cue may naturally expire while the screenshot is being captured.
+ // Verify that it actually clears; Skip interaction is covered by the entry tests.
+ await expect(page.getByTestId('gaffer-cinematic')).toHaveCount(0,{timeout:15000});
  await expect(job.locator('[data-tour-action=exit]')).toBeEnabled();
 });

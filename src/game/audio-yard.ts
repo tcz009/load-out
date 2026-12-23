@@ -37,6 +37,8 @@ export interface YardPlayOptions {
   rate?: number;
   /** Invoked once if the sample is missing or fails to fetch / decode. */
   fallback?: YardFallback;
+  /** Limit one-shot playback time in seconds; a brief fade avoids a cut tail. */
+  maxDuration?: number;
   /** Optional anti-double guard, e.g. 150 for repeated physics contacts. */
   dedupeMs?: number;
 }
@@ -560,7 +562,14 @@ export class YardController {
       };
       src.onended = () => this.disposeOneShot(oneShot);
       this.oneShots.add(oneShot);
-      src.start(now);
+      // Clamp by actual playback rate and fade before the explicit end.
+      const duration = options.maxDuration;
+      if (typeof duration === 'number' && Number.isFinite(duration) && duration > 0 && duration < buffer.duration / clampYardRate(options.rate ?? 1)) {
+        const end = now + duration;
+        gain.gain.setValueAtTime(target, Math.max(now, end - Math.min(0.06, duration / 2)));
+        gain.gain.linearRampToValueAtTime(0, end);
+        src.start(now, 0, duration * clampYardRate(options.rate ?? 1));
+      } else src.start(now);
       this.plays += 1;
       this.lastPlayedAt.set(row.id, this.now());
       return true;

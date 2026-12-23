@@ -727,6 +727,10 @@ describe('recorded Foley wiring', () => {
     expect(blueprintPlacementSound('pipe-drape-crossbar', 'rigging', 2)).toBe('kit.truss_2');
     expect(blueprintPlacementSound('pipe-drape-black', 'stage', 1)).toBe('kit.drape_drop');
     expect(blueprintPlacementSound('base-plate', 'base', 2)).toBe('kit.steeldeck_2');
+    expect(blueprintPlacementSound('festival-led-outdoor', undefined, 1)).toBe('kit.speaker_1');
+    expect(blueprintPlacementSound('site-cable-ramp', undefined, 2)).toBe('kit.rubber_ramp_2');
+    expect(blueprintPlacementSound('marquee-roof-skin', undefined, 1)).toBe('kit.drape_drop');
+    expect(blueprintPlacementSound('festival-crew-cabin', undefined, 2)).toBe('kit.pallet_2');
   });
   it('gives the recorded van closure room before horn and suppresses duplicate latch', () => {
     for (const [vehicle, length] of [['transit', 1520], ['luton', 1350]] as const) {
@@ -735,6 +739,8 @@ describe('recorded Foley wiring', () => {
       expect(t.hornMs).toBeLessThan(t.completeMs);
       expect(t.separateLatch).toBe(false);
     }
+    for(const vehicle of ['transit','luton','rigid7_5','rigid18','artic44']){const t=dispatchAudioTiming(vehicle);expect(t.doorMs).toBeGreaterThan(500);expect(t.hornMs).toBeLessThan(t.completeMs);}
     expect(dispatchAudioTiming('rigid18').separateLatch).toBe(true);
+    expect(dispatchAudioTiming('artic44').completeMs-dispatchAudioTiming('artic44').hornMs).toBeGreaterThanOrEqual(870);
   });
 });

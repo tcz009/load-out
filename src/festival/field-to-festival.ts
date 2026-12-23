@@ -3,6 +3,7 @@ import './field-to-festival.css';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { AudioEngine } from '../game/audio';
+import {blueprintPlacementSound} from '../ui/audio-mapping';
 import { loadFleetGlb, type FleetGlb } from '../render/fleet-glb';
 import { FIELD_LAYOUT, SITE_CAMERA, SITE_FOCUS, DELIVERY_START, DELIVERY_TARGET, MAIN, LOUNGE, type FieldTaskLayout } from './festival-layout';
 import { FestivalVisuals } from './festival-visuals';
@@ -161,7 +162,7 @@ export class FieldToFestivalJob {
     this.advance(task);
   }
   private startAssist(){const task=this.current();if(!task||this.holding||this.assistGroup||!this.ready||performance.now()<this.busyUntil||task.group.count<2)return;this.assistGroup=task.group.id;this.selectView(['stage','production','backline','mojo'].includes(task.group.id)?'stage':task.group.id==='lounge'?'lounge':'site');this.advance(task);}
-  private advance(task:Task){const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;this.step++;this.updateTruck();this.audio.play('place');this.visuals.setCheckpoint(this.step,reduced);this.busyUntil=performance.now()+(reduced?180:Math.min(1450,370+40*task.layout.parts.length));this.store();
+  private advance(task:Task){const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;this.step++;this.updateTruck();if(task.group.id==='plan')this.audio.play('click');else if(task.group.id!=='show'){const id=task.layout.parts[0]?.id??'';void this.audio.playYard(blueprintPlacementSound(id,undefined,this.step%2?1:2),{volume:.65,fallback:'place'});}this.visuals.setCheckpoint(this.step,reduced);this.busyUntil=performance.now()+(reduced?180:Math.min(1450,370+40*task.layout.parts.length));this.store();
     if(this.step===1)this.gaffer('gaffer.festival.plan');
     if(this.step===7&&this.tele){this.tele.root.position.set(...DELIVERY_START);this.tele.root.visible=true;}
     const next=this.current();if(this.assistGroup&&next?.group.id!==this.assistGroup)this.assistGroup=null;if(next?.index===1&&next.group.id!=='show')this.gaffer(this.cueFor(next.group.id));

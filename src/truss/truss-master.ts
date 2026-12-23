@@ -760,11 +760,11 @@ export class TrussMaster {
     // piece and it is no longer a lone first part.
     if (isTrussKit && this.engine && this.engine.pieces.length > 1) {
       window.setTimeout(() => {
-        if (!this.destroyed && this.screen === 'play') void this.audio.playYard('kit.spigot', { volume: 0.85, fallback: yardFallback('kit.spigot') });
+        if (!this.destroyed && this.screen === 'play') void this.audio.playYard('kit.spigot', { volume: 0.65, fallback: yardFallback('kit.spigot') });
       }, 60);
       window.setTimeout(() => {
-        if (!this.destroyed && this.screen === 'play') void this.audio.playYard('kit.truss_pin', { volume: 0.9, fallback: yardFallback('kit.truss_pin') });
-      }, 150);
+        if (!this.destroyed && this.screen === 'play') void this.audio.playYard('kit.truss_pin', { volume: 0.8, fallback: yardFallback('kit.truss_pin') });
+      }, 260);
     }
     if (!this.cfg || !this.engine) return;
     const target = this.cfg.target;

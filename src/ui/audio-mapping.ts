@@ -196,10 +196,14 @@ export function impactBaseForEquipment(typeId: string): ImpactBase | null {
  * Pipe/drape hardware sounds like truss; the cloth itself gets its own foley.
  * The category fallback preserves the deck impact for other Blueprint pieces. */
 export function blueprintPlacementSound(componentId: string, category: string | undefined, variant: 1 | 2): string {
-  if (componentId === 'pipe-drape-black') return 'kit.drape_drop';
+  if (componentId === 'pipe-drape-black' || /(?:roof-skin|window-wall|solid-wall|camping|pagoda|big-top|canopy|scrim|drape-cloth)/.test(componentId)) return 'kit.drape_drop';
   if (componentId.startsWith('pipe-drape-') || category === 'truss' || category === 'junction' || category === 'coupler') return `kit.truss_${variant}`;
   if (/mojo|barrier|heras|fence/.test(componentId)) return `kit.barrier_${variant}`;
-  if (/speaker|subwoofer|line-array/.test(componentId)) return `kit.speaker_${variant}`;
+  if (/speaker|subwoofer|line-array|led-(?:cabinet|outdoor)|screen-panel/.test(componentId)) return `kit.speaker_${variant}`;
+  if (/cable-ramp|rubber-ramp/.test(componentId)) return `kit.rubber_ramp_${variant}`;
+  if (/cable|distro|power-feed|power-route/.test(componentId)) return `kit.cable_trunk_${variant}`;
+  if (/stillage|pallet|cabin|toilet|shower|generator|food-van/.test(componentId)) return `kit.pallet_${variant}`;
+  if (/marquee-(?:base|upright|rafter|apex|eave)/.test(componentId)) return `kit.truss_${variant}`;
   return `kit.steeldeck_${variant}`;
 }
 
@@ -308,14 +312,13 @@ export function doorSoundForVehicle(vehicleId: string): DoorSound {
   }
 }
 
-/** Milliseconds from Strap & Send. Recorded van closures contain their own
- * latch contacts; the last door transient precedes the horn rather than
- * competing with it. Leave other existing vehicle effects unchanged. */
+/** Straps finish first, then closure/latch, then horn and reward.
+ * Times account for the recorded sample durations and closure loop fade. */
 export function dispatchAudioTiming(vehicleId: string): { doorMs: number; hornMs: number; completeMs: number; separateLatch: boolean } {
   switch (doorSoundForVehicle(vehicleId)) {
-    case 'barn': return { doorMs: 150, hornMs: 1790, completeMs: 2090, separateLatch: false };
-    case 'sliding': return { doorMs: 200, hornMs: 1660, completeMs: 1960, separateLatch: false };
-    default: return { doorMs: 900, hornMs: 1300, completeMs: 1560, separateLatch: true };
+    case 'barn': return { doorMs: 550, hornMs: 2120, completeMs: 2510, separateLatch: false };
+    case 'sliding': return { doorMs: 550, hornMs: 1950, completeMs: 2340, separateLatch: false };
+    default: return { doorMs: 550, hornMs: 2160, completeMs: 3080, separateLatch: true };
   }
 }
 

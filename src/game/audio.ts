@@ -111,7 +111,7 @@ export const DEFAULT_LEGACY_SFX_MAP: Readonly<Partial<Record<SfxName, readonly s
   doors: ['kit.barn_doors'],
   tailLift: ['machine.tail_lift'],
   wheels: ['kit.castors_smooth'],
-  tick: ['machine.reverse_beep'],
+  // Timer/selection ticks are brief UI feedback, never a forklift alarm.
 };
 
 // ---------------------------------------------------------------------------

@@ -146,13 +146,13 @@ export class LedTechnician{
    if(a==='replay'){this.reset();return;}
    if(a==='cabinet'&&this.phase==='build'){this.placeBuild(Number(b.dataset.index));return;}
    if(a==='cabinet'&&this.phase==='link'){this.linkCabinet(Number(b.dataset.index));return;}
-   if(a==='power'&&this.phase==='power'){this.phase='ready';markCrew('LED');this.audio.play('complete');this.spot('rig-power-on',.75);this.audio.requestVoice(['gaffer.led.done'],{force:true});this.refresh();return;}
+   if(a==='power'&&this.phase==='power'){this.phase='ready';markCrew('LED');this.spot('rig-power-on',.75);this.audio.requestVoice(['gaffer.led.done'],{force:true});this.refresh();return;}
    if(a==='run'&&this.phase==='start'){this.phase='diagnose';this.audio.play('select');this.refresh();}
    if(a==='cabinet'&&this.phase==='diagnose')this.choose(Number(b.dataset.index));
    if(a==='isolate'&&this.phase==='isolate'){this.phase='swap';this.audio.play('click');this.refresh();}
    if(a==='swap'&&this.phase==='swap')this.replace();
    if(a==='retest'&&this.phase==='retest'){this.phase='confirm';this.audio.play('select');this.refresh();}
-   if(a==='show'&&this.phase==='confirm'){this.phase='ready';markCrew('LED');this.audio.play('complete');this.spot('rig-power-on',.75);this.audio.requestVoice(['gaffer.led.fault_done'],{force:true});this.refresh();}
+   if(a==='show'&&this.phase==='confirm'){this.phase='ready';markCrew('LED');this.spot('rig-power-on',.75);this.audio.requestVoice(['gaffer.led.fault_done'],{force:true});this.refresh();}
   },{signal:this.abort.signal});
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.onExit();}},{signal:this.abort.signal});
   if(this.rigMode!=='classic'){this.phase='support';this.angle=this.rigMode==='ground'?Math.PI:0;this.prepareSupport();}
@@ -274,7 +274,7 @@ export class LedTechnician{
    const carried=u<.5?broken.root.position:replacement.root.position;this.tech.root.position.set(carried.x+.58,.43,carried.z+.50);pose(this.tech,u*33,true);
   },()=>{
    broken.root.position.copy(HOLD);broken.root.rotation.y=0;this.retired=broken;replacement.root.position.copy(to);replacement.index=i;replacement.root.name='Replacement LED cabinet '+label(i);this.tiles[i]=replacement;
-   this.tech.root.position.set(2.7,.43,.22);pose(this.tech,0);this.spot('led-panel-snap',.8);this.audio.play('place');this.phase='retest';
+   this.tech.root.position.set(2.7,.43,.22);pose(this.tech,0);this.spot('led-panel-snap',.8);this.phase='retest';
   });
  }
  private setFace(t:Tile,tex:T.Texture|null,color='#ffffff'){

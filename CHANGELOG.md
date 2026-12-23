@@ -5,6 +5,7 @@
 - Original branded animation in the small existing Gaffer comms panel at the appropriate shift moments, with the existing Jim audio; no full-screen takeover or duplicate avatar.
 - In-world truck-side Gaffer, truck physics, inventory and saved games retained; Strap & Send stays visible.
 - Forklift greeting replays on a new shift without stopping controls; stationary briefing time is free.
+- Dampened recorded truss seat/pin Foley, removed a repeating out-of-context loading-bay alarm, retained real reverse signals, and sequenced dispatch effects. Construction steps select material-specific effects; LED uses dedicated switch/cabinet Foley without duplicated reward/case sounds.
 
 
 ## 3.0.0 — Complete Event Crew (private release candidate)

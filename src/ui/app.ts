@@ -1057,6 +1057,9 @@ export class LoadOutApp {
   private startTruckAudio(vehicleId: string): void {
     this.stopTruckAudio(0.08);
     const vehicle = vehicleDef(vehicleId);
+    // Warm only this vehicle's dispatch Foley so a cold decode cannot reorder cues.
+    const closure = doorOneShotForVehicle(vehicleId) ?? 'kit.roller_shutter';
+    void this.audio.preloadYard(['kit.ratchet',closure,hornForVehicle(vehicleId),...(dispatchAudioTiming(vehicleId).separateLatch?['kit.butterfly_latch']:[]),...(doorSoundForVehicle(vehicleId)==='curtain'?['kit.velcro']:[])]);
     this.truckIdleLoop = this.audio.startYardLoop(truckIdleForVehicle(vehicleId), { volume: 0.5, fadeIn: 0.5 });
     this.logAudio('loop', truckIdleForVehicle(vehicleId));
     if (vehicle.hasTailLift) {
@@ -1139,7 +1142,7 @@ export class LoadOutApp {
     const oneShot = doorOneShotForVehicle(vehicleId);
     if (oneShot) {
       this.logAudio('doors', oneShot);
-      void this.audio.playYard(oneShot, { volume: 0.95, fallback: 'doors' });
+      void this.audio.playYard(oneShot, { volume: 0.95, fallback: 'doors', ...(kind==='curtain'?{maxDuration:1.1}:{}) });
     }
     else this.playSound('doors');
     if (kind === 'curtain') {
@@ -3800,7 +3803,8 @@ export class LoadOutApp {
     // Straps ratchet on first, then the right doors close for this motor, its
     // horn sounds and the completion chime lands just before the result sheet.
     this.stopTruckAudio(0.2);
-    this.playSound('strap');
+    // Keep the recorded ratchet, but finish its short contact before the doors.
+    void this.audio.playYard('kit.ratchet',{volume:0.9,maxDuration:0.5,fallback:'strap'});
     this.logAudio('yard', 'kit.ratchet');
     // Send-off line at the doors; the reward cue is queued behind it if it starts.
     this.requestCues(['truck.dispatch']);
@@ -3922,7 +3926,7 @@ export class LoadOutApp {
     this.resultCueEvents = cueEligible;
 
     const token = this.play;
-    const delay = mode === 'festival' && festivalStage ? 1500 : 1880;
+    const delay = Math.max(mode === 'festival' && festivalStage ? 1500 : 1880, dispatchAudioTiming(level.vehicleId).completeMs + 100);
     const done = this.dispatchCinematicDone;
     this.later(() => { void done.then(() => { if(this.play === token) this.showResultModal(); }); },delay);
   }

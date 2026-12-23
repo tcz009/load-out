@@ -344,14 +344,14 @@
   },
   {
     "id": "kit.truss_pin",
-    "file": "kit/truss_pin.mp3",
+    "file": "kit/truss_pin_clack.mp3",
     "loop": false,
     "seconds": 0.71,
     "gain": 0.48
   },
   {
     "id": "kit.spigot",
-    "file": "kit/spigot.mp3",
+    "file": "kit/spigot_seat.mp3",
     "loop": false,
     "seconds": 0.86,
     "gain": 0.48
@@ -407,7 +407,7 @@
   },
   {
     "id": "venue.loading_bay",
-    "file": "venue/loading_bay.wav",
+    "file": "venue/loading_bay_room.wav",
     "loop": true,
     "seconds": 16.0,
     "gain": 0.115
