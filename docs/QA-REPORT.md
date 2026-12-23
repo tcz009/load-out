@@ -1,5 +1,15 @@
 # QA report — LOAD OUT
 
+## v3.1.0 — combined Own Your Event, Room Blueprint & Director review candidate
+
+**Date:** 23 December 2026. This is an isolated candidate; this record does not establish live NAS deployment.
+
+- **Application baseline:** `18877c3cd6ccddc9a49de7ce8f58f586add59aca`. Includes the direct editor, scored opening/fault/changeover/strike lifecycle, exact local settlement, editable indoor room presets and both event/room Directors. Also includes the latest v3.0.2 Gaffer test-only robustness changes.
+- **Local gate:** version consistency, typecheck, **714 unit tests in 69 files**, replay of 100 levels / 2,635 required placements and 98 bonus kits, 337 audio files, 193 registered assets and production build passed. Two new original room SVG artwork entries have explicit ID and count assertions.
+- **Actual app browser gate:** 10/10 targeted tests passed, five each in locally installed Chromium (system Chrome) and WebKit. These cover native Chromium touchscreen drag and WebKit pointer/touch tap, valid placement/rotation/undo/redo, 320×568 guided career contract with fault/changeover/partial strike reload and one final settlement, 390×844 event Director preview/cancel/download/re-open, room pointer placement/rotation/save/reopen at phone and desktop sizes, and room video capture/cancel/local save/download/re-open. Local browser executables override the unavailable pinned Playwright cache; exact CI browser gate is separate.
+- **Export evidence:** Actual game MP4 in each browser decoded at 1280×720, configured eight seconds (Chromium 7.9539s; WebKit 7.88s). Personalized titles and real 3D scene, silent local export, no network video generation. The completed-strike capture test verifies original project JSON and career ledger are unchanged after cancel, recording, playback and reload. Portrait reel selection is implemented but the full end-to-end export proof here is landscape.
+- **Limits:** show decisions affect game score/cost and scenic state, not detailed physical fault diagnosis. Existing inbound managed deliveries remain, but independent outbound vehicle driving/return loading is not yet implemented. Indoor room validation is a game layout check, not real-world rigging approval. Physical iPhone Safari/installed PWA, true device FPS/thermals/audible acceptance, full exact-SHA CI and owner release approval remain open.
+
 ## v3.0.2 — night-show finales (isolated release candidate)
 
 **Date:** 23 December 2026. This section describes the isolated candidate, not the live NAS.
