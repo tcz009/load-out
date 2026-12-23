@@ -2,7 +2,8 @@ import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import {grassTexture,woodland,nightSky,audienceMesh,easeReveal} from '../render/event-scenery';
+import {grassTexture,woodland,nightSky,audienceMesh} from '../render/event-scenery';
+import {showCue,SHOW_COLORS,DAYLIGHT,NIGHTLIGHT,makeBeamTexture,makeGlowTexture,showBeamMaterial,makeLightPool} from '../render/show-presentation';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { equipmentSnapshotGroup } from '../render/equipment-models';
 import { KIT_MODEL_URLS } from '../truss/kit-bench';
@@ -65,23 +66,23 @@ type Beam={mesh:T.Mesh;from:T.Vector3;to:T.Vector3;phase:number};
 export class FestivalVisuals{
  readonly group=new T.Group();readonly crowd=new T.Group();
  private templates?:Map<string,Template>;private instances:Inst[]=[];private signage:Sign[]=[];private screens:T.Mesh[]=[];
- private beams:Beam[]=[];private bulbs:T.Mesh[]=[];private haze:T.Sprite[]=[];private crowdHead?:T.InstancedMesh;private crowdBody?:T.InstancedMesh;
+ private beams:Beam[]=[];private pools:T.Mesh[]=[];private glows:T.Sprite[]=[];private bulbs:T.Mesh[]=[];private haze:T.Sprite[]=[];private crowdHead?:T.InstancedMesh;private crowdBody?:T.InstancedMesh;
  private people:{x:number;y:number;z:number;seated:boolean;phase:number;color:T.Color;skin:T.Color}[]=[];
  private stagePeople:T.Group[]=[];private achieved=0;private age=5;private animating=false;private dummy=new T.Object3D();private lights:T.PointLight[]=[];
  private disposables:{dispose:()=>void}[]=[];private env?:T.Texture;
- private day=new T.Color('#a3c3dd');private night=new T.Color('#101f3d');private fogDay=new T.Fog(this.day,105,190);private fogNight=new T.Fog(this.night,140,245);
+ private day=new T.Color('#a3c3dd');private night=new T.Color('#071221');private fogDay=new T.Fog(this.day,105,190);private fogNight=new T.Fog(this.night,64,170);
  private sun?:T.DirectionalLight;private hemi?:T.HemisphereLight;private rim?:T.DirectionalLight;
- private live=false;private showAge=0;private sky?:ReturnType<typeof nightSky>;private audience?:ReturnType<typeof audienceMesh>;private twilight=new T.Color();private powerRoutes:{mesh:T.Mesh;step:number}[]=[];
+ private live=false;private showAge=0;private reduced=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;private sky?:ReturnType<typeof nightSky>;private audience?:ReturnType<typeof audienceMesh>;private twilight=new T.Color();private powerRoutes:{mesh:T.Mesh;step:number}[]=[];
  async init(scene:T.Scene,renderer:T.WebGLRenderer,active=()=>true){
   const templates=await loadTemplates();if(!active())return;this.templates=templates;
   scene.background=this.day;scene.fog=this.fogDay;scene.add(this.group,this.crowd);
-  this.hemi=new T.HemisphereLight(0xe9f9ff,0x6b8454,1.6);scene.add(this.hemi);
+  this.hemi=new T.HemisphereLight(0xe9f9ff,0x6b8454,DAYLIGHT.hemi);scene.add(this.hemi);
   this.sun=new T.DirectionalLight('#ffe6bd',2.2);this.sun.position.set(-36,65,40);scene.add(this.sun);
   this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-49,right:49,top:43,bottom:-43,near:.5,far:160});
   this.sun.shadow.normalBias=.05;this.sun.shadow.bias=-.0002;
   this.rim=new T.DirectionalLight(0xabc5ff,.45);this.rim.position.set(35,15,-30);scene.add(this.rim);
   // Same illumination/materials as the approved 3D reel.
-  const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();this.env=pm.fromScene(room,.04).texture;room.dispose();pm.dispose();scene.environment=this.env;scene.environmentIntensity=.75;
+  const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();this.env=pm.fromScene(room,.04).texture;room.dispose();pm.dispose();scene.environment=this.env;scene.environmentIntensity=DAYLIGHT.environment;
   this.terrain();
   for(const template of templates.values()){
     const instances=template.mesh.map(({geo,mat})=>{
@@ -99,7 +100,7 @@ export class FestivalVisuals{
  }
  private terrain(){
    const turf=grassTexture(19845,22,21);this.disposables.push(turf);
-   const groundMat=new T.MeshStandardMaterial({map:turf,roughness:1});
+   const groundMat=new T.MeshStandardMaterial({map:turf,color:0xc7c7b1,roughness:.97});
    const g=new T.Mesh(new T.PlaneGeometry(190,180),groundMat);g.rotation.x=-Math.PI/2;g.position.y=-.035;g.receiveShadow=true;this.group.add(g);this.disposables.push(g.geometry,groundMat);
    const wood=woodland(88,72,19845,[42,0,8],true);this.group.add(wood.group);this.disposables.push(...wood.owned);
    this.sky=nightSky(9874,112);this.group.add(this.sky.points);this.disposables.push(...this.sky.owned);
@@ -136,8 +137,14 @@ export class FestivalVisuals{
    }
  }
  private createLights(){
-  const colors=[0x59bbff,0xffbc5d,0xbf79ff,0x44e6c2];
-  const add=(from:T.Vector3,to:T.Vector3,i:number)=>{const mat=new T.MeshBasicMaterial({color:colors[i%4],transparent:true,depthWrite:false,opacity:0,side:T.DoubleSide,blending:T.AdditiveBlending});const o=new T.Mesh(new T.ConeGeometry(1,1,12,1,true),mat);o.visible=false;this.group.add(o);this.beams.push({mesh:o,from,to,phase:i*.73});this.disposables.push(mat,o.geometry);};
+  const colors=SHOW_COLORS,beamMap=makeBeamTexture(),glowMap=makeGlowTexture();this.disposables.push(beamMap,glowMap);
+  const add=(from:T.Vector3,to:T.Vector3,i:number)=>{const mat=showBeamMaterial(beamMap,colors[i%4]);const o=new T.Mesh(new T.ConeGeometry(1,1,12,1,true),mat);o.visible=false;this.group.add(o);this.beams.push({mesh:o,from,to,phase:i*.73});this.disposables.push(mat,o.geometry);
+  const glowMat=new T.SpriteMaterial({map:glowMap,color:colors[i%4],transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});const glow=new T.Sprite(glowMat);glow.position.copy(from);glow.scale.set(.82,.82,1);glow.visible=false;this.group.add(glow);this.glows.push(glow);this.disposables.push(glowMat);
+  };
+  const pool=(x:number,y:number,z:number,w:number,d:number,i:number)=>{const mesh=makeLightPool(glowMap,colors[i%4],x,y,z,w,d);this.group.add(mesh);this.pools.push(mesh);this.disposables.push(mesh.geometry,mesh.material);};
+  for(let i=0;i<4;i++)pool(MAIN.x-7+i*4.7,MAIN.deck+.19,MAIN.z+1,7,7,i);
+  for(let i=0;i<3;i++)pool(LOUNGE.x-3+i*3,LOUNGE.deck+.04,LOUNGE.z+1.2,4,4,i+1);
+  pool(MAIN.x-5,.067,PIT_Z+2.65,12,8,0);pool(MAIN.x+5,.067,PIT_Z+2.75,12,8,1);
   for(let i=0;i<9;i++)add(V(MAIN.x-8+i*2,MAIN.roof-.3,MAIN.z+5.15),V(MAIN.x-8+i*2,0,MAIN.z+15),i);
   for(let i=0;i<4;i++)add(V(LOUNGE.x-3.6+i*2.4,LOUNGE.roof-.6,LOUNGE.z+3.6),V(LOUNGE.x-3.6+i*2.4,.1,LOUNGE.z+10),i+9);
   const bulbmat=new T.MeshBasicMaterial({color:'#ffd99b'});const bulbgeo=new T.SphereGeometry(.057,8,6);this.disposables.push(bulbmat,bulbgeo);
@@ -146,15 +153,23 @@ export class FestivalVisuals{
   for(let i=0;i<6;i++){const mat=new T.SpriteMaterial({map:hazeTx,color:'#b7cde9',transparent:true,opacity:.14,depthWrite:false});const o=new T.Sprite(mat);o.visible=false;this.group.add(o);this.haze.push(o);this.disposables.push(mat);}
   // A few bounded fills lift the set without dozens of expensive mobile spotlights.
   for(const [x,z] of [[-7,7],[-27,18],[11,23],[24,26]]){const l=new T.PointLight(0xffc16d,0,12,1.5);l.position.set(x,3,z);this.group.add(l);this.lights.push(l);}
-  const stageFill=new T.PointLight(0x60b7ff,0,24,1.3);stageFill.position.set(MAIN.x,7,MAIN.z+5);this.group.add(stageFill);this.lights.push(stageFill);
+  const stageFill=new T.PointLight(0x83c5ff,0,20,1.5);stageFill.position.set(MAIN.x-5,6,MAIN.z+4);this.group.add(stageFill);this.lights.push(stageFill);
+  const frontFill=new T.PointLight(0xffc580,0,18,1.5);frontFill.position.set(MAIN.x+5,5,MAIN.z+6);this.group.add(frontFill);this.lights.push(frontFill);
+  const loungeFill=new T.PointLight(0xffd6a0,0,13,1.6);loungeFill.position.set(LOUNGE.x,3.8,LOUNGE.z+3.2);this.group.add(loungeFill);this.lights.push(loungeFill);
  }
  private createCrowds(){
    let seed=46368;const rnd=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
    const shirts=['#dbac43','#db6963','#648bbe','#7eaaa2','#a48bc5','#d0d8cc','#314b71','#c17850'],skins=['#c88e66','#ac7553','#efd0a2','#79533e'];
    const add=(x:number,y:number,z:number,seated=false)=>this.people.push({x,y,z,seated,phase:rnd()*6.28,color:new T.Color(shirts[Math.floor(rnd()*shirts.length)]),skin:new T.Color(skins[Math.floor(rnd()*skins.length)])});
    for(const [x,y,z] of LOUNGE_SEATS)add(x,y,z,true);
-   for(let r=0;r<25;r++)for(let c=0;c<26;c++){const x=MAIN.x-9.2+c*.73+(rnd()-.5)*.4,z=PIT_Z+1.05+r*.81+(rnd()-.5)*.28;if((Math.abs(x-MAIN.x)<3.1&&z>-.9&&z<5.2)||(Math.abs(x-(MAIN.x+10))<1.7&&z>1&&z<6))continue;add(x,0,z);}
-   for(let i=0;i<55;i++)add(-7+(rnd()-.5)*2,0,9+rnd()*22);
+   for(let r=0;r<29;r++)for(let c=0;c<28;c++){
+     const x=MAIN.x+(c-13.5)*.66+(r%2?.14:-.14)+(rnd()-.5)*.19,z=PIT_Z+1.24+r*.69+(rnd()-.5)*.19;
+     // Scenic occupation: preserve the entire visible pit, central walkway,
+     // front-of-house footprint and the side path outside the show crowd.
+     if(z<=PIT_Z+1.08||(Math.abs(x-MAIN.x)<3.15&&z>-1.0&&z<5.1)||(Math.abs(x-(MAIN.x+10))<1.55&&z>1.5&&z<5.7)||(z>6.15&&z<9.05)||(Math.abs(x-MAIN.x)<.44&&z>PIT_Z+4.0))continue;
+     add(x,0,z);
+   }
+   for(let i=0;i<32;i++){const side=i%2?-1:1;add(-7+side*(1.2+rnd()*.25),0,9+Math.floor(i/2)*1.35);}
    this.audience=audienceMesh(this.people.map(p=>({position:V(p.x,p.y,p.z),seated:p.seated,yaw:Math.PI})),46368);this.crowd.add(this.audience.group);this.disposables.push(...this.audience.owned);this.crowd.visible=false;
    const performer=(x:number,y:number,z:number)=>{const g=new T.Group();const b=new T.Mesh(new T.CapsuleGeometry(.23,.38,4,8),material('#e8b751'));b.position.y=1;g.add(b);const h=new T.Mesh(new T.SphereGeometry(.18,10,8),material('#d39d72'));h.position.y=1.45;g.add(h);for(const a of [-1,1]){const leg=new T.Mesh(new T.BoxGeometry(.15,.62,.20),material('#273748'));leg.position.set(a*.1,.4,0);g.add(leg);const arm=new T.Mesh(new T.CapsuleGeometry(.065,.3,4,6),material('#e5b17d'));arm.position.set(a*.28,1.1,0);g.add(arm);}g.position.set(x,y,z);g.visible=false;this.stagePeople.push(g);this.group.add(g);g.traverse(o=>{if(o instanceof T.Mesh)this.disposables.push(o.geometry);});};
    performer(MAIN.x,MAIN.deck+.16,MAIN.z+3.98);performer(MAIN.x-3,MAIN.deck+.16,MAIN.z+2.7);performer(MAIN.x+3,MAIN.deck+.16,MAIN.z+3.2);performer(LOUNGE.x,LOUNGE.deck+.02,LOUNGE.z+2.1);
@@ -188,25 +203,27 @@ export class FestivalVisuals{
   if(this.animating){this.age+=dt;this.updateInstances();changed=true;if(this.age>1.44)this.animating=false;}
   if(finished!==this.live){
    this.live=finished;this.showAge=0;changed=true;
-   scene.background=finished?this.twilight:this.day;scene.fog=finished?this.fogNight:this.fogDay;
+   scene.background=finished?this.twilight.copy(this.day).lerp(this.night,.76):this.day;scene.fog=finished?this.fogNight:this.fogDay;
    this.crowd.visible=finished;for(const o of this.screens)o.visible=finished;for(const x of this.bulbs)x.visible=finished;for(const x of this.stagePeople)x.visible=finished;for(const x of this.haze)x.visible=finished;
-   if(this.sky)this.sky.points.visible=finished;
+   if(this.sky)this.sky.points.visible=finished;for(const p of this.pools)p.visible=finished;for(const g of this.glows)g.visible=finished;
   }
-  if(!finished){if(this.hemi)this.hemi.intensity=1.6;if(this.sun)this.sun.intensity=2.2;if(this.rim)this.rim.intensity=.45;scene.environmentIntensity=.75;for(const l of this.lights)l.intensity=0;}
+  if(!finished){if(this.hemi)this.hemi.intensity=DAYLIGHT.hemi;if(this.sun)this.sun.intensity=DAYLIGHT.sun;if(this.rim)this.rim.intensity=DAYLIGHT.rim;scene.environmentIntensity=DAYLIGHT.environment;for(const l of this.lights)l.intensity=0;}
   if(finished){
    // The audience arrives, dusk settles, LED wall powers up then the
    // festival lights sweep. The winning layout remains unchanged.
-   this.showAge+=dt;const age=this.showAge,dusk=easeReveal(age/2.2),power=easeReveal((age-.6)/1),beams=easeReveal((age-1.25)/1.15);
+   this.showAge+=dt;const age=this.showAge,{dusk,power,beam:beams,audience,screen}=showCue(age,this.reduced),motion=this.reduced?0:t;
    this.twilight.copy(this.day).lerp(this.night,dusk);this.fogNight.color.copy(this.twilight);
-   if(this.hemi)this.hemi.intensity=T.MathUtils.lerp(1.6,.66,dusk);if(this.sun)this.sun.intensity=T.MathUtils.lerp(2.2,.18,dusk);if(this.rim)this.rim.intensity=T.MathUtils.lerp(.45,.85,dusk);
-   scene.environmentIntensity=T.MathUtils.lerp(.75,.25,dusk);this.audience?.reveal(easeReveal((age-.35)/2.3));
+   if(this.hemi)this.hemi.intensity=T.MathUtils.lerp(DAYLIGHT.hemi,NIGHTLIGHT.hemi,dusk);if(this.sun)this.sun.intensity=T.MathUtils.lerp(DAYLIGHT.sun,NIGHTLIGHT.sun,dusk);if(this.rim)this.rim.intensity=T.MathUtils.lerp(DAYLIGHT.rim,NIGHTLIGHT.rim,dusk);
+   scene.environmentIntensity=T.MathUtils.lerp(DAYLIGHT.environment,NIGHTLIGHT.environment,dusk);this.audience?.reveal(audience);
    if(this.sky)this.sky.mat.opacity=dusk*.82;
-   for(const [i,o]of this.screens.entries())(o.material as T.MeshBasicMaterial).opacity=easeReveal((age-.75-i*.15)/.7);
-   for(const o of this.bulbs)o.visible=age>.65;for(const o of this.stagePeople)o.visible=age>.55;
-   for(const [i,l]of this.lights.entries())l.intensity=power*(i===this.lights.length-1?74:22);
-   for(const b of this.beams){b.mesh.visible=true;const dest=b.to.clone();dest.x+=Math.sin(t*1.2+b.phase)*2.6;dest.z+=Math.cos(t*.83+b.phase)*1.0;const d=b.from.clone().sub(dest);b.mesh.position.copy(b.from).lerp(dest,.5);b.mesh.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());b.mesh.scale.set(1.55,d.length(),1.55);(b.mesh.material as T.MeshBasicMaterial).opacity=beams*(.075+.026*Math.sin(t*1.7+b.phase));}
-   for(let i=0;i<this.haze.length;i++){const h=this.haze[i];h.position.set(MAIN.x-4+i*1.7,MAIN.deck+.48+Math.sin(t*.8+i)*.16,MAIN.z+2.7+Math.sin(t*.33+i)*.5);h.scale.set(3.4,1.65,1);h.material.opacity=beams*.22;}
-   for(let i=0;i<this.stagePeople.length;i++)this.stagePeople[i].rotation.z=.04*Math.sin(t*3.7+i);
+   for(const o of this.screens)(o.material as T.MeshBasicMaterial).opacity=screen;
+   for(const o of this.bulbs)o.visible=power>.1;for(const o of this.stagePeople)o.visible=power>.1;
+   for(const [i,l]of this.lights.entries())l.intensity=power*(i<4?14:i===6?54:85);
+   for(const [i,pool] of this.pools.entries())(pool.material as T.MeshBasicMaterial).opacity=power*(i<7?.53:.34);
+   this.glows.forEach((g,i)=>g.material.opacity=power*(.71+.10*Math.cos(motion*1.2+i)));
+   for(const b of this.beams){b.mesh.visible=true;const dest=b.to.clone();dest.x+=Math.sin(motion*.68+b.phase)*1.9;dest.z+=Math.cos(motion*.51+b.phase)*.85;const d=b.from.clone().sub(dest);b.mesh.position.copy(b.from).lerp(dest,.5);b.mesh.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());b.mesh.scale.set(1.06,d.length(),1.06);(b.mesh.material as T.MeshBasicMaterial).opacity=beams*(.15+.025*Math.sin(motion*1.15+b.phase));}
+   for(let i=0;i<this.haze.length;i++){const h=this.haze[i];h.position.set(MAIN.x-4+i*1.7,MAIN.deck+.62+Math.sin(motion*.8+i)*.16,MAIN.z+2.7+Math.sin(motion*.33+i)*.5);h.scale.set(4.7,2.15,1);h.material.opacity=beams*.27;}
+   for(let i=0;i<this.stagePeople.length;i++)this.stagePeople[i].rotation.z=this.reduced?0:.04*Math.sin(t*3.7+i);
   }else for(const b of this.beams)b.mesh.visible=false;
   return changed;
  }

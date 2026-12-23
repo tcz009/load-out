@@ -14,9 +14,9 @@ export class DroneScene{
  private world=new T.Scene();private camera=new T.PerspectiveCamera(46,1,.1,140);
  private renderer:T.WebGLRenderer;private orbit:OrbitControls;private ro:ResizeObserver;
  private van:VehicleRig;private work=new T.Group();private show=new T.Group();private cases:T.Group[]=[];private bays:T.Mesh[]=[];private displayKits:T.Group[]=[];
- private targets:T.Vector3[]= [];private reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;private live=false;private active=true;private raf=0;private dirty=true;
+ private targets:T.Vector3[]= [];private reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;private live=false;private active=true;private showTick=0;private raf=0;private dirty=true;
  private sun=new T.DirectionalLight(0xffe5c7,2.6);private hemi=new T.HemisphereLight(0xe0efff,0x293d46,1.6);
- private points:T.Points;private positions=new Float32Array(300*3);private pointColors=new Float32Array(300*3);
+ private points:T.Points;private beamMeshes:T.Mesh[]=[];private positions=new Float32Array(300*3);private pointColors=new Float32Array(300*3);
  private pointTexture:T.CanvasTexture;private lastState:DroneState|null=null;
  private day=new T.Color(0x8cabc7);private night=new T.Color(0x071323);
  constructor(private host:HTMLElement){
@@ -63,12 +63,24 @@ export class DroneScene{
   // A miniature concert viewing area, independent of any real drone operations.
   box(this.show,black,16,.65,5,0,.38,-9);box(this.show,black,15,4,.18,0,2.6,-11.6);
   const backdrop=document.createElement('canvas');backdrop.width=512;backdrop.height=156;const bc=backdrop.getContext('2d')!;bc.fillStyle='#0f1830';bc.fillRect(0,0,512,156);bc.fillStyle='#e6bd69';bc.font='bold 36px system-ui';bc.textAlign='center';bc.fillText('COCKNEY ENTERTAINMENT',256,84);bc.fillStyle='#e9f5ff';bc.font='bold 17px system-ui';bc.fillText('NIGHT SHOW',256,116);const bt=new T.CanvasTexture(backdrop);const board=new T.Mesh(new T.PlaneGeometry(13.7,3.5),new T.MeshBasicMaterial({map:bt}));board.position.set(0,2.6,-11.45);this.show.add(board);
-  for(const x of [-8.1,8.1]){box(this.show,steel,.22,5,.22,x,2.5,-10);box(this.show,black,1.25,2.3,1.1,x,1.2,-8.6);}
-  box(this.show,steel,17,.18,.24,0,5,-10);for(let i=0;i<9;i++)box(this.show,new T.MeshBasicMaterial({color:COLORS[i%3]}),.35,.22,.34,-7+i*1.75,4.65,-9.9);
-  for(let k=0;k<5;k++){const x=-7+k*3.5;const beamColor=COLORS[k%3];const beam=new T.Mesh(new T.ConeGeometry(.85,9,16,1,true),new T.MeshBasicMaterial({color:beamColor,transparent:true,opacity:.075,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));beam.position.set(x,8.5,-10);beam.rotation.z=(k-2)*.17;this.show.add(beam);const lamp=new T.PointLight(beamColor,14,16,1.4);lamp.position.set(x,4.4,-9.4);this.show.add(lamp);}
+  const tube=(a:T.Vector3,b:T.Vector3,r=.044)=>{const d=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),8),steel);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(vec(0,1,0),d.normalize());this.show.add(m);};
+  for(const x of [-8.1,8.1]){for(const dx of [-.18,.18])for(const dz of [-.18,.18])tube(vec(x+dx,.15,-10+dz),vec(x+dx,5.4,-10+dz),.055);for(let i=0;i<7;i++){const y=.2+i*.72;for(const dz of [-.18,.18])tube(vec(x-.18,y,-10+dz),vec(x+.18,y+.68,-10+dz),.028);}box(this.show,black,1.25,2.3,1.1,x,1.2,-8.6);for(let i=0;i<4;i++)box(this.show,mat(0x253641),1.18,.52,.05,x,.4+i*.54,-8.02);}
+  for(const y of [4.96,5.32])for(const z of [-10.18,-9.82])tube(vec(-8.3,y,z),vec(8.3,y,z),.055);
+  for(let i=0;i<24;i++){const x=-8.25+i*.69;for(const z of [-10.18,-9.82])tube(vec(x,4.96,z),vec(x+.67,5.32,z),.028);}
+  for(let i=0;i<9;i++){const x=-7+i*1.75;box(this.show,black,.40,.27,.42,x,4.67,-9.9);box(this.show,new T.MeshBasicMaterial({color:COLORS[i%3]}),.24,.16,.05,x,4.65,-9.66);}
+  for(let k=0;k<5;k++){const x=-7+k*3.5;const beamColor=COLORS[k%3];const beam=new T.Mesh(new T.ConeGeometry(.85,9,16,1,true),new T.MeshBasicMaterial({color:beamColor,transparent:true,opacity:.075,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));const source=vec(x,4.55,-9.65),target=vec(x+(k-2)*.7,13,-10);beam.position.copy(source).add(target).multiplyScalar(.5);beam.quaternion.setFromUnitVectors(vec(0,1,0),source.clone().sub(target).normalize());this.show.add(beam);this.beamMeshes.push(beam);if(k%2===0){const lamp=new T.PointLight(beamColor,13,16,1.4);lamp.position.set(x,4.4,-9.4);this.show.add(lamp);}}
   const rail=mat(0x8895a2,.55,.45);for(let i=0;i<20;i++)box(this.show,rail,.06,.8,.07,-10+i, .4,-5);box(this.show,rail,20,.055,.06,0,.8,-5);
-  const crowd=new T.InstancedMesh(new T.CapsuleGeometry(.14,.48,3,5),mat(0x506175),240);const dummy=new T.Object3D();
-  for(let i=0;i<240;i++){const x=(i%24-11.5)*.7+.1*Math.sin(i*8),z=Math.floor(i/24)*.75-3;dummy.position.set(x,.45,z);dummy.rotation.y=i;dummy.updateMatrix();crowd.setMatrixAt(i,dummy.matrix);crowd.setColorAt(i,new T.Color().setHSL((i%12)*.07,.23,.25+(i%4)*.08));}this.show.add(crowd);
+  // Low draw-call, distinct audience silhouettes: separate head, body, limbs.
+  const n=240,skin=mat(0xb09583),clothes=mat(0x657387),jeans=mat(0x263344),dummy=new T.Object3D();
+  const torso=new T.InstancedMesh(new T.CapsuleGeometry(.125,.28,3,6),clothes,n);
+  const heads=new T.InstancedMesh(new T.SphereGeometry(.105,7,5),skin,n);
+  const legs=new T.InstancedMesh(new T.CapsuleGeometry(.046,.27,2,5),jeans,n*2);
+  const arms=new T.InstancedMesh(new T.CapsuleGeometry(.037,.22,2,5),clothes,n*2);
+  for(let i=0;i<n;i++){const x=(i%24-11.5)*.7+.10*Math.sin(i*8),z=Math.floor(i/24)*.75-3+.06*Math.cos(i*9),h=.91+(i%7)*.035,col=new T.Color().setHSL((i%12)*.07,.33,.27+(i%5)*.075);
+   dummy.scale.setScalar(h);dummy.rotation.set(0,0,0);dummy.position.set(x,.72*h,z);dummy.updateMatrix();torso.setMatrixAt(i,dummy.matrix);torso.setColorAt(i,col);dummy.position.set(x,1.09*h,z);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);heads.setColorAt(i,new T.Color().setHSL(.07+(i%5)*.009,.25,.37+(i%4)*.11));
+   for(let j=0;j<2;j++){let sign=j===0?-1:1;dummy.position.set(x+sign*.075,.235*h,z);dummy.rotation.set(0,0,sign*.05);dummy.updateMatrix();legs.setMatrixAt(i*2+j,dummy.matrix);dummy.position.set(x+sign*.18,.75*h,z);dummy.rotation.set(i%9===0?-1.6:.13,0,sign*(i%9===0?.38:.13));dummy.updateMatrix();arms.setMatrixAt(i*2+j,dummy.matrix);arms.setColorAt(i*2+j,col);}
+  }this.show.add(torso,heads,legs,arms);
+  const festoon=new T.MeshBasicMaterial({color:0xffd38b});for(let i=0;i<22;i++){for(const x of [-10.3,10.3])box(this.show,festoon,.09,.10,.09,x,.95,-4+i*.63);}
   const starG=new T.BufferGeometry(),stars=new Float32Array(180*3);for(let i=0;i<180;i++){stars[i*3]=Math.sin(i*91.31)*42;stars[i*3+1]=7+(Math.sin(i*67.2)+1)*18;stars[i*3+2]=-30-(i%10);}starG.setAttribute('position',new T.BufferAttribute(stars,3));this.show.add(new T.Points(starG,new T.PointsMaterial({color:0x9bb4d2,size:.11})));
  }
  private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.dirty=true;}
@@ -90,7 +102,7 @@ export class DroneScene{
   for(let i=0;i<300;i++){const p=pixels[Math.min(pixels.length-1,Math.floor(i*pixels.length/300))];this.positions[i*3]=(p[0]-120)*.13;this.positions[i*3+1]=14+(75-p[1])*.12;this.positions[i*3+2]=-12;const color=new T.Color(COLORS[index%3]).lerp(new T.Color(0xffffff),.30).multiplyScalar(1.8);this.pointColors.set(color.toArray(),i*3);}
   this.points.geometry.attributes.position.needsUpdate=true;this.points.geometry.attributes.color.needsUpdate=true;
  }
- private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());this.orbit.update();for(let i=0;i<this.cases.length;i++){const g=this.cases[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.0003){g.position.lerp(target,.13);this.dirty=true;}}if(this.live&&!this.reduced){(this.points.material as T.PointsMaterial).opacity=.83+.17*Math.sin(performance.now()/450);this.dirty=true;}if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;}}
+ private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());this.orbit.update();for(let i=0;i<this.cases.length;i++){const g=this.cases[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.0003){g.position.lerp(target,.13);this.dirty=true;}}if(this.live&&!this.reduced&&performance.now()-this.showTick>33){this.showTick=performance.now();(this.points.material as T.PointsMaterial).opacity=.83+.17*Math.sin(performance.now()/450);this.dirty=true;}if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;this.host.dataset.renderedCue=String(this.lastState?.cue??0);}}
  private disposeObjects(root:T.Object3D){const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),ts=new Set<T.Texture>();root.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Points){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)ts.add(v);}}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
  destroy(){this.active=false;cancelAnimationFrame(this.raf);this.ro.disconnect();this.orbit.dispose();this.van.dispose();this.disposeObjects(this.world);this.pointTexture.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }

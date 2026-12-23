@@ -1,4 +1,5 @@
 import type {AudioEngine} from '../game/audio';
+import {ChapterVoice, CHAPTER_CUES} from '../game/chapter-voice';
 import {PontoonScene,type View} from './pontoon-scene';
 import {initialPontoon,load,save,unload,place,start,strike,pack,send,label,MODULES,N,type Phase,type PontoonState} from './pontoon-state';
 import '../venues/venue-job.css';
@@ -14,11 +15,11 @@ const briefs:Record<Phase,[string,string,string]> = {
  complete:['08 · Shift complete','Venue clear · truck sent','Lovely jubbly. That’s a wrap, lads.']
 };
 export class PontoonJob{
- readonly root:HTMLElement;private scene:PontoonScene;private state=load();private message='';private ac=new AbortController();
+ readonly root:HTMLElement;private voice:ChapterVoice;private scene:PontoonScene;private state=load();private message='';private ac=new AbortController();
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void}){
  this.root=document.createElement('section');this.root.className='vt-job pontoon-job';this.root.dataset.testid='pontoon-job';
- this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / CAREER PREVIEW</small><h2>Pontoon Crew · Riverside Live</h2><p>Load-in · floating event · strike · dispatch</p></div><button data-pontoon-action="exit">Save &amp; exit</button></header><main class="vt-body pontoon-body"><div class="vt-view pontoon-view"><div class="vt-viewtag"><b data-pontoon="view">RIVERSIDE OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><div class="pontoon-views"><button data-pontoon-action="overview">Overview</button><button data-pontoon-action="plan">Plan view</button><button data-pontoon-action="audience">River view</button></div></div><aside class="vt-panel pontoon-panel"><div class="vt-phase"><small data-pontoon="phase"></small><strong data-pontoon="progress"></strong></div><div class="vt-bar"><i data-pontoon="bar"></i></div><h3 data-pontoon="title"></h3><p class="vt-comms" data-pontoon="caption" aria-live="polite"></p><div class="pontoon-counts" data-pontoon="counts"></div><div data-pontoon="controls" class="pontoon-controls"></div><p data-pontoon="message" class="pontoon-message" aria-live="polite"></p><details class="vt-manifest"><summary>Wagon manifest · 11 pieces</summary><div data-pontoon="manifest"></div></details><p class="pontoon-notice">Fictional venue, simplified game mechanics only. Not real pontoon installation guidance. New Jim cues are captions pending voice recording.</p><button data-pontoon-action="restart">Restart preview</button></aside></main>';
- host.append(this.root);document.body.classList.add('has-vt-job');this.scene=new PontoonScene(this.root.querySelector('.pontoon-view')!,i=>this.act('place',i));this.scene.sync(this.state);this.focus(this.state.phase==='show'?'show':this.state.phase==='platform'?'plan':'overview');this.options.onShow(this.state.phase==='show');this.render();
+ this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / CAREER PREVIEW</small><h2>Pontoon Crew · Riverside Live</h2><p>Load-in · floating event · strike · dispatch</p></div><button data-pontoon-action="exit">Save &amp; exit</button></header><main class="vt-body pontoon-body"><div class="vt-view pontoon-view"><div class="vt-viewtag"><b data-pontoon="view">RIVERSIDE OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><div class="pontoon-views"><button data-pontoon-action="overview">Overview</button><button data-pontoon-action="plan">Plan view</button><button data-pontoon-action="audience">River view</button></div></div><aside class="vt-panel pontoon-panel"><div class="vt-phase"><small data-pontoon="phase"></small><strong data-pontoon="progress"></strong></div><div class="vt-bar"><i data-pontoon="bar"></i></div><h3 data-pontoon="title"></h3><p class="vt-comms" data-pontoon="caption"></p><p class="vt-comms" data-pontoon="spoken" aria-live="polite" hidden></p><div class="pontoon-counts" data-pontoon="counts"></div><div data-pontoon="controls" class="pontoon-controls"></div><p data-pontoon="message" class="pontoon-message" aria-live="polite"></p><details class="vt-manifest"><summary>Wagon manifest · 11 pieces</summary><div data-pontoon="manifest"></div></details><p class="pontoon-notice">Fictional venue, simplified game mechanics only. Not real pontoon installation guidance. Approved Jim recordings play where applicable; other crew briefs are written.</p><button data-pontoon-action="restart">Restart preview</button></aside></main>';
+ host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(this.audio,this.get('spoken'));this.scene=new PontoonScene(this.root.querySelector('.pontoon-view')!,i=>this.act('place',i));this.scene.sync(this.state);this.focus(this.state.phase==='show'?'show':this.state.phase==='platform'?'plan':'overview');this.options.onShow(this.state.phase==='show');this.render();
  this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-pontoon-action]');if(b&&!b.disabled)this.act(b.dataset.pontoonAction!,Number(b.dataset.id));},{signal:this.ac.signal});
  this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();this.options.onExit();}},{signal:this.ac.signal});
  }
@@ -29,7 +30,7 @@ export class PontoonJob{
  const s=this.state;
  if(action==='exit'){this.options.onExit();return;}
  if(action==='overview'||action==='plan'||action==='audience'){this.focus(action==='audience'?'show':action);return;}
- if(action==='restart'){if(confirm('Restart Pontoon Crew?')){this.message='Shift restarted.';this.commit(initialPontoon());this.focus('overview');}return;}
+ if(action==='restart'){if(confirm('Restart Pontoon Crew?')){this.voice.reset();this.message='Shift restarted.';this.commit(initialPontoon());this.focus('overview');}return;}
  let next=s;
  if(action==='unload'){next=unload(s);this.message='Batch received.';}
  if(action==='place'){next=place(s,id);this.message=next.mistakes>s.mistakes?(s.phase==='platform'?'Not connected to the quay yet. Choose an adjacent space.':'Access and rails first.') :label(id)+' placed.';}
@@ -42,7 +43,7 @@ export class PontoonJob{
  private render(){
  const s=this.state,{phase,stock}=s,built=stock.filter(p=>p==='built').length,packed=stock.filter(p=>p==='packed').length;
  this.root.dataset.phase=phase;this.root.dataset.built=String(built);this.root.dataset.packed=String(packed);this.root.dataset.sent=String(s.sent);
- this.get('phase').textContent=briefs[phase][0];this.get('title').textContent=briefs[phase][1];this.get('caption').textContent='GAFFER · '+briefs[phase][2];
+ this.get('phase').textContent=briefs[phase][0];this.get('title').textContent=briefs[phase][1];this.get('caption').textContent='CREW BRIEF · '+briefs[phase][2];this.voice.enter(phase,CHAPTER_CUES.pontoon[phase]);
  const progress=phase==='unload'?stock.filter(p=>p!=='truck').length:phase==='platform'||phase==='dress'?built:phase==='strike'||phase==='dispatch'||phase==='complete'?packed:N;
  this.get('progress').textContent=progress+'/'+N;this.get('bar').style.width=(progress/N*100)+'%';
  this.get('counts').innerHTML=['truck','shore','built','packed'].map(p=>'<span><b>'+stock.filter(v=>v===p).length+'</b><small>'+p+'</small></span>').join('');
@@ -59,5 +60,5 @@ export class PontoonJob{
  else html='<h3>11/11 pieces returned</h3><p>Corrections: '+s.mistakes+' · Wagon dispatched</p>';
  this.get('controls').innerHTML=html;this.get('message').textContent=this.message;
  }
- destroy(){this.ac.abort();save(this.state);this.scene.destroy();this.audio.stopVoice();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.ac.abort();save(this.state);this.scene.destroy();this.voice.destroy();this.audio.stopVoice();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
 }

@@ -9,6 +9,7 @@ declare global {
 }
 
 const appRoot = document.getElementById('app');
+const GL_START_RETRY='loadout.gl-start-retry.v1';
 
 // ---------------------------------------------------------------------------
 // Developer diagnostics — strictly hidden / off by default.
@@ -106,6 +107,7 @@ try {
   void import('./truss/kit-models').then((m) => m.loadKitModels(['cargo-pipe-drape-pole-case', 'cargo-pipe-drape-bag', 'cargo-pipe-drape-base-trolley'])).catch(() => undefined);
   window.__loadout = app;
   window.__loadoutReady = true;
+  try { sessionStorage.removeItem(GL_START_RETRY); } catch { /* storage unavailable */ }
   document.documentElement.classList.add('loadout-ready');
 
   const openPreviewJob = (): void => {
@@ -124,13 +126,27 @@ try {
   if (request.enabled) enableDiagnostics(request.soakSeconds);
 } catch (error) {
   console.error('LOAD OUT failed to start', error);
-  const message =
-    error instanceof Error && /WebGL|context/i.test(error.message)
-      ? 'LOAD OUT needs WebGL to draw the 3D truck. Try enabling WebGL or using a current version of Safari or Chrome.'
+  // WebKit can transiently lose a context before Three can query shader
+  // precision. A fresh page releases partially constructed GPU resources.
+  // Retry once per tab: never loop, clear no saves and keep a manual fallback.
+  const details=error instanceof Error?error.message:String(error);
+  const gpuFailure=/WebGL|context|getShaderPrecisionFormat/i.test(details);
+  let recovering=false;
+  if(gpuFailure){
+    try{if(sessionStorage.getItem(GL_START_RETRY)!=='1'){sessionStorage.setItem(GL_START_RETRY,'1');recovering=true;}}catch{/* manual restart below */}
+  }
+  const message = recovering
+    ? 'The 3D view disconnected while starting. Reconnecting once…'
+    : gpuFailure
+      ? 'The 3D view could not start. Close other graphics-heavy tabs and try again, or use a current version of Safari or Chrome.'
       : 'LOAD OUT could not start on this device. Try reloading the page, or open it in a current version of Safari or Chrome.';
   if (appRoot) {
-    appRoot.innerHTML = `<main class="fatal-error"><div class="fatal-badge">LOAD OUT</div><h1>Oh crumbs.</h1><p>${message}</p><button type="button" id="fatal-retry">Try again</button></main>`;
-    appRoot.querySelector('#fatal-retry')?.addEventListener('click', () => location.reload());
+    appRoot.innerHTML = `<main class="fatal-error"><div class="fatal-badge">LOAD OUT</div><h1>${recovering?'Reconnecting…':'Oh crumbs.'}</h1><p>${message}</p><button type="button" id="fatal-retry">Try again</button></main>`;
+    appRoot.querySelector('#fatal-retry')?.addEventListener('click', () => {
+      try { sessionStorage.removeItem(GL_START_RETRY); } catch {}
+      location.reload();
+    });
   }
+  if(recovering)window.setTimeout(()=>location.reload(),700);
   window.__loadoutReady = false;
 }

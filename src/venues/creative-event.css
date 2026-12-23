@@ -74,3 +74,31 @@
 .ce-job .ce-status{max-height:68px;overflow:auto}
 .ce-job .ce-selected{margin-top:5px}
 @media(max-width:760px) and (orientation:portrait){.ce-job .ce-view{flex-basis:min(34svh,280px);max-height:34svh}.ce-job .ce-panel{flex:1 1 0}.ce-job .ce-palette{max-height:140px}.ce-job .ce-footer button{font-size:11px;padding:4px}.ce-job .ce-status{max-height:46px}.ce-job .ce-panel>.ce-mode button{min-height:40px}.ce-job .ce-stat strong{font-size:12px}}
+/* Contract-first onboarding: optional, compact and never steals free-build controls. */
+.ce-starters{border:1px solid #496783;border-radius:8px;padding:6px;background:#10263c;margin:1px 0 6px}
+.ce-starters>summary{cursor:pointer;color:#ffdd84;font-size:12px;font-weight:850}
+.ce-starter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:6px}
+.ce-starter-grid button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:0;gap:3px;text-align:left;white-space:normal;padding:5px 6px}
+.ce-starter-grid strong{line-height:1.15;color:#f5f7fa;font-size:12px}
+.ce-starter-grid small{font-size:10px;color:#f7d682;font-weight:750;line-height:1.2}
+.ce-contract-brief{display:grid;gap:5px;padding:7px 2px 0}
+.ce-contract-brief[hidden],.ce-rating[hidden],.ce-target-confirm[hidden]{display:none!important}
+.ce-contract-brief strong,.ce-rating strong{color:#ffdc80}
+.ce-contract-brief [data-ce=contract-goals]{font-size:11px;line-height:1.4}
+.ce-contract-brief button{background:#ffce59;color:#10243a}
+.ce-rating{display:grid;gap:5px;border:1px solid #8bac81;border-radius:8px;padding:8px;margin-top:8px;background:#102e29}
+.ce-fine-label{font-size:10px;font-weight:800;color:#b2c9d8;margin-top:6px}
+.ce-job .ce-target-confirm{position:absolute;z-index:4;bottom:58px;right:8px;background:#ffcf59;border-color:#fff3c2;color:#162536;min-height:44px;box-shadow:0 3px 12px #0008;font-weight:850}
+.ce-job .ce-palette button span{display:block;max-width:100%;overflow-wrap:anywhere;line-height:1.22}
+.ce-job .ce-palette button{height:auto;align-content:center}
+.ce-job .ce-live{min-height:0;overflow:auto}
+@media(max-width:760px) and (orientation:portrait){
+ .ce-job .ce-view{flex-basis:min(40svh,340px);max-height:40svh;min-height:200px}
+ .ce-job .ce-stat span{padding:3px 5px}.ce-job .ce-stat strong{font-size:12px;line-height:1.13}
+ .ce-job .ce-palette{grid-template-columns:repeat(2,minmax(0,1fr));max-height:168px}
+ .ce-job .ce-palette button{min-height:78px;justify-content:flex-start}
+ .ce-job .ce-starter-grid button{font-size:11px;min-height:49px;padding:4px}
+ .ce-job .ce-starter-grid small{font-size:9px}
+ .ce-job .ce-target-confirm{bottom:57px;right:7px}
+ .ce-job .ce-status{max-height:44px}
+}

@@ -1,4 +1,5 @@
 import type {AudioEngine} from '../game/audio';
+import {ChapterVoice, CHAPTER_CUES} from '../game/chapter-voice';
 import {NyeScene,type NyeView} from './nye-scene';
 import {initialNye,loadNye,saveNye,eligible,destination,moveNye,crewNye,advanceNye,count,podLabel,truckOf,POD_COUNT,TRUCK_COUNT,PER_TRUCK,type NyePhase} from './nye-state';
 import '../venues/venue-job.css';
@@ -15,11 +16,11 @@ const labels:Record<NyePhase,[string,string,string]>={
 };
 const captions:Record<NyePhase,string>={unload:'Right lads, four wagons to unload. Keep the kit together.',pods:'Match the number on that dolly to the pod. Lovely and steady.',ready:'All thirty-two accounted for. Stand by, lads!',show:'Happy New Year! Look at that!',strike:'Show’s done. Everything back the way it came.',pack:'Eight dollies on each wagon. Keep the loads right.',dispatch:'All the kit’s checked. Shut up and send them out.',complete:'Lovely jubbly. That’s the shift done.'};
 export class NyeJob {
- readonly root:HTMLElement;private scene:NyeScene;private state=loadNye();private selected:number|null=null;private pushes=0;private busy=false;private active=true;private ac=new AbortController();private message='';
+ readonly root:HTMLElement;private voice:ChapterVoice;private scene:NyeScene;private state=loadNye();private selected:number|null=null;private pushes=0;private busy=false;private active=true;private ac=new AbortController();private message='';
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root=document.createElement('section');this.root.className='vt-job nye-job';this.root.dataset.testid='nye-job';
-  this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / CAREER PREVIEW</small><h2>London Eye · NYE Crew</h2><p>Lighting load-in · midnight show · strike</p></div><button data-nye-action="exit">Save &amp; exit</button></header><main class="vt-body nye-body"><div class="vt-view nye-view"><div class="vt-viewtag"><b data-nye="viewtitle">SOUTH BANK OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><div class="nye-viewbuttons"><button data-nye-action="wheel">Overview</button><button data-nye-action="pod">Pod view</button><button data-nye-action="truck">Truck bay</button></div></div><aside class="vt-panel nye-panel"><div class="nye-brief"><small data-nye="phase"></small><h3 data-nye="title"></h3><p data-nye="info"></p></div><p class="vt-comms" data-nye="caption" aria-live="polite"></p><div class="nye-status" data-nye="counts"></div><div class="nye-pods" data-nye="pods" aria-label="32 virtual capsule assignments"></div><div class="nye-controls" data-nye="controls"></div><p class="nye-message" data-nye="message" aria-live="polite"></p><details class="vt-manifest"><summary>Original truck manifests</summary><div data-nye="manifest"></div></details><p class="nye-notice">Fictional game scale and shift layout. Not a real venue procedure. New Jim lines shown as captions until recorded.</p><button data-nye-action="restart">Restart preview</button></aside></main>';
-  host.append(this.root);document.body.classList.add('has-vt-job');this.scene=new NyeScene(this.root.querySelector('.nye-view')!);this.scene.sync(this.state);this.render();this.options.onShow(this.state.phase==='show');
+  this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / CAREER PREVIEW</small><h2>London Eye · NYE Crew</h2><p>Lighting load-in · midnight show · strike</p></div><button data-nye-action="exit">Save &amp; exit</button></header><main class="vt-body nye-body"><div class="vt-view nye-view"><div class="vt-viewtag"><b data-nye="viewtitle">SOUTH BANK OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><div class="nye-viewbuttons"><button data-nye-action="wheel">Overview</button><button data-nye-action="pod">Pod view</button><button data-nye-action="truck">Truck bay</button></div></div><aside class="vt-panel nye-panel"><div class="nye-brief"><small data-nye="phase"></small><h3 data-nye="title"></h3><p data-nye="info"></p></div><p class="vt-comms" data-nye="caption"></p><p class="vt-comms" data-nye="spoken" aria-live="polite" hidden></p><div class="nye-status" data-nye="counts"></div><div class="nye-pods" data-nye="pods" aria-label="32 virtual capsule assignments"></div><div class="nye-controls" data-nye="controls"></div><p class="nye-message" data-nye="message" aria-live="polite"></p><details class="vt-manifest"><summary>Original truck manifests</summary><div data-nye="manifest"></div></details><p class="nye-notice">Fictional game scale and shift layout. Not a real venue procedure. Approved Jim recordings play where applicable; other crew briefs are written.</p><button data-nye-action="restart">Restart preview</button></aside></main>';
+  host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(this.audio,this.get('spoken'));this.scene=new NyeScene(this.root.querySelector('.nye-view')!);this.scene.sync(this.state);this.render();this.options.onShow(this.state.phase==='show');
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-nye-action]');if(!b||b.disabled)return;void this.act(b.dataset.nyeAction!,Number(b.dataset.id));},{signal:this.ac.signal});
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.options.onExit();}},{signal:this.ac.signal});
  }
@@ -31,7 +32,7 @@ export class NyeJob {
   if(action==='exit'){this.options.onExit();return;}
   if(action==='wheel'||action==='pod'||action==='truck'){this.view(action);return;}
   if(this.busy)return;
-  if(action==='restart'){if(confirm('Restart this London Eye shift?')){this.message='Shift restarted.';this.commit(initialNye());this.view('wheel');}return;}
+  if(action==='restart'){if(confirm('Restart this London Eye shift?')){this.voice.reset();this.message='Shift restarted.';this.commit(initialNye());this.view('wheel');}return;}
   if(action==='select'){
    if(!eligible(this.state).includes(id))return;this.selected=id;this.pushes=0;this.message='Dolly '+podLabel(id)+' selected.';this.scene.sync(this.state);this.view(this.state.phase==='pods'||this.state.phase==='strike'?'pod':'truck');this.render();return;
   }
@@ -50,7 +51,7 @@ export class NyeJob {
  private render(){
   const s=this.state,phase=s.phase,ids=eligible(s),isRoll=phase==='pods'||phase==='strike',sel=this.selected;
   this.root.dataset.phase=phase;this.root.dataset.manual=String(s.manual);this.root.dataset.assisted=String(s.assisted);this.root.dataset.sent=String(s.sent.length);this.root.dataset.packed=String(count(s,'packed'));
-  this.get('phase').textContent=labels[phase][0];this.get('title').textContent=labels[phase][1];this.get('info').textContent=labels[phase][2];this.get('caption').textContent='GAFFER · '+captions[phase];
+  this.get('phase').textContent=labels[phase][0];this.get('title').textContent=labels[phase][1];this.get('info').textContent=labels[phase][2];this.get('caption').textContent='CREW BRIEF · '+captions[phase];this.voice.enter(phase,CHAPTER_CUES.nye[phase]);
   const stat=(label:string,n:number)=>'<span><b>'+n+'</b><small>'+label+'</small></span>';this.get('counts').innerHTML=stat('staged',count(s,'staged'))+stat('in pods',count(s,'pod'))+stat('packed',count(s,'packed'))+stat('sent',s.sent.length);
   this.get('pods').innerHTML=s.stock.map((p,i)=>'<span title="Dolly '+podLabel(i)+' · '+p+'" class="nye-cell '+p+'">'+podLabel(i)+'</span>').join('');
   this.get('manifest').innerHTML=Array.from({length:TRUCK_COUNT},(_,i)=>{const sub=s.stock.slice(i*PER_TRUCK,(i+1)*PER_TRUCK),on=sub.filter(p=>p==='truck'||p==='packed').length;return '<p><b>Truck '+(i+1)+'</b> · '+on+' / '+PER_TRUCK+' dolly spaces · '+(s.sent.includes(i)?'SENT':'D'+podLabel(i*PER_TRUCK)+'–D'+podLabel(i*PER_TRUCK+PER_TRUCK-1))+'</p>';}).join('');
@@ -67,5 +68,5 @@ export class NyeJob {
   else{controls.innerHTML='<button class="nye-primary" data-nye-action="advance" '+(this.busy?'disabled':'')+'>'+ (phase==='ready'?'POWER ON · MIDNIGHT SHOW':phase==='show'?'END SHOW · START STRIKE':'SHUT & SEND TRUCK '+(s.sent.length+1))+'</button>';}
   this.get('message').textContent=this.message;
  }
- destroy(){this.active=false;this.ac.abort();saveNye(this.state);this.scene.destroy();this.audio.stopVoice();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.active=false;this.ac.abort();saveNye(this.state);this.scene.destroy();this.voice.destroy();this.audio.stopVoice();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
 }

@@ -3,6 +3,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {grassTexture,woodland,nightSky,audienceMesh,easeReveal} from '../render/event-scenery';
+import {showCue,SHOW_COLORS,DAYLIGHT,NIGHTLIGHT,makeBeamTexture,makeGlowTexture,showBeamMaterial,makeLightPool} from '../render/show-presentation';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {fitRigArt,kitModel} from '../truss/kit-models';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
@@ -25,18 +26,19 @@ export class VenueScene{
  readonly group=new T.Group();readonly crowd=new T.Group();private readonly materials=new Map<string,T.MeshStandardMaterial>();
  private readonly templates=new Map<string,Template>();private readonly inst:{p:Part[];t:Template;meshes:T.InstancedMesh[]}[]=[];private readonly dummy=new T.Object3D();
  private readonly shared=new Set<T.BufferGeometry|T.Material|T.Texture>();private readonly owned=new Set<{dispose():void}>();
+ private readonly pools:T.Mesh[]=[];private readonly glows:T.Sprite[]=[];private reduced=typeof matchMedia!=='undefined'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  private readonly lamps:{mesh:T.Mesh;from:T.Vector3;to:T.Vector3;phase:number}[]=[];private readonly screens:T.Mesh[]=[];private readonly people:T.Group[]=[];
  private readonly fohPlatform=new T.Group();private readonly expoSigns:{mesh:T.Mesh;step:number}[]=[];private deckSun?:T.DirectionalLight;private hemi?:T.HemisphereLight;private rim?:T.DirectionalLight;private env?:T.WebGLRenderTarget;
  private hallWalls:{group:T.Group;axis:'x'|'z';sign:number;edge:number}[]=[];private hallRoof?:T.Group;private hallHeight=0;private staticLights:T.PointLight[]=[];private current=0;private age=9;private animating=false;private show=false;private disposed=false;private readonly rng;private lastNightUpdate=0;
  private boothWashes:T.Mesh[]=[];private sky?:ReturnType<typeof nightSky>;private audience?:ReturnType<typeof audienceMesh>;private showAge=0;private twilight=new T.Color();private visualFog?:T.Fog;
- private readonly day=new T.Color('#9ab9d2');private readonly night=new T.Color('#0f1c37');
+ private readonly day=new T.Color('#9ab9d2');private readonly night=new T.Color('#071221');
  constructor(private readonly spec:VenueSpec,private readonly creative=false){this.rng=makeRng(spec.seed^0xa91bfed);}
  private material(c:string,metalness=0,roughness=.85){const key=c+'/'+metalness+'/'+roughness;let m=this.materials.get(key);if(!m){m=new T.MeshStandardMaterial({color:c,metalness,roughness});this.materials.set(key,m);this.owned.add(m);}return m;}
  private box(g:T.Object3D,size:Vec,p:Vec,c:string,rot=0){const geo=new T.BoxGeometry(...size);this.owned.add(geo);const m=new T.Mesh(geo,this.material(c));m.position.set(...p);m.rotation.y=rot;g.add(m);return m;}
  private cylinder(g:T.Object3D,a:Vec,b:Vec,r:number,c:string){const from=V(...a),to=V(...b),d=to.clone().sub(from),geo=new T.CylinderGeometry(r,r,d.length(),8);this.owned.add(geo);const o=new T.Mesh(geo,this.material(c,.45));o.position.copy(from).lerp(to,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());g.add(o);return o;}
  private local(x:number,y:number,z:number):Vec{const a=this.spec.stageYaw,[cx,,cz]=this.spec.stageCenter;return [cx+Math.cos(a)*x+Math.sin(a)*z,y,cz-Math.sin(a)*x+Math.cos(a)*z];}
  async init(scene:T.Scene,renderer:T.WebGLRenderer,alive:()=>boolean){
-  scene.background=this.twilight.copy(this.day);this.visualFog=new T.Fog(this.day,155,350);scene.fog=this.visualFog;scene.add(this.group,this.crowd);
+  scene.background=this.twilight.copy(this.day);this.visualFog=new T.Fog(this.day,96,270);scene.fog=this.visualFog;scene.add(this.group,this.crowd);
   this.hemi=new T.HemisphereLight(0xe7f5ff,0x6e8965,1.4);scene.add(this.hemi);
   this.deckSun=new T.DirectionalLight(0xffe6c7,2.2);this.deckSun.position.set(-37,65,36);scene.add(this.deckSun);
   this.rim=new T.DirectionalLight(0x99b9fb,.6);this.rim.position.set(36,26,-40);scene.add(this.rim);
@@ -206,8 +208,10 @@ export class VenueScene{
   const tx=new T.TextureLoader().load(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');tx.colorSpace=T.SRGBColorSpace;this.owned.add(tx);
   const screen=(localX:number,y:number,localZ:number,w:number,h:number)=>{const geo=new T.PlaneGeometry(w,h),mat=new T.MeshBasicMaterial({map:tx,transparent:true,opacity:0,toneMapped:false});this.owned.add(geo);this.owned.add(mat);const m=new T.Mesh(geo,mat);m.position.set(...this.local(localX,y,localZ));m.rotation.y=this.spec.stageYaw;m.visible=false;this.group.add(m);this.screens.push(m);};
   screen(0,4.65,-5.08,7.86,4.86);if(this.spec.sideScreens){screen(-14,5.1,2.37,3.9,3.9);screen(14,5.1,2.37,3.9,3.9);}
-  const colors=[0x64afff,0xffad55,0xc080ff,0x55f4e7];
-  for(let i=0;i<9;i++){const geo=new T.ConeGeometry(1,1,16,1,true),mat=new T.MeshBasicMaterial({color:colors[i%4],transparent:true,opacity:.075,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});this.owned.add(geo);this.owned.add(mat);const mesh=new T.Mesh(geo,mat);mesh.visible=false;this.group.add(mesh);this.lamps.push({mesh,from:V(...this.local(-8+i*2,9.95,5.15)),to:V(...this.local(-8+i*2,.08,16)),phase:i*.7});}
+  const colors=SHOW_COLORS,beamMap=makeBeamTexture(),glowMap=makeGlowTexture();this.owned.add(beamMap);this.owned.add(glowMap);
+  for(let i=0;i<9;i++){const geo=new T.ConeGeometry(1,1,16,1,true),mat=showBeamMaterial(beamMap,colors[i%4]);this.owned.add(geo);this.owned.add(mat);const mesh=new T.Mesh(geo,mat);mesh.visible=false;this.group.add(mesh);this.lamps.push({mesh,from:V(...this.local(-8+i*2,9.95,5.15)),to:V(...this.local(-8+i*2,.08,16)),phase:i*.7});
+   const gm=new T.SpriteMaterial({map:glowMap,color:colors[i%4],transparent:true,opacity:0,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending});this.owned.add(gm);const glow=new T.Sprite(gm);glow.position.set(...this.local(-8+i*2,9.95,5.15));glow.scale.set(.78,.78,1);glow.visible=false;this.group.add(glow);this.glows.push(glow);}
+  for(let i=0;i<4;i++){const p=this.local(-7+i*4.7,2.15,1.3),m=makeLightPool(glowMap,colors[i%4],...p,7,7,this.spec.stageYaw);m.visible=false;this.group.add(m);this.pools.push(m);this.owned.add(m.geometry);this.owned.add(m.material);}
   for(const i of [-1,0,1]){const l=new T.PointLight(colors[(i+4)%4],0,26,1.45);l.position.set(...this.local(i*6,7.5,4));this.staticLights.push(l);this.group.add(l);}
   for(const [i,x] of [-3.4,0,3.4].entries()){const g=new T.Group();g.position.set(...this.local(x,2.13,3.25));g.rotation.y=this.spec.stageYaw;this.box(g,[.40,.63,.29],[0,1.0,0],['#674c70','#e7ab48','#38647b'][i]);for(const side of [-1,1]){this.box(g,[.17,.63,.20],[side*.11,.34,0],'#26384e');this.box(g,[.12,.45,.13],[side*.27,1.0,0],'#c78e68');}
    const geo=new T.SphereGeometry(.17,10,7),m=new T.Mesh(geo,this.material('#c89b76'));this.owned.add(geo);m.position.set(0,1.49,0);g.add(m);g.visible=false;this.people.push(g);this.group.add(g);}
@@ -220,13 +224,14 @@ export class VenueScene{
    for(const m of meshes){m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;}
   }}
  tick(scene:T.Scene,dt:number,time:number,finished:boolean){let change=false;if(this.animating){this.age+=dt;this.updateInstances();if(this.age>1.25)this.animating=false;change=true;}
-  if(this.show!==finished){this.show=finished;this.showAge=0;this.crowd.visible=finished;this.people.forEach(p=>p.visible=finished);this.screens.forEach(s=>s.visible=finished);this.lamps.forEach(s=>s.mesh.visible=finished);this.boothWashes.forEach(m=>m.visible=finished);if(this.sky)this.sky.points.visible=finished;change=true;}
-  const night=finished&&this.spec.family!=='expo',dusk=finished?easeReveal((this.showAge+=dt)/2.2):0,power=finished?easeReveal((this.showAge-.65)/1.4):0;
-  this.twilight.copy(this.day).lerp(this.night,night?dusk:0);if(this.visualFog)this.visualFog.color.copy(this.twilight);
-  if(this.hemi)this.hemi.intensity=T.MathUtils.lerp(1.4,this.spec.family==='expo'?1.05:.65,dusk);if(this.deckSun)this.deckSun.intensity=T.MathUtils.lerp(2.2,this.spec.family==='expo'?.8:.18,dusk);if(this.rim)this.rim.intensity=T.MathUtils.lerp(.6,.85,dusk);scene.environmentIntensity=T.MathUtils.lerp(.55,.25,dusk);
-  if(this.sky)this.sky.mat.opacity=dusk*.82;this.audience?.reveal(finished?easeReveal((this.showAge-.35)/2.3):0);this.screens.forEach((m,i)=>(m.material as T.MeshBasicMaterial).opacity=finished?easeReveal((this.showAge-.7-i*.15)/.8):0);
-  this.staticLights.forEach(l=>l.intensity=(this.spec.family==='expo'?15:42)*power);this.boothWashes.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=.48*power);if(this.spec.family==='expo'){if(this.hemi)this.hemi.intensity=1.65;if(this.deckSun)this.deckSun.intensity=1.55;if(this.rim)this.rim.intensity=.6;scene.environmentIntensity=.62;}
-  if(finished&&time-this.lastNightUpdate>.034){this.lastNightUpdate=time;for(const b of this.lamps){const dest=b.to.clone().add(V(Math.sin(time*.8+b.phase)*3,0,Math.cos(time*.7+b.phase)*1.5)),d=b.from.clone().sub(dest);b.mesh.position.copy(b.from).lerp(dest,.5);b.mesh.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());b.mesh.scale.set(1.7,d.length(),1.7);(b.mesh.material as T.MeshBasicMaterial).opacity=power*(.068+.024*Math.sin(time*1.2+b.phase));}for(const [i,p] of this.people.entries())p.rotation.z=.06*Math.sin(time*3+i);change=true;}
+  if(this.show!==finished){this.show=finished;this.showAge=0;this.pools.forEach(p=>p.visible=finished);this.glows.forEach(g=>g.visible=finished);this.crowd.visible=finished;this.people.forEach(p=>p.visible=finished);this.screens.forEach(s=>s.visible=finished);this.lamps.forEach(s=>s.mesh.visible=finished);this.boothWashes.forEach(m=>m.visible=finished);if(this.sky)this.sky.points.visible=finished;change=true;}
+  const night=finished&&this.spec.family!=='expo',cue=showCue(finished?(this.showAge+=dt):0,this.reduced),dusk=night?cue.dusk:0,power=finished?cue.power:0;
+  this.twilight.copy(this.day).lerp(this.night,dusk);if(this.visualFog){this.visualFog.color.copy(this.twilight);this.visualFog.near=T.MathUtils.lerp(96,65,dusk);this.visualFog.far=T.MathUtils.lerp(270,170,dusk);}
+  if(this.hemi)this.hemi.intensity=T.MathUtils.lerp(DAYLIGHT.hemi,NIGHTLIGHT.hemi,dusk);if(this.deckSun)this.deckSun.intensity=T.MathUtils.lerp(DAYLIGHT.sun,NIGHTLIGHT.sun,dusk);if(this.rim)this.rim.intensity=T.MathUtils.lerp(DAYLIGHT.rim,NIGHTLIGHT.rim,dusk);scene.environmentIntensity=T.MathUtils.lerp(DAYLIGHT.environment,NIGHTLIGHT.environment,dusk);
+  if(this.sky)this.sky.mat.opacity=dusk*.82;this.audience?.reveal(finished?cue.audience:0);this.screens.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=finished?cue.screen:0);
+  this.staticLights.forEach(l=>l.intensity=(this.spec.family==='expo'?15:84)*power);this.boothWashes.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=.48*power);this.pools.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=.56*power);this.glows.forEach(g=>g.material.opacity=.78*power);
+  if(this.spec.family==='expo'){if(this.hemi)this.hemi.intensity=1.65;if(this.deckSun)this.deckSun.intensity=1.55;if(this.rim)this.rim.intensity=.6;scene.environmentIntensity=.62;}
+  if(finished&&time-this.lastNightUpdate>.034){this.lastNightUpdate=time;const t=this.reduced?0:time;for(const b of this.lamps){const dest=b.to.clone().add(V(Math.sin(t*.68+b.phase)*1.9,0,Math.cos(t*.51+b.phase)*.85)),d=b.from.clone().sub(dest);b.mesh.position.copy(b.from).lerp(dest,.5);b.mesh.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());b.mesh.scale.set(1.08,d.length(),1.08);(b.mesh.material as T.MeshBasicMaterial).opacity=cue.beam*(.15+.024*Math.sin(t*.8+b.phase));}for(const [i,p] of this.people.entries())p.rotation.z=this.reduced?0:.06*Math.sin(time*3+i);change=true;}
   return change;
  }
  dispose(){this.disposed=true;for(const item of this.owned)if(!this.shared.has(item as any))item.dispose();this.env?.dispose();this.group.removeFromParent();this.crowd.removeFromParent();}

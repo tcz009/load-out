@@ -82,15 +82,15 @@ export class FieldToFestivalJob {
       this.tele=await loadFleetGlb('T9');if(!this.root.isConnected){this.tele.dispose();return;}
       this.tele.root.position.set(...DELIVERY_START);this.tele.root.rotation.y=Math.PI;this.world.add(this.tele.root);this.tele.root.visible=this.step===7;await this.prepareTruck();
       this.renderer.shadowMap.needsUpdate=true;this.ready=true;this.root.dataset.visualKitReady='true';this.render();
-      if(this.finished)this.selectView('site',true);else this.selectView('task',true);
+      if(this.finished)this.selectView('stage',true);else this.selectView('task',true);
       this.last=performance.now()/1000;
     }catch(e){console.error('Unable to load the festival scene',e);this.loadError='Unable to load 3D kit. Exit and reopen to retry.';this.render();}
   }
   private resize(){if(!this.renderer)return;const w=Math.max(1,this.viewEl.clientWidth),h=Math.max(1,this.viewEl.clientHeight);this.renderer.setPixelRatio(Math.min(devicePixelRatio,1));this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.dirty=true;}
   private selectView(mode:'task'|'site'|'stage'|'lounge',instant=false){
     if(!this.controls)return;if(mode==='task'&&this.holding?.group.id==='unload'){this.machineCamera('free');return;}this.machineView='none';this.controls.minDistance=3;const task=this.current()?.layout,group=this.current()?.group.id;
-    let position=mode==='stage'?[MAIN.x+15,13,MAIN.z+25] as const:mode==='lounge'?[LOUNGE.x+10,9,LOUNGE.z+18] as const:mode==='task'&&task?task.camera:SITE_CAMERA;
-    let focus=mode==='stage'?[MAIN.x,4,MAIN.z+2] as const:mode==='lounge'?[LOUNGE.x,2.7,LOUNGE.z+2] as const:mode==='task'&&task?task.focus:SITE_FOCUS;
+    let position=mode==='stage'?(this.finished?[MAIN.x+4.8,9.1,MAIN.z+32] as const:[MAIN.x+15,13,MAIN.z+25] as const):mode==='lounge'?(this.finished?[LOUNGE.x+3.6,6.2,LOUNGE.z+16] as const:[LOUNGE.x+10,9,LOUNGE.z+18] as const):mode==='task'&&task?task.camera:SITE_CAMERA;
+    let focus=mode==='stage'?(this.finished?[MAIN.x,5.3,MAIN.z+3.2] as const:[MAIN.x,4,MAIN.z+2] as const):mode==='lounge'?(this.finished?[LOUNGE.x,2.7,LOUNGE.z+2.8] as const:[LOUNGE.x,2.7,LOUNGE.z+2] as const):mode==='task'&&task?task.focus:SITE_FOCUS;
     // The site button remains the full overview. Groundworks and perimeter
     // tasks get an actionable close shot of their target rather than an empty aerial.
     if(mode==='task'&&task&&['ground','perimeter','backline','power'].includes(group??'')){
@@ -165,7 +165,7 @@ export class FieldToFestivalJob {
     if(this.step===7&&this.tele){this.tele.root.position.set(...DELIVERY_START);this.tele.root.visible=true;}
     const next=this.current();if(this.assistGroup&&next?.group.id!==this.assistGroup)this.assistGroup=null;if(next?.index===1&&next.group.id!=='show')this.gaffer(this.cueFor(next.group.id));
     if(this.step===44){const secs=this.gaffer('gaffer.festival.mojo_complete');this.afterVoice('gaffer.festival.show',secs||4.2,()=>this.step===44&&!this.finished);}
-    if(this.step>=MAX){this.finished=true;clearTimeout(this.voiceTimer);this.audio.play('complete');this.completeVoice();this.selectView('stage');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){this.finaleAt=performance.now()+7000;this.finaleShot=0;}}
+    if(this.step>=MAX){this.finished=true;clearTimeout(this.voiceTimer);this.audio.play('complete');this.completeVoice();this.selectView('stage',true);if(!matchMedia('(prefers-reduced-motion: reduce)').matches){this.finaleAt=performance.now()+5800;this.finaleShot=0;}}
     this.render();
   }
   private restart(){
@@ -190,7 +190,7 @@ export class FieldToFestivalJob {
     const now=performance.now(),time=now/1000,dt=Math.min(.35,Math.max(0,time-this.last));if(dt<1/34)return;this.last=time;
     if(!this.renderer||!this.controls||!this.ready)return;
     if(this.busyUntil&&now>=this.busyUntil){this.busyUntil=0;const task=this.current();if(this.assistGroup&&task?.group.id===this.assistGroup){this.advance(task);}else this.render();}
-    if(this.finaleAt&&now>=this.finaleAt){if(this.finaleShot===0){this.selectView('lounge');this.finaleAt=now+6000;this.finaleShot++;}else{this.selectView('site');this.finaleAt=0;}}
+    if(this.finaleAt&&now>=this.finaleAt){if(this.finaleShot===0){this.selectView('lounge');this.finaleAt=now+5300;this.finaleShot++;}else{this.selectView('site');this.finaleAt=0;}}
     if(this.cameraMove){const m=this.cameraMove,u=Math.min(1,(now-m.start)/760),e=u*u*(3-2*u);this.camera.position.lerpVectors(m.from,m.to,e);this.controls.target.lerpVectors(m.focusFrom,m.focusTo,e);if(u===1)this.cameraMove=undefined;this.dirty=true;}
     if(this.visuals.tick(this.scene,dt,time,this.finished)){this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}
     if(this.finished)this.root.dataset.showTime=String((Number(this.root.dataset.showTime)||0)+dt);

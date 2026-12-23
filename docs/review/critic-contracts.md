@@ -1,0 +1,12 @@
+# Critic polish: optional starter contracts and touch builder
+The original free builder, managed deliveries, saved projects, Career unlocks, existing kit models and bills stay in place. Choose one of three optional park client briefs, even in Practice (no career credits in Practice), or leave the contract section untouched to create a free layout. Selecting a contract saves the previous project and starts a separate draft.
+
+- **Matinee:** 4,400 hire credits, 130 simulated logistics seconds, maximum 2 staff per department, one stage/power supply, four pit sections and 24 chairs.
+- **Band rush:** 5,500 hire credits, 85 simulated logistics seconds, starts with 1 worker per department, hire up to 4; needs lounge + band backline and production essentials.
+- **Weekender:** 8,200 credits, 175 simulated logistics seconds; 2 separate lounge stages, 2 sets of barriers/power, matching game-range and stage-facing checks; max 4 staff per department.
+
+Suggested Next kit marks a local position before confirmation, but tap the world to reposition, rotate, change quantity, or choose another kit. Nothing is silently installed or invented: real stock counts and crew orders apply. Contract budgets include actual wages; stock caps count physical kit, not just package names. Contracts require managed mode; skip advances the actual game scheduler to job completion, charging its time/wages rather than gifting an instant install. Time targets measure in-game logistics, not player reading time. Tests validate suggested plans on existing park geometry, crew speed/wage tradeoff and no repeated credit farming.
+
+GO still rejects incomplete base power/venue prerequisites. A valid show receives a 100-point client review based on goal coverage, spending and game-time, with clear reasons and one suggested improvement. Missing client brief requirements do not grant the one-time career family bonus, but player can still run/show the venue and improve it. Ratings persist with the project ledger. Existing free builder results are unchanged. Layout scopes explicitly concern fictional game rules only.
+
+Phone console has an optional next-kit recommendation, three readable starter cards, larger 3D view, two-column hire catalogue, in-world confirmation above camera controls, primary placement controls before optional coordinates, and a scrollable client review. The show hero camera uses the stage's rotated front axis.
