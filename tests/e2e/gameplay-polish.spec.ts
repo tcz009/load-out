@@ -4,15 +4,24 @@ import {finishStrike,ledgerState,operation,operateAndStrike} from './creative-sh
 import {CORE_DEPARTMENTS} from '../../src/venues/creative-career';
 test.use({serviceWorkers:'block'});
 test('crew assist builds department in order, keeps telehandler and final GO manual',async({page},info)=>{
- test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-field-to-festival');
+ // CI traces reached 38/45 in both attempts: two software-rendered scene
+ // loads take ~26s each and every real pointer click can take 4–6s. Budget
+ // the full 45-task/save-resume flow separately from bounded actions.
+ test.setTimeout(300000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-field-to-festival');
  const root=page.getByTestId('field-to-festival'),next=root.getByTestId('f2f-next'),assist=root.getByTestId('f2f-assist'),place=root.getByTestId('f2f-place-control');
- await expect(root).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});await next.click();await place.click();await expect(root).toHaveAttribute('data-step','1');
- await assist.click();await expect(root).toHaveAttribute('data-step','4',{timeout:30000});await expect(root).toHaveAttribute('data-assist','false');
- await assist.click();await expect(root).toHaveAttribute('data-step','7',{timeout:30000});await expect(assist).toBeHidden();
- await page.locator('.f2f-head [data-f2f=exit]').click();await page.reload();await boot(page);await openWorkshopJob(page,'open-field-to-festival');await expect(root).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});await expect(root).toHaveAttribute('data-step','7');await next.click();
- await expect(root.getByTestId('f2f-drive')).toBeVisible();for(const d of ['up','up','right'])await root.locator('[data-dir="'+d+'"]').click();await place.click();
- for(const expected of [13,17,21,25,28,31,35,38,40,44]){await assist.click();await expect(root).toHaveAttribute('data-step',String(expected),{timeout:30000});}
- await expect(assist).toBeHidden();await next.click();await place.click();await expect(root).toHaveAttribute('data-finished','true');await expect.poll(async()=>Number(await root.getAttribute('data-show-time')||0)).toBeGreaterThan(.5);await page.screenshot({path:info.outputPath('crew-assist-finale.png')});
+ const click=async(button:typeof next)=>button.click({timeout:20000});
+ const step=async(expected:number)=>expect(root).toHaveAttribute('data-step',String(expected),{timeout:30000});
+ const build=async(expected:number)=>{await click(assist);await step(expected);};
+ await expect(root).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});await click(next);await click(place);await step(1);
+ await build(4);await expect(root).toHaveAttribute('data-assist','false');
+ await build(7);await expect(assist).toBeHidden();
+ // boot() already navigates; don't reload the same page twice on resume.
+ await click(page.locator('.f2f-head [data-f2f=exit]'));await boot(page);await openWorkshopJob(page,'open-field-to-festival');await expect(root).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});await step(7);await click(next);
+ await expect(root).toHaveAttribute('data-holding','unload');await expect(root.getByTestId('f2f-drive')).toBeVisible();await expect(place).toBeDisabled();
+ for(const d of ['up','up','right'])await click(root.locator('[data-dir="'+d+'"]'));
+ await expect(root).toHaveAttribute('data-tele-at','39.2,6.2');await click(place);await step(8);await expect(root.getByTestId('f2f-drive')).toBeHidden();
+ for(const expected of [13,17,21,25,28,31,35,38,40,44])await build(expected);
+ await expect(assist).toBeHidden();await expect(root).toHaveAttribute('data-finished','false');await click(next);await click(place);await step(45);await expect(root).toHaveAttribute('data-finished','true');await expect.poll(async()=>Number(await root.getAttribute('data-show-time')||0)).toBeGreaterThan(.5);await page.screenshot({path:info.outputPath('crew-assist-finale.png')});
 });
 test('starter park career earns one settlement after strike, ledger persists and mobile controls remain visible',async({page},info)=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:320,height:568});await page.addInitScript(({core})=>{localStorage.setItem('loadout.event-builder.training.v1',JSON.stringify(core));localStorage.setItem('loadout.save.v1',JSON.stringify({version:1,stars:{L001:3}}));},{core:CORE_DEPARTMENTS});

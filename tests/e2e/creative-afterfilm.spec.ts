@@ -39,7 +39,21 @@ test('Director previews a configured route, exports real completed event film an
  expect(await page.evaluate(()=>localStorage.getItem('loadout.own-event.v1'))).toBe(before);expect(await ledgerState(page)).toEqual(ledger);await field('film-duration').selectOption('8');
  const supported=await page.evaluate(()=>typeof HTMLCanvasElement.prototype.captureStream==='function'&&typeof MediaRecorder!=='undefined'&&['video/mp4;codecs=avc1.42001f','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].some(m=>MediaRecorder.isTypeSupported(m)));
  test.skip(!supported,'This browser lacks MediaRecorder canvas export.');
- await action('make-film').click();await expect(root.locator('.ce-film-title')).toBeVisible();await expect(field('film-progress')).toBeVisible();expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().playing)).toBe(false);
+ // Model the slow software renderer encountered by CI: first real frame
+ // compositing is deliberately expensive before recorder.start. The exported
+ // video must still retain its full selected duration, not lose startup time.
+ await page.evaluate(()=>{
+  const original=CanvasRenderingContext2D.prototype.drawImage;
+  (window as any).__directorSlowFrameExercised=false;
+  CanvasRenderingContext2D.prototype.drawImage=function(this:CanvasRenderingContext2D,...args:unknown[]){
+   if(this.canvas.width===1280&&this.canvas.height===720&&args[0] instanceof HTMLCanvasElement){
+    CanvasRenderingContext2D.prototype.drawImage=original;
+    const until=performance.now()+2600;while(performance.now()<until){}(window as any).__directorSlowFrameExercised=true;
+   }
+   return Reflect.apply(original,this,args);
+  } as typeof original;
+ });
+ await action('make-film').click();expect(await page.evaluate(()=>(window as any).__directorSlowFrameExercised)).toBe(true);await expect(root.locator('.ce-film-title')).toBeVisible();await expect(field('film-progress')).toBeVisible();expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().playing)).toBe(false);
  await page.waitForTimeout(1800);await page.screenshot({path:info.outputPath('director-recording.png')});
  await expect(action('download-film')).toBeVisible({timeout:30000});await expect(field('film-status')).toContainText('saved on this device');await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().lastEvent)).toBe('gaffer.v3.director.saved');
  await expect(root).toHaveAttribute('data-show-phase','complete');await expect(root).toHaveAttribute('data-installed','0');await action('watch-film').click();await expect(field('film-player')).toBeVisible();expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().playing)).toBe(false);await expect.poll(()=>field('film-player').evaluate((v:HTMLVideoElement)=>v.readyState>=1&&Number.isFinite(v.duration)),{timeout:10000}).toBe(true);const metadata=await field('film-player').evaluate((v:HTMLVideoElement)=>({duration:v.duration,width:v.videoWidth,height:v.videoHeight}));expect(metadata.duration).toBeGreaterThan(7);expect(metadata.duration).toBeLessThan(10);expect(metadata.width).toBe(1280);expect(metadata.height).toBe(720);console.log('Actual recorded metadata',JSON.stringify(metadata));await action('watch-film').click();expect(await page.evaluate(()=>localStorage.getItem('loadout.own-event.v1'))).toBe(before);expect(await ledgerState(page)).toEqual(ledger);

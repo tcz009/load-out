@@ -71,7 +71,7 @@ export function recordAfterfilm(opts:AfterfilmOptions):Promise<Afterfilm>{
  }
  return new Promise((resolve,reject)=>{
   let stream:MediaStream|undefined,recorder:MediaRecorder|undefined,frame=0,deadline=0,settled=false,stopping=false,bytes=0;
-  let chunks:Blob[]=[];const begun=performance.now();let last=-999;
+  let chunks:Blob[]=[];let begun=0,last=-999;
   function cleanup(){
    cancelAnimationFrame(frame);clearTimeout(deadline);
    opts.signal?.removeEventListener('abort',abort);document.removeEventListener('visibilitychange',hidden);
@@ -85,14 +85,20 @@ export function recordAfterfilm(opts:AfterfilmOptions):Promise<Afterfilm>{
   function tick(now:number){
    if(settled||stopping)return;
    try{
-    const progress=Math.min(1,(now-begun)/durationMs);
+    const progress=Math.max(0,Math.min(1,(now-begun)/durationMs));
     if(now-last>=1000/24||progress>=1){draw(progress);last=now;opts.onProgress?.(progress);}
-    if(progress>=1){finish();return;}
+    // Allow the final painted canvas frame to reach the capture stream before stopping.
+    if(progress>=1){frame=requestAnimationFrame(finish);return;}
     frame=requestAnimationFrame(tick);
    }catch(e){fail(e);}
   }
   try{
-   draw(0);stream=target.captureStream(24);
+   // Prepare the first real 3D frame before starting the recording clock. On
+   // slower software-rendered devices this render/readback can take seconds.
+   draw(0);
+   if(opts.signal?.aborted)throw new DOMException('Recording cancelled','AbortError');
+   if(document.hidden)throw new Error('Keep the game visible while recording.');
+   stream=target.captureStream(24);
    if(!stream.getVideoTracks().length)throw new Error('The browser did not create a video track.');
    recorder=new MediaRecorder(stream,{mimeType:support.mime,videoBitsPerSecond:3500000});
    recorder.ondataavailable=e=>{if(settled||!e.data.size)return;bytes+=e.data.size;if(bytes>AFTERFILM_MAX_BYTES){fail(new Error('The recording is too large to save.'));return;}chunks.push(e.data);};
@@ -106,7 +112,7 @@ export function recordAfterfilm(opts:AfterfilmOptions):Promise<Afterfilm>{
     settled=true;cleanup();resolve(result);
    }catch(e){fail(e);}};
    opts.signal?.addEventListener('abort',abort,{once:true});document.addEventListener('visibilitychange',hidden);
-   recorder.start(500);opts.onProgress?.(0);frame=requestAnimationFrame(tick);
+   recorder.start(500);begun=performance.now();opts.onProgress?.(0);frame=requestAnimationFrame(tick);
    deadline=window.setTimeout(()=>fail(new Error('Recording timed out. Try again with the game visible.')),durationMs+6000);
   }catch(e){fail(e);}
  });

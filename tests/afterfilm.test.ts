@@ -1,4 +1,4 @@
-import {expect,test} from 'vitest';
+import {expect,test,vi} from 'vitest';
 import {afterfilmDuration,afterfilmFilename,afterfilmMime,afterfilmSupport,recordAfterfilm,wrapFilmTitle} from '../src/venues/afterfilm';
 test('uses browser supported format with native extension and safe filenames',()=>{
  expect(afterfilmMime(m=>m==='video/mp4')).toBe('video/mp4');
@@ -28,4 +28,35 @@ test('director shot plan is ordered, bounded and deterministic',()=>{
  expect(sampleAfterfilmShot(plan,.5)).toMatchObject({id:'fly-in',index:1,local:0});
  expect(sampleAfterfilmShot(plan,1)).toMatchObject({id:'fly-in',index:1,local:1,eased:1});
  expect(normalizeAfterfilmShots([{id:'wide-orbit',weight:999}])).toEqual([{id:'wide-orbit',weight:5}]);
+});
+
+test('recording clock excludes expensive first render and flushes the last painted frame',async()=>{
+ let now=0,first=true,started=-1,stopped=-1,frameId=0;
+ const pending=new Map<number,FrameRequestCallback>();
+ const track={stop:vi.fn()},stream={getVideoTracks:()=>[track],getTracks:()=>[track]};
+ const noop=()=>{};
+ const context={fillRect:noop,drawImage:noop,fillText:noop,save:noop,restore:noop,translate:noop,
+  createLinearGradient:()=>({addColorStop:noop}),measureText:(text:string)=>({width:10*text.length})};
+ class Canvas{width=1280;height=720;getContext(){return context;}captureStream(){return stream;}}
+ class Recorder{
+  static isTypeSupported(){return true;}
+  mimeType='video/mp4';state='inactive';ondataavailable:((e:{data:Blob})=>void)|null=null;onstop:(()=>void)|null=null;onerror:(()=>void)|null=null;
+  start(){started=now;this.state='recording';}
+  stop(){stopped=now;this.state='inactive';this.ondataavailable?.({data:new Blob(['frame'])});this.onstop?.();}
+ }
+ const advance=(time:number)=>{now=time;const callbacks=[...pending.values()];pending.clear();callbacks.forEach(cb=>cb(now));};
+ try{
+  vi.stubGlobal('performance',{now:()=>now});vi.stubGlobal('HTMLCanvasElement',Canvas);vi.stubGlobal('MediaRecorder',Recorder);
+  vi.stubGlobal('requestAnimationFrame',(cb:FrameRequestCallback)=>{pending.set(++frameId,cb);return frameId;});
+  vi.stubGlobal('cancelAnimationFrame',(id:number)=>pending.delete(id));
+  vi.stubGlobal('document',{hidden:false,createElement:()=>new Canvas(),addEventListener:noop,removeEventListener:noop});vi.stubGlobal('window',{setTimeout});
+  const progress:number[]=[];
+  const result=recordAfterfilm({canvas:new Canvas() as unknown as HTMLCanvasElement,eventName:'Slow',venueName:'Park',durationMs:8000,onFrame:()=>{if(first){now+=2600;first=false;}},onProgress:p=>progress.push(p)});
+  expect(started).toBe(2600);expect(progress).toEqual([0]);
+  advance(3000);expect(progress.at(-1)).toBe(.05);
+  advance(10500);expect(stopped).toBe(-1);expect(progress.at(-1)).toBe(.9875);
+  advance(10600);expect(progress.at(-1)).toBe(1);expect(stopped).toBe(-1);
+  advance(10642);expect(stopped-started).toBe(8042);
+  expect((await result).durationMs).toBe(8000);expect(track.stop).toHaveBeenCalledOnce();
+ }finally{vi.unstubAllGlobals();}
 });
