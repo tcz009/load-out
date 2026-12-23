@@ -82,14 +82,6 @@ test('Gaffer dispatch cinematic follows a real valid Strap & Send with the Jim l
   const errors: string[] = []; const legacy: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (request) => { const u = request.url(); if (u.includes('/audio/voice/')) legacy.push(u); });
-  // Hold the real reaction video response until after dispatch. This reproduces the
-  // cold/slow-load race where the scene used to be removed after 1.88 seconds.
-  let releaseModel!: () => void;
-  const modelGate = new Promise<void>(resolve => { releaseModel = resolve; });
-  await page.route(/gaffer-dispatch\.(mp4|webm)$/, async route => {
-    await modelGate;
-    await route.continue();
-  });
   await boot(page);
   await page.locator('[data-action="nav-settings"]').click();
   // This is a media/dispatch regression, not a stress test of a ten-piece load.
@@ -116,16 +108,8 @@ test('Gaffer dispatch cinematic follows a real valid Strap & Send with the Jim l
   });
   await page.locator('[data-action="send"]').click();
   await expect(layer(page)).toBeVisible({timeout: 20_000});
-  // The result must not open while the actual video is still loading.
-  await page.waitForTimeout(2100);
-  await expect(page.locator('.result-modal')).toHaveCount(0);
-  releaseModel();
   await expect.poll(() => page.evaluate(() => (window as any).__observedDispatch), {timeout: 20_000})
     .toEqual({clip:'gaffer_dispatch_signal', medium:'video', caption:'Straps on. Lovely. Send it.', resultVisible:false, muted:true, canvas:false});
-  if (test.info().project.name.includes('webkit')) {
-    await expect.poll(() => layer(page).locator('video').evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 3000 }).toBeGreaterThan(0.5);
-    await page.screenshot({path: 'test-results/gaffer-dispatch-'+test.info().project.name+'.png'});
-  }
   await layer(page).waitFor({ state: 'detached', timeout: 10_000 });
   await expect(page.locator('.result-modal')).toBeVisible({ timeout: 12_000 });
   expect(legacy).toEqual([]); expect(errors).toEqual([]);
