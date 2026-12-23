@@ -12,13 +12,19 @@ test('seeded stadium: drive real delivery vehicles, choose kit, finish show, res
  // animation-frame stability on a software renderer.
  const press=async(selector:string)=>{const b=root.locator(selector);await expect(b).toBeVisible({timeout:30000});await expect(b).toBeEnabled({timeout:30000});await b.evaluate(el=>(el as HTMLButtonElement).click());};
  const place=async(t:typeof p.tasks[number])=>{
-  if(!t.kitId){await press('[data-vt=confirm]');return;}
+  if(!t.kitId){await expect(root).toHaveAttribute('data-busy','false',{timeout:30000});await press('[data-vt=confirm]');return;}
   await expect(root.locator('[data-vt=pick][data-id="'+t.kitId+'"]')).toBeVisible({timeout:30000});
   await press('[data-vt=pick][data-id="'+t.kitId+'"]');
   if(t.drive){await expect(root.locator('.vt-drive')).toBeVisible();await expect(root.locator('[data-testid=vt-target]')).toBeHidden();
    for(let i=0;i<3;i++){await press('[data-vt=drive][data-dir=up]');await expect(root.locator('[data-vt=drive][data-dir=up]')).toBeEnabled({timeout:10000});}
    await expect(root).toHaveAttribute('data-near','true');if(t.id==='heavy-delivery')await page.screenshot({path:info.outputPath('stadium-forklift.png')});}
-  await expect(root.locator('[data-testid=vt-target]')).toBeVisible({timeout:10000});await press('[data-testid=vt-target]');
+  const target=root.locator('[data-testid=vt-target]');await expect(target).toBeVisible({timeout:10000});
+  if(t.id==='access'&&await root.getAttribute('data-family')==='expo'){
+   // Observe the last placement and its immediate DOM state in one task,
+   // before the animation tick could clear the cooldown and replace buttons.
+   const after=await target.evaluate(el=>{(el as HTMLButtonElement).click();const stage=el.closest<HTMLElement>('[data-testid=venue-takeover]')!;return {busy:stage.dataset.busy,phase:stage.dataset.phase,confirm:!!stage.querySelector('[data-vt=confirm]')};});
+   expect(after).toEqual({busy:'true',phase:'Show',confirm:false});
+  }else await press('[data-testid=vt-target]');
  };
  await place(p.tasks[0]);const wrong=root.locator('[data-vt=pick]:not([data-id="'+p.tasks[1].kitId+'"])').first();await wrong.click();await expect(root).toHaveAttribute('data-step','1');await expect(root.locator('[data-testid=vt-comms]')).toContainText('Wrong kit');
  for(let i=1;i<8;i++){await place(p.tasks[i]);await expect(root).toHaveAttribute('data-step',String(i+1),{timeout:30000});if(i===1)await expect(root.locator('[data-testid=vt-comms]')).not.toContainText('Wrong kit');}
