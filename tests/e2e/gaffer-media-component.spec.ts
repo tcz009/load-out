@@ -70,7 +70,7 @@ test('intro wave decodes and Skip closes it exactly once', async ({ page }) => {
       video.addEventListener('playing', () => {
         report = { medium: cine.root.dataset.medium, muted: video.muted, width: video.videoWidth,
           duration: video.duration, caption: cine.root.querySelector('p')?.textContent };
-        cine.root.querySelector<HTMLButtonElement>('.gc-skip')!.click();
+        (cine.root.querySelector('.gc-skip') as HTMLButtonElement).click();
       });
     });
   }, js);

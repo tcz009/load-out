@@ -8,11 +8,11 @@ import type { AssetManifest } from './types';
 
 export const ASSET_MANIFEST: AssetManifest = {
   "schemaVersion": 1,
-  "manifestVersion": "2.9.1",
+  "manifestVersion": "3.0.0",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-22T13:25:00Z",
+  "updated": "2026-12-23T10:01:00Z",
   "assets": [
     {
       "id": "brand.logo.wordmark",

@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0 — Complete Event Crew (private release candidate)
+
+- Adds three playable fictional job chapters: London Eye NYE, Drone Show Crew and Pontoon Crew; adds artist changeovers, individual stock, staged build, strike and return-load touring workflows.
+- Adds optional starter contracts, managed crew costs and professional client ratings to Own Your Event, with in-world placement, clearer goals, and game-only power and barrier validation. Field to Festival adds optional crew-assisted batches without changing its original inventory.
+- Improves mobile layout, career milestones, recorded scores, one-time credits, graphics recovery and Home truck framing. Adds new touring kit, plant, cases and linked contents with on-demand loading.
+- Replaces the toy-like Gaffer cinematic overlay with Tommy’s animated wave and double-thumbs-up celebration. Jim audio, subtitles, Skip, and a non-blocking poster fallback remain.
+- This candidate is not yet the live NAS release. Physical iPhone sign-off, complete exact-SHA browser release gate, and final approval remain open. See docs/review/physical-iphone-acceptance.md.
+
 ## 2.9.1 — Video help library
 
 - Adds five actual gameplay walkthroughs and six clearly labelled showcase/concept films to Help. Playback is on demand, native, inline and separate from the written instructions. No video or poster is downloaded at initial startup. Game audio stays muted while a guide is selected; player progress and preferences are preserved. Cuts install-time PWA downloads by making Blueprint models on demand, with runtime caching and existing offline fallback.
