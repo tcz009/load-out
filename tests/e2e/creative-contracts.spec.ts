@@ -1,8 +1,9 @@
 import {expect,test} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {finishStrike,ledgerState,operation} from './creative-show-helpers';
 import {CORE_DEPARTMENTS} from '../../src/venues/creative-career';
 test.use({serviceWorkers:'block'});
-test('starter contract supports guided orders without coordinates, real logistics and persistent client rating',async({page},info)=>{
+test('starter contract: guided orders, fault, changeover, reload during strike and one final payout',async({page},info)=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:320,height:568});
  await page.addInitScript(({core})=>{localStorage.setItem('loadout.event-builder.training.v1',JSON.stringify(core));localStorage.setItem('loadout.save.v1',JSON.stringify({version:1,stars:{L001:3}}));},{core:CORE_DEPARTMENTS});
  await boot(page);await openWorkshopJob(page,'open-own-event');
@@ -17,8 +18,40 @@ test('starter contract supports guided orders without coordinates, real logistic
  await action('career').click();await expect(field('budget')).toContainText('4,400');await expect(action('instant')).toBeDisabled();
  for(let i=0;i<4;i++){await action('next-kit').click();await expect(action('confirm-target')).toBeVisible();await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});}
  await action('skip').click();await expect(root).toHaveAttribute('data-pending','0',{timeout:90000});await expect(root).toHaveAttribute('data-items','4');await page.screenshot({path:info.outputPath('contract-guided-layout.png')});
- await action('go').click();await expect(root).toHaveAttribute('data-running','true');await expect(field('rating-score')).toContainText('/100');await expect(field('rating-reasons')).toContainText('4/4');await expect(field('live-note')).toContainText('750 cr');await page.screenshot({path:info.outputPath('contract-rating.png')});
- const result=await page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.event-results.v1')!).results[0]);expect(result.rating).toMatchObject({contractId:'community',metBrief:true});expect(result.rating.seconds).toBeLessThan(300);
- await action('stop').click();await action('go').click();await expect(field('live-note')).toContainText('already earned');
- await action('exit').click();await openWorkshopJob(page,'open-own-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await expect(root).toHaveAttribute('data-contract','community');await expect(field('rating-score')).toContainText('/100');
+ const earlier=await ledgerState(page);
+ await action('go').click();
+ await expect(root).toHaveAttribute('data-running','true');
+ await expect(root).toHaveAttribute('data-show-phase','live');
+ await expect(field('rating-score')).toContainText('/100');
+ await expect(field('rating-reasons')).toContainText('4/4');
+ expect(await ledgerState(page)).toEqual(earlier);
+ await page.screenshot({path:info.outputPath('contract-rating.png')});
+ await operation(root,'open').click();await operation(root,'hold').click();
+ await expect(root).toHaveAttribute('data-show-phase','changeover');
+ await operation(root,'changeover').click();await operation(root,'close').click();
+ await expect(root).toHaveAttribute('data-show-phase','strike');
+ await operation(root,'return-kit').click();
+ const returned=await page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.own-event.v1')!).show.returnedPieces);
+ expect(returned).toBeGreaterThan(0);
+ expect(await ledgerState(page)).toEqual(earlier);
+ await page.reload();await openWorkshopJob(page,'open-own-event');
+ await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});
+ await expect(root).toHaveAttribute('data-show-phase','strike');
+ expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.own-event.v1')!).show.returnedPieces)).toBe(returned);
+ await finishStrike(root);
+ const paid=await ledgerState(page),result=paid.results[0];
+ expect(result.rating).toMatchObject({contractId:'community',metBrief:true});
+ expect(result.rating.seconds).toBeLessThan(300);
+ expect(paid.settlements).toHaveLength(1);
+ const receipt=paid.settlements[0].receipt;
+ expect(receipt).toMatchObject({career:true,metBrief:true,pieces:result.pieces,cost:result.cost});
+ expect(receipt.net).toBe(receipt.gross-receipt.cost);expect(receipt.net).toBeGreaterThan(0);
+ await page.screenshot({path:info.outputPath('contract-strike-complete.png')});
+ await page.reload();await openWorkshopJob(page,'open-own-event');
+ await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});
+ await expect(root).toHaveAttribute('data-show-phase','complete');
+ expect(await ledgerState(page)).toEqual(paid);
+ await expect(root).toHaveAttribute('data-contract','community');
+ await expect(field('rating-score')).toContainText('/100');
+ await action('stop').click();await expect(root).toHaveAttribute('data-running','false');
 });
