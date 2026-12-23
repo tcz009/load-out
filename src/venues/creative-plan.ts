@@ -1,3 +1,4 @@
+import {normalizeShow,type ShowState} from './creative-show';
 import {TOURING_LIGHTS,ACCESS_COMPONENTS} from '../touring/touring-kit';
 import {FESTIVAL_BLUEPRINTS} from '../festival/festival-kit';
 import {COMPONENTS} from '../truss/components';
@@ -8,7 +9,7 @@ export const FAMILIES:VenueFamily[]=['park','field','stadium','arena','expo'];
 export type CreativeAsset={id:string;name:string;group:string;parts:Placement[];price:number;footprint?:readonly[number,number];overlay?:boolean;tags:string[]};
 export type CreativeItem={key:number;assetId:string;x:number;z:number;angle:number;height:number;quantity?:number};
 export type CreativeContractId='community'|'band-rush'|'weekender';
-export type CreativeDraft={powerRules?:2;legacyPowerLayout?:string;contractId?:CreativeContractId;projectId:string;family:VenueFamily;seed:number;name:string;practice:boolean;items:CreativeItem[];running:boolean;logistics?:LogisticsState;instantMode?:boolean;expoPlan?:boolean};
+export type CreativeDraft={powerRules?:2;legacyPowerLayout?:string;contractId?:CreativeContractId;projectId:string;family:VenueFamily;seed:number;name:string;practice:boolean;items:CreativeItem[];running:boolean;logistics?:LogisticsState;instantMode?:boolean;expoPlan?:boolean;show?:ShowState};
 const cost=(id:string)=>id.includes('generator')?420:id.includes('led-outdoor')?35:id.includes('truss')?40:id.includes('deck')?30:id.includes('chair')?8:id.includes('light')?55:id.includes('line-array')?80:id.includes('barrier')?18:id.includes('flooring')?9:id.includes('cabin')||id.includes('van')?260:25;
 const centre=(parts:Placement[],x:number,z:number)=>parts.map(p=>({...p,p:[p.p[0]-x,p.p[1],p.p[2]-z] as Vec}));
 const pack=(id:string,name:string,group:string,parts:Placement[],tags:string[],footprint?:readonly[number,number],overlay=false):CreativeAsset=>({id,name,group,parts,price:parts.reduce((a,p)=>a+cost(p.id),0),tags,footprint,overlay});
@@ -205,6 +206,7 @@ export function normalDraft(raw:unknown):CreativeDraft{if(!raw||typeof raw!=='ob
   &&Array.isArray(d.items)&&d.items.length===out.items.length;
  out.running=running&&(!strictIssues.length||legacyRunning);
  if(legacyRunning)out.legacyPowerLayout=signature;
+ if(d.show!==undefined&&out.running&&!legacyRunning){out.show=normalizeShow(d.show,out);if(!out.show)out.running=false;}
  return out;}
 export function readDraft(){try{return normalDraft(JSON.parse(localStorage.getItem(KEY)||'null'));}catch{return newDraft('park',20261222);}}
 function rawProjects():CreativeDraft[]{try{const p=JSON.parse(localStorage.getItem(PROJECTS_KEY)||'[]');return Array.isArray(p)?p.filter(x=>x&&typeof x.projectId==='string'):[];}catch{return [];}}
