@@ -15,6 +15,7 @@ export class PlantYardScene {
  private marker=new T.Group();private cargo=new T.Group();
  private targetMat=new T.MeshBasicMaterial({color:0xf7cc44,transparent:true,opacity:.85,depthWrite:false});
  private geom=new Map<string,T.BufferGeometry>();
+ private staticBatches:T.InstancedMesh[]=[];
  private materials={yellow:mat(0xfebd26,.27),orange:mat(0xe77a32,.32),steel:mat(0x94a9b6,.55),dark:mat(0x232e3a),rubber:mat(0x171e24),glass:mat(0x5b94ae,.32),white:mat(0xe6eff5),black:mat(0x344456),ground:mat(0x586675),pad:mat(0x536b78),red:mat(0x9d343b),stripe:mat(0xf2d14f),blue:mat(0x27748b),wood:mat(0xad8056)};
  private observer:ResizeObserver;private disposed=false;private shot=0;private anim=0;
  private from?:Pose;private displayed?:Pose;private lastRun?:Run;
@@ -58,8 +59,28 @@ export class PlantYardScene {
   this.camera.lookAt(cx,cy,cz);
  }
  toggleView(){this.shot=(this.shot+1)%3;this.cameraPose();this.render();return ['Isometric','Overhead','Side'][this.shot];}
+ /** The static yard is an immutable grid of repeated meshes. Batch by shared
+  * geometry/material, preserving transforms, to avoid hundreds of draw calls
+  * per input on mobile and software renderers. Movable tool/target pieces
+  * remain independently animated. */
+ private batchStatic(){
+  const groups=new Map<T.BufferGeometry,Map<T.Material,T.Mesh[]>>();
+  for(const child of this.staticRoot.children){
+   if(!(child instanceof T.Mesh)||Array.isArray(child.material))continue;
+   let materials=groups.get(child.geometry);if(!materials){materials=new Map();groups.set(child.geometry,materials);}
+   let meshes=materials.get(child.material);if(!meshes){meshes=[];materials.set(child.material,meshes);}
+   meshes.push(child);
+  }
+  for(const [geometry,materials] of groups)for(const [material,meshes] of materials){
+   if(meshes.length<2)continue;
+   const batch=new T.InstancedMesh(geometry,material,meshes.length);
+   for(const [i,mesh] of meshes.entries()){mesh.updateMatrix();batch.setMatrixAt(i,mesh.matrix);}
+   batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();this.staticRoot.remove(...meshes);this.staticRoot.add(batch);this.staticBatches.push(batch);
+  }
+ }
+ private clearStatic(){for(const batch of this.staticBatches)batch.dispose();this.staticBatches=[];this.staticRoot.clear();}
  setCourse(c:Course){
-  this.course=c;this.staticRoot.clear();this.moving.clear();this.platform.clear();this.arm.clear();this.marker.clear();this.cargo.clear();this.displayed=undefined;
+  this.course=c;this.clearStatic();this.moving.clear();this.platform.clear();this.arm.clear();this.marker.clear();this.cargo.clear();this.displayed=undefined;
   const m=this.materials,g=this.staticRoot;
   this.box(g,21,.22,21,0,-.13,0,m.ground);
   for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){
@@ -85,6 +106,7 @@ export class PlantYardScene {
   for(const x of [-10,10])for(let z=-9;z<=9;z+=3){this.box(g,.09,1.25,.09,x,.65,z,m.steel);if(z<9){this.box(g,.045,.08,3,x,1.25,z+1.5,m.steel);this.box(g,.045,.08,3,x,.43,z+1.5,m.steel);}}
   for(const x of [-8,8]){this.box(g,.15,4.4,.15,x,2.2,-10,m.dark);this.box(g,.75,.38,.5,x,4.4,-9.8,m.white);}
   for(let i=0;i<3;i++){this.box(g,.8,.55,.65,-9.5,.28,-7+i*.78,m.dark);this.box(g,.83,.055,.68,-9.5,.55,-7+i*.78,m.steel);}
+  this.batchStatic();
   const isCrane=c.id==='crane',isHeight=c.id==='height',wide=isCrane?1.1:.7,depth=isCrane?2.1:1.2;
   const v=this.moving;v.scale.set(1.24,1.12,1.16);this.platform.scale.set(1.24,1.12,1.16);
   if(isHeight){
@@ -155,9 +177,9 @@ export class PlantYardScene {
   this.cameraPose();this.render();
  }
  private markerLine=new T.LineBasicMaterial({color:0xffd756});
- private render(){if(!this.disposed)this.renderer.render(this.scene,this.camera);}
+ private render(){if(!this.disposed){this.renderer.render(this.scene,this.camera);this.renderer.domElement.dataset.drawCalls=String(this.renderer.info.render.calls);}}
  destroy(){
-  this.disposed=true;cancelAnimationFrame(this.anim);this.observer.disconnect();for(const g of this.geom.values())g.dispose();for(const m of Object.values(this.materials))m.dispose();this.targetMat.dispose();this.markerLine.dispose();this.renderer.dispose();this.renderer.domElement.remove();
+  this.disposed=true;cancelAnimationFrame(this.anim);this.observer.disconnect();this.clearStatic();for(const g of this.geom.values())g.dispose();for(const m of Object.values(this.materials))m.dispose();this.targetMat.dispose();this.markerLine.dispose();this.renderer.dispose();this.renderer.domElement.remove();
  }
 }
 const TICKER=0,ARM=1;

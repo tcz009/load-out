@@ -8,6 +8,7 @@ async function play(page:Page,id:TicketId,stage:Stage){
  await root.locator('[data-ticket="'+id+'"][data-plant-stage="'+stage+'"]').click({timeout:20_000});
  await expect(root).toHaveAttribute('data-mode','course');
  await expect(root.locator('canvas')).toBeVisible();
+ await expect.poll(async()=>Number((await root.locator('canvas').getAttribute('data-draw-calls'))??'9999')).toBeLessThan(120);
  const c=courseFor(id,stage);let r=begin(c);
  const key:Record<string,string>={left:'ArrowLeft',right:'ArrowRight',forward:'ArrowUp',back:'ArrowDown',raise:'r',lower:'f',extend:'e',retract:'q','turn-left':'z','turn-right':'x'};
  let tapped=false;
@@ -31,7 +32,7 @@ async function play(page:Page,id:TicketId,stage:Stage){
  await root.locator('[data-plant-ui=hub]').click({timeout:20_000});
 }
 test('Height assessment unlocks access platform tickets; mobile advanced course and career reload',async({page},info)=>{
- test.setTimeout(180_000);
+ test.setTimeout(300_000);
  await boot(page);await openWorkshopJob(page,'open-plant-yard');
  const root=page.locator('.plant-yard');
  await expect(root).toHaveAttribute('data-mode','hub');

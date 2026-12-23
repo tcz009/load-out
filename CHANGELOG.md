@@ -7,6 +7,7 @@
 - Flooring Crew adds two decision-led route-plan contracts with limited stock, blocked bays and connected 3D builds.
 - Plant Training Yard adds six fictional game-only tickets (Forklift, Telehandler, Working at Height, Scissor Lift, Cherry Picker, Crane), each with training, assessment and a subsequent advanced shift. Diagram-based 3D controls are game mechanics, not real operating guidance or qualifications. Career and Crew display earned game tickets. Existing 3D machinery driving jobs remain accessible and unchanged.
 - Audit every other Workshop department; see docs/CREW-SHIFT-PROGRESSION-AUDIT.md for concrete next-shift designs and remaining gaps.
+- Plant training yard static scenery uses instanced drawing to reduce input rendering cost without changing movement, layouts, ticket logic or art.
 - Existing career, event, Blueprint and Director saves kept; no new paid media used. Full exact-SHA CI and physical-device acceptance separate.
 
 ## 3.1.0 — Own Your Event, Room Blueprint & Director (isolated review candidate)
