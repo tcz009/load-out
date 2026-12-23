@@ -20,37 +20,76 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
     expect(iconWidth).toBe(180);
     if (height === 844) await page.screenshot({ path: info.outputPath('home.png') });
     await openWorkshopJob(page,'open-forklift-frenzy');
+    // Capture the actual live comms geometry in one browser turn. On a slow
+    // renderer a short clip can expire between otherwise valid locator reads.
+    await page.evaluate(() => {
+      const target = window as any;
+      target.__gafferArtProof = null;
+      const rect = (el: Element | null) => {
+        if (!el) return null;
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const visible = (el: Element | null) => Boolean(el && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).visibility !== 'collapse' && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0);
+      const find = (selector: string) => document.querySelector(selector);
+      const read = () => {
+        const cinematic = find('[data-testid=gaffer-cinematic]');
+        if (!cinematic || !visible(cinematic)) return;
+        const subtitle = find('.audio-subtitle-layer');
+        const image = subtitle?.querySelector('img') ?? null;
+        // Measure the real elements, never replace the clip or pause its timer.
+        target.__gafferArtProof = {
+          kind: cinematic.getAttribute('data-kind'),
+          parent: cinematic.parentElement?.id,
+          videoWidth: rect(cinematic.querySelector('video'))?.width,
+          oldPortraitHidden: !visible(image),
+          oldPortraitSrc: image?.getAttribute('src') ?? '',
+          radio: rect(subtitle),
+          canvas: rect(find('.ff-canvas')),
+          header: rect(find('.ff-gamebar')),
+          controls: rect(find('.ff-controls')),
+          prompt: rect(find('.ff-prompt')),
+          dock: rect(find('.ff-action-dock')),
+          secondary: rect(find('.ff-secondary')),
+          stick: rect(find('.ff-stick')),
+          objective: rect(find('.ff-objective')),
+          hydraulics: rect(find('.ff-hydraulics')),
+        };
+        observer.disconnect();
+      };
+      const observer = new MutationObserver(read);
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+    });
     await page.locator('.ff-level[data-index="0"]').click();
-    // The original clip replaces the old radio portrait, without taking over the screen.
-    const cinematic = page.getByTestId('gaffer-cinematic');
-    await expect(cinematic).toBeVisible({ timeout: 20_000 });
-    await expect(cinematic).toHaveAttribute('data-kind', 'intro');
-    const subtitle = page.locator('.audio-subtitle-layer');
-    await expect(subtitle.locator('img')).toBeHidden();
-    await expect(subtitle.locator('img')).not.toHaveAttribute('src', /.+/);
-    expect(await cinematic.evaluate(el=>el.parentElement?.id)).toBe('gaffer-subtitle');
-    expect(await cinematic.locator('video').evaluate(el=>el.getBoundingClientRect().width)).toBeLessThanOrEqual(54);
-    const radio = (await subtitle.boundingBox())!;
-    const canvas = (await page.locator('.ff-canvas').boundingBox())!;
-    const header = (await page.locator('.ff-gamebar').boundingBox())!;
-    const controls = (await page.locator('.ff-controls').boundingBox())!;
+    await expect.poll(() => page.evaluate(() => (window as any).__gafferArtProof), { timeout: 20_000 }).not.toBeNull();
+    const proof = await page.evaluate(() => (window as any).__gafferArtProof);
+    expect(proof.kind).toBe('intro');
+    expect(proof.parent).toBe('gaffer-subtitle');
+    expect(proof.oldPortraitHidden).toBe(true);
+    expect(proof.oldPortraitSrc).not.toMatch(/.+/);
+    expect(proof.videoWidth).toBeLessThanOrEqual(54);
+    const { radio, canvas, header, controls, prompt, dock, secondary, stick, objective, hydraulics } = proof;
+    expect(radio).not.toBeNull();
+    expect(canvas).not.toBeNull();
+    expect(header).not.toBeNull();
+    expect(controls).not.toBeNull();
+    expect(prompt).not.toBeNull();
+    expect(dock).not.toBeNull();
     expect(radio.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
     expect(radio.y + radio.height).toBeLessThanOrEqual(canvas.y + 1);
     expect(radio.y + radio.height).toBeLessThanOrEqual(controls.y);
     expect(radio.x).toBeGreaterThanOrEqual(0);
     expect(radio.x + radio.width).toBeLessThanOrEqual(width);
-    const prompt = (await page.locator('.ff-prompt').boundingBox())!;
-    const dock = (await page.locator('.ff-action-dock').boundingBox())!;
     expect(prompt.y).toBeGreaterThanOrEqual(canvas.y + canvas.height - 1);
     expect(prompt.y + prompt.height).toBeLessThanOrEqual(dock.y);
     if (width > height) {
-      const secondary = (await page.locator('.ff-secondary').boundingBox())!;
-      const stick = (await page.locator('.ff-stick').boundingBox())!;
-      const objective = (await page.locator('.ff-objective').boundingBox())!;
+      expect(secondary).not.toBeNull();
+      expect(stick).not.toBeNull();
+      expect(objective).not.toBeNull();
       // Free-camera controls intentionally moved below the Gaffer radio to
       // make room for the added camera modes; verify actual separation rather
       // than the old top-header placement.
-      const hydraulics = (await page.locator('.ff-hydraulics').boundingBox())!;
+      expect(hydraulics).not.toBeNull();
       expect(secondary.y).toBeGreaterThanOrEqual(radio.y + radio.height - 1);
       expect(secondary.y + secondary.height).toBeLessThanOrEqual(hydraulics.y);
       expect(secondary.x).toBeGreaterThanOrEqual(objective.x + objective.width);
