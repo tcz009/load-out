@@ -50,3 +50,26 @@ for (const chapter of chapters) {
     await expect(root).not.toBeVisible();
   });
 }
+
+// The independent audit caught a late chapter opening after other 3D jobs.
+// Keep a repeated-scene entry check at the existing readiness timeout rather
+// than letting fresh-context layout checks hide that regression.
+test('Full Shift shell still opens after three other chapter scenes in one session',async({page})=>{
+  test.setTimeout(120000);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await boot(page);
+  for(const chapter of chapters){
+    await page.setViewportSize({width:390,height:844});
+    await openWorkshopJob(page,chapter.action);
+    const root=page.getByTestId(chapter.id),summary=root.locator('.vt-manifest > summary');
+    await expect(summary).toBeVisible();
+    for(const size of [{width:390,height:844},{width:320,height:568}]){
+      await page.setViewportSize(size);
+      await summary.scrollIntoViewIfNeeded();
+      await summary.click();
+      await expect(root.locator('.vt-manifest')).toHaveJSProperty('open',true);
+      await summary.click();
+    }
+    await root.locator(chapter.exit).click();await expect(root).not.toBeVisible();
+  }
+});
