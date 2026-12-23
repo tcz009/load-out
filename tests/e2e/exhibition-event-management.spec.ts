@@ -21,7 +21,7 @@ test('Numbered exhibition bays reserve a stand, restore orders, require indoor p
  const bays=expoBays(seed),points=expoPowerPoints(seed);
  expect(bays.length).toBeGreaterThan(1);
  const bay=bays[0],second=bays[1];
- await action('speed','0').click();
+ if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();await action('speed','0').click();
  await action('pick','set-expo').click();await action('expo-bay',String(bay.id)).click();
  await expect(field('x')).toHaveValue(String(bay.x));await expect(field('z')).toHaveValue(String(bay.z));
  await expect(field('x')).toHaveAttribute('readonly','');

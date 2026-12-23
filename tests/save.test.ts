@@ -178,6 +178,7 @@ describe('progression', () => {
     recordTetrisRun(save, 700, 7, 2);
     expect(save.stats.tetrisBest).toBe(900);
     expect(save.stats.tetrisItemsBest).toBe(12);
+    expect(save.stars.TETRIS).toBe(2);recordTetrisRun(save,1400,20,3);expect(save.stars.TETRIS).toBe(3);
   });
 });
 

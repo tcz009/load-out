@@ -7,6 +7,7 @@ import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {WORKSHOP_GROUPS,LED_JOBS,groupForAction,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {FESTIVAL_THUMBNAILS} from '../festival/festival-kit';
+import {credits,readEventLedger} from '../venues/creative-results';
 import {creativeCareer,readTraining,DEPARTMENTS} from '../venues/creative-career';
 import type {CreativeEvent} from '../venues/creative-event';
 import type {VenueTakeover} from '../venues/venue-job';
@@ -1297,7 +1298,7 @@ export class LoadOutApp {
       let metaLabel = '';
       if (id === 'career') metaLabel = `${unlockedLevelNumber(this.save)} / 100`;
       else if (id === 'daily') metaLabel = dailyDone ? `Done ${'★'.repeat(dailyDone.stars)}` : 'Today';
-      else if (id === 'tetris') metaLabel = `Best ${this.save.stats.tetrisBest}`;
+      else if (id === 'tetris') metaLabel = `Best ${this.save.stats.tetrisBest} · ${this.save.stars.TETRIS??0}★`;
       else if (id === 'nightmare') metaLabel = `${NIGHTMARE_LEVELS.length} shifts`;
       else if (id === 'festival') metaLabel = this.festivalUnlocked() ? 'Play' : 'Job 060';
       else metaLabel = 'Play';
@@ -1397,9 +1398,10 @@ export class LoadOutApp {
         const stars = this.save.stars[level.id] ?? 0;
         const isNext = level.number === nextNumber && !CAREER_LEVELS.every((candidate) => (this.save.stars[candidate.id] ?? 0) > 0);
         const boss = isChapterBoss(level);
+        const record=this.save.records[level.id];
         return `<button type="button" class="level-row${unlocked ? '' : ' is-locked'}${isNext ? ' is-next' : ''}${boss ? ' is-boss' : ''}" data-action="open-level" data-level="${level.id}" ${unlocked ? '' : 'data-locked="1"'}>
           <span class="level-num">${String(level.number).padStart(3, '0')}</span>
-          <span class="level-main"><strong>${esc(level.title)}${boss ? ' <em class="boss-tag">BOSS</em>' : ''}</strong><small>${esc(vehicleDef(level.vehicleId).short)} · ${esc(locationDef(level.location).short)} · ${itemsIn(level)} items${boss ? ` · ${esc(bossTwistLabel(level.twist))}` : ''}</small></span>
+          <span class="level-main"><strong>${esc(level.title)}${boss ? ' <em class="boss-tag">BOSS</em>' : ''}</strong><small>${esc(vehicleDef(level.vehicleId).short)} · ${esc(locationDef(level.location).short)} · ${itemsIn(level)} items${boss ? ` · ${esc(bossTwistLabel(level.twist))}` : ''}</small>${record?`<small class="level-history">Best ${record.bestScore.toLocaleString('en-GB')} pts · ${record.bestTimeSec===null?'—':fmtClock(record.bestTimeSec)} · ${record.plays} plays</small>`:''}</span>
           <span class="level-right">${unlocked ? starRow(stars) : '<span class="lock-mark" aria-label="Locked">🔒</span>'}</span>
         </button>`;
       }).join('');
@@ -1416,10 +1418,10 @@ export class LoadOutApp {
     const splitBaseUnlocked = splitLoadUnlocked(this.save);
     const splitRows = SPLIT_LOAD_LEVELS.map((level, index) => {
       const unlocked = splitLevelUnlocked(this.save, level);
-      const stars = this.save.stars[level.id] ?? 0;
+      const stars = this.save.stars[level.id] ?? 0;const record=this.save.records[level.id];
       return `<button type="button" class="level-row split-load-row${unlocked ? '' : ' is-locked'}" data-action="open-level" data-level="${level.id}" ${unlocked ? '' : 'data-locked="1"'}>
         <span class="level-num split-num">${esc(level.id)}</span>
-        <span class="level-main"><strong>${esc(level.title)}</strong><small>${esc(levelVehicleLabel(level))} · ${esc(locationDef(level.location).short)} · ${itemsIn(level)} items · ${index + 1} of ${SPLIT_LOAD_LEVELS.length}</small></span>
+        <span class="level-main"><strong>${esc(level.title)}</strong><small>${esc(levelVehicleLabel(level))} · ${esc(locationDef(level.location).short)} · ${itemsIn(level)} items · ${index + 1} of ${SPLIT_LOAD_LEVELS.length}</small>${record?`<small class="level-history">Best ${record.bestScore.toLocaleString('en-GB')} pts · ${record.bestTimeSec===null?'—':fmtClock(record.bestTimeSec)} · ${record.plays} plays</small>`:''}</span>
         <span class="level-right">${unlocked ? starRow(stars) : '<span class="lock-mark" aria-label="Locked">🔒</span>'}</span>
       </button>`;
     }).join('');
@@ -1448,7 +1450,7 @@ export class LoadOutApp {
     const screen = this.byId('screen-crew');
     const livery = activeLivery(this.save);
     const kit = activeCrewKit(this.save);
-    const qualification=creativeCareer(totalStars(this.save),readTraining());
+    const ledger=readEventLedger();const qualification=creativeCareer(totalStars(this.save),readTraining(),credits(ledger));
     const unlockedVehicles = VEHICLES.filter((v) => isVehicleUnlocked(this.save, v.unlockLevel)).length;
     const vehicles = VEHICLES.map((vehicle) => {
       const unlocked = isVehicleUnlocked(this.save, vehicle.unlockLevel);
@@ -1501,7 +1503,8 @@ export class LoadOutApp {
         ${this.statCard('Truck Tetris best', String(this.save.stats.tetrisBest), '#8d66ff')}
         ${this.statCard('Daily streak', `${this.save.stats.dailyStreak} day${this.save.stats.dailyStreak === 1 ? '' : 's'}`, '#ff7d48')}
       </div>
-      <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">EVENT BUILDER CAREER</span><h2>Crew qualifications</h2></div><span class="tiny-note">${qualification.trained.length} / ${DEPARTMENTS.length}</span></div><div class="crew-training-grid">${DEPARTMENTS.map(d=>`<span class="training-chip${qualification.trained.includes(d)?' done':''}">${qualification.trained.includes(d)?'✓':'○'} ${esc(d)}</span>`).join('')}</div><p class="page-footnote">${qualification.unlocked?'Own Your Event career unlocked.':'Earn eight career stars and complete every department to unlock Own Your Event career mode.'}</p><button type="button" class="secondary-button" data-action="workshop-overview">Go to Workshop →</button></section>
+      <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">EVENT BUILDER CAREER</span><h2>Crew qualifications</h2></div><span class="tiny-note">${qualification.trained.length} / ${DEPARTMENTS.length}</span></div><div class="crew-training-grid">${DEPARTMENTS.map(d=>`<span class="training-chip${qualification.trained.includes(d)?' done':''}">${qualification.trained.includes(d)?'✓':'○'} ${esc(d)}</span>`).join('')}</div><p class="page-footnote">${qualification.advanced?'All event career venues unlocked.':qualification.unlocked?'Park career unlocked. Earn eight stars and all 16 departments for the full venue roster.':'Earn three stars and four core qualifications: Forklift, Truss, Barriers and Power.'}</p><button type="button" class="secondary-button" data-action="workshop-overview">Go to Workshop →</button></section>
+      <section class="locker-section event-ledger"><div class="section-heading"><div><span class="eyebrow">EVENT COMPLETIONS</span><h2>Your event ledger</h2></div><span class="tiny-note">${credits(ledger).toLocaleString('en-GB')} bonus cr</span></div>${ledger.results.length?ledger.results.map(r=>`<div class="event-ledger-line"><strong>${esc(r.name)} · ${esc(r.family)}</strong><small>${r.career?'Career':'Practice'} · ${r.pieces} pieces · ${r.cost.toLocaleString('en-GB')} cr · ${r.plays} show(s)</small></div>`).join(''):'<p class="page-footnote">Power on your first valid event to record it here. Earn a hire-credit bonus once for each career venue family.</p>'}</section>
       <section class="locker-section">
         <div class="section-heading"><div><span class="eyebrow">THE FLEET</span><h2>Five British motors</h2></div><span class="tiny-note">${unlockedVehicles} / ${VEHICLES.length} unlocked</span></div>
         <div class="vehicle-grid">${vehicles}</div>
@@ -1860,7 +1863,7 @@ export class LoadOutApp {
       </div>
       <div class="modal-actions">
         <button type="button" class="secondary-button" data-action="close-modal">Back</button>
-        <button type="button" class="primary-button" data-action="confirm-tetris" data-autofocus>Start Truck Tetris <span aria-hidden="true">→</span></button>
+        <p class="modal-brief">Milestone stars: 5 pieces ★ · 10 pieces ★★ · 20 pieces ★★★. Only your best counts.</p><button type="button" class="primary-button" data-action="confirm-tetris" data-autofocus>Start Truck Tetris <span aria-hidden="true">→</span></button>
       </div>`, 'tetris-brief', { dismissible: true, dismissBehavior: 'close' });
   }
 
@@ -3968,7 +3971,7 @@ export class LoadOutApp {
       const html = `
         <p class="modal-kicker">FESTIVAL CHAOS · TRUCK ${ctx.festival.index + 1} OF ${ctx.festival.jobs.length}</p>
         <h2 class="modal-title">Truck loaded!</h2>
-        <div class="result-stars">${starRow(ctx.result.stars)}</div>
+        <div class="result-stars">${starRow(ctx.mode==='tetris'?(ctx.outcome?.newStars??0):ctx.result.stars)}</div>
         <p class="modal-brief">${esc(gafferLine('festivalStage', this.save.settings.familyFriendly))}</p>
         ${this.resultExtrasHtml(ctx)}
         <div class="modal-actions">
@@ -3992,7 +3995,7 @@ export class LoadOutApp {
     const levelTag = ctx.level.id.startsWith('L')
       ? ` · ${String(ctx.level.number).padStart(3, '0')}`
       : ctx.level.id.startsWith('S') ? ` · SPLIT LOAD ${ctx.level.id.slice(1)}` : '';
-    const subtitle = ctx.mode === 'tetris' ? `${ctx.tetrisItems ?? 0} items loaded` : `${meta.label}${levelTag}`;
+    const subtitle = ctx.mode === 'tetris' ? `${ctx.tetrisItems ?? 0} items loaded · ${(ctx.outcome?.newStars??0)}★ best` : `${meta.label}${levelTag}`;
     const quoteKey: GafferKey = ctx.result.stars === 3 ? 'threeStar' : ctx.result.stars === 2 ? 'twoStar' : 'oneStar';
     const quote = ctx.result.stars === 3 ? gafferLine('threeStar', this.save.settings.familyFriendly) : gafferLine(quoteKey, this.save.settings.familyFriendly);
     const items = ctx.mode === 'tetris' ? ctx.tetrisItems ?? 0 : undefined;
@@ -4021,7 +4024,7 @@ export class LoadOutApp {
       ${ctx.mode === 'tetris' || ctx.festivalFinal ? '' : this.closeButtonHtml()}
       <p class="modal-kicker">${esc(subtitle.toUpperCase())}</p>
       <h2 class="modal-title">${esc(title)}</h2>
-      <div class="result-stars">${starRow(ctx.result.stars)}</div>
+      <div class="result-stars">${starRow(ctx.mode==='tetris'?(ctx.outcome?.newStars??0):ctx.result.stars)}</div>
       <p class="modal-brief gaffer-quote">“${esc(quote)}”</p>
       ${ctx.festivalFinal && ctx.festival ? `<div class="festival-summary">${ctx.festival.jobs.map((job, i) => `<span><b>${i + 1}</b>${esc(job.title)} ${starRow(ctx.festival!.results[i]?.stars ?? 0)}</span>`).join('')}</div>` : ''}
       ${stats}

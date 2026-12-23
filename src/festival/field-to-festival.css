@@ -67,3 +67,5 @@ body.has-f2f-job #gaffer-subtitle, body.has-f2f-job #gaffer-bubble {visibility:h
 .f2f-next{min-height:44px;font-size:13px}
 .f2f-panel p,.f2f-count,.f2f-parts{font-size:11px}
 }
+.f2f-assist{min-height:44px;border:1px solid #ffd267;border-radius:8px;background:#ffd267;color:#10213b;font:850 13px system-ui;padding:7px;flex-shrink:0}.f2f-assist[hidden]{display:none}.f2f-assist:disabled{opacity:.65}.f2f-panel .f2f-assist:not([hidden])~.f2f-next{background:#173451;color:#f2f9ff;border-color:#5482b1;min-height:44px}.f2f-comms{position:static;flex-shrink:0;overflow-wrap:anywhere}.f2f-panel .f2f-row{flex-shrink:0}.f2f-panel>small,.f2f-panel>h3,.f2f-panel>p,.f2f-parts,.f2f-count,.f2f-bar,.f2f-cameras{flex-shrink:0}
+@media(max-width:760px) and (orientation:portrait){.f2f-view{flex-basis:min(36svh,310px);max-height:36svh}.f2f-comms{font-size:11px!important;min-height:0}.f2f-comms:empty{display:none}.f2f-panel .f2f-assist{font-size:12px}.f2f-cameras button{min-height:44px}}

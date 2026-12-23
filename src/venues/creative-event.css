@@ -63,3 +63,14 @@
 .ce-expo [data-ce=expo-points]{grid-template-columns:repeat(2,minmax(0,1fr));max-height:100px;overflow:auto}
 .ce-expo-mode button{min-height:44px;font-size:11px}
 @media(max-width:760px){.ce-expo{padding:5px;gap:4px}.ce-expo-grid button{font-size:10px}.ce-expo-title span{font-size:10px}}
+/* One concise console, with GO always visible and no sticky overlay on status. */
+.ce-job .ce-panel{overflow:hidden;display:flex;flex-direction:column}
+.ce-job .ce-stat,.ce-job .ce-mode,.ce-job .ce-status,.ce-job .ce-footer{flex-shrink:0}
+.ce-job .ce-build{min-height:0;flex:1 1 0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1px 1px 7px}
+.ce-job .ce-footer{margin-top:0;padding-top:4px;border-top:1px solid #486786}
+.ce-job .ce-footer[hidden]{display:none}
+.ce-management>summary{cursor:pointer;font-size:12px;font-weight:800;color:#ffd360;padding:5px 1px}
+.ce-management[open]>summary{margin-bottom:4px}
+.ce-job .ce-status{max-height:68px;overflow:auto}
+.ce-job .ce-selected{margin-top:5px}
+@media(max-width:760px) and (orientation:portrait){.ce-job .ce-view{flex-basis:min(34svh,280px);max-height:34svh}.ce-job .ce-panel{flex:1 1 0}.ce-job .ce-palette{max-height:140px}.ce-job .ce-footer button{font-size:11px;padding:4px}.ce-job .ce-status{max-height:46px}.ce-job .ce-panel>.ce-mode button{min-height:40px}.ce-job .ce-stat strong{font-size:12px}}

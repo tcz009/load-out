@@ -7,15 +7,15 @@ const job=(action:string,title:string,eyebrow:string,description:string,icon:Men
 export const WORKSHOP_GROUPS:WorkshopGroup[]=[
  {id:'logistics',title:'Load-in & vehicles',caption:'Truck deliveries, forklifts and heavy lifting',icon:'truck',accent:'#ffcb58',jobs:[
   job('open-dispatch-picker','Touring Deliveries','TOURING LOAD-IN','Ten truck manifests · receive the exact stock','truck'),
-  job('open-lighting-rig','After Hours: Lighting Rig','BONUS LOAD','Luton · truss, ladders and DJ kit','rigging'),
-  job('open-scenic-shift','Scenic Shift: The Get-In','BONUS LOAD','Luton · set flats, stage weights and touring subs','truck'),
+  job('open-lighting-rig','After Hours: Lighting Rig','BONUS LOAD','Luton box van · truss, ladders and DJ kit','rigging'),
+  job('open-scenic-shift','Scenic Shift: The Get-In','BONUS LOAD','Luton box van · set flats, stage weights and touring subs','truck'),
   job('open-forklift-frenzy','Flatbed Challenge','FORKLIFT FRENZY','14 shifts · indoor yards and rough terrain','forklift'),
   job('open-telehandler','Telehandler Crew','TELEHANDLER','Four real lift and reach exercises with the 9 m machine','forklift'),
  ]},
  {id:'site',title:'Site & venue crew',caption:'Prepare the site before the show',icon:'site',accent:'#9be0b1',jobs:[
   job('open-site-access','Site Access Crew','LOAD-IN & ACCESS','Set the entrance · drive the utility cart','site','site-utility-cart'),
   job('open-flooring-crew','Flooring Crew','PITCH & GROUND','Lay pedestrian sheets and heavy trackway','site','flooring-heavy-trackway-mat'),
-  job('open-barrier-shift','Barrier Crew','CROWD PROTECTION','Five shifts · pedestrian, Chapter 8, Met, Heras and front-of-stage','barrier','mojo-front-barrier'),
+  job('open-barrier-shift','Barrier Crew','CROWD PROTECTION','Five shifts · pedestrian, roadworks, mesh fencing and stage protection','barrier','mojo-front-barrier'),
   job('open-seating-crew','Seating Crew','AUDIENCE SETUP','Conference seating, grandstands and VIP','seat','seating-folding-chair'),
   job('open-power-crew','Power Crew','DISTRIBUTION','Generator, cable covers, separate feeds and power-up','power','power-generator-trailer'),
   job('open-exhibition-crew','Exhibition Crew','INDOOR VENUE','Build shell-scheme and drape stands, AV and displays','site','expo-shell-panel'),
@@ -29,7 +29,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-patch-crew','Patch Crew','TECHNICAL CREW','Route audio, lighting and video leads','cable','signal-xlr-lead'),
   job('open-soundcheck','Soundcheck & Comms','AUDIO & COMMS','Wireless kit, in-ears and crew radio checks','sound','comms-overear-headset'),
   job('open-show-control','Show Control','CONTROL & RACKS','Fit and link audio, lighting and video racks','production','foh-lighting-desk'),
-  job('open-followspot','Followspot Operator','LIGHTING','Main stage fly-in · remote spot camera · Gaffer comms','production','light-followspot'),
+  job('open-followspot','Followspot Operator','LIGHTING','Follow a performer using a remote spotlight · Gaffer comms','production','light-followspot'),
  ]},
  {id:'events',title:'Build an event',caption:'Put all the departments together in 3D',icon:'events',accent:'#ffd269',jobs:[
   job('open-field-to-festival','Field to Festival','FLAGSHIP JOB','From empty field to a live two-stage show','events'),

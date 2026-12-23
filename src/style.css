@@ -4351,3 +4351,4 @@ html:has(.app.is-menu) body {
 @media (max-width: 365px), (max-height: 580px) {
   .app[data-screen="home"] .home-scene-gap { height: clamp(76px, 15svh, 100px); }
 }
+.level-history{display:block!important;color:#b8d9ef!important;font-size:10px!important;white-space:normal;line-height:1.25}.event-ledger-line{display:grid;gap:3px;padding:8px 0;border-bottom:1px solid #ffffff18}.event-ledger-line small{font-size:11px;color:#9db9d5}.event-ledger-line strong{font-size:13px}

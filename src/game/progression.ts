@@ -255,7 +255,8 @@ export function recordRun(save: SaveData, result: RunResult, level: LevelDef, no
 
 export function recordTetrisRun(save: SaveData, score: number, itemsPlaced: number, now = Date.now()): RecordOutcome {
   const before = structuredClone(save);
-  const previousStars = 0;
+  const previousStars = save.stars.TETRIS??0;
+  const newStars=Math.max(previousStars,itemsPlaced>=20?3:itemsPlaced>=10?2:itemsPlaced>=5?1:0);save.stars.TETRIS=newStars;
   save.modes.tetris = (save.modes.tetris ?? 0) + 1;
   save.stats.tetrisBest = Math.max(save.stats.tetrisBest, Math.floor(score));
   save.stats.tetrisItemsBest = Math.max(save.stats.tetrisItemsBest, Math.floor(itemsPlaced));
@@ -267,8 +268,8 @@ export function recordTetrisRun(save: SaveData, score: number, itemsPlaced: numb
   const afterRank = currentRank(save);
   return {
     previousStars,
-    newStars: 0,
-    improvedStars: false,
+    newStars,
+    improvedStars: newStars>previousStars,
     newAchievements,
     rankUp: afterRank.index > rankBefore ? afterRank : null,
   };
