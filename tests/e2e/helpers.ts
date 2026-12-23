@@ -80,7 +80,7 @@ export async function openWorkshopJob(page: Page,action:string){await (await wor
 export async function skipVisibleGafferCinematic(page: Page): Promise<void> {
   const cinematic = page.getByTestId('gaffer-cinematic');
   const skip = cinematic.getByTestId('gaffer-cinematic-skip');
-  if (await skip.isVisible()) {
+  if (await cinematic.isVisible()) {
     try {
       await skip.click({ timeout: 2000 });
     } catch (error) {
