@@ -1,7 +1,7 @@
 import { PUBLIC_BASE_URL } from '../assets/public-base';
 import './gaffer-cinematic.css';
 
-export type GafferCinematicKind = 'intro' | 'dispatch';
+export type GafferCinematicKind = 'intro' | 'dispatch' | 'early' | 'overtime' | 'depart';
 export const CINEMATIC_FORMATS = [{ ext: 'mp4', type: 'video/mp4' }, { ext: 'webm', type: 'video/webm' }] as const;
 /** Browser-specific preference: do not fetch a second format unless the first fails. */
 export function supportedCinematicFormats(canPlayType: (type: string) => string) {
@@ -10,17 +10,23 @@ export function supportedCinematicFormats(canPlayType: (type: string) => string)
 export const GAFFER_CINEMATIC_CAPTIONS: Record<GafferCinematicKind, string> = {
   intro: "Right, you're on the forks. Nice and easy, yeah?",
   dispatch: 'Straps on. Lovely. Send it.',
+  early: "Looks like we're gonna get out early, lads!",
+  overtime: 'Looks like overtime, lads!',
+  depart: "And we're off to the next stop!",
 };
-const base = `${PUBLIC_BASE_URL}assets/characters/cinematics/`;
+const base = `${PUBLIC_BASE_URL}assets/characters/fullframe/`;
 const CLIPS = {
-  intro: { id: 'gaffer_forklift_intro', duration: 5 },
-  dispatch: { id: 'gaffer_dispatch_signal', duration: 3.6 },
+  intro: { id: 'jim_original_brief', file:'intro', duration: 3.4, title:'SHIFT BRIEF' },
+  dispatch: { id: 'jim_original_send', file:'approval', duration: 2.75, title:'LOAD SECURED' },
+  early: { id: 'jim_original_early', file:'approval', duration: 2.75, title:'EARLY FINISH' },
+  overtime: { id: 'jim_original_overtime', file:'overtime', duration: 2.2, title:'SHIFT FORECAST' },
+  depart: { id: 'jim_original_depart', file:'depart', duration: 2.2, title:'NEXT VENUE' },
 } as const;
 
 // Warm a tiny poster in the background, not a renderer or a video decoder.
 export function prepareGafferCinematic(): void {
   const poster = new Image();
-  poster.src = `${base}gaffer-dispatch.webp`;
+  poster.src = `${base}approval.webp`;
 }
 
 /** Silent reaction footage. Jim's original speech is owned by the game audio
@@ -28,6 +34,7 @@ export function prepareGafferCinematic(): void {
 export class GafferCinematic {
   readonly root: HTMLElement;
   private readonly video: HTMLVideoElement;
+  private static active: GafferCinematic | null = null;
   private loadTimer = 0;
   private endTimer = 0;
   private finished = false;
@@ -35,17 +42,21 @@ export class GafferCinematic {
   private readonly mediaRequest = new AbortController();
   private objectUrl: string | null = null;
 
-  constructor(host: HTMLElement, readonly kind: GafferCinematicKind, private readonly onDone: () => void, subtitles = true) {
+  constructor(host: HTMLElement, readonly kind: GafferCinematicKind, private readonly onDone: () => void, subtitles = true, caption = GAFFER_CINEMATIC_CAPTIONS[kind]) {
+    GafferCinematic.active?.finish();
+    GafferCinematic.active = this;
     const clip = CLIPS[kind];
-    const poster = `${base}gaffer-${kind}.webp`;
+    const poster = `${base}${clip.file}.webp`;
     this.root = document.createElement('div');
     this.root.className = 'gc-layer';
     this.root.dataset.kind = kind;
     this.root.dataset.testid = 'gaffer-cinematic';
     this.root.dataset.state = 'loading';
-    this.root.setAttribute('role', 'status');
-    this.root.setAttribute('aria-label', `Gaffer ${kind === 'intro' ? 'crew briefing' : 'dispatch'}`);
-    this.root.innerHTML = `<div class="gc-panel"><div class="gc-header"><span class="gc-eyebrow">GAFFER · ${kind === 'intro' ? 'CREW BRIEF' : 'SEND OFF'}</span><button type="button" class="gc-skip" data-testid="gaffer-cinematic-skip">Skip ▸</button></div><video muted playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true"></video><div class="gc-caption"${subtitles ? '' : ' hidden'}><small>GAFFER · COMMS</small><p data-testid="gaffer-cinematic-caption">${GAFFER_CINEMATIC_CAPTIONS[kind]}</p></div></div>`;
+    this.root.setAttribute('role', 'dialog');
+    this.root.setAttribute('aria-modal', 'true');
+    this.root.setAttribute('aria-label', `The Gaffer · ${clip.title}`);
+    this.root.innerHTML = `<header class="gc-header"><span class="gc-eyebrow">THE GAFFER · ${clip.title}</span><button type="button" class="gc-skip" data-testid="gaffer-cinematic-skip">Skip ▸</button></header><video muted playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true"></video><footer class="gc-caption"${subtitles ? '' : ' hidden'}><p data-testid="gaffer-cinematic-caption"></p></footer>`;
+    this.root.querySelector('[data-testid=gaffer-cinematic-caption]')!.textContent = caption;
     this.video = this.root.querySelector('video')!;
     this.video.muted = true;
     this.video.defaultMuted = true;
@@ -55,7 +66,9 @@ export class GafferCinematic {
     this.video.addEventListener('ended', this.onEnded);
     this.video.addEventListener('error', this.onError);
     this.root.querySelector('.gc-skip')!.addEventListener('click', () => this.finish());
+    this.root.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();this.finish();}});
     host.append(this.root);
+    this.root.querySelector<HTMLButtonElement>('.gc-skip')?.focus({preventScroll:true});
     document.body.classList.add('has-gaffer-cine');
     // A missing or slow video must never block a completed job.
     this.loadTimer = window.setTimeout(() => this.showPoster(), 2700);
@@ -84,7 +97,7 @@ export class GafferCinematic {
     for (const { ext } of formats) {
       if (this.finished || this.started) return;
       try {
-        const response = await fetch(`${base}gaffer-${this.kind}.${ext}`, { signal: this.mediaRequest.signal });
+        const response = await fetch(`${base}${CLIPS[this.kind].file}.${ext}`, { signal: this.mediaRequest.signal });
         if (!response.ok) continue;
         const blob = await response.blob();
         if (this.finished || this.started) return;
@@ -133,7 +146,7 @@ export class GafferCinematic {
     this.mediaRequest.abort();
     this.releaseMedia();
     this.root.remove();
-    document.body.classList.remove('has-gaffer-cine');
+    if(GafferCinematic.active===this){GafferCinematic.active=null;document.body.classList.remove('has-gaffer-cine');}
     this.onDone();
   }
 }

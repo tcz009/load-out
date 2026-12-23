@@ -1,3 +1,4 @@
+import type { GafferCinematic } from '../ui/gaffer-cinematic';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {surfaceAt,surfaceGrip,SURFACE_LABEL,TERRAIN_BANDS} from './terrain';
 import {markCrew} from '../venues/creative-career';
@@ -108,6 +109,7 @@ export interface ForkliftOptions {
   audio: AudioEngine;
   onExit: () => void;
   onTelehandler?:()=>void;
+  reducedMotion?:boolean;
 }
 
 type YardLoop = ReturnType<AudioEngine['startYardLoop']>;
@@ -179,6 +181,9 @@ export class ForkliftFrenzy {
   private ghost: THREE.Group | null = null;
   private gaffer: THREE.Group | null = null;
   private gafferArm: THREE.Group | null = null;
+  private gafferCinematic: GafferCinematic | null = null;
+  private gafferEntryToken=0;
+  private gafferReducedMotion=false;
   private gafferText = '';
   private gafferTimer = 0;
   private elapsed = 0;
@@ -254,6 +259,7 @@ export class ForkliftFrenzy {
 
   constructor(host: HTMLElement, options: ForkliftOptions) {
     this.audio = options.audio;
+    this.gafferReducedMotion=options.reducedMotion===true;
     this.onExit = options.onExit;
     this.onTelehandler=options.onTelehandler;
     this.root = document.createElement('div');
@@ -362,7 +368,7 @@ export class ForkliftFrenzy {
   }
 
   update(dt: number): void {
-    if (this.destroyed || this.mode === 'hub' || this.paused || this.manualPause || this.contextLost) return;
+    if (this.destroyed || this.mode === 'hub' || this.paused || this.manualPause || this.contextLost || this.gafferCinematic?.root.isConnected) return;
     const step = Math.min(0.045, Math.max(0, dt));
     this.updateDropsides(step);
     if (this.mode === 'result') {
@@ -467,6 +473,7 @@ export class ForkliftFrenzy {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    if(this.gafferCinematic?.root.isConnected){this.gafferCinematic.finish();if(event.key==='Escape')return;}
     if (this.mode !== 'play' || this.destroyed) return;
     const target = event.target as HTMLElement | null;
     if (target?.matches('input, textarea, select')) return;
@@ -770,6 +777,7 @@ export class ForkliftFrenzy {
     this.startForkliftAudio();
     // Telehandler has its own separate playable shifts; standard forklift cue here.
     // Moving to a new shift cuts off the previous shift’s result call.
+    void this.playGafferIntro(++this.gafferEntryToken);
     const startCue = this.sayCues(['forklift.start'], { force: true });
     if (!startCue && !this.forkliftVoiceActive() && this.audio.getSettings().banterFrequency !== 'off') {
       // Content fallback: deliver the opener as a static Gaffer line if the new cue
@@ -780,6 +788,8 @@ export class ForkliftFrenzy {
   }
 
   private clearLevel(): void {
+    ++this.gafferEntryToken;
+    this.gafferCinematic?.finish();this.gafferCinematic=null;
     this.stopForkliftAudio({ withStopSound: false });
     if (this.mastLoop) {
       this.mastLoop.stop(0.05);
@@ -974,6 +984,25 @@ export class ForkliftFrenzy {
         }
       }
     });
+  }
+
+  private async playGafferIntro(token:number): Promise<void> {
+    if (this.gafferReducedMotion||window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    try {
+      const { GafferCinematic } = await import('../ui/gaffer-cinematic');
+      if (this.destroyed || this.mode !== 'play' || this.gafferCinematic || token!==this.gafferEntryToken) return;
+      // The intro is a non-modal radio/visual overlay. A driver may already
+      // be holding an accelerator or hydraulic key while the lazy clip opens
+      // or closes; clearing those inputs silently stops the machine until the
+      // player releases and presses again. Pause, blur and exit still clear.
+      const cine = new GafferCinematic(document.body, 'intro', () => {
+        if (this.gafferCinematic === cine) this.gafferCinematic = null;
+        this.clearInputs();this.lastTime = performance.now();
+      }, this.audio.getVoiceState().subtitles);
+      this.gafferCinematic = cine;
+    } catch (error) {
+      console.warn('Gaffer intro cinematic unavailable', error);
+    }
   }
 
   private buildGaffer(): void {

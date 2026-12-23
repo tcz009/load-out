@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.1 — Gaffer presentation
+
+- Original, full-frame branded animation at the appropriate shift moments, with the existing Jim audio; no duplicate avatar or inset video panel.
+- In-world truck-side Gaffer, truck physics, inventory and saved games retained.
+- Forklift greeting replays on a new shift; Skip and driving input release it, with no timer cost.
+
+
 ## 3.0.0 — Complete Event Crew (private release candidate)
 
 - Adds three playable fictional job chapters: London Eye NYE, Drone Show Crew and Pontoon Crew; adds artist changeovers, individual stock, staged build, strike and return-load touring workflows.

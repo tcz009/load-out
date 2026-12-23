@@ -1,3 +1,4 @@
+import type { GafferCinematic } from './gaffer-cinematic';
 import type {PontoonJob} from '../pontoon/pontoon-job';
 import type {DroneJob} from '../drone/drone-job';
 import type {NyeJob} from '../nye/nye-job';
@@ -362,6 +363,8 @@ function levelIconBadge(level: LevelDef): string {
 }
 
 export class LoadOutApp {
+  private gafferCinematic: GafferCinematic | null = null;
+  private dispatchCinematicDone: Promise<void> = Promise.resolve();
   private readonly appEl: HTMLElement;
   private readonly storage: StorageLike | null;
   private save: SaveData;
@@ -2056,6 +2059,9 @@ export class LoadOutApp {
   }
 
   private clearPlay(): void {
+    this.gafferCinematic?.finish();
+    this.gafferCinematic=null;
+    this.dispatchCinematicDone=Promise.resolve();
     this.cancelTimers();
     if (this.doorShutterLoop) {
       this.doorShutterLoop.stop(0.08);
@@ -2543,7 +2549,7 @@ export class LoadOutApp {
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
     try {
       const {TourDayJob}=await import('../touring/tour-day-job');
-      this.tourDayJob=new TourDayJob(this.appEl,this.audio,{onExit:()=>{this.tourDayJob?.destroy();this.tourDayJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu')});
+      this.tourDayJob=new TourDayJob(this.appEl,this.audio,{onExit:()=>{this.tourDayJob?.destroy();this.tourDayJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu'),reducedMotion:this.save.settings.reducedMotion});
       this.activateOverlay(this.tourDayJob.root,'The Full Shift career preview','open-tour-day');
     }catch(error){console.error('Full Shift could not open',error);this.toast('Full Shift could not open. Try again.');}
     finally{this.overlayOpening=null;}
@@ -2597,6 +2603,7 @@ export class LoadOutApp {
     this.setMusic('menu');
     this.forklift = new ForkliftFrenzy(this.appEl, {
       audio: this.audio,
+      reducedMotion: this.save.settings.reducedMotion,
       onExit: () => this.closeForkliftFrenzy(),
       onTelehandler:()=>{this.closeForkliftFrenzy();void this.openTelehandler();},
     });
@@ -3797,7 +3804,8 @@ export class LoadOutApp {
     this.logAudio('yard', 'kit.ratchet');
     // Send-off line at the doors; the reward cue is queued behind it if it starts.
     this.requestCues(['truck.dispatch']);
-    // Use the existing send-off voice and visible truck animation only.
+    // One full-frame original performance, never a second portrait.
+    this.dispatchCinematicDone = this.playGafferDispatchCinematic();
     this.scene.playSuccess(pieces);
     this.haptic([18, 28, 18, 40, 70]);
     const tokenPlay = this.play;
@@ -3817,6 +3825,35 @@ export class LoadOutApp {
       if (this.play !== tokenPlay) return;
       this.playSound('complete');
     }, timing.completeMs);
+  }
+
+  private async playGafferDispatchCinematic(): Promise<void> {
+    if (this.save.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const token = this.play;
+    let timedOut = false;
+    let cine: GafferCinematic | undefined;
+    let timer = 0;
+    const limit = new Promise<void>(resolve => {
+      timer = window.setTimeout(() => { timedOut = true; cine?.finish(); resolve(); }, 5500);
+    });
+    const playback = (async () => {
+      try {
+        const { GafferCinematic } = await import('./gaffer-cinematic');
+        if (timedOut || this.play !== token || this.gafferCinematic) return;
+        await new Promise<void>(resolve => {
+          cine = new GafferCinematic(document.body, 'dispatch', () => {
+            if (this.gafferCinematic === cine) this.gafferCinematic = null;
+            resolve();
+          }, this.save.settings.subtitles);
+          this.gafferCinematic = cine;
+          if (this.play !== token || timedOut) cine.finish();
+        });
+      } catch (error) {
+        console.warn('Gaffer dispatch cinematic unavailable', error);
+      }
+    })();
+    await Promise.race([playback, limit]);
+    window.clearTimeout(timer);
   }
 
   private handleCompletedRun(result: import('../game/types').RunResult, session: LevelSession, level: LevelDef, mode: GameMode): void {
@@ -3886,7 +3923,8 @@ export class LoadOutApp {
 
     const token = this.play;
     const delay = mode === 'festival' && festivalStage ? 1500 : 1880;
-    this.later(() => { if (this.play === token) this.showResultModal(); }, delay);
+    const done = this.dispatchCinematicDone;
+    this.later(() => { void done.then(() => { if(this.play === token) this.showResultModal(); }); },delay);
   }
 
   private scheduleTetrisResult(session: TetrisSession): void {

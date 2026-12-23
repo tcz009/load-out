@@ -1,3 +1,4 @@
+import type { GafferCinematic, GafferCinematicKind } from '../ui/gaffer-cinematic';
 import {afterSceneShell} from '../render/scene-performance';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -34,7 +35,7 @@ export class TourDayJob {
  private currentItems=new Map<number,CreativeItem>();private van?:VehicleRig;private vanId='';private packed=new Map<string,T.Group>();
  private marker:T.Mesh;private ac=new AbortController();private live=false;private speechPhase='';private voiceTimer=0;
  private previousTime=performance.now();private vehicleMoving=false;private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;private cameraMode:'stage'|'yard'|'wide'|'wing'='wide';private ownerOffset=0;
- constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void}){
+ constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void;reducedMotion?:boolean}){
   this.root=document.createElement('section');this.root.className='vt-job tour-job';this.root.dataset.testid='tour-day';
   this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / V3 CAREER PREVIEW</small><h2>The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div></div><aside class="vt-panel tour-panel"><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p><small data-tour="forecast"></small></div><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><details class="vt-manifest"><summary>Exact return manifest</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Playable development preview · game-only kit rules. This slice has real case inventory and a cutaway vehicle; full manual truck packing and touring incident simulation come next.</p><button data-tour-action="restart">Restart this preview</button></aside></main>';
   host.append(this.root);document.body.classList.add('has-vt-job');this.view=this.root.querySelector<HTMLElement>('.tour-view')!;
@@ -78,9 +79,19 @@ export class TourDayJob {
   if(action==='restart'&&confirm('Restart this festival preview? Current full-shift progress will reset.')){this.state=createTour(this.state.venue);this.selected=null;this.message='Shift restarted.';this.audio.stopVoice();this.speechPhase='';this.say();saveTour(this.state);void this.refresh();}
  },{signal:this.ac.signal});
  this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.options.onExit();}else if(e.key==='Enter'&&this.selected&&e.target===this.renderer.domElement){e.preventDefault();void this.perform(this.selected);}},{signal:this.ac.signal});}
+ private jimScene:GafferCinematic|null=null;
+ private jimGeneration=0;
+ private async showJim(kind:GafferCinematicKind,caption:string){
+  if(this.options.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const token=++this.jimGeneration,phase=this.state.phase;
+  try{const {GafferCinematic}=await import('../ui/gaffer-cinematic');if(!this.active||token!==this.jimGeneration||phase!==this.state.phase)return;this.jimScene?.finish();const cine=new GafferCinematic(document.body,kind,()=>{if(this.jimScene===cine)this.jimScene=null;},this.audio.getVoiceState().subtitles,caption);this.jimScene=cine;}catch{}
+ }
  private say(){
   const phase=this.state.phase;
-  if(this.speechPhase===phase)return;this.speechPhase=phase;
+  if(this.speechPhase===phase)return;const previous=this.speechPhase;this.speechPhase=phase;
+  ++this.jimGeneration;this.jimScene?.finish();this.jimScene=null;
+  if(phase==='rig'&&this.state.rig.every(v=>v===0))void this.showJim('intro',PHASE_CAPTION[phase]);
+  if(phase==='complete'&&previous==='tour-dispatch')void this.showJim('depart',PHASE_CAPTION[phase]);
   this.get('gaffer').textContent='CREW BRIEF · '+PHASE_CAPTION[phase];
   clearTimeout(this.voiceTimer);
   // Pending requests stay bound to this phase; obsolete ones never speak.
@@ -93,6 +104,7 @@ export class TourDayJob {
     if(result.eligible){
      if(result.delivery){
       this.state=result.state;saveTour(this.state);
+      void this.showJim(result.delivery.event==='gaffer.v3.shift.early'?'early':'overtime',result.delivery.caption);
       if(prefs.subtitles)this.get('gaffer').textContent='GAFFER · '+result.delivery.caption;
      }else if(remaining>0){
       // Busy or temporarily refused: retry, but never burn the saved cue.
@@ -223,5 +235,5 @@ export class TourDayJob {
  }
  update(_dt:number){/* own renderer loop, compatible with app overlay */}
  getDebugState(){return {state:this.state,ready:this.ready,visibleItems:this.currentItems.size,selected:this.selected,vehicle:this.vanId,packed:[...this.packed.values()].filter(g=>g.visible).length};}
- destroy(){this.active=false;clearTimeout(this.voiceTimer);cancelAnimationFrame(this.raf);saveTour(this.state);this.ac.abort();this.observer?.disconnect();this.control?.dispose();this.models.dispose();this.terrain?.dispose();this.van?.dispose();this.marker.geometry.dispose();(this.marker.material as T.Material).dispose();this.audio.stopVoice();this.options.onShow(false);this.renderer?.dispose();this.renderer?.forceContextLoss();document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.active=false;++this.jimGeneration;this.jimScene?.finish();this.jimScene=null;clearTimeout(this.voiceTimer);cancelAnimationFrame(this.raf);saveTour(this.state);this.ac.abort();this.observer?.disconnect();this.control?.dispose();this.models.dispose();this.terrain?.dispose();this.van?.dispose();this.marker.geometry.dispose();(this.marker.material as T.Material).dispose();this.audio.stopVoice();this.options.onShow(false);this.renderer?.dispose();this.renderer?.forceContextLoss();document.body.classList.remove('has-vt-job');this.root.remove();}
 }

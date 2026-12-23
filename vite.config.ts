@@ -55,12 +55,12 @@ export default defineConfig({
           {
             // Precache only cinematic posters. Fetch the chosen supported codec
             // as a complete response on playback; keep it for later offline use.
-            urlPattern: ({ url }) => /\/assets\/characters\/cinematics\/gaffer-(intro|dispatch)\.(?:mp4|webm)$/.test(url.pathname),
+            urlPattern: ({ url }) => /\/assets\/characters\/fullframe\/(intro|approval|overtime|depart)\.(?:mp4|webm)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
-              cacheName: 'loadout-gaffer-video-v1',
+              cacheName: 'loadout-gaffer-fullframe-v1',
               cacheableResponse: { statuses: [200] },
-              expiration: { maxEntries: 4, maxAgeSeconds: 30 * 24 * 60 * 60 },
+              expiration: { maxEntries: 8, maxAgeSeconds: 30 * 24 * 60 * 60 },
             },
           },
           {
