@@ -106,7 +106,7 @@ the engine's normal `unlock()` path, so audio starts with the first touch.
 
 ### 4. SFX audition
 
-- Lists all **64** Yard sounds grouped **machine (24) / kit (32) / venue (8)**, with loop
+- Lists all **65** Yard sounds grouped **machine (24) / kit (33) / venue (8)**, with loop
   badge, seconds, gain, file, and a per-id status from `getYardSoundStatus(id)`
   (`not requested` / `loading…` / `loaded` / `looping` / `failed`).
 - Search + group chips. Volume (0.2–2×) and rate (0.65–1.5×) sliders apply to subsequent
@@ -309,7 +309,7 @@ window.__loadoutDiag.downloadReport('json' | 'markdown')
 | `src/dev/telemetry.ts` | Pure `FrameTelemetry` ring, `computeFrameStats` (p50/p95/p99/1% low), `BoundedRing`, history types. |
 | `src/dev/soak.ts` | Pure soak plan validation, `SoakRun` state machine, visibility accounting, session summary maths. |
 | `src/dev/report.ts` | Pure report builder, JSON-safe clone, Markdown/text renderers. |
-| `src/dev/catalog.ts` | Read-only catalogs: 100 Gaffer cues, 64 Yard sounds, 3 music loops, 25 vehicles / 23 GLBs. |
+| `src/dev/catalog.ts` | Read-only catalogs: 100 Gaffer cues, 65 Yard sounds, 3 music loops, 25 vehicles / 23 GLBs. |
 | `src/dev/format.ts` | Pure formatting helpers (ms/fps/bytes/clock/HTML escaping). |
 | `src/dev/build-info.ts` | Tool version/schema constants. |
 | `src/main.ts` | Minimal opt-in hook: `?diag=1`, `?soak=`, 7-tap pill, lazy dynamic import. |

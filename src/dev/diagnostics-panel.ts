@@ -142,7 +142,6 @@ const HISTORY_CAPACITY = 900;
 const AUDIO_EVENT_CAPACITY = 60;
 const AUDITION_LOG_CAPACITY = 24;
 const MAX_GAFFER_ROWS = 100;
-const MAX_SFX_ROWS = 64;
 const MAX_VEHICLE_ROWS = 25;
 const YARD_LOOP_FADE = 0.08;
 
@@ -1877,7 +1876,7 @@ export class DiagnosticsPanel {
       if (this.sfxGroup !== 'all' && sound.group !== this.sfxGroup) return false;
       if (!query) return true;
       return `${sound.id} ${sound.label} ${sound.group}`.toLowerCase().includes(query);
-    }).slice(0, MAX_SFX_ROWS);
+    });
   }
 
   private sfxListHtml(): string {

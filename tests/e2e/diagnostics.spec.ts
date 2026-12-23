@@ -286,6 +286,8 @@ test.describe('Device diagnostics — real audio engine auditions', () => {
     await domClick(page, "[data-diag-action=\"tab\"][data-tab=\"sfx\"]");
     await expect(page.locator('#diag-panel-sfx')).toBeVisible();
     await expect(page.locator('[data-sfx-row]')).toHaveCount(65);
+    await expect(page.locator('[data-sfx-row="kit.drape_drop"]')).toHaveCount(1);
+    await expect(page.locator('[data-sfx-row="venue.night_yard"]')).toHaveCount(1);
     await expect(page.locator('[data-diag-action="sfx-group"][data-group="machine"]')).toContainText('24');
     await expect(page.locator('[data-diag-action="sfx-group"][data-group="kit"]')).toContainText('33');
     await expect(page.locator('[data-diag-action="sfx-group"][data-group="venue"]')).toContainText('8');
