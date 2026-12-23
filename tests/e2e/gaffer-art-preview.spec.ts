@@ -1,4 +1,4 @@
-import {openWorkshopJob} from './helpers';
+import {openWorkshopJob,skipVisibleGafferCinematic} from './helpers';
 import { expect, test } from '@playwright/test';
 
 for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
@@ -58,8 +58,7 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
       expect(objective.y + objective.height).toBeLessThanOrEqual(stick.y);
     }
     await page.screenshot({ path: info.outputPath('forklift.png') });
-    if(await cinematic.isVisible())await cinematic.getByTestId('gaffer-cinematic-skip').click();
-    await expect(cinematic).toHaveCount(0);
+    await skipVisibleGafferCinematic(page);
     await page.getByRole('button', { name: 'Switch camera' }).click();
     await expect.poll(() => page.evaluate(() => (window as any).__loadout.forklift.cameraMode)).toBe('cab');
   });
