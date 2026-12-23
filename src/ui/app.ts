@@ -1,3 +1,4 @@
+import type {PontoonJob} from '../pontoon/pontoon-job';
 import type {DroneJob} from '../drone/drone-job';
 import type {NyeJob} from '../nye/nye-job';
 import type {TourDayJob} from '../touring/tour-day-job';
@@ -430,6 +431,7 @@ export class LoadOutApp {
   private tourDayJob: TourDayJob | null = null;
   private nyeJob: NyeJob | null = null;
   private droneJob: DroneJob | null = null;
+  private pontoonJob: PontoonJob | null = null;
   private followspot: FollowspotJob | null = null;
   private gafferCinematic: GafferCinematic | null = null;
   private dispatchCinematicDone: Promise<void> = Promise.resolve();
@@ -2504,6 +2506,17 @@ export class LoadOutApp {
     }catch(error){console.error('Venue takeover could not open',error);this.toast('Venue takeover could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
+  private async openPontoonCrew(): Promise<void> {
+    if(this.pontoonJob||this.droneJob||this.nyeJob||this.tourDayJob||this.venueJob||this.festivalJob||this.kitShowroom||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
+    try {
+      const {PontoonJob}=await import('../pontoon/pontoon-job');
+      this.pontoonJob=new PontoonJob(this.appEl,this.audio,{onExit:()=>{this.pontoonJob?.destroy();this.pontoonJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu')});
+      this.activateOverlay(this.pontoonJob.root,'Pontoon Crew career preview','open-pontoon-crew');
+    }catch(error){console.error('Pontoon Crew could not open',error);this.toast('Pontoon Crew could not open. Try again.');}
+    finally{this.overlayOpening=null;}
+  }
+
   private async openDroneCrew(): Promise<void> {
     if(this.droneJob||this.tourDayJob||this.venueJob||this.festivalJob||this.kitShowroom||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
@@ -3162,6 +3175,8 @@ export class LoadOutApp {
         void this.openVenueTakeover(42,'expo',false,'open-exhibition-crew');return;
       case 'open-venue-takeover':
         void this.openVenueTakeover();return;
+      case 'open-pontoon-crew':
+        void this.openPontoonCrew();return;
       case 'open-drone-crew':
         void this.openDroneCrew();return;
       case 'open-nye-crew':
@@ -4512,7 +4527,7 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
+      if (this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
         this.telehandler?.update(dt);
         this.followspot?.update(dt);
         this.barrierShift?.update(dt);

@@ -1,0 +1,3 @@
+# Pontoon Crew — private career preview
+Home → Crew Workshop → Build an event → Pontoon Crew.
+Fictional riverside setting, three incoming batches, six connected virtual pontoon tiles, five dressing pieces, night-show reveal, reverse recovery and exact wagon dispatch. Plan and orbit cameras, touch targets, local save/resume, corrections and stock count. This is a game-only abstraction, not training or a real installation plan. The kit reuses two registered production GLBs and the existing 26T flatbed; pontoon/shore geometry is a procedural preview, not final production artwork. New Jim cues are captions only. No deployment.
