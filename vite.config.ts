@@ -102,7 +102,18 @@ export default defineConfig({
             },
           },
           {
-            // Supplied Gaffer (200 takes), Yard (64 effects) and music (3 cues)
+            // Sound-polish foley replaces existing bytes; keep previously cached
+            // Jim voice and music untouched.
+            urlPattern: ({ url }) => /\/audio\/packs\/yard\/.+\.(?:mp3|wav)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'loadout-yard-foley-v2',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 80, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+          {
+            // Supplied Gaffer (200 takes), remaining audio packs and music (3 cues)
             // are on-demand. First play caches the file for offline reuse; untouched
             // clips are never downloaded or decoded. Old voice clips are archival only.
             urlPattern: ({ url }) => /\/audio\/packs\/.+\.(?:mp3|m4a|wav)$/.test(url.pathname),

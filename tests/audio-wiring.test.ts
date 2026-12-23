@@ -21,6 +21,8 @@ import {
   banterGapMs,
   banterPoolForContext,
   classifyTrussPlacement,
+  blueprintPlacementSound,
+  dispatchAudioTiming,
   doorOneShotForVehicle,
   doorSoundForVehicle,
   engineKindForForklift,
@@ -714,5 +716,25 @@ describe('cue reachability + arbitration audit (v2.3 review fix)', () => {
     expect(app).not.toMatch(/result\.volumePct[^\n]*secret\.spurs|secret\.spurs[^\n]*result\.volumePct/);
     // The literal lives only in the mapping helper, so the wiring cannot bypass the exclusive gate.
     expect(app).not.toContain("'secret.spurs'");
+  });
+});
+
+describe('recorded Foley wiring', () => {
+  it('shares metal placement sound between truss and pipe hardware but keeps fabric separate', () => {
+    expect(blueprintPlacementSound('box-2', 'truss', 1)).toBe('kit.truss_1');
+    expect(blueprintPlacementSound('pipe-drape-base', 'support', 1)).toBe('kit.truss_1');
+    expect(blueprintPlacementSound('pipe-drape-upright', 'rigging', 2)).toBe('kit.truss_2');
+    expect(blueprintPlacementSound('pipe-drape-crossbar', 'rigging', 2)).toBe('kit.truss_2');
+    expect(blueprintPlacementSound('pipe-drape-black', 'stage', 1)).toBe('kit.drape_drop');
+    expect(blueprintPlacementSound('base-plate', 'base', 2)).toBe('kit.steeldeck_2');
+  });
+  it('gives the recorded van closure room before horn and suppresses duplicate latch', () => {
+    for (const [vehicle, length] of [['transit', 1520], ['luton', 1350]] as const) {
+      const t = dispatchAudioTiming(vehicle);
+      expect(t.doorMs + length).toBeLessThan(t.hornMs);
+      expect(t.hornMs).toBeLessThan(t.completeMs);
+      expect(t.separateLatch).toBe(false);
+    }
+    expect(dispatchAudioTiming('rigid18').separateLatch).toBe(true);
   });
 });

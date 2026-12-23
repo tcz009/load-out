@@ -85,11 +85,11 @@ describe('v2.3 fallback maps', () => {
     expect(resolveGafferFallbackClip({ event: 'custom', category: 'banter', caption: 'not a legacy line' })?.kind).toBe('category');
   });
 
-  it('covers every one of the 56 non-venue Yard sounds with valid fallback plans and none for ambience', () => {
+  it('covers every one of the 57 non-venue Yard sounds with valid fallback plans and none for ambience', () => {
     const nonVenue = YARD_SOUNDS.filter((row) => !row.id.startsWith('venue.'))
       .map((row) => row.id)
       .sort();
-    expect(nonVenue).toHaveLength(56);
+    expect(nonVenue).toHaveLength(57);
     expect(Object.keys(DEFAULT_YARD_FALLBACKS).sort()).toEqual(nonVenue);
     expect(Object.keys(DEFAULT_YARD_FALLBACKS).some((id) => id.startsWith('venue.'))).toBe(false);
     for (const row of YARD_SOUNDS) {

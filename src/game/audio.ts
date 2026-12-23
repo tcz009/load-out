@@ -99,7 +99,7 @@ export type LegacyMusicCue = 'bay' | 'forklift';
 /**
  * Default mapping used by legacy `play(name)` so existing call sites get the
  * new yard samples without changes. Override with `setLegacySfxMapping()` or
- * the `legacySfxMapping` constructor option; `playYard(id)` covers all 64 ids.
+ * the `legacySfxMapping` constructor option; `playYard(id)` covers all 65 ids.
  * Samples only replace the synth on success — a missing / failed decode runs
  * the original procedural sound instead.
  */

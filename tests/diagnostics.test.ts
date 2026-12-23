@@ -695,15 +695,15 @@ describe('diagnostics catalog', () => {
     expect(new Set(GAFFER_CUES.map((cue) => cue.event)).size).toBe(100);
   });
 
-  it('has all 64 Yard sounds grouped machine/kit/venue with 24 loop rows', () => {
-    expect(YARD_SOUNDS).toHaveLength(64);
-    expect(CATALOG_COUNTS.yardSounds).toBe(64);
+  it('has all 65 Yard sounds grouped machine/kit/venue with 24 loop rows', () => {
+    expect(YARD_SOUNDS).toHaveLength(65);
+    expect(CATALOG_COUNTS.yardSounds).toBe(65);
     expect(CATALOG_COUNTS.yardLoopRows).toBe(24);
     expect(YARD_GROUPS_FOR_UI).toEqual(['machine', 'kit', 'venue']);
     expect(yardSoundsByGroup('machine')).toHaveLength(24);
-    expect(yardSoundsByGroup('kit')).toHaveLength(32);
+    expect(yardSoundsByGroup('kit')).toHaveLength(33);
     expect(yardSoundsByGroup('venue')).toHaveLength(8);
-    expect(new Set(YARD_SOUNDS.map((sound) => sound.id)).size).toBe(64);
+    expect(new Set(YARD_SOUNDS.map((sound) => sound.id)).size).toBe(65);
     for (const sound of YARD_SOUNDS) {
       expect(sound.group).toBe(yardGroupOf(sound.id));
       expect(sound.label.length).toBeGreaterThan(0);

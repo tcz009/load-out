@@ -40,6 +40,7 @@ import {
   banterGapMs,
   banterPoolForContext,
   clamp01,
+  dispatchAudioTiming,
   doorOneShotForVehicle,
   doorSoundForVehicle,
   filterRecentOptional,
@@ -1143,7 +1144,7 @@ export class LoadOutApp {
     if (kind === 'curtain') {
       this.later(() => void this.audio.playYard('kit.velcro', { volume: 0.75, fallback: yardFallback('kit.velcro') }), 720);
       this.later(() => void this.audio.playYard('kit.butterfly_latch', { volume: 0.85, fallback: yardFallback('kit.butterfly_latch') }), 980);
-    } else {
+    } else if (dispatchAudioTiming(vehicleId).separateLatch) {
       this.later(() => void this.audio.playYard('kit.butterfly_latch', { volume: 0.85, fallback: yardFallback('kit.butterfly_latch') }), 440);
     }
   }
@@ -3807,20 +3808,21 @@ export class LoadOutApp {
     this.haptic([18, 28, 18, 40, 70]);
     const tokenPlay = this.play;
     const vehicleId = this.playLevel?.vehicleId ?? 'transit';
+    const timing = dispatchAudioTiming(vehicleId);
     this.later(() => {
       if (this.play !== tokenPlay) return;
       this.playDoorClose(vehicleId);
-    }, 900);
+    }, timing.doorMs);
     this.later(() => {
       if (this.play !== tokenPlay) return;
       const hornId = hornForVehicle(vehicleId);
       this.logAudio('horn', hornId);
       void this.audio.playYard(hornId, { volume: 0.9, fallback: 'horn' });
-    }, 1300);
+    }, timing.hornMs);
     this.later(() => {
       if (this.play !== tokenPlay) return;
       this.playSound('complete');
-    }, 1560);
+    }, timing.completeMs);
   }
 
   private async playGafferDispatchCinematic(): Promise<void> {

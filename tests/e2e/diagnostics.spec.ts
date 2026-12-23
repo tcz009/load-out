@@ -282,17 +282,17 @@ test.describe('Device diagnostics — real audio engine auditions', () => {
     await page.evaluate(() => (window as any).__loadoutDiag.stopVoice());
     await expect.poll(async () => page.evaluate(() => (window as any).__loadout.audio.getAudioDebugState().voice.active), { timeout: 20_000 }).toBe(false);
 
-    // ---------------- Yard SFX: 64 sounds, grouped, one-shot + loop start/stop ----------------
+    // ---------------- Yard SFX: 65 sounds, grouped, one-shot + loop start/stop ----------------
     await domClick(page, "[data-diag-action=\"tab\"][data-tab=\"sfx\"]");
     await expect(page.locator('#diag-panel-sfx')).toBeVisible();
-    await expect(page.locator('[data-sfx-row]')).toHaveCount(64);
+    await expect(page.locator('[data-sfx-row]')).toHaveCount(65);
     await expect(page.locator('[data-diag-action="sfx-group"][data-group="machine"]')).toContainText('24');
-    await expect(page.locator('[data-diag-action="sfx-group"][data-group="kit"]')).toContainText('32');
+    await expect(page.locator('[data-diag-action="sfx-group"][data-group="kit"]')).toContainText('33');
     await expect(page.locator('[data-diag-action="sfx-group"][data-group="venue"]')).toContainText('8');
     await domClick(page, "[data-diag-action=\"sfx-group\"][data-group=\"venue\"]");
     await expect(page.locator('[data-sfx-row]')).toHaveCount(8);
     await domClick(page, "[data-diag-action=\"sfx-group\"][data-group=\"all\"]");
-    await expect(page.locator('[data-sfx-row]')).toHaveCount(64);
+    await expect(page.locator('[data-sfx-row]')).toHaveCount(65);
     await setInputValue(page, '[data-diag-input="sfx-search"]', 'reverse');
     await expect(page.locator('[data-sfx-row]')).toHaveCount(1);
     await setInputValue(page, '[data-diag-input="sfx-search"]', '');

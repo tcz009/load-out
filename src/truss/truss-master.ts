@@ -16,7 +16,7 @@ import { remainingDeliveryStock } from './studio';
 import { canPowerOn } from './power-on';
 import './truss.css';
 import type { AudioEngine, SfxName } from '../game/audio';
-import { ambienceForTrussTheme, analyseTrussTarget, classifyTrussPlacement, freshCues, impactVolume, musicCueForTrussMode, nextImpactVariant, trussCompletionCue, yardFallback } from '../ui/audio-mapping';
+import { ambienceForTrussTheme, blueprintPlacementSound, analyseTrussTarget, classifyTrussPlacement, freshCues, impactVolume, musicCueForTrussMode, nextImpactVariant, trussCompletionCue, yardFallback } from '../ui/audio-mapping';
 import {
   PALETTE_GROUPS,
   canonicalizePlacement,
@@ -718,7 +718,7 @@ export class TrussMaster {
       const plan = ambienceForTrussTheme(theme);
       this.audio.setAmbience(plan.primary, { rain: plan.rain, fade: 0.6 });
       this.trussAmbience = plan.primary;
-      void this.audio.preloadYard([plan.primary, 'kit.truss_1', 'kit.truss_2', 'kit.spigot', 'kit.truss_pin'].filter((id): id is string => Boolean(id)));
+      void this.audio.preloadYard([plan.primary, 'kit.truss_1', 'kit.truss_2', 'kit.spigot', 'kit.truss_pin', 'kit.drape_drop'].filter((id): id is string => Boolean(id)));
     } catch {
       // Audio must never block a build.
     }
@@ -735,19 +735,25 @@ export class TrussMaster {
     this.cueSaid.clear();
   }
 
+  /** Play one material-specific placement impact; studio and career share it. */
+  private playBuildImpact(piece: PlacedPiece): void {
+    const now = performance.now();
+    if (now - this.lastTrussImpactAt < 150) return;
+    this.lastTrussImpactAt = now;
+    this.trussImpactVariant = nextImpactVariant(this.trussImpactVariant);
+    const comp = getComponent(piece.componentId);
+    if (comp && (comp.id === 'led-cabinet-500' || comp.id === 'led-cabinet-1000' || comp.shape === 'stage-hazer')) {
+      this.playKitSpotForPiece(piece);
+      return;
+    }
+    const id = blueprintPlacementSound(piece.componentId, comp?.category, this.trussImpactVariant);
+    this.lastTrussImpactId = id;
+    void this.audio.playYard(id, { volume: id === 'kit.drape_drop' ? 0.82 : impactVolume(0.5, 18), fallback: id === 'kit.drape_drop' ? 'doors' : 'place', dedupeMs: 150 });
+  }
+
   /** Valid placement: kit impact + spigot/pin only when it really connected, plus blueprint cues. */
   private playTrussPlaced(piece: PlacedPiece): void {
-    this.playKitSpotForPiece(piece);
-    const now = performance.now();
-    if (now - this.lastTrussImpactAt >= 150) {
-      this.lastTrussImpactAt = now;
-      this.trussImpactVariant = nextImpactVariant(this.trussImpactVariant);
-      const comp = getComponent(piece.componentId);
-      const isTrussKit = comp ? comp.category === 'truss' || comp.category === 'junction' || comp.category === 'coupler' : false;
-      const id = `${isTrussKit ? 'kit.truss' : 'kit.steeldeck'}_${this.trussImpactVariant}`;
-      this.lastTrussImpactId = id;
-      void this.audio.playYard(id, { volume: impactVolume(0.5, 18), fallback: 'place', dedupeMs: 150 });
-    }
+    this.playBuildImpact(piece);
     const comp = getComponent(piece.componentId);
     const isTrussKit = comp ? comp.category === 'truss' || comp.category === 'junction' || comp.category === 'coupler' : false;
     // Only a validated join produces the spigot + pin: engine.place accepted the
@@ -2254,8 +2260,7 @@ export class TrussMaster {
       return false;
     }
     if (this.screen === 'studio') {
-      this.sfx('place');
-      this.playKitSpotForPiece(placement);
+      this.playBuildImpact(res.piece ?? placement);
       this.studioSelectedKey = null;
       this.afterStudioMutation();
     } else {
@@ -4041,7 +4046,7 @@ export class TrussMaster {
     const res = this.engine.place({ componentId, anchor, orientation });
     if (!res.ok) return false;
     if (this.screen === 'studio') {
-      this.sfx('place');
+      if (res.piece) this.playBuildImpact(res.piece);
       this.afterStudioMutation();
     } else {
       // Mirror the real attemptPlace path: impact, spigot/pin only after a

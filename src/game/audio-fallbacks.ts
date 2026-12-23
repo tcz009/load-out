@@ -174,6 +174,7 @@ export const DEFAULT_YARD_FALLBACKS: Readonly<Record<string, YardFallbackPlan>> 
   'kit.truss_pin': { sfx: 'place' },
   'kit.spigot': { sfx: 'place' },
   'kit.tape_rip': { sfx: 'rotate' },
+  'kit.drape_drop': { sfx: 'doors' },
   'kit.curtain_slide': { sfx: 'doors' },
   'kit.barn_doors': { sfx: 'doors' },
   'kit.sliding_door': { sfx: 'doors' },

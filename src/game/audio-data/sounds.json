@@ -213,14 +213,14 @@
     "id": "kit.flight_case_1",
     "file": "kit/flight_case_1.mp3",
     "loop": false,
-    "seconds": 0.72,
+    "seconds": 0.78,
     "gain": 0.48
   },
   {
     "id": "kit.flight_case_2",
     "file": "kit/flight_case_2.mp3",
     "loop": false,
-    "seconds": 0.72,
+    "seconds": 0.78,
     "gain": 0.48
   },
   {
@@ -241,14 +241,14 @@
     "id": "kit.truss_1",
     "file": "kit/truss_1.mp3",
     "loop": false,
-    "seconds": 1.59,
+    "seconds": 1.32,
     "gain": 0.48
   },
   {
     "id": "kit.truss_2",
     "file": "kit/truss_2.mp3",
     "loop": false,
-    "seconds": 1.59,
+    "seconds": 1.34,
     "gain": 0.48
   },
   {
@@ -325,7 +325,7 @@
     "id": "kit.ratchet",
     "file": "kit/ratchet.mp3",
     "loop": false,
-    "seconds": 1.24,
+    "seconds": 1.42,
     "gain": 0.48
   },
   {
@@ -364,6 +364,13 @@
     "gain": 0.48
   },
   {
+    "id": "kit.drape_drop",
+    "file": "kit/drape_drop.mp3",
+    "loop": false,
+    "seconds": 1.9,
+    "gain": 0.48
+  },
+  {
     "id": "kit.curtain_slide",
     "file": "kit/curtain_slide.mp3",
     "loop": false,
@@ -374,14 +381,14 @@
     "id": "kit.barn_doors",
     "file": "kit/barn_doors.mp3",
     "loop": false,
-    "seconds": 1.5,
+    "seconds": 1.52,
     "gain": 0.48
   },
   {
     "id": "kit.sliding_door",
     "file": "kit/sliding_door.mp3",
     "loop": false,
-    "seconds": 1.33,
+    "seconds": 1.35,
     "gain": 0.48
   },
   {

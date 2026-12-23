@@ -572,21 +572,21 @@ describe('audio pack manifests', () => {
     expect(cues.filter((row) => row.optional)).toHaveLength(35);
   });
 
-  it('ships 64 Yard sounds with every file present and valid', () => {
+  it('ships 65 Yard sounds with every file present and valid', () => {
     const sounds = readJson<{ id: string; file: string; loop: boolean; seconds: number; gain: number }[]>(
       join(DATA_DIR, 'sounds.json'),
     );
-    expect(sounds).toHaveLength(64);
-    expect(YARD_SOUNDS).toHaveLength(64);
-    expect(new Set(sounds.map((row) => row.id)).size).toBe(64);
+    expect(sounds).toHaveLength(65);
+    expect(YARD_SOUNDS).toHaveLength(65);
+    expect(new Set(sounds.map((row) => row.id)).size).toBe(65);
     expect(validateYardManifest(sounds)).toEqual([]);
     expect(sounds.filter((row) => row.loop)).toHaveLength(24);
     expect(sounds.filter((row) => row.id.startsWith('venue.'))).toHaveLength(8);
     expect(sounds.filter((row) => row.id.startsWith('machine.'))).toHaveLength(24);
-    expect(sounds.filter((row) => row.id.startsWith('kit.'))).toHaveLength(32);
+    expect(sounds.filter((row) => row.id.startsWith('kit.'))).toHaveLength(33);
     const yardDir = join(PACK_DIR, 'yard');
     const files = walkFiles(yardDir).filter((file) => !file.endsWith('.json'));
-    expect(files).toHaveLength(64);
+    expect(files).toHaveLength(65);
     for (const row of sounds) {
       const file = join(yardDir, row.file);
       expect(existsSync(file), row.file).toBe(true);
@@ -638,8 +638,8 @@ describe('audio pack manifests', () => {
       expect(ids && ids.length > 0, sfx).toBe(true);
       for (const id of ids ?? []) expect(findYardRow(YARD_SOUNDS, id), `${sfx} -> ${id}`).toBeDefined();
     }
-    // All 64 sounds are reachable by their canonical ids.
-    expect(new Set(YARD_SOUNDS.map((row) => row.id)).size).toBe(64);
+    // All 65 sounds are reachable by their canonical ids.
+    expect(new Set(YARD_SOUNDS.map((row) => row.id)).size).toBe(65);
   });
 
   it('keeps the legacy voice pack for the fallback class', () => {
@@ -2751,7 +2751,7 @@ describe('AudioEngine v2.3 master chain, audition and playback state', () => {
   it('auditionYard / getYardSoundStatus cover all ids and never use default synth fallbacks', async () => {
     const h = createHarness({ 'machine/van_horn.mp3': { failFetch: true } });
     await h.start();
-    expect(h.engine.getYardSoundIds()).toHaveLength(64);
+    expect(h.engine.getYardSoundIds()).toHaveLength(65);
     expect(h.engine.getYardSoundStatus('kit.ratchet')).toBe('idle');
     expect(h.engine.getYardSoundStatus('not.a.sound')).toBe('unknown');
     expect(await h.engine.auditionYard('kit.ratchet')).toBe(true);

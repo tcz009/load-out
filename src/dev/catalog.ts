@@ -1,6 +1,6 @@
 /**
  * Read-only catalogs for the diagnostics panel: the 100 supplied Gaffer cues,
- * the 64 Yard sounds, the 3 music loops and the 25 showroom vehicles / 23 GLBs.
+ * the 65 Yard sounds, the 3 music loops and the 25 showroom vehicles / 23 GLBs.
  *
  * The panel lists these even before any audio or studio code has run; playback
  * still goes through the real `AudioEngine` and `VehicleShowroom` at runtime.

@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "audioManifestVersion": "1.0.0",
+  "audioManifestVersion": "1.1.0",
   "targetGameVersion": "2.2.0",
-  "updated": "2026-12-20",
+  "updated": "2026-12-23",
   "runtimeRoot": "audio/packs/",
-  "cachePolicy": "On-demand CacheFirst runtime cache (loadout-audio-packs-v1); never precached at install. Old voice/music stay precached as fallbacks.",
+  "cachePolicy": "On-demand CacheFirst runtime caches (loadout-yard-foley-v2 for Yard, loadout-audio-packs-v1 for other packs); never precached at install. Old voice/music stay precached as fallbacks.",
   "packs": [
     {
       "id": "gaffer-100",
@@ -34,17 +34,17 @@
       "directory": "public/audio/packs/yard",
       "manifest": "sounds.json",
       "counts": {
-        "sounds": 64,
+        "sounds": 65,
         "loops": 24,
-        "oneShots": 40,
+        "oneShots": 41,
         "venueBeds": 8,
         "machineSounds": 24,
-        "kitSounds": 32,
-        "audioFiles": 64
+        "kitSounds": 33,
+        "audioFiles": 65
       },
-      "audioCount": 64,
-      "treeSha256": "61c08932106b6d7fa50d2352e59053ba7addcbdb7f73de1edd09613adb590f1a",
-      "license": "Owner-supplied for LOAD OUT (20 Dec 2026); no separate licence file included."
+      "audioCount": 65,
+      "treeSha256": "11051c63f53a8778cbc5a60dae29945c1785df510e46ac456dd39e757abdb8ab",
+      "license": "Owner-supplied original pack (20 Dec 2026), with CC0 recorded Foley edits documented in docs/audio-packs/yard-foley-v3.md."
     },
     {
       "id": "music-mobile",

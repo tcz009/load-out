@@ -192,6 +192,17 @@ export function impactBaseForEquipment(typeId: string): ImpactBase | null {
   return IMPACT_BY_TYPE[typeId] ?? null;
 }
 
+/** One material-specific impact for registered Blueprint placements.
+ * Pipe/drape hardware sounds like truss; the cloth itself gets its own foley.
+ * The category fallback preserves the deck impact for other Blueprint pieces. */
+export function blueprintPlacementSound(componentId: string, category: string | undefined, variant: 1 | 2): string {
+  if (componentId === 'pipe-drape-black') return 'kit.drape_drop';
+  if (componentId.startsWith('pipe-drape-') || category === 'truss' || category === 'junction' || category === 'coupler') return `kit.truss_${variant}`;
+  if (/mojo|barrier|heras|fence/.test(componentId)) return `kit.barrier_${variant}`;
+  if (/speaker|subwoofer|line-array/.test(componentId)) return `kit.speaker_${variant}`;
+  return `kit.steeldeck_${variant}`;
+}
+
 /** Next variant in the `_1` / `_2` alternation. */
 export function nextImpactVariant(previous: 1 | 2 | 0): 1 | 2 {
   return previous === 1 ? 2 : 1;
@@ -297,6 +308,17 @@ export function doorSoundForVehicle(vehicleId: string): DoorSound {
   }
 }
 
+/** Milliseconds from Strap & Send. Recorded van closures contain their own
+ * latch contacts; the last door transient precedes the horn rather than
+ * competing with it. Leave other existing vehicle effects unchanged. */
+export function dispatchAudioTiming(vehicleId: string): { doorMs: number; hornMs: number; completeMs: number; separateLatch: boolean } {
+  switch (doorSoundForVehicle(vehicleId)) {
+    case 'barn': return { doorMs: 150, hornMs: 1790, completeMs: 2090, separateLatch: false };
+    case 'sliding': return { doorMs: 200, hornMs: 1660, completeMs: 1960, separateLatch: false };
+    default: return { doorMs: 900, hornMs: 1300, completeMs: 1560, separateLatch: true };
+  }
+}
+
 /** One-shot sample for the vehicle's door where one exists (roller shutters are done as a loop). */
 export function doorOneShotForVehicle(vehicleId: string): string | null {
   switch (doorSoundForVehicle(vehicleId)) {
@@ -352,6 +374,7 @@ export const YARD_FALLBACK_SFX: Readonly<Partial<Record<string, SfxName>>> = {
   'kit.roller_shutter': 'doors',
   'kit.barn_doors': 'doors',
   'kit.sliding_door': 'doors',
+  'kit.drape_drop': 'doors',
   'kit.curtain_slide': 'doors',
   'kit.castors_smooth': 'wheels',
 };
