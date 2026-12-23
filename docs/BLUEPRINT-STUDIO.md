@@ -362,3 +362,9 @@ Suggested browser flow: hub → `truss-open-studio` → (optionally `truss-studi
 ---
 
 *Blueprint Studio is part of Truss Master, a simplified entertainment construction game for LOAD OUT v2.0. Designs are stylised game data — not construction drawings or engineering plans.*
+
+## Corporate room Blueprint (development candidate)
+
+From the Truss Master hub, choose **Hotel conference** (16 × 12 m), **Gala ballroom** (20 × 16 m), or **Empty function room** (14 × 12 m). Each creates a blank editable room in the existing Studio. Room shells and marked paths are scenery only, not hire stock. The Room strip groups existing chair/AV/deck/uplight pieces plus one native dressed banquet table and one 1 m parquet dancefloor panel. Build tile-by-tile and seat-by-seat. The regular stage and pipe/drape tabs remain available.
+
+Room furniture snaps onto the half-metre floor grid, with footprint/overlap and marked entrance/central conference aisle checks. Use the existing Turn, drag, Delete, Undo/Redo, and Save controls, Plan/3D or Preview; room layout saves retain the existing design schema and preset tag. The room lighting preview is cosmetic and enabled only with placed uplights and a valid game layout. The separate structural challenge conversion is intentionally unavailable for room layouts. Structural components retain their original socket checks. No room checks imply real venue capacity, structural, electrical or egress compliance.

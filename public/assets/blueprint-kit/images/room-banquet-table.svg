@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+<defs><linearGradient id="cloth"><stop stop-color="#8c8273"/><stop offset=".2" stop-color="#f5ead3"/><stop offset=".48" stop-color="#cbb99a"/><stop offset=".67" stop-color="#fff4de"/><stop offset="1" stop-color="#9b8c74"/></linearGradient><linearGradient id="top" x2="0" y2="1"><stop stop-color="#fff7e6"/><stop offset="1" stop-color="#d8c8a8"/></linearGradient></defs>
+<ellipse cx="80" cy="127" rx="60" ry="14" fill="#15191c" opacity=".25"/>
+<path d="M20 54L24 124Q79 148 136 124L140 54Z" fill="url(#cloth)" stroke="#a69881"/>
+<g stroke="#90816f" opacity=".36" fill="none" stroke-width="1.4"><path d="M30 60L32 126M43 68L45 130M56 72L57 134M69 73L69 135M83 74L83 135M97 72L96 134M111 68L109 130M125 61L123 126"/></g>
+<ellipse cx="80" cy="54" rx="60" ry="27" fill="url(#top)" stroke="#ad9c7f" stroke-width="1.3"/>
+<ellipse cx="80" cy="54" rx="5" ry="2" fill="#ad985c"/><path d="M77 54L77 44Q80 40 83 44L83 54Z" fill="#d5ad60"/><circle cx="80" cy="43" r="4" fill="#fff1b3"/>
+</svg>

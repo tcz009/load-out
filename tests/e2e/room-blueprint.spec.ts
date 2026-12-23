@@ -1,0 +1,57 @@
+import {test,expect} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+test('hotel room Blueprint: real pointer place, undo, rotation, save and reopen',async({page},info)=>{
+ test.setTimeout(180000);
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await boot(page);await openWorkshopJob(page,'open-truss-master');
+ await page.getByTestId('truss-room-gala').click();await expect(page.getByTestId('truss-studio-toggle')).toContainText('Room Blueprint');
+ const state=()=>page.evaluate(()=>(window as any).__loadout.truss.getDebugState());
+ const count=()=>page.evaluate(()=>(window as any).__loadout.truss.engine.pieces.length);
+ const point=async(x:number,z:number,y=0)=>page.evaluate(({x,z,y})=>{
+   const tm=(window as any).__loadout.truss,s=tm.scene;
+   return s.projectToClient(s.target.clone().set(x,y,z),tm.canvas.getBoundingClientRect()) as [number,number];
+ },{x,z,y});
+ const place=async(id:string,x:number,z:number)=>{
+  const before=await count();await page.getByTestId('truss-part-'+id).click();
+  const [px,py]=await point(x,z);await page.mouse.click(px,py);
+  await expect.poll(count).toBe(before+1);
+ };
+ await page.screenshot({path:info.outputPath('gala-entry.png')});
+ await place('room-banquet-table',8,7);
+ await place('seating-vip-padded-chair',10,7);
+ await expect.poll(count).toBe(2);
+ await page.getByTestId('truss-undo').click();await expect.poll(count).toBe(1);
+ await page.getByTestId('truss-redo').click();await expect.poll(count).toBe(2);
+ await page.getByTestId('truss-clear-selection').click();
+ const [px,py]=await point(8,7,.5);await page.mouse.click(px,py);
+ await expect.poll(async()=>Boolean((await state()).studio?.selectedKey)).toBe(true);
+ await page.getByTestId('truss-rotate-cw').click();
+ await expect.poll(async()=>page.evaluate(()=>(window as any).__loadout.truss.engine.pieces.some((p:any)=>p.componentId==='room-banquet-table'&&p.orientation===1))).toBe(true);
+ await page.getByTestId('truss-studio-toggle').click();
+ await expect(page.getByTestId('truss-room-info')).toContainText('20 × 16 m');
+ await expect(page.getByTestId('truss-studio-validation')).toHaveAttribute('data-valid','true');
+ await page.getByTestId('truss-studio-save').click();
+ await page.getByTestId('truss-studio-toggle').click();
+ await page.screenshot({path:info.outputPath('gala-room-build.png')});
+ await page.getByTestId('truss-exit').click();await page.reload();await boot(page);await openWorkshopJob(page,'open-truss-master');
+ await page.getByTestId('truss-open-studio').click();await expect(page.getByTestId('truss-studio-toggle')).toContainText('Room Blueprint');
+ await expect.poll(count).toBe(2);
+ await expect.poll(async()=>page.evaluate(()=>Boolean((window as any).__loadout.truss.scene.kitModelFor({id:'seating-vip-padded-chair'}))),{timeout:30000}).toBe(true);
+ await page.screenshot({path:info.outputPath('gala-resumed-phone.png')});
+ await page.setViewportSize({width:1440,height:900});await page.getByTestId('truss-studio-toggle').click();
+ // Build a ballroom centre by real palette/canvas actions, not injected kit.
+ await place('room-dancefloor-panel',12,10);
+ await place('room-dancefloor-panel',13,10);
+ await place('room-dancefloor-panel',12,11);
+ await place('room-dancefloor-panel',13,11);
+ await place('room-banquet-table',5,9);
+ await place('seating-vip-padded-chair',5,11);
+ await place('light-led-uplight-bar',6,3);
+ await page.getByTestId('truss-clear-selection').click();
+ await page.screenshot({path:info.outputPath('gala-desktop-build.png')});
+ await page.getByTestId('truss-studio-toggle').click();
+ await page.getByTestId('truss-room-show').click();
+ await page.screenshot({path:info.outputPath('gala-desktop-lighting.png')});
+ expect(errors).toEqual([]);
+});

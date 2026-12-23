@@ -1,3 +1,4 @@
+import { ROOM_PRESETS, ROOM_KIT, roomPreset, roomPlacementError, isRoomKit, type RoomPreset } from './room-blueprint';
 import {markCrew} from '../venues/creative-career';
 import { remainingDeliveryStock } from './studio';
 /**
@@ -442,6 +443,8 @@ export class TrussMaster {
   private studioSelectedKey: string | null = null;
   private studioLibraryOpen = false;
   private studioCollapsed = false;
+  private roomPickerOpen=false;
+  private roomShow=false;
   private studioDragPending: { key: string; startX: number; startY: number; pointerId: number } | null = null;
   private studioDrag: {
     orig: PlacedPiece;
@@ -1164,6 +1167,7 @@ export class TrussMaster {
   /* ====================================================================== */
 
   private showHub(): void {
+    this.root.classList.remove('tm-room-mode');
     this.screen = 'hub';
     this.audio.setMusicCue('menu');
     this.stopTrussSceneAudio();
@@ -1196,6 +1200,7 @@ export class TrussMaster {
     this.scene.setPlaced([]);
     this.scene.setGhost([], { visible: false });
     const showcase = this.showcaseLevel();
+    this.scene.setRoom(null);
     this.scene.setTheme(showcase.theme);
     this.scene.setTarget(showcase.pieces, true);
     this.scene.setVisibility({ placed: false, ghost: false, target: true });
@@ -1325,6 +1330,10 @@ export class TrussMaster {
           <button class="tm-btn tm-btn-primary tm-btn-big" data-action="open-studio" data-testid="truss-open-studio">Open Blueprint Studio ✏️</button>
         </div>
 
+        <div class="tm-studio-cta tm-room-cta">
+          <div><span class="tm-eyebrow">ROOM BLUEPRINT</span><h3>Corporate &amp; hotel events</h3><p>Choose a room and build it yourself, one piece at a time.</p>
+          <div class="tm-room-presets">${ROOM_PRESETS.map(r=>`<button class="tm-btn tm-btn-sm" data-action="studio-room" data-room="${r.id}" data-testid="truss-room-${r.id}"><strong>${r.label}</strong><small>${r.grid.width/2} × ${r.grid.depth/2} m</small></button>`).join('')}</div></div>
+        </div>
         <div class="tm-studio-cta tm-demo-cta">
           <div>
             <span class="tm-eyebrow">POWER ON DEMO · HANDOVER CLIP REPLAY</span>
@@ -1426,6 +1435,8 @@ export class TrussMaster {
     // Scene.
     this.scene.stopCelebration();
     this.scene.setViewHost('play');
+    this.root.classList.remove('tm-room-mode');
+    this.scene.setRoom(null);
     this.scene.setTheme(level.theme);
     this.scene.setExplode(0);
     this.scene.setAutoRotate(false);
@@ -1638,12 +1649,14 @@ export class TrussMaster {
     this.ensurePaletteGroup();
     const stockMode = Boolean(this.engine.stock);
     const group = PALETTE_GROUPS.find((g) => g.id === this.paletteGroup) ?? PALETTE_GROUPS[0];
-    const comps = componentsInGroup(group.id).filter((c) => {
+    const room = this.screen==='studio' ? roomPreset(this.studioDesign?.tags):undefined;
+    const comps = (room&&group.id==='room'?ROOM_KIT.map(requireComponent):componentsInGroup(group.id)).filter((c) => {
       const s = this.stockOf(c.id);
       return s === null || s > 0;
     });
     const selected = this.selectedComponent ? getComponent(this.selectedComponent) : undefined;
-    const tabs = PALETTE_GROUPS.filter(g=>!this.studioDesign?.deliveryStock||this.screen!=='studio'||this.groupHasStock(g.id)||g.id===this.paletteGroup).map((g) => {
+    const groups=room?[...PALETTE_GROUPS].sort((a,b)=>a.id==='room'?-1:b.id==='room'?1:0):PALETTE_GROUPS;
+    const tabs = groups.filter(g=>!this.studioDesign?.deliveryStock||this.screen!=='studio'||this.groupHasStock(g.id)||g.id===this.paletteGroup).map((g) => {
       const has = !stockMode || this.groupHasStock(g.id);
       return `<button class="tm-tab ${g.id === this.paletteGroup ? 'is-active' : ''}" data-action="palette-tab" data-group="${g.id}" data-testid="truss-tab-${g.id}" ${has ? '' : 'disabled'} aria-pressed="${g.id === this.paletteGroup}">${esc(g.short)}</button>`;
     }).join('');
@@ -1681,6 +1694,7 @@ export class TrussMaster {
         <div class="tm-parts" data-testid="truss-parts">${parts || '<span class="tm-parts-empty">No parts left in this group.</span>'}</div>
         <div class="tm-part-info" data-testid="truss-part-info">${info}</div>
       </div>`;
+    this.syncRoomFrame();
   }
 
   private renderToolbar(): void {
@@ -1692,7 +1706,8 @@ export class TrussMaster {
         <button class="tm-tool" data-action="rotate-ccw" data-testid="truss-rotate-ccw" title="Rotate left (R)"><span aria-hidden="true">⟲</span><small>Turn L</small></button>
         <button class="tm-tool" data-action="rotate-cw" data-testid="truss-rotate-cw" title="Rotate right (Shift+R)"><span aria-hidden="true">⟳</span><small>Turn R</small></button>
         <button class="tm-tool tm-tool-danger" data-action="studio-delete-selected" data-testid="truss-delete-selected" title="Delete selected piece (Del)"><span aria-hidden="true">⌫</span><small>Delete</small></button>
-        <button class="tm-tool" data-action="camera-reset" data-testid="truss-camera-reset" title="Reset camera"><span aria-hidden="true">⌖</span><small>View</small></button>`;
+        <button class="tm-tool" data-action="camera-reset" data-testid="truss-camera-reset" title="Reset camera"><span aria-hidden="true">⌖</span><small>View</small></button>
+        ${roomPreset(this.studioDesign?.tags)?'<button class="tm-tool" data-action="studio-plan-view" data-testid="truss-room-plan-view"><span aria-hidden="true">▦</span><small>Plan/3D</small></button>':''}`;
     } else {
       const mode = this.cfg?.mode ?? 'build';
       const memory = mode === 'memory';
@@ -2077,7 +2092,7 @@ export class TrussMaster {
       return;
     }
     this.selectedComponent = componentId;
-    this.paletteGroup = comp.paletteGroup;
+    this.paletteGroup = this.screen==='studio'&&roomPreset(this.studioDesign?.tags)&&isRoomKit(componentId)?'room':comp.paletteGroup;
     this.rotationOffset = 0;
     this.removeMode = false;
     this.paletteOpen = true;
@@ -2104,6 +2119,14 @@ export class TrussMaster {
 
   private chooseCandidate(componentId: string, hitGrid: Vec3): SnapCandidate | null {
     if (!this.engine) return null;
+    const room=this.screen==='studio'?roomPreset(this.studioDesign?.tags):undefined;
+    if(room&&isRoomKit(componentId)){
+      const p:PlacedPiece={componentId,anchor:[Math.round(hitGrid[0]),0,Math.round(hitGrid[2])],orientation:this.studioDrag?.orig.orientation??((this.rotationOffset%4+4)%4)};
+      if(roomPlacementError(p,this.engine.pieces,this.engine.grid,room))return null;
+      const check=this.engine.check(p);
+      if(!check.ok||!check.placement)return null;
+      return {placement:check.placement,key:keyOfCanonical(check.placement),focus:check.placement.anchor,kind:'ground',mates:0,targetMatch:false};
+    }
     const base = this.engine.pickCandidate(componentId, hitGrid);
     if (!base) return null;
     if (!this.rotationOffset) return base;
@@ -2217,6 +2240,11 @@ export class TrussMaster {
         const cand = this.chooseCandidate(this.selectedComponent, hitGrid);
         if (cand) {
           this.attemptPlace(cand.placement);
+          return;
+        }
+        const room=roomPreset(this.studioDesign?.tags);
+        if(room&&isRoomKit(this.selectedComponent)){
+          this.showToast(roomPlacementError({componentId:this.selectedComponent,anchor:[Math.round(hitGrid[0]),0,Math.round(hitGrid[2])],orientation:(this.rotationOffset%4+4)%4},this.engine.pieces,this.engine.grid,room)??'That position is unavailable.','info',2.4);
           return;
         }
       }
@@ -2486,7 +2514,7 @@ export class TrussMaster {
     this.scene.setVisibility({ placed: false, ghost: false, target: false });
     this.scene.setTarget(this.bpPieces, false);
     this.scene.setGhost(this.bpPieces, { visible: false, strong: true });
-    this.scene.fit(this.bpPieces);
+    if(this.bpOrigin==='studio'&&roomPreset(this.studioDesign?.tags)&&this.studioDesign)this.scene.fitRoom(this.studioDesign.grid);else this.scene.fit(this.bpPieces);
     this.applyBlueprintDisplay();
     this.scene.setView(this.bpView);
     this.scene.setAutoRotate(false);
@@ -2517,7 +2545,7 @@ export class TrussMaster {
       this.scene.setTheme(this.studioDesign.theme);
       this.scene.setPlaced(this.engine?.pieces ?? []);
       this.scene.setVisibility({ placed: true, ghost: false, target: false });
-      this.scene.fit(this.engine?.pieces.length ? this.engine.pieces : []);
+      if(roomPreset(this.studioDesign.tags))this.scene.fitRoom(this.studioDesign.grid);else this.scene.fit(this.engine?.pieces.length ? this.engine.pieces : []);
       this.scene.setView('iso');
       this.scene.setSelection(this.studioSelectedKey);
       this.applyScreenVisibility();
@@ -2737,6 +2765,10 @@ export class TrussMaster {
     if (this.screen !== 'studio') return;
     this.scene.setViewHost('play');
     this.scene.setTheme(design.theme);
+    const room=roomPreset(design.tags);
+    this.scene.setRoom(room?design.grid:null,room?.aisle);this.roomShow=false;
+    this.root.classList.toggle('tm-room-mode',Boolean(room));
+    if(room)this.paletteGroup='room';
     this.scene.setExplode(0);
     this.scene.setAutoRotate(false);
     this.scene.setTarget([], false);
@@ -2746,9 +2778,11 @@ export class TrussMaster {
     this.scene.setSelection(null);
     this.scene.setVisibility({ placed: true, ghost: false, target: false });
     this.scene.setPlaced(this.engine.pieces);
-    this.scene.fit(design.pieces.length ? design.pieces : []);
+    if(room)this.scene.fitRoom(design.grid);else this.scene.fit(design.pieces.length ? design.pieces : []);
     this.scene.setView('iso');
+    const wasDirty=this.studioDirty;
     this.afterStudioMutation(false);
+    this.studioDirty=wasDirty;
   }
 
   private currentDesign(): DesignDef | null {
@@ -2763,6 +2797,7 @@ export class TrussMaster {
 
   private afterStudioMutation(render = true): void {
     if (!this.studioDesign || !this.engine) return;
+    if(this.roomShow){this.scene.setRoomShow(false,[]);this.roomShow=false;}
     this.studioDesign.pieces = clonePieces(this.engine.pieces);
     this.studioDirty = true;
     if (this.studioSelectedKey && !this.engine.pieces.some((p) => keyOfCanonical(p) === this.studioSelectedKey)) {
@@ -2798,6 +2833,7 @@ export class TrussMaster {
   private renderStudio(): void {
     if (this.screen !== 'studio' || !this.studioDesign || !this.engine) return;
     const d = this.currentDesign()!;
+    const room=roomPreset(d.tags);
     const validation = validateDesign(d);
     const eq = equipmentList(d.pieces);
     const dims = dimensionsOf(d.pieces);
@@ -2809,7 +2845,7 @@ export class TrussMaster {
     const errors = validation.errors;
     const errHtml = errors.length
       ? `<ul class="tm-val-errors">${errors.slice(0, 5).map((e) => `<li>${esc(e)}</li>`).join('')}${errors.length > 5 ? `<li>…and ${errors.length - 5} more</li>` : ''}</ul>`
-      : `<p class="tm-val-ok">✓ Valid rig — ready to play as a challenge.</p>`;
+      : `<p class="tm-val-ok">${room?'✓ Room layout ready to preview · game-only checks.':'✓ Valid rig — ready to play as a challenge.'}</p>`;
     const libHtml = this.studioDesigns
       .map((saved) => {
         const st = (() => {
@@ -2832,12 +2868,13 @@ export class TrussMaster {
       <div class="tm-studio-head">
         <button class="tm-studio-toggle" data-action="studio-toggle" data-testid="truss-studio-toggle" aria-expanded="${!this.studioCollapsed}">
           <span class="tm-studio-mark" aria-hidden="true">✏️</span>
-          <span class="tm-studio-headtext"><strong>Blueprint Studio</strong><small>${esc(d.name)} · ${d.pieces.length} parts</small></span>
+          <span class="tm-studio-headtext"><strong>${room?'Room Blueprint':'Blueprint Studio'}</strong><small>${esc(d.name)} · ${d.pieces.length} parts</small></span>
           <span class="tm-studio-dirty ${this.studioDirty ? 'is-dirty' : ''}">${this.studioDirty ? '● Unsaved' : '✓ Saved'}</span>
           <span class="tm-palette-chev" aria-hidden="true">${this.studioCollapsed ? '▴' : '▾'}</span>
         </button>
       </div>
       <div class="tm-studio-body" ${this.studioCollapsed ? 'hidden' : ''}>
+        ${room?`<div class="tm-room-info" data-testid="truss-room-info"><strong>${room.label} · ${d.grid.width/2} × ${d.grid.depth/2} m</strong><small>${room.description} Marked paths stay clear. Kit-by-kit placement; this is not a real venue approval.</small></div>`:''}
         <div class="tm-studio-fields">
           <label class="tm-field tm-field-name"><span>Design name</span><input id="tm-design-name" data-testid="truss-studio-name" type="text" maxlength="60" value="${esc(d.name)}" autocomplete="off" spellcheck="false" /></label>
           <label class="tm-field tm-field-theme"><span>Theme</span>
@@ -2850,10 +2887,12 @@ export class TrussMaster {
           <button class="tm-btn tm-btn-primary tm-btn-sm" data-action="studio-save" data-testid="truss-studio-save">💾 Save</button>
           <button class="tm-btn tm-btn-sm" data-action="studio-validate" data-testid="truss-studio-validate">✓ Validate</button>
           <button class="tm-btn tm-btn-sm" data-action="studio-preview" data-testid="truss-studio-preview">👁 Preview</button>
+          ${room?`<button class="tm-btn tm-btn-sm" data-action="studio-room-show" data-testid="truss-room-show" ${validation.ok&&d.pieces.some(p=>p.componentId==='light-led-uplight-bar')?'':'disabled'}>${this.roomShow?'Return to work lights':'Room lighting preview'}</button>`:''}
           <button class="tm-btn tm-btn-sm" data-action="studio-power-on" data-testid="truss-studio-power-on" ${validation.ok && canPowerOn(d.pieces) ? '' : 'disabled'}>⚡ Power on</button>
           <button class="tm-btn tm-btn-accent tm-btn-sm" data-action="studio-play" data-testid="truss-studio-play" ${validation.canPlay ? '' : 'disabled'}>▶ Play challenge</button>
         </div>
         <div class="tm-studio-actions tm-studio-actions-sub">
+          <button class="tm-linkbtn" data-action="studio-room-picker" data-testid="truss-room-picker">＋ Room Blueprint</button>
           <button class="tm-linkbtn" data-action="studio-new" data-testid="truss-studio-new">＋ New</button>
           <button class="tm-linkbtn" data-action="studio-library" data-testid="truss-studio-library" aria-expanded="${this.studioLibraryOpen}">📚 Designs (${this.studioDesigns.length})</button>
           <button class="tm-linkbtn" data-action="studio-duplicate" data-testid="truss-studio-duplicate">⧉ Duplicate</button>
@@ -2866,6 +2905,7 @@ export class TrussMaster {
           <button class="tm-linkbtn" data-action="studio-export-level" data-testid="truss-studio-export-level">⇩ Level JSON</button>
           <button class="tm-linkbtn" data-action="studio-export-csv" data-testid="truss-studio-export-csv">⇩ Equipment CSV</button>
         </div>
+        ${this.roomPickerOpen?`<div class="tm-room-presets">${ROOM_PRESETS.map(r=>`<button class="tm-btn tm-btn-sm" data-action="studio-room" data-room="${r.id}" data-testid="truss-room-${r.id}"><strong>${r.label}</strong><small>${r.grid.width/2} × ${r.grid.depth/2} m</small></button>`).join('')}</div>`:''}
         ${this.studioLibraryOpen ? `<div class="tm-studio-library" data-testid="truss-studio-library-list"><div class="tm-studio-library-head"><strong>Saved designs</strong><span>${this.studioDesigns.length} stored locally</span></div><ul>${libHtml || '<li class="tm-equipment-empty">No saved designs yet — hit Save to keep this one.</li>'}</ul></div>` : ''}
         <div class="tm-validation ${validation.ok ? 'is-ok' : 'is-bad'}" data-testid="truss-studio-validation" data-valid="${validation.ok}">
           <div class="tm-validation-head"><strong>${validation.ok ? '✓ Ready' : '● Needs attention'}</strong><span>${d.pieces.length} parts · ${dims.widthM.toFixed(1)} × ${dims.depthM.toFixed(1)} × ${dims.heightM.toFixed(1)} m · ${validation.summary.weightKg.toFixed(1)} kg</span></div>
@@ -2886,6 +2926,7 @@ export class TrussMaster {
           <ul>${eqHtml}</ul>
         </div>
       </div>`;
+    this.syncRoomFrame();
   }
 
   private studioSave(): boolean {
@@ -2916,6 +2957,13 @@ export class TrussMaster {
     return true;
   }
 
+  private openRoomStudio(preset:RoomPreset):void{
+    if(this.screen!=='studio')this.openStudio();
+    const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:preset.label,description:preset.description,grid:preset.grid,theme:'expo',tags:['room:'+preset.id], now:this.nowFn().getTime()});
+    this.studioDirty=true;this.studioLibraryOpen=false;this.roomPickerOpen=false;this.studioCollapsed=true;this.paletteOpen=true;
+    this.loadStudioDesign(design);this.renderPalette();this.renderToolbar();this.renderStudio();this.updateStudioTitle();
+    this.showToast('Room ready. Choose a piece from Room kit and tap the floor.', 'info',3.2);
+  }
   private newStudioDesign(): void {
     if (this.screen !== 'studio') return;
     const design = createDesign({
@@ -3064,7 +3112,10 @@ export class TrussMaster {
     let placed: PlacedPiece | null = null;
     for (let k = 1; k < count; k += 1) {
       const o = (((orig.orientation + dir * k) % count) + count) % count;
-      const res = this.engine.place({ componentId: orig.componentId, anchor: [...orig.anchor] as [number, number, number], orientation: o });
+      const candidate={componentId:orig.componentId,anchor:[...orig.anchor] as [number,number,number],orientation:o};
+      const room=roomPreset(this.studioDesign?.tags);
+      if(room&&roomPlacementError(candidate,this.engine.pieces,this.engine.grid,room))continue;
+      const res = this.engine.place(candidate);
       if (res.ok && res.piece) {
         placed = res.piece;
         break;
@@ -3480,7 +3531,7 @@ export class TrussMaster {
         if (!d) return;
         const v = validateDesign(d);
         this.renderStudio();
-        this.showToast(v.ok ? '✓ Valid rig — every part is grounded, connected and stable.' : v.errors[0] ?? 'Not valid yet.', v.ok ? 'success' : 'error', 3.4);
+        this.showToast(v.ok ? (roomPreset(d.tags)?'✓ Room layout ready for preview.':'✓ Valid rig — every part is grounded, connected and stable.') : v.errors[0] ?? 'Not valid yet.', v.ok ? 'success' : 'error', 3.4);
         this.sfx(v.ok ? 'select' : 'invalid');
         return;
       }
@@ -3498,6 +3549,20 @@ export class TrussMaster {
       case 'studio-play':
         this.studioPlay();
         return;
+      case 'studio-room-show': {
+        const d=this.currentDesign();
+        if(d&&roomPreset(d.tags)&&validateDesign(d).ok&&d.pieces.some(p=>p.componentId==='light-led-uplight-bar')){
+          this.roomShow=!this.roomShow;this.scene.setRoomShow(this.roomShow,d.pieces);this.studioCollapsed=true;this.renderStudio();this.renderPalette();
+        }
+        return;
+      }
+      case 'studio-room-picker':
+        this.roomPickerOpen=!this.roomPickerOpen;this.renderStudio();return;
+      case 'studio-room': {
+        const preset=ROOM_PRESETS.find(p=>p.id===el.dataset.room);if(preset)this.openRoomStudio(preset);return;
+      }
+      case 'studio-plan-view':
+        this.scene.setView(this.scene.getView()==='plan'?'iso':'plan');return;
       case 'studio-new':
         this.newStudioDesign();
         return;
@@ -3903,9 +3968,21 @@ export class TrussMaster {
     const h = Math.max(1, this.root.clientHeight);
     this.scene.resize(w, h);
     this.syncViewerFrame();
+    this.syncRoomFrame();
     this.syncImportViewport();
   }
 
+  private syncRoomFrame():void{
+    if(this.blueprintOpen||this.screen!=='studio'||!roomPreset(this.studioDesign?.tags))return;
+    const c=this.canvas.getBoundingClientRect(),studio=this.studioEl.getBoundingClientRect(),palette=this.paletteEl.getBoundingClientRect();
+    if(c.width<1||c.height<1)return;
+    const wide=c.width>1000;
+    const left=wide?studio.right-c.left+10:4;
+    const right=Math.min(c.width-58,this.toolbarEl.getBoundingClientRect().left-c.left-4);
+    const top=wide?65:Math.min(c.height*.46,studio.bottom-c.top+6);
+    const bottom=Math.max(top+60,palette.top-c.top-7);
+    this.scene.setViewerFrame({x:(left+right)/2,y:(top+bottom)/2,width:Math.max(100,right-left),height:Math.max(60,bottom-top)});
+  }
   private syncViewerFrame(): void {
     if (!this.blueprintOpen) return;
     const stage = this.viewerEl.querySelector('.tm-viewer-stage')?.getBoundingClientRect();

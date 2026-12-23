@@ -18,6 +18,8 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  'room-banquet-table':blueprintKitAsset('images/room-banquet-table.svg'),
+  'room-dancefloor-panel':blueprintKitAsset('images/room-dancefloor-panel.svg'),
   'expo-shell-post': blueprintKitAsset('images/expo-shell-post.png'),
   'expo-shell-panel': blueprintKitAsset('images/expo-shell-panel.png'),
   'expo-shell-beam': blueprintKitAsset('images/expo-shell-beam.png'),

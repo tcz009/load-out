@@ -9,6 +9,7 @@
  * raycast, rendering modes and celebration animation.
  */
 import * as THREE from 'three';
+import { ROOM_KIT } from './room-blueprint';
 import { BOX_TRUSS_CHORD_OFFSET, BOX_TRUSS_CORNER_PORT_DEPTH } from './box-truss-art-profile';
 import { BlueprintPowerOn, POWER_ON_CENTRE_AT, POWER_ON_PUSH_AT, POWER_ON_SECONDS } from './power-on';
 import {
@@ -829,6 +830,31 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
       b.tube([0, -0.2, 0.02], [0, 0.02, 0.04], 0.026, '#ffe9a0', 5);
       break;
     }
+    case 'handover-display': {
+      if(comp.id==='room-banquet-table'){
+        // Tailored linen drop, softly ridged pleats, broad circular tabletop.
+        const n=64,pt=(i:number,r:number,y:number):P3=>[Math.cos(i/n*Math.PI*2)*r,y,Math.sin(i/n*Math.PI*2)*r];
+        for(let i=0;i<n;i++){
+          const r0=.88+(i%2)*.018,r1=.88+((i+1)%2)*.018;
+          b.quad(pt(i,r0,.055),pt(i+1,r1,.055),pt(i+1,.9,.74),pt(i,.9,.74),i%2?'#e4dbc9':'#f9f1df',[Math.cos(i/n*Math.PI*2),0,Math.sin(i/n*Math.PI*2)]);
+          b.tri([0,.765,0],pt(i,.9,.765),pt(i+1,.9,.765),'#f6edda',[0,1,0]);
+          b.quad(pt(i,.9,.74),pt(i+1,.9,.74),pt(i+1,.9,.765),pt(i,.9,.765),'#e6dac5');
+        }
+        b.tube([0,.765,0],[0,.84,0],.055,'#cdab61',16,true);
+        b.sphere([0,.85,0],.045,'#fff1b3',8,12);
+      }else if(comp.id==='room-dancefloor-panel'){
+        b.box([0,.022,0],[.998,.044,.998],'#55392b');
+        const shades=['#b8844c','#c49459','#a86f3c','#d2a16b','#bd905b'];
+        for(let ix=0;ix<4;ix++)for(let iz=0;iz<4;iz++){
+          const horizontal=(ix+iz)%2===0;
+          for(let strip=0;strip<3;strip++){
+            const x=-.375+ix*.25+(horizontal?0:(strip-1)*.082),z=-.375+iz*.25+(horizontal?(strip-1)*.082:0);
+            b.box([x,.046,z],horizontal?[.248,.006,.08]:[.08,.006,.248],shades[(ix*3+iz+strip)%shades.length]);
+          }
+        }
+      }else b.box([0,.15,0],[.2,.3,.2],STEEL);
+      break;
+    }
     default:
       b.box([0, 0.15, 0], [0.2, 0.3, 0.2], STEEL);
       break;
@@ -947,6 +973,9 @@ export class TrussScene {
   private hintKey: string | null = null;
   private disposed = false;
   private lastPlacedSig = '';
+  private roomShell: THREE.Group | null = null;
+  private roomGlow: THREE.Group | null = null;
+  private roomWorkLight: [number,number,number] | null=null;
   private lastGhostSig = '';
   private lastTargetSig = '';
   private targetColourMode = false;
@@ -1122,7 +1151,79 @@ export class TrussScene {
     this.grid.geometry.dispose();
     (this.grid.material as THREE.Material).dispose();
     this.grid = this.makeGrid(env.grid, env.gridStrong);
+    this.grid.visible=!this.roomShell;
     this.scene.add(this.grid);
+  }
+
+  /** Cutaway room shell is scenery, never part of the raycast or inventory. */
+  setRoom(grid: {width:number;depth:number; height:number}|null, aisle = false): void {
+    this.setRoomShow(false,[]);
+    if(this.roomShell){
+      this.scene.remove(this.roomShell);
+      this.roomShell.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.LineSegments){o.geometry.dispose();(o.material as THREE.Material).dispose();}});
+      this.roomShell=null;
+    }
+    this.grid.visible=!grid;
+    const fog=this.scene.fog as THREE.Fog;fog.near=grid?90:28;fog.far=grid?170:88;
+    if(!grid)return;
+    const g=new THREE.Group(),w=grid.width*.5,d=grid.depth*.5,h=Math.min(2.9,grid.height*.5);
+    this.roomShell=g; this.scene.add(g);
+    // Prioritise the real room GLBs while the older global catalogue warms.
+    const roomIds=ROOM_KIT.map(id=>KIT_COMPONENT_MODELS[id]).filter(Boolean);
+    void loadKitModels(roomIds).then(()=>{if(!this.disposed&&this.roomShell===g)this.refreshKitModels();});
+    const box=(x:number,y:number,z:number,sx:number,sy:number,sz:number,color:number)=>{
+      const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:.78}));
+      m.position.set(x,y,z);m.receiveShadow=true;g.add(m);return m;
+    };
+    // Carpet inset and herringbone border, two cutaway walls, doorway threshold.
+    box(w/2,-.045,d/2,w,.085,d,0x3b4b57);
+    for(const [x,z,sx,sz] of [[w/2,.15,w,.3],[w/2,d-.15,w,.3],[.15,d/2,.3,d],[w-.15,d/2,.3,d]])box(x,-.008,z,sx,.009,sz,0xa78756);
+    box(w/2,h/2,-.13,w+.3,h,.2,0xddd1b4);
+    box(-.13,h/2,d/2,.2,h,d+.2,0xb7a893);
+    for(let x=.5;x<w;x+=2.5){
+      box(x,h*.5,-.025,.07,h,.04,0x857354);
+      box(x,h-.24,.035,.22,.1,.13,0xffdb94);
+    }
+    for(let z=.5;z<d;z+=2.5)box(-.025,h*.5,z,.04,h,.07,0x8b795e);
+    box(w/2,.12,-.005,w,.24,.07,0x6b5140);
+    box(.0,.12,d/2,.07,.24,d,0x6b5140);
+    // Near/right wall cut away for clear interactive access; doorway posts and
+    // golden threshold identify the actual entrance without blocking the view.
+    box(w/2-1.05,.35,d+.025,.15,.7,.15,0xbda780);
+    box(w/2+1.05,.35,d+.025,.15,.7,.15,0xbda780);
+    box(w/2,.003,d-.18,2,.014,.35,0xb59b63);
+    box(w/2,.002,d-.53,w-.25,.01,.85,0x677a81);
+    if(aisle)box(w/2,.004,(d+3)/2,1.2,.012,d-3,0x677a81);
+    // Light grid lines subtly mark the real half-metre editor grid.
+    const pts:number[]=[];
+    for(let x=0;x<=w;x+=.5)pts.push(x,.014,0,x,.014,d);
+    for(let z=0;z<=d;z+=.5)pts.push(0,.014,z,w,.014,z);
+    const lines=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pts,3)),new THREE.LineBasicMaterial({color:0x8a9ca4,transparent:true,opacity:.16}));
+    g.add(lines);
+  }
+
+  /** Preview the installed uplights only; cosmetic game lighting, not power validation. */
+  setRoomShow(active:boolean,pieces:PlacedPiece[]):void{
+    if(this.roomGlow){this.scene.remove(this.roomGlow);this.roomGlow.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();(o.material as THREE.Material).dispose();}});this.roomGlow=null;}
+    if(this.roomWorkLight){[this.hemi.intensity,this.sun.intensity,this.fill.intensity]=this.roomWorkLight;this.roomWorkLight=null;}
+    if(!active||!this.roomShell)return;
+    this.roomWorkLight=[this.hemi.intensity,this.sun.intensity,this.fill.intensity];
+    this.hemi.intensity=.72;this.sun.intensity=.55;this.fill.intensity=.52;
+    const group=new THREE.Group();this.roomGlow=group;this.scene.add(group);
+    const colors=[0xfeb868,0xa77dff,0x69c5ff];
+    for(const [i,p] of pieces.filter(p=>p.componentId==='light-led-uplight-bar').slice(0,8).entries()){
+      const color=colors[i%colors.length],x=p.anchor[0]*.5,z=p.anchor[2]*.5;
+      const lamp=new THREE.PointLight(color,12,6,1.6);lamp.position.set(x,.75,z);group.add(lamp);
+      const lens=new THREE.Mesh(new THREE.BoxGeometry(.67,.015,.13),new THREE.MeshBasicMaterial({color}));
+      lens.position.set(x,.14,z);lens.rotation.y=p.orientation*Math.PI/2;group.add(lens);
+    }
+  }
+
+  fitRoom(grid:{width:number;depth:number;height:number}):void{
+    const span=Math.max(grid.width,grid.depth)*.5;
+    this.target.set(grid.width*.25,.35,grid.depth*.25);
+    this.fitDist=span*(this.width<this.height?4.05:1.95)+3;this.fitHalf=span*.65+1;this.dist=this.fitDist;this.pan.set(0,0);
+    this.orthoZoom=1;this.yaw=.7;this.pitch=.8;this.applyCamera();
   }
 
   resize(width: number, height: number): void {
@@ -1175,7 +1276,7 @@ export class TrussScene {
     const id = KIT_COMPONENT_MODELS[comp.id];
     if(!id)return undefined;
     const template=kitModel(id);
-    if(!template&&id.startsWith('v3-')&&!this.touringModelsRequested.has(id)){
+    if(!template&&(id.startsWith('v3-')||Boolean(this.roomShell))&&!this.touringModelsRequested.has(id)){
       this.touringModelsRequested.add(id);
       void loadKitModels([id]).then(()=>{if(!this.disposed)this.refreshKitModels();});
     }
@@ -1198,7 +1299,7 @@ export class TrussScene {
 
   /** Swap fallback procedural figures for the handover GLBs once they land. */
   private refreshKitModels(): void {
-    if (!kitModelsReady()) return;
+    if (!kitModelsReady()&&!this.roomShell) return;
     const placed = this.items.placed.map((item) => item.piece);
     const ghost = this.items.ghost.map((item) => item.piece);
     const target = this.items.target.map((item) => item.piece);
@@ -1542,7 +1643,7 @@ export class TrussScene {
     this.pan.set(0, 0);
     if (this.camKind !== 'viewer' || this.view === 'iso') {
       this.yaw = 0.7;
-      this.pitch = 0.56;
+      this.pitch = this.roomShell ? .8 : 0.56;
       this.dist = this.fitDist;
     }
     this.applyCamera();
@@ -1554,7 +1655,7 @@ export class TrussScene {
     this.orthoZoom = 1;
     if (view === 'iso') {
       this.yaw = 0.7;
-      this.pitch = 0.56;
+      this.pitch = this.roomShell ? .8 : 0.56;
       this.dist = this.fitDist;
     } else {
       this.yaw = view === 'front' ? 0 : view === 'side' ? Math.PI / 2 : 0;
@@ -1964,6 +2065,7 @@ export class TrussScene {
     this.previewMat.dispose();
     this.previewBadMat.dispose();
     this.hintMat.dispose();
+    this.setRoom(null);
     this.grid.geometry.dispose();
     (this.grid.material as THREE.Material).dispose();
     this.floor.geometry.dispose();

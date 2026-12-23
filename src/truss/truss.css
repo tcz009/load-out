@@ -2897,3 +2897,21 @@
 @media (max-width: 345px) {
   .tm-root[data-screen='studio'] .tm-parts, .tm-parts { grid-template-columns: minmax(0,1fr); }
 }
+
+/* Room Blueprint shares Studio controls and cutaway canvas. */
+.tm-room-presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.tm-room-presets button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;white-space:normal;min-height:48px;line-height:1.2}
+.tm-room-presets small{font-size:10px;color:var(--tm-ink-dim)}
+.tm-room-info{display:grid;gap:5px;padding:10px;border-radius:10px;border:1px solid #a78756;background:rgba(80,65,35,.24)}
+.tm-room-info strong{color:#ffe4b0}.tm-room-info small{font-size:11px;color:var(--tm-ink-dim)}
+@media(max-width:500px){.tm-room-presets{grid-template-columns:1fr}.tm-room-presets button{min-height:42px;flex-direction:row;align-items:center;justify-content:space-between}}
+/* Keep one useful strip of kit visible instead of wrapping 19 department tabs. */
+.tm-room-mode .tm-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.tm-room-mode .tm-parts{display:flex;overflow-x:auto;overflow-y:hidden;max-height:none;scrollbar-width:thin;align-items:stretch}
+.tm-room-mode .tm-part{flex:0 0 106px;min-height:60px}
+.tm-room-mode .tm-part-info{min-height:1.4em}
+@media(max-width:760px){
+ .tm-room-mode[data-screen="studio"] .tm-palette{max-height:28vh}
+ .tm-room-mode .tm-part{flex-basis:100px}
+ .tm-room-mode .tm-part-info span{display:none}
+}

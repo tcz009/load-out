@@ -5,6 +5,7 @@
  * stored under its own localStorage key. Designs can be exported, imported,
  * validated and converted into playable Build It challenges.
  */
+import { roomPreset, roomPlacementError } from './room-blueprint';
 import { findOrientationForDirs, getComponent, orientationCount, requireComponent } from './components';
 import { equipmentSummary, dimensionsOf } from './drawings';
 import { LEVELS } from './levels';
@@ -175,19 +176,25 @@ export function validateDesign(design: DesignDef): DesignValidation {
   if(design.deliveryStock&&parseDeliveryStock(design.deliveryStock,pieces)===null)errors.push('This design exceeds its delivered stock.');
   const grid = validGrid(design.grid) ? design.grid : DEFAULT_STUDIO_GRID;
   if (pieces.length > 0 && pieceErrors.length === 0) {
-    const structure = validateStructure(pieces, grid);
+    const room=roomPreset(design.tags);
+    const structural=room?pieces.filter(p=>!getComponent(p.componentId)?.cosmetic):pieces;
+    if(room)for(let i=0;i<pieces.length;i++){
+      const error=roomPlacementError(pieces[i],pieces.slice(0,i),grid,room);
+      if(error&&!errors.includes(error))errors.push(error);
+    }
+    const structure = validateStructure(structural, grid);
     for (const issue of structure.issues) {
       if (issue.severity === 'error') errors.push(issue.message);
     }
-    const ordered = orderTargetPieces(pieces, grid);
+    const ordered = orderTargetPieces(structural, grid);
     if (!ordered.ok) {
       errors.push('Some pieces cannot be assembled in a legal order — check that every part reaches a grounded support.');
     }
     if (!structure.report.ok) warnings.push('Stability warning.');
   } else if (pieces.length === 0) {
-    errors.push('Add at least a base plate and a truss before playing.');
+    errors.push(roomPreset(design.tags)?'Add room kit to the plan.':'Add at least a base plate and a truss before playing.');
   }
-  if (pieces.length > 0 && pieces.length < 2) errors.push('A playable rig needs at least two pieces.');
+  if (!roomPreset(design.tags)&&pieces.length > 0 && pieces.length < 2) errors.push('A playable rig needs at least two pieces.');
   const summary = equipmentSummary(pieces);
   const dims = dimensionsOf(pieces);
   const ok = errors.length === 0;
@@ -196,7 +203,7 @@ export function validateDesign(design: DesignDef): DesignValidation {
     errors,
     warnings,
     pieceCount: pieces.length,
-    canPlay: ok && pieces.length >= 2,
+    canPlay: ok && !roomPreset(design.tags) && pieces.length >= 2,
     summary: {
       widthM: dims.widthM,
       depthM: dims.depthM,

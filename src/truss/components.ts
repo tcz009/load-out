@@ -814,6 +814,11 @@ for(const [i,p] of EXPO_PARTS.entries()) COMPONENT_LIST.push({
  category:'dressing',shape:'handover-display',variant:'exhibition',paletteGroup:'expo',
  paletteOrder:1200+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['exhibition','catalogue-only']
 });
+// Indoor room furniture, separate from touring stock and structural parts.
+for(const [i,p] of [
+ {id:'room-banquet-table',name:'Round banquet table · dressed',short:'Banquet table',description:'1.8 m round table with ivory floor-length cloth. Place chairs individually.',weightKg:18},
+ {id:'room-dancefloor-panel',name:'Modular oak dancefloor panel · 1 m',short:'Dancefloor panel',description:'One square polished parquet panel; join the edges to build a dancefloor.',weightKg:12},
+].entries()) COMPONENT_LIST.push({...p,category:'dressing',shape:'handover-display',variant:'room-furniture',paletteGroup:'room',paletteOrder:1300+i,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['room','furniture','catalogue-only']});
 export const COMPONENTS: readonly ComponentDef[] = Object.freeze(COMPONENT_LIST);
 export const COMPONENT_IDS: readonly string[] = Object.freeze(COMPONENT_LIST.map((c) => c.id));
 
@@ -852,6 +857,7 @@ export const PALETTE_GROUPS: ReadonlyArray<{ id: string; label: string; short: s
   { id: 'drape', label: 'Pipe & drape', short: 'Drape' },
   { id: 'showkit', label: 'Show kit — catalogue only', short: 'Show kit' },
   { id: 'festival', label: 'Festival & band kit — catalogue only', short: 'Festival' },
+  { id: 'room', label: 'Corporate room furniture', short: 'Room' },
   { id: 'dressing', label: 'Kit bench — set dressing', short: 'Kit bench' },
 ];
 
