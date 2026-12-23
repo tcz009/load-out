@@ -18,31 +18,34 @@ test('Gaffer intro cinematic plays the new Gaffer reaction clip with Jim caption
   await boot(page); await openFirstForklift(page);
   await layer(page).waitFor();
   await expect(layer(page)).toHaveAttribute('data-state', 'playing');
-  const state = await page.evaluate(() => { const e = document.querySelector('[data-testid="gaffer-cinematic"]') as HTMLElement; return { ...e.dataset, caption: e.querySelector('[data-testid="gaffer-cinematic-caption"]')?.textContent }; });
-  expect(state).toMatchObject({ kind: 'intro', clip: 'gaffer_forklift_intro', medium: 'video', caption: "Right, you're on the forks. Nice and easy, yeah?" });
-  await expect(layer(page).locator('canvas')).toHaveCount(0);
-  await expect(layer(page).locator('video')).toHaveJSProperty('muted', true);
-  expect(await layer(page).locator('video').evaluate((v: HTMLVideoElement) => v.videoWidth)).toBeGreaterThan(0);
-  // The panel is non-modal: drive input still moves the forklift while it plays.
-  const beforeX = await page.evaluate(() => (window as any).__loadout.forklift.fork.x);
+  // Inspect the live clip and caption geometry in one browser-side sample.
+  // The actual video runs on wall-clock time even on slow software renderers.
+  const state = await page.evaluate(() => {
+    const e = document.querySelector<HTMLElement>('[data-testid="gaffer-cinematic"]')!;
+    const caption = e.querySelector<HTMLElement>('[data-testid="gaffer-cinematic-caption"]')!;
+    const skip = e.querySelector<HTMLElement>('[data-testid="gaffer-cinematic-skip"]')!;
+    const a = caption.getBoundingClientRect();
+    const b = skip.getBoundingClientRect();
+    const video = e.querySelector('video')!;
+    return { ...e.dataset, caption: caption.textContent, canvas: !!e.querySelector('canvas'),
+      muted: video.muted, width: video.videoWidth,
+      separate: a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left };
+  });
+  expect(state).toMatchObject({ kind: 'intro', clip: 'gaffer_forklift_intro', medium: 'video',
+    caption: "Right, you're on the forks. Nice and easy, yeah?", canvas: false, muted: true, separate: true });
+  expect(state.width).toBeGreaterThan(0);
+  // Hold an actual driving key and skip synchronously once movement is observed.
   await page.keyboard.down('w');
   try {
-    await expect.poll(async () => page.evaluate(() => (window as any).__loadout.forklift.fork.x), { timeout: 4_000, intervals: [50, 100, 200] }).not.toBe(beforeX);
-  } finally { await page.keyboard.up('w'); }
-  await expect(layer(page)).toHaveAttribute('data-state', 'playing');
-  // Caption is inside the panel and never overlaps the Skip button.
-  const a = await page.locator('[data-testid="gaffer-cinematic-caption"]').boundingBox();
-  const b = await page.locator('[data-testid="gaffer-cinematic-skip"]').boundingBox();
-  expect(a && b && (a.y + a.height <= b.y || b.y + b.height <= a.y || a.x + a.width <= b.x || b.x + b.width <= a.x)).toBe(true);
-  // A held accelerator must also survive closing the non-modal clip.
-  // Dispatch the actual Skip click synchronously with the measurement;
-  // a slow renderer may otherwise consume the five-second clip in screenshots.
-  await page.keyboard.down('w');
-  try {
-    const atSkip = await page.evaluate(() => {
+    const atSkip = await page.evaluate(async () => {
       const ff = (window as any).__loadout.forklift;
+      const start = ff.fork.x;
+      const deadline = performance.now() + 3000;
+      while (ff.fork.x === start && performance.now() < deadline) {
+        await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      }
       const button = document.querySelector<HTMLButtonElement>('[data-testid="gaffer-cinematic-skip"]');
-      if (!button) throw new Error('Intro finished before Skip could be tested');
+      if (!button || ff.fork.x === start) throw new Error('No movement while the intro was visible');
       const x = ff.fork.x;
       button.click();
       return x;
