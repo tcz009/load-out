@@ -1,3 +1,4 @@
+import type {NyeJob} from '../nye/nye-job';
 import type {TourDayJob} from '../touring/tour-day-job';
 import { HELP_VIDEOS, helpVideoLibraryHtml, helpVideoUrl } from './help-videos';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
@@ -426,6 +427,7 @@ export class LoadOutApp {
   private venueJob: VenueTakeover | CreativeEvent | null = null;
   private festivalJob: FieldToFestivalJob | null = null;
   private tourDayJob: TourDayJob | null = null;
+  private nyeJob: NyeJob | null = null;
   private followspot: FollowspotJob | null = null;
   private gafferCinematic: GafferCinematic | null = null;
   private dispatchCinematicDone: Promise<void> = Promise.resolve();
@@ -2500,6 +2502,17 @@ export class LoadOutApp {
     }catch(error){console.error('Venue takeover could not open',error);this.toast('Venue takeover could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
+  private async openNyeCrew(): Promise<void> {
+    if(this.nyeJob||this.tourDayJob||this.venueJob||this.festivalJob||this.kitShowroom||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
+    try {
+      const {NyeJob}=await import('../nye/nye-job');
+      this.nyeJob=new NyeJob(this.appEl,this.audio,{onExit:()=>{this.nyeJob?.destroy();this.nyeJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu')});
+      this.activateOverlay(this.nyeJob.root,'London Eye NYE career preview','open-nye-crew');
+    }catch(error){console.error('NYE Crew could not open',error);this.toast('NYE Crew could not open. Try again.');}
+    finally{this.overlayOpening=null;}
+  }
+
   private async openTourDay(): Promise<void> {
     if(this.tourDayJob||this.venueJob||this.festivalJob||this.kitShowroom||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
@@ -3136,6 +3149,9 @@ export class LoadOutApp {
         void this.openVenueTakeover(42,'expo',false,'open-exhibition-crew');return;
       case 'open-venue-takeover':
         void this.openVenueTakeover();return;
+      case 'open-nye-crew':
+        void this.openNyeCrew();
+        return;
       case 'open-tour-day':
         void this.openTourDay();
         return;
@@ -4481,7 +4497,7 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
+      if (this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
         this.telehandler?.update(dt);
         this.followspot?.update(dt);
         this.barrierShift?.update(dt);

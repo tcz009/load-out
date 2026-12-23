@@ -1,0 +1,7 @@
+import {describe,it,expect} from 'vitest';
+import {initialNye,eligible,moveNye,crewNye,advanceNye,validNye,count,destination,POD_COUNT,TRUCK_COUNT} from '../src/nye/nye-state';
+describe('NYE virtual manifest',()=>{
+ it('prevents early dispatch, cross-truck errors and wrong/double pod placement',()=>{let s=initialNye();expect(advanceNye(s)).toEqual(s);expect(moveNye(s,8,1).mistakes).toBe(1);for(let i=0;i<8;i++)s=crewNye(s);expect(s.phase).toBe('pods');expect(moveNye(s,0,1).stock).toEqual(s.stock);s=moveNye(s,0,0);expect(s.stock[0]).toBe('pod');expect(moveNye(s,0,0).mistakes).toBe(1);});
+ it('accounts for all 32 units in four trucks from unload to dispatch',()=>{let s=initialNye();for(let i=0;i<200&&s.phase!=='complete';i++){expect(validNye(s)).toBe(true);const ids=eligible(s);s=ids.length?moveNye(s,ids[0],destination(s,ids[0])):advanceNye(s);}expect(s.phase).toBe('complete');expect(count(s,'packed')).toBe(POD_COUNT);expect(s.sent).toHaveLength(TRUCK_COUNT);expect(s.manual).toBe(128);expect(validNye(s)).toBe(true);expect(validNye({...s,sent:[0,0,1,2]})).toBe(false);});
+ it('crew assistance preserves every unit and verifies saved state',()=>{let s=initialNye();while(s.phase==='unload'||s.phase==='pods')s=crewNye(s);expect(s.phase).toBe('ready');expect(s.assisted).toBe(64);s=advanceNye(s);expect(validNye(JSON.parse(JSON.stringify(s)))).toBe(true);expect(validNye({...s,stock:s.stock.slice(1)})).toBe(false);});
+});
