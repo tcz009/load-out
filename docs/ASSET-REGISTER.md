@@ -2,8 +2,8 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
-- **Manifest version:** `3.1.0` · schema v1 · target game version `2.2.0` · updated 2026-12-23T19:15:00Z
-- **Assets:** 193 total — 151 production, 1 fallback, 1 placeholder, 40 planned
+- **Manifest version:** `3.1.0` · schema v1 · target game version `2.2.0` · updated 2026-12-23T19:24:00Z
+- **Assets:** 200 total — 158 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 118 | 118 | 0 | 0 | 0 | P0:0 P1:0 P2:118 P3:0 |
+| Equipment thumbnails (`equipment`) | 125 | 125 | 0 | 0 | 0 | P0:0 P1:0 P2:125 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **193** | **151** | **1** | **1** | **40** | P0:6 P1:25 P2:150 P3:12 |
+| **Total** | **200** | **158** | **1** | **1** | **40** | P0:6 P1:25 P2:157 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -739,6 +739,13 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.v3-combination-ladder` | Three-section aluminium combination ladder · packed thumbnail | `production` | P2 | 1.0.0 | PNG | `public/assets/festival-kit/images/v3-combination-ladder.png` |
 | `equipment.thumb.room-banquet-table` | Round banquet table | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-banquet-table.svg` |
 | `equipment.thumb.room-dancefloor-panel` | Modular oak dancefloor panel | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-dancefloor-panel.svg` |
+| `equipment.thumb.room-trestle-table` | Folding trestle table | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-trestle-table.svg` |
+| `equipment.thumb.room-poseur-table` | Bar-height poseur table | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-poseur-table.svg` |
+| `equipment.thumb.room-buffet-table` | Dressed buffet table | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-buffet-table.svg` |
+| `equipment.thumb.room-dj-console` | DJ console | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-dj-console.svg` |
+| `equipment.thumb.room-horn-sub` | Old-school horn-loaded bass bin | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-horn-sub.svg` |
+| `equipment.thumb.room-horn-top` | Old-school mid/high cabinet | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-horn-top.svg` |
+| `equipment.thumb.room-laser-fixture` | Show laser fixture | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-laser-fixture.svg` |
 
 ### `equipment.thumb.steeldeck_4x2` — Steeldeck 4 × 2 thumbnail
 
@@ -2627,6 +2634,118 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Original 160px scalable equipment illustration matching procedural room model.
 - **Notes:** Individual cosmetic Blueprint kit, not additional truck cargo.
 - **Tags:** `room-dancefloor-panel`, `room-blueprint`
+
+### `equipment.thumb.room-trestle-table` — Folding trestle table
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/room-trestle-table.svg` (registry path `assets/blueprint-kit/images/room-trestle-table.svg`; served from the public root, 904 B)
+- **Purpose:** Original folding conference and service table.
+- **Screens:** `blueprint-studio`, `room-blueprint`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 160 × 160 px
+- **Format / transparency / max size:** SVG · transparency required · 20.0 KB max (shipped 904 B)
+- **Replacement instructions:** Keep artwork consistent with the actual room component and regenerate the asset register after updates.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT room Blueprint vector artwork
+- **Creative direction:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+- **Tags:** `room-trestle-table`, `room-blueprint`
+
+### `equipment.thumb.room-poseur-table` — Bar-height poseur table
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/room-poseur-table.svg` (registry path `assets/blueprint-kit/images/room-poseur-table.svg`; served from the public root, 818 B)
+- **Purpose:** Original standing-height table for reception and club rooms.
+- **Screens:** `blueprint-studio`, `room-blueprint`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 160 × 160 px
+- **Format / transparency / max size:** SVG · transparency required · 20.0 KB max (shipped 818 B)
+- **Replacement instructions:** Keep artwork consistent with the actual room component and regenerate the asset register after updates.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT room Blueprint vector artwork
+- **Creative direction:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+- **Tags:** `room-poseur-table`, `room-blueprint`
+
+### `equipment.thumb.room-buffet-table` — Dressed buffet table
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/room-buffet-table.svg` (registry path `assets/blueprint-kit/images/room-buffet-table.svg`; served from the public root, 968 B)
+- **Purpose:** Original rectangular catering table with linen skirt.
+- **Screens:** `blueprint-studio`, `room-blueprint`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 160 × 160 px
+- **Format / transparency / max size:** SVG · transparency required · 20.0 KB max (shipped 968 B)
+- **Replacement instructions:** Keep artwork consistent with the actual room component and regenerate the asset register after updates.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT room Blueprint vector artwork
+- **Creative direction:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+- **Tags:** `room-buffet-table`, `room-blueprint`
+
+### `equipment.thumb.room-dj-console` — DJ console
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/room-dj-console.svg` (registry path `assets/blueprint-kit/images/room-dj-console.svg`; served from the public root, 855 B)
+- **Purpose:** Original separate console with a surface for existing DJ kit.
+- **Screens:** `blueprint-studio`, `room-blueprint`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 160 × 160 px
+- **Format / transparency / max size:** SVG · transparency required · 20.0 KB max (shipped 855 B)
+- **Replacement instructions:** Keep artwork consistent with the actual room component and regenerate the asset register after updates.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT room Blueprint vector artwork
+- **Creative direction:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+- **Tags:** `room-dj-console`, `room-blueprint`
+
+### `equipment.thumb.room-horn-sub` — Old-school horn-loaded bass bin
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/room-horn-sub.svg` (registry path `assets/blueprint-kit/images/room-horn-sub.svg`; served from the public root, 1.1 KB)
+- **Purpose:** Original period-inspired bass enclosure for fictional rave and club scenes.
+- **Screens:** `blueprint-studio`, `room-blueprint`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 160 × 160 px
+- **Format / transparency / max size:** SVG · transparency required · 20.0 KB max (shipped 1.1 KB)
+- **Replacement instructions:** Keep artwork consistent with the actual room component and regenerate the asset register after updates.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT room Blueprint vector artwork
+- **Creative direction:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+- **Tags:** `room-horn-sub`, `room-blueprint`
+
+### `equipment.thumb.room-horn-top` — Old-school mid/high cabinet
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/room-horn-top.svg` (registry path `assets/blueprint-kit/images/room-horn-top.svg`; served from the public root, 972 B)
+- **Purpose:** Original period-inspired separate mid/high cabinet model.
+- **Screens:** `blueprint-studio`, `room-blueprint`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 160 × 160 px
+- **Format / transparency / max size:** SVG · transparency required · 20.0 KB max (shipped 972 B)
+- **Replacement instructions:** Keep artwork consistent with the actual room component and regenerate the asset register after updates.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT room Blueprint vector artwork
+- **Creative direction:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+- **Tags:** `room-horn-top`, `room-blueprint`
+
+### `equipment.thumb.room-laser-fixture` — Show laser fixture
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/room-laser-fixture.svg` (registry path `assets/blueprint-kit/images/room-laser-fixture.svg`; served from the public root, 1010 B)
+- **Purpose:** Original fictional show-lighting game prop.
+- **Screens:** `blueprint-studio`, `room-blueprint`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 160 × 160 px
+- **Format / transparency / max size:** SVG · transparency required · 20.0 KB max (shipped 1010 B)
+- **Replacement instructions:** Keep artwork consistent with the actual room component and regenerate the asset register after updates.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT room Blueprint vector artwork
+- **Creative direction:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+- **Tags:** `room-laser-fixture`, `room-blueprint`
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 

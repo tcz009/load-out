@@ -1,4 +1,4 @@
-import {requestCreativeVoice,resolveCreativeVoice,type CreativeVoiceHook} from '../game/creative-voice';
+import {requestCreativeVoice,type CreativeVoiceHook} from '../game/creative-voice';
 import {afterfilmSupport,recordAfterfilm,saveAfterfilm,readAfterfilm,downloadAfterfilm,DEFAULT_AFTERFILM_SHOTS,sampleAfterfilmShot,type AfterfilmShot,type Afterfilm} from '../venues/afterfilm';
 import { ROOM_PRESETS, roomKitFor, roomPreset, roomPlacementError, roomPiecePose, roomTargetHeight, roomHasLighting, isClubRoom, isRoomKit, type RoomPreset } from './room-blueprint';
 import {markCrew} from '../venues/creative-career';
@@ -448,6 +448,7 @@ export class TrussMaster {
   private roomPickerOpen=false;
   private roomShow=false;
   private roomVoiceAccepted=new Set<string>();
+  private roomBriefSeen=new Set<string>();
   private roomFilmDirector='tour';
   private roomFilmEvent='';
   private roomFilmVenue='';
@@ -492,6 +493,7 @@ export class TrussMaster {
     this.options = options;
     this.audio = options.audio;
     this.storage = options.storage === undefined ? defaultStorage() : options.storage;
+    try{const saved:unknown=JSON.parse(this.storage?.getItem('loadout.room-briefs.v1')||'[]');if(Array.isArray(saved))this.roomBriefSeen=new Set(saved.filter((x):x is string=>typeof x==='string'&&x.length<200).slice(-1200));}catch{}
     this.nowFn = options.now ?? (() => new Date());
 
     this.progress = loadProgress(this.storage);
@@ -2981,7 +2983,8 @@ export class TrussMaster {
     this.renderStudio();
     this.updateStudioTitle();
     this.renderTopbar();
-    this.showToast(savedOk ? (roomPreset(design.tags)?resolveCreativeVoice('gaffer.v3.room.save').brief:`Saved “${design.name}” locally.`) : 'Design updated for this session — storage is unavailable.', savedOk ? 'success' : 'info');
+    this.showToast(savedOk ? `Saved “${design.name}” locally.` : 'Design updated for this session — storage is unavailable.', savedOk ? 'success' : 'info');
+    if(savedOk&&roomPreset(design.tags))this.roomBrief('gaffer.v3.room.save');
     if (!savedOk) this.studioDirty = true;
     this.sfx('place');
     if (out.newAchievements.length) this.showToast(`Achievement: ${out.newAchievements.map((a) => a.name).join(', ')}`, 'success', 4);
@@ -3003,7 +3006,7 @@ export class TrussMaster {
     const d=this.currentDesign(),room=roomPreset(d?.tags);
     if(this.roomFilmAbort||!d||!room||this.studioDirty||!validateDesign(d).ok)return;
     const support=afterfilmSupport();if(!support.supported){this.roomFilmStatus=support.reason;this.updateRoomFilmPanel();return;}
-    this.audio.stopVoice();
+    this.audio.stopVoice();this.gafferTimer=0;this.gafferEl.classList.remove('is-visible');
     const owner=new AbortController();
     this.roomFilmAbort=owner;this.roomFilm=null;this.roomFilmStatus='';this.roomFilmOpen=true;this.root.classList.add('tm-room-recording');
     this.selectedComponent=null;this.studioSelectedKey=null;this.scene.setSelection(null);this.scene.setPreview(null);
@@ -3029,7 +3032,7 @@ export class TrussMaster {
   private async persistRoomFilm():Promise<void>{
     const d=this.currentDesign(),film=this.roomFilm;
     if(!d||!film)return;
-    try{await saveAfterfilm('room:'+d.id,film);if(!this.destroyed)this.roomFilmStatus='Saved locally on this device.';}
+    try{await saveAfterfilm('room:'+d.id,film);if(!this.destroyed){this.roomFilmStatus='Saved locally on this device.';this.roomBrief('gaffer.v3.director.saved');}}
     catch(e){if(!this.destroyed)this.roomFilmStatus=e instanceof Error?e.message:'Could not save locally.';}
     if(!this.destroyed)this.updateRoomFilmPanel();
   }
@@ -3040,12 +3043,17 @@ export class TrussMaster {
     if(!this.destroyed)this.updateRoomFilmPanel();
   }
   private roomCue(hook:CreativeVoiceHook):void{
-    const room=roomPreset(this.studioDesign?.tags);if(!room||!this.studioDesign||this.roomFilmAbort)return;
-    try{requestCreativeVoice(this.audio,{hook,gate:this.studioDesign.id+':'+hook,accepted:this.roomVoiceAccepted,filmActive:!!this.roomFilmAbort});}catch{/* voice remains optional */}
+    const room=roomPreset(this.studioDesign?.tags);if(this.destroyed||!room||!this.studioDesign||this.roomFilmAbort)return;
+    try{
+      const settings=this.audio.getSettings();if(settings.banterFrequency==='off'||!settings.voiceEnabled&&!settings.subtitles)return;
+      const gate=this.studioDesign.id+':'+hook;if(this.roomBriefSeen.has(gate))return;
+      this.roomBriefSeen.add(gate);if(this.roomBriefSeen.size>1200)this.roomBriefSeen.delete(this.roomBriefSeen.values().next().value!);
+      try{this.storage?.setItem('loadout.room-briefs.v1',JSON.stringify([...this.roomBriefSeen]));}catch{}
+      const result=requestCreativeVoice(this.audio,{hook,gate,accepted:this.roomVoiceAccepted,filmActive:!!this.roomFilmAbort});
+      if(settings.subtitles){if(result.delivery)this.say(result.delivery.caption);else this.showToast('Crew brief: '+result.brief,'info',3.8);}
+    }catch{/* voice remains optional */}
   }
-  private roomBrief(hook:CreativeVoiceHook):void{
-    const row=resolveCreativeVoice(hook);this.showToast(row.brief,'info',3.8);
-  }
+  private roomBrief(hook:CreativeVoiceHook):void{this.roomCue(hook);}
   private openRoomStudio(preset:RoomPreset):void{
     if(this.screen!=='studio')this.openStudio();
     const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:preset.label,description:preset.description,grid:preset.grid,theme:'expo',tags:['room:'+preset.id], now:this.nowFn().getTime()});

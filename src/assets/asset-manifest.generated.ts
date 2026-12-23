@@ -12,7 +12,7 @@ export const ASSET_MANIFEST: AssetManifest = {
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-23T19:15:00Z",
+  "updated": "2026-12-23T19:24:00Z",
   "assets": [
     {
       "id": "brand.logo.wordmark",
@@ -7912,6 +7912,258 @@ export const ASSET_MANIFEST: AssetManifest = {
         "room-blueprint"
       ],
       "notes": "Individual cosmetic Blueprint kit, not additional truck cargo."
+    },
+    {
+      "id": "equipment.thumb.room-trestle-table",
+      "displayName": "Folding trestle table",
+      "category": "equipment",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/room-trestle-table.svg",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 160,
+        "height": 160
+      },
+      "transparency": "required",
+      "maxBytes": 20480,
+      "screens": [
+        "blueprint-studio",
+        "room-blueprint"
+      ],
+      "purpose": "Original folding conference and service table.",
+      "direction": "Original 160px vector equipment illustration matching procedural room component.",
+      "replacement": "Keep artwork consistent with the actual room component and regenerate the asset register after updates.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT room Blueprint vector artwork",
+      "tags": [
+        "room-trestle-table",
+        "room-blueprint"
+      ],
+      "notes": "Individual cosmetic kit in the room Blueprint, not additional truck cargo."
+    },
+    {
+      "id": "equipment.thumb.room-poseur-table",
+      "displayName": "Bar-height poseur table",
+      "category": "equipment",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/room-poseur-table.svg",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 160,
+        "height": 160
+      },
+      "transparency": "required",
+      "maxBytes": 20480,
+      "screens": [
+        "blueprint-studio",
+        "room-blueprint"
+      ],
+      "purpose": "Original standing-height table for reception and club rooms.",
+      "direction": "Original 160px vector equipment illustration matching procedural room component.",
+      "replacement": "Keep artwork consistent with the actual room component and regenerate the asset register after updates.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT room Blueprint vector artwork",
+      "tags": [
+        "room-poseur-table",
+        "room-blueprint"
+      ],
+      "notes": "Individual cosmetic kit in the room Blueprint, not additional truck cargo."
+    },
+    {
+      "id": "equipment.thumb.room-buffet-table",
+      "displayName": "Dressed buffet table",
+      "category": "equipment",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/room-buffet-table.svg",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 160,
+        "height": 160
+      },
+      "transparency": "required",
+      "maxBytes": 20480,
+      "screens": [
+        "blueprint-studio",
+        "room-blueprint"
+      ],
+      "purpose": "Original rectangular catering table with linen skirt.",
+      "direction": "Original 160px vector equipment illustration matching procedural room component.",
+      "replacement": "Keep artwork consistent with the actual room component and regenerate the asset register after updates.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT room Blueprint vector artwork",
+      "tags": [
+        "room-buffet-table",
+        "room-blueprint"
+      ],
+      "notes": "Individual cosmetic kit in the room Blueprint, not additional truck cargo."
+    },
+    {
+      "id": "equipment.thumb.room-dj-console",
+      "displayName": "DJ console",
+      "category": "equipment",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/room-dj-console.svg",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 160,
+        "height": 160
+      },
+      "transparency": "required",
+      "maxBytes": 20480,
+      "screens": [
+        "blueprint-studio",
+        "room-blueprint"
+      ],
+      "purpose": "Original separate console with a surface for existing DJ kit.",
+      "direction": "Original 160px vector equipment illustration matching procedural room component.",
+      "replacement": "Keep artwork consistent with the actual room component and regenerate the asset register after updates.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT room Blueprint vector artwork",
+      "tags": [
+        "room-dj-console",
+        "room-blueprint"
+      ],
+      "notes": "Individual cosmetic kit in the room Blueprint, not additional truck cargo."
+    },
+    {
+      "id": "equipment.thumb.room-horn-sub",
+      "displayName": "Old-school horn-loaded bass bin",
+      "category": "equipment",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/room-horn-sub.svg",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 160,
+        "height": 160
+      },
+      "transparency": "required",
+      "maxBytes": 20480,
+      "screens": [
+        "blueprint-studio",
+        "room-blueprint"
+      ],
+      "purpose": "Original period-inspired bass enclosure for fictional rave and club scenes.",
+      "direction": "Original 160px vector equipment illustration matching procedural room component.",
+      "replacement": "Keep artwork consistent with the actual room component and regenerate the asset register after updates.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT room Blueprint vector artwork",
+      "tags": [
+        "room-horn-sub",
+        "room-blueprint"
+      ],
+      "notes": "Individual cosmetic kit in the room Blueprint, not additional truck cargo."
+    },
+    {
+      "id": "equipment.thumb.room-horn-top",
+      "displayName": "Old-school mid/high cabinet",
+      "category": "equipment",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/room-horn-top.svg",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 160,
+        "height": 160
+      },
+      "transparency": "required",
+      "maxBytes": 20480,
+      "screens": [
+        "blueprint-studio",
+        "room-blueprint"
+      ],
+      "purpose": "Original period-inspired separate mid/high cabinet model.",
+      "direction": "Original 160px vector equipment illustration matching procedural room component.",
+      "replacement": "Keep artwork consistent with the actual room component and regenerate the asset register after updates.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT room Blueprint vector artwork",
+      "tags": [
+        "room-horn-top",
+        "room-blueprint"
+      ],
+      "notes": "Individual cosmetic kit in the room Blueprint, not additional truck cargo."
+    },
+    {
+      "id": "equipment.thumb.room-laser-fixture",
+      "displayName": "Show laser fixture",
+      "category": "equipment",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/room-laser-fixture.svg",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 160,
+        "height": 160
+      },
+      "transparency": "required",
+      "maxBytes": 20480,
+      "screens": [
+        "blueprint-studio",
+        "room-blueprint"
+      ],
+      "purpose": "Original fictional show-lighting game prop.",
+      "direction": "Original 160px vector equipment illustration matching procedural room component.",
+      "replacement": "Keep artwork consistent with the actual room component and regenerate the asset register after updates.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT room Blueprint vector artwork",
+      "tags": [
+        "room-laser-fixture",
+        "room-blueprint"
+      ],
+      "notes": "Individual cosmetic kit in the room Blueprint, not additional truck cargo."
     }
   ]
 };

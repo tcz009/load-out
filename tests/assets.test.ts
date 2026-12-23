@@ -467,11 +467,11 @@ describe('asset registry resolution and cache busting', () => {
     expect(listAssets({ status: 'planned' })).toHaveLength(plannedEntries.length);
     expect(listAssets({ kind: 'model' })).toHaveLength(modelEntries.length);
     expect(listAssets({ status: 'production' })).toHaveLength(manifestOnDisk.assets.filter((entry) => entry.status === 'production').length);
-    expect(listAssets({ status: 'production' })).toHaveLength(151);
-    expect(listAssets({ category: 'equipment' })).toHaveLength(118);
-    expect(listAssets({ category: 'equipment' }).map(entry => entry.id)).toEqual(expect.arrayContaining(['equipment.thumb.room-banquet-table','equipment.thumb.room-dancefloor-panel']));
+    expect(listAssets({ status: 'production' })).toHaveLength(158);
+    expect(listAssets({ category: 'equipment' })).toHaveLength(125);
+    expect(listAssets({ category: 'equipment' }).map(entry => entry.id)).toEqual(expect.arrayContaining(['equipment.thumb.room-banquet-table','equipment.thumb.room-dancefloor-panel','equipment.thumb.room-trestle-table','equipment.thumb.room-poseur-table','equipment.thumb.room-buffet-table','equipment.thumb.room-dj-console','equipment.thumb.room-horn-sub','equipment.thumb.room-horn-top','equipment.thumb.room-laser-fixture']));
     expect(listAssets({ priority: 'P0' }).every((entry) => entry.priority === 'P0')).toBe(true);
-    expect(listAssets({ category: 'equipment', status: 'production' })).toHaveLength(118);
+    expect(listAssets({ category: 'equipment', status: 'production' })).toHaveLength(125);
   });
 });
 

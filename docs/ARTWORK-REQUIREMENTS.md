@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.1.0` · 193 assets (40 planned slots + 153 shipped assets that can be upgraded).
+Manifest version `3.1.0` · 200 assets (40 planned slots + 160 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `3.1.0` · 193 assets (40 planned slots + 153 shipped assets th
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 25 | 11 | 14 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 150 | 22 | 128 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 157 | 22 | 135 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 118 | 0 | 0 | 118 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 125 | 0 | 0 | 125 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -325,7 +325,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*150 assets · 22 planned slots · 128 optional upgrades of shipped assets.*
+*157 assets · 22 planned slots · 135 optional upgrades of shipped assets.*
 
 #### `icon.app.180` — Apple touch icon 180
 
@@ -1667,6 +1667,69 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Single modular parquet dancefloor tile for freely editable indoor layouts.
 - **Art brief:** Original 160px scalable equipment illustration matching procedural room model.
 - **Notes:** Individual cosmetic Blueprint kit, not additional truck cargo.
+
+#### `equipment.thumb.room-trestle-table` — Folding trestle table
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/room-trestle-table.svg`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `room-blueprint`
+- **Supply:** 160 × 160 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 20.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/room-trestle-table.svg` or add the new file at the path in the register
+- **Why:** Original folding conference and service table.
+- **Art brief:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+
+#### `equipment.thumb.room-poseur-table` — Bar-height poseur table
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/room-poseur-table.svg`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `room-blueprint`
+- **Supply:** 160 × 160 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 20.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/room-poseur-table.svg` or add the new file at the path in the register
+- **Why:** Original standing-height table for reception and club rooms.
+- **Art brief:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+
+#### `equipment.thumb.room-buffet-table` — Dressed buffet table
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/room-buffet-table.svg`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `room-blueprint`
+- **Supply:** 160 × 160 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 20.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/room-buffet-table.svg` or add the new file at the path in the register
+- **Why:** Original rectangular catering table with linen skirt.
+- **Art brief:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+
+#### `equipment.thumb.room-dj-console` — DJ console
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/room-dj-console.svg`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `room-blueprint`
+- **Supply:** 160 × 160 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 20.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/room-dj-console.svg` or add the new file at the path in the register
+- **Why:** Original separate console with a surface for existing DJ kit.
+- **Art brief:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+
+#### `equipment.thumb.room-horn-sub` — Old-school horn-loaded bass bin
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/room-horn-sub.svg`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `room-blueprint`
+- **Supply:** 160 × 160 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 20.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/room-horn-sub.svg` or add the new file at the path in the register
+- **Why:** Original period-inspired bass enclosure for fictional rave and club scenes.
+- **Art brief:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+
+#### `equipment.thumb.room-horn-top` — Old-school mid/high cabinet
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/room-horn-top.svg`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `room-blueprint`
+- **Supply:** 160 × 160 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 20.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/room-horn-top.svg` or add the new file at the path in the register
+- **Why:** Original period-inspired separate mid/high cabinet model.
+- **Art brief:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+
+#### `equipment.thumb.room-laser-fixture` — Show laser fixture
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/room-laser-fixture.svg`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `room-blueprint`
+- **Supply:** 160 × 160 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 20.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/room-laser-fixture.svg` or add the new file at the path in the register
+- **Why:** Original fictional show-lighting game prop.
+- **Art brief:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 
