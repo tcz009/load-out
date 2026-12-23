@@ -32,9 +32,17 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
       };
       const visible = (el: Element | null) => Boolean(el && getComputedStyle(el).visibility !== 'hidden' && getComputedStyle(el).visibility !== 'collapse' && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0);
       const find = (selector: string) => document.querySelector(selector);
+      let pending = false;
       const read = () => {
+        if (pending) return;
         const cinematic = find('[data-testid=gaffer-cinematic]');
         if (!cinematic || !visible(cinematic)) return;
+        pending = true;
+        // The existing radio CSS has a 140 ms entry transform. Sample the
+        // first stable real frame, not its intermediate slide-in geometry.
+        window.setTimeout(() => {
+        pending = false;
+        if (!cinematic.isConnected || !visible(cinematic)) return;
         const subtitle = find('.audio-subtitle-layer');
         const image = subtitle?.querySelector('img') ?? null;
         // Measure the real elements, never replace the clip or pause its timer.
@@ -56,6 +64,7 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
           hydraulics: rect(find('.ff-hydraulics')),
         };
         observer.disconnect();
+        }, 180);
       };
       const observer = new MutationObserver(read);
       observer.observe(document.body, { childList: true, subtree: true, attributes: true });
