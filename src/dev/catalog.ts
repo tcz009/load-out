@@ -1,6 +1,6 @@
 /**
  * Read-only catalogs for the diagnostics panel: the 100 supplied Gaffer cues,
- * the 65 Yard sounds, the 3 music loops and the 25 showroom vehicles / 23 GLBs.
+ * the 67 Yard sounds, the 3 music loops and the 25 showroom vehicles / 23 GLBs.
  *
  * The panel lists these even before any audio or studio code has run; playback
  * still goes through the real `AudioEngine` and `VehicleShowroom` at runtime.
@@ -82,7 +82,7 @@ export const YARD_GROUP_LABELS: Record<YardGroup, string> = {
 export const YARD_GROUP_NOTES: Record<YardGroup, string> = {
   machine: 'Forklift engines, hydraulics, trucks and site machinery.',
   kit: 'Cases, decks, straps, shutters, chains and hand tools.',
-  venue: 'Warehouse, yard and roof ambience beds.',
+  venue: 'Warehouse, yard, roof and fictional event ambience.',
 };
 
 export function yardGroupOf(id: string): YardGroup {

@@ -34,17 +34,18 @@
       "directory": "public/audio/packs/yard",
       "manifest": "sounds.json",
       "counts": {
-        "sounds": 65,
-        "loops": 24,
-        "oneShots": 41,
-        "venueBeds": 8,
+        "sounds": 67,
+        "loops": 25,
+        "oneShots": 42,
+        "venueBeds": 9,
+        "venueSounds": 10,
         "machineSounds": 24,
         "kitSounds": 33,
-        "audioFiles": 65
+        "audioFiles": 67
       },
-      "audioCount": 65,
-      "treeSha256": "42e338011c4b3937f71a3514de9ef4037bd670b5ea2cfb5e9ece6bca75c079db",
-      "license": "Owner-supplied original pack (20 Dec 2026), with CC0 recorded Foley edits documented in docs/audio-packs/yard-foley-v3.md."
+      "audioCount": 67,
+      "treeSha256": "b2fa07f1fa1c159398506d839a6187ced64b92bd5397f9b428f1da4563e7f97f",
+      "license": "Owner-supplied original pack (20 Dec 2026), with CC0 recorded Foley edits documented in docs/audio-packs/yard-foley-v3.md and NYE ambience documented in docs/audio-packs/nye-finale-cc0.md."
     },
     {
       "id": "music-mobile",

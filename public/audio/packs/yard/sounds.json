@@ -453,5 +453,19 @@
     "loop": true,
     "seconds": 16.0,
     "gain": 0.115
+  },
+  {
+    "id": "venue.nye_fireworks",
+    "file": "venue/nye-fireworks-12s.wav",
+    "loop": true,
+    "seconds": 12.0,
+    "gain": 0.72
+  },
+  {
+    "id": "venue.nye_crowd_cheer",
+    "file": "venue/nye-crowd-cheer.wav",
+    "loop": false,
+    "seconds": 6.4,
+    "gain": 0.46
   }
 ]

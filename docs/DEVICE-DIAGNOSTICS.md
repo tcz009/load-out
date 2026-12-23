@@ -309,7 +309,7 @@ window.__loadoutDiag.downloadReport('json' | 'markdown')
 | `src/dev/telemetry.ts` | Pure `FrameTelemetry` ring, `computeFrameStats` (p50/p95/p99/1% low), `BoundedRing`, history types. |
 | `src/dev/soak.ts` | Pure soak plan validation, `SoakRun` state machine, visibility accounting, session summary maths. |
 | `src/dev/report.ts` | Pure report builder, JSON-safe clone, Markdown/text renderers. |
-| `src/dev/catalog.ts` | Read-only catalogs: 100 Gaffer cues, 65 Yard sounds, 3 music loops, 25 vehicles / 23 GLBs. |
+| `src/dev/catalog.ts` | Read-only catalogs: 100 Gaffer cues, 67 Yard sounds, 3 music loops, 25 vehicles / 23 GLBs. |
 | `src/dev/format.ts` | Pure formatting helpers (ms/fps/bytes/clock/HTML escaping). |
 | `src/dev/build-info.ts` | Tool version/schema constants. |
 | `src/main.ts` | Minimal opt-in hook: `?diag=1`, `?soak=`, 7-tap pill, lazy dynamic import. |

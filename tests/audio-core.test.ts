@@ -574,21 +574,21 @@ describe('audio pack manifests', () => {
     expect(cues.filter((row) => row.optional)).toHaveLength(35);
   });
 
-  it('ships 65 Yard sounds with every file present and valid', () => {
+  it('ships 67 Yard sounds with every file present and valid', () => {
     const sounds = readJson<{ id: string; file: string; loop: boolean; seconds: number; gain: number }[]>(
       join(DATA_DIR, 'sounds.json'),
     );
-    expect(sounds).toHaveLength(65);
-    expect(YARD_SOUNDS).toHaveLength(65);
-    expect(new Set(sounds.map((row) => row.id)).size).toBe(65);
+    expect(sounds).toHaveLength(67);
+    expect(YARD_SOUNDS).toHaveLength(67);
+    expect(new Set(sounds.map((row) => row.id)).size).toBe(67);
     expect(validateYardManifest(sounds)).toEqual([]);
-    expect(sounds.filter((row) => row.loop)).toHaveLength(24);
-    expect(sounds.filter((row) => row.id.startsWith('venue.'))).toHaveLength(8);
+    expect(sounds.filter((row) => row.loop)).toHaveLength(25);
+    expect(sounds.filter((row) => row.id.startsWith('venue.'))).toHaveLength(10);
     expect(sounds.filter((row) => row.id.startsWith('machine.'))).toHaveLength(24);
     expect(sounds.filter((row) => row.id.startsWith('kit.'))).toHaveLength(33);
     const yardDir = join(PACK_DIR, 'yard');
     const files = walkFiles(yardDir).filter((file) => !file.endsWith('.json'));
-    expect(files).toHaveLength(65);
+    expect(files).toHaveLength(67);
     for (const row of sounds) {
       const file = join(yardDir, row.file);
       expect(existsSync(file), row.file).toBe(true);
@@ -641,8 +641,8 @@ describe('audio pack manifests', () => {
       expect(ids && ids.length > 0, sfx).toBe(true);
       for (const id of ids ?? []) expect(findYardRow(YARD_SOUNDS, id), `${sfx} -> ${id}`).toBeDefined();
     }
-    // All 65 sounds are reachable by their canonical ids.
-    expect(new Set(YARD_SOUNDS.map((row) => row.id)).size).toBe(65);
+    // All 67 sounds are reachable by their canonical ids.
+    expect(new Set(YARD_SOUNDS.map((row) => row.id)).size).toBe(67);
   });
 
   it('keeps the legacy voice pack for the fallback class', () => {
@@ -1736,6 +1736,29 @@ describe('AudioEngine settings and buses', () => {
 // ===========================================================================
 
 describe('AudioEngine yard one-shots and legacy mapping', () => {
+  it('aborts only the owned NYE crowd shot, leaving other one-shots intact',async()=>{
+    const h=createHarness();await h.start();
+    expect(await h.engine.playYard('kit.ratchet')).toBe(true);
+    const cancel=new AbortController();
+    expect(await h.engine.playYard('venue.nye_crowd_cheer',{signal:cancel.signal,fallback:null})).toBe(true);
+    expect(h.engine.getAudioDebugState().yard.activeOneShots).toBe(2);
+    const crowd=h.ctx.sources.at(-1)!;
+    cancel.abort();
+    expect(crowd.stopped).toBe(true);
+    expect(h.engine.getAudioDebugState().yard.activeOneShots).toBe(1);
+  });
+
+  it('does not start an NYE cheer whose decode finishes after the scene is cancelled',async()=>{
+    const slow=makeDeferred();
+    const h=createHarness({'venue/nye-crowd-cheer.wav':{deferred:slow}});await h.start();
+    const cancel=new AbortController(),sources=h.ctx.sources.length;
+    const pending=h.engine.playYard('venue.nye_crowd_cheer',{signal:cancel.signal,fallback:null});
+    await flush(8);cancel.abort();slow.resolve();
+    expect(await pending).toBe(false);
+    expect(h.ctx.sources.length).toBe(sources);
+    expect(h.engine.getAudioDebugState().yard.activeOneShots).toBe(0);
+  });
+
   it('plays a lazy one-shot sample once with gain/rate and caches the decoded buffer', async () => {
     const h = createHarness();
     await h.start();
@@ -2762,7 +2785,7 @@ describe('AudioEngine v2.3 master chain, audition and playback state', () => {
   it('auditionYard / getYardSoundStatus cover all ids and never use default synth fallbacks', async () => {
     const h = createHarness({ 'machine/van_horn.mp3': { failFetch: true } });
     await h.start();
-    expect(h.engine.getYardSoundIds()).toHaveLength(65);
+    expect(h.engine.getYardSoundIds()).toHaveLength(67);
     expect(h.engine.getYardSoundStatus('kit.ratchet')).toBe('idle');
     expect(h.engine.getYardSoundStatus('not.a.sound')).toBe('unknown');
     expect(await h.engine.auditionYard('kit.ratchet')).toBe(true);

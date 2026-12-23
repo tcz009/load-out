@@ -39,6 +39,8 @@ export interface YardPlayOptions {
   fallback?: YardFallback;
   /** Limit one-shot playback time in seconds; a brief fade avoids a cut tail. */
   maxDuration?: number;
+  /** Optional owner cancellation: stop a playing shot or prevent a late decode from starting it. */
+  signal?: AbortSignal;
   /** Optional anti-double guard, e.g. 150 for repeated physics contacts. */
   dedupeMs?: number;
 }
@@ -265,6 +267,7 @@ interface OneShot {
   gain: GainNode;
   ctx: AudioContext;
   stopped: boolean;
+  abortCleanup?: () => void;
   stop(fade: number): void;
 }
 
@@ -479,7 +482,7 @@ export class YardController {
   // ----- One-shots ----------------------------------------------------------
 
   async play(id: string, options: YardPlayOptions = {}): Promise<boolean> {
-    if (this.disposed) return false;
+    if (this.disposed || options.signal?.aborted) return false;
     const row = findYardRow(this.manifest, id);
     if (!row) {
       this.failures += 1;
@@ -501,13 +504,13 @@ export class YardController {
     try {
       buffer = await this.loadBuffer(row);
     } catch (error) {
-      if (this.disposed || epoch !== this.epoch) return false;
+      if (this.disposed || epoch !== this.epoch || options.signal?.aborted) return false;
       this.failures += 1;
       this.lastError = `${row.id}: ${errorText(error)}`;
       this.useFallback(row.id, options.fallback);
       return false;
     }
-    if (this.disposed || epoch !== this.epoch || this.host.isHidden()) return false;
+    if (this.disposed || epoch !== this.epoch || this.host.isHidden() || options.signal?.aborted) return false;
     const bus = this.host.getOneShotBus();
     if (!bus) return false;
 
@@ -517,6 +520,7 @@ export class YardController {
       // A browser may refuse resume outside a gesture; start() still queues.
     }
 
+    let created: OneShot | undefined;
     try {
       const now = ctx.currentTime;
       const src = ctx.createBufferSource();
@@ -542,6 +546,7 @@ export class YardController {
         stop: (fade: number) => {
           if (oneShot.stopped) return;
           oneShot.stopped = true;
+          oneShot.abortCleanup?.();
           this.oneShots.delete(oneShot);
           const t = ctx.currentTime;
           const f = clampFade(fade, DEFAULT_YARD_FADE);
@@ -560,6 +565,13 @@ export class YardController {
           }
         },
       };
+      created = oneShot;
+      if (options.signal) {
+        const signal=options.signal;
+        const abort=()=>oneShot.stop(DEFAULT_YARD_FADE);
+        signal.addEventListener('abort',abort,{once:true});
+        oneShot.abortCleanup=()=>signal.removeEventListener('abort',abort);
+      }
       src.onended = () => this.disposeOneShot(oneShot);
       this.oneShots.add(oneShot);
       // Clamp by actual playback rate and fade before the explicit end.
@@ -574,6 +586,8 @@ export class YardController {
       this.lastPlayedAt.set(row.id, this.now());
       return true;
     } catch (error) {
+      if (created) this.disposeOneShot(created);
+      if (options.signal?.aborted) return false;
       this.failures += 1;
       this.lastError = `${row.id}: ${errorText(error)}`;
       this.useFallback(row.id, options.fallback);
@@ -583,6 +597,7 @@ export class YardController {
 
   private disposeOneShot(oneShot: OneShot): void {
     oneShot.stopped = true;
+    oneShot.abortCleanup?.();
     this.oneShots.delete(oneShot);
     try {
       oneShot.src.onended = null;

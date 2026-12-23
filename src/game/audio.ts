@@ -99,7 +99,7 @@ export type LegacyMusicCue = 'bay' | 'forklift';
 /**
  * Default mapping used by legacy `play(name)` so existing call sites get the
  * new yard samples without changes. Override with `setLegacySfxMapping()` or
- * the `legacySfxMapping` constructor option; `playYard(id)` covers all 65 ids.
+ * the `legacySfxMapping` constructor option; `playYard(id)` covers all 67 ids.
  * Samples only replace the synth on success — a missing / failed decode runs
  * the original procedural sound instead.
  */
@@ -2499,7 +2499,7 @@ export class AudioEngine {
   }
 
   /**
-   * Diagnostics audition for any of the 64 yard sounds: a single one-shot of
+   * Diagnostics audition for any of the 67 yard sounds: a single one-shot of
    * that sample (loop rows play through once). No dedupe, no default synth
    * fallback — it returns false and records the failure honestly if the sample
    * is missing/corrupt. For loop rows use startYardLoop()/stopAllYard().

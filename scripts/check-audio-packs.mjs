@@ -40,7 +40,7 @@ const problems = [];
 const check = (condition, message) => { if (!condition) problems.push(message); };
 
 check(cues.length === 100, `expected 100 Gaffer cues, got ${cues.length}`);
-check(sounds.length === 65, `expected 65 Yard sounds, got ${sounds.length}`);
+check(sounds.length === 67, `expected 67 Yard sounds, got ${sounds.length}`);
 check(tracks.length === 3, `expected 3 music tracks, got ${tracks.length}`);
 for (const [name, data] of [['cues', cues], ['sounds', sounds], ['tracks', tracks]]) {
   const msg = readJson(`public/audio/packs/${name === 'cues' ? 'gaffer' : name === 'sounds' ? 'yard' : 'music'}/${name}.json`);
@@ -88,13 +88,13 @@ for (const track of tracks) {
   check(fs.existsSync(path.join(ROOT, 'public/audio/packs/music', track.file)), `missing track ${track.file}`);
 }
 const venueIds = sounds.filter((sound) => sound.id.startsWith('venue.')).map((sound) => sound.id);
-check(venueIds.length === 8, `expected 8 venue beds, got ${venueIds.length}`);
+check(venueIds.length === 10, `expected 10 venue sounds, got ${venueIds.length}`);
 for (const old of ['public/audio/music/doors-horn-lovely.mp3', 'public/audio/music/doors-horn-lovely-loading-mix.m4a', 'public/audio/music/saturday-morning-swagger.m4a', 'src/game/voice-clips.ts']) {
   check(fs.existsSync(path.join(ROOT, old)), `old audio fallback missing: ${old}`);
 }
 const packSpecs = [
   { id: 'gaffer-100', title: 'LOAD OUT / The Gaffer 100', archive: 'Gaffer-100-MP3.zip', archiveSha256: 'ac05a5f6bb61eef99af8628b5c1a4b046b374ac2e381fd49c2f1c1acad1382f7', archiveBytes: 7116619, directory: 'public/audio/packs/gaffer', manifest: 'cues.json', counts: { cues: 100, takes: takeCount, crewVoices: 63, shiftVoices: 4, audioFiles: 267 }, license: 'Owner-supplied for LOAD OUT (20 Dec 2026); no separate licence file included.' },
-  { id: 'yard-mobile', title: 'LOAD OUT / The Yard — Sound library 01', archive: 'LOAD-OUT-Yard-Mobile.zip', archiveSha256: '7992c89a2440f823b7949ed03028c25ce3c753e72db9cb9b97ea246e3e76e50d', archiveBytes: 11260306, directory: 'public/audio/packs/yard', manifest: 'sounds.json', counts: { sounds: 65, loops: 24, oneShots: 41, venueBeds: 8, machineSounds: 24, kitSounds: 33, audioFiles: 65 }, license: 'Owner-supplied original pack (20 Dec 2026), with CC0 recorded Foley edits documented in docs/audio-packs/yard-foley-v3.md.' },
+  { id: 'yard-mobile', title: 'LOAD OUT / The Yard — Sound library 01', archive: 'LOAD-OUT-Yard-Mobile.zip', archiveSha256: '7992c89a2440f823b7949ed03028c25ce3c753e72db9cb9b97ea246e3e76e50d', archiveBytes: 11260306, directory: 'public/audio/packs/yard', manifest: 'sounds.json', counts: { sounds: 67, loops: 25, oneShots: 42, venueBeds: 9, venueSounds: 10, machineSounds: 24, kitSounds: 33, audioFiles: 67 }, license: 'Owner-supplied original pack (20 Dec 2026), with CC0 recorded Foley edits documented in docs/audio-packs/yard-foley-v3.md and NYE ambience documented in docs/audio-packs/nye-finale-cc0.md.' },
   { id: 'music-mobile', title: 'LOAD OUT / Night Shift — original instrumental soundtrack 01', archive: 'LOAD-OUT-Music-Mobile.zip', archiveSha256: '2fecbf3d03c812c99e6be7fe742a8029a307249956eae42ed2e44e207a9643f4', archiveBytes: 4277965, directory: 'public/audio/packs/music', manifest: 'tracks.json', counts: { tracks: 3, audioFiles: 3 }, license: 'Owner-supplied original soundtrack for LOAD OUT (20 Dec 2026); no separate licence file included.' },
 ];
 const manifest = {
@@ -115,12 +115,12 @@ if (process.argv.includes('--write')) {
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   fs.writeFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), renderDocs());
-  console.log(`Wrote audio manifest: 100 cues / 200 takes + 63 Crew/Festival + 4 shift voice cues / 65 sounds / 3 tracks; 335 audio files.`);
+  console.log(`Wrote audio manifest: 100 cues / 200 takes + 63 Crew/Festival + 4 shift voice cues / 67 sounds / 3 tracks; 337 audio files.`);
 } else {
   check(fs.existsSync(manifestPath) && fs.readFileSync(manifestPath, 'utf8') === `${JSON.stringify(manifest, null, 2)}\n`, 'public/audio/audio-manifest.json is stale — run npm run audio:generate');
   check(fs.existsSync(path.join(ROOT, 'docs/AUDIO-PACKS.md')) && fs.readFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), 'utf8') === renderDocs(), 'docs/AUDIO-PACKS.md is stale — run npm run audio:generate');
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-  console.log(`Audio pack check passed: 100 cues / 200 takes + 63 Crew/Festival + 4 shift voice cues / 65 sounds / 3 tracks; 335 audio files; manifest and register in sync.`);
+  console.log(`Audio pack check passed: 100 cues / 200 takes + 63 Crew/Festival + 4 shift voice cues / 67 sounds / 3 tracks; 337 audio files; manifest and register in sync.`);
 }
 function renderDocs() {
   const lines = [];
@@ -134,7 +134,7 @@ function renderDocs() {
   lines.push('');
   lines.push('## Runtime policy');
   lines.push('');
-  lines.push('- All 335 audio files live under `public/audio/packs/` and are served from `audio/packs/` relative to the app base.');
+  lines.push('- All 337 audio files live under `public/audio/packs/` and are served from `audio/packs/` relative to the app base.');
   lines.push('- They are **not** install-time precached; the first actual playback fetches the file into the versioned on-demand CacheFirst store (`loadout-audio-packs-v1`).');
   lines.push('- The old Suno tracks, old voice clip set and procedural synth fallbacks stay in the build; a missing/corrupt new file never silences the game.');
   lines.push('- `npm run audio:check` validates counts, file presence, duplicate IDs, two takes per cue, loop fields and manifest/document hashes.');
@@ -148,7 +148,7 @@ function renderDocs() {
   lines.push('## Touring shift cues (4)');
   for(const cue of shiftCues)lines.push(`- \`${cue.event}\`: ${cue.caption}`);
   lines.push('');
-  lines.push('## Yard sounds (65)');
+  lines.push('## Yard sounds (67)');
   lines.push('');
   lines.push('| ID | File | Loop | Seconds | Gain |');
   lines.push('|---|---|---:|---:|---:|');
