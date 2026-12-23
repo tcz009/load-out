@@ -118,7 +118,8 @@ test('Gaffer dispatch cinematic follows a real valid Strap & Send with the Jim l
 test('Subtitles Off hides the actual forklift cinematic caption without removing Skip', async ({page}) => {
   await boot(page);
   await page.locator('[data-action="nav-settings"]').click();
-  await page.locator('[data-setting="subtitles"]').uncheck();
+  await page.locator('label.switch-row').filter({has:page.locator('input[data-setting="subtitles"]')}).click({timeout:8000});
+  await expect(page.locator('input[data-setting="subtitles"]')).not.toBeChecked();
   await page.locator('[data-action="set-quality"][data-quality="low"]').click();
   await page.evaluate(() => {
     const observe = () => {
