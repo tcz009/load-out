@@ -10,7 +10,7 @@ async function openFirstForklift(page: Page) {
   await page.locator('.ff-level[data-index="0"]').click();
 }
 
-test('Gaffer intro cinematic plays the supplied walk-in clip with Jim caption, leaves controls live, and skips once', async ({ page }) => {
+test('Gaffer intro cinematic plays the new Gaffer reaction clip with Jim caption, leaves controls live, and skips once', async ({ page }) => {
   test.setTimeout(180_000);
   const errors: string[] = []; const legacy: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -19,7 +19,10 @@ test('Gaffer intro cinematic plays the supplied walk-in clip with Jim caption, l
   await layer(page).waitFor();
   await expect(layer(page)).toHaveAttribute('data-state', 'playing');
   const state = await page.evaluate(() => { const e = document.querySelector('[data-testid="gaffer-cinematic"]') as HTMLElement; return { ...e.dataset, caption: e.querySelector('[data-testid="gaffer-cinematic-caption"]')?.textContent }; });
-  expect(state).toMatchObject({ kind: 'intro', clip: 'gaffer_forklift_intro', duration: '5.458', caption: "Right, you're on the forks. Nice and easy, yeah?" });
+  expect(state).toMatchObject({ kind: 'intro', clip: 'gaffer_forklift_intro', medium: 'video', caption: "Right, you're on the forks. Nice and easy, yeah?" });
+  await expect(layer(page).locator('canvas')).toHaveCount(0);
+  await expect(layer(page).locator('video')).toHaveJSProperty('muted', true);
+  expect(await layer(page).locator('video').evaluate((v: HTMLVideoElement) => v.videoWidth)).toBeGreaterThan(0);
   // The panel is non-modal: drive input still moves the forklift while it plays.
   const beforeX = await page.evaluate(() => (window as any).__loadout.forklift.fork.x);
   await page.keyboard.down('w');
@@ -60,14 +63,13 @@ test('Gaffer dispatch cinematic follows a real valid Strap & Send with the Jim l
   const errors: string[] = []; const legacy: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (request) => { const u = request.url(); if (u.includes('/audio/voice/')) legacy.push(u); });
-  // Hold the real GLB response until after dispatch. This reproduces the
+  // Hold the real reaction video response until after dispatch. This reproduces the
   // cold/slow-load race where the scene used to be removed after 1.88 seconds.
   let releaseModel!: () => void;
   const modelGate = new Promise<void>(resolve => { releaseModel = resolve; });
-  await page.route('**/gaffer-cinematics.glb', async route => {
-    const response = await route.fetch();
+  await page.route(/gaffer-dispatch\.(mp4|webm)$/, async route => {
     await modelGate;
-    await route.fulfill({ response });
+    await route.continue();
   });
   await boot(page);
   await page.locator('[data-action="nav-settings"]').click();
@@ -83,7 +85,7 @@ test('Gaffer dispatch cinematic follows a real valid Strap & Send with the Jim l
     const record = () => {
       const e = document.querySelector<HTMLElement>('[data-testid="gaffer-cinematic"][data-state="playing"][data-kind="dispatch"]');
       if (e) (window as any).__observedDispatch = {
-        clip: e.dataset.clip, caption: e.querySelector('[data-testid="gaffer-cinematic-caption"]')?.textContent,
+        clip: e.dataset.clip, medium: e.dataset.medium, caption: e.querySelector('[data-testid="gaffer-cinematic-caption"]')?.textContent,
         resultVisible: !!document.querySelector('.result-modal'),
       };
     };
@@ -91,12 +93,16 @@ test('Gaffer dispatch cinematic follows a real valid Strap & Send with the Jim l
   });
   await page.locator('[data-action="send"]').click();
   await expect(layer(page)).toBeVisible({timeout: 20_000});
-  // The result must not open while the actual model is still loading.
+  // The result must not open while the actual video is still loading.
   await page.waitForTimeout(2100);
   await expect(page.locator('.result-modal')).toHaveCount(0);
   releaseModel();
   await expect.poll(() => page.evaluate(() => (window as any).__observedDispatch), {timeout: 20_000})
-    .toEqual({clip:'gaffer_dispatch_signal', caption:'Straps on. Lovely. Send it.', resultVisible:false});
+    .toEqual({clip:'gaffer_dispatch_signal', medium:'video', caption:'Straps on. Lovely. Send it.', resultVisible:false});
+  await expect(layer(page).locator('canvas')).toHaveCount(0);
+  await expect(layer(page).locator('video')).toHaveJSProperty('muted', true);
+  await expect.poll(() => layer(page).locator('video').evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 3000 }).toBeGreaterThan(0.5);
+  await page.screenshot({path: 'test-results/gaffer-dispatch-'+test.info().project.name+'.png'});
   await layer(page).waitFor({ state: 'detached', timeout: 10_000 });
   await expect(page.locator('.result-modal')).toBeVisible({ timeout: 12_000 });
   expect(legacy).toEqual([]); expect(errors).toEqual([]);

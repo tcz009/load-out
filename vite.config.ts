@@ -42,7 +42,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,m4a,mp3,ogg,wav,glb}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,m4a,mp3,ogg,wav,glb}', 'assets/characters/cinematics/*.{mp4,webm}'],
         // The 23 supplied fleet GLBs (~12 MB) are lazy on-demand art, not app shell.
         // Keep them out of install-time precache; fetch them through the versioned
         // runtime cache below. Before a vehicle is cached, offline use keeps the
