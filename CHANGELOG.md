@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.1.0 — Own Your Event, Room Blueprint & Director (isolated review candidate)
+
+- Direct 3D event-kit selection, drag, grid snapping, rotation, camera/placement modes, validity feedback and undo/redo. Existing truck/crew deliveries, logistics, venue and project saves retained.
+- Opening cue, fault response, changeover, ordered kit strike and settlement introduce a scored event lifecycle with one-time career receipts and no practice payout. Actual installed pieces disappear during strike; independent return vehicle driving is not yet implemented.
+- Editable indoor hotel, corporate and ballroom room presets in Blueprint Studio, with individual room furniture/dancefloor kit, room camera framing, lighting preview, save/reopen and room-specific Director captures.
+- Make a personalized 8–12s silent local event video from actual 3D kit with configurable title, venue, camera route, shot order, preview/cancel, 720p landscape or reel framing, saved playback/download and no remote rendering. Completed event video reconstruction does not change stock or settlement.
+- Includes latest v3.0.2 Gaffer cinematic test-only robustness fixes. Full exact-SHA CI, physical iPhone acceptance and owner release approval remain separate gates.
+
 ## 3.0.2 — Night-show finales (release candidate)
 
 - London Eye NYE: all 32 lit pods, coordinated wheel lighting, a Westminster-inspired skyline, Thames reflections, cinematic camera pullback and layered, stylized fireworks. Existing load, strike and dispatch remain playable.

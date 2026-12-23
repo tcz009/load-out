@@ -467,10 +467,11 @@ describe('asset registry resolution and cache busting', () => {
     expect(listAssets({ status: 'planned' })).toHaveLength(plannedEntries.length);
     expect(listAssets({ kind: 'model' })).toHaveLength(modelEntries.length);
     expect(listAssets({ status: 'production' })).toHaveLength(manifestOnDisk.assets.filter((entry) => entry.status === 'production').length);
-    expect(listAssets({ status: 'production' })).toHaveLength(149);
-    expect(listAssets({ category: 'equipment' })).toHaveLength(116);
+    expect(listAssets({ status: 'production' })).toHaveLength(151);
+    expect(listAssets({ category: 'equipment' })).toHaveLength(118);
+    expect(listAssets({ category: 'equipment' }).map(entry => entry.id)).toEqual(expect.arrayContaining(['equipment.thumb.room-banquet-table','equipment.thumb.room-dancefloor-panel']));
     expect(listAssets({ priority: 'P0' }).every((entry) => entry.priority === 'P0')).toBe(true);
-    expect(listAssets({ category: 'equipment', status: 'production' })).toHaveLength(116);
+    expect(listAssets({ category: 'equipment', status: 'production' })).toHaveLength(118);
   });
 });
 

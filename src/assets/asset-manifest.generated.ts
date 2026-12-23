@@ -8,11 +8,11 @@ import type { AssetManifest } from './types';
 
 export const ASSET_MANIFEST: AssetManifest = {
   "schemaVersion": 1,
-  "manifestVersion": "3.0.2",
+  "manifestVersion": "3.1.0",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-23T10:01:00Z",
+  "updated": "2026-12-23T19:15:00Z",
   "assets": [
     {
       "id": "brand.logo.wordmark",
@@ -7840,6 +7840,78 @@ export const ASSET_MANIFEST: AssetManifest = {
         "v3-combination-ladder"
       ],
       "notes": "Original LOAD OUT access/plant game visual. No real-world equipment rating or operating instruction."
+    },
+    {
+      "id": "equipment.thumb.room-banquet-table",
+      "displayName": "Round banquet table",
+      "category": "equipment",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/room-banquet-table.svg",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 160,
+        "height": 160
+      },
+      "transparency": "required",
+      "maxBytes": 20480,
+      "screens": [
+        "blueprint-studio",
+        "room-blueprint"
+      ],
+      "purpose": "Cloth-dressed round banquet table for freely editable indoor room layouts.",
+      "direction": "Original 160px scalable equipment illustration matching procedural room model.",
+      "replacement": "Keep artwork consistent with the actual room component and regenerate the asset register after updates.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT room Blueprint vector artwork",
+      "tags": [
+        "room-banquet-table",
+        "room-blueprint"
+      ],
+      "notes": "Individual cosmetic Blueprint kit, not additional truck cargo."
+    },
+    {
+      "id": "equipment.thumb.room-dancefloor-panel",
+      "displayName": "Modular oak dancefloor panel",
+      "category": "equipment",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/room-dancefloor-panel.svg",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 160,
+        "height": 160
+      },
+      "transparency": "required",
+      "maxBytes": 20480,
+      "screens": [
+        "blueprint-studio",
+        "room-blueprint"
+      ],
+      "purpose": "Single modular parquet dancefloor tile for freely editable indoor layouts.",
+      "direction": "Original 160px scalable equipment illustration matching procedural room model.",
+      "replacement": "Keep artwork consistent with the actual room component and regenerate the asset register after updates.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT room Blueprint vector artwork",
+      "tags": [
+        "room-dancefloor-panel",
+        "room-blueprint"
+      ],
+      "notes": "Individual cosmetic Blueprint kit, not additional truck cargo."
     }
   ]
 };
