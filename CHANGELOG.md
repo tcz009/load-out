@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.2.0 — Crew progression (private review candidate)
+
+- Barrier Crew keeps its five original training jobs and adds ten progressively unlocked shifts: real layout variations, direct drag and rotate, access checks, show handover and complete return to the rack. Persist completion per family.
+- Site Access gains delivery and clearance/recovery jobs, cargo and route choices, blocked paths and saved stars. Chippy Crew adds a shopping-centre-inspired generic kiosk fit-out and night strike with individual pieces, dependency checks, clear aisle and sorted returns.
+- Flooring Crew adds two decision-led route-plan contracts with limited stock, blocked bays and connected 3D builds.
+- Plant Training Yard adds six fictional game-only tickets (Forklift, Telehandler, Working at Height, Scissor Lift, Cherry Picker, Crane), each with training, assessment and a subsequent advanced shift. Diagram-based 3D controls are game mechanics, not real operating guidance or qualifications. Career and Crew display earned game tickets. Existing 3D machinery driving jobs remain accessible and unchanged.
+- Audit every other Workshop department; see docs/CREW-SHIFT-PROGRESSION-AUDIT.md for concrete next-shift designs and remaining gaps.
+- Existing career, event, Blueprint and Director saves kept; no new paid media used. Full exact-SHA CI and physical-device acceptance separate.
+
 ## 3.1.0 — Own Your Event, Room Blueprint & Director (isolated review candidate)
 
 - Direct 3D event-kit selection, drag, grid snapping, rotation, camera/placement modes, validity feedback and undo/redo. Existing truck/crew deliveries, logistics, venue and project saves retained.

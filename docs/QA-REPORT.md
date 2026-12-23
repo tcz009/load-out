@@ -1,6 +1,17 @@
 # QA report — LOAD OUT
 
+## v3.2.0 — crew progression private candidate (23 December 2026)
+
+- Scope: 15 barrier shifts (five preserved originals + ten progressively unlocked jobs), four flooring shifts, three site access shifts, two Chippy retail kiosk shifts, six fictional plant/height tickets and 18 game exercises. Separate game-only progress; existing level and event saves not reset. The Chippy strike sorts nine individual kit pieces to return bays, not an interactive truck load. Plant Yard uses stylized 3D diagrams; it is not real machinery training, site certification or a replacement for existing driving simulators.
+- Full unit run (738/738 in 74 files), typecheck, version/asset manifests (200 assets), 376 audio files, all 100 stored career solutions (2,635 required placements), production build passed. No paid media generated.
+- Cloud mobile Chromium 143 (390×844): original Barrier Crew training/undo/replay and all five families through every stage (15 shifts), including true pointer drag, wrong bay rejection, rotation, clear access check, reveal, full strike and saved unlock. Flooring: original two shifts and both planning contracts (10/16 panels, blocked/disconnected route rejected, undo, exact planned construction, saved score/unlock). Site Access: original induction and both advanced routes, delivery errors, obstacle clearance and return; Chippy: full build, incorrect order rejection, aisle check, all nine pieces returned and strike unlock.
+- Integrated Workshop navigation, Chippy direct entry/exit, menu counts and mobile accessibility scan pass against the combined 3.2.0 production build.
+- Plant: unit replay completed all eighteen game courses; actual Chromium height training/assessment, guarded elevated game marker, scissor training/assessment, advanced course opening, saved progress on Crew/Career and reload verified. Separate actual crane training/assessment, hook movement, advanced unlock and Crew save/reload passed. Final focused plant browser suite 2/2 in 1.5 minutes.
+- Detailed source audit and prioritized continuation plan: [Crew shift progression](CREW-SHIFT-PROGRESSION-AUDIT.md). Full exact-SHA GitHub gate and physical iPhone remain required; cloud Chromium is not physical device or pinned CI WebKit.
+
 ## v3.1.0 — final integrated review gate (23 December 2026)
+
+**Historical release outcome:** exact 734184c20e75a0e584c2bacddc73f1ddbc3cba50 passed [full GitHub CI](https://github.com/tcz009/load-out/actions/runs/51446947607), all 14 regression shards, release validation and image publication. Private deployment verified healthy on the same revision at 22:17 UTC on 23 December 2026. Physical device acceptance remains separate.
 
 This is a local review candidate, not proof of publication or deployment. **Original integrated application baseline:** `988d26e3616455af52a9d518c2d8eacd13b6a09f`, including `80f5aefd5445d61e2744c7491c4c5c6b84f702c1` and an exact unchanged-tree merge of the live v3.0.2 main `0f202577fb64369ec29739f559f8e7624729d975`. Subsequent revisions corrected QA assertions and the Director recording clock under slow rendering.
 

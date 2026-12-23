@@ -6,16 +6,18 @@ export type WorkshopGroup={id:WorkshopGroupId;title:string;caption:string;icon:M
 const job=(action:string,title:string,eyebrow:string,description:string,icon:MenuIcon,image?:string):MenuJob=>({action,title,eyebrow,description,icon,image});
 export const WORKSHOP_GROUPS:WorkshopGroup[]=[
  {id:'logistics',title:'Load-in & vehicles',caption:'Truck deliveries, forklifts and heavy lifting',icon:'truck',accent:'#ffcb58',jobs:[
-  job('open-dispatch-picker','Touring Deliveries','TOURING LOAD-IN','Ten truck manifests · receive the exact stock','truck'),
+  job('open-dispatch-picker','Touring Deliveries','TOURING LOAD-IN','12 truck manifests · receive the exact stock','truck'),
   job('open-lighting-rig','After Hours: Lighting Rig','BONUS LOAD','Luton box van · truss, ladders and DJ kit','rigging'),
   job('open-scenic-shift','Scenic Shift: The Get-In','BONUS LOAD','Luton box van · set flats, stage weights and touring subs','truck'),
+  job('open-plant-yard','Plant Training Yard','CAREER TICKETS','Six game-only tickets · training, assessments and advanced shifts','forklift'),
   job('open-forklift-frenzy','Flatbed Challenge','FORKLIFT FRENZY','14 shifts · indoor yards and rough terrain','forklift'),
   job('open-telehandler','Telehandler Crew','TELEHANDLER','Four real lift and reach exercises with the 9 m machine','forklift'),
  ]},
  {id:'site',title:'Site & venue crew',caption:'Prepare the site before the show',icon:'site',accent:'#9be0b1',jobs:[
-  job('open-site-access','Site Access Crew','LOAD-IN & ACCESS','Set the entrance · drive the utility cart','site','site-utility-cart'),
-  job('open-flooring-crew','Flooring Crew','PITCH & GROUND','Lay pedestrian sheets and heavy trackway','site','flooring-heavy-trackway-mat'),
-  job('open-barrier-shift','Barrier Crew','CROWD PROTECTION','Five shifts · pedestrian, roadworks, mesh fencing and stage protection','barrier','mojo-front-barrier'),
+  job('open-site-access','Site Access Crew','LOAD-IN & ACCESS','Three shifts · site set-up, deliveries and recovery','site','site-utility-cart'),
+  job('open-chippy-crew','Chippy Crew','RETAIL FIT-OUT','Build and strike a shopping-centre kiosk','site','review-chapter-8'),
+  job('open-flooring-crew','Flooring Crew','PITCH & GROUND','Four shifts · trackway, pedestrian flooring and route planning','site','flooring-heavy-trackway-mat'),
+  job('open-barrier-shift','Barrier Crew','CROWD PROTECTION','15 shifts · train, plan, show and strike · five barrier types','barrier','mojo-front-barrier'),
   job('open-seating-crew','Seating Crew','AUDIENCE SETUP','Conference seating, grandstands and VIP','seat','seating-folding-chair'),
   job('open-power-crew','Power Crew','DISTRIBUTION','Generator, cable covers, separate feeds and power-up','power','power-generator-trailer'),
   job('open-exhibition-crew','Exhibition Crew','INDOOR VENUE','Build shell-scheme and drape stands, AV and displays','site','expo-shell-panel'),

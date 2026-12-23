@@ -11,6 +11,7 @@ import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {FESTIVAL_THUMBNAILS} from '../festival/festival-kit';
 import {credits,readEventLedger} from '../venues/creative-results';
 import {creativeCareer,readTraining,DEPARTMENTS} from '../venues/creative-career';
+import {TICKETS,readPlantProgress} from '../plant/training';
 import type {CreativeEvent} from '../venues/creative-event';
 import type {VenueTakeover} from '../venues/venue-job';
 import type {VenueFamily} from '../venues/venue-plan';
@@ -438,7 +439,7 @@ export class LoadOutApp {
   private droneJob: DroneJob | null = null;
   private pontoonJob: PontoonJob | null = null;
   private followspot: FollowspotJob | null = null;
-  private overlayOpening: 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
+  private overlayOpening: 'plant-yard' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -1394,6 +1395,7 @@ export class LoadOutApp {
   private renderCareerScreen(): void {
     const screen = this.byId('screen-career');
     const nextNumber = unlockedLevelNumber(this.save);
+    const plantProgress=readPlantProgress();
     const chapters = CAREER_CHAPTERS.map((name, chapterIndex) => {
       const levels = CAREER_LEVELS.slice(chapterIndex * 10, chapterIndex * 10 + 10);
       const unlockedHere = levels.filter((level) => isLevelUnlocked(this.save, level)).length;
@@ -1443,6 +1445,7 @@ export class LoadOutApp {
         <p>Ten venues, one hundred jobs and seven ranks between you and the big chair. New kit turns up as you go.</p>
       </div>
       ${this.rankStripHtml()}
+      <button type="button" class="next-job" data-action="open-plant-yard"><span class="next-job-copy"><span class="eyebrow">CAREER TICKETS · ${TICKETS.filter(t=>plantProgress[t.id]?.assessment).length} / 6</span><strong>Plant training yard</strong><small>Practical assessments · unlock advanced crew shifts</small></span><span class="next-job-go">Train →</span></button>
       <div class="chapter-list">${chapters}</div>
       ${splitSection}
       <p class="page-footnote">Every career job has a stored solution that is replayed through the live rules before release.</p>`;
@@ -1457,6 +1460,7 @@ export class LoadOutApp {
     const livery = activeLivery(this.save);
     const kit = activeCrewKit(this.save);
     const ledger=readEventLedger();const qualification=creativeCareer(totalStars(this.save),readTraining(),credits(ledger));
+    const plantProgress=readPlantProgress();
     const unlockedVehicles = VEHICLES.filter((v) => isVehicleUnlocked(this.save, v.unlockLevel)).length;
     const vehicles = VEHICLES.map((vehicle) => {
       const unlocked = isVehicleUnlocked(this.save, vehicle.unlockLevel);
@@ -1510,6 +1514,7 @@ export class LoadOutApp {
         ${this.statCard('Daily streak', `${this.save.stats.dailyStreak} day${this.save.stats.dailyStreak === 1 ? '' : 's'}`, '#ff7d48')}
       </div>
       <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">EVENT BUILDER CAREER</span><h2>Crew qualifications</h2></div><span class="tiny-note">${qualification.trained.length} / ${DEPARTMENTS.length}</span></div><div class="crew-training-grid">${DEPARTMENTS.map(d=>`<span class="training-chip${qualification.trained.includes(d)?' done':''}">${qualification.trained.includes(d)?'✓':'○'} ${esc(d)}</span>`).join('')}</div><p class="page-footnote">${qualification.advanced?'All event career venues unlocked.':qualification.unlocked?'Park career unlocked. Earn eight stars and all 16 departments for the full venue roster.':'Earn three stars and four core qualifications: Forklift, Truss, Barriers and Power.'}</p><button type="button" class="secondary-button" data-action="workshop-overview">Go to Workshop →</button></section>
+      <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">PLANT TRAINING YARD</span><h2>Game tickets</h2></div><span class="tiny-note">${TICKETS.filter(t=>plantProgress[t.id]?.assessment).length} / 6</span></div><div class="crew-training-grid">${TICKETS.map(t=>`<span class="plant-ticket-chip ${plantProgress[t.id]?.assessment?' done':''}">${plantProgress[t.id]?.assessment?'✓':'○'} ${esc(t.name)}</span>`).join('')}</div><p class="page-footnote">Training, practical assessment and a harder shift for every game-only ticket. These are not real operator qualifications.</p><button type="button" class="secondary-button" data-action="open-plant-yard">Go to Plant Training Yard →</button></section>
       <section class="locker-section event-ledger"><div class="section-heading"><div><span class="eyebrow">EVENT COMPLETIONS</span><h2>Your event ledger</h2></div><span class="tiny-note">${credits(ledger).toLocaleString('en-GB')} bonus cr</span></div>${ledger.results.length?ledger.results.map(r=>`<div class="event-ledger-line"><strong>${esc(r.name)} · ${esc(r.family)}</strong><small>${r.career?'Career':'Practice'} · ${r.pieces} pieces · ${r.cost.toLocaleString('en-GB')} cr · ${r.plays} show(s)</small></div>`).join(''):'<p class="page-footnote">Power on your first valid event to record it here. Earn a hire-credit bonus once for each career venue family.</p>'}</section>
       <section class="locker-section">
         <div class="section-heading"><div><span class="eyebrow">THE FLEET</span><h2>Five British motors</h2></div><span class="tiny-note">${unlockedVehicles} / ${VEHICLES.length} unlocked</span></div>
@@ -2331,6 +2336,17 @@ export class LoadOutApp {
     });
   }
 
+  private async openPlantYard(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='plant-yard';this.audio.stopVoice();
+    try{
+      const {PlantYard}=await import('../plant/plant-yard');
+      const close=()=>{yard.destroy();this.deactivateOverlay();};
+      const yard=new PlantYard(this.appEl,{reducedMotion:this.save.settings.reducedMotion,onExit:close,onPractice:id=>{close();if(id==='forklift')this.openForkliftFrenzy();else void this.openTelehandler();}});
+      this.activateOverlay(yard.root,'Plant Training Yard','open-plant-yard');
+    }catch(error){console.error('Plant Training Yard could not open',error);this.toast('Plant Training Yard could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
   private async openTelehandler(): Promise<void> {
     if (this.kitShowroom || this.venueJob || this.festivalJob || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.truss || this.forklift || this.showroom || this.overlayOpening || this.screen === 'game') return;
     this.closeModalInternal();
@@ -2417,12 +2433,12 @@ export class LoadOutApp {
       this.activateOverlay(this.receivingJob.root,'Venue Receiving',this.screen==='home'?'resume-delivery':origin==='workshop'?'resume-delivery-workshop':'open-dispatch-picker');
     }catch(err){console.error(err);this.toast('Could not open delivery. Resume from Home.');}finally{this.overlayOpening=null;}
   }
-  private async openSiteAccess():Promise<void>{
+  private async openSiteAccess(mode:'site'|'chippy'='site'):Promise<void>{
     if(this.kitShowroom||this.venueJob||this.festivalJob||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.cableCrew||this.barrierShift||this.forklift||this.truss||this.showroom||this.telehandler||this.followspot||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='site-access';this.audio.stopVoice();
     try{const {openSiteAccess}=await import('../site-access/site-access');
-      this.siteAccessJob=await openSiteAccess(this.appEl,this.audio,()=>{this.siteAccessJob?.destroy();this.siteAccessJob=null;this.deactivateOverlay();});
-      this.activateOverlay(this.siteAccessJob.root,'Site Access Crew side job','open-site-access');
+      this.siteAccessJob=await openSiteAccess(this.appEl,this.audio,()=>{this.siteAccessJob?.destroy();this.siteAccessJob=null;this.deactivateOverlay();},mode);
+      this.activateOverlay(this.siteAccessJob.root,mode==='chippy'?'Chippy Crew':'Site Access Crew side job',mode==='chippy'?'open-chippy-crew':'open-site-access');
     }catch(error){console.error('Site Access Crew could not open',error);this.toast('Site Access Crew could not open. Try again.');}finally{this.overlayOpening=null;}
   }
   private async openRigPrep():Promise<void>{
@@ -3141,6 +3157,8 @@ export class LoadOutApp {
       case 'open-scenic-shift':
         this.openLevelBrief(SCENIC_SHIFT, 'tea');
         return;
+      case 'open-plant-yard':
+        void this.openPlantYard();return;
       case 'open-telehandler':
         void this.openTelehandler();
         return;
@@ -3157,6 +3175,8 @@ export class LoadOutApp {
         void this.openLedTechnician('ground');return;
       case 'open-led-flown':
         void this.openLedTechnician('flown');return;
+      case 'open-chippy-crew':
+        void this.openSiteAccess('chippy');return;
       case 'open-site-access':
         void this.openSiteAccess();return;
       case 'open-rig-prep':

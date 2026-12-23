@@ -22,3 +22,11 @@
 .bc-hub{pointer-events:auto}
 .bc-hub-grid button{display:flex;flex-direction:row;align-items:center;gap:12px}.bc-hub-grid img{width:clamp(74px,13vw,138px);height:92px;object-fit:contain;flex:none;background:#142846;border-radius:9px;padding:4px}.bc-job-copy{display:flex;flex-direction:column;gap:6px;min-width:0}
 @media(max-width:570px){.bc-hub-grid img{height:68px;width:82px}.bc-hub-grid strong{font-size:1.06rem}}
+.bc-challenge{flex:none;background:#172944;border-top:1px solid #344e79;padding:8px 12px;display:grid;gap:7px}
+.bc-challenge[hidden]{display:none}
+.bc-challenge-actions{display:flex;gap:6px;flex-wrap:wrap}
+.bc-challenge-actions button{flex:1 1 auto;padding:7px 10px;min-height:44px}
+.bc-challenge-actions button[aria-pressed=true]{background:#ffce49;color:#142038;border-color:#ffe6a0}
+.bc-challenge-message{font-size:.77rem;color:#f7d982;margin:0;line-height:1.2}
+.bc-hub-grid button:disabled{opacity:.56;cursor:not-allowed}
+.bc-shift:has(.bc-challenge:not([hidden])) .bc-footer{min-height:88px}

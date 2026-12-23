@@ -4279,8 +4279,8 @@ html:has(.app.is-menu) body {
 .led-menu-card{border-color:#4ca6de;background:linear-gradient(130deg,#173653,#182b50);}
 .workshop-resume,.locker-showroom-link{display:block;width:100%;margin:10px 0;}
 .crew-training-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
-.training-chip{padding:7px 8px;border-radius:7px;background:#dfebfb;color:#2b4369;font-size:12px;font-weight:750;}
-.training-chip.done{background:#c5f5d2;color:#155033;}
+.training-chip,.plant-ticket-chip{padding:7px 8px;border-radius:7px;background:#dfebfb;color:#2b4369;font-size:12px;font-weight:750;}
+.training-chip.done,.plant-ticket-chip.done{background:#c5f5d2;color:#155033;}
 .crew-qualification .secondary-button{margin-top:10px;width:100%;}
 @media(min-width:760px){.department-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.home-department-grid .department-card{min-height:82px;}}
 @media(max-width:600px){.workshop-jobs-grid{grid-template-columns:1fr;}.workshop-department-grid .department-card{grid-template-columns:1fr;gap:7px;min-height:126px;padding:10px 24px 10px 10px;align-content:start;}.workshop-department-grid .department-icon{width:38px;height:38px}.workshop-department-grid .department-copy strong{font-size:15px;}.workshop-department-grid .department-copy small{font-size:11px;}.home-department-grid .department-card{grid-template-columns:32px minmax(0,1fr);gap:6px;padding:8px 20px 8px 7px;min-height:77px;}.home-department-grid .department-icon{width:32px;height:32px;}.home-department-grid .department-icon svg{width:22px;height:22px;}.home-department-grid .department-copy strong{font-size:12px;}.home-department-grid .department-copy small{font-size:10px;}.department-count{font-size:10px;right:5px;top:6px;}.workshop-job-card{min-height:88px;grid-template-columns:58px minmax(0,1fr) 12px;padding:8px;}.workshop-job-art{width:58px;height:57px}.workshop-job-art img{width:55px;height:54px}.workshop-job-copy strong{font-size:15px}.workshop-job-copy small{font-size:11px}.menu-top{gap:5px;}.menu-brand{gap:6px;}.menu-brand span{font-size:10px;}}

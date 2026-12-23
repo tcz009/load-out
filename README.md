@@ -10,7 +10,7 @@ LOAD OUT is a bright, original, mobile-first 3D truck-loading puzzle game. You a
 Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then take on **Let There Be Bass** in the Luton. Play in your browser without an account or a download. Demo progress stays on this device.
 
 - **Source:** <https://github.com/tcz009/load-out>
-- **Release candidate:** v3.0.0 (private review; not a public release or NAS deployment) — see [CHANGELOG.md](CHANGELOG.md)
+- **Current candidate:** v3.2.0 (private review, pending exact release checks) — see [CHANGELOG.md](CHANGELOG.md)
 - **Own Your Event:** manage exact hire orders and crew logistics; build festivals and numbered exhibition halls. See [managed event gameplay](docs/CREATIVE-EVENT-MANAGEMENT.md) and [Exhibition Crew](docs/EXHIBITION-EVENT-MANAGEMENT.md).
 - **Test evidence:** [docs/QA-REPORT.md](docs/QA-REPORT.md)
 
@@ -21,6 +21,8 @@ Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then 
 *v1.1 Fuller Loads: level 100's 50 required items complete at 71% fill — before the optional bonus kit.*
 
 ## What's in the game
+
+- **Crew progression (v3.2.0):** 15 barrier shifts, four flooring shifts, three site-access shifts, two shopping-centre kiosk Chippy Crew jobs and 18 training-yard exercises for six fictional game-only plant/height tickets. Progression saves per shift, and new challenges include direct drag/rotation, route planning, blocked approaches and sorted strike. See [the crew progression audit](docs/CREW-SHIFT-PROGRESSION-AUDIT.md) for remaining department plans. Training Yard is a stylized game diagram, not real machinery qualification or operational instruction.
 
 - **v3.0.0 career previews:** Field to Festival crew-assisted builds; London Eye NYE lighting dollies, Drone Show Crew and Pontoon Crew; The Full Shift touring-day prototype with artist changeovers and exact return manifests. Own Your Event includes managed deliveries, crew staffing, client contracts, ratings and game-only power rules. The Help library separates actual walkthroughs from concept/showcase films. The Gaffer uses original animated clips in the compact comms strip at briefing, load secured, shift forecast and departure, with Jim recordings, captions and a skip option. The gameplay stays visible. These are private review features; physical-device acceptance and final release approval remain required.
 
@@ -109,7 +111,7 @@ npm run version:check
 npm run validate:levels
 ```
 
-**CI tiers:** every push runs the fast gate (typecheck, unit tests, 100-level validation, production build); pull requests also run the targeted gameplay tier; pushes to `main` run the full 14-shard regression, the Docker health check and the release validation gate. `workflow_dispatch` can run `fast`, `targeted` or `full` on a branch. No tests are skipped on a release: every one of the 156 Chromium + WebKit tests runs against the production build before the updater deploys. See [docs/CI-PERFORMANCE-AUDIT.md](docs/CI-PERFORMANCE-AUDIT.md).
+**CI tiers:** every push runs the fast gate (typecheck, unit tests, 100-level validation, production build); pull requests also run the targeted gameplay tier; pushes to `main` run the full 14-shard regression, the Docker health check and the release validation gate. `workflow_dispatch` can run `fast`, `targeted` or `full` on a branch. All registered browser regression tests run in Chromium + WebKit against the production build before the updater deploys. See [docs/CI-PERFORMANCE-AUDIT.md](docs/CI-PERFORMANCE-AUDIT.md).
 
 The local Playwright setup looks for browsers at `../.pw-browsers` if `PLAYWRIGHT_BROWSERS_PATH` is unset. Otherwise install browsers with `npx playwright install chromium webkit`.
 
