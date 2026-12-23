@@ -1,0 +1,21 @@
+event,caption,context,targetPath
+gaffer.v3.blueprint.intro,"Your event, your design. Pick the kit and put it where you want it.",direct build controls first exposed,v3/gaffer.v3.blueprint.intro.mp3
+gaffer.v3.blueprint.order,That's your order booked. Watch the kit arrive and the crew build it.,first large kit package ordered,v3/gaffer.v3.blueprint.order.mp3
+gaffer.v3.blueprint.delivery,Wagon's here! Let's get that build underway.,truck arrival animation begins,v3/gaffer.v3.blueprint.delivery.mp3
+gaffer.v3.blueprint.go,"You built it, mate. Now watch it come to life!",actual event reveal started,v3/gaffer.v3.blueprint.go.mp3
+gaffer.v3.event.screen_fault,We've lost the screen feed. Check your options before you carry on.,cursor 1 actual display signal fault; not a cabinet fault,v3/gaffer.v3.event.screen_fault.mp3
+gaffer.v3.event.pa_fault,One channel's gone quiet. Hold that part or use the backup mix.,cursor 1 actual PA channel fault; not whole-event outage,v3/gaffer.v3.event.pa_fault.mp3
+gaffer.v3.event.stand_fault,One stand's lost its lights. See what we can do without closing the whole hall.,cursor 1 actual expo stand lighting fault,v3/gaffer.v3.event.stand_fault.mp3
+gaffer.v3.event.changeover,Next slot's due. Give the crew a checked handover.,"cursor 2, actual changeover prompt, applies expo and stage",v3/gaffer.v3.event.changeover.mp3
+gaffer.v3.event.final_cue,"Last cue, lads. Close the show before we send any kit back.","cursor 3, actual close event prompt",v3/gaffer.v3.event.final_cue.mp3
+gaffer.v3.event.strike_done,That's every hire piece back. Check the settlement.,phase complete and returnedPieces equals totalPieces,v3/gaffer.v3.event.strike_done.mp3
+gaffer.v3.event.payout_profit,That's profit in the company pot. Have a butcher's at the final receipt.,"new career receipt persisted, net>0, suppress if strike_done already selected",v3/gaffer.v3.event.payout_profit.mp3
+gaffer.v3.quote.loss,That one's cost us money. Have a look where the extras went.,final settlement negative,v3/gaffer.v3.quote.loss.mp3
+gaffer.v3.room.conference,"Conference today, mate. Chairs facing the presentation, keep that marked aisle clear.","new conference preset, not resume; actual game marked aisle",v3/gaffer.v3.room.conference.mp3
+gaffer.v3.room.gala,"Ballroom today. Banquet tables, chairs, dancefloor and a bit of atmosphere.",new gala preset only,v3/gaffer.v3.room.gala.mp3
+gaffer.v3.room.free,"Blank function room. Your layout, your choice of kit.",new empty function room preset,v3/gaffer.v3.room.free.mp3
+gaffer.v3.room.preview,"Look at that. Work lights off, time to see your design.",successful room lighting preview with actual uplights,v3/gaffer.v3.room.preview.mp3
+gaffer.v3.room.save,Room design saved. Bring it back for the next job.,"successful explicit design save, not autosave on every edit",v3/gaffer.v3.room.save.mp3
+gaffer.v3.contract.rave,"We're back in the nineties, mate. Proper stacks, decks, smoke and lasers.",future-myth-nye briefing,v3/gaffer.v3.contract.rave.mp3
+gaffer.v3.contract.soundclub,"Club night. Sound, lights, DJ booth. Let's bring the place to life.",sound-club briefing,v3/gaffer.v3.contract.soundclub.mp3
+gaffer.v3.director.saved,"Lovely little film, that. It's saved on this device.",successful save settled; only after capture/preview stopped and media player closed,v3/gaffer.v3.director.saved.mp3
