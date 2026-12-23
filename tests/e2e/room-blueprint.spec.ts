@@ -39,7 +39,8 @@ test('hotel room Blueprint: real pointer place, undo, rotation, save and reopen'
  await expect.poll(count).toBe(2);
  await expect.poll(async()=>page.evaluate(()=>Boolean((window as any).__loadout.truss.scene.kitModelFor({id:'seating-vip-padded-chair'}))),{timeout:30000}).toBe(true);
  await page.screenshot({path:info.outputPath('gala-resumed-phone.png')});
- await page.setViewportSize({width:1440,height:900});await page.getByTestId('truss-studio-toggle').click();
+ await page.setViewportSize({width:1440,height:900});
+ if(await page.getByTestId('truss-studio-toggle').getAttribute('aria-expanded')==='true')await page.getByTestId('truss-studio-toggle').click();
  // Build a ballroom centre by real palette/canvas actions, not injected kit.
  await place('room-dancefloor-panel',12,10);
  await place('room-dancefloor-panel',13,10);

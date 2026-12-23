@@ -2738,7 +2738,7 @@ export class TrussMaster {
       this.studioDirty = false;
     }
     this.studioLibraryOpen = false;
-    this.studioCollapsed = false;
+    this.studioCollapsed = Boolean(roomPreset(design.tags));
     this.loadStudioDesign(design);
     this.applyScreenVisibility();
     this.renderTopbar();
@@ -3967,6 +3967,7 @@ export class TrussMaster {
     const w = Math.max(1, this.root.clientWidth);
     const h = Math.max(1, this.root.clientHeight);
     this.scene.resize(w, h);
+    if(this.screen==='studio'&&this.studioDesign&&roomPreset(this.studioDesign.tags)&&!this.blueprintOpen)this.scene.fitRoom(this.studioDesign.grid);
     this.syncViewerFrame();
     this.syncRoomFrame();
     this.syncImportViewport();
