@@ -18,10 +18,25 @@ test('Director previews a configured route, exports real completed event film an
  await field('film-event-name').fill('Tommy’s Community Festival');await field('film-venue-name').fill('Riverside Park, London');
  await field('film-route').selectOption('custom');await root.locator('.ce-custom-shots>summary').click();await field('film-shot-1').selectOption('fly-in');await field('film-shot-2').selectOption('detail');await field('film-shot-3').selectOption('night-reveal');await field('film-duration').selectOption('8');
  await page.emulateMedia({reducedMotion:'no-preference'});
- await action('preview-film').click();await expect(root.locator('.ce-film-title')).toBeVisible();expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().playing)).toBe(false);await expect(field('film-title-overlay')).toHaveText('Tommy’s Community Festival');
- await page.waitForTimeout(1500);await page.screenshot({path:info.outputPath('director-preview.png')});await action('cancel-film').click();
+ // Verify cancellation using the actual public buttons in one browser task. The
+ // finite preview must not expire during a screenshot or renderer-stalled RPC.
+ const cancelling=await root.evaluate(el=>{
+  const preview=el.querySelector<HTMLButtonElement>('[data-ce-action="preview-film"]')!,cancel=el.querySelector<HTMLButtonElement>('[data-ce-action="cancel-film"]')!,overlay=el.querySelector<HTMLElement>('.ce-film-title')!;
+  preview.click();
+  const active={busy:el.getAttribute('data-busy'),cancelVisible:!cancel.hidden&&!cancel.disabled&&cancel.getClientRects().length>0,titleVisible:!overlay.hidden&&overlay.getClientRects().length>0,event:el.querySelector('[data-ce="film-title-overlay"]')?.textContent,venue:el.querySelector('[data-ce="film-venue-overlay"]')?.textContent,voicePlaying:(window as any).__loadout.audio.getVoiceState().playing};
+  if(active.cancelVisible)cancel.click();return active;
+ });
+ expect(cancelling).toEqual({busy:'true',cancelVisible:true,titleVisible:true,event:'Tommy’s Community Festival',venue:'Riverside Park, London',voicePlaying:false});
  await expect(root).toHaveAttribute('data-busy','false');await expect(field('film-status')).toContainText('cancelled');await expect(root.locator('.ce-film-title')).toBeHidden();
  expect(await page.evaluate(()=>localStorage.getItem('loadout.own-event.v1'))).toBe(before);expect(await ledgerState(page)).toEqual(ledger);
+ // Capture an independent, normally completed route preview, rather than
+ // putting screenshot capture in the critical path of cancellation.
+ await field('film-duration').selectOption('12');await action('preview-film').click();
+ await expect(root.locator('.ce-film-title')).toBeVisible();await expect(field('film-title-overlay')).toHaveText('Tommy’s Community Festival');await expect(field('film-venue-overlay')).toHaveText('Riverside Park, London');
+ expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().playing)).toBe(false);
+ await expect.poll(()=>field('film-progress').evaluate((p:HTMLProgressElement)=>p.value)).toBeGreaterThan(0);await page.screenshot({path:info.outputPath('director-preview.png')});
+ await expect(root).toHaveAttribute('data-busy','false',{timeout:30000});await expect(field('film-status')).toContainText('Route preview complete');await expect(root.locator('.ce-film-title')).toBeHidden();
+ expect(await page.evaluate(()=>localStorage.getItem('loadout.own-event.v1'))).toBe(before);expect(await ledgerState(page)).toEqual(ledger);await field('film-duration').selectOption('8');
  const supported=await page.evaluate(()=>typeof HTMLCanvasElement.prototype.captureStream==='function'&&typeof MediaRecorder!=='undefined'&&['video/mp4;codecs=avc1.42001f','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].some(m=>MediaRecorder.isTypeSupported(m)));
  test.skip(!supported,'This browser lacks MediaRecorder canvas export.');
  await action('make-film').click();await expect(root.locator('.ce-film-title')).toBeVisible();await expect(field('film-progress')).toBeVisible();expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().playing)).toBe(false);
