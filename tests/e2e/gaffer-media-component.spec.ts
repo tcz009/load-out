@@ -54,3 +54,27 @@ test('video unavailable uses the poster and releases the overlay', async ({ page
   expect(result).toMatchObject({ medium: 'still', caption: 'Straps on. Lovely. Send it.', removed: true });
   expect(result.poster).toMatch(/gaffer-dispatch\.webp$/);
 });
+
+test('intro wave decodes and Skip closes it exactly once', async ({ page }) => {
+  const js = await openFixture(page);
+  const result = await page.evaluate(async asset => {
+    const { GafferCinematic } = await import('/assets/' + asset);
+    return new Promise<Record<string, unknown>>(resolve => {
+      let callbacks = 0;
+      let report: Record<string, unknown> = {};
+      const cine = new GafferCinematic(document.body, 'intro', () => {
+        callbacks += 1;
+        setTimeout(() => resolve({ ...report, callbacks, removed: !document.querySelector('.gc-layer') }), 100);
+      });
+      const video: HTMLVideoElement = cine.root.querySelector('video')!;
+      video.addEventListener('playing', () => {
+        report = { medium: cine.root.dataset.medium, muted: video.muted, width: video.videoWidth,
+          duration: video.duration, caption: cine.root.querySelector('p')?.textContent };
+        cine.root.querySelector<HTMLButtonElement>('.gc-skip')!.click();
+      });
+    });
+  }, js);
+  expect(result).toMatchObject({ medium: 'video', muted: true, width: 800, callbacks: 1,
+    caption: "Right, you're on the forks. Nice and easy, yeah?", removed: true });
+  expect(Number(result.duration)).toBeCloseTo(5, 1);
+});
