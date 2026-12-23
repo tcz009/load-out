@@ -1,6 +1,18 @@
-# QA report — LOAD OUT v3.0.0 private release candidate
+# QA report — LOAD OUT
 
-**Date:** 23 December 2026. **Live NAS:** v2.9.1; no promotion of v3.0.0.
+## v3.0.2 — night-show finales (isolated release candidate)
+
+**Date:** 23 December 2026. This section describes the isolated candidate, not the live NAS.
+
+- **Scope:** London Eye NYE scenic finale lights all 32 pods, coordinated wheel lighting, Westminster-inspired silhouettes, Thames reflections, layered stylized fireworks and reduced-motion static composition. Drone Show Crew uses fictional illuminated formations and improved stage/crowd presentation. Existing load/strike/dispatch and saves are preserved.
+- **Local gate:** Version consistency, typecheck, 701 unit tests in 66 files, 100-level replay (2,635 required placements), 337 registered audio files, 191 registered assets and production build all pass.
+- **Audio verification:** On the pre-version-bump code (03b89f4), a fresh isolated mobile-sized Chromium context entered the actual NYE show from a valid ready state, observed one crowd shot and one fireworks loop, confirmed mute zeroed SFX/ambience gains, and verified no active shots/loops after strike and exit. Dedicated unit tests cover cue ownership and late-decode cancellation. Recordings are CC0 and credited in [audio attribution](audio-packs/nye-finale-cc0.md); they are not recordings of London NYE.
+- **Browser verification:** Targeted 390×844 reduced-motion Chromium and WebKit NYE/Drone regressions passed 4/4 (Chromium 26.1 s / 25.7 s, WebKit 12.0 s / 10.1 s). Both complete the actual load/unload, saved progress/resume, live show, strike and return dispatch paths. This candidate still requires a full exact-SHA CI release gate.
+- **Not verified:** physical iPhone Safari / installed PWA, real-device frame rate and thermals, audible listening and interrupted/offline device playback. This stylized game is not a photoreal reconstruction or real-world crew, drone or fireworks operation guide.
+
+## v3.0.0 historical private release candidate record
+
+**Date:** 23 December 2026. **Live NAS when reviewed:** v2.9.1; no promotion of v3.0.0 at that time.
 
 ## v3.0.0 — independent review baseline and repair gate
 

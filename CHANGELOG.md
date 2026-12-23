@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.0.2 — Night-show finales (release candidate)
+
+- London Eye NYE: all 32 lit pods, coordinated wheel lighting, a Westminster-inspired skyline, Thames reflections, cinematic camera pullback and layered, stylized fireworks. Existing load, strike and dispatch remain playable.
+- Adds attributed CC0 fireworks ambience and one-shot crowd cheers, controlled by existing game audio preferences and stopped on strike/exit.
+- Drone Show Crew: clearer fictional illuminated formations, stage lighting and audience scene. Reduced-motion mode retains a static show composition.
+- Browser and physical-device verification are tracked separately in docs/QA-REPORT.md; not a photoreal reconstruction or real-world operational simulation.
+
 ## 3.0.1 — Gaffer presentation
 
 - Original branded animation in the small existing Gaffer comms panel at the appropriate shift moments, with the existing Jim audio; no full-screen takeover or duplicate avatar.
