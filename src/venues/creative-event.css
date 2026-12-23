@@ -103,3 +103,18 @@
  .ce-job .ce-target-confirm{bottom:57px;right:7px}
  .ce-job .ce-status{max-height:44px}
 }
+/* Compact direct-placement tools remain reachable above the camera bar. */
+.ce-job .ce-drag-tools{position:absolute;z-index:4;bottom:58px;left:7px;right:7px;padding:5px;background:#11243aeb;border:1px solid #79c7a2;border-radius:8px;display:grid;gap:3px}
+.ce-job .ce-drag-tools[hidden]{display:none!important}
+.ce-job .ce-drag-tools[data-valid=false]{border-color:#ee8065}
+.ce-job .ce-drag-tools small{color:#b5f5ce;font-size:10px;white-space:normal;line-height:1.2}
+.ce-job .ce-drag-tools[data-valid=false] small{color:#ffc1a8}
+.ce-job .ce-drag-tools>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.65fr);gap:4px}
+.ce-job .ce-drag-tools button{min-height:44px;font-size:11px;padding:4px 3px;white-space:normal}
+.ce-job .ce-drag-tools .ce-target-confirm{position:static;box-shadow:none}
+.ce-job .ce-target-confirm:disabled{background:#4b4c49;color:#a6aba5;border-color:#6d7065}
+.ce-job .ce-footer button{min-width:0;padding-inline:3px}
+@media(max-width:760px){
+ .ce-view:has(.ce-drag-tools:not([hidden])[data-camera=false]) .ce-tools{display:none}
+ .ce-job .ce-drag-tools[data-camera=false]{bottom:7px}
+}

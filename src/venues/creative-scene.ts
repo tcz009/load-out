@@ -50,6 +50,8 @@ export class CreativeScene{
  for(const batch of entry.batches){let lo=0,hi=batch.indices.length;while(lo<hi){const mid=(lo+hi)>>>1;if(batch.indices[mid]<next)lo=mid+1;else hi=mid;}for(const mesh of batch.meshes)mesh.count=lo;}
  }
  bounds(key:number){const entry=this.items.get(key);if(!entry||entry.visible===0)return undefined;const box=new T.Box3();const matrix=new T.Matrix4();for(const b of entry.batches)for(const m of b.meshes){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();if(!m.geometry.boundingBox)continue;for(let i=0;i<m.count;i++){m.getMatrixAt(i,matrix);box.union(m.geometry.boundingBox.clone().applyMatrix4(matrix));}}return box.isEmpty()?undefined:box;}
+ setVisible(key:number,visible:boolean){const entry=this.items.get(key);if(entry)entry.group.visible=visible;}
+ transformPreview(key:number,item:CreativeItem){const entry=this.items.get(key);if(!entry)return;entry.group.position.set(item.x,item.height,item.z);entry.group.rotation.y=item.angle*Math.PI/180;}
  logisticsFocus(key:number){return this.logistics.focus(key);}
  updateLogistics(state:LogisticsState,draft:CreativeDraft){for(const j of state.jobs)this.setInstalled(j.key,j.installed);this.logistics.update(state,draft);}
  private disposeInstances(g:T.Group){g.traverse(m=>{if(m instanceof T.InstancedMesh)m.dispose();});g.removeFromParent();g.clear();}
