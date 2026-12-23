@@ -1,4 +1,4 @@
-# LOAD OUT — Jim voice feature preparation (local review)
+# LOAD OUT — Jim voice feature preparation (historical pre-recording snapshot)
 
 Current main audit at 0f20257: 167 registered audio cue IDs, every listed take exists. Original 146 v3 hooks + four recorded forecast cues = 150. 26 original mappings exactly match their installed cue caption. Original 120 remain scripts. New feature design adds 58 unique stable IDs (54 scripts and 4 exact aliases), 208 total: 174 script only, 34 with installed audio or exact alias. Existing catalogue remains unchanged.
 
@@ -22,3 +22,7 @@ The resolver accepts a stable hook and returns its exact visible brief and regis
 Physical phone audible/duck/mute/subtitle/offline checks and eventual full integration verification remain open. No new credits spent.
 
 The event editor uses the exact approved aliases only; new instructions are labelled written Crew Briefs. An explicit project-scoped bounded history prevents repeating old actions after reload. Not every planned hook is active: future contract scripts remain authoring notes until the corresponding gameplay exists.
+
+**23 December 2026 update:** Twenty priority lines from the owner-authorized Jim batch are now recorded and individually separated; see [recording verification](jim-priority-recordings.md). The original CSV/JSON records remain as an explicitly historical authoring snapshot. The live resolver and priority cue JSON identify the actual newly installed files; remaining scripts still have no new audio.
+
+Updated candidate ledger: [all current hooks (JSON)](creative-voice/voice-manifest-current.json), [current all-hook CSV](creative-voice/ALL-VOICE-HOOKS-current.csv), [current context CSV](creative-voice/NEW-FEATURE-CUES-current.csv). **208 named hooks: 54 exact audio mappings or selected clips, 154 still script-only**; the 78 context rows contain 20 newly recorded, eight existing exact aliases and 50 script-only. The registered audio engine now has 187 cue IDs. Not a claim of full audio coverage.

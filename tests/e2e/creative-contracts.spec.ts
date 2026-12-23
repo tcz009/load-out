@@ -6,7 +6,7 @@ test.use({serviceWorkers:'block'});
 test('starter contract: guided orders, fault, changeover, reload during strike and one final payout',async({page},info)=>{
  test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:320,height:568});
  await page.addInitScript(({core})=>{localStorage.setItem('loadout.event-builder.training.v1',JSON.stringify(core));localStorage.setItem('loadout.save.v1',JSON.stringify({version:1,stars:{L001:3}}));},{core:CORE_DEPARTMENTS});
- await boot(page);await openWorkshopJob(page,'open-own-event');
+ await boot(page);await page.evaluate(()=>{const a=(window as any).__loadout.audio;a.setSettings({voiceEnabled:false,subtitles:true,banterFrequency:'normal'});a.stopVoice();});await openWorkshopJob(page,'open-own-event');
  const root=page.getByTestId('creative-event'), action=(a:string)=>root.locator('[data-ce-action="'+a+'"]'),field=(n:string)=>root.locator('[data-ce="'+n+'"]');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await expect(action('start-contract')).toHaveCount(3);
  await root.locator('[data-ce-action=start-contract][data-id=community]').click();
@@ -26,7 +26,7 @@ test('starter contract: guided orders, fault, changeover, reload during strike a
  await expect(field('rating-reasons')).toContainText('4/4');
  expect(await ledgerState(page)).toEqual(earlier);
  await page.screenshot({path:info.outputPath('contract-rating.png')});
- await operation(root,'open').click();await page.waitForTimeout(200);await page.screenshot({path:info.outputPath('contract-live-fault.png')});await operation(root,'hold').click();
+ await expect.poll(async()=>page.evaluate(()=>!(window as any).__loadout.audio.getVoiceState().busy),{timeout:15000}).toBe(true);await operation(root,'open').click();await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().lastEvent)).toBe('gaffer.v3.event.screen_fault');await expect(root.locator('[data-ce=crew-brief]')).toContainText("We've lost the screen feed. Check your options before you carry on.");await page.waitForTimeout(200);await page.screenshot({path:info.outputPath('contract-live-fault.png')});await operation(root,'hold').click();
  await expect(root).toHaveAttribute('data-show-phase','changeover');
  await operation(root,'changeover').click();await operation(root,'close').click();
  await expect(root).toHaveAttribute('data-show-phase','strike');

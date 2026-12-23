@@ -1,0 +1,441 @@
+{
+  "source": "jim-priority-take-2.mp3",
+  "method": "native on-device SpeechTranscriber; 223 normalized words match; cuts inside -50dB silence; gain only, no speech replacement",
+  "total": 20,
+  "clips": [
+    {
+      "event": "gaffer.v3.blueprint.intro",
+      "caption": "Your event, your design. Pick the kit and put it where you want it.",
+      "start": 0.0,
+      "end": 4.38,
+      "asrWords": "your event your design pick the kit and put it where you want it",
+      "file": "v3/gaffer.v3.blueprint.intro.mp3",
+      "sourceStart": 0,
+      "sourceEnd": 4.6135945,
+      "seconds": 4.689,
+      "meanDbfs": -23.45,
+      "peakDbfs": -4.96,
+      "gainDb": 0.73,
+      "beforeGap": null,
+      "afterGap": [
+        4.477438,
+        4.749751
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.order",
+      "caption": "That's your order booked. Watch the kit arrive and the crew build it.",
+      "start": 4.56,
+      "end": 8.58,
+      "asrWords": "thats your order booked watch the kit arrive and the crew build it",
+      "file": "v3/gaffer.v3.blueprint.order.mp3",
+      "sourceStart": 4.6135945,
+      "sourceEnd": 8.99,
+      "seconds": 4.376,
+      "meanDbfs": -23.44,
+      "peakDbfs": -6.69,
+      "gainDb": 1.77,
+      "beforeGap": [
+        4.477438,
+        4.749751
+      ],
+      "afterGap": [
+        8.796531,
+        9.183469
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.delivery",
+      "caption": "Wagon's here! Let's get that build underway.",
+      "start": 9.12,
+      "end": 11.64,
+      "asrWords": "wagons here lets get that build underway",
+      "file": "v3/gaffer.v3.blueprint.delivery.mp3",
+      "sourceStart": 8.99,
+      "sourceEnd": 11.946314999999998,
+      "seconds": 2.956,
+      "meanDbfs": -23.44,
+      "peakDbfs": -5.31,
+      "gainDb": -1.76,
+      "beforeGap": [
+        8.796531,
+        9.183469
+      ],
+      "afterGap": [
+        11.751043,
+        12.141587
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.go",
+      "caption": "You built it, mate. Now watch it come to life!",
+      "start": 12.06,
+      "end": 14.58,
+      "asrWords": "you built it mate now watch it come to life",
+      "file": "v3/gaffer.v3.blueprint.go.mp3",
+      "sourceStart": 11.946314999999998,
+      "sourceEnd": 14.9830155,
+      "seconds": 3.037,
+      "meanDbfs": -23.45,
+      "peakDbfs": -6.04,
+      "gainDb": 0.11,
+      "beforeGap": [
+        11.751043,
+        12.141587
+      ],
+      "afterGap": [
+        14.774036,
+        15.191995
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.screen_fault",
+      "caption": "We've lost the screen feed. Check your options before you carry on.",
+      "start": 15.12,
+      "end": 18.72,
+      "asrWords": "weve lost the screen feed check your options before you carry on",
+      "file": "v3/gaffer.v3.event.screen_fault.mp3",
+      "sourceStart": 14.9830155,
+      "sourceEnd": 19.084002499999997,
+      "seconds": 4.101,
+      "meanDbfs": -23.44,
+      "peakDbfs": -4.1,
+      "gainDb": 2.62,
+      "beforeGap": [
+        14.774036,
+        15.191995
+      ],
+      "afterGap": [
+        18.852313,
+        19.315692
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.pa_fault",
+      "caption": "One channel's gone quiet. Hold that part or use the backup mix.",
+      "start": 19.32,
+      "end": 23.52,
+      "asrWords": "one channels gone quiet hold that part or use the backup mix",
+      "file": "v3/gaffer.v3.event.pa_fault.mp3",
+      "sourceStart": 19.084002499999997,
+      "sourceEnd": 23.790101999999997,
+      "seconds": 4.706,
+      "meanDbfs": -23.45,
+      "peakDbfs": -6.96,
+      "gainDb": 1.85,
+      "beforeGap": [
+        18.852313,
+        19.315692
+      ],
+      "afterGap": [
+        23.579773,
+        24.000431
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.stand_fault",
+      "caption": "One stand's lost its lights. See what we can do without closing the whole hall.",
+      "start": 24.06,
+      "end": 28.14,
+      "asrWords": "one stands lost its lights see what we can do without closing the whole hall",
+      "file": "v3/gaffer.v3.event.stand_fault.mp3",
+      "sourceStart": 23.790101999999997,
+      "sourceEnd": 28.625952499999997,
+      "seconds": 4.836,
+      "meanDbfs": -23.45,
+      "peakDbfs": -7.96,
+      "gainDb": 2.17,
+      "beforeGap": [
+        23.579773,
+        24.000431
+      ],
+      "afterGap": [
+        28.409297,
+        28.842608
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.changeover",
+      "caption": "Next slot's due. Give the crew a checked handover.",
+      "start": 28.86,
+      "end": 31.5,
+      "asrWords": "next slots due give the crew a checked handover",
+      "file": "v3/gaffer.v3.event.changeover.mp3",
+      "sourceStart": 28.625952499999997,
+      "sourceEnd": 31.8790705,
+      "seconds": 3.253,
+      "meanDbfs": -23.44,
+      "peakDbfs": -4.89,
+      "gainDb": 2.0,
+      "beforeGap": [
+        28.409297,
+        28.842608
+      ],
+      "afterGap": [
+        31.68322,
+        32.074921
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.final_cue",
+      "caption": "Last cue, lads. Close the show before we send any kit back.",
+      "start": 32.04,
+      "end": 35.46,
+      "asrWords": "last cue lads close the show before we send any kit back",
+      "file": "v3/gaffer.v3.event.final_cue.mp3",
+      "sourceStart": 31.8790705,
+      "sourceEnd": 35.922052,
+      "seconds": 4.043,
+      "meanDbfs": -23.45,
+      "peakDbfs": -5.96,
+      "gainDb": -0.14,
+      "beforeGap": [
+        31.68322,
+        32.074921
+      ],
+      "afterGap": [
+        35.704558,
+        36.139546
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.strike_done",
+      "caption": "That's every hire piece back. Check the settlement.",
+      "start": 36.06,
+      "end": 39.36,
+      "asrWords": "thats every hire piece back check the settlement",
+      "file": "v3/gaffer.v3.event.strike_done.mp3",
+      "sourceStart": 35.922052,
+      "sourceEnd": 39.425476,
+      "seconds": 3.503,
+      "meanDbfs": -24.35,
+      "peakDbfs": -3.43,
+      "gainDb": 1.52,
+      "beforeGap": [
+        35.704558,
+        36.139546
+      ],
+      "afterGap": [
+        39.314195,
+        39.536757
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.payout_profit",
+      "caption": "That's profit in the company pot. Have a butcher's at the final receipt.",
+      "start": 39.48,
+      "end": 43.62,
+      "asrWords": "thats profit in the company pot have a butchers at the final receipt",
+      "file": "v3/gaffer.v3.event.payout_profit.mp3",
+      "sourceStart": 39.425476,
+      "sourceEnd": 43.851281,
+      "seconds": 4.426,
+      "meanDbfs": -24.29,
+      "peakDbfs": -5.59,
+      "gainDb": 3.0,
+      "beforeGap": [
+        39.314195,
+        39.536757
+      ],
+      "afterGap": [
+        43.684399,
+        44.018163
+      ]
+    },
+    {
+      "event": "gaffer.v3.quote.loss",
+      "caption": "That one's cost us money. Have a look where the extras went.",
+      "start": 43.92,
+      "end": 47.1,
+      "asrWords": "that ones cost us money have a look where the extras went",
+      "file": "v3/gaffer.v3.quote.loss.mp3",
+      "sourceStart": 43.851281,
+      "sourceEnd": 47.38339,
+      "seconds": 3.532,
+      "meanDbfs": -25.36,
+      "peakDbfs": -8.18,
+      "gainDb": 3.0,
+      "beforeGap": [
+        43.684399,
+        44.018163
+      ],
+      "afterGap": [
+        47.176916,
+        47.589864
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.conference",
+      "caption": "Conference today, mate. Chairs facing the presentation, keep that marked aisle clear.",
+      "start": 47.58,
+      "end": 52.08,
+      "asrWords": "conference today mate chairs facing the presentation keep that marked aisle clear",
+      "file": "v3/gaffer.v3.room.conference.mp3",
+      "sourceStart": 47.38339,
+      "sourceEnd": 52.595272,
+      "seconds": 5.212,
+      "meanDbfs": -24.01,
+      "peakDbfs": -3.46,
+      "gainDb": 1.01,
+      "beforeGap": [
+        47.176916,
+        47.589864
+      ],
+      "afterGap": [
+        52.380113,
+        52.810431
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.gala",
+      "caption": "Ballroom today. Banquet tables, chairs, dancefloor and a bit of atmosphere.",
+      "start": 52.68,
+      "end": 57.66,
+      "asrWords": "ballroom today banquet tables chairs dancefloor and a bit of atmosphere",
+      "file": "v3/gaffer.v3.room.gala.mp3",
+      "sourceStart": 52.595272,
+      "sourceEnd": 57.795159,
+      "seconds": 5.2,
+      "meanDbfs": -23.45,
+      "peakDbfs": -6.26,
+      "gainDb": -0.01,
+      "beforeGap": [
+        52.380113,
+        52.810431
+      ],
+      "afterGap": [
+        57.58381,
+        58.006508
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.free",
+      "caption": "Blank function room. Your layout, your choice of kit.",
+      "start": 57.66,
+      "end": 61.62,
+      "asrWords": "blank function room your layout your choice of kit",
+      "file": "v3/gaffer.v3.room.free.mp3",
+      "sourceStart": 57.795159,
+      "sourceEnd": 61.743922999999995,
+      "seconds": 3.949,
+      "meanDbfs": -23.45,
+      "peakDbfs": -3.67,
+      "gainDb": 0.99,
+      "beforeGap": [
+        57.58381,
+        58.006508
+      ],
+      "afterGap": [
+        61.547098,
+        61.940748
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.preview",
+      "caption": "Look at that. Work lights off, time to see your design.",
+      "start": 61.92,
+      "end": 65.46,
+      "asrWords": "look at that work lights off time to see your design",
+      "file": "v3/gaffer.v3.room.preview.mp3",
+      "sourceStart": 61.743922999999995,
+      "sourceEnd": 65.7720185,
+      "seconds": 4.028,
+      "meanDbfs": -23.45,
+      "peakDbfs": -6.94,
+      "gainDb": 2.3,
+      "beforeGap": [
+        61.547098,
+        61.940748
+      ],
+      "afterGap": [
+        65.566463,
+        65.977574
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.save",
+      "caption": "Room design saved. Bring it back for the next job.",
+      "start": 65.94,
+      "end": 68.7,
+      "asrWords": "room design saved bring it back for the next job",
+      "file": "v3/gaffer.v3.room.save.mp3",
+      "sourceStart": 65.7720185,
+      "sourceEnd": 69.0023465,
+      "seconds": 3.23,
+      "meanDbfs": -23.45,
+      "peakDbfs": -5.68,
+      "gainDb": 0.93,
+      "beforeGap": [
+        65.566463,
+        65.977574
+      ],
+      "afterGap": [
+        68.806054,
+        69.198639
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.rave",
+      "caption": "We're back in the nineties, mate. Proper stacks, decks, smoke and lasers.",
+      "start": 69.12,
+      "end": 73.62,
+      "asrWords": "were back in the nineties mate proper stacks decks smoke and lasers",
+      "file": "v3/gaffer.v3.contract.rave.mp3",
+      "sourceStart": 69.0023465,
+      "sourceEnd": 73.85035149999999,
+      "seconds": 4.848,
+      "meanDbfs": -23.45,
+      "peakDbfs": -6.23,
+      "gainDb": 1.6,
+      "beforeGap": [
+        68.806054,
+        69.198639
+      ],
+      "afterGap": [
+        73.678367,
+        74.022336
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.soundclub",
+      "caption": "Club night. Sound, lights, DJ booth. Let's bring the place to life.",
+      "start": 74.04,
+      "end": 78.36,
+      "asrWords": "club night sound lights dj booth lets bring the place to life",
+      "file": "v3/gaffer.v3.contract.soundclub.mp3",
+      "sourceStart": 73.85035149999999,
+      "sourceEnd": 78.8267235,
+      "seconds": 4.976,
+      "meanDbfs": -23.58,
+      "peakDbfs": -3.44,
+      "gainDb": 1.13,
+      "beforeGap": [
+        73.678367,
+        74.022336
+      ],
+      "afterGap": [
+        78.628481,
+        79.024966
+      ]
+    },
+    {
+      "event": "gaffer.v3.director.saved",
+      "caption": "Lovely little film, that. It's saved on this device.",
+      "start": 79.08,
+      "end": 81.66,
+      "asrWords": "lovely little film that its saved on this device",
+      "file": "v3/gaffer.v3.director.saved.mp3",
+      "sourceStart": 78.8267235,
+      "sourceEnd": 82.16,
+      "seconds": 3.333,
+      "meanDbfs": -24.47,
+      "peakDbfs": -7.14,
+      "gainDb": 3.0,
+      "beforeGap": [
+        78.628481,
+        79.024966
+      ],
+      "afterGap": null
+    }
+  ]
+}

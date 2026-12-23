@@ -1,0 +1,282 @@
+[
+  {
+    "event": "gaffer.v3.blueprint.intro",
+    "category": "crew",
+    "caption": "Your event, your design. Pick the kit and put it where you want it.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.blueprint.intro.mp3",
+        "seconds": 4.689
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.blueprint.order",
+    "category": "crew",
+    "caption": "That's your order booked. Watch the kit arrive and the crew build it.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.blueprint.order.mp3",
+        "seconds": 4.376
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.blueprint.delivery",
+    "category": "crew",
+    "caption": "Wagon's here! Let's get that build underway.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.blueprint.delivery.mp3",
+        "seconds": 2.956
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.blueprint.go",
+    "category": "crew",
+    "caption": "You built it, mate. Now watch it come to life!",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.blueprint.go.mp3",
+        "seconds": 3.037
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.screen_fault",
+    "category": "crew",
+    "caption": "We've lost the screen feed. Check your options before you carry on.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.screen_fault.mp3",
+        "seconds": 4.101
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.pa_fault",
+    "category": "crew",
+    "caption": "One channel's gone quiet. Hold that part or use the backup mix.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.pa_fault.mp3",
+        "seconds": 4.706
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.stand_fault",
+    "category": "crew",
+    "caption": "One stand's lost its lights. See what we can do without closing the whole hall.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.stand_fault.mp3",
+        "seconds": 4.836
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.changeover",
+    "category": "crew",
+    "caption": "Next slot's due. Give the crew a checked handover.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.changeover.mp3",
+        "seconds": 3.253
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.final_cue",
+    "category": "crew",
+    "caption": "Last cue, lads. Close the show before we send any kit back.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.final_cue.mp3",
+        "seconds": 4.043
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.strike_done",
+    "category": "crew",
+    "caption": "That's every hire piece back. Check the settlement.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.strike_done.mp3",
+        "seconds": 3.503
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.payout_profit",
+    "category": "crew",
+    "caption": "That's profit in the company pot. Have a butcher's at the final receipt.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.payout_profit.mp3",
+        "seconds": 4.426
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.quote.loss",
+    "category": "crew",
+    "caption": "That one's cost us money. Have a look where the extras went.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.quote.loss.mp3",
+        "seconds": 3.532
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.room.conference",
+    "category": "crew",
+    "caption": "Conference today, mate. Chairs facing the presentation, keep that marked aisle clear.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.room.conference.mp3",
+        "seconds": 5.212
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.room.gala",
+    "category": "crew",
+    "caption": "Ballroom today. Banquet tables, chairs, dancefloor and a bit of atmosphere.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.room.gala.mp3",
+        "seconds": 5.2
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.room.free",
+    "category": "crew",
+    "caption": "Blank function room. Your layout, your choice of kit.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.room.free.mp3",
+        "seconds": 3.949
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.room.preview",
+    "category": "crew",
+    "caption": "Look at that. Work lights off, time to see your design.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.room.preview.mp3",
+        "seconds": 4.028
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.room.save",
+    "category": "crew",
+    "caption": "Room design saved. Bring it back for the next job.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.room.save.mp3",
+        "seconds": 3.23
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.contract.rave",
+    "category": "crew",
+    "caption": "We're back in the nineties, mate. Proper stacks, decks, smoke and lasers.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.contract.rave.mp3",
+        "seconds": 4.848
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.contract.soundclub",
+    "category": "crew",
+    "caption": "Club night. Sound, lights, DJ booth. Let's bring the place to life.",
+    "optional": false,
+    "cooldownSec": 18,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.contract.soundclub.mp3",
+        "seconds": 4.976
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.director.saved",
+    "category": "crew",
+    "caption": "Lovely little film, that. It's saved on this device.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.director.saved.mp3",
+        "seconds": 3.333
+      }
+    ]
+  }
+]

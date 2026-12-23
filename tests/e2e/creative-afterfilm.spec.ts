@@ -6,7 +6,7 @@ test.use({serviceWorkers:'block',acceptDownloads:true});
 test('Director previews a configured route, exports real completed event film and restores strike save',async({page},info)=>{
  test.setTimeout(180000);
  await page.emulateMedia({reducedMotion:'reduce'});
- await boot(page);await openWorkshopJob(page,'open-own-event');
+ await boot(page);await page.evaluate(()=>{const a=(window as any).__loadout.audio;a.setSettings({voiceEnabled:false,subtitles:true,banterFrequency:'normal'});a.stopVoice();});await openWorkshopJob(page,'open-own-event');
  const root=page.getByTestId('creative-event'),action=(name:string,id?:string)=>root.locator('[data-ce-action="'+name+'"]'+(id?'[data-id="'+id+'"]':'')),field=(name:string)=>root.locator('[data-ce="'+name+'"]');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
@@ -26,9 +26,9 @@ test('Director previews a configured route, exports real completed event film an
  test.skip(!supported,'This browser lacks MediaRecorder canvas export.');
  await action('make-film').click();await expect(root.locator('.ce-film-title')).toBeVisible();await expect(field('film-progress')).toBeVisible();expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().playing)).toBe(false);
  await page.waitForTimeout(1800);await page.screenshot({path:info.outputPath('director-recording.png')});
- await expect(action('download-film')).toBeVisible({timeout:30000});await expect(field('film-status')).toContainText('saved on this device');
+ await expect(action('download-film')).toBeVisible({timeout:30000});await expect(field('film-status')).toContainText('saved on this device');await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().lastEvent)).toBe('gaffer.v3.director.saved');
  await expect(root).toHaveAttribute('data-show-phase','complete');await expect(root).toHaveAttribute('data-installed','0');await action('watch-film').click();await expect(field('film-player')).toBeVisible();expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().playing)).toBe(false);await expect.poll(()=>field('film-player').evaluate((v:HTMLVideoElement)=>v.readyState>=1&&Number.isFinite(v.duration)),{timeout:10000}).toBe(true);const metadata=await field('film-player').evaluate((v:HTMLVideoElement)=>({duration:v.duration,width:v.videoWidth,height:v.videoHeight}));expect(metadata.duration).toBeGreaterThan(7);expect(metadata.duration).toBeLessThan(10);expect(metadata.width).toBe(1280);expect(metadata.height).toBe(720);console.log('Actual recorded metadata',JSON.stringify(metadata));await action('watch-film').click();expect(await page.evaluate(()=>localStorage.getItem('loadout.own-event.v1'))).toBe(before);expect(await ledgerState(page)).toEqual(ledger);
  const dlPromise=page.waitForEvent('download');await action('download-film').click();const dl=await dlPromise;expect(dl.suggestedFilename()).toMatch(/^load-out-tommy-s-community-festival-aftermovie\.(mp4|webm)$/);
  const output=info.outputPath(dl.suggestedFilename());await dl.saveAs(output);expect((await stat(output)).size).toBeGreaterThan(30000);
- await page.reload();await openWorkshopJob(page,'open-own-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});await expect(action('download-film')).toBeVisible();await expect(field('film-status')).toContainText('saved on this device');expect(await ledgerState(page)).toEqual(ledger);
+ await page.reload();await openWorkshopJob(page,'open-own-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});await expect(action('download-film')).toBeVisible();await expect(field('film-status')).toContainText('saved on this device');expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().lastEvent)).not.toBe('gaffer.v3.director.saved');expect(await ledgerState(page)).toEqual(ledger);
 });

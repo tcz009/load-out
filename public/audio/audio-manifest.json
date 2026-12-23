@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "audioManifestVersion": "1.1.0",
+  "audioManifestVersion": "1.2.0",
   "targetGameVersion": "2.2.0",
   "updated": "2026-12-23",
   "runtimeRoot": "audio/packs/",
@@ -19,11 +19,12 @@
         "takes": 200,
         "crewVoices": 63,
         "shiftVoices": 4,
-        "audioFiles": 267
+        "priorityVoices": 20,
+        "audioFiles": 287
       },
-      "audioCount": 267,
-      "treeSha256": "c10e545139eaae82257f1d71d9eec2b1b886c92dfd1f4a9a0c6d917a75ea3f35",
-      "license": "Owner-supplied for LOAD OUT (20 Dec 2026); no separate licence file included."
+      "audioCount": 287,
+      "treeSha256": "af4313f19450b82455e538508b0786358b46ffc258933fdc694bdf348e70a2e4",
+      "license": "Owner-supplied for LOAD OUT (20 Dec 2026); 20 additional approved Jim takes generated from the authorized 23 Dec 2026 batch, individual isolated clips and attribution in docs/review/jim-priority-recordings.md."
     },
     {
       "id": "yard-mobile",

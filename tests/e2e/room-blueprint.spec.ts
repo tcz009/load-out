@@ -4,8 +4,8 @@ test('hotel room Blueprint: real pointer place, undo, rotation, save and reopen'
  test.setTimeout(180000);
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.emulateMedia({reducedMotion:'reduce'});
- await boot(page);await openWorkshopJob(page,'open-truss-master');
- await page.getByTestId('truss-room-gala').click();await expect(page.getByTestId('truss-studio-toggle')).toContainText('Room Blueprint');
+ await boot(page);await page.evaluate(()=>{const a=(window as any).__loadout.audio;a.setSettings({voiceEnabled:false,subtitles:true,banterFrequency:'normal'});a.stopVoice();});await openWorkshopJob(page,'open-truss-master');await expect.poll(()=>page.evaluate(()=>!(window as any).__loadout.audio.getVoiceState().busy),{timeout:15000}).toBe(true);
+ await page.getByTestId('truss-room-gala').click();await expect(page.getByTestId('truss-studio-toggle')).toContainText('Room Blueprint');await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().lastEvent)).toBe('gaffer.v3.room.gala');await expect(page.getByTestId('truss-gaffer')).toContainText('Ballroom today. Banquet tables, chairs, dancefloor and a bit of atmosphere.');
  const state=()=>page.evaluate(()=>(window as any).__loadout.truss.getDebugState());
  const count=()=>page.evaluate(()=>(window as any).__loadout.truss.engine.pieces.length);
  const point=async(x:number,z:number,y=0)=>page.evaluate(({x,z,y})=>{
@@ -35,7 +35,7 @@ test('hotel room Blueprint: real pointer place, undo, rotation, save and reopen'
  await page.getByTestId('truss-studio-toggle').click();
  await page.screenshot({path:info.outputPath('gala-room-build.png')});
  await page.getByTestId('truss-exit').click();await page.reload();await boot(page);await openWorkshopJob(page,'open-truss-master');
- await page.getByTestId('truss-open-studio').click();await expect(page.getByTestId('truss-studio-toggle')).toContainText('Room Blueprint');
+ await page.getByTestId('truss-open-studio').click();await expect(page.getByTestId('truss-studio-toggle')).toContainText('Room Blueprint');expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoiceState().lastEvent)).not.toBe('gaffer.v3.room.gala');
  await expect.poll(count).toBe(2);
  await expect.poll(async()=>page.evaluate(()=>Boolean((window as any).__loadout.truss.scene.kitModelFor({id:'seating-vip-padded-chair'}))),{timeout:30000}).toBe(true);
  await page.screenshot({path:info.outputPath('gala-resumed-phone.png')});

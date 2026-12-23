@@ -3,7 +3,7 @@
 export const CREATIVE_VOICE_PLAN = {
   "gaffer.v3.blueprint.intro": {
     "brief": "Your event, your design. Pick the kit and put it where you want it.",
-    "event": null
+    "event": "gaffer.v3.blueprint.intro"
   },
   "gaffer.v3.blueprint.select": {
     "brief": "Tap the bit of kit you want, mate.",
@@ -47,11 +47,11 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.blueprint.order": {
     "brief": "That's your order booked. Watch the kit arrive and the crew build it.",
-    "event": null
+    "event": "gaffer.v3.blueprint.order"
   },
   "gaffer.v3.blueprint.delivery": {
     "brief": "Wagon's here! Let's get that build underway.",
-    "event": null
+    "event": "gaffer.v3.blueprint.delivery"
   },
   "gaffer.v3.blueprint.build": {
     "brief": "Bit by bit, mate. Watch that rig come together.",
@@ -95,7 +95,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.blueprint.go": {
     "brief": "You built it, mate. Now watch it come to life!",
-    "event": null
+    "event": "gaffer.v3.blueprint.go"
   },
   "gaffer.v3.event.opening": {
     "brief": "Stand by, crew. Take that opening cue when you're ready.",
@@ -107,15 +107,15 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.event.screen_fault": {
     "brief": "We've lost the screen feed. Check your options before you carry on.",
-    "event": null
+    "event": "gaffer.v3.event.screen_fault"
   },
   "gaffer.v3.event.pa_fault": {
     "brief": "One channel's gone quiet. Hold that part or use the backup mix.",
-    "event": null
+    "event": "gaffer.v3.event.pa_fault"
   },
   "gaffer.v3.event.stand_fault": {
     "brief": "One stand's lost its lights. See what we can do without closing the whole hall.",
-    "event": null
+    "event": "gaffer.v3.event.stand_fault"
   },
   "gaffer.v3.event.fault_held": {
     "brief": "Sorted. That affected section is back in business.",
@@ -131,7 +131,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.event.changeover": {
     "brief": "Next slot's due. Give the crew a checked handover.",
-    "event": null
+    "event": "gaffer.v3.event.changeover"
   },
   "gaffer.v3.event.changeover_done": {
     "brief": "Lovely. Checked handover done, ready for the next slot.",
@@ -143,7 +143,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.event.final_cue": {
     "brief": "Last cue, lads. Close the show before we send any kit back.",
-    "event": null
+    "event": "gaffer.v3.event.final_cue"
   },
   "gaffer.v3.event.closed": {
     "brief": "Doors closed. Right, let's get our hire kit back.",
@@ -171,15 +171,15 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.event.strike_done": {
     "brief": "That's every hire piece back. Check the settlement.",
-    "event": null
+    "event": "gaffer.v3.event.strike_done"
   },
   "gaffer.v3.event.payout_profit": {
     "brief": "That's profit in the company pot. Have a butcher's at the final receipt.",
-    "event": null
+    "event": "gaffer.v3.event.payout_profit"
   },
   "gaffer.v3.quote.loss": {
     "brief": "That one's cost us money. Have a look where the extras went.",
-    "event": null
+    "event": "gaffer.v3.quote.loss"
   },
   "gaffer.v3.event.payout_even": {
     "brief": "We've broken even on that one. Check the costs before the next job.",
@@ -195,11 +195,11 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.room.conference": {
     "brief": "Conference today, mate. Chairs facing the presentation, keep that marked aisle clear.",
-    "event": null
+    "event": "gaffer.v3.room.conference"
   },
   "gaffer.v3.room.gala": {
     "brief": "Ballroom today. Banquet tables, chairs, dancefloor and a bit of atmosphere.",
-    "event": null
+    "event": "gaffer.v3.room.gala"
   },
   "gaffer.v3.room.wedding": {
     "brief": "Wedding layout, mate. Make space for the guests and the dancefloor.",
@@ -207,7 +207,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.room.free": {
     "brief": "Blank function room. Your layout, your choice of kit.",
-    "event": null
+    "event": "gaffer.v3.room.free"
   },
   "gaffer.v3.room.plan": {
     "brief": "Have a butcher's at the drawing first.",
@@ -239,7 +239,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.room.preview": {
     "brief": "Look at that. Work lights off, time to see your design.",
-    "event": null
+    "event": "gaffer.v3.room.preview"
   },
   "gaffer.v3.room.worklights": {
     "brief": "Back to work lights. You can move the kit again now.",
@@ -247,7 +247,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.room.save": {
     "brief": "Room design saved. Bring it back for the next job.",
-    "event": null
+    "event": "gaffer.v3.room.save"
   },
   "gaffer.v3.room.load": {
     "brief": "Room's back on your screen. Carry on with your design.",
@@ -255,7 +255,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.contract.rave": {
     "brief": "We're back in the nineties, mate. Proper stacks, decks, smoke and lasers.",
-    "event": null
+    "event": "gaffer.v3.contract.rave"
   },
   "gaffer.v3.club.old_room": {
     "brief": "Two rooms, two sounds. Start with the main dancefloor and keep the second room clear.",
@@ -279,7 +279,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.contract.soundclub": {
     "brief": "Club night. Sound, lights, DJ booth. Let's bring the place to life.",
-    "event": null
+    "event": "gaffer.v3.contract.soundclub"
   },
   "gaffer.v3.club.modern_pa": {
     "brief": "P A and booth first, mate. Get this room's production in the right places.",
@@ -303,7 +303,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.director.saved": {
     "brief": "Lovely little film, that. It's saved on this device.",
-    "event": null
+    "event": "gaffer.v3.director.saved"
   },
   "gaffer.v3.director.download": {
     "brief": "There you go, mate. Your film's ready to download.",
