@@ -1,0 +1,1745 @@
+{
+  "source": "take2 except verified take1 drag",
+  "method": "Both takes forced aligned using PocketSphinx bundled English acoustic model: all 201 expected tokens in order. 18 verified –50 dB inter-cue gaps. Independent Vosk offline recognitions for both raw takes and 19 post-cut clips; accent/homophone substitutions documented.",
+  "count": 19,
+  "clips": [
+    {
+      "event": "gaffer.v3.blueprint.drag",
+      "caption": "Drag it into position, mate. You'll see where it wants to snap.",
+      "alignedStart": 0.0,
+      "alignedEnd": 3.35,
+      "alignedWords": [
+        {
+          "word": "drag",
+          "start": 0.0,
+          "end": 0.29,
+          "prob": 1.0014009103641
+        },
+        {
+          "word": "it",
+          "start": 0.29,
+          "end": 0.4,
+          "prob": 1.0014009103641
+        },
+        {
+          "word": "into(2)",
+          "start": 0.4,
+          "end": 0.61,
+          "prob": 0.6728181550818572
+        },
+        {
+          "word": "position",
+          "start": 0.61,
+          "end": 1.1,
+          "prob": 1.0014009103641
+        },
+        {
+          "word": "mate",
+          "start": 1.1,
+          "end": 1.71,
+          "prob": 1.0014009103641
+        },
+        {
+          "word": "you'll",
+          "start": 1.71,
+          "end": 1.87,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "see",
+          "start": 1.87,
+          "end": 2.1,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "where",
+          "start": 2.1,
+          "end": 2.3,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "it",
+          "start": 2.3,
+          "end": 2.38,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "wants",
+          "start": 2.38,
+          "end": 2.66,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "to(3)",
+          "start": 2.66,
+          "end": 2.76,
+          "prob": 0.5893273001762955
+        },
+        {
+          "word": "snap",
+          "start": 2.76,
+          "end": 3.35,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 0,
+      "sourceEnd": 3.6857145,
+      "seconds": 3.761,
+      "meanDbfs": -23.44,
+      "peakDbfs": -3.49,
+      "gainDb": 1.51,
+      "beforeGap": null,
+      "afterGap": [
+        3.439025,
+        3.932404
+      ],
+      "matchingTake1Alignment": [
+        0.0,
+        3.44
+      ],
+      "supersededBy": {
+        "source": "jim-active19-take-1.mp3",
+        "sourceStart": 0,
+        "sourceEnd": 3.8,
+        "trailingSilenceWindow": [
+          3.509025,
+          4.094898
+        ],
+        "leadingSilenceMs": 75,
+        "gainDb": 0.95,
+        "decodedSeconds": 3.8,
+        "meanDbfs": -23.8,
+        "peakDbfs": -4.4,
+        "reason": "raw take2 correct but isolated recognition misheard starting words; alternate take1 isolated exact"
+      }
+    },
+    {
+      "event": "gaffer.v3.blueprint.blocked",
+      "caption": "That spot's blocked. Try somewhere clear.",
+      "alignedStart": 3.91,
+      "alignedEnd": 6.34,
+      "alignedWords": [
+        {
+          "word": "that",
+          "start": 3.91,
+          "end": 4.09,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "spot's",
+          "start": 4.09,
+          "end": 4.49,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "blocked",
+          "start": 4.49,
+          "end": 5.32,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "try",
+          "start": 5.32,
+          "end": 5.53,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "somewhere",
+          "start": 5.53,
+          "end": 5.87,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "clear",
+          "start": 5.87,
+          "end": 6.34,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 3.6857145,
+      "sourceEnd": 6.6755895,
+      "seconds": 2.99,
+      "meanDbfs": -23.47,
+      "peakDbfs": -5.53,
+      "gainDb": 3.0,
+      "beforeGap": [
+        3.439025,
+        3.932404
+      ],
+      "afterGap": [
+        6.476803,
+        6.874376
+      ],
+      "matchingTake1Alignment": [
+        4.07,
+        6.56
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.budget",
+      "caption": "Not enough credits for that lot. Return some kit or try a smaller order.",
+      "alignedStart": 6.86,
+      "alignedEnd": 11.19,
+      "alignedWords": [
+        {
+          "word": "not",
+          "start": 6.86,
+          "end": 7.02,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "enough",
+          "start": 7.02,
+          "end": 7.25,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "credits",
+          "start": 7.25,
+          "end": 7.66,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "for(2)",
+          "start": 7.66,
+          "end": 7.77,
+          "prob": 0.8668469418227055
+        },
+        {
+          "word": "that",
+          "start": 7.77,
+          "end": 7.98,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "lot(2)",
+          "start": 7.98,
+          "end": 8.67,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "return",
+          "start": 8.67,
+          "end": 9.03,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "some",
+          "start": 9.03,
+          "end": 9.23,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "kit",
+          "start": 9.23,
+          "end": 9.62,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "or",
+          "start": 9.62,
+          "end": 9.91,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "try",
+          "start": 9.91,
+          "end": 10.24,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "a",
+          "start": 10.24,
+          "end": 10.28,
+          "prob": 0.7903430116569944
+        },
+        {
+          "word": "smaller",
+          "start": 10.28,
+          "end": 10.82,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "order",
+          "start": 10.82,
+          "end": 11.19,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 6.6755895,
+      "sourceEnd": 11.4656465,
+      "seconds": 4.79,
+      "meanDbfs": -23.44,
+      "peakDbfs": -4.92,
+      "gainDb": 0.77,
+      "beforeGap": [
+        6.476803,
+        6.874376
+      ],
+      "afterGap": [
+        11.276236,
+        11.655057
+      ],
+      "matchingTake1Alignment": [
+        7.1,
+        11.39
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.build",
+      "caption": "Bit by bit, mate. Watch that rig come together.",
+      "alignedStart": 11.61,
+      "alignedEnd": 14.36,
+      "alignedWords": [
+        {
+          "word": "bit",
+          "start": 11.61,
+          "end": 11.82,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "by",
+          "start": 11.82,
+          "end": 12.03,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "bit",
+          "start": 12.03,
+          "end": 12.28,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "mate",
+          "start": 12.28,
+          "end": 12.77,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "watch(2)",
+          "start": 12.77,
+          "end": 13.13,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "that(2)",
+          "start": 13.13,
+          "end": 13.3,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "rig",
+          "start": 13.3,
+          "end": 13.61,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "come",
+          "start": 13.61,
+          "end": 13.84,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "together",
+          "start": 13.84,
+          "end": 14.36,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 11.4656465,
+      "sourceEnd": 14.6672335,
+      "seconds": 3.202,
+      "meanDbfs": -23.45,
+      "peakDbfs": -6.06,
+      "gainDb": 0.79,
+      "beforeGap": [
+        11.276236,
+        11.655057
+      ],
+      "afterGap": [
+        14.444989,
+        14.889478
+      ],
+      "matchingTake1Alignment": [
+        11.8,
+        14.54
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.crew",
+      "caption": "Crew numbers changed, mate. Check your build time and costs.",
+      "alignedStart": 14.86,
+      "alignedEnd": 18.24,
+      "alignedWords": [
+        {
+          "word": "crew",
+          "start": 14.86,
+          "end": 15.08,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "numbers",
+          "start": 15.08,
+          "end": 15.45,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "changed",
+          "start": 15.45,
+          "end": 15.89,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "mate",
+          "start": 15.89,
+          "end": 16.41,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "check",
+          "start": 16.41,
+          "end": 16.73,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "your(2)",
+          "start": 16.73,
+          "end": 16.83,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "build",
+          "start": 16.83,
+          "end": 17.16,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "time",
+          "start": 17.16,
+          "end": 17.48,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "and",
+          "start": 17.48,
+          "end": 17.6,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "costs(2)",
+          "start": 17.6,
+          "end": 18.24,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 14.6672335,
+      "sourceEnd": 18.473798000000002,
+      "seconds": 3.807,
+      "meanDbfs": -23.44,
+      "peakDbfs": -6.34,
+      "gainDb": 0.73,
+      "beforeGap": [
+        14.444989,
+        14.889478
+      ],
+      "afterGap": [
+        18.2478,
+        18.699796
+      ],
+      "matchingTake1Alignment": [
+        15.02,
+        18.38
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.orders_done",
+      "caption": "That's the last order installed. Check the brief before showtime.",
+      "alignedStart": 18.67,
+      "alignedEnd": 22.44,
+      "alignedWords": [
+        {
+          "word": "that's",
+          "start": 18.67,
+          "end": 18.91,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "the",
+          "start": 18.91,
+          "end": 19.0,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "last",
+          "start": 19.0,
+          "end": 19.41,
+          "prob": 0.8362806131170449
+        },
+        {
+          "word": "order",
+          "start": 19.41,
+          "end": 19.72,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "installed",
+          "start": 19.72,
+          "end": 20.3,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "check",
+          "start": 20.71,
+          "end": 20.96,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "the",
+          "start": 20.96,
+          "end": 21.04,
+          "prob": 0.958680048470416
+        },
+        {
+          "word": "brief",
+          "start": 21.04,
+          "end": 21.43,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "before",
+          "start": 21.43,
+          "end": 21.78,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "showtime",
+          "start": 21.78,
+          "end": 22.44,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 18.473798000000002,
+      "sourceEnd": 22.600408,
+      "seconds": 4.127,
+      "meanDbfs": -23.45,
+      "peakDbfs": -4.86,
+      "gainDb": 1.87,
+      "beforeGap": [
+        18.2478,
+        18.699796
+      ],
+      "afterGap": [
+        22.409274,
+        22.791542
+      ],
+      "matchingTake1Alignment": [
+        18.78,
+        22.61
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.pending_go",
+      "caption": "Hold up, mate. Let the last deliveries finish before we open.",
+      "alignedStart": 22.79,
+      "alignedEnd": 26.09,
+      "alignedWords": [
+        {
+          "word": "hold",
+          "start": 22.79,
+          "end": 22.97,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "up",
+          "start": 22.97,
+          "end": 23.11,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "mate",
+          "start": 23.11,
+          "end": 23.67,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "let",
+          "start": 23.67,
+          "end": 23.83,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "the",
+          "start": 23.83,
+          "end": 23.93,
+          "prob": 0.9347308751171165
+        },
+        {
+          "word": "last(2)",
+          "start": 23.93,
+          "end": 24.21,
+          "prob": 0.686203415433537
+        },
+        {
+          "word": "deliveries",
+          "start": 24.21,
+          "end": 24.76,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "finish",
+          "start": 24.76,
+          "end": 25.16,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "before",
+          "start": 25.16,
+          "end": 25.49,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "we",
+          "start": 25.49,
+          "end": 25.64,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "open",
+          "start": 25.64,
+          "end": 26.09,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 22.600408,
+      "sourceEnd": 26.271134,
+      "seconds": 3.671,
+      "meanDbfs": -23.45,
+      "peakDbfs": -4.72,
+      "gainDb": -0.4,
+      "beforeGap": [
+        22.409274,
+        22.791542
+      ],
+      "afterGap": [
+        26.059932,
+        26.482336
+      ],
+      "matchingTake1Alignment": [
+        22.95,
+        26.26
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.power_missing",
+      "caption": "Power's missing from your game checks. Have a look at the list.",
+      "alignedStart": 26.46,
+      "alignedEnd": 29.4,
+      "alignedWords": [
+        {
+          "word": "power's",
+          "start": 26.46,
+          "end": 26.87,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "missing",
+          "start": 26.87,
+          "end": 27.2,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "from",
+          "start": 27.2,
+          "end": 27.37,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "your(2)",
+          "start": 27.37,
+          "end": 27.48,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "game",
+          "start": 27.48,
+          "end": 27.79,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "checks",
+          "start": 27.79,
+          "end": 28.43,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "have",
+          "start": 28.43,
+          "end": 28.57,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "a",
+          "start": 28.57,
+          "end": 28.62,
+          "prob": 0.7894741557446004
+        },
+        {
+          "word": "look",
+          "start": 28.62,
+          "end": 28.76,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "at",
+          "start": 28.76,
+          "end": 28.85,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "the",
+          "start": 28.85,
+          "end": 28.94,
+          "prob": 0.8783645948643086
+        },
+        {
+          "word": "list",
+          "start": 28.94,
+          "end": 29.4,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 26.271134,
+      "sourceEnd": 29.602381,
+      "seconds": 3.331,
+      "meanDbfs": -23.45,
+      "peakDbfs": -5.39,
+      "gainDb": 1.47,
+      "beforeGap": [
+        26.059932,
+        26.482336
+      ],
+      "afterGap": [
+        29.42,
+        29.784762
+      ],
+      "matchingTake1Alignment": [
+        26.6,
+        29.67
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.pit_missing",
+      "caption": "Front-of-stage protection missing. Check your game plan.",
+      "alignedStart": 29.75,
+      "alignedEnd": 33.12,
+      "alignedWords": [
+        {
+          "word": "front",
+          "start": 29.75,
+          "end": 30.1,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "of",
+          "start": 30.1,
+          "end": 30.18,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "stage",
+          "start": 30.18,
+          "end": 30.58,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "protection",
+          "start": 30.58,
+          "end": 31.24,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "missing",
+          "start": 31.24,
+          "end": 31.8,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "check",
+          "start": 32.0,
+          "end": 32.27,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "your(2)",
+          "start": 32.27,
+          "end": 32.38,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "game",
+          "start": 32.38,
+          "end": 32.7,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "plan",
+          "start": 32.7,
+          "end": 33.12,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 29.602381,
+      "sourceEnd": 33.257982,
+      "seconds": 3.656,
+      "meanDbfs": -23.45,
+      "peakDbfs": -4.79,
+      "gainDb": 2.06,
+      "beforeGap": [
+        29.42,
+        29.784762
+      ],
+      "afterGap": [
+        33.074082,
+        33.441882
+      ],
+      "matchingTake1Alignment": [
+        30.01,
+        33.39
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.strike_production",
+      "caption": "Production kit first. Back to the hire list, bit by bit.",
+      "alignedStart": 33.41,
+      "alignedEnd": 37.57,
+      "alignedWords": [
+        {
+          "word": "production",
+          "start": 33.41,
+          "end": 33.94,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "kit",
+          "start": 33.94,
+          "end": 34.2,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "first",
+          "start": 34.2,
+          "end": 34.82,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "back",
+          "start": 35.21,
+          "end": 35.43,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "to(3)",
+          "start": 35.43,
+          "end": 35.55,
+          "prob": 0.5012423976286133
+        },
+        {
+          "word": "the",
+          "start": 35.55,
+          "end": 35.67,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "hire(2)",
+          "start": 35.67,
+          "end": 35.94,
+          "prob": 0.5249418538224832
+        },
+        {
+          "word": "list",
+          "start": 35.94,
+          "end": 36.51,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "bit",
+          "start": 36.51,
+          "end": 36.74,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "by",
+          "start": 36.74,
+          "end": 36.95,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "bit",
+          "start": 36.95,
+          "end": 37.57,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 33.257982,
+      "sourceEnd": 37.4567005,
+      "seconds": 4.199,
+      "meanDbfs": -23.45,
+      "peakDbfs": -4.86,
+      "gainDb": 1.54,
+      "beforeGap": [
+        33.074082,
+        33.441882
+      ],
+      "afterGap": [
+        37.330249,
+        37.583152
+      ],
+      "matchingTake1Alignment": [
+        33.72,
+        37.7
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.strike_structure",
+      "caption": "Structures and venue kit next. Keep the return manifest tidy.",
+      "alignedStart": 37.57,
+      "alignedEnd": 41.88,
+      "alignedWords": [
+        {
+          "word": "structures",
+          "start": 37.57,
+          "end": 38.19,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "and",
+          "start": 38.19,
+          "end": 38.34,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "venue",
+          "start": 38.34,
+          "end": 38.74,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "kit",
+          "start": 38.74,
+          "end": 39.02,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "next",
+          "start": 39.02,
+          "end": 39.59,
+          "prob": 0.6727508799938579
+        },
+        {
+          "word": "keep",
+          "start": 39.88,
+          "end": 40.11,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "the",
+          "start": 40.11,
+          "end": 40.2,
+          "prob": 0.958680048470416
+        },
+        {
+          "word": "return",
+          "start": 40.2,
+          "end": 40.65,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "manifest",
+          "start": 40.65,
+          "end": 41.24,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "tidy",
+          "start": 41.24,
+          "end": 41.88,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 37.4567005,
+      "sourceEnd": 41.9570405,
+      "seconds": 4.5,
+      "meanDbfs": -23.44,
+      "peakDbfs": -5.56,
+      "gainDb": 1.91,
+      "beforeGap": [
+        37.330249,
+        37.583152
+      ],
+      "afterGap": [
+        41.792426,
+        42.121655
+      ],
+      "matchingTake1Alignment": [
+        38.02,
+        42.16
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.strike_ground",
+      "caption": "Last of the ground and site kit, mate. Nothing left behind.",
+      "alignedStart": 42.12,
+      "alignedEnd": 45.44,
+      "alignedWords": [
+        {
+          "word": "last(2)",
+          "start": 42.12,
+          "end": 42.42,
+          "prob": 0.6906089797867976
+        },
+        {
+          "word": "of",
+          "start": 42.42,
+          "end": 42.53,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "the",
+          "start": 42.53,
+          "end": 42.61,
+          "prob": 0.7772545307615205
+        },
+        {
+          "word": "ground",
+          "start": 42.61,
+          "end": 42.94,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "and",
+          "start": 42.94,
+          "end": 43.07,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "site",
+          "start": 43.07,
+          "end": 43.41,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "kit",
+          "start": 43.41,
+          "end": 43.64,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "mate",
+          "start": 43.64,
+          "end": 44.14,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "nothing",
+          "start": 44.14,
+          "end": 44.65,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "left",
+          "start": 44.65,
+          "end": 44.86,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "behind",
+          "start": 44.86,
+          "end": 45.44,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 41.9570405,
+      "sourceEnd": 45.609297,
+      "seconds": 3.652,
+      "meanDbfs": -23.45,
+      "peakDbfs": -4.14,
+      "gainDb": 0.64,
+      "beforeGap": [
+        41.792426,
+        42.121655
+      ],
+      "afterGap": [
+        45.422766,
+        45.795828
+      ],
+      "matchingTake1Alignment": [
+        42.43,
+        45.8
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.strike_no_staff",
+      "caption": "We're short of crew for that batch. Call in cover or staff that department.",
+      "alignedStart": 45.78,
+      "alignedEnd": 49.92,
+      "alignedWords": [
+        {
+          "word": "we're(3)",
+          "start": 45.78,
+          "end": 45.86,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "short",
+          "start": 45.86,
+          "end": 46.18,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "of",
+          "start": 46.18,
+          "end": 46.26,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "crew",
+          "start": 46.26,
+          "end": 46.6,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "for(2)",
+          "start": 46.6,
+          "end": 46.72,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "that",
+          "start": 46.72,
+          "end": 46.96,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "batch",
+          "start": 46.96,
+          "end": 47.39,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "call",
+          "start": 47.58,
+          "end": 47.82,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "in",
+          "start": 47.82,
+          "end": 47.96,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "cover",
+          "start": 47.96,
+          "end": 48.37,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "or",
+          "start": 48.37,
+          "end": 48.59,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "staff",
+          "start": 48.59,
+          "end": 49.03,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "that",
+          "start": 49.03,
+          "end": 49.19,
+          "prob": 0.5605868699612594
+        },
+        {
+          "word": "department",
+          "start": 49.19,
+          "end": 49.92,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 45.609297,
+      "sourceEnd": 50.104898,
+      "seconds": 4.496,
+      "meanDbfs": -23.44,
+      "peakDbfs": -7.58,
+      "gainDb": 1.0,
+      "beforeGap": [
+        45.422766,
+        45.795828
+      ],
+      "afterGap": [
+        49.905578,
+        50.304218
+      ],
+      "matchingTake1Alignment": [
+        46.14,
+        50.28
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.rave_reveal",
+      "caption": "Now that's a proper old-school rave. Where's my whistle?",
+      "alignedStart": 50.28,
+      "alignedEnd": 53.86,
+      "alignedWords": [
+        {
+          "word": "now",
+          "start": 50.28,
+          "end": 50.52,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "that's",
+          "start": 50.52,
+          "end": 50.99,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "a",
+          "start": 50.99,
+          "end": 51.08,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "proper",
+          "start": 51.08,
+          "end": 51.65,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "old",
+          "start": 51.65,
+          "end": 51.85,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "school",
+          "start": 51.85,
+          "end": 52.2,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "rave",
+          "start": 52.2,
+          "end": 52.7,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "where's",
+          "start": 52.94,
+          "end": 53.18,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "my",
+          "start": 53.18,
+          "end": 53.31,
+          "prob": 1.0013007802860714
+        },
+        {
+          "word": "whistle",
+          "start": 53.31,
+          "end": 53.86,
+          "prob": 1.0013007802860714
+        }
+      ],
+      "sourceStart": 50.104898,
+      "sourceEnd": 53.9737075,
+      "seconds": 3.869,
+      "meanDbfs": -23.44,
+      "peakDbfs": -4.21,
+      "gainDb": 0.67,
+      "beforeGap": [
+        49.905578,
+        50.304218
+      ],
+      "afterGap": [
+        53.819116,
+        54.128299
+      ],
+      "matchingTake1Alignment": [
+        50.67,
+        54.32
+      ]
+    },
+    {
+      "event": "gaffer.v3.club.modern_reveal",
+      "caption": "Now that's a proper club night. Bring it on!",
+      "alignedStart": 54.11,
+      "alignedEnd": 57.05,
+      "alignedWords": [
+        {
+          "word": "now",
+          "start": 54.11,
+          "end": 54.34,
+          "prob": 1.0012006602200494
+        },
+        {
+          "word": "that's",
+          "start": 54.34,
+          "end": 54.8,
+          "prob": 1.0012006602200494
+        },
+        {
+          "word": "a",
+          "start": 54.8,
+          "end": 54.88,
+          "prob": 1.0012006602200494
+        },
+        {
+          "word": "proper",
+          "start": 54.88,
+          "end": 55.39,
+          "prob": 1.0012006602200494
+        },
+        {
+          "word": "club",
+          "start": 55.39,
+          "end": 55.71,
+          "prob": 1.0012006602200494
+        },
+        {
+          "word": "night",
+          "start": 55.71,
+          "end": 56.12,
+          "prob": 1.0012006602200494
+        },
+        {
+          "word": "bring",
+          "start": 56.12,
+          "end": 56.49,
+          "prob": 1.001100550165033
+        },
+        {
+          "word": "it",
+          "start": 56.49,
+          "end": 56.65,
+          "prob": 1.001000450120021
+        },
+        {
+          "word": "on(2)",
+          "start": 56.65,
+          "end": 57.05,
+          "prob": 1.001000450120021
+        }
+      ],
+      "sourceStart": 53.9737075,
+      "sourceEnd": 57.20076,
+      "seconds": 3.227,
+      "meanDbfs": -23.45,
+      "peakDbfs": -5.14,
+      "gainDb": -1.18,
+      "beforeGap": [
+        53.819116,
+        54.128299
+      ],
+      "afterGap": [
+        57.001701,
+        57.399819
+      ],
+      "matchingTake1Alignment": [
+        54.62,
+        57.57
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.cancel_order",
+      "caption": "Order cancelled. Your reserved kit is back in the stock list.",
+      "alignedStart": 57.38,
+      "alignedEnd": 60.89,
+      "alignedWords": [
+        {
+          "word": "order",
+          "start": 57.38,
+          "end": 57.67,
+          "prob": 1.0009003600840125
+        },
+        {
+          "word": "cancelled",
+          "start": 57.67,
+          "end": 58.38,
+          "prob": 1.0009003600840125
+        },
+        {
+          "word": "your(2)",
+          "start": 58.63,
+          "end": 58.77,
+          "prob": 1.000800280056007
+        },
+        {
+          "word": "reserved",
+          "start": 58.77,
+          "end": 59.21,
+          "prob": 1.000800280056007
+        },
+        {
+          "word": "kit",
+          "start": 59.21,
+          "end": 59.53,
+          "prob": 1.000800280056007
+        },
+        {
+          "word": "is",
+          "start": 59.53,
+          "end": 59.68,
+          "prob": 1.000800280056007
+        },
+        {
+          "word": "back",
+          "start": 59.68,
+          "end": 59.96,
+          "prob": 1.0007002100350033
+        },
+        {
+          "word": "in",
+          "start": 59.96,
+          "end": 60.07,
+          "prob": 1.0007002100350033
+        },
+        {
+          "word": "the",
+          "start": 60.07,
+          "end": 60.15,
+          "prob": 1.0007002100350033
+        },
+        {
+          "word": "stock",
+          "start": 60.15,
+          "end": 60.49,
+          "prob": 1.0007002100350033
+        },
+        {
+          "word": "list",
+          "start": 60.49,
+          "end": 60.89,
+          "prob": 1.0007002100350033
+        }
+      ],
+      "sourceStart": 57.20076,
+      "sourceEnd": 61.0734805,
+      "seconds": 3.873,
+      "meanDbfs": -23.45,
+      "peakDbfs": -5.86,
+      "gainDb": 1.2,
+      "beforeGap": [
+        57.001701,
+        57.399819
+      ],
+      "afterGap": [
+        60.876281,
+        61.27068
+      ],
+      "matchingTake1Alignment": [
+        57.87,
+        61.45
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.payout_even",
+      "caption": "We've broken even on that one. Check the costs before the next job.",
+      "alignedStart": 61.24,
+      "alignedEnd": 64.89,
+      "alignedWords": [
+        {
+          "word": "we've",
+          "start": 61.24,
+          "end": 61.37,
+          "prob": 1.0007002100350033
+        },
+        {
+          "word": "broken",
+          "start": 61.37,
+          "end": 61.8,
+          "prob": 1.0007002100350033
+        },
+        {
+          "word": "even",
+          "start": 61.8,
+          "end": 62.04,
+          "prob": 1.0007002100350033
+        },
+        {
+          "word": "on(2)",
+          "start": 62.04,
+          "end": 62.19,
+          "prob": 1.0006001500200015
+        },
+        {
+          "word": "that(2)",
+          "start": 62.19,
+          "end": 62.36,
+          "prob": 1.0006001500200015
+        },
+        {
+          "word": "one",
+          "start": 62.36,
+          "end": 62.66,
+          "prob": 1.0006001500200015
+        },
+        {
+          "word": "check",
+          "start": 62.92,
+          "end": 63.17,
+          "prob": 1.0006001500200015
+        },
+        {
+          "word": "the",
+          "start": 63.17,
+          "end": 63.26,
+          "prob": 0.8063081933183992
+        },
+        {
+          "word": "costs",
+          "start": 63.26,
+          "end": 63.82,
+          "prob": 1.0006001500200015
+        },
+        {
+          "word": "before",
+          "start": 63.82,
+          "end": 64.16,
+          "prob": 1.0006001500200015
+        },
+        {
+          "word": "the",
+          "start": 64.16,
+          "end": 64.25,
+          "prob": 0.8321098541719378
+        },
+        {
+          "word": "next(2)",
+          "start": 64.25,
+          "end": 64.53,
+          "prob": 0.719870772229554
+        },
+        {
+          "word": "job(2)",
+          "start": 64.53,
+          "end": 64.89,
+          "prob": 1.0005001000100004
+        }
+      ],
+      "sourceStart": 61.0734805,
+      "sourceEnd": 65.119966,
+      "seconds": 4.047,
+      "meanDbfs": -23.44,
+      "peakDbfs": -6.24,
+      "gainDb": 1.24,
+      "beforeGap": [
+        60.876281,
+        61.27068
+      ],
+      "afterGap": [
+        64.917778,
+        65.322154
+      ],
+      "matchingTake1Alignment": [
+        61.8,
+        65.53
+      ]
+    },
+    {
+      "event": "gaffer.v3.director.ready",
+      "caption": "Director's ready. Choose your shots and let the camera do the talking.",
+      "alignedStart": 65.28,
+      "alignedEnd": 69.07,
+      "alignedWords": [
+        {
+          "word": "director's(4)",
+          "start": 65.28,
+          "end": 65.79,
+          "prob": 1.000400060004
+        },
+        {
+          "word": "ready",
+          "start": 65.79,
+          "end": 66.4,
+          "prob": 1.000400060004
+        },
+        {
+          "word": "choose",
+          "start": 66.4,
+          "end": 66.69,
+          "prob": 1.000400060004
+        },
+        {
+          "word": "your(2)",
+          "start": 66.69,
+          "end": 66.81,
+          "prob": 1.000400060004
+        },
+        {
+          "word": "shots",
+          "start": 66.81,
+          "end": 67.3,
+          "prob": 1.0003000300009999
+        },
+        {
+          "word": "and",
+          "start": 67.3,
+          "end": 67.48,
+          "prob": 1.0003000300009999
+        },
+        {
+          "word": "let",
+          "start": 67.48,
+          "end": 67.64,
+          "prob": 1.0003000300009999
+        },
+        {
+          "word": "the",
+          "start": 67.64,
+          "end": 67.72,
+          "prob": 0.8706692802310925
+        },
+        {
+          "word": "camera(2)",
+          "start": 67.72,
+          "end": 68.18,
+          "prob": 1.0003000300009999
+        },
+        {
+          "word": "do",
+          "start": 68.18,
+          "end": 68.38,
+          "prob": 1.0003000300009999
+        },
+        {
+          "word": "the",
+          "start": 68.38,
+          "end": 68.47,
+          "prob": 0.9094681914373619
+        },
+        {
+          "word": "talking",
+          "start": 68.47,
+          "end": 69.07,
+          "prob": 1.0003000300009999
+        }
+      ],
+      "sourceStart": 65.119966,
+      "sourceEnd": 69.180238,
+      "seconds": 4.06,
+      "meanDbfs": -23.45,
+      "peakDbfs": -6.82,
+      "gainDb": 1.59,
+      "beforeGap": [
+        64.917778,
+        65.322154
+      ],
+      "afterGap": [
+        69.003605,
+        69.356871
+      ],
+      "matchingTake1Alignment": [
+        65.87,
+        69.72
+      ]
+    },
+    {
+      "event": "gaffer.v3.director.cancel",
+      "caption": "No worries, mate. Your layout's still here.",
+      "alignedStart": 69.34,
+      "alignedEnd": 71.44,
+      "alignedWords": [
+        {
+          "word": "no",
+          "start": 69.34,
+          "end": 69.52,
+          "prob": 1.0001
+        },
+        {
+          "word": "worries",
+          "start": 69.52,
+          "end": 69.86,
+          "prob": 1.0001
+        },
+        {
+          "word": "mate",
+          "start": 69.86,
+          "end": 70.27,
+          "prob": 1.0
+        },
+        {
+          "word": "your",
+          "start": 70.27,
+          "end": 70.46,
+          "prob": 1.0
+        },
+        {
+          "word": "layout's",
+          "start": 70.46,
+          "end": 70.84,
+          "prob": 1.0
+        },
+        {
+          "word": "still",
+          "start": 70.84,
+          "end": 71.15,
+          "prob": 1.0
+        },
+        {
+          "word": "here",
+          "start": 71.15,
+          "end": 71.44,
+          "prob": 1.0
+        }
+      ],
+      "sourceStart": 69.180238,
+      "sourceEnd": 71.68,
+      "seconds": 2.5,
+      "meanDbfs": -23.44,
+      "peakDbfs": -6.57,
+      "gainDb": -1.27,
+      "beforeGap": [
+        69.003605,
+        69.356871
+      ],
+      "afterGap": null,
+      "matchingTake1Alignment": [
+        69.97,
+        72.09
+      ]
+    }
+  ],
+  "independentCheck": {
+    "recognizer": "Vosk small en-US 0.15 offline (official model downloaded; no audio uploaded)",
+    "fullRawTakeCount": 2,
+    "postCutCount": 19,
+    "exactUnnormalizedTokenMatchCount": 7,
+    "lineContainment": "Each isolated recognizer result corresponds to intended complete caption; no cross-line words or extra cue detected; exact accent/homophone transcript not independently certified",
+    "humanListening": "not performed"
+  },
+  "nativeMacVerification": {
+    "speechLocale": "en_GB",
+    "allFinalClipsCheck": "19/19 matched normalized words, one homophone sight/site; punctuation and compound spacing normalized",
+    "alternateDrag": {
+      "source": "jim-active19-take-1.mp3",
+      "sourceStart": 0,
+      "sourceEnd": 3.8,
+      "trailingSilenceWindow": [
+        3.509025,
+        4.094898
+      ],
+      "leadingSilenceMs": 75,
+      "gainDb": 0.95,
+      "decodedSeconds": 3.8,
+      "meanDbfs": -23.8,
+      "peakDbfs": -4.4,
+      "reason": "raw take2 correct but isolated recognition misheard starting words; alternate take1 isolated exact"
+    },
+    "files": "native-take1.tsv, native-take2.tsv, native-post-cut.tsv",
+    "subjectiveListening": "not certified"
+  }
+}

@@ -11,7 +11,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.blueprint.drag": {
     "brief": "Drag it into position, mate. You'll see where it wants to snap.",
-    "event": null
+    "event": "gaffer.v3.blueprint.drag"
   },
   "gaffer.v3.blueprint.snap": {
     "brief": "See it light up? That's your spot.",
@@ -31,7 +31,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.blueprint.blocked": {
     "brief": "That spot's blocked. Try somewhere clear.",
-    "event": null
+    "event": "gaffer.v3.blueprint.blocked"
   },
   "gaffer.v3.blueprint.access_missing": {
     "brief": "Your marked route's blocked. See what's highlighted.",
@@ -39,11 +39,11 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.event.budget": {
     "brief": "Not enough credits for that lot. Return some kit or try a smaller order.",
-    "event": null
+    "event": "gaffer.v3.event.budget"
   },
   "gaffer.v3.event.cancel_order": {
     "brief": "Order cancelled. Your reserved kit is back in the stock list.",
-    "event": null
+    "event": "gaffer.v3.event.cancel_order"
   },
   "gaffer.v3.blueprint.order": {
     "brief": "That's your order booked. Watch the kit arrive and the crew build it.",
@@ -55,11 +55,11 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.blueprint.build": {
     "brief": "Bit by bit, mate. Watch that rig come together.",
-    "event": null
+    "event": "gaffer.v3.blueprint.build"
   },
   "gaffer.v3.blueprint.crew": {
-    "brief": "Crew booked. Your build time and costs have changed.",
-    "event": null
+    "brief": "Crew numbers changed, mate. Check your build time and costs.",
+    "event": "gaffer.v3.blueprint.crew"
   },
   "gaffer.v3.event.await_crew": {
     "brief": "We're waiting on crew for that order. Have a look at the staffing list.",
@@ -67,7 +67,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.event.orders_done": {
     "brief": "That's the last order installed. Check the brief before showtime.",
-    "event": null
+    "event": "gaffer.v3.event.orders_done"
   },
   "gaffer.v3.event.instant": {
     "brief": "Free build, mate. Place it where you want. No deliveries or crew bills in this mode.",
@@ -75,15 +75,15 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.event.pending_go": {
     "brief": "Hold up, mate. Let the last deliveries finish before we open.",
-    "event": null
+    "event": "gaffer.v3.event.pending_go"
   },
   "gaffer.v3.blueprint.power_missing": {
     "brief": "Power's missing from your game checks. Have a look at the list.",
-    "event": null
+    "event": "gaffer.v3.blueprint.power_missing"
   },
   "gaffer.v3.blueprint.pit_missing": {
     "brief": "Front-of-stage protection missing. Check your game plan.",
-    "event": null
+    "event": "gaffer.v3.blueprint.pit_missing"
   },
   "gaffer.v3.event.checks": {
     "brief": "Hold it there. Do the crew check before we switch anything on.",
@@ -151,19 +151,19 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.event.strike_production": {
     "brief": "Production kit first. Back to the hire list, bit by bit.",
-    "event": null
+    "event": "gaffer.v3.event.strike_production"
   },
   "gaffer.v3.event.strike_structure": {
     "brief": "Structures and venue kit next. Keep the return manifest tidy.",
-    "event": null
+    "event": "gaffer.v3.event.strike_structure"
   },
   "gaffer.v3.event.strike_ground": {
     "brief": "Last of the ground and site kit, mate. Nothing left behind.",
-    "event": null
+    "event": "gaffer.v3.event.strike_ground"
   },
   "gaffer.v3.event.strike_no_staff": {
     "brief": "We're short of crew for that batch. Call in cover or staff that department.",
-    "event": null
+    "event": "gaffer.v3.event.strike_no_staff"
   },
   "gaffer.v3.event.strike_cover": {
     "brief": "Cover crew booked. That extra cost goes on the final receipt.",
@@ -183,7 +183,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.event.payout_even": {
     "brief": "We've broken even on that one. Check the costs before the next job.",
-    "event": null
+    "event": "gaffer.v3.event.payout_even"
   },
   "gaffer.v3.event.payout_practice": {
     "brief": "Practice job finished. No career credits this time, but you've got the hang of it.",
@@ -275,7 +275,7 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.contract.rave_reveal": {
     "brief": "Now that's a proper old-school rave. Where's my whistle?",
-    "event": null
+    "event": "gaffer.v3.contract.rave_reveal"
   },
   "gaffer.v3.contract.soundclub": {
     "brief": "Club night. Sound, lights, DJ booth. Let's bring the place to life.",
@@ -295,11 +295,11 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.club.modern_reveal": {
     "brief": "Now that's a proper club night. Bring it on!",
-    "event": null
+    "event": "gaffer.v3.club.modern_reveal"
   },
   "gaffer.v3.director.ready": {
     "brief": "Director's ready. Choose your shots and let the camera do the talking.",
-    "event": null
+    "event": "gaffer.v3.director.ready"
   },
   "gaffer.v3.director.saved": {
     "brief": "Lovely little film, that. It's saved on this device.",
@@ -311,11 +311,11 @@ export const CREATIVE_VOICE_PLAN = {
   },
   "gaffer.v3.director.cancel": {
     "brief": "No worries, mate. Your layout's still here.",
-    "event": null
+    "event": "gaffer.v3.director.cancel"
   }
 } as const;
 export type CreativeVoiceHook = keyof typeof CREATIVE_VOICE_PLAN;
-type VoiceDelivery={event:string;caption:string};
+type VoiceDelivery={event:string;caption:string;seconds?:number};
 type VoiceRequester={hasVoiceCue(event:string):boolean;requestVoice(events:readonly string[]):VoiceDelivery|null};
 type RequestOptions={hook:CreativeVoiceHook;gate:string;accepted:Set<string>;filmActive:boolean};
 export function resolveCreativeVoice(hook:CreativeVoiceHook):{brief:string;event:string|null}{

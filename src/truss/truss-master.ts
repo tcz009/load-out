@@ -3026,7 +3026,7 @@ export class TrussMaster {
     }catch(e){if(!this.destroyed)this.roomFilmStatus=e instanceof Error?e.message:'Recording stopped.';}
     finally{
       this.roomFilmAbort=null;
-      if(!this.destroyed){this.root.classList.remove('tm-room-recording');if(show!==originalShow)this.scene.setRoomShow(originalShow,d.pieces);camera?.restore();this.syncRoomFrame();this.renderPalette();this.renderStudio();this.renderToolbar();this.updateRoomFilmPanel();}
+      if(!this.destroyed){this.root.classList.remove('tm-room-recording');if(show!==originalShow)this.scene.setRoomShow(originalShow,d.pieces);camera?.restore();this.syncRoomFrame();this.renderPalette();this.renderStudio();this.renderToolbar();this.updateRoomFilmPanel();if(owner.signal.aborted)this.roomBrief('gaffer.v3.director.cancel');}
     }
   }
   private async persistRoomFilm():Promise<void>{
@@ -3050,7 +3050,7 @@ export class TrussMaster {
       this.roomBriefSeen.add(gate);if(this.roomBriefSeen.size>1200)this.roomBriefSeen.delete(this.roomBriefSeen.values().next().value!);
       try{this.storage?.setItem('loadout.room-briefs.v1',JSON.stringify([...this.roomBriefSeen]));}catch{}
       const result=requestCreativeVoice(this.audio,{hook,gate,accepted:this.roomVoiceAccepted,filmActive:!!this.roomFilmAbort});
-      if(settings.subtitles){if(result.delivery)this.say(result.delivery.caption);else this.showToast('Crew brief: '+result.brief,'info',3.8);}
+      if(settings.subtitles){if(result.delivery)this.say(result.delivery.caption,{duration:Math.max(2.8,Math.min(8,(result.delivery.seconds??4.2)+.2))});else this.showToast('Crew brief: '+result.brief,'info',3.8);}
     }catch{/* voice remains optional */}
   }
   private roomBrief(hook:CreativeVoiceHook):void{this.roomCue(hook);}

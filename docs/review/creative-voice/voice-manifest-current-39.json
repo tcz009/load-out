@@ -1,0 +1,4906 @@
+{
+  "baseline": "0f20257",
+  "voice": "Jim - Cockney London (existing approved cue catalogue)",
+  "counts": {
+    "originalHooks": 150,
+    "newUniqueHooks": 58,
+    "allUniqueHooks": 208,
+    "allScriptOnly": 135,
+    "allVerifiedAudioMappingHooks": 73,
+    "newStats": {
+      "script-only": 29,
+      "audio-recorded": 25,
+      "audio-existing": 4
+    },
+    "newContextStats": {
+      "audio-recorded": 39,
+      "audio-existing": 8,
+      "script-only": 31
+    },
+    "registeredAudioEventsTargetAfterIntegration": 206
+  },
+  "existingAndNewHooks": [
+    {
+      "event": "gaffer.v3.tour.brief",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "morning briefing, once per tour",
+      "caption": "Morning, crew. Headliner first, little acts through the day, then we're out of here.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.brief.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.headliner_arrival",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "headliner artic docks",
+      "caption": "Big wagon first. We've got the headline rig to get ready.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.headliner_arrival.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.headliner_stock",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "headliner unload starts",
+      "caption": "Keep the headline band's cases together. That's their lot, not ours.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.headliner_stock.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.headliner_build",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "headline backline placement starts",
+      "caption": "Get the big band's backline built to their plan.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.headliner_build.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.headliner_stow",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "headliner rig ready, secure stage wing available",
+      "caption": "Lovely. Park the headline set in its marked wing till tonight.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.headliner_stow.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_arrival",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "each support van is docked",
+      "caption": "Next band's in. Let's see what they've brought us.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_arrival.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_check",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "actual van manifest shown",
+      "caption": "Check their rider against their cases. We're not borrowing from the headliner.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_check.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_unload",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "first support case unlocked",
+      "caption": "This van's kit only, mate. Everything else stays put.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_unload.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_place",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "support set plan shown",
+      "caption": "Follow their stage plan. They've got a different set-up.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_place.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_ready",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "all support tasks validated",
+      "caption": "That's this lot ready. Over to the stage manager!",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_ready.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_live",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "performance starts",
+      "caption": "They're on! Grab a breather while you can.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_live.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_strike",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "performance ends, player changeover begins",
+      "caption": "Right, they're off. Clear their set, but keep our shared kit where it is.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_strike.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_return",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "support gear packed into its own cases",
+      "caption": "Back in their own cases, mate. No mysterious souvenirs.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_return.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_van",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "support loading scene opens",
+      "caption": "Back into their van, same gear they came in with.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_van.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_wrong_owner",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "wrong owner selected, no inventory mutation",
+      "caption": "Hold up! That belongs to another band.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_wrong_owner.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_manifest_gap",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "van dispatch blocked for missing items",
+      "caption": "Case missing from their list. Find it before we send them.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_manifest_gap.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.support_departed",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "support van dispatch success, after cinematic",
+      "caption": "Lovely. Next act can come in now.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.support_departed.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.headline_restore",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "last support dispatch and headline setup opens",
+      "caption": "Here comes the big one. Bring that headline set out of the wing.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.headline_restore.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.headline_ready",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "headliner setup validated",
+      "caption": "Headliner ready. That's what we've been building towards!",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.headline_ready.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.headline_go",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "headline show starts",
+      "caption": "Right, crew. Big moment. Let's give 'em a show!",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.headline_go.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.headline_finish",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "final act ends",
+      "caption": "That's the last act done. We ain't going home just yet.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.headline_finish.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.packdown",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "venue cleared and strike game enabled",
+      "caption": "Break it down, bit by bit. Everything has its own case.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.packdown.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.packdown_shared",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "venue-owned stock phase",
+      "caption": "Shared kit back to our stores. Band kit to their own wagon.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.packdown_shared.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.packdown_missing",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "final manifest fails",
+      "caption": "Something's not accounted for. Check the missing list.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.packdown_missing.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.artic_load",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "all tour assets packed and loading starts",
+      "caption": "Big wagon's waiting. All our touring gear goes back on.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.artic_load.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.strapped",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "virtual straps verified",
+      "caption": "That's our load accounted for. Ready for dispatch.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.strapped.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.next_destination",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "successful dispatch, itinerary shown",
+      "caption": "And we're off to the next stop! Same wagon, same crew, brand new venue.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.next_destination.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.day_complete",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "destination transfer complete, save committed",
+      "caption": "From the first case to the last encore. Proper day's work, mate.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.day_complete.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.banter",
+      "category": "tour",
+      "priority": "1",
+      "optional": "true",
+      "cooldownSec": "90",
+      "context": "quiet interval only",
+      "caption": "Funny how the band's always got an encore, but we've never got an early finish.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.banter.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.banter_van",
+      "category": "tour",
+      "priority": "1",
+      "optional": "true",
+      "cooldownSec": "90",
+      "context": "quiet interval while van loading",
+      "caption": "That van looked bigger when it was empty, didn't it?",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.tour.banter_van.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.brief",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "festival GO complete, operations mode introduced",
+      "caption": "Show's on, crew. Stay near your radio. Things never go perfectly all day.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.brief.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.changeover_call",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "scheduled stage-changeover triggered",
+      "caption": "Stage crew, changeover coming up. Check the next band's plan.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.changeover_call.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.changeover_urgent",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "changeover target approaching but task incomplete",
+      "caption": "Next act's waiting. Tell me when your stage is ready.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.changeover_urgent.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.changeover_clear",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "stage-changeover complete",
+      "caption": "Next set's in. Lovely, hand it back to the stage manager.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.changeover_clear.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.power_call",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "local-power-fault generated for installed zone",
+      "caption": "We've lost power in one zone. Check the fault ticket.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.power_call.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.power_game_lock",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "affected virtual zone marked disabled",
+      "caption": "That zone's locked off in the game. Match the tagged spare.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.power_game_lock.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.power_restored",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "matching virtual repair validated",
+      "caption": "That zone's back. The rest of the festival never stopped!",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.power_restored.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.tent_speaker_call",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "tent-speaker-failure generated",
+      "caption": "Audio crew, speaker's gone in the tent. There's a spare on the stock list.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.tent_speaker_call.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.signal_call",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "speaker-signal-fault generated",
+      "caption": "Lost signal in that speaker zone. Check the marked fault.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.signal_call.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.led_call",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "led-panel-fault generated",
+      "caption": "Video crew, one LED panel's playing silly buggers. Check the ticket.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.led_call.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.light_call",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "lighting-fixture-fault generated",
+      "caption": "Lighting crew, we've got one fixture out. Check which one.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.light_call.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.mic_call",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "missing-mic generated",
+      "caption": "They've lost a mic. Have a look at the spare list.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.mic_call.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.seat_call",
+      "category": "live",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "seating-top-up generated",
+      "caption": "Can we get the last few seats into that marked bay?",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.seat_call.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.barrier_call",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "barrier-replacement generated",
+      "caption": "Barrier crew, damaged section's marked on your plan. Match the replacement.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.barrier_call.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.spare_wrong",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "spare mismatched; no stock movement",
+      "caption": "Wrong spare, mate. Check the item tag on the ticket.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.spare_wrong.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.spare_none",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "valid spare unavailable in company stock",
+      "caption": "We're out of that spare. Check your hire and delivery options.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.spare_none.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.dispatch",
+      "category": "live",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "qualified virtual crew dispatched",
+      "caption": "Crew's on the way. Keep an eye on the other stages.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.dispatch.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.dispatch_locked",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "chosen crew not qualified for task",
+      "caption": "That job needs a qualified crew in the game.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.dispatch_locked.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.restored",
+      "category": "live",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "incident complete, actual work validated",
+      "caption": "Sorted. That's the affected zone back in business.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.restored.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.queue",
+      "category": "live",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "two or more distinct outstanding incidents",
+      "caption": "Couple of calls on the board. Pick which one needs you first.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.queue.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.live.banter",
+      "category": "live",
+      "priority": "1",
+      "optional": "true",
+      "cooldownSec": "90",
+      "context": "radio idle, no unresolved urgent ticket",
+      "caption": "Radio's quiet. That's normally when someone finds me.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.live.banter.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.intro",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "Training Yard first visit",
+      "caption": "Right, trainee. Game tickets only, not real licences. Let's get you started.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.intro.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.practice",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "practice mode begins",
+      "caption": "This is practice. No penalty, no rush.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.practice.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.assessment",
+      "category": "plant",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "assessment begins",
+      "caption": "Your test, not a race. Hit the game markers and finish the course.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.assessment.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.warehouse",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "warehouse forklift test brief",
+      "caption": "Warehouse forks today. Collect the marked load and complete the route.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.warehouse.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.heavy",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "heavy forklift test brief",
+      "caption": "Bigger machine, bigger load. Follow the yard game markers.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.heavy.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.rough",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "rough terrain forklift test brief",
+      "caption": "Out on the grass and gravel today. Follow your marked delivery route.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.rough.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.compact_tele",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "compact telehandler test brief",
+      "caption": "Little telly handler today. Complete its marked delivery challenge.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.compact_tele.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.touring_tele",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "touring telehandler test brief",
+      "caption": "Touring telly handler today. That PA dolly's waiting for its game delivery.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.touring_tele.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.high_tele",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "high reach telehandler test brief",
+      "caption": "Upper deck delivery. Both flightcased desks need their own marked spot.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.high_tele.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.scissor",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "scissor lift test brief",
+      "caption": "Scissor lift game. Get to the marked work point and place the item.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.scissor.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.cherry",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "cherry picker test brief",
+      "caption": "Cherry picker next. Visit the marked points and finish the fixture puzzle.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.cherry.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.material",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "material lift test brief",
+      "caption": "Little material lift today. Complete the marked rig puzzle.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.material.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.loadercrane",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "truck-mounted loader crane test brief",
+      "caption": "Loader crane game. Pick the marked load and finish its placement challenge.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.loadercrane.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.mobilecrane",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "mobile stage crane test brief",
+      "caption": "Big crane game. Complete the marked roof and stage module puzzle.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.mobilecrane.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.objective",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "assessment objective success, next objective exists",
+      "caption": "That's one objective done. Next mark's on your screen.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.objective.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.error",
+      "category": "plant",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "collision or objective violation recorded",
+      "caption": "That one's a fault on your score. Reset the attempt or try again.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.error.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.park",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "all placement objectives done, virtual park objective pending",
+      "caption": "One last game marker. Finish in the marked parking bay.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.park.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.pass",
+      "category": "plant",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "ticket awarded and saved",
+      "caption": "Lovely jubbly! You've earned your game ticket. Proper job!",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.pass.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.fail",
+      "category": "plant",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "assessment failed, results shown",
+      "caption": "Not quite, mate. Look at your results, have another go.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.fail.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.best",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "existing ticket and new best saved",
+      "caption": "New best result. You're getting the hang of this.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.best.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.locked",
+      "category": "plant",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "paid contract is blocked by missing virtual ticket",
+      "caption": "You need the game ticket for that job, or hire a qualified operator.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.locked.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.hired",
+      "category": "plant",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "qualified fictional operator hired successfully",
+      "caption": "That's an operator booked. Check your new job costs.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.hired.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.plant.banter",
+      "category": "plant",
+      "priority": "1",
+      "optional": "true",
+      "cooldownSec": "90",
+      "context": "practice idle interlude",
+      "caption": "We're not at Brands Hatch, sunshine.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.plant.banter.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.wedding",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "hotel-wedding briefing",
+      "caption": "Wedding in the hotel. Dancefloor, tables, chairs, DJ. Let's make it look smart.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.wedding.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.conference",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "corporate-conference briefing",
+      "caption": "Corporate do today. Lectern, screen, mics and tidy rows, please.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.conference.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.expo",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "expo-four-bays briefing",
+      "caption": "Exhibition hall. Four separate bays, all with their own kit list.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.expo.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.park",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "local-park briefing",
+      "caption": "Little park festival. Keep it tidy and build to your brief.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.park.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.stadium",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "stadium-concert briefing",
+      "caption": "Stadium today! Pitch flooring first, then the big production.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.stadium.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.weekender",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "big-weekender briefing",
+      "caption": "Two stages, a campsite and a whole weekend. This one's a proper festival.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.weekender.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.industrial",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "industrial-press briefing",
+      "caption": "Industrial hall today. That press job's got screens, lighting and a big reveal.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.industrial.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.warehouse",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "warehouse-dual briefing",
+      "caption": "Two rooms in this warehouse. Two different shows to build.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.warehouse.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.soundclub",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "sound-club briefing",
+      "caption": "Club night. Sound, lights, DJ booth. Let's bring the place to life.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.soundclub.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.contract.soundclub",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.contract.soundclub.mp3",
+          "seconds": 4.976
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.theatreclub",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "theatre-club briefing",
+      "caption": "Theatre club today. Balcony and main floor each have their own plan.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.theatreclub.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.rave",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "future-myth-nye briefing",
+      "caption": "We're back in the nineties, mate. Proper stacks, decks, smoke and lasers.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.rave.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.contract.rave",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.contract.rave.mp3",
+          "seconds": 4.848
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.rave_reveal",
+      "category": "contract",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "heritage room GO complete",
+      "caption": "Now that's a proper old-school rave. Where's my whistle?",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.rave_reveal.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.contract.rave_reveal",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.contract.rave_reveal.mp3",
+          "seconds": 3.869
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.delays",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "delay-towers briefing",
+      "caption": "Big field, big P A. Those delay tower dollies need their own delivery.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.delays.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.foh",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "foh-upper-deck briefing",
+      "caption": "Front of house is two floors today. Lighting and sound desks go to their marked bays.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.foh.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.survey",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "first contract survey screen",
+      "caption": "Have a look round the venue before you start ordering kit.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.survey.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.contract.brief",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "new contract brief displayed",
+      "caption": "Check what the client wants, mate. Then put your quote together.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.contract.brief.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.start",
+      "category": "quote",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "quote panel opened",
+      "caption": "Kit, crew, wagons, venue. Put the whole job in the quote.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.start.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.stock",
+      "category": "quote",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "stock selector introduced",
+      "caption": "Check what's in stock before you hire anything extra.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.stock.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.short",
+      "category": "quote",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "a mandatory item remains missing",
+      "caption": "You're missing something on the brief. Have another butcher's.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.short.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.extra",
+      "category": "quote",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "unneeded cost flagged, optional hint",
+      "caption": "That bit of kit's costing you money, and the brief doesn't need it.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.extra.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.crew",
+      "category": "quote",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "crew count controls shown",
+      "caption": "Extra hands cost more, but you'll get the job done quicker.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.crew.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.transport",
+      "category": "quote",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "transport booking shown",
+      "caption": "Get the right wagon for the actual kit list.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.transport.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.express",
+      "category": "quote",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "missing kit and express option available",
+      "caption": "We can get that kit in express, but it'll cost you.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.express.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.express_confirm",
+      "category": "quote",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "player purchases virtual express dispatch",
+      "caption": "Express hire booked. That's extra off the job's profit.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.express_confirm.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.no_funds",
+      "category": "quote",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "virtual funds insufficient",
+      "caption": "Not enough in the company pot for that order, mate.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.no_funds.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.accepted",
+      "category": "quote",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "client contract accepted in-game",
+      "caption": "Quote accepted! Get the kit and crew booked in.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.accepted.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.profit",
+      "category": "quote",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "final settlement calculated",
+      "caption": "Have a look at the final accounts. That's what the job actually earned.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.profit.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.quote.loss",
+      "category": "quote",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "final settlement negative",
+      "caption": "That one's cost us money. Have a look where the extras went.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.loss.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.quote.loss",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.quote.loss.mp3",
+          "seconds": 3.532
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.quote.reputation",
+      "category": "quote",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "positive reputation reward granted",
+      "caption": "Client's happy. That's another good name for the company.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.quote.reputation.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.blueprint.intro",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "direct build controls first exposed",
+      "caption": "Your event, your design. Pick the kit and put it where you want it.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.intro.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.intro",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.intro.mp3",
+          "seconds": 4.689
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.drag",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "first selected piece available to drag",
+      "caption": "Drag it into position, mate. You'll see where it wants to snap.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.drag.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.drag",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.drag.mp3",
+          "seconds": 3.8
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.blocked",
+      "category": "blueprint",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "snap candidate invalid, no mutation",
+      "caption": "That spot's blocked. Try somewhere clear.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.blocked.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.blocked",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.blocked.mp3",
+          "seconds": 2.99
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.rotate",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "rotation control first used",
+      "caption": "Turn the piece round till it fits your design.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.rotate.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.blueprint.move_group",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "first group-edit control exposed",
+      "caption": "Grab the whole group and move it together.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.move_group.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.blueprint.template",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "first reusable template saved",
+      "caption": "Rig saved. Bring it back for the next job.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.template.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.blueprint.order",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "first large kit package ordered",
+      "caption": "That's your order booked. Watch the kit arrive and the crew build it.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.order.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.order",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.order.mp3",
+          "seconds": 4.376
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.delivery",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "truck arrival animation begins",
+      "caption": "Wagon's here! Let's get that build underway.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.delivery.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.delivery",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.delivery.mp3",
+          "seconds": 2.956
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.build",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "visible first large assembly starts",
+      "caption": "Bit by bit, mate. Watch that rig come together.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.build.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.build",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.build.mp3",
+          "seconds": 3.202
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.crew",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "staffing changes confirmed",
+      "caption": "Crew numbers changed, mate. Check your build time and costs.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.crew.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.crew",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.crew.mp3",
+          "seconds": 3.807
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.power_missing",
+      "category": "blueprint",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "GO blocked by missing virtual power",
+      "caption": "Power's missing from your game checks. Have a look at the list.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.power_missing.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.power_missing",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.power_missing.mp3",
+          "seconds": 3.331
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.pit_missing",
+      "category": "blueprint",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "GO blocked by missing protection",
+      "caption": "Front-of-stage protection missing. Check your game plan.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.pit_missing.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.pit_missing",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.pit_missing.mp3",
+          "seconds": 3.656
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.access_missing",
+      "category": "blueprint",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "GO blocked by marked access invalid",
+      "caption": "Your marked route's blocked. See what's highlighted.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.access_missing.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.blueprint.go_ready",
+      "category": "blueprint",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "all virtual GO requirements valid",
+      "caption": "Ready when you are. Hit GO and let's see your event.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.go_ready.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.blueprint.go",
+      "category": "blueprint",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "actual event reveal started",
+      "caption": "You built it, mate. Now watch it come to life!",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.go.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.go",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.go.mp3",
+          "seconds": 3.037
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.replay",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "replay of saved design opened",
+      "caption": "Same design, different day. See if you can beat your last run.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.replay.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.blueprint.banter",
+      "category": "blueprint",
+      "priority": "1",
+      "optional": "true",
+      "cooldownSec": "90",
+      "context": "no pending construction/incident cue",
+      "caption": "You're the boss now? Don't forget who made the tea!",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.blueprint.banter.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.tour.dispatch",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "confirmed Strap & Send; actual approved dispatch hook only",
+      "caption": "Straps on. Lovely. Send it.",
+      "action": "reuse",
+      "existingEvent": "truck.dispatch",
+      "existingFile": "A/truck.dispatch.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "truck.dispatch",
+      "takes": [
+        {
+          "file": "A/truck.dispatch.mp3",
+          "seconds": 2.93
+        },
+        {
+          "file": "B/truck.dispatch.mp3",
+          "seconds": 2.93
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.tour.clean_finish",
+      "category": "tour",
+      "priority": "4",
+      "optional": "false",
+      "cooldownSec": "18",
+      "context": "zero damage and complete shift; optional alternate final reward",
+      "caption": "Whole shift without a scratch. Beautiful.",
+      "action": "reuse",
+      "existingEvent": "reward.clean",
+      "existingFile": "A/reward.clean.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "reward.clean",
+      "takes": [
+        {
+          "file": "A/reward.clean.mp3",
+          "seconds": 3.054
+        },
+        {
+          "file": "B/reward.clean.mp3",
+          "seconds": 3.131
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.tour.retry",
+      "category": "tour",
+      "priority": "1",
+      "optional": "true",
+      "cooldownSec": "90",
+      "context": "failed touring puzzle recovery",
+      "caption": "Never mind, mate. We go again.",
+      "action": "reuse",
+      "existingEvent": "level.retry",
+      "existingFile": "A/level.retry.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "level.retry",
+      "takes": [
+        {
+          "file": "A/level.retry.mp3",
+          "seconds": 2.06
+        },
+        {
+          "file": "B/level.retry.mp3",
+          "seconds": 2.1
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.live.radio_check",
+      "category": "live",
+      "priority": "1",
+      "optional": "true",
+      "cooldownSec": "90",
+      "context": "radio quiet, only when no urgent incident",
+      "caption": "Radio check. Anyone actually listening?",
+      "action": "reuse",
+      "existingEvent": "banter.radio",
+      "existingFile": "A/banter.radio.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "banter.radio",
+      "takes": [
+        {
+          "file": "A/banter.radio.mp3",
+          "seconds": 2.446
+        },
+        {
+          "file": "B/banter.radio.mp3",
+          "seconds": 2.473
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.live.led_diagnosis",
+      "category": "live",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "LED cabinet fault and test pattern available",
+      "caption": "One of these cabinets is playing up. Run the test pattern.",
+      "action": "reuse",
+      "existingEvent": "gaffer.led.fault_intro",
+      "existingFile": "crew/gaffer.led.fault_intro.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.led.fault_intro",
+      "takes": [
+        {
+          "file": "crew/gaffer.led.fault_intro.mp3",
+          "seconds": 3.866
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.live.led_resolved",
+      "category": "live",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "exact eight-cabinet wall restored only",
+      "caption": "Lovely. All eight firing. Show ready, mate!",
+      "action": "reuse",
+      "existingEvent": "gaffer.led.fault_done",
+      "existingFile": "crew/gaffer.led.fault_done.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.led.fault_done",
+      "takes": [
+        {
+          "file": "crew/gaffer.led.fault_done.mp3",
+          "seconds": 3.709
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.live.seating_done",
+      "category": "live",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "conference layout restored only",
+      "caption": "That's a proper conference layout. Lovely and straight.",
+      "action": "reuse",
+      "existingEvent": "gaffer.seating.conference_complete",
+      "existingFile": "crew/gaffer.seating.conference_complete.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.seating.conference_complete",
+      "takes": [
+        {
+          "file": "crew/gaffer.seating.conference_complete.mp3",
+          "seconds": 4.08
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.plant.retry",
+      "category": "plant",
+      "priority": "1",
+      "optional": "true",
+      "cooldownSec": "90",
+      "context": "failed test, as alternative to plant.fail",
+      "caption": "Never mind, mate. We go again.",
+      "action": "reuse",
+      "existingEvent": "level.retry",
+      "existingFile": "A/level.retry.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "level.retry",
+      "takes": [
+        {
+          "file": "A/level.retry.mp3",
+          "seconds": 2.06
+        },
+        {
+          "file": "B/level.retry.mp3",
+          "seconds": 2.1
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.road",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "actual marked heavy trackway completed",
+      "caption": "Road's ready. Bring on the next delivery.",
+      "action": "reuse",
+      "existingEvent": "gaffer.flooring.road_complete",
+      "existingFile": "crew/gaffer.flooring.road_complete.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.flooring.road_complete",
+      "takes": [
+        {
+          "file": "crew/gaffer.flooring.road_complete.mp3",
+          "seconds": 2.72
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.festival_intro",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "one empty field and exactly two stages",
+      "caption": "Right, crew. We've got one empty field and two stages to build. Let's turn this place into a proper festival.",
+      "action": "reuse",
+      "existingEvent": "gaffer.festival.briefing",
+      "existingFile": "crew/gaffer.festival.briefing.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.festival.briefing",
+      "takes": [
+        {
+          "file": "crew/gaffer.festival.briefing.mp3",
+          "seconds": 7.36
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.festival_power",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "two actual separate game stage feeds",
+      "caption": "Two stage feeds, two separate checks. Follow the game's plan, then we'll bring the show to life.",
+      "action": "reuse",
+      "existingEvent": "gaffer.festival.power",
+      "existingFile": "crew/gaffer.festival.power.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.festival.power",
+      "takes": [
+        {
+          "file": "crew/gaffer.festival.power.mp3",
+          "seconds": 6.96
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.festoon",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "festoon walkway objective",
+      "caption": "Festoon next, mate. Let's light up those walkways.",
+      "action": "reuse",
+      "existingEvent": "gaffer.festival.festoon",
+      "existingFile": "crew/gaffer.festival.festoon.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.festival.festoon",
+      "takes": [
+        {
+          "file": "crew/gaffer.festival.festoon.mp3",
+          "seconds": 3.6
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.welfare",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "cabins, loos and showers all in current work package",
+      "caption": "Cabins, loos and showers. The crew deserve a bit of luxury, don't they?",
+      "action": "reuse",
+      "existingEvent": "gaffer.festival.welfare",
+      "existingFile": "crew/gaffer.festival.welfare.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.festival.welfare",
+      "takes": [
+        {
+          "file": "crew/gaffer.festival.welfare.mp3",
+          "seconds": 5.2
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.barriers",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "individual front-of-stage barrier placements",
+      "caption": "Pit barriers across the front. One section at a time, and keep the pit clear. Crowd stays on the other side.",
+      "action": "reuse",
+      "existingEvent": "gaffer.festival.mojo",
+      "existingFile": "crew/gaffer.festival.mojo.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.festival.mojo",
+      "takes": [
+        {
+          "file": "crew/gaffer.festival.mojo.mp3",
+          "seconds": 7.47
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.barriers_done",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "exactly four barriers, pit clear",
+      "caption": "Four pit barrier sections in, pit clear. Lovely job.",
+      "action": "reuse",
+      "existingEvent": "gaffer.festival.mojo_complete",
+      "existingFile": "crew/gaffer.festival.mojo_complete.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.festival.mojo_complete",
+      "takes": [
+        {
+          "file": "crew/gaffer.festival.mojo_complete.mp3",
+          "seconds": 4.21
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.cable",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "matching FOH-to-stage marked cable task",
+      "caption": "Run the cable from front of house to the stage. Keep the walkway clear.",
+      "action": "reuse",
+      "existingEvent": "gaffer.cable.intro",
+      "existingFile": "crew/gaffer.cable.intro.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.cable.intro",
+      "takes": [
+        {
+          "file": "crew/gaffer.cable.intro.mp3",
+          "seconds": 5.146
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.wedding_plan",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "5",
+      "context": "venue drawing actually visible",
+      "caption": "Have a butcher's at the drawing first.",
+      "action": "reuse",
+      "existingEvent": "tutorial.plan",
+      "existingFile": "A/tutorial.plan.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "tutorial.plan",
+      "takes": [
+        {
+          "file": "A/tutorial.plan.mp3",
+          "seconds": 2.168
+        },
+        {
+          "file": "B/tutorial.plan.mp3",
+          "seconds": 2.133
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.contract.rave_backline",
+      "category": "contract",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "actual band backline objective only",
+      "caption": "Drums, amps, keys and mics. Let's get the band set up before they start moaning.",
+      "action": "reuse",
+      "existingEvent": "gaffer.festival.backline",
+      "existingFile": "crew/gaffer.festival.backline.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.festival.backline",
+      "takes": [
+        {
+          "file": "crew/gaffer.festival.backline.mp3",
+          "seconds": 6.16
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.select",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "5",
+      "context": "kit picker first hint",
+      "caption": "Tap the bit of kit you want, mate.",
+      "action": "reuse",
+      "existingEvent": "tutorial.select",
+      "existingFile": "A/tutorial.select.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "tutorial.select",
+      "takes": [
+        {
+          "file": "A/tutorial.select.mp3",
+          "seconds": 2.268
+        },
+        {
+          "file": "B/tutorial.select.mp3",
+          "seconds": 2.263
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.snap",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "5",
+      "context": "actual valid visible highlighted snap target",
+      "caption": "See it light up? That's your spot.",
+      "action": "reuse",
+      "existingEvent": "tutorial.snap",
+      "existingFile": "A/tutorial.snap.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "tutorial.snap",
+      "takes": [
+        {
+          "file": "A/tutorial.snap.mp3",
+          "seconds": 2.363
+        },
+        {
+          "file": "B/tutorial.snap.mp3",
+          "seconds": 2.254
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.undo",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "5",
+      "context": "enabled Undo action",
+      "caption": "Changed your mind? Hit undo.",
+      "action": "reuse",
+      "existingEvent": "tutorial.undo",
+      "existingFile": "A/tutorial.undo.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "tutorial.undo",
+      "takes": [
+        {
+          "file": "A/tutorial.undo.mp3",
+          "seconds": 2.097
+        },
+        {
+          "file": "B/tutorial.undo.mp3",
+          "seconds": 2.145
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.zoom",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "5",
+      "context": "first touch pinch hint only",
+      "caption": "Pinch the screen for a closer look.",
+      "action": "reuse",
+      "existingEvent": "tutorial.zoom",
+      "existingFile": "A/tutorial.zoom.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "tutorial.zoom",
+      "takes": [
+        {
+          "file": "A/tutorial.zoom.mp3",
+          "seconds": 2.172
+        },
+        {
+          "file": "B/tutorial.zoom.mp3",
+          "seconds": 2.125
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.perfect",
+      "category": "blueprint",
+      "priority": "1",
+      "optional": "true",
+      "cooldownSec": "90",
+      "context": "valid successful snap, low-frequency banter",
+      "caption": "Lovely jubbly!",
+      "action": "reuse",
+      "existingEvent": "placement.perfect",
+      "existingFile": "A/placement.perfect.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "placement.perfect",
+      "takes": [
+        {
+          "file": "A/placement.perfect.mp3",
+          "seconds": 2.04
+        },
+        {
+          "file": "B/placement.perfect.mp3",
+          "seconds": 2.03
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.rotate_quarter",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "5",
+      "context": "only confirmed quarter-turn operation",
+      "caption": "Give it a quarter turn, mate.",
+      "action": "reuse",
+      "existingEvent": "placement.rotate",
+      "existingFile": "A/placement.rotate.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "placement.rotate",
+      "takes": [
+        {
+          "file": "A/placement.rotate.mp3",
+          "seconds": 1.76
+        },
+        {
+          "file": "B/placement.rotate.mp3",
+          "seconds": 1.73
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.drawings",
+      "category": "blueprint",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "5",
+      "context": "drawing visible, alternate first-time plan hint",
+      "caption": "Have a butcher's at the drawing first.",
+      "action": "reuse",
+      "existingEvent": "tutorial.plan",
+      "existingFile": "A/tutorial.plan.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "tutorial.plan",
+      "takes": [
+        {
+          "file": "A/tutorial.plan.mp3",
+          "seconds": 2.168
+        },
+        {
+          "file": "B/tutorial.plan.mp3",
+          "seconds": 2.133
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.blueprint.retry",
+      "category": "blueprint",
+      "priority": "1",
+      "optional": "true",
+      "cooldownSec": "90",
+      "context": "retry available after failed build",
+      "caption": "Never mind, mate. We go again.",
+      "action": "reuse",
+      "existingEvent": "level.retry",
+      "existingFile": "A/level.retry.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "level.retry",
+      "takes": [
+        {
+          "file": "A/level.retry.mp3",
+          "seconds": 2.06
+        },
+        {
+          "file": "B/level.retry.mp3",
+          "seconds": 2.1
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.shift.early",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "once per shift per forecast condition at safe changeover/strike checkpoint",
+      "caption": "Looks like we're gonna get out early, lads!",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "crew/gaffer.v3.shift.early.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.shift.early",
+      "takes": [
+        {
+          "file": "crew/gaffer.v3.shift.early.mp3",
+          "seconds": 2.429
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.shift.staying_back",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "once per shift per forecast condition at safe changeover/strike checkpoint",
+      "caption": "Looks like we're staying back, lads.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "crew/gaffer.v3.shift.staying_back.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.shift.staying_back",
+      "takes": [
+        {
+          "file": "crew/gaffer.v3.shift.staying_back.mp3",
+          "seconds": 2.038
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.shift.overtime",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "once per shift per forecast condition at safe changeover/strike checkpoint",
+      "caption": "Looks like overtime, lads!",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "crew/gaffer.v3.shift.overtime.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.shift.overtime",
+      "takes": [
+        {
+          "file": "crew/gaffer.v3.shift.overtime.mp3",
+          "seconds": 1.829
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.shift.extra_hour",
+      "category": "tour",
+      "priority": "3",
+      "optional": "false",
+      "cooldownSec": "0",
+      "context": "once per shift per forecast condition at safe changeover/strike checkpoint",
+      "caption": "We're gonna need that extra hour.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "crew/gaffer.v3.shift.extra_hour.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.shift.extra_hour",
+      "takes": [
+        {
+          "file": "crew/gaffer.v3.shift.extra_hour.mp3",
+          "seconds": 2.168
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.redo",
+      "category": "event",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "successful redo, optional once",
+      "caption": "There you go, back where we left it.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.redo.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.budget",
+      "category": "event",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "confirmed order rejected for insufficient budget only",
+      "caption": "Not enough credits for that lot. Return some kit or try a smaller order.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.budget.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.budget",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.budget.mp3",
+          "seconds": 4.79
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.cancel_order",
+      "category": "event",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "queued order actually cancelled and stock released",
+      "caption": "Order cancelled. Your reserved kit is back in the stock list.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.cancel_order.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.cancel_order",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.cancel_order.mp3",
+          "seconds": 3.873
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.await_crew",
+      "category": "event",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "staged order stalled by zero department staff, once per blocked order",
+      "caption": "We're waiting on crew for that order. Have a look at the staffing list.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.await_crew.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.orders_done",
+      "category": "event",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "last pending order settled and at least one order previously existed",
+      "caption": "That's the last order installed. Check the brief before showtime.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.orders_done.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.orders_done",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.orders_done.mp3",
+          "seconds": 4.127
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.instant",
+      "category": "event",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "explicit transition to instant practice mode; do not use in contract",
+      "caption": "Free build, mate. Place it where you want. No deliveries or crew bills in this mode.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.instant.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.pending_go",
+      "category": "event",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "actual GO blocked by pending delivery",
+      "caption": "Hold up, mate. Let the last deliveries finish before we open.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.pending_go.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.pending_go",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.pending_go.mp3",
+          "seconds": 3.671
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.checks",
+      "category": "event",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "confirmed GO refused by game checks generally, use only if awaiting crew check before power up",
+      "caption": "Hold it there. Do the crew check before we switch anything on.",
+      "action": "reuse",
+      "existingEvent": "gaffer.power.check",
+      "existingFile": "crew/gaffer.power.check.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.power.check",
+      "takes": [
+        {
+          "file": "crew/gaffer.power.check.mp3",
+          "seconds": 4.32
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.opening",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "cursor 0 newly entered; no duplicate on restore",
+      "caption": "Stand by, crew. Take that opening cue when you're ready.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.opening.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.opened",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "opening action committed",
+      "caption": "We're live! Keep an eye on the show board.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.opened.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.screen_fault",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "cursor 1 actual display signal fault; not a cabinet fault",
+      "caption": "We've lost the screen feed. Check your options before you carry on.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.screen_fault.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.screen_fault",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.screen_fault.mp3",
+          "seconds": 4.101
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.pa_fault",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "cursor 1 actual PA channel fault; not whole-event outage",
+      "caption": "One channel's gone quiet. Hold that part or use the backup mix.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.pa_fault.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.pa_fault",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.pa_fault.mp3",
+          "seconds": 4.706
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.stand_fault",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "cursor 1 actual expo stand lighting fault",
+      "caption": "One stand's lost its lights. See what we can do without closing the whole hall.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.stand_fault.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.stand_fault",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.stand_fault.mp3",
+          "seconds": 4.836
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.fault_held",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "hold action accepted, no false success before action",
+      "caption": "Sorted. That affected section is back in business.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.fault_held.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.backup",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "fallback action accepted, score penalty applied",
+      "caption": "Backup's on. Keep an eye on the client score, mate.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.backup.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.fault_ignored",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "ignore accepted, score reduced",
+      "caption": "We've carried on with the fault. Client's marked us down for that.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.fault_ignored.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.changeover",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "cursor 2, actual changeover prompt, applies expo and stage",
+      "caption": "Next slot's due. Give the crew a checked handover.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.changeover.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.changeover",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.changeover.mp3",
+          "seconds": 3.253
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.changeover_done",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "changeover accepted; not rushed",
+      "caption": "Lovely. Checked handover done, ready for the next slot.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.changeover_done.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.changeover_rushed",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "rush accepted; actual score penalty",
+      "caption": "Rushed that one, didn't we? Client's noticed.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.changeover_rushed.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.final_cue",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "cursor 3, actual close event prompt",
+      "caption": "Last cue, lads. Close the show before we send any kit back.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.final_cue.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.final_cue",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.final_cue.mp3",
+          "seconds": 4.043
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.closed",
+      "category": "live",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "close committed; strike starts",
+      "caption": "Doors closed. Right, let's get our hire kit back.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.closed.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.strike_production",
+      "category": "strike",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "first applicable production strike batch",
+      "caption": "Production kit first. Back to the hire list, bit by bit.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.strike_production.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.strike_production",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.strike_production.mp3",
+          "seconds": 4.199
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.strike_structure",
+      "category": "strike",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "first applicable structure strike batch",
+      "caption": "Structures and venue kit next. Keep the return manifest tidy.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.strike_structure.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.strike_structure",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.strike_structure.mp3",
+          "seconds": 4.5
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.strike_ground",
+      "category": "strike",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "ground/site strike batch, only if present",
+      "caption": "Last of the ground and site kit, mate. Nothing left behind.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.strike_ground.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.strike_ground",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.strike_ground.mp3",
+          "seconds": 3.652
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.strike_no_staff",
+      "category": "strike",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "return-kit rejected due to staffing",
+      "caption": "We're short of crew for that batch. Call in cover or staff that department.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.strike_no_staff.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.strike_no_staff",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.strike_no_staff.mp3",
+          "seconds": 4.496
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.strike_cover",
+      "category": "strike",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "call-cover accepted, cost posted",
+      "caption": "Cover crew booked. That extra cost goes on the final receipt.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.strike_cover.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.strike_done",
+      "category": "strike",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "phase complete and returnedPieces equals totalPieces",
+      "caption": "That's every hire piece back. Check the settlement.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.strike_done.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.strike_done",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.strike_done.mp3",
+          "seconds": 3.503
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.payout_profit",
+      "category": "payout",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "new career receipt persisted, net>0, suppress if strike_done already selected",
+      "caption": "That's profit in the company pot. Have a butcher's at the final receipt.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.payout_profit.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.payout_profit",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.payout_profit.mp3",
+          "seconds": 4.426
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.payout_even",
+      "category": "payout",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "career receipt persisted and net=0",
+      "caption": "We've broken even on that one. Check the costs before the next job.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.payout_even.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.payout_even",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.payout_even.mp3",
+          "seconds": 4.047
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.event.payout_practice",
+      "category": "payout",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "practice receipt, no career credits",
+      "caption": "Practice job finished. No career credits this time, but you've got the hang of it.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.event.payout_practice.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.event.client_happy",
+      "category": "payout",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "new complete persisted receipt, metBrief=true and score>=85; alternative to payout cue, not a second voice",
+      "caption": "Right, that's us done. Client's happy, no complaints!",
+      "action": "reuse",
+      "existingEvent": "reward.finish",
+      "existingFile": "A/reward.finish.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "reward.finish",
+      "takes": [
+        {
+          "file": "A/reward.finish.mp3",
+          "seconds": 3.623
+        },
+        {
+          "file": "B/reward.finish.mp3",
+          "seconds": 3.646
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.conference",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "new conference preset, not resume; actual game marked aisle",
+      "caption": "Conference today, mate. Chairs facing the presentation, keep that marked aisle clear.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.conference.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.room.conference",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.room.conference.mp3",
+          "seconds": 5.212
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.gala",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "new gala preset only",
+      "caption": "Ballroom today. Banquet tables, chairs, dancefloor and a bit of atmosphere.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.gala.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.room.gala",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.room.gala.mp3",
+          "seconds": 5.2
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.wedding",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "if distinct wedding preset/brief is implemented; currently gala/free room, prototype only",
+      "caption": "Wedding layout, mate. Make space for the guests and the dancefloor.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.wedding.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.room.free",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "new empty function room preset",
+      "caption": "Blank function room. Your layout, your choice of kit.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.free.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.room.free",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.room.free.mp3",
+          "seconds": 3.949
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.plan",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "explicit Plan/3D switch to drawing first, first only",
+      "caption": "Have a butcher's at the drawing first.",
+      "action": "reuse",
+      "existingEvent": "tutorial.plan",
+      "existingFile": "A/tutorial.plan.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "tutorial.plan",
+      "takes": [
+        {
+          "file": "A/tutorial.plan.mp3",
+          "seconds": 2.168
+        },
+        {
+          "file": "B/tutorial.plan.mp3",
+          "seconds": 2.133
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.boundary",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "room placement rejected outside room or non-floor",
+      "caption": "Keep the whole bit of kit inside the marked room.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.boundary.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.room.entrance",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "room placement rejected on marked entrance walk",
+      "caption": "Keep the marked entrance clear, mate. Try another position.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.entrance.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.room.aisle",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "conference placement rejected on central aisle",
+      "caption": "That's in the marked centre aisle. Give the layout some breathing room.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.aisle.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.room.overlap",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "room placement rejected for overlapping furniture",
+      "caption": "Those two bits overlap. Move one to a clear spot.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.overlap.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.room.layout_ready",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "explicit validation success with nonempty layout; not real venue approval",
+      "caption": "That layout's passed the game's checks. Have a look round.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.layout_ready.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.room.conference_done",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "only actual conference with aligned rows placed, not general valid room or all presets",
+      "caption": "That's a proper conference layout. Lovely and straight.",
+      "action": "reuse",
+      "existingEvent": "gaffer.seating.conference_complete",
+      "existingFile": "crew/gaffer.seating.conference_complete.mp3",
+      "targetPath": "",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.seating.conference_complete",
+      "takes": [
+        {
+          "file": "crew/gaffer.seating.conference_complete.mp3",
+          "seconds": 4.08
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.preview",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "successful room lighting preview with actual uplights",
+      "caption": "Look at that. Work lights off, time to see your design.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.preview.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.room.preview",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.room.preview.mp3",
+          "seconds": 4.028
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.worklights",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "explicit end lighting preview",
+      "caption": "Back to work lights. You can move the kit again now.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.worklights.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.room.save",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "successful explicit design save, not autosave on every edit",
+      "caption": "Room design saved. Bring it back for the next job.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.save.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.room.save",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.room.save.mp3",
+          "seconds": 3.23
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.room.load",
+      "category": "corporate",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "saved design reopened, first only and never auto-resume loop",
+      "caption": "Room's back on your screen. Carry on with your design.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.room.load.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.club.old_room",
+      "category": "old",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "future actual two-room rave plan exists, not any one-room club",
+      "caption": "Two rooms, two sounds. Start with the main dancefloor and keep the second room clear.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.club.old_room.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.club.old_pa",
+      "category": "old",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "old-school PA stage milestone, avoid claiming real-world specification",
+      "caption": "Proper old-school stacks today. Match the cabinets to the room plan.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.club.old_pa.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.club.old_lighting",
+      "category": "old",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "actual audio and DJ kit placed and next lighting phase",
+      "caption": "Got the decks and the stacks in. Time for the lights and the haze.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.club.old_lighting.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.club.old_checks",
+      "category": "old",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "explicit GO validation with both rooms present",
+      "caption": "Check both room plans before we open the dancefloors.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.club.old_checks.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.club.modern_pa",
+      "category": "modern",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "actual modern club PA/DJ placement milestone",
+      "caption": "P A and booth first, mate. Get this room's production in the right places.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.club.modern_pa.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.club.modern_lights",
+      "category": "modern",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "actual planned production ready; no claim if missing those elements",
+      "caption": "Moving heads, screens and haze. Let's see what you've made of the room.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.club.modern_lights.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.club.modern_checks",
+      "category": "modern",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "explicit game checks all pass, not safety certificate",
+      "caption": "Room checked in the game. Ready for the opening cue.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.club.modern_checks.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.club.modern_reveal",
+      "category": "modern",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "actual live reveal; no second film voice",
+      "caption": "Now that's a proper club night. Bring it on!",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.club.modern_reveal.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.club.modern_reveal",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.club.modern_reveal.mp3",
+          "seconds": 3.227
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.director.ready",
+      "category": "director",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "first explicit Director panel open; no automatic start recording",
+      "caption": "Director's ready. Choose your shots and let the camera do the talking.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.director.ready.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.director.ready",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.director.ready.mp3",
+          "seconds": 4.06
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.director.saved",
+      "category": "director",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "successful save settled; only after capture/preview stopped and media player closed",
+      "caption": "Lovely little film, that. It's saved on this device.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.director.saved.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.director.saved",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.director.saved.mp3",
+          "seconds": 3.333
+        }
+      ]
+    },
+    {
+      "event": "gaffer.v3.director.download",
+      "category": "director",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "file prepared, before user taps download; not while video plays",
+      "caption": "There you go, mate. Your film's ready to download.",
+      "action": "record",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.director.download.mp3",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": []
+    },
+    {
+      "event": "gaffer.v3.director.cancel",
+      "category": "director",
+      "priority": 3,
+      "optional": false,
+      "cooldownSec": 12,
+      "context": "recording cancellation settled, not interrupt film",
+      "caption": "No worries, mate. Your layout's still here.",
+      "action": "recorded",
+      "existingEvent": "",
+      "existingFile": "",
+      "targetPath": "v3/gaffer.v3.director.cancel.mp3",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.director.cancel",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.director.cancel.mp3",
+          "seconds": 2.5
+        }
+      ]
+    }
+  ],
+  "newContextTriggers": [
+    {
+      "area": "Event editor",
+      "hook": "gaffer.v3.blueprint.intro",
+      "trigger": "new empty free-layout project, shell and controls ready; once on creation",
+      "caption": "Your event, your design. Pick the kit and put it where you want it.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.intro",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.intro.mp3",
+          "seconds": 4.689
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event editor",
+      "hook": "gaffer.v3.blueprint.select",
+      "trigger": "first explicit equipment selection; never every tap",
+      "caption": "Tap the bit of kit you want, mate.",
+      "status": "audio-existing",
+      "resolvedEvent": "tutorial.select",
+      "takes": [
+        {
+          "file": "A/tutorial.select.mp3",
+          "seconds": 2.268
+        },
+        {
+          "file": "B/tutorial.select.mp3",
+          "seconds": 2.263
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event editor",
+      "hook": "gaffer.v3.blueprint.drag",
+      "trigger": "first actual preview drag, not opening the editor",
+      "caption": "Drag it into position, mate. You'll see where it wants to snap.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.drag",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.drag.mp3",
+          "seconds": 3.8
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event editor",
+      "hook": "gaffer.v3.blueprint.snap",
+      "trigger": "first valid target highlights green",
+      "caption": "See it light up? That's your spot.",
+      "status": "audio-existing",
+      "resolvedEvent": "tutorial.snap",
+      "takes": [
+        {
+          "file": "A/tutorial.snap.mp3",
+          "seconds": 2.363
+        },
+        {
+          "file": "B/tutorial.snap.mp3",
+          "seconds": 2.254
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event editor",
+      "hook": "gaffer.v3.blueprint.rotate_quarter",
+      "trigger": "first quarter turn, optional training only",
+      "caption": "Give it a quarter turn, mate.",
+      "status": "audio-existing",
+      "resolvedEvent": "placement.rotate",
+      "takes": [
+        {
+          "file": "A/placement.rotate.mp3",
+          "seconds": 1.76
+        },
+        {
+          "file": "B/placement.rotate.mp3",
+          "seconds": 1.73
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event editor",
+      "hook": "gaffer.v3.blueprint.undo",
+      "trigger": "explicit successful undo, once per project; suppress during movie",
+      "caption": "Changed your mind? Hit undo.",
+      "status": "audio-existing",
+      "resolvedEvent": "tutorial.undo",
+      "takes": [
+        {
+          "file": "A/tutorial.undo.mp3",
+          "seconds": 2.097
+        },
+        {
+          "file": "B/tutorial.undo.mp3",
+          "seconds": 2.145
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event editor",
+      "hook": "gaffer.v3.event.redo",
+      "trigger": "successful redo, optional once",
+      "caption": "There you go, back where we left it.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event editor",
+      "hook": "gaffer.v3.blueprint.blocked",
+      "trigger": "confirmed failed placement due to overlap or blocked target, 12s cooldown",
+      "caption": "That spot's blocked. Try somewhere clear.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.blocked",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.blocked.mp3",
+          "seconds": 2.99
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event editor",
+      "hook": "gaffer.v3.blueprint.access_missing",
+      "trigger": "actual marked access route obstruction; no generic use",
+      "caption": "Your marked route's blocked. See what's highlighted.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event editor",
+      "hook": "gaffer.v3.event.budget",
+      "trigger": "confirmed order rejected for insufficient budget only",
+      "caption": "Not enough credits for that lot. Return some kit or try a smaller order.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.budget",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.budget.mp3",
+          "seconds": 4.79
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event editor",
+      "hook": "gaffer.v3.event.cancel_order",
+      "trigger": "queued order actually cancelled and stock released",
+      "caption": "Order cancelled. Your reserved kit is back in the stock list.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.cancel_order",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.cancel_order.mp3",
+          "seconds": 3.873
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event delivery",
+      "hook": "gaffer.v3.blueprint.order",
+      "trigger": "accepted managed order, first only; not instant placement",
+      "caption": "That's your order booked. Watch the kit arrive and the crew build it.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.order",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.order.mp3",
+          "seconds": 4.376
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event delivery",
+      "hook": "gaffer.v3.blueprint.delivery",
+      "trigger": "first transition to unloading with truck present, not animation request",
+      "caption": "Wagon's here! Let's get that build underway.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.delivery",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.delivery.mp3",
+          "seconds": 2.956
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event delivery",
+      "hook": "gaffer.v3.blueprint.build",
+      "trigger": "first transition to installing; not every installed part",
+      "caption": "Bit by bit, mate. Watch that rig come together.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.build",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.build.mp3",
+          "seconds": 3.202
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event delivery",
+      "hook": "gaffer.v3.blueprint.crew",
+      "trigger": "actual staffing change for a department with an active order",
+      "caption": "Crew numbers changed, mate. Check your build time and costs.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.crew",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.crew.mp3",
+          "seconds": 3.807
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event delivery",
+      "hook": "gaffer.v3.event.await_crew",
+      "trigger": "staged order stalled by zero department staff, once per blocked order",
+      "caption": "We're waiting on crew for that order. Have a look at the staffing list.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event delivery",
+      "hook": "gaffer.v3.event.orders_done",
+      "trigger": "last pending order settled and at least one order previously existed",
+      "caption": "That's the last order installed. Check the brief before showtime.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.orders_done",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.orders_done.mp3",
+          "seconds": 4.127
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event delivery",
+      "hook": "gaffer.v3.event.instant",
+      "trigger": "explicit transition to instant practice mode; do not use in contract",
+      "caption": "Free build, mate. Place it where you want. No deliveries or crew bills in this mode.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event GO",
+      "hook": "gaffer.v3.event.pending_go",
+      "trigger": "actual GO blocked by pending delivery",
+      "caption": "Hold up, mate. Let the last deliveries finish before we open.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.pending_go",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.pending_go.mp3",
+          "seconds": 3.671
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event GO",
+      "hook": "gaffer.v3.blueprint.power_missing",
+      "trigger": "actual power issue from validation; not while render loop is polling",
+      "caption": "Power's missing from your game checks. Have a look at the list.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.power_missing",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.power_missing.mp3",
+          "seconds": 3.331
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event GO",
+      "hook": "gaffer.v3.blueprint.pit_missing",
+      "trigger": "actual front-of-stage protection issue",
+      "caption": "Front-of-stage protection missing. Check your game plan.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.pit_missing",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.pit_missing.mp3",
+          "seconds": 3.656
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event GO",
+      "hook": "gaffer.v3.event.checks",
+      "trigger": "confirmed GO refused by game checks generally, use only if awaiting crew check before power up",
+      "caption": "Hold it there. Do the crew check before we switch anything on.",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.power.check",
+      "takes": [
+        {
+          "file": "crew/gaffer.power.check.mp3",
+          "seconds": 4.32
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event GO",
+      "hook": "gaffer.v3.blueprint.go_ready",
+      "trigger": "valid game checks on explicit validation action; once, do not fire repeatedly",
+      "caption": "Ready when you are. Hit GO and let's see your event.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Event GO",
+      "hook": "gaffer.v3.blueprint.go",
+      "trigger": "show accepted and scene entered live; not a payout or completed job",
+      "caption": "You built it, mate. Now watch it come to life!",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.blueprint.go",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.blueprint.go.mp3",
+          "seconds": 3.037
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.opening",
+      "trigger": "cursor 0 newly entered; no duplicate on restore",
+      "caption": "Stand by, crew. Take that opening cue when you're ready.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.opened",
+      "trigger": "opening action committed",
+      "caption": "We're live! Keep an eye on the show board.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.screen_fault",
+      "trigger": "cursor 1 actual display signal fault; not a cabinet fault",
+      "caption": "We've lost the screen feed. Check your options before you carry on.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.screen_fault",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.screen_fault.mp3",
+          "seconds": 4.101
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.pa_fault",
+      "trigger": "cursor 1 actual PA channel fault; not whole-event outage",
+      "caption": "One channel's gone quiet. Hold that part or use the backup mix.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.pa_fault",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.pa_fault.mp3",
+          "seconds": 4.706
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.stand_fault",
+      "trigger": "cursor 1 actual expo stand lighting fault",
+      "caption": "One stand's lost its lights. See what we can do without closing the whole hall.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.stand_fault",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.stand_fault.mp3",
+          "seconds": 4.836
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.fault_held",
+      "trigger": "hold action accepted, no false success before action",
+      "caption": "Sorted. That affected section is back in business.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.backup",
+      "trigger": "fallback action accepted, score penalty applied",
+      "caption": "Backup's on. Keep an eye on the client score, mate.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.fault_ignored",
+      "trigger": "ignore accepted, score reduced",
+      "caption": "We've carried on with the fault. Client's marked us down for that.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.changeover",
+      "trigger": "cursor 2, actual changeover prompt, applies expo and stage",
+      "caption": "Next slot's due. Give the crew a checked handover.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.changeover",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.changeover.mp3",
+          "seconds": 3.253
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.changeover_done",
+      "trigger": "changeover accepted; not rushed",
+      "caption": "Lovely. Checked handover done, ready for the next slot.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.changeover_rushed",
+      "trigger": "rush accepted; actual score penalty",
+      "caption": "Rushed that one, didn't we? Client's noticed.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.final_cue",
+      "trigger": "cursor 3, actual close event prompt",
+      "caption": "Last cue, lads. Close the show before we send any kit back.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.final_cue",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.final_cue.mp3",
+          "seconds": 4.043
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Live show",
+      "hook": "gaffer.v3.event.closed",
+      "trigger": "close committed; strike starts",
+      "caption": "Doors closed. Right, let's get our hire kit back.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Strike",
+      "hook": "gaffer.v3.event.strike_production",
+      "trigger": "first applicable production strike batch",
+      "caption": "Production kit first. Back to the hire list, bit by bit.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.strike_production",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.strike_production.mp3",
+          "seconds": 4.199
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Strike",
+      "hook": "gaffer.v3.event.strike_structure",
+      "trigger": "first applicable structure strike batch",
+      "caption": "Structures and venue kit next. Keep the return manifest tidy.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.strike_structure",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.strike_structure.mp3",
+          "seconds": 4.5
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Strike",
+      "hook": "gaffer.v3.event.strike_ground",
+      "trigger": "ground/site strike batch, only if present",
+      "caption": "Last of the ground and site kit, mate. Nothing left behind.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.strike_ground",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.strike_ground.mp3",
+          "seconds": 3.652
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Strike",
+      "hook": "gaffer.v3.event.strike_no_staff",
+      "trigger": "return-kit rejected due to staffing",
+      "caption": "We're short of crew for that batch. Call in cover or staff that department.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.strike_no_staff",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.strike_no_staff.mp3",
+          "seconds": 4.496
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Strike",
+      "hook": "gaffer.v3.event.strike_cover",
+      "trigger": "call-cover accepted, cost posted",
+      "caption": "Cover crew booked. That extra cost goes on the final receipt.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Strike",
+      "hook": "gaffer.v3.event.strike_done",
+      "trigger": "phase complete and returnedPieces equals totalPieces",
+      "caption": "That's every hire piece back. Check the settlement.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.strike_done",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.strike_done.mp3",
+          "seconds": 3.503
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Payout",
+      "hook": "gaffer.v3.event.payout_profit",
+      "trigger": "new career receipt persisted, net>0, suppress if strike_done already selected",
+      "caption": "That's profit in the company pot. Have a butcher's at the final receipt.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.payout_profit",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.payout_profit.mp3",
+          "seconds": 4.426
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Payout",
+      "hook": "gaffer.v3.quote.loss",
+      "trigger": "new career receipt persisted, net<0, never if practice or replay payout",
+      "caption": "That one's cost us money. Have a look where the extras went.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.quote.loss",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.quote.loss.mp3",
+          "seconds": 3.532
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Payout",
+      "hook": "gaffer.v3.event.payout_even",
+      "trigger": "career receipt persisted and net=0",
+      "caption": "We've broken even on that one. Check the costs before the next job.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.event.payout_even",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.event.payout_even.mp3",
+          "seconds": 4.047
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Payout",
+      "hook": "gaffer.v3.event.payout_practice",
+      "trigger": "practice receipt, no career credits",
+      "caption": "Practice job finished. No career credits this time, but you've got the hang of it.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Payout",
+      "hook": "gaffer.v3.event.client_happy",
+      "trigger": "new complete persisted receipt, metBrief=true and score>=85; alternative to payout cue, not a second voice",
+      "caption": "Right, that's us done. Client's happy, no complaints!",
+      "status": "audio-existing",
+      "resolvedEvent": "reward.finish",
+      "takes": [
+        {
+          "file": "A/reward.finish.mp3",
+          "seconds": 3.623
+        },
+        {
+          "file": "B/reward.finish.mp3",
+          "seconds": 3.646
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.conference",
+      "trigger": "new conference preset, not resume; actual game marked aisle",
+      "caption": "Conference today, mate. Chairs facing the presentation, keep that marked aisle clear.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.room.conference",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.room.conference.mp3",
+          "seconds": 5.212
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.gala",
+      "trigger": "new gala preset only",
+      "caption": "Ballroom today. Banquet tables, chairs, dancefloor and a bit of atmosphere.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.room.gala",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.room.gala.mp3",
+          "seconds": 5.2
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.wedding",
+      "trigger": "if distinct wedding preset/brief is implemented; currently gala/free room, prototype only",
+      "caption": "Wedding layout, mate. Make space for the guests and the dancefloor.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.free",
+      "trigger": "new empty function room preset",
+      "caption": "Blank function room. Your layout, your choice of kit.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.room.free",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.room.free.mp3",
+          "seconds": 3.949
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.plan",
+      "trigger": "explicit Plan/3D switch to drawing first, first only",
+      "caption": "Have a butcher's at the drawing first.",
+      "status": "audio-existing",
+      "resolvedEvent": "tutorial.plan",
+      "takes": [
+        {
+          "file": "A/tutorial.plan.mp3",
+          "seconds": 2.168
+        },
+        {
+          "file": "B/tutorial.plan.mp3",
+          "seconds": 2.133
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.boundary",
+      "trigger": "room placement rejected outside room or non-floor",
+      "caption": "Keep the whole bit of kit inside the marked room.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.entrance",
+      "trigger": "room placement rejected on marked entrance walk",
+      "caption": "Keep the marked entrance clear, mate. Try another position.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.aisle",
+      "trigger": "conference placement rejected on central aisle",
+      "caption": "That's in the marked centre aisle. Give the layout some breathing room.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.overlap",
+      "trigger": "room placement rejected for overlapping furniture",
+      "caption": "Those two bits overlap. Move one to a clear spot.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.layout_ready",
+      "trigger": "explicit validation success with nonempty layout; not real venue approval",
+      "caption": "That layout's passed the game's checks. Have a look round.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.conference_done",
+      "trigger": "only actual conference with aligned rows placed, not general valid room or all presets",
+      "caption": "That's a proper conference layout. Lovely and straight.",
+      "status": "audio-existing",
+      "resolvedEvent": "gaffer.seating.conference_complete",
+      "takes": [
+        {
+          "file": "crew/gaffer.seating.conference_complete.mp3",
+          "seconds": 4.08
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.preview",
+      "trigger": "successful room lighting preview with actual uplights",
+      "caption": "Look at that. Work lights off, time to see your design.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.room.preview",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.room.preview.mp3",
+          "seconds": 4.028
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.worklights",
+      "trigger": "explicit end lighting preview",
+      "caption": "Back to work lights. You can move the kit again now.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.save",
+      "trigger": "successful explicit design save, not autosave on every edit",
+      "caption": "Room design saved. Bring it back for the next job.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.room.save",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.room.save.mp3",
+          "seconds": 3.23
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Corporate Room",
+      "hook": "gaffer.v3.room.load",
+      "trigger": "saved design reopened, first only and never auto-resume loop",
+      "caption": "Room's back on your screen. Carry on with your design.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Old School",
+      "hook": "gaffer.v3.contract.rave",
+      "trigger": "new historical-inspired warehouse rave brief; no brand claim",
+      "caption": "We're back in the nineties, mate. Proper stacks, decks, smoke and lasers.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.contract.rave",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.contract.rave.mp3",
+          "seconds": 4.848
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Old School",
+      "hook": "gaffer.v3.club.old_room",
+      "trigger": "future actual two-room rave plan exists, not any one-room club",
+      "caption": "Two rooms, two sounds. Start with the main dancefloor and keep the second room clear.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Old School",
+      "hook": "gaffer.v3.club.old_pa",
+      "trigger": "old-school PA stage milestone, avoid claiming real-world specification",
+      "caption": "Proper old-school stacks today. Match the cabinets to the room plan.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Old School",
+      "hook": "gaffer.v3.club.old_lighting",
+      "trigger": "actual audio and DJ kit placed and next lighting phase",
+      "caption": "Got the decks and the stacks in. Time for the lights and the haze.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Old School",
+      "hook": "gaffer.v3.club.old_checks",
+      "trigger": "explicit GO validation with both rooms present",
+      "caption": "Check both room plans before we open the dancefloors.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Old School",
+      "hook": "gaffer.v3.contract.rave_reveal",
+      "trigger": "old-school rave show successfully opens, not design selection",
+      "caption": "Now that's a proper old-school rave. Where's my whistle?",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.contract.rave_reveal",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.contract.rave_reveal.mp3",
+          "seconds": 3.869
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Modern Club",
+      "hook": "gaffer.v3.contract.soundclub",
+      "trigger": "new modern club brief",
+      "caption": "Club night. Sound, lights, DJ booth. Let's bring the place to life.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.contract.soundclub",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.contract.soundclub.mp3",
+          "seconds": 4.976
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Modern Club",
+      "hook": "gaffer.v3.club.modern_pa",
+      "trigger": "actual modern club PA/DJ placement milestone",
+      "caption": "P A and booth first, mate. Get this room's production in the right places.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Modern Club",
+      "hook": "gaffer.v3.club.modern_lights",
+      "trigger": "actual planned production ready; no claim if missing those elements",
+      "caption": "Moving heads, screens and haze. Let's see what you've made of the room.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Modern Club",
+      "hook": "gaffer.v3.club.modern_checks",
+      "trigger": "explicit game checks all pass, not safety certificate",
+      "caption": "Room checked in the game. Ready for the opening cue.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Modern Club",
+      "hook": "gaffer.v3.club.modern_reveal",
+      "trigger": "actual live reveal; no second film voice",
+      "caption": "Now that's a proper club night. Bring it on!",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.club.modern_reveal",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.club.modern_reveal.mp3",
+          "seconds": 3.227
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Director",
+      "hook": "gaffer.v3.director.ready",
+      "trigger": "first explicit Director panel open; no automatic start recording",
+      "caption": "Director's ready. Choose your shots and let the camera do the talking.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.director.ready",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.director.ready.mp3",
+          "seconds": 4.06
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Director",
+      "hook": "gaffer.v3.director.saved",
+      "trigger": "successful save settled; only after capture/preview stopped and media player closed",
+      "caption": "Lovely little film, that. It's saved on this device.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.director.saved",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.director.saved.mp3",
+          "seconds": 3.333
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Director",
+      "hook": "gaffer.v3.director.download",
+      "trigger": "file prepared, before user taps download; not while video plays",
+      "caption": "There you go, mate. Your film's ready to download.",
+      "status": "script-only",
+      "resolvedEvent": null,
+      "takes": [],
+      "scriptOnly": true,
+      "approvedAlternative": null
+    },
+    {
+      "area": "Director",
+      "hook": "gaffer.v3.director.cancel",
+      "trigger": "recording cancellation settled, not interrupt film",
+      "caption": "No worries, mate. Your layout's still here.",
+      "status": "audio-recorded",
+      "resolvedEvent": "gaffer.v3.director.cancel",
+      "takes": [
+        {
+          "file": "v3/gaffer.v3.director.cancel.mp3",
+          "seconds": 2.5
+        }
+      ],
+      "scriptOnly": false,
+      "approvedAlternative": null
+    }
+  ],
+  "recordingStatus": {
+    "prioritySelectedCount": 39,
+    "active19Source": "authorized second Jim batch, native UK verification: take2 except drag take1",
+    "subjectiveListening": "not certified",
+    "runtimeRegistration": "pending exact QA candidate verification"
+  }
+}

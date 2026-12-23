@@ -278,5 +278,271 @@
         "seconds": 3.333
       }
     ]
+  },
+  {
+    "event": "gaffer.v3.blueprint.drag",
+    "category": "crew",
+    "caption": "Drag it into position, mate. You'll see where it wants to snap.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.blueprint.drag.mp3",
+        "seconds": 3.8
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.blueprint.blocked",
+    "category": "crew",
+    "caption": "That spot's blocked. Try somewhere clear.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.blueprint.blocked.mp3",
+        "seconds": 2.99
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.budget",
+    "category": "crew",
+    "caption": "Not enough credits for that lot. Return some kit or try a smaller order.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.budget.mp3",
+        "seconds": 4.79
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.blueprint.build",
+    "category": "crew",
+    "caption": "Bit by bit, mate. Watch that rig come together.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.blueprint.build.mp3",
+        "seconds": 3.202
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.blueprint.crew",
+    "category": "crew",
+    "caption": "Crew numbers changed, mate. Check your build time and costs.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.blueprint.crew.mp3",
+        "seconds": 3.807
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.orders_done",
+    "category": "crew",
+    "caption": "That's the last order installed. Check the brief before showtime.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.orders_done.mp3",
+        "seconds": 4.127
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.pending_go",
+    "category": "crew",
+    "caption": "Hold up, mate. Let the last deliveries finish before we open.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.pending_go.mp3",
+        "seconds": 3.671
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.blueprint.power_missing",
+    "category": "crew",
+    "caption": "Power's missing from your game checks. Have a look at the list.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.blueprint.power_missing.mp3",
+        "seconds": 3.331
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.blueprint.pit_missing",
+    "category": "crew",
+    "caption": "Front-of-stage protection missing. Check your game plan.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.blueprint.pit_missing.mp3",
+        "seconds": 3.656
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.strike_production",
+    "category": "crew",
+    "caption": "Production kit first. Back to the hire list, bit by bit.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.strike_production.mp3",
+        "seconds": 4.199
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.strike_structure",
+    "category": "crew",
+    "caption": "Structures and venue kit next. Keep the return manifest tidy.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.strike_structure.mp3",
+        "seconds": 4.5
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.strike_ground",
+    "category": "crew",
+    "caption": "Last of the ground and site kit, mate. Nothing left behind.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.strike_ground.mp3",
+        "seconds": 3.652
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.strike_no_staff",
+    "category": "crew",
+    "caption": "We're short of crew for that batch. Call in cover or staff that department.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.strike_no_staff.mp3",
+        "seconds": 4.496
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.contract.rave_reveal",
+    "category": "crew",
+    "caption": "Now that's a proper old-school rave. Where's my whistle?",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.contract.rave_reveal.mp3",
+        "seconds": 3.869
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.club.modern_reveal",
+    "category": "crew",
+    "caption": "Now that's a proper club night. Bring it on!",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.club.modern_reveal.mp3",
+        "seconds": 3.227
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.cancel_order",
+    "category": "crew",
+    "caption": "Order cancelled. Your reserved kit is back in the stock list.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.cancel_order.mp3",
+        "seconds": 3.873
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.event.payout_even",
+    "category": "crew",
+    "caption": "We've broken even on that one. Check the costs before the next job.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.event.payout_even.mp3",
+        "seconds": 4.047
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.director.ready",
+    "category": "crew",
+    "caption": "Director's ready. Choose your shots and let the camera do the talking.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.director.ready.mp3",
+        "seconds": 4.06
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.director.cancel",
+    "category": "crew",
+    "caption": "No worries, mate. Your layout's still here.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "v3/gaffer.v3.director.cancel.mp3",
+        "seconds": 2.5
+      }
+    ]
   }
 ]
