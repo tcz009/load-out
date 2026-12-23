@@ -1,3 +1,4 @@
+import {afterfilmSupport,recordAfterfilm,saveAfterfilm,readAfterfilm,downloadAfterfilm,type Afterfilm} from '../venues/afterfilm';
 import { ROOM_PRESETS, ROOM_KIT, roomPreset, roomPlacementError, isRoomKit, type RoomPreset } from './room-blueprint';
 import {markCrew} from '../venues/creative-career';
 import { remainingDeliveryStock } from './studio';
@@ -445,6 +446,13 @@ export class TrussMaster {
   private studioCollapsed = false;
   private roomPickerOpen=false;
   private roomShow=false;
+  private roomFilmEvent='';
+  private roomFilmVenue='';
+  private roomFilmAbort:AbortController|null=null;
+  private roomFilm:Afterfilm|null=null;
+  private roomFilmPanel:HTMLElement|null=null;
+  private roomFilmStatus='';
+  private roomFilmOpen=false;
   private studioDragPending: { key: string; startX: number; startY: number; pointerId: number } | null = null;
   private studioDrag: {
     orig: PlacedPiece;
@@ -593,6 +601,7 @@ export class TrussMaster {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.roomFilmAbort?.abort();this.roomFilmPanel?.remove();
     this.root.removeEventListener('click', this.onRootClick);
     this.root.removeEventListener('input', this.onRootInput);
     this.root.removeEventListener('change', this.onRootChange);
@@ -1167,6 +1176,7 @@ export class TrussMaster {
   /* ====================================================================== */
 
   private showHub(): void {
+    this.roomFilmPanel?.remove();this.roomFilmPanel=null;this.roomFilm=null;
     this.root.classList.remove('tm-room-mode');
     this.screen = 'hub';
     this.audio.setMusicCue('menu');
@@ -2750,6 +2760,7 @@ export class TrussMaster {
   }
 
   private loadStudioDesign(design: DesignDef): void {
+    this.roomFilmPanel?.remove();this.roomFilmPanel=null;
     this.studioDesign = cloneDesign(design);
     this.studioSelectedKey = null;
     this.selectedComponent = null;
@@ -2767,6 +2778,7 @@ export class TrussMaster {
     this.scene.setTheme(design.theme);
     const room=roomPreset(design.tags);
     this.scene.setRoom(room?design.grid:null,room?.aisle);this.roomShow=false;
+    this.roomFilmEvent=design.name;this.roomFilmVenue=room?.label??'';this.roomFilm=null;this.roomFilmStatus='';this.roomFilmOpen=false;
     this.root.classList.toggle('tm-room-mode',Boolean(room));
     if(room)this.paletteGroup='room';
     this.scene.setExplode(0);
@@ -2905,6 +2917,14 @@ export class TrussMaster {
           <button class="tm-linkbtn" data-action="studio-export-level" data-testid="truss-studio-export-level">⇩ Level JSON</button>
           <button class="tm-linkbtn" data-action="studio-export-csv" data-testid="truss-studio-export-csv">⇩ Equipment CSV</button>
         </div>
+        ${room?`<details class="tm-room-film-form" ${this.roomFilmOpen?'open':''}><summary>Personalised aftermovie</summary><div class="tm-room-film-fields">
+          <label>Event name<input id="tm-room-film-event" data-testid="truss-room-film-event" maxlength="70" value="${esc(this.roomFilmEvent)}" /></label>
+          <label>Venue name<input id="tm-room-film-venue" data-testid="truss-room-film-venue" maxlength="70" value="${esc(this.roomFilmVenue)}" /></label>
+          <small>Record the real room in a silent 10-second video with both names. Save the design first. Clips stay on this device.</small>
+          <button class="tm-btn tm-btn-primary tm-btn-sm" data-action="studio-room-film-record" data-testid="truss-room-film-record" ${!this.studioDirty&&validation.ok&&afterfilmSupport().supported?'':'disabled'}>Record aftermovie</button>
+          <button class="tm-btn tm-btn-sm" data-action="studio-room-film-read" data-testid="truss-room-film-read">Open saved clip</button>
+          ${!afterfilmSupport().supported?`<small>${esc(afterfilmSupport().reason)}</small>`:''}
+        </div></details>`:''}
         ${this.roomPickerOpen?`<div class="tm-room-presets">${ROOM_PRESETS.map(r=>`<button class="tm-btn tm-btn-sm" data-action="studio-room" data-room="${r.id}" data-testid="truss-room-${r.id}"><strong>${r.label}</strong><small>${r.grid.width/2} × ${r.grid.depth/2} m</small></button>`).join('')}</div>`:''}
         ${this.studioLibraryOpen ? `<div class="tm-studio-library" data-testid="truss-studio-library-list"><div class="tm-studio-library-head"><strong>Saved designs</strong><span>${this.studioDesigns.length} stored locally</span></div><ul>${libHtml || '<li class="tm-equipment-empty">No saved designs yet — hit Save to keep this one.</li>'}</ul></div>` : ''}
         <div class="tm-validation ${validation.ok ? 'is-ok' : 'is-bad'}" data-testid="truss-studio-validation" data-valid="${validation.ok}">
@@ -2957,6 +2977,55 @@ export class TrussMaster {
     return true;
   }
 
+  private updateRoomFilmPanel(progress?:number):void{
+    if(this.destroyed)return;
+    if(!this.roomFilmPanel){
+      const panel=document.createElement('section');panel.className='tm-room-film-panel';panel.setAttribute('aria-label','Room aftermovie');panel.dataset.testid='truss-room-film-panel';this.root.append(panel);this.roomFilmPanel=panel;
+    }
+    const p=this.roomFilmPanel;
+    if(this.roomFilmAbort){
+      if(!p.querySelector('progress'))p.innerHTML='<strong>Recording the actual room</strong><progress max="1" value="0"></progress><small>Keep this window visible.</small><button class="tm-btn tm-btn-sm" data-action="studio-room-film-cancel" data-testid="truss-room-film-cancel">Cancel</button>';
+      const bar=p.querySelector('progress');if(bar)bar.value=progress??0;
+    }else p.innerHTML=`<strong>${this.roomFilm?'Aftermovie ready':'Room aftermovie'}</strong><small role="status">${esc(this.roomFilmStatus)}</small>${this.roomFilm?'<button class="tm-btn tm-btn-primary tm-btn-sm" data-action="studio-room-film-download" data-testid="truss-room-film-download">Download video</button><button class="tm-btn tm-btn-sm" data-action="studio-room-film-save" data-testid="truss-room-film-save">Save on this device</button>':''}<button class="tm-btn tm-btn-sm" data-action="studio-room-film-close">Close</button>`;
+  }
+  private async recordRoomFilm():Promise<void>{
+    const d=this.currentDesign(),room=roomPreset(d?.tags);
+    if(this.roomFilmAbort||!d||!room||this.studioDirty||!validateDesign(d).ok)return;
+    const support=afterfilmSupport();if(!support.supported){this.roomFilmStatus=support.reason;this.updateRoomFilmPanel();return;}
+    const owner=new AbortController();
+    this.roomFilmAbort=owner;this.roomFilm=null;this.roomFilmStatus='';this.roomFilmOpen=true;this.root.classList.add('tm-room-recording');
+    this.selectedComponent=null;this.studioSelectedKey=null;this.scene.setSelection(null);this.scene.setPreview(null);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let camera:ReturnType<TrussScene['beginRoomFilm']>|undefined;
+    const originalShow=this.roomShow,canLight=d.pieces.some(p=>p.componentId==='light-led-uplight-bar');
+    let show=originalShow;
+    this.updateRoomFilmPanel(0);
+    try{
+      camera=this.scene.beginRoomFilm(d.grid,reduced);
+      const film=await recordAfterfilm({canvas:this.canvas,eventName:this.roomFilmEvent.trim()||d.name,venueName:this.roomFilmVenue.trim()||room.label,projectId:'room:'+d.id,durationMs:10000,signal:owner.signal,reducedMotion:reduced,onProgress:p=>this.updateRoomFilmPanel(p),onFrame:p=>{
+        if(canLight&&!show&&(p>.28||reduced)){this.scene.setRoomShow(true,d.pieces);show=true;}
+        camera?.frame(p);
+      }});
+      if(!this.destroyed){this.roomFilm=film;this.roomFilmStatus='Video is ready to download or save locally.';}
+    }catch(e){if(!this.destroyed)this.roomFilmStatus=e instanceof Error?e.message:'Recording stopped.';}
+    finally{
+      this.roomFilmAbort=null;
+      if(!this.destroyed){this.root.classList.remove('tm-room-recording');if(show!==originalShow)this.scene.setRoomShow(originalShow,d.pieces);camera?.restore();this.syncRoomFrame();this.renderPalette();this.renderStudio();this.renderToolbar();this.updateRoomFilmPanel();}
+    }
+  }
+  private async persistRoomFilm():Promise<void>{
+    const d=this.currentDesign(),film=this.roomFilm;
+    if(!d||!film)return;
+    try{await saveAfterfilm('room:'+d.id,film);if(!this.destroyed)this.roomFilmStatus='Saved locally on this device.';}
+    catch(e){if(!this.destroyed)this.roomFilmStatus=e instanceof Error?e.message:'Could not save locally.';}
+    if(!this.destroyed)this.updateRoomFilmPanel();
+  }
+  private async readRoomFilm():Promise<void>{
+    const d=this.currentDesign();if(!d||!roomPreset(d.tags))return;
+    try{const film=await readAfterfilm('room:'+d.id);if(this.destroyed||this.currentDesign()?.id!==d.id)return;this.roomFilm=film;this.roomFilmStatus=film?'Saved local clip ready to download.':'No clip saved for this design yet.';}
+    catch(e){if(!this.destroyed)this.roomFilmStatus=e instanceof Error?e.message:'Could not open local clip.';}
+    if(!this.destroyed)this.updateRoomFilmPanel();
+  }
   private openRoomStudio(preset:RoomPreset):void{
     if(this.screen!=='studio')this.openStudio();
     const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:preset.label,description:preset.description,grid:preset.grid,theme:'expo',tags:['room:'+preset.id], now:this.nowFn().getTime()});
@@ -3320,6 +3389,7 @@ export class TrussMaster {
   };
 
   private handleAction(action: string, el: HTMLElement, ev: Event): void {
+    if(this.roomFilmAbort&&!['studio-room-film-cancel','exit'].includes(action))return;
     switch (action) {
       case 'exit': {
         ev.preventDefault();
@@ -3549,6 +3619,12 @@ export class TrussMaster {
       case 'studio-play':
         this.studioPlay();
         return;
+      case 'studio-room-film-record': void this.recordRoomFilm();return;
+      case 'studio-room-film-cancel': this.roomFilmAbort?.abort();return;
+      case 'studio-room-film-close': this.roomFilmPanel?.remove();this.roomFilmPanel=null;return;
+      case 'studio-room-film-download': if(this.roomFilm)downloadAfterfilm(this.roomFilm);return;
+      case 'studio-room-film-save': void this.persistRoomFilm();return;
+      case 'studio-room-film-read': void this.readRoomFilm();return;
       case 'studio-room-show': {
         const d=this.currentDesign();
         if(d&&roomPreset(d.tags)&&validateDesign(d).ok&&d.pieces.some(p=>p.componentId==='light-led-uplight-bar')){
@@ -3667,8 +3743,12 @@ export class TrussMaster {
   private onRootInput = (ev: Event): void => {
     const target = ev.target as HTMLElement | null;
     if (!target) return;
+    if(target.id==='tm-room-film-event'){this.roomFilmEvent=(target as HTMLInputElement).value;this.roomFilmOpen=true;return;}
+    if(target.id==='tm-room-film-venue'){this.roomFilmVenue=(target as HTMLInputElement).value;this.roomFilmOpen=true;return;}
     if (target.id === 'tm-design-name' && this.studioDesign) {
-      this.studioDesign.name = (target as HTMLInputElement).value;
+      const name=(target as HTMLInputElement).value;
+      if(this.roomFilmEvent===this.studioDesign.name)this.roomFilmEvent=name;
+      this.studioDesign.name=name;
       this.studioDirty = true;
       const nameEl = this.root.querySelector<HTMLElement>('[data-testid="truss-studio-topname"]');
       if (nameEl) nameEl.textContent = this.studioDesign.name || 'Untitled rig';
@@ -3722,7 +3802,7 @@ export class TrussMaster {
   }
 
   private onPointerDown = (ev: PointerEvent): void => {
-    if (this.destroyed) return;
+    if (this.destroyed||this.roomFilmAbort) return;
     this.unlockAudio();
     if (this.importEl.hidden === false) return;
     if (ev.button !== undefined && ev.button !== 0 && ev.pointerType === 'mouse') return;
@@ -3932,7 +4012,7 @@ export class TrussMaster {
   };
 
   private onWheel = (ev: WheelEvent): void => {
-    if (this.destroyed) return;
+    if (this.destroyed||this.roomFilmAbort) return;
     if (this.importEl.hidden === false) return;
     ev.preventDefault();
     if (this.blueprintOpen) {
@@ -3949,6 +4029,7 @@ export class TrussMaster {
   };
 
   private onContextLost = (ev: Event): void => {
+    this.roomFilmAbort?.abort();
     if (!this.revealEl.hidden) this.endPowerOn();
     ev.preventDefault();
     this.showToast('Graphics context lost — attempting to recover…', 'info', 3.2);
@@ -3967,14 +4048,15 @@ export class TrussMaster {
     const w = Math.max(1, this.root.clientWidth);
     const h = Math.max(1, this.root.clientHeight);
     this.scene.resize(w, h);
-    if(this.screen==='studio'&&this.studioDesign&&roomPreset(this.studioDesign.tags)&&!this.blueprintOpen)this.scene.fitRoom(this.studioDesign.grid);
+    if(this.roomFilmAbort)this.roomFilmAbort.abort();
+    if(this.screen==='studio'&&this.studioDesign&&roomPreset(this.studioDesign.tags)&&!this.blueprintOpen&&!this.roomFilmAbort)this.scene.fitRoom(this.studioDesign.grid);
     this.syncViewerFrame();
     this.syncRoomFrame();
     this.syncImportViewport();
   }
 
   private syncRoomFrame():void{
-    if(this.blueprintOpen||this.screen!=='studio'||!roomPreset(this.studioDesign?.tags))return;
+    if(this.roomFilmAbort||this.blueprintOpen||this.screen!=='studio'||!roomPreset(this.studioDesign?.tags))return;
     const c=this.canvas.getBoundingClientRect(),studio=this.studioEl.getBoundingClientRect(),palette=this.paletteEl.getBoundingClientRect();
     if(c.width<1||c.height<1)return;
     const wide=c.width>1000;
@@ -4014,6 +4096,7 @@ export class TrussMaster {
   }
 
   private onKeyDown = (ev: KeyboardEvent): void => {
+    if(this.roomFilmAbort){if(ev.key==='Escape'){ev.preventDefault();this.roomFilmAbort.abort();}return;}
     if (!this.revealEl.hidden && ev.key === 'Escape') {
       ev.preventDefault();
       this.endPowerOn(true);

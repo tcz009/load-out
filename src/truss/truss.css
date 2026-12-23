@@ -2915,3 +2915,13 @@
  .tm-room-mode .tm-part{flex-basis:100px}
  .tm-room-mode .tm-part-info span{display:none}
 }
+.tm-room-film-form{border:1px solid var(--tm-line);padding:7px;border-radius:12px}
+.tm-room-film-form summary{cursor:pointer;font-weight:800;color:#ffe3a1;font-size:12px;padding:5px}
+.tm-room-film-fields{display:grid;gap:7px;padding:6px}
+.tm-room-film-fields label{display:grid;gap:3px;font-size:11px;color:var(--tm-ink-dim)}
+.tm-room-film-fields input{min-width:0;width:100%;min-height:38px;border-radius:8px;border:1px solid var(--tm-line);background:#102b45;color:white;padding:6px 8px;font-size:16px}
+.tm-room-film-fields small{color:var(--tm-ink-dim);font-size:11px}
+.tm-room-film-panel{position:absolute;z-index:70;left:50%;top:76px;transform:translateX(-50%);width:min(320px,calc(100% - 24px));display:grid;gap:7px;background:#091b2ef5;border:1px solid #ac8950;border-radius:14px;padding:12px;color:white;box-shadow:0 12px 36px #0008}
+.tm-room-film-panel progress{width:100%;accent-color:#ffd452}
+.tm-room-film-panel small{color:#d1e0ec}
+.tm-room-recording .tm-studio,.tm-room-recording .tm-palette,.tm-room-recording .tm-toolbar,.tm-room-recording .tm-canvas{pointer-events:none}

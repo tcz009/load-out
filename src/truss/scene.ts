@@ -1219,6 +1219,24 @@ export class TrussScene {
     }
   }
 
+  /** Local afterfilm captures the same scene and restores the editing camera. */
+  beginRoomFilm(grid:GridSize,reduced:boolean):{frame:(progress:number)=>void;restore:()=>void}{
+    const saved={target:this.target.clone(),view:this.view,yaw:this.yaw,pitch:this.pitch,dist:this.dist,fitDist:this.fitDist,fitHalf:this.fitHalf,pan:this.pan.clone(),orthoZoom:this.orthoZoom,autoRotate:this.autoRotate};
+    this.setViewerFrame();this.fitRoom(grid);this.view='iso';this.autoRotate=false;
+    const distance=this.fitDist;
+    const frame=(progress:number)=>{
+      if(this.disposed)return;
+      const t=reduced?0:THREE.MathUtils.clamp(progress,0,1);
+      this.yaw=.45+t*.42;this.pitch=.83-.13*t;this.dist=distance*(1-.075*t);
+      this.applyCamera();this.render();
+    };
+    frame(0);
+    return {frame,restore:()=>{
+      if(this.disposed)return;
+      this.target.copy(saved.target);this.view=saved.view;this.yaw=saved.yaw;this.pitch=saved.pitch;this.dist=saved.dist;this.fitDist=saved.fitDist;this.fitHalf=saved.fitHalf;this.pan.copy(saved.pan);this.orthoZoom=saved.orthoZoom;this.autoRotate=saved.autoRotate;this.applyCamera();
+    }};
+  }
+
   fitRoom(grid:{width:number;depth:number;height:number}):void{
     const span=Math.max(grid.width,grid.depth)*.5;
     this.target.set(grid.width*.25,.35,grid.depth*.25);
