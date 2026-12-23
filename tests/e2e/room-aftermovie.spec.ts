@@ -15,6 +15,7 @@ test('room aftermovie uses editable names, cancels, downloads and restores a loc
  await page.locator('.tm-room-film-form summary').click();
  await page.getByTestId('truss-room-film-event').fill('Crew awards');
  await page.getByTestId('truss-room-film-venue').fill('Hotel ballroom');
+ await page.getByTestId('truss-room-film-director').selectOption('wide');
  await page.getByTestId('truss-room-film-record').click();await page.getByTestId('truss-room-film-cancel').click();
  await page.locator('.tm-room-film-panel [data-action="studio-room-film-close"]').click();
  await page.getByTestId('truss-room-film-record').click();await expect(page.getByTestId('truss-room-film-download')).toBeVisible({timeout:30000});

@@ -1,4 +1,4 @@
-import {afterfilmSupport,recordAfterfilm,saveAfterfilm,readAfterfilm,downloadAfterfilm,type Afterfilm} from '../venues/afterfilm';
+import {afterfilmSupport,recordAfterfilm,saveAfterfilm,readAfterfilm,downloadAfterfilm,DEFAULT_AFTERFILM_SHOTS,sampleAfterfilmShot,type AfterfilmShot,type Afterfilm} from '../venues/afterfilm';
 import { ROOM_PRESETS, ROOM_KIT, roomPreset, roomPlacementError, isRoomKit, type RoomPreset } from './room-blueprint';
 import {markCrew} from '../venues/creative-career';
 import { remainingDeliveryStock } from './studio';
@@ -446,6 +446,7 @@ export class TrussMaster {
   private studioCollapsed = false;
   private roomPickerOpen=false;
   private roomShow=false;
+  private roomFilmDirector='tour';
   private roomFilmEvent='';
   private roomFilmVenue='';
   private roomFilmAbort:AbortController|null=null;
@@ -2920,6 +2921,7 @@ export class TrussMaster {
         ${room?`<details class="tm-room-film-form" ${this.roomFilmOpen?'open':''}><summary>Personalised aftermovie</summary><div class="tm-room-film-fields">
           <label>Event name<input id="tm-room-film-event" data-testid="truss-room-film-event" maxlength="70" value="${esc(this.roomFilmEvent)}" /></label>
           <label>Venue name<input id="tm-room-film-venue" data-testid="truss-room-film-venue" maxlength="70" value="${esc(this.roomFilmVenue)}" /></label>
+          <label>Director shots<select id="tm-room-film-director" data-testid="truss-room-film-director"><option value="tour" ${this.roomFilmDirector==='tour'?'selected':''}>Fly-in · orbit · detail · reveal</option><option value="wide" ${this.roomFilmDirector==='wide'?'selected':''}>Fly-in · wide orbit · reveal</option><option value="details" ${this.roomFilmDirector==='details'?'selected':''}>Fly-in · detail · wide orbit</option></select></label>
           <small>Record the real room in a silent 10-second video with both names. Save the design first. Clips stay on this device.</small>
           <button class="tm-btn tm-btn-primary tm-btn-sm" data-action="studio-room-film-record" data-testid="truss-room-film-record" ${!this.studioDirty&&validation.ok&&afterfilmSupport().supported?'':'disabled'}>Record aftermovie</button>
           <button class="tm-btn tm-btn-sm" data-action="studio-room-film-read" data-testid="truss-room-film-read">Open saved clip</button>
@@ -2996,14 +2998,15 @@ export class TrussMaster {
     this.roomFilmAbort=owner;this.roomFilm=null;this.roomFilmStatus='';this.roomFilmOpen=true;this.root.classList.add('tm-room-recording');
     this.selectedComponent=null;this.studioSelectedKey=null;this.scene.setSelection(null);this.scene.setPreview(null);
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const plan:readonly AfterfilmShot[]=this.roomFilmDirector==='wide'?[{id:'fly-in',weight:3},{id:'wide-orbit',weight:4},{id:'night-reveal',weight:3}]:this.roomFilmDirector==='details'?[{id:'fly-in',weight:3},{id:'detail',weight:3},{id:'wide-orbit',weight:4}]:DEFAULT_AFTERFILM_SHOTS;
     let camera:ReturnType<TrussScene['beginRoomFilm']>|undefined;
     const originalShow=this.roomShow,canLight=d.pieces.some(p=>p.componentId==='light-led-uplight-bar');
     let show=originalShow;
     this.updateRoomFilmPanel(0);
     try{
-      camera=this.scene.beginRoomFilm(d.grid,reduced);
+      camera=this.scene.beginRoomFilm(d.grid,reduced,plan);
       const film=await recordAfterfilm({canvas:this.canvas,eventName:this.roomFilmEvent.trim()||d.name,venueName:this.roomFilmVenue.trim()||room.label,projectId:'room:'+d.id,durationMs:10000,signal:owner.signal,reducedMotion:reduced,onProgress:p=>this.updateRoomFilmPanel(p),onFrame:p=>{
-        if(canLight&&!show&&(p>.28||reduced)){this.scene.setRoomShow(true,d.pieces);show=true;}
+        if(canLight&&!show&&(sampleAfterfilmShot(plan,p).id==='night-reveal'||reduced||(this.roomFilmDirector==='details'&&p>.6))){this.scene.setRoomShow(true,d.pieces);show=true;}
         camera?.frame(p);
       }});
       if(!this.destroyed){this.roomFilm=film;this.roomFilmStatus='Video is ready to download or save locally.';}
@@ -3771,6 +3774,7 @@ export class TrussMaster {
   private onRootChange = (ev: Event): void => {
     const target = ev.target as HTMLElement | null;
     if (!target) return;
+    if(target.id==='tm-room-film-director'){this.roomFilmDirector=(target as HTMLSelectElement).value;this.roomFilmOpen=true;return;}
     if (target.id === 'tm-design-theme' && this.studioDesign) {
       const theme = (target as HTMLSelectElement).value as StageTheme;
       this.studioDesign.theme = theme;

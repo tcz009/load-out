@@ -2925,3 +2925,4 @@
 .tm-room-film-panel progress{width:100%;accent-color:#ffd452}
 .tm-room-film-panel small{color:#d1e0ec}
 .tm-room-recording .tm-studio,.tm-room-recording .tm-palette,.tm-room-recording .tm-toolbar,.tm-room-recording .tm-canvas{pointer-events:none}
+.tm-room-film-fields select{min-width:0;width:100%;min-height:38px;border-radius:8px;border:1px solid var(--tm-line);background:#102b45;color:white;padding:6px 8px;font-size:16px}

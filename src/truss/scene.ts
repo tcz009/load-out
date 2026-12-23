@@ -9,6 +9,7 @@
  * raycast, rendering modes and celebration animation.
  */
 import * as THREE from 'three';
+import {sampleAfterfilmShot,DEFAULT_AFTERFILM_SHOTS,type AfterfilmShot} from '../venues/afterfilm';
 import { ROOM_KIT } from './room-blueprint';
 import { BOX_TRUSS_CHORD_OFFSET, BOX_TRUSS_CORNER_PORT_DEPTH } from './box-truss-art-profile';
 import { BlueprintPowerOn, POWER_ON_CENTRE_AT, POWER_ON_PUSH_AT, POWER_ON_SECONDS } from './power-on';
@@ -1220,14 +1221,18 @@ export class TrussScene {
   }
 
   /** Local afterfilm captures the same scene and restores the editing camera. */
-  beginRoomFilm(grid:GridSize,reduced:boolean):{frame:(progress:number)=>void;restore:()=>void}{
+  beginRoomFilm(grid:GridSize,reduced:boolean,plan:readonly AfterfilmShot[]=DEFAULT_AFTERFILM_SHOTS):{frame:(progress:number)=>void;restore:()=>void}{
     const saved={target:this.target.clone(),view:this.view,yaw:this.yaw,pitch:this.pitch,dist:this.dist,fitDist:this.fitDist,fitHalf:this.fitHalf,pan:this.pan.clone(),orthoZoom:this.orthoZoom,autoRotate:this.autoRotate};
     this.setViewerFrame();this.fitRoom(grid);this.view='iso';this.autoRotate=false;
     const distance=this.fitDist;
     const frame=(progress:number)=>{
       if(this.disposed)return;
-      const t=reduced?0:THREE.MathUtils.clamp(progress,0,1);
-      this.yaw=.45+t*.42;this.pitch=.83-.13*t;this.dist=distance*(1-.075*t);
+      const shot=sampleAfterfilmShot(plan,progress),t=shot.eased;
+      if(reduced){this.yaw=.7;this.pitch=.84;this.dist=distance;}
+      else if(shot.id==='fly-in'){this.yaw=.35+.16*t;this.pitch=1.08-.32*t;this.dist=distance*(1.28-.33*t);}
+      else if(shot.id==='wide-orbit'){this.yaw=.51+.44*t;this.pitch=.76-.05*t;this.dist=distance*(.95-.04*t);}
+      else if(shot.id==='detail'){this.yaw=.96-.13*t;this.pitch=.69+.06*t;this.dist=distance*(.73+.035*t);}
+      else{this.yaw=.83-.16*t;this.pitch=.75+.1*t;this.dist=distance*(.765+.24*t);}
       this.applyCamera();this.render();
     };
     frame(0);
