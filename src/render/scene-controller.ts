@@ -383,15 +383,23 @@ export class SceneController {
       for (const x of [-0.26, w + 0.26]) for (const y of [-0.3, h + 0.28]) for (const z of [-0.36, d + 0.36]) {
         this.fitPoints.push(new THREE.Vector3(x, y, z));
       }
+    } else if (this.homeFraming) {
+      // The Home hero is the loaded vehicle, not the character beside it.
+      this.target.set(w / 2, h * 0.44, (front + d) / 2);
+      for (const x of [-0.85, w + 0.85]) for (const y of [-0.75, h + 0.65]) for (const z of [front, d + 0.8]) {
+        this.fitPoints.push(new THREE.Vector3(x, y, z));
+      }
     } else {
       this.target.set(w / 2 + 0.8, h * 0.44, d * 0.44);
       for (const x of [-0.85, w + 3.35]) for (const y of [-0.75, h + 0.65]) for (const z of [front, d + 0.8]) {
         this.fitPoints.push(new THREE.Vector3(x, y, z));
       }
     }
-    const mark = this.gafferMark(w, d);
-    for (const x of [mark.x - .55, mark.x + .55]) {
-      for (const y of [0, 4.0 * mark.scale]) this.fitPoints.push(new THREE.Vector3(x, y, mark.z));
+    if (!this.homeFraming) {
+      const mark = this.gafferMark(w, d);
+      for (const x of [mark.x - .55, mark.x + .55]) {
+        for (const y of [0, 4.0 * mark.scale]) this.fitPoints.push(new THREE.Vector3(x, y, mark.z));
+      }
     }
     this.fitSunLight(dims);
     this.recomputeFitDistance();
@@ -528,8 +536,8 @@ export class SceneController {
     this.setCameraTargetFromDims([this.vehicleRig!.W, this.vehicleRig!.H, this.vehicleRig!.D]);
     this.gridRoot.visible = false;
     this.floorPick.visible = false;
-    this.gafferRoot.visible = true;
-    this.positionGaffer();
+    this.gafferRoot.visible = false;
+    this.gaffer?.stopSpeech('hidden');
     this.autoOrbit = !this.reducedMotion;
     this.azimuth = this.baseAzimuth;
     this.elevation = this.baseElevation;
@@ -544,8 +552,6 @@ export class SceneController {
     }));
     this.syncPieces(homePieces);
     this.clearGhost();
-    this.gaffer?.react('wave', 2.4);
-    this.gaffer?.say(1.6);
   }
 
   syncPieces(pieces: readonly PlacedPiece[]): void {
