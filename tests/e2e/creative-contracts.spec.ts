@@ -26,13 +26,13 @@ test('starter contract: guided orders, fault, changeover, reload during strike a
  await expect(field('rating-reasons')).toContainText('4/4');
  expect(await ledgerState(page)).toEqual(earlier);
  await page.screenshot({path:info.outputPath('contract-rating.png')});
- await operation(root,'open').click();await operation(root,'hold').click();
+ await operation(root,'open').click();await page.waitForTimeout(200);await page.screenshot({path:info.outputPath('contract-live-fault.png')});await operation(root,'hold').click();
  await expect(root).toHaveAttribute('data-show-phase','changeover');
  await operation(root,'changeover').click();await operation(root,'close').click();
  await expect(root).toHaveAttribute('data-show-phase','strike');
  await operation(root,'return-kit').click();
  const returned=await page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.own-event.v1')!).show.returnedPieces);
- expect(returned).toBeGreaterThan(0);
+ expect(returned).toBeGreaterThan(0);await page.waitForTimeout(200);await page.screenshot({path:info.outputPath('contract-partial-strike.png')});
  expect(await ledgerState(page)).toEqual(earlier);
  await page.reload();await openWorkshopJob(page,'open-own-event');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});

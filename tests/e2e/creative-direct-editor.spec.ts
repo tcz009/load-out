@@ -1,7 +1,7 @@
 import {expect,test} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 test.use({serviceWorkers:'block'});
-test('direct editor previews, drags, rotates, rejects invalid, restores edits, and saves',async({page},info)=>{
+test('direct editor previews, drags, rotates, rejects invalid, restores edits, and saves',async({page,browserName},info)=>{
  test.setTimeout(180000);
  await page.emulateMedia({reducedMotion:'reduce'});
  await boot(page);await openWorkshopJob(page,'open-own-event');
@@ -17,14 +17,19 @@ test('direct editor previews, drags, rotates, rejects invalid, restores edits, a
  await page.touchscreen.tap(tapX,tapY);
  const x0=Number(await field('x').inputValue()),z0=Number(await field('z').inputValue());
  // Mouse movement exercises the same pointer-capture drag handler on a mobile viewport.
- await page.mouse.move(tapX,tapY);await page.mouse.down();await page.mouse.move(tapX+box.width*.12,tapY+box.height*.025,{steps:8});await page.mouse.up();
+ if(browserName==='chromium'){
+  const cdp=await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tapX,y:tapY}]});
+  for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:tapX+box.width*.12*i/8,y:tapY+box.height*.025*i/8}]});
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach();
+ }else{await page.mouse.move(tapX,tapY);await page.mouse.down();await page.mouse.move(tapX+box.width*.12,tapY+box.height*.025,{steps:8});await page.mouse.up();}
  const x=Number(await field('x').inputValue()),z=Number(await field('z').inputValue());
  expect([x,z]).not.toEqual([x0,z0]);expect(Number.isInteger(x*2)).toBe(true);expect(Number.isInteger(z*2)).toBe(true);
  await action('rotate-view').click();await expect(field('selected-note')).toContainText('90°');
  await expect(action('confirm-target')).toBeEnabled();
  await page.screenshot({path:info.outputPath('mobile-drag-preview.png')});
  await action('drag-camera').click();await expect(action('drag-camera')).toHaveAttribute('aria-pressed','true');
- await action('perspective').click();await action('drag-camera').click();
+ await action('focus').click();await action('drag-camera').click();await page.waitForTimeout(200);await page.screenshot({path:info.outputPath('mobile-close-placement.png')});
  await action('confirm-target').click();await expect(root).toHaveAttribute('data-items','1',{timeout:60000});
  await expect(root).toHaveAttribute('data-preview','false');
  const getItems=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.own-event.v1')!).items);
