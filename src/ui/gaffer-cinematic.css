@@ -1,12 +1,24 @@
-/* The actual original shot is full width on portrait phones. A matching
-   studio backdrop extends it rather than boxing the image into a dark card. */
-.gc-layer{position:fixed;inset:0;z-index:1800;display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-items:center;background:linear-gradient(180deg,#c1cbdc 0%,#d1d9e5 35%,#dad5d6 70%,#e0d6cf 100%);color:#10243c;overflow:hidden;pointer-events:auto;padding:max(8px,env(safe-area-inset-top)) 0 max(12px,env(safe-area-inset-bottom));box-sizing:border-box}
-.gc-header{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 18px;box-sizing:border-box;align-self:start}
-.gc-eyebrow{font:900 clamp(11px,2.7vw,15px) system-ui,sans-serif;letter-spacing:.09em;color:#172e4d}
-.gc-skip{min-height:44px;padding:7px 15px;border:1px solid #476789;border-radius:22px;background:#15324e;color:white;font:800 14px system-ui,sans-serif;flex-shrink:0}
-.gc-layer video{width:min(100vw,72vh,720px);height:auto;max-height:100%;aspect-ratio:1;object-fit:contain;display:block;align-self:center;background:transparent}
-.gc-caption{min-height:60px;padding:9px 22px 16px;text-align:center;max-width:95vw;box-sizing:border-box;align-self:end}
+/* One small live video in the existing comms panel, never a modal. */
+.gc-layer{display:flex;flex:1 1 auto;align-items:center;gap:8px;min-width:0;width:100%;box-sizing:border-box;padding:3px 5px;pointer-events:none;color:inherit}
+.gc-layer video{width:54px;height:54px;flex:0 0 54px;object-fit:contain;border-radius:9px;display:block;background:#d4dce2}
+.gc-copy{display:flex;flex:1 1 auto;min-width:0;flex-direction:column;justify-content:center;gap:2px;text-align:left}
+.gc-eyebrow{font:900 9px/1.2 system-ui,sans-serif;letter-spacing:.025em;color:inherit}
+.gc-caption{font:800 12px/1.25 system-ui,sans-serif;overflow-wrap:anywhere}
 .gc-caption[hidden]{display:none}
-.gc-caption p{margin:0;font:800 clamp(17px,4.5vw,23px)/1.35 system-ui,sans-serif;color:#10243c}
-body.has-gaffer-cine #ff-caption,body.has-gaffer-cine #gaffer-bubble,body.has-gaffer-cine #gaffer-subtitle{visibility:hidden!important}
-@media(max-height:520px) and (orientation:landscape){.gc-layer{grid-template-rows:auto minmax(0,1fr) auto}.gc-layer video{width:min(65vh,58vw)}.gc-caption{min-height:0;padding:4px 12px}.gc-caption p{font-size:15px}}
+.gc-skip{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;box-sizing:border-box;border:0;border-radius:10px;background:transparent;color:inherit;font:800 23px/1 system-ui,sans-serif;pointer-events:auto;cursor:pointer}
+.gc-skip:focus-visible{outline:2px solid #ffd565;outline-offset:-3px}
+#gaffer-slot.gc-inline-host{background:#fff8e8;color:#2d2443;border:1.5px solid #ead4ac}
+#gaffer-slot.gc-inline-host > :is(.gaffer-idle,.gaffer-bubble){display:none}
+#gaffer-slot.gc-inline-host .gc-eyebrow{color:#8e4a1e}
+#gaffer-subtitle.gc-inline-host{visibility:visible!important;opacity:1!important;pointer-events:none}
+#gaffer-subtitle.gc-inline-host>.audio-subtitle-copy,#gaffer-subtitle.gc-inline-host>.audio-subtitle-portrait{display:none!important}
+#gaffer-subtitle.gc-inline-host .gc-layer{padding:0;gap:6px;color:#fffdf5}
+#gaffer-subtitle.gc-inline-host .gc-layer video{width:46px;height:46px;flex-basis:46px}
+#gaffer-subtitle.gc-inline-host .gc-eyebrow{color:#ffd43b}
+body.has-gaffer-cine #gaffer-subtitle:not(.gc-inline-host),body.has-gaffer-cine #ff-caption{visibility:hidden!important}
+[data-tour="gaffer-media"]:empty{display:none}
+.tour-panel:has([data-tour="gaffer-media"] .gc-layer) [data-tour="gaffer"]{display:none}
+[data-tour="gaffer-media"].gc-inline-host{background:#102439;border:1px solid #446486;border-radius:9px;color:#f5f1de;min-width:0}
+[data-tour="gaffer-media"] .gc-eyebrow{color:#ffd365}
+@media(max-width:360px){.gc-layer{gap:5px}.gc-layer video{width:46px;height:46px;flex-basis:46px}.gc-caption{font-size:11px}.gc-eyebrow{font-size:8px}}
+@media(max-height:520px) and (orientation:landscape){.gc-layer video{width:42px;height:42px;flex-basis:42px}.gc-caption{font-size:11px}.gc-skip{height:44px}}

@@ -42,6 +42,8 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
 
     await page.locator('.ff-level[data-index="0"]').click();
     await expect(page.locator('.ff-canvas')).toBeVisible();
+    const intro = page.getByTestId('gaffer-cinematic');
+    await expect(intro).toBeVisible({ timeout: 20_000 });
     await expect.poll(() => voiceRequests).toContain('/audio/packs/gaffer/A/forklift.start.mp3');
     await expect(page.locator('#ff-objective')).toContainText('LOAD THE FLATBED');
     let state = await page.evaluate(() => {
@@ -58,8 +60,9 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     await page.mouse.move(cx, cy);
     await page.mouse.down();
     await page.mouse.move(cx - 24, cy - 32, { steps: 4 });
-    await page.waitForTimeout(500);
-    await page.mouse.up();
+    try {
+      await expect.poll(() => page.evaluate(() => (window as any).__loadout.forklift.fork.x), {timeout:15000}).toBeGreaterThan(-8.6);
+    } finally { await page.mouse.up(); }
     const moved = await page.evaluate(() => {
       const ff = (window as any).__loadout.forklift;
       return { x: ff.fork.x, steer: ff.fork.steer, speed: ff.fork.speed };

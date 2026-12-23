@@ -2,9 +2,9 @@
 
 ## 3.0.1 — Gaffer presentation
 
-- Original, full-frame branded animation at the appropriate shift moments, with the existing Jim audio; no duplicate avatar or inset video panel.
-- In-world truck-side Gaffer, truck physics, inventory and saved games retained.
-- Forklift greeting replays on a new shift; Skip and driving input release it, with no timer cost.
+- Original branded animation in the small existing Gaffer comms panel at the appropriate shift moments, with the existing Jim audio; no full-screen takeover or duplicate avatar.
+- In-world truck-side Gaffer, truck physics, inventory and saved games retained; Strap & Send stays visible.
+- Forklift greeting replays on a new shift without stopping controls; stationary briefing time is free.
 
 
 ## 3.0.0 — Complete Event Crew (private release candidate)

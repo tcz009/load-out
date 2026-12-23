@@ -42,7 +42,7 @@ export class GafferCinematic {
   private readonly mediaRequest = new AbortController();
   private objectUrl: string | null = null;
 
-  constructor(host: HTMLElement, readonly kind: GafferCinematicKind, private readonly onDone: () => void, subtitles = true, caption = GAFFER_CINEMATIC_CAPTIONS[kind]) {
+  constructor(private readonly host: HTMLElement, readonly kind: GafferCinematicKind, private readonly onDone: () => void, subtitles = true, caption = GAFFER_CINEMATIC_CAPTIONS[kind]) {
     GafferCinematic.active?.finish();
     GafferCinematic.active = this;
     const clip = CLIPS[kind];
@@ -52,10 +52,9 @@ export class GafferCinematic {
     this.root.dataset.kind = kind;
     this.root.dataset.testid = 'gaffer-cinematic';
     this.root.dataset.state = 'loading';
-    this.root.setAttribute('role', 'dialog');
-    this.root.setAttribute('aria-modal', 'true');
+    this.root.setAttribute('role', 'group');
     this.root.setAttribute('aria-label', `The Gaffer · ${clip.title}`);
-    this.root.innerHTML = `<header class="gc-header"><span class="gc-eyebrow">THE GAFFER · ${clip.title}</span><button type="button" class="gc-skip" data-testid="gaffer-cinematic-skip">Skip ▸</button></header><video muted playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true"></video><footer class="gc-caption"${subtitles ? '' : ' hidden'}><p data-testid="gaffer-cinematic-caption"></p></footer>`;
+    this.root.innerHTML = `<video muted playsinline autoplay preload="none" disablepictureinpicture aria-hidden="true"></video><div class="gc-copy"><span class="gc-eyebrow">THE GAFFER · ${clip.title}</span><span class="gc-caption"${subtitles ? '' : ' hidden'} data-testid="gaffer-cinematic-caption"></span></div><button type="button" class="gc-skip" data-testid="gaffer-cinematic-skip" aria-label="Skip Gaffer video">×</button>`;
     this.root.querySelector('[data-testid=gaffer-cinematic-caption]')!.textContent = caption;
     this.video = this.root.querySelector('video')!;
     this.video.muted = true;
@@ -67,8 +66,9 @@ export class GafferCinematic {
     this.video.addEventListener('error', this.onError);
     this.root.querySelector('.gc-skip')!.addEventListener('click', () => this.finish());
     this.root.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();this.finish();}});
+    // Occupy the existing comms slot; never steal focus or capture gameplay input.
+    host.classList.add('gc-inline-host');
     host.append(this.root);
-    this.root.querySelector<HTMLButtonElement>('.gc-skip')?.focus({preventScroll:true});
     document.body.classList.add('has-gaffer-cine');
     // A missing or slow video must never block a completed job.
     this.loadTimer = window.setTimeout(() => this.showPoster(), 2700);
@@ -146,6 +146,7 @@ export class GafferCinematic {
     this.mediaRequest.abort();
     this.releaseMedia();
     this.root.remove();
+    this.host.classList.remove('gc-inline-host');
     if(GafferCinematic.active===this){GafferCinematic.active=null;document.body.classList.remove('has-gaffer-cine');}
     this.onDone();
   }

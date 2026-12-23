@@ -2,7 +2,7 @@ import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 
 for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
-  test(`illustrated Gaffer leaves the forklift view clear at ${width}×${height}`, async ({ page }, info) => {
+  test(`compact animated Gaffer comms leave the forklift view clear at ${width}×${height}`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await page.waitForFunction(() => (window as any).__loadoutReady === true);
@@ -21,10 +21,15 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
     if (height === 844) await page.screenshot({ path: info.outputPath('home.png') });
     await openWorkshopJob(page,'open-forklift-frenzy');
     await page.locator('.ff-level[data-index="0"]').click();
+    // The original clip replaces the old radio portrait, without taking over the screen.
+    const cinematic = page.getByTestId('gaffer-cinematic');
+    await expect(cinematic).toBeVisible({ timeout: 20_000 });
+    await expect(cinematic).toHaveAttribute('data-kind', 'intro');
     const subtitle = page.locator('.audio-subtitle-layer');
-    await expect(subtitle).toHaveAttribute('data-visible', 'true');
-    const portrait = subtitle.locator('img');
-    await expect.poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(192);
+    await expect(subtitle.locator('img')).toBeHidden();
+    await expect(subtitle.locator('img')).not.toHaveAttribute('src', /.+/);
+    expect(await cinematic.evaluate(el=>el.parentElement?.id)).toBe('gaffer-subtitle');
+    expect(await cinematic.locator('video').evaluate(el=>el.getBoundingClientRect().width)).toBeLessThanOrEqual(54);
     const radio = (await subtitle.boundingBox())!;
     const canvas = (await page.locator('.ff-canvas').boundingBox())!;
     const header = (await page.locator('.ff-gamebar').boundingBox())!;
@@ -53,6 +58,8 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
       expect(objective.y + objective.height).toBeLessThanOrEqual(stick.y);
     }
     await page.screenshot({ path: info.outputPath('forklift.png') });
+    if(await cinematic.isVisible())await cinematic.getByTestId('gaffer-cinematic-skip').click();
+    await expect(cinematic).toHaveCount(0);
     await page.getByRole('button', { name: 'Switch camera' }).click();
     await expect.poll(() => page.evaluate(() => (window as any).__loadout.forklift.cameraMode)).toBe('cab');
   });

@@ -39,6 +39,7 @@ test('Split Load stays locked until Job 060, then opens its brief and two vehicl
 });
 
 test('a hint-led Split Load clear switches vehicles, fills both boards and ends Assisted', async ({ page }) => {
+  test.setTimeout(300_000); // Full two-vehicle run on CI software renderer.
   await boot(page);
   await page.evaluate(() => (window as any).__loadout.debugSetProgress(60, 3));
   await page.locator('[data-nav="career"]').click();

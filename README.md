@@ -22,7 +22,7 @@ Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then 
 
 ## What's in the game
 
-- **v3.0.0 career previews:** Field to Festival crew-assisted builds; London Eye NYE lighting dollies, Drone Show Crew and Pontoon Crew; The Full Shift touring-day prototype with artist changeovers and exact return manifests. Own Your Event includes managed deliveries, crew staffing, client contracts, ratings and game-only power rules. The Help library separates actual walkthroughs from concept/showcase films. The original Gaffer loading/dispatch cinematic uses the approved video cut-ins with Jim recordings, captions and a skip option. These are private review features; physical-device acceptance and final release approval remain required.
+- **v3.0.0 career previews:** Field to Festival crew-assisted builds; London Eye NYE lighting dollies, Drone Show Crew and Pontoon Crew; The Full Shift touring-day prototype with artist changeovers and exact return manifests. Own Your Event includes managed deliveries, crew staffing, client contracts, ratings and game-only power rules. The Help library separates actual walkthroughs from concept/showcase films. The Gaffer uses original animated clips in the compact comms strip at briefing, load secured, shift forecast and departure, with Jim recordings, captions and a skip option. The gameplay stays visible. These are private review features; physical-device acceptance and final release approval remain required.
 
 - **8 modes:** Career, Tea Break, Get Out, Truck Tetris, Perfect Load, Festival Chaos, Daily Shift and Nightmare Shift. (Festival Chaos opens once career job 060 is available; the other modes are open from the start.)
 

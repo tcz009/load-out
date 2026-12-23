@@ -183,6 +183,7 @@ export class ForkliftFrenzy {
   private gafferArm: THREE.Group | null = null;
   private gafferCinematic: GafferCinematic | null = null;
   private gafferEntryToken=0;
+  private introDriving=false;
   private gafferReducedMotion=false;
   private gafferText = '';
   private gafferTimer = 0;
@@ -368,7 +369,7 @@ export class ForkliftFrenzy {
   }
 
   update(dt: number): void {
-    if (this.destroyed || this.mode === 'hub' || this.paused || this.manualPause || this.contextLost || this.gafferCinematic?.root.isConnected) return;
+    if (this.destroyed || this.mode === 'hub' || this.paused || this.manualPause || this.contextLost) return;
     const step = Math.min(0.045, Math.max(0, dt));
     this.updateDropsides(step);
     if (this.mode === 'result') {
@@ -389,7 +390,9 @@ export class ForkliftFrenzy {
       }
       return;
     }
-    this.elapsed += step;
+    if (this.keys.size || this.held.size || this.joystick.pointer !== null) this.introDriving=true;
+    // Briefing is free while stationary, but real driving always advances time.
+    if (!this.gafferCinematic || this.introDriving) this.elapsed += step;
     this.celebrationTime += step;
     this.beaconClock += step;
     this.hitCooldown = Math.max(0, this.hitCooldown - step);
@@ -473,7 +476,6 @@ export class ForkliftFrenzy {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    if(this.gafferCinematic?.root.isConnected){this.gafferCinematic.finish();if(event.key==='Escape')return;}
     if (this.mode !== 'play' || this.destroyed) return;
     const target = event.target as HTMLElement | null;
     if (target?.matches('input, textarea, select')) return;
@@ -746,6 +748,7 @@ export class ForkliftFrenzy {
     this.manualPause=false;this.root.dataset.paused='false';
     this.finishing = false;
     this.elapsed = 0;
+    this.introDriving=false;
     this.damage = 0;
     this.hitCooldown = 0;
     this.autoAssist = true;
@@ -991,13 +994,11 @@ export class ForkliftFrenzy {
     try {
       const { GafferCinematic } = await import('../ui/gaffer-cinematic');
       if (this.destroyed || this.mode !== 'play' || this.gafferCinematic || token!==this.gafferEntryToken) return;
-      // The intro is a non-modal radio/visual overlay. A driver may already
-      // be holding an accelerator or hydraulic key while the lazy clip opens
-      // or closes; clearing those inputs silently stops the machine until the
-      // player releases and presses again. Pause, blur and exit still clear.
-      const cine = new GafferCinematic(document.body, 'intro', () => {
+      const host=document.getElementById('gaffer-subtitle');
+      if(!host)return;
+      // Play inside the reserved radio strip. Never stop or clear driving input.
+      const cine = new GafferCinematic(host, 'intro', () => {
         if (this.gafferCinematic === cine) this.gafferCinematic = null;
-        this.clearInputs();this.lastTime = performance.now();
       }, this.audio.getVoiceState().subtitles);
       this.gafferCinematic = cine;
     } catch (error) {

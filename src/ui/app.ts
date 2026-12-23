@@ -3804,7 +3804,7 @@ export class LoadOutApp {
     this.logAudio('yard', 'kit.ratchet');
     // Send-off line at the doors; the reward cue is queued behind it if it starts.
     this.requestCues(['truck.dispatch']);
-    // One full-frame original performance, never a second portrait.
+    // Original approval plays in the existing Gaffer comms strip, beside the truck animation.
     this.dispatchCinematicDone = this.playGafferDispatchCinematic();
     this.scene.playSuccess(pieces);
     this.haptic([18, 28, 18, 40, 70]);
@@ -3834,14 +3834,14 @@ export class LoadOutApp {
     let cine: GafferCinematic | undefined;
     let timer = 0;
     const limit = new Promise<void>(resolve => {
-      timer = window.setTimeout(() => { timedOut = true; cine?.finish(); resolve(); }, 5500);
+      timer = window.setTimeout(() => { timedOut = true; cine?.finish(); resolve(); }, 3500);
     });
     const playback = (async () => {
       try {
         const { GafferCinematic } = await import('./gaffer-cinematic');
         if (timedOut || this.play !== token || this.gafferCinematic) return;
         await new Promise<void>(resolve => {
-          cine = new GafferCinematic(document.body, 'dispatch', () => {
+          cine = new GafferCinematic(this.byId('gaffer-slot'), 'dispatch', () => {
             if (this.gafferCinematic === cine) this.gafferCinematic = null;
             resolve();
           }, this.save.settings.subtitles);
@@ -3965,7 +3965,8 @@ export class LoadOutApp {
   private showResultModal(): void {
     const ctx = this.resultContext;
     if (!ctx) return;
-    // Never let the dispatch wide-shot caption sit over the result sheet controls.
+    // Close the little comms reaction before showing the usual result sheet.
+    this.gafferCinematic?.finish();
     if (ctx.festivalStage && ctx.festival) {
       const html = `
         <p class="modal-kicker">FESTIVAL CHAOS · TRUCK ${ctx.festival.index + 1} OF ${ctx.festival.jobs.length}</p>
