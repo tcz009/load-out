@@ -1,6 +1,6 @@
 import {requestCreativeVoice,resolveCreativeVoice,type CreativeVoiceHook} from '../game/creative-voice';
 import {afterfilmSupport,recordAfterfilm,saveAfterfilm,readAfterfilm,downloadAfterfilm,DEFAULT_AFTERFILM_SHOTS,sampleAfterfilmShot,type AfterfilmShot,type Afterfilm} from '../venues/afterfilm';
-import { ROOM_PRESETS, roomKitFor, roomPreset, roomPlacementError, roomPiecePose, roomHasLighting, isClubRoom, isRoomKit, type RoomPreset } from './room-blueprint';
+import { ROOM_PRESETS, roomKitFor, roomPreset, roomPlacementError, roomPiecePose, roomTargetHeight, roomHasLighting, isClubRoom, isRoomKit, type RoomPreset } from './room-blueprint';
 import {markCrew} from '../venues/creative-career';
 import { remainingDeliveryStock } from './studio';
 /**
@@ -2163,6 +2163,11 @@ export class TrussMaster {
     const ny = -(((clientY - rect.top) / rect.height) * 2 - 1);
     if (nx < -1.05 || nx > 1.05 || ny < -1.05 || ny > 1.05) return { hit: null, hitGrid: null };
     const hit = this.scene.raycast(nx, ny);
+    const roomComp=this.studioDrag?.compId??this.selectedComponent;
+    if(this.screen==='studio'&&roomPreset(this.studioDesign?.tags)&&roomComp&&isRoomKit(roomComp)){
+      const pt=this.scene.raycastRoomLevel(nx,ny,roomTargetHeight(roomComp));
+      if(pt)return {hit:hit??{kind:'floor',point:pt},hitGrid:[pt.x/.5,pt.y/.5,pt.z/.5]};
+    }
     if (!hit) return { hit: null, hitGrid: null };
     return { hit, hitGrid: [hit.point.x / 0.5, hit.point.y / 0.5, hit.point.z / 0.5] };
   }

@@ -1895,6 +1895,12 @@ export class TrussScene {
     return null;
   }
 
+  /** Floor/shelf picking for room kit, independent of an intervening mesh face. */
+  raycastRoomLevel(nx:number,ny:number,y:number):THREE.Vector3|null{
+    this.raycaster.setFromCamera(new THREE.Vector2(nx,ny),this.activeCamera());
+    return this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-y),new THREE.Vector3());
+  }
+
   /** Project a world point to client pixels relative to the canvas rect. */
   projectToClient(point: THREE.Vector3, rect: { left: number; top: number; width: number; height: number }): [number, number] {
     const v = point.clone().project(this.activeCamera());

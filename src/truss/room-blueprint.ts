@@ -51,6 +51,7 @@ const supportedHeight:Record<string,{support:string;y:number}>={
  'dj-turntable-1210':{support:'room-dj-console',y:2},'dj-cdj-player':{support:'room-dj-console',y:2},'dj-mixer':{support:'room-dj-console',y:2},
  'room-horn-top':{support:'room-horn-sub',y:3},'festival-line-array':{support:'festival-subwoofer',y:2},
 };
+export const roomTargetHeight=(componentId:string)=>(supportedHeight[componentId]?.y??0)*.5;
 export function roomPiecePose(componentId:string,x:number,z:number,orientation:number,pieces:readonly PlacedPiece[]):PlacedPiece{
  const p:PlacedPiece={componentId,anchor:[x,0,z],orientation};
  const fit=supportedHeight[componentId],r=roomFootprint(p);
