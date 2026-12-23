@@ -1,0 +1,96 @@
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {VehicleRig,GROUND_Y} from '../render/vehicle-model';
+import {vehicleDef} from '../game/vehicles';
+import {TOURING_MODEL_URLS} from '../touring/touring-kit';
+import {CASES,type DroneState} from './drone-state';
+const mat=(c:number,m=.1,r=.65)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+const box=(p:T.Object3D,m:T.Material,w:number,h:number,d:number,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o;};
+const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const COLORS=[0xffd26a,0x4ee8fa,0xf784cf];
+export type DroneView='crew'|'show';
+export class DroneScene{
+ private world=new T.Scene();private camera=new T.PerspectiveCamera(46,1,.1,140);
+ private renderer:T.WebGLRenderer;private orbit:OrbitControls;private ro:ResizeObserver;
+ private van:VehicleRig;private work=new T.Group();private show=new T.Group();private cases:T.Group[]=[];private bays:T.Mesh[]=[];private displayKits:T.Group[]=[];
+ private targets:T.Vector3[]= [];private reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;private live=false;private active=true;private raf=0;private dirty=true;
+ private sun=new T.DirectionalLight(0xffe5c7,2.6);private hemi=new T.HemisphereLight(0xe0efff,0x293d46,1.6);
+ private points:T.Points;private positions=new Float32Array(300*3);private pointColors=new Float32Array(300*3);
+ private pointTexture:T.CanvasTexture;private lastState:DroneState|null=null;
+ private day=new T.Color(0x8cabc7);private night=new T.Color(0x071323);
+ constructor(private host:HTMLElement){
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+  this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
+  this.renderer.domElement.setAttribute('aria-label','3D virtual drone entertainment show and crew bay');host.prepend(this.renderer.domElement);
+  this.world.background=this.day;this.sun.position.set(-12,25,16);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:65});this.sun.shadow.bias=-.0003;this.world.add(this.sun,this.hemi,this.work,this.show);
+  this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.maxPolarAngle=Math.PI*.49;this.orbit.minDistance=6;this.orbit.maxDistance=75;this.orbit.addEventListener('change',()=>this.dirty=true);
+  this.van=new VehicleRig(vehicleDef('luton'),{primary:'#efc738',stripe:'#19283e'});this.van.root.position.set(3,-GROUND_Y,-6.5);this.van.setCameraSide(1);this.van.setDoorOpenness(1,true);this.van.setTailLiftTarget(-.7,true);this.work.add(this.van.root);void this.van.loadFleetModel().then(()=>{if(this.active){this.host.dataset.vehicle=this.van.getFleetState().status;this.dirty=true;}}).catch(()=>{});
+  this.buildWork();this.buildShow();this.work.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const c=canvas.getContext('2d')!;const gr=c.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.22,'rgba(255,255,255,.95)');gr.addColorStop(.45,'rgba(255,255,255,.32)');gr.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gr;c.fillRect(0,0,64,64);
+  this.pointTexture=new T.CanvasTexture(canvas);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(this.positions,3));geo.setAttribute('color',new T.BufferAttribute(this.pointColors,3));this.points=new T.Points(geo,new T.PointsMaterial({size:1.05,toneMapped:false,map:this.pointTexture,vertexColors:true,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending}));this.points.frustumCulled=false;this.show.add(this.points);
+  this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);this.resize();this.focus('crew');this.loop();
+  void this.loadCases();
+ }
+ private buildWork(){
+  const ground=mat(0x425647),tarmac=mat(0x454b52),trim=mat(0x182333),silver=mat(0xc1c6c9,.7,.38);box(this.work,ground,44,.15,36,0,-.12,0);box(this.work,tarmac,27,.09,20,0,-.02,0);
+  // A truck loading apron and numbered, virtual inventory docks.
+  for(let i=0;i<6;i++){const x=-7.5+(i%3)*3.1,z=1+Math.floor(i/3)*3.5;const pad=box(this.work,mat(0x74814d),2.7,.08,2.8,x,.04,z);this.bays.push(pad);const label=document.createElement('canvas');label.width=256;label.height=128;const ctx=label.getContext('2d')!;ctx.fillStyle='#172334';ctx.fillRect(0,0,256,128);ctx.fillStyle='#ffe08a';ctx.font='bold 44px system-ui';ctx.textAlign='center';ctx.fillText(['A','B','C','MEDIA','COMMS','TOOLS'][i],128,77);const tex=new T.CanvasTexture(label);const sign=new T.Mesh(new T.PlaneGeometry(1.7,.85),new T.MeshBasicMaterial({map:tex}));sign.rotation.x=-Math.PI/2;sign.position.set(x,.102,z+1);this.work.add(sign);}
+  for(let i=0;i<6;i++){const g=new T.Group();this.work.add(g);this.cases.push(g);this.targets.push(vec());box(g,trim,1.65,.74,1.0,0,.53,0);for(const x of [-.8,.8])box(g,silver,.08,.82,1.04,x,.53,0);for(const z of [-.5,.5])box(g,silver,1.73,.055,.05,0,.88,z);for(const x of [-.55,.55])for(const z of [-.34,.34])box(g,silver,.12,.15,.12,x,.10,z);}
+  // Touring loading bay, van body, and crew shelter.
+  const fence=mat(0x7e8e97,.6,.48);
+  for(let i=0;i<14;i++){const x=-20+i*3;box(this.work,fence,.10,2.5,.10,x,1.25,-14);box(this.work,fence,2.9,.06,.08,x+1.45,2.4,-14);box(this.work,fence,2.9,.06,.08,x+1.45,.2,-14);for(let k=0;k<7;k++)box(this.work,fence,.035,2.2,.035,x+.22+k*.4,1.3,-14);}
+  for(const x of [-17,14]){box(this.work,trim,.14,5,.14,x,2.5,-11);box(this.work,silver,.78,.23,.46,x,4.93,-10.8);}
+  const canopy=mat(0xddd6c6);box(this.work,canopy,7,.18,4,-7,3.3,-6);for(const x of [-10.2,-3.8])for(const z of [-7.7,-4.3])box(this.work,silver,.10,3.3,.10,x,1.65,z);box(this.work,trim,5,.85,1.2,-7,.5,-6.4);
+  // Three miniature exhibition props show the kind of kit being inventoried.
+  const body=mat(0x1e2b36,.38,.5),white=mat(0xe6e9ec,.2,.44),lens=new T.MeshBasicMaterial({color:0x8bfaff});
+  for(let k=0;k<3;k++){const rack=new T.Group();rack.position.set(-7.5+k*3.1,0,8.15);this.work.add(rack);this.displayKits.push(rack);box(rack,trim,2.7,.18,1.5,0,.52,0);for(const x of [-1.14,1.14])for(const z of [-.58,.58])box(rack,silver,.09,.48,.09,x,.24,z);
+   for(let i=0;i<4;i++){const miniature=new T.Group();miniature.position.set((i%2-.5)*1.15,.74,(Math.floor(i/2)-.5)*.65);rack.add(miniature);box(miniature,white,.28,.14,.26,0,0,0);box(miniature,lens,.14,.07,.13,0,-.08,0);
+    for(const x of [-.25,.25])for(const z of [-.2,.2]){const rotor=new T.Mesh(new T.TorusGeometry(.11,.018,6,18),body);rotor.rotation.x=Math.PI/2;rotor.position.set(x,.045,z);miniature.add(rotor);const cap=new T.Mesh(new T.SphereGeometry(.035,8,6),body);cap.position.set(x,.045,z);miniature.add(cap);}
+    box(miniature,body,.66,.045,.04);box(miniature,body,.045,.045,.56);
+   }
+  }
+  for(let i=0;i<8;i++)box(this.work,mat(0xffcd68),.28,.05,1.5,10.4,.04,-7+i*1.8);
+ }
+ private async loadCases(){
+  try{const {scene}=await new GLTFLoader().loadAsync(TOURING_MODEL_URLS['v3-protective-case-large']);if(!this.active){this.disposeObjects(scene);return;}
+  const bounds=new T.Box3().setFromObject(scene),size=bounds.getSize(vec()),center=bounds.getCenter(vec()),k=1.8/Math.max(size.x,size.z);scene.scale.setScalar(k);scene.position.set(-center.x*k,-bounds.min.y*k,-center.z*k);
+  scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.cases.forEach((g,i)=>{for(const c of g.children)c.visible=false;const copy=scene.clone(true);copy.scale.multiplyScalar(i>=3?.78:1);g.add(copy);});this.host.dataset.kit='glb';this.dirty=true;
+  }catch{if(this.active)this.host.dataset.kit='fallback';}
+ }
+ private buildShow(){
+  const grass=mat(0x192e2c),black=mat(0x172734),steel=mat(0x8798ab,.55,.55);box(this.show,grass,70,.12,52,0,-.06,4);
+  // A miniature concert viewing area, independent of any real drone operations.
+  box(this.show,black,16,.65,5,0,.38,-9);box(this.show,black,15,4,.18,0,2.6,-11.6);
+  const backdrop=document.createElement('canvas');backdrop.width=512;backdrop.height=156;const bc=backdrop.getContext('2d')!;bc.fillStyle='#0f1830';bc.fillRect(0,0,512,156);bc.fillStyle='#e6bd69';bc.font='bold 36px system-ui';bc.textAlign='center';bc.fillText('COCKNEY ENTERTAINMENT',256,84);bc.fillStyle='#e9f5ff';bc.font='bold 17px system-ui';bc.fillText('NIGHT SHOW',256,116);const bt=new T.CanvasTexture(backdrop);const board=new T.Mesh(new T.PlaneGeometry(13.7,3.5),new T.MeshBasicMaterial({map:bt}));board.position.set(0,2.6,-11.45);this.show.add(board);
+  for(const x of [-8.1,8.1]){box(this.show,steel,.22,5,.22,x,2.5,-10);box(this.show,black,1.25,2.3,1.1,x,1.2,-8.6);}
+  box(this.show,steel,17,.18,.24,0,5,-10);for(let i=0;i<9;i++)box(this.show,new T.MeshBasicMaterial({color:COLORS[i%3]}),.35,.22,.34,-7+i*1.75,4.65,-9.9);
+  for(let k=0;k<5;k++){const x=-7+k*3.5;const beamColor=COLORS[k%3];const beam=new T.Mesh(new T.ConeGeometry(.85,9,16,1,true),new T.MeshBasicMaterial({color:beamColor,transparent:true,opacity:.075,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));beam.position.set(x,8.5,-10);beam.rotation.z=(k-2)*.17;this.show.add(beam);const lamp=new T.PointLight(beamColor,14,16,1.4);lamp.position.set(x,4.4,-9.4);this.show.add(lamp);}
+  const rail=mat(0x8895a2,.55,.45);for(let i=0;i<20;i++)box(this.show,rail,.06,.8,.07,-10+i, .4,-5);box(this.show,rail,20,.055,.06,0,.8,-5);
+  const crowd=new T.InstancedMesh(new T.CapsuleGeometry(.14,.48,3,5),mat(0x506175),240);const dummy=new T.Object3D();
+  for(let i=0;i<240;i++){const x=(i%24-11.5)*.7+.1*Math.sin(i*8),z=Math.floor(i/24)*.75-3;dummy.position.set(x,.45,z);dummy.rotation.y=i;dummy.updateMatrix();crowd.setMatrixAt(i,dummy.matrix);crowd.setColorAt(i,new T.Color().setHSL((i%12)*.07,.23,.25+(i%4)*.08));}this.show.add(crowd);
+  const starG=new T.BufferGeometry(),stars=new Float32Array(180*3);for(let i=0;i<180;i++){stars[i*3]=Math.sin(i*91.31)*42;stars[i*3+1]=7+(Math.sin(i*67.2)+1)*18;stars[i*3+2]=-30-(i%10);}starG.setAttribute('position',new T.BufferAttribute(stars,3));this.show.add(new T.Points(starG,new T.PointsMaterial({color:0x9bb4d2,size:.11})));
+ }
+ private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.dirty=true;}
+ focus(view:DroneView){this.work.visible=view==='crew';this.show.visible=view==='show';this.host.dataset.view=view;this.world.background=view==='show'?this.night:this.day;this.sun.intensity=view==='show'?.82:2.6;this.hemi.intensity=view==='show'?1.06:1.6;this.renderer.shadowMap.enabled=view==='crew';
+  if(view==='show'){this.camera.position.set(0,8,36);this.orbit.target.set(0,10.7,-9);this.orbit.maxPolarAngle=Math.PI*.57;}else{this.camera.position.set(16,13,18);this.orbit.target.set(-1,0,0);this.orbit.maxPolarAngle=Math.PI*.49;}
+  this.orbit.update();this.dirty=true;
+ }
+ sync(s:DroneState,selected=-1){const first=this.lastState===null;this.lastState=s;this.live=s.phase==='show';this.points.visible=this.live&&s.cue>0;
+  this.van.root.visible=s.phase!=='complete';this.van.setDoorOpenness(s.phase==='complete'?0:1,true);this.displayKits.forEach((g,i)=>g.visible=s.stock[i]==='ready');this.cases.forEach((g,i)=>{const p=s.stock[i];g.visible=s.phase!=='complete';const target=this.targets[i];if(p==='truck'||p==='packed')target.set(4+(i%2)*2,-GROUND_Y+.06,-5.5+Math.floor(i/2)*2.1);else if(p==='staged')target.set(-8.4+(i%3)*3.1,.1,-1.6-Math.floor(i/3)*2.0);else target.set(-7.5+(i%3)*3.1,.12,1+Math.floor(i/3)*3.5);if(first||this.reduced)g.position.copy(target);g.scale.setScalar(i===selected?1.08:1);(this.bays[i].material as T.MeshStandardMaterial).color.set(p==='ready'?0x198467:i===selected?0xd6b34e:0x74814d);});
+  if(this.live&&s.cue>0)this.drawGraphic(s.cue-1);this.host.dataset.cue=String(s.cue);this.dirty=true;
+ }
+ private drawGraphic(index:number){
+  // Purely decorative screen-space artwork, not positions, flight paths or control code for real UAVs.
+  const canvas=document.createElement('canvas');canvas.width=240;canvas.height=150;const c=canvas.getContext('2d')!;c.fillStyle='#fff';c.translate(120,75);
+  if(index===0){c.beginPath();for(let i=0;i<10;i++){let a=i*Math.PI/5-Math.PI/2,r=i%2?33:65;const x=Math.cos(a)*r,y=Math.sin(a)*r;i?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();c.lineWidth=10;c.strokeStyle='#fff';c.stroke();}
+  else if(index===1){c.beginPath();c.moveTo(0,53);c.bezierCurveTo(-98,-5,-66,-75,0,-29);c.bezierCurveTo(66,-75,98,-5,0,53);c.lineWidth=9;c.strokeStyle='#fff';c.stroke();}
+  else{c.textAlign='center';c.textBaseline='middle';c.font='900 54px system-ui';c.fillText('LOAD',0,-30);c.fillText('OUT',0,31);}
+  const data=c.getImageData(0,0,240,150).data,pixels:number[][]=[];for(let y=2;y<150;y+=3)for(let x=2;x<240;x+=3)if(data[(y*240+x)*4+3]>128)pixels.push([x,y]);
+  for(let i=0;i<300;i++){const p=pixels[Math.min(pixels.length-1,Math.floor(i*pixels.length/300))];this.positions[i*3]=(p[0]-120)*.13;this.positions[i*3+1]=14+(75-p[1])*.12;this.positions[i*3+2]=-12;const color=new T.Color(COLORS[index%3]).lerp(new T.Color(0xffffff),.30).multiplyScalar(1.8);this.pointColors.set(color.toArray(),i*3);}
+  this.points.geometry.attributes.position.needsUpdate=true;this.points.geometry.attributes.color.needsUpdate=true;
+ }
+ private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());this.orbit.update();for(let i=0;i<this.cases.length;i++){const g=this.cases[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.0003){g.position.lerp(target,.13);this.dirty=true;}}if(this.live&&!this.reduced){(this.points.material as T.PointsMaterial).opacity=.83+.17*Math.sin(performance.now()/450);this.dirty=true;}if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;}}
+ private disposeObjects(root:T.Object3D){const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),ts=new Set<T.Texture>();root.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Points){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)ts.add(v);}}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
+ destroy(){this.active=false;cancelAnimationFrame(this.raf);this.ro.disconnect();this.orbit.dispose();this.van.dispose();this.disposeObjects(this.world);this.pointTexture.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
+}
