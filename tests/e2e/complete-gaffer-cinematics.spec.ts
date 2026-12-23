@@ -36,7 +36,7 @@ test('Gaffer intro cinematic plays the new Gaffer reaction clip with Jim caption
       // Dispatch the same keyboard event path used by the driver controls.
       const ff = (window as any).__loadout.forklift;
       const before = ff.fork.x;
-      const key = (type: string) => window.dispatchEvent(new KeyboardEvent(type, { key: 'w', code: 'KeyW', bubbles: true }));
+      const key = (type: string) => document.body.dispatchEvent(new KeyboardEvent(type, { key: 'w', code: 'KeyW', bubbles: true }));
       key('keydown');
       const deadline = performance.now() + 4000;
       const wait = () => {
