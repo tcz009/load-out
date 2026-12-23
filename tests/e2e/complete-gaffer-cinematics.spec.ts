@@ -1,4 +1,4 @@
-import {expect,test} from '@playwright/test';
+import {errors,expect,test} from '@playwright/test';
 import {boot,openWorkshopJob,solveByHints} from './helpers';
 test.use({serviceWorkers:'block'});
 const root='[data-testid="gaffer-cinematic"]';
@@ -16,8 +16,19 @@ test('Forklift briefing is one compact original clip, drives without obstruction
   await page.screenshot({path:info.outputPath('forklift-original-'+i+'.png')});
   const before=await page.evaluate(()=>(window as any).__loadout.forklift.fork.x);
   await page.keyboard.down('w');await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.forklift.fork.x),{timeout:10000}).not.toBe(before);await page.keyboard.up('w');
-  if(await clip.isVisible())await clip.locator('[data-testid=gaffer-cinematic-skip]').click();
-  await expect(page.locator(root)).toHaveCount(0);
+  // The genuine clip may finish between the visibility probe and a pointer
+  // click, especially while screenshots and driving run on the CI renderer.
+  // Attempt the real Skip control while available, but never let Playwright
+  // retry an expired clip for the remainder of the 180-second test timeout.
+  if(await clip.isVisible()){
+   try{await clip.locator('[data-testid=gaffer-cinematic-skip]').click({timeout:2000});}
+   catch(error){
+    // Natural expiry is the only acceptable alternative. If the compact
+    // clip still exists, preserve the click failure (e.g. an obstructed Skip).
+    if(!(error instanceof errors.TimeoutError)||await page.locator(root).count()!==0)throw error;
+   }
+  }
+  await expect(page.locator(root)).toHaveCount(0,{timeout:15000});
   await page.locator('[data-ff=hub]').click();
  }
  expect(old).toEqual([]);
