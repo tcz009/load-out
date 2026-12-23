@@ -135,3 +135,28 @@
 .ce-job .ce-show-ops [data-ce=show-detail]{order:1}
 .ce-job .ce-show-ops [data-ce=show-stats]{order:2}
 .ce-job .ce-show-ops [data-ce=receipt]{order:3}
+.ce-job .ce-afterfilm{border:1px solid #967848;border-radius:8px;padding:7px;margin:8px 0;background:#142b42;display:grid;gap:5px}
+.ce-job .ce-afterfilm[hidden],.ce-job .ce-afterfilm [hidden]{display:none!important}
+.ce-job .ce-afterfilm strong{color:#ffda80;font-weight:850}
+.ce-job .ce-afterfilm p{font-size:12px;line-height:1.3;color:#d5e6f4;margin:0}
+.ce-job .ce-afterfilm button{min-height:44px;width:100%;margin:0}
+.ce-job .ce-afterfilm progress{width:100%;height:10px;accent-color:#ffcf59}
+.ce-job .ce-afterfilm [data-ce-action=make-film]{background:#ffcf59;color:#15253b}
+.ce-job .ce-afterfilm [data-ce-action=make-film]:disabled{background:#444b51;color:#b4bec8}
+.ce-job .ce-afterfilm label{display:grid;gap:3px;font-size:11px;color:#c9dbeb;font-weight:700}
+.ce-job .ce-afterfilm input{min-height:40px}
+.ce-job .ce-director{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:4px}
+.ce-job .ce-director select{font-size:12px;min-height:40px}
+.ce-film-title{position:absolute;z-index:3;top:0;left:0;right:0;padding:12px;min-height:65px;background:linear-gradient(#040b15de,transparent);color:#fff;pointer-events:none;display:grid;gap:3px}
+.ce-film-title[hidden]{display:none!important}
+.ce-film-title small{font-size:10px;color:#ffd052;letter-spacing:.12em;font-weight:800}
+.ce-film-title strong{font-size:clamp(18px,4vw,32px);text-shadow:0 1px 5px #000;overflow-wrap:anywhere}
+.ce-film-title span{font-size:12px;color:#dce7f4}
+.ce-view:has(.ce-film-title:not([hidden])) .vt-viewtag{visibility:hidden}
+.ce-job .ce-custom-shots{border:1px solid #53708b;border-radius:5px;padding:5px}
+.ce-job .ce-custom-shots summary{font-size:11px;color:#ffda80;cursor:pointer}
+.ce-job .ce-custom-shots small{color:#b6cce0;font-size:10px}
+.ce-job .ce-afterfilm[data-active=true]>label,.ce-job .ce-afterfilm[data-active=true]>.ce-director,.ce-job .ce-afterfilm[data-active=true]>.ce-custom-shots,.ce-job .ce-afterfilm[data-active=true]>button:not([data-ce-action=cancel-film]){display:none!important}
+.ce-job .ce-afterfilm video{width:100%;max-height:210px;object-fit:contain;border-radius:5px;background:#081222}
+.ce-job .ce-afterfilm video[hidden]{display:none!important}
+.ce-view:has(.ce-film-title:not([hidden])) .ce-tools{visibility:hidden}
