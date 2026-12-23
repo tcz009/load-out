@@ -256,11 +256,7 @@ export const TOURING_REFERENCES = [
   {
     "id": "v3-engineer-mobile-case-open",
     "name": "Engineer case open with table (state reference)",
-    "dims": [
-      1.102,
-      0.742,
-      0.7295
-    ],
+    "dims": [1.102, 0.764, 0.8695],
     "notes": "Original LOAD OUT touring model. Fictional game stock; no real loading or rigging specifications.",
     "stockParent": "v3-engineer-mobile-case"
   },

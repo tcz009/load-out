@@ -33,3 +33,15 @@ test('touring lighting truck completes actual delivery and receives exact new fi
  await expect(root).toHaveAttribute('data-ready','true');expect(JSON.parse((await root.getAttribute('data-stock'))!)).toEqual({'v3-light-hybrid-pro':2,'v3-light-pixelwash-19':4,'v3-light-outdoor-longthrow':1,'v3-light-pixelbatten-18':3});
  await root.locator('[data-dr=studio]').click();await expect(page.locator('.tm-root')).toBeVisible({timeout:60000});await page.locator('[data-testid=truss-tab-lighting]').click();await expect(page.locator('[data-testid=truss-part-v3-light-pixelwash-19]')).toContainText('×4');
 });
+test('new heavy touring GLBs stay on demand in unrelated Blueprint Studio',async({page})=>{
+ test.setTimeout(180000);const requests=new Set<string>();page.on('request',r=>{if(r.url().includes('/assets/festival-kit/models/v3-'))requests.add(r.url().split('/').pop()!);});
+ await boot(page);await openWorkshopJob(page,'open-truss-master');
+ await page.waitForFunction(()=>(window as any).__loadout?.truss?.getDebugState().screen==='hub',undefined,{timeout:60000});
+ await page.locator('[data-testid=truss-open-studio]').click();
+ await page.waitForFunction(()=>(window as any).__loadout?.truss?.getDebugState().screen==='studio',undefined,{timeout:60000});
+ await expect.poll(async()=>page.evaluate(()=>Boolean((window as any).__loadout?.truss?.getDebugState().kitBench?.modelsReady)),{timeout:90000}).toBe(true);
+ expect(requests.size).toBe(0);
+ expect(await page.evaluate(()=>(window as any).__loadout?.truss?.debugStudioAdd('v3-light-pixelwash-19',[15,0,10],0))).toBe(true);
+ await expect.poll(()=>requests.has('v3-light-pixelwash-19.glb'),{timeout:60000}).toBe(true);
+ expect(requests.has('v3-heavy-mobile-crane.glb')).toBe(false);
+});
