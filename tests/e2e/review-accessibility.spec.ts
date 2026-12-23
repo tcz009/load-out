@@ -24,11 +24,10 @@ const chapters = [
   {action:'open-tour-day', id:'tour-day', status:'.tour-counters small', exit:'[data-tour-action="exit"]'},
 ] as const;
 
-test('new chapter manifests are tappable and stock counts legible at 320 and 390px', async ({page}) => {
-  test.setTimeout(180000);
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await boot(page);
-  for (const chapter of chapters) {
+for (const chapter of chapters) {
+  test(`${chapter.id} manifest is tappable and stock counts legible at 320 and 390px`, async ({page}) => {
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await boot(page);
     await openWorkshopJob(page,chapter.action);
     const root = page.getByTestId(chapter.id);
     const summary = root.locator('.vt-manifest > summary');
@@ -49,5 +48,5 @@ test('new chapter manifests are tappable and stock counts legible at 320 and 390
     }
     await root.locator(chapter.exit).click();
     await expect(root).not.toBeVisible();
-  }
-});
+  });
+}

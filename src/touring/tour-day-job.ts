@@ -46,13 +46,19 @@ export class TourDayJob {
   this.control=new OrbitControls(this.camera,this.renderer.domElement);this.control.enableDamping=true;this.control.maxPolarAngle=Math.PI*.49;this.control.minDistance=4;this.control.maxDistance=100;this.control.addEventListener('change',()=>this.dirty=true);
   const spec={...seedVenue(197993,'field'),tasks:[]};this.terrain=new VenueScene(spec,true);this.world.add(this.models.group);
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.resize();this.focus('wide');
-  void this.initialise();this.loop();
+  // Do not draw an empty terrain or half-built kit while startup is in flight.
+  void this.initialise();
  }
  private get(name:string){return this.root.querySelector<HTMLElement>('[data-tour="'+name+'"]')!;}
  private button(name:string){return this.get(name) as HTMLButtonElement;}
  private resize(){const w=Math.max(1,this.view.clientWidth),h=Math.max(1,this.view.clientHeight);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);this.dirty=true;}
  private async initialise(){
-  try{await this.terrain.init(this.world,this.renderer,()=>this.active);if(!this.active)return;await this.sync();if(!this.active)return;this.ready=true;this.get('scene-loading').hidden=true;this.say();this.render();}catch(e){console.error('Tour day visual failed',e);if(this.active){this.get('scene-loading').textContent='Scene could not load. Please exit and try again.';this.message='3D preview unavailable.';this.render();}}
+  try{await this.terrain.init(this.world,this.renderer,()=>this.active);if(!this.active)return;await afterSceneShell();if(!this.active)return;await this.sync();if(!this.active)return;await afterSceneShell();if(!this.active)return;
+   // Render the synchronized scene once; only then enable gameplay controls.
+   const now=performance.now(),night=['headliner-live','headliner-pack','rig-strike','tour-dispatch','complete'].includes(this.state.phase);
+   this.control.update();this.terrain.tick(this.world,.05,now/1000,night);if(this.live)this.models.tick(now/1000);
+   if(this.van){this.van.setCameraSide(this.camera.position.x-YARD_X);this.van.update(.05);}
+   this.renderer.render(this.world,this.camera);this.ready=true;this.get('scene-loading').hidden=true;this.say();this.render();this.dirty=false;this.previousTime=performance.now();this.raf=requestAnimationFrame(()=>this.loop());}catch(e){console.error('Tour day visual failed',e);if(this.active){this.get('scene-loading').textContent='Scene could not load. Please exit and try again.';this.message='3D preview unavailable.';this.render();}}
  }
  private focus(mode:'stage'|'yard'|'wide'|'wing'){
   this.cameraMode=mode;const focus=mode==='stage'?v(0,3,-16):mode==='yard'?v(YARD_X,1,YARD_Z-3):mode==='wing'?v(-17,1,-20):v(0,2,-12);
