@@ -1,4 +1,5 @@
-import type {Phase} from './tour-day';
+import {shiftCue,type Phase,type TourState} from './tour-day';
+import type {VoiceDelivery} from '../game/audio';
 /** Exact v3 script captions; new Jim recordings are not yet generated. */
 export const PHASE_CAPTION:Record<Phase,string>={
   "rig": "Morning, crew. Headliner first, little acts through the day, then we're out of here.",
@@ -27,3 +28,16 @@ export const ACTIVE_CUE:Record<Phase,string>={
  'headliner-pack':'gaffer.v3.tour.headline_finish','rig-strike':'gaffer.v3.tour.packdown',
  'tour-dispatch':'gaffer.v3.tour.strapped',complete:'gaffer.v3.tour.next_destination'
 };
+
+/** The forecast only becomes part of the persisted shift once the exact
+ * approved cue is accepted by the engine (including text-only delivery).
+ * Null/filtered/busy requests leave the state byte-for-byte unchanged. */
+export function requestShiftForecast(state:TourState,hasCue:(event:string)=>boolean,request:(events:readonly string[])=>Pick<VoiceDelivery,'event'|'caption'>|null){
+ const forecast=shiftCue(state);
+ if(!forecast)return {state,eligible:false,delivery:null};
+ const event='gaffer.v3.shift.'+forecast;
+ if(!hasCue(event))return {state,eligible:false,delivery:null};
+ const delivery=request([event]);
+ if(!delivery||delivery.event!==event)return {state,eligible:true,delivery:null};
+ return {state:{...state,scheduleCues:[...state.scheduleCues,forecast]},eligible:true,delivery};
+}

@@ -82,7 +82,7 @@ export class FestivalVisuals{
   this.sun.shadow.normalBias=.05;this.sun.shadow.bias=-.0002;
   this.rim=new T.DirectionalLight(0xabc5ff,.45);this.rim.position.set(35,15,-30);scene.add(this.rim);
   // Same illumination/materials as the approved 3D reel.
-  const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();this.env=pm.fromScene(room,.04).texture;room.dispose();pm.dispose();scene.environment=this.env;scene.environmentIntensity=DAYLIGHT.environment;
+  const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();this.env=pm.fromScene(room,.04,.1,100,{size:64}).texture;room.dispose();pm.dispose();scene.environment=this.env;scene.environmentIntensity=DAYLIGHT.environment;
   this.terrain();
   for(const template of templates.values()){
     const instances=template.mesh.map(({geo,mat})=>{
@@ -209,6 +209,7 @@ export class FestivalVisuals{
   }
   if(!finished){if(this.hemi)this.hemi.intensity=DAYLIGHT.hemi;if(this.sun)this.sun.intensity=DAYLIGHT.sun;if(this.rim)this.rim.intensity=DAYLIGHT.rim;scene.environmentIntensity=DAYLIGHT.environment;for(const l of this.lights)l.intensity=0;}
   if(finished){
+   if(this.reduced&&this.showAge>0&&!changed)return false;
    // The audience arrives, dusk settles, LED wall powers up then the
    // festival lights sweep. The winning layout remains unchanged.
    this.showAge+=dt;const age=this.showAge,{dusk,power,beam:beams,audience,screen}=showCue(age,this.reduced),motion=this.reduced?0:t;

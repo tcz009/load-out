@@ -1,4 +1,5 @@
 import { CargoState } from './board';
+import { tetrisMilestoneStars } from './tetris-milestones';
 import { EQUIPMENT, EQUIPMENT_BY_ID, cellVolume, equipmentDef } from './equipment';
 import { allowedUps, allowedYaws, orientationAllowed, orientationOptions } from './orientation';
 import { makeRng, type Rng } from './rng';
@@ -529,7 +530,7 @@ export class TetrisSession {
     this.status = 'complete';
     this.selected = null;
     const metrics = this.state.metrics();
-    const stars = this.itemsPlaced >= 24 ? 3 : this.itemsPlaced >= 12 ? 2 : 1;
+    const stars = tetrisMilestoneStars(this.itemsPlaced);
     this.result = {
       levelId: 'TETRIS',
       mode: 'tetris',

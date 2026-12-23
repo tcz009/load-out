@@ -38,3 +38,18 @@ describe('full festival day',()=>{
   expect(caseContents(s.cases[0].typeId).length).toBeGreaterThan(0);expect(canAdvance(s)).toBe(false);
  });
 });
+
+test('normaliseTour roundtrips every reachable manual phase and rejects impossible states',()=>{
+ let s=createTour();let steps=0;
+ while(s.phase!=='complete'&&steps++<200){
+  const move=availableMoves(s)[0]??{kind:'advance' as const};const r=applyTourMove(s,move);expect(r.ok).toBe(true);s=r.state;
+  expect(normaliseTour(JSON.parse(JSON.stringify(s))),s.phase+' step '+steps).toEqual(s);
+ }
+ expect(s.phase).toBe('complete');
+ const initial=createTour();
+ expect(normaliseTour({...initial,phase:'headliner-live'})).toEqual(initial);
+ expect(normaliseTour({...initial,rig:[0,1,0,0]})).toEqual(initial);
+ expect(normaliseTour({...s,completedActs:[]})).toEqual(initial);
+ expect(normaliseTour({...s,sentArtists:[]})).toEqual(initial);
+ expect(normaliseTour({...initial,cases:[null,...initial.cases.slice(1)]})).toEqual(initial);
+});

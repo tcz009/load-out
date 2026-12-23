@@ -1,6 +1,6 @@
 import {test,expect} from 'vitest';
 import {CREATIVE_CONTRACTS,contractGoals,contractPlanIssues,contractStockIssue,nextContractOrder,rateContract} from '../src/venues/creative-contracts';
-import {bill,newDraft,normalDraft,showIssues,type CreativeItem} from '../src/venues/creative-plan';
+import {bill,newDraft,normalDraft,placementIssue,showIssues,type CreativeItem} from '../src/venues/creative-plan';
 import {newLogistics,queueOrder,advanceLogistics,completeOrder,CREW_DEPARTMENTS,setCrew} from '../src/venues/creative-logistics';
 import {normalEventLedger,recordEvent} from '../src/venues/creative-results';
 const plan=(idx:number)=>CREATIVE_CONTRACTS[idx].orders.map((p,i):CreativeItem=>({...p,key:i+1,angle:0,height:0}));
@@ -41,4 +41,13 @@ test('Band rush crew hiring trades real simulated wages for installation time',(
  const items=plan(1);
  const run=(count:number)=>{const state=newLogistics();for(const dept of CREW_DEPARTMENTS)setCrew(state,dept,count);for(const item of items)queueOrder(state,item);for(let t=0;t<400&&state.jobs.length;t++){advanceLogistics(state,1);for(const j of [...state.jobs])if(j.phase==='complete')completeOrder(state,j.key);}return state;};
  const solo=run(1),crew=run(4);expect(crew.time).toBeLessThan(solo.time);expect(crew.wagesPaid).toBeGreaterThan(solo.wagesPaid);
+});
+
+test('next kit searches a clear slot when the suggested quantity was only partly reserved',()=>{
+ const c=CREATIVE_CONTRACTS[0],d=newDraft('park',20261222);d.contractId=c.id;
+ d.items=[{...c.orders[0],key:1,angle:0,height:0},{...c.orders[1],quantity:2,key:2,angle:0,height:0}];
+ const next=nextContractOrder(c,d.items,d)!;expect(next.assetId).toBe('set-pit');expect(next.quantity).toBe(2);
+ expect([next.x,next.z]).not.toEqual([c.orders[1].x,c.orders[1].z]);
+ expect(placementIssue(d,{...next,key:3,angle:0,height:0},Infinity)).toBe('');
+ expect(contractStockIssue(c,[...d.items,{...next,key:3,angle:0,height:0}])).toBe('');
 });

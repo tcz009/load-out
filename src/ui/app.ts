@@ -3,6 +3,7 @@ import type {DroneJob} from '../drone/drone-job';
 import type {NyeJob} from '../nye/nye-job';
 import type {TourDayJob} from '../touring/tour-day-job';
 import { HELP_VIDEOS, helpVideoLibraryHtml, helpVideoUrl } from './help-videos';
+import './help-videos.css';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {WORKSHOP_GROUPS,LED_JOBS,groupForAction,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
@@ -577,13 +578,13 @@ export class LoadOutApp {
             <button type="button" class="nav-item" data-action="nav-settings" data-nav="settings">${menuIcon('settings')}<span>Settings</span></button>
           </nav>
         </div>
-        <div class="menu-content" id="menu-content">
+        <main class="menu-content" id="menu-content" aria-label="Game menu">
           <section class="screen screen-home" id="screen-home" aria-label="Home"></section>
           <section class="screen" id="screen-career" aria-label="Career" hidden></section>
           <section class="screen screen-workshop" id="screen-workshop" aria-label="Crew workshop" hidden></section>
           <section class="screen" id="screen-crew" aria-label="Crew locker" hidden></section>
           <section class="screen" id="screen-settings" aria-label="Settings" hidden></section>
-        </div>
+        </main>
       </div>
 
       <header class="hud" id="hud" hidden>
@@ -1238,6 +1239,7 @@ export class LoadOutApp {
     this.appEl.classList.add('is-menu');
     this.appEl.dataset.screen = screen;
     this.byId('menu-layer').hidden = false;
+    this.byId('canvas-wrap').inert = true;
     this.byId('hud').hidden = true;
     this.byId('dock').hidden = true;
     this.byId('stage-tools').hidden = true;
@@ -2128,6 +2130,7 @@ export class LoadOutApp {
     this.appEl.dataset.screen = 'game';
     this.setSky(level.location);
     this.byId('menu-layer').hidden = true;
+    this.byId('canvas-wrap').inert = false;
     this.byId('hud').hidden = false;
     this.byId('dock').hidden = false;
     this.byId('stage-tools').hidden = false;
@@ -2698,6 +2701,7 @@ export class LoadOutApp {
     this.appEl.classList.remove('is-game', 'layout-landscape');
     this.appEl.classList.add('is-menu');
     this.byId('menu-layer').hidden = false;
+    this.byId('canvas-wrap').inert = true;
     this.byId('hud').hidden = true;
     this.byId('dock').hidden = true;
     this.byId('stage-tools').hidden = true;
@@ -3842,7 +3846,7 @@ export class LoadOutApp {
           cine = new GafferCinematic(document.body, 'dispatch', () => {
             if (this.gafferCinematic === cine) this.gafferCinematic = null;
             resolve();
-          });
+          }, this.save.settings.subtitles);
           this.gafferCinematic = cine;
           if (this.play !== token || timedOut) cine.finish();
         });
@@ -3950,7 +3954,7 @@ export class LoadOutApp {
     };
     const cueEligible: string[] = [];
     if (previousBest > 0 && result.score > previousBest) cueEligible.push('reward.best');
-    if (session.itemsPlaced >= 24) cueEligible.push('reward.finish');
+    if (result.stars === 3) cueEligible.push('reward.finish');
     this.clearPendingCues();
     this.resultCueEvents = cueEligible;
     this.playSound('complete');
@@ -3973,7 +3977,7 @@ export class LoadOutApp {
       const html = `
         <p class="modal-kicker">FESTIVAL CHAOS · TRUCK ${ctx.festival.index + 1} OF ${ctx.festival.jobs.length}</p>
         <h2 class="modal-title">Truck loaded!</h2>
-        <div class="result-stars">${starRow(ctx.mode==='tetris'?(ctx.outcome?.newStars??0):ctx.result.stars)}</div>
+        <div class="result-stars">${starRow(ctx.result.stars)}</div>
         <p class="modal-brief">${esc(gafferLine('festivalStage', this.save.settings.familyFriendly))}</p>
         ${this.resultExtrasHtml(ctx)}
         <div class="modal-actions">
@@ -3998,7 +4002,7 @@ export class LoadOutApp {
       ? ` · ${String(ctx.level.number).padStart(3, '0')}`
       : ctx.level.id.startsWith('S') ? ` · SPLIT LOAD ${ctx.level.id.slice(1)}` : '';
     const subtitle = ctx.mode === 'tetris' ? `${ctx.tetrisItems ?? 0} items loaded · ${(ctx.outcome?.newStars??0)}★ best` : `${meta.label}${levelTag}`;
-    const quoteKey: GafferKey = ctx.result.stars === 3 ? 'threeStar' : ctx.result.stars === 2 ? 'twoStar' : 'oneStar';
+    const quoteKey: GafferKey = ctx.mode === 'tetris' && ctx.result.stars === 0 ? 'tetrisStuck' : ctx.result.stars === 3 ? 'threeStar' : ctx.result.stars === 2 ? 'twoStar' : 'oneStar';
     const quote = ctx.result.stars === 3 ? gafferLine('threeStar', this.save.settings.familyFriendly) : gafferLine(quoteKey, this.save.settings.familyFriendly);
     const items = ctx.mode === 'tetris' ? ctx.tetrisItems ?? 0 : undefined;
     const waves = ctx.mode === 'tetris' ? ctx.tetrisWaves ?? 0 : undefined;
@@ -4026,7 +4030,7 @@ export class LoadOutApp {
       ${ctx.mode === 'tetris' || ctx.festivalFinal ? '' : this.closeButtonHtml()}
       <p class="modal-kicker">${esc(subtitle.toUpperCase())}</p>
       <h2 class="modal-title">${esc(title)}</h2>
-      <div class="result-stars">${starRow(ctx.mode==='tetris'?(ctx.outcome?.newStars??0):ctx.result.stars)}</div>
+      <div class="result-stars">${starRow(ctx.result.stars)}</div>
       <p class="modal-brief gaffer-quote">“${esc(quote)}”</p>
       ${ctx.festivalFinal && ctx.festival ? `<div class="festival-summary">${ctx.festival.jobs.map((job, i) => `<span><b>${i + 1}</b>${esc(job.title)} ${starRow(ctx.festival!.results[i]?.stars ?? 0)}</span>`).join('')}</div>` : ''}
       ${stats}

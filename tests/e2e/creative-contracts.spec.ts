@@ -9,7 +9,11 @@ test('starter contract supports guided orders without coordinates, real logistic
  const root=page.getByTestId('creative-event'), action=(a:string)=>root.locator('[data-ce-action="'+a+'"]'),field=(n:string)=>root.locator('[data-ce="'+n+'"]');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await expect(action('start-contract')).toHaveCount(3);
  await root.locator('[data-ce-action=start-contract][data-id=community]').click();
- await expect(root).toHaveAttribute('data-contract','community');await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await action('career').click();await expect(field('budget')).toContainText('4,400');await expect(action('instant')).toBeDisabled();
+ await expect(root).toHaveAttribute('data-contract','community');await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await page.setViewportSize({width:390,height:844});
+ const cta=await action('next-kit').boundingBox(),scroll=await root.locator('.ce-build').boundingBox();
+ expect(cta).not.toBeNull();expect(scroll).not.toBeNull();expect(cta!.y).toBeGreaterThanOrEqual(scroll!.y-1);expect(cta!.y+cta!.height).toBeLessThanOrEqual(scroll!.y+scroll!.height+1);
+ await page.setViewportSize({width:320,height:568});
+ await action('career').click();await expect(field('budget')).toContainText('4,400');await expect(action('instant')).toBeDisabled();
  for(let i=0;i<4;i++){await action('next-kit').click();await expect(action('confirm-target')).toBeVisible();await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});}
  await action('skip').click();await expect(root).toHaveAttribute('data-pending','0',{timeout:90000});await expect(root).toHaveAttribute('data-items','4');await page.screenshot({path:info.outputPath('contract-guided-layout.png')});
  await action('go').click();await expect(root).toHaveAttribute('data-running','true');await expect(field('rating-score')).toContainText('/100');await expect(field('rating-reasons')).toContainText('4/4');await expect(field('live-note')).toContainText('750 cr');await page.screenshot({path:info.outputPath('contract-rating.png')});

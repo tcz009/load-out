@@ -1,3 +1,4 @@
+import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import type {AudioEngine} from '../game/audio';
 import {ChapterVoice, CHAPTER_CUES} from '../game/chapter-voice';
 import {NyeScene,type NyeView} from './nye-scene';
@@ -16,11 +17,12 @@ const labels:Record<NyePhase,[string,string,string]>={
 };
 const captions:Record<NyePhase,string>={unload:'Right lads, four wagons to unload. Keep the kit together.',pods:'Match the number on that dolly to the pod. Lovely and steady.',ready:'All thirty-two accounted for. Stand by, lads!',show:'Happy New Year! Look at that!',strike:'Show’s done. Everything back the way it came.',pack:'Eight dollies on each wagon. Keep the loads right.',dispatch:'All the kit’s checked. Shut up and send them out.',complete:'Lovely jubbly. That’s the shift done.'};
 export class NyeJob {
- readonly root:HTMLElement;private voice:ChapterVoice;private scene:NyeScene;private state=loadNye();private selected:number|null=null;private pushes=0;private busy=false;private active=true;private ac=new AbortController();private message='';
+ readonly root:HTMLElement;private voice:ChapterVoice;private scene!:NyeScene;private state=loadNye();private selected:number|null=null;private pushes=0;private busy=false;private active=true;private ac=new AbortController();private message='';
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root=document.createElement('section');this.root.className='vt-job nye-job';this.root.dataset.testid='nye-job';
   this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / CAREER PREVIEW</small><h2>London Eye · NYE Crew</h2><p>Lighting load-in · midnight show · strike</p></div><button data-nye-action="exit">Save &amp; exit</button></header><main class="vt-body nye-body"><div class="vt-view nye-view"><div class="vt-viewtag"><b data-nye="viewtitle">SOUTH BANK OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><div class="nye-viewbuttons"><button data-nye-action="wheel">Overview</button><button data-nye-action="pod">Pod view</button><button data-nye-action="truck">Truck bay</button></div></div><aside class="vt-panel nye-panel"><div class="nye-brief"><small data-nye="phase"></small><h3 data-nye="title"></h3><p data-nye="info"></p></div><p class="vt-comms" data-nye="caption"></p><p class="vt-comms" data-nye="spoken" aria-live="polite" hidden></p><div class="nye-status" data-nye="counts"></div><div class="nye-pods" data-nye="pods" aria-label="32 virtual capsule assignments"></div><div class="nye-controls" data-nye="controls"></div><p class="nye-message" data-nye="message" aria-live="polite"></p><details class="vt-manifest"><summary>Original truck manifests</summary><div data-nye="manifest"></div></details><p class="nye-notice">Fictional game scale and shift layout. Not a real venue procedure. Approved Jim recordings play where applicable; other crew briefs are written.</p><button data-nye-action="restart">Restart preview</button></aside></main>';
-  host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(this.audio,this.get('spoken'));this.scene=new NyeScene(this.root.querySelector('.nye-view')!);this.scene.sync(this.state);this.render();this.options.onShow(this.state.phase==='show');
+  host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(this.audio,this.get('spoken'));this.render();const loading=sceneLoading(this.root.querySelector('.nye-view')!);const buttons=[...this.root.querySelectorAll<HTMLButtonElement>('button:not([data-nye-action=exit]):not(:disabled)')];buttons.forEach(b=>b.disabled=true);
+ void afterSceneShell().then(()=>{if(this.ac.signal.aborted)return;try{this.scene=new NyeScene(this.root.querySelector('.nye-view')!);this.scene.sync(this.state);this.options.onShow(this.state.phase==='show');buttons.forEach(b=>b.disabled=false);loading.remove();this.render();}catch(error){console.error('3D scene could not load',error);loading.textContent='Unable to load 3D scene. Save & exit, then reopen.';}});
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-nye-action]');if(!b||b.disabled)return;void this.act(b.dataset.nyeAction!,Number(b.dataset.id));},{signal:this.ac.signal});
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.options.onExit();}},{signal:this.ac.signal});
  }
@@ -29,7 +31,7 @@ export class NyeJob {
  private nextView(){this.view(this.state.phase==='show'||this.state.phase==='ready'||this.state.phase==='complete'?'wheel':this.state.phase==='pods'||this.state.phase==='strike'?'pod':'truck');}
  private commit(next:typeof this.state){const prior=this.state.phase;this.state=next;saveNye(next);this.selected=null;this.pushes=0;this.scene.sync(next);if(prior!==next.phase){this.options.onShow(next.phase==='show');this.nextView();}this.render();}
  private async act(action:string,id:number){
-  if(action==='exit'){this.options.onExit();return;}
+  if(action==='exit'){this.options.onExit();return;}if(!this.scene)return;
   if(action==='wheel'||action==='pod'||action==='truck'){this.view(action);return;}
   if(this.busy)return;
   if(action==='restart'){if(confirm('Restart this London Eye shift?')){this.voice.reset();this.message='Shift restarted.';this.commit(initialNye());this.view('wheel');}return;}
@@ -68,5 +70,5 @@ export class NyeJob {
   else{controls.innerHTML='<button class="nye-primary" data-nye-action="advance" '+(this.busy?'disabled':'')+'>'+ (phase==='ready'?'POWER ON · MIDNIGHT SHOW':phase==='show'?'END SHOW · START STRIKE':'SHUT & SEND TRUCK '+(s.sent.length+1))+'</button>';}
   this.get('message').textContent=this.message;
  }
- destroy(){this.active=false;this.ac.abort();saveNye(this.state);this.scene.destroy();this.voice.destroy();this.audio.stopVoice();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.active=false;this.ac.abort();saveNye(this.state);this.scene?.destroy();this.voice.destroy();this.audio.stopVoice();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
 }

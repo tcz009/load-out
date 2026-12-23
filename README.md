@@ -10,7 +10,7 @@ LOAD OUT is a bright, original, mobile-first 3D truck-loading puzzle game. You a
 Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then take on **Let There Be Bass** in the Luton. Play in your browser without an account or a download. Demo progress stays on this device.
 
 - **Source:** <https://github.com/tcz009/load-out>
-- **Release candidate:** v2.9.0 — see [CHANGELOG.md](CHANGELOG.md)
+- **Release candidate:** v3.0.0 (private review; not a public release or NAS deployment) — see [CHANGELOG.md](CHANGELOG.md)
 - **Own Your Event:** manage exact hire orders and crew logistics; build festivals and numbered exhibition halls. See [managed event gameplay](docs/CREATIVE-EVENT-MANAGEMENT.md) and [Exhibition Crew](docs/EXHIBITION-EVENT-MANAGEMENT.md).
 - **Test evidence:** [docs/QA-REPORT.md](docs/QA-REPORT.md)
 
@@ -21,6 +21,8 @@ Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then 
 *v1.1 Fuller Loads: level 100's 50 required items complete at 71% fill — before the optional bonus kit.*
 
 ## What's in the game
+
+- **v3.0.0 career previews:** Field to Festival crew-assisted builds; London Eye NYE lighting dollies, Drone Show Crew and Pontoon Crew; The Full Shift touring-day prototype with artist changeovers and exact return manifests. Own Your Event includes managed deliveries, crew staffing, client contracts, ratings and game-only power rules. The Help library separates actual walkthroughs from concept/showcase films. The original Gaffer loading/dispatch cinematic uses the approved video cut-ins with Jim recordings, captions and a skip option. These are private review features; physical-device acceptance and final release approval remain required.
 
 - **8 modes:** Career, Tea Break, Get Out, Truck Tetris, Perfect Load, Festival Chaos, Daily Shift and Nightmare Shift. (Festival Chaos opens once career job 060 is available; the other modes are open from the start.)
 
@@ -98,7 +100,7 @@ npm ci
 npm run dev          # Vite dev server on http://localhost:5180
 npm run build        # typecheck + production bundle in dist/
 npm run preview      # production preview on http://localhost:4173
-npm run check:fast   # Tier 1: version check, typecheck, 533 unit tests, audio + asset checks (a few seconds)
+npm run check:fast   # Tier 1: version check, typecheck, unit tests, audio + asset checks (a few seconds)
 npm run check        # Tier 1 + 100-level replay validation
 npm run test:gameplay # Tier 2: targeted core gameplay, Forklift Frenzy and cold-start E2E
 npm run test:e2e     # Tier 3: full 156-test regression, Chromium + WebKit

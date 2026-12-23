@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {batchStaticMeshes} from '../render/scene-performance';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VehicleRig,GROUND_Y} from '../render/vehicle-model';
@@ -14,22 +15,23 @@ export class DroneScene{
  private world=new T.Scene();private camera=new T.PerspectiveCamera(46,1,.1,140);
  private renderer:T.WebGLRenderer;private orbit:OrbitControls;private ro:ResizeObserver;
  private van:VehicleRig;private work=new T.Group();private show=new T.Group();private cases:T.Group[]=[];private bays:T.Mesh[]=[];private displayKits:T.Group[]=[];
- private targets:T.Vector3[]= [];private reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;private live=false;private active=true;private showTick=0;private raf=0;private dirty=true;
+ private targets:T.Vector3[]= [];private reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;private live=false;private active=true;private showTick=0;private lastFrame=0;private raf=0;private dirty=true;
  private sun=new T.DirectionalLight(0xffe5c7,2.6);private hemi=new T.HemisphereLight(0xe0efff,0x293d46,1.6);
  private points:T.Points;private beamMeshes:T.Mesh[]=[];private positions=new Float32Array(300*3);private pointColors=new Float32Array(300*3);
  private pointTexture:T.CanvasTexture;private lastState:DroneState|null=null;
  private day=new T.Color(0x8cabc7);private night=new T.Color(0x071323);
  constructor(private host:HTMLElement){
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-  this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
+  this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});
+  this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;
   this.renderer.domElement.setAttribute('aria-label','3D virtual drone entertainment show and crew bay');host.prepend(this.renderer.domElement);
   this.world.background=this.day;this.sun.position.set(-12,25,16);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:65});this.sun.shadow.bias=-.0003;this.world.add(this.sun,this.hemi,this.work,this.show);
   this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.maxPolarAngle=Math.PI*.49;this.orbit.minDistance=6;this.orbit.maxDistance=75;this.orbit.addEventListener('change',()=>this.dirty=true);
-  this.van=new VehicleRig(vehicleDef('luton'),{primary:'#efc738',stripe:'#19283e'});this.van.root.position.set(3,-GROUND_Y,-6.5);this.van.setCameraSide(1);this.van.setDoorOpenness(1,true);this.van.setTailLiftTarget(-.7,true);this.work.add(this.van.root);void this.van.loadFleetModel().then(()=>{if(this.active){this.host.dataset.vehicle=this.van.getFleetState().status;this.dirty=true;}}).catch(()=>{});
+  this.van=new VehicleRig(vehicleDef('luton'),{primary:'#efc738',stripe:'#19283e'});this.van.root.position.set(3,-GROUND_Y,-6.5);this.van.setCameraSide(1);this.van.setDoorOpenness(1,true);this.van.setTailLiftTarget(-.7,true);this.work.add(this.van.root);void this.van.loadFleetModel().then(()=>{if(this.active){this.host.dataset.vehicle=this.van.getFleetState().status;this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}).catch(()=>{});
   this.buildWork();this.buildShow();this.work.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+  batchStaticMeshes(this.work,new Set(this.bays));batchStaticMeshes(this.show,new Set(this.beamMeshes));
   const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const c=canvas.getContext('2d')!;const gr=c.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.22,'rgba(255,255,255,.95)');gr.addColorStop(.45,'rgba(255,255,255,.32)');gr.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=gr;c.fillRect(0,0,64,64);
   this.pointTexture=new T.CanvasTexture(canvas);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(this.positions,3));geo.setAttribute('color',new T.BufferAttribute(this.pointColors,3));this.points=new T.Points(geo,new T.PointsMaterial({size:1.05,toneMapped:false,map:this.pointTexture,vertexColors:true,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending}));this.points.frustumCulled=false;this.show.add(this.points);
-  this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);this.resize();this.focus('crew');this.loop();
+  this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);this.resize();this.focus('crew');this.raf=requestAnimationFrame(()=>this.loop());
   void this.loadCases();
  }
  private buildWork(){
@@ -55,7 +57,7 @@ export class DroneScene{
  private async loadCases(){
   try{const {scene}=await new GLTFLoader().loadAsync(TOURING_MODEL_URLS['v3-protective-case-large']);if(!this.active){this.disposeObjects(scene);return;}
   const bounds=new T.Box3().setFromObject(scene),size=bounds.getSize(vec()),center=bounds.getCenter(vec()),k=1.8/Math.max(size.x,size.z);scene.scale.setScalar(k);scene.position.set(-center.x*k,-bounds.min.y*k,-center.z*k);
-  scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.cases.forEach((g,i)=>{for(const c of g.children)c.visible=false;const copy=scene.clone(true);copy.scale.multiplyScalar(i>=3?.78:1);g.add(copy);});this.host.dataset.kit='glb';this.dirty=true;
+  scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.cases.forEach((g,i)=>{for(const c of g.children)c.visible=false;const copy=scene.clone(true);copy.scale.multiplyScalar(i>=3?.78:1);g.add(copy);});this.host.dataset.kit='glb';this.renderer.shadowMap.needsUpdate=true;this.dirty=true;
   }catch{if(this.active)this.host.dataset.kit='fallback';}
  }
  private buildShow(){
@@ -90,7 +92,7 @@ export class DroneScene{
  }
  sync(s:DroneState,selected=-1){const first=this.lastState===null;this.lastState=s;this.live=s.phase==='show';this.points.visible=this.live&&s.cue>0;
   this.van.root.visible=s.phase!=='complete';this.van.setDoorOpenness(s.phase==='complete'?0:1,true);this.displayKits.forEach((g,i)=>g.visible=s.stock[i]==='ready');this.cases.forEach((g,i)=>{const p=s.stock[i];g.visible=s.phase!=='complete';const target=this.targets[i];if(p==='truck'||p==='packed')target.set(4+(i%2)*2,-GROUND_Y+.06,-5.5+Math.floor(i/2)*2.1);else if(p==='staged')target.set(-8.4+(i%3)*3.1,.1,-1.6-Math.floor(i/3)*2.0);else target.set(-7.5+(i%3)*3.1,.12,1+Math.floor(i/3)*3.5);if(first||this.reduced)g.position.copy(target);g.scale.setScalar(i===selected?1.08:1);(this.bays[i].material as T.MeshStandardMaterial).color.set(p==='ready'?0x198467:i===selected?0xd6b34e:0x74814d);});
-  if(this.live&&s.cue>0)this.drawGraphic(s.cue-1);this.host.dataset.cue=String(s.cue);this.dirty=true;
+  if(this.live&&s.cue>0)this.drawGraphic(s.cue-1);this.host.dataset.cue=String(s.cue);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;
  }
  private drawGraphic(index:number){
   // Purely decorative screen-space artwork, not positions, flight paths or control code for real UAVs.
@@ -102,7 +104,7 @@ export class DroneScene{
   for(let i=0;i<300;i++){const p=pixels[Math.min(pixels.length-1,Math.floor(i*pixels.length/300))];this.positions[i*3]=(p[0]-120)*.13;this.positions[i*3+1]=14+(75-p[1])*.12;this.positions[i*3+2]=-12;const color=new T.Color(COLORS[index%3]).lerp(new T.Color(0xffffff),.30).multiplyScalar(1.8);this.pointColors.set(color.toArray(),i*3);}
   this.points.geometry.attributes.position.needsUpdate=true;this.points.geometry.attributes.color.needsUpdate=true;
  }
- private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());this.orbit.update();for(let i=0;i<this.cases.length;i++){const g=this.cases[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.0003){g.position.lerp(target,.13);this.dirty=true;}}if(this.live&&!this.reduced&&performance.now()-this.showTick>33){this.showTick=performance.now();(this.points.material as T.PointsMaterial).opacity=.83+.17*Math.sin(performance.now()/450);this.dirty=true;}if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;this.host.dataset.renderedCue=String(this.lastState?.cue??0);}}
+ private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now();if(document.hidden||now-this.lastFrame<45)return;this.lastFrame=now;this.orbit.update();for(let i=0;i<this.cases.length;i++){const g=this.cases[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.0003){g.position.lerp(target,.3);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}if(this.live&&!this.reduced&&performance.now()-this.showTick>100){this.showTick=performance.now();(this.points.material as T.PointsMaterial).opacity=.83+.17*Math.sin(performance.now()/450);this.dirty=true;}if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;this.host.dataset.renderedCue=String(this.lastState?.cue??0);}}
  private disposeObjects(root:T.Object3D){const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),ts=new Set<T.Texture>();root.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Points){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)ts.add(v);}}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
  destroy(){this.active=false;cancelAnimationFrame(this.raf);this.ro.disconnect();this.orbit.dispose();this.van.dispose();this.disposeObjects(this.world);this.pointTexture.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }

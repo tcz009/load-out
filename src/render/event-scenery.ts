@@ -17,7 +17,9 @@ export function grassTexture(seed:number,repeatX:number,repeatZ:number){
  c.fillStyle='#657d48';c.fillRect(0,0,512,512);
  for(let i=0;i<185;i++){const x=r()*512,y=r()*512,b=10+r()*62;const g=c.createRadialGradient(x,y,0,x,y,b);
  g.addColorStop(0,['#93a36532','#38583037','#a0985b26','#bbaf7430'][i%4]);g.addColorStop(1,'#61784b00');c.fillStyle=g;c.fillRect(x-b,y-b,2*b,2*b);}
- for(let i=0;i<13000;i++){const x=r()*512,y=r()*512;c.strokeStyle=['#c2c18b38','#2d492e48','#a4a76e55','#4360383a'][i%4];c.lineWidth=.55+r()*.65;c.beginPath();c.moveTo(x,y);c.lineTo(x+(r()-.5)*3,y-1-r()*3);c.stroke();}
+ const strokes=Array.from({length:12},()=>new Path2D());
+ for(let i=0;i<13000;i++){const x=r()*512,y=r()*512,width=r(),dx=(r()-.5)*3,dy=-1-r()*3,path=strokes[(i%4)*3+Math.min(2,Math.floor(width*3))];path.moveTo(x,y);path.lineTo(x+dx,y+dy);}
+ for(let i=0;i<12;i++){c.strokeStyle=['#c2c18b38','#2d492e48','#a4a76e55','#4360383a'][Math.floor(i/3)];c.lineWidth=.55+(i%3+.5)*.65/3;c.stroke(strokes[i]);}
  });t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(repeatX,repeatZ);t.anisotropy=4;return t;
 }
 /** Layered, low-poly broadleaf woodland. Separate irregular canopy lobes,

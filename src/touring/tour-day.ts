@@ -138,18 +138,56 @@ export function phaseLabel(s:TourState):string{
 export function advanceLabel(s:TourState):string{
  return {rig:'Headliner prep','headliner-prep':'Opening artist arrives','minor-arrival':'Unload van','minor-load':'Confirm set ready','minor-ready':'GO · SHOWTIME','minor-live':'End act · changeover','minor-pack':'Confirm van loaded','minor-dispatch':'Send van','headliner-ready':'GO · HEADLINER','headliner-live':'Finish show · load out','headliner-pack':'Strike production','rig-strike':'Check touring manifest','tour-dispatch':'Strap & send touring truck',complete:'Start next destination'}[s.phase];
 }
+/** Validate reachability, not simply individual case IDs. Every save must
+ * describe a state attainable through the public move and advance rules. */
+function validTourPhase(s:TourState):boolean{
+ const minors=MINOR_ACTS.map(a=>a.id),last=minors.length-1;
+ const equal=(a:string[],b:string[])=>a.length===b.length&&a.every((id,i)=>id===b[i]);
+ const all=(id:string,place:CasePlace)=>actorCases(s,id).every(c=>c.place===place);
+ const allMinors=(place:CasePlace)=>minors.every(id=>all(id,place));
+ const rigAll=(n:number)=>s.rig.every(r=>r===n);
+ const prefix=(values:number[],first:number,rest:number)=>values.every((n,i)=>n===first||n===rest&&values.slice(i).every(m=>m===rest));
+ const ordered=(id:string,from:CasePlace,to:CasePlace,unpack:boolean)=>{
+  const cases=actorCases(s,id);if(cases.some(c=>c.place!==from&&c.place!==to))return false;
+  if(cases.every(c=>c.place===from)||cases.every(c=>c.place===to))return true;
+  const plan=[...packingPlan(id)];if(unpack)plan.reverse();
+  let stillWaiting=false;for(const row of plan){const c=cases.find(x=>x.id===row.caseId)!;if(c.place===from)stillWaiting=true;else if(stillWaiting)return false;}return true;
+ };
+ if(s.tourSent!==(s.phase==='complete'))return false;
+ if(s.phase==='rig'||s.phase==='headliner-prep'){
+  return s.actIndex===0&&s.completedActs.length===0&&s.sentArtists.length===0&&allMinors('vehicle')
+   &&(s.phase==='rig'?prefix(s.rig,1,0)&&all(HEADLINER.id,'vehicle'):rigAll(1)&&ordered(HEADLINER.id,'vehicle','protected',true));
+ }
+ if(s.phase.startsWith('minor-')){
+  const current=minors[s.actIndex],finished=minors.slice(0,s.actIndex);
+  if(!rigAll(1)||!all(HEADLINER.id,'protected')||!finished.every(id=>all(id,'returned'))||!minors.slice(s.actIndex+1).every(id=>all(id,'vehicle')))return false;
+  const complete=s.phase==='minor-pack'||s.phase==='minor-dispatch'?[...finished,current]:finished;
+  if(!equal(s.completedActs,complete)||!equal(s.sentArtists,finished))return false;
+  switch(s.phase){
+   case 'minor-arrival':return all(current,'vehicle');
+   case 'minor-load':return ordered(current,'vehicle','stage',true);
+   case 'minor-ready':case 'minor-live':return all(current,'stage');
+   case 'minor-pack':return ordered(current,'stage','returned',false);
+   case 'minor-dispatch':return all(current,'returned');
+  }
+ }
+ if(s.actIndex!==last||!allMinors('returned')||!equal(s.sentArtists,minors))return false;
+ if(s.phase==='headliner-ready'||s.phase==='headliner-live')return rigAll(1)&&equal(s.completedActs,minors)&&all(HEADLINER.id,s.phase==='headliner-ready'?'protected':'stage');
+ if(!equal(s.completedActs,[...minors,HEADLINER.id]))return false;
+ if(s.phase==='headliner-pack')return rigAll(1)&&ordered(HEADLINER.id,'stage','returned',false);
+ if(!all(HEADLINER.id,'returned'))return false;
+ return s.phase==='rig-strike'?prefix(s.rig,1,2):rigAll(2);
+}
 /** Only exact validated saves, no arbitrary case identifiers or states. */
 export function normaliseTour(rawState:unknown):TourState{
  if(!rawState||typeof rawState!=='object')return createTour();
  const s=rawState as TourState;const expected=manifestCases();
  if(s.schema!==1||!Number.isInteger(s.venue)||s.venue<0||!phases.includes(s.phase)||!Number.isInteger(s.actIndex)||s.actIndex<0||s.actIndex>=MINOR_ACTS.length||!Array.isArray(s.rig)||s.rig.length!==RIG_ITEMS.length||s.rig.some(n=>![0,1,2].includes(n))||!Array.isArray(s.cases)||s.cases.length!==expected.length||!Array.isArray(s.completedActs)||!Array.isArray(s.sentArtists)||typeof s.tourSent!=='boolean')return createTour();
+ if(s.cases.some(c=>!c||typeof c!=='object'))return createTour();
  const by=new Map(s.cases.map(c=>[c.id,c]));
  if(by.size!==expected.length||expected.some(c=>{const x=by.get(c.id);return !x||x.owner!==c.owner||x.typeId!==c.typeId||!['vehicle','protected','stage','returned'].includes(x.place);}))return createTour();
  if(new Set(s.completedActs).size!==s.completedActs.length||s.completedActs.some(id=>!ACTS.some(a=>a.id===id))||new Set(s.sentArtists).size!==s.sentArtists.length||s.sentArtists.some(id=>!MINOR_ACTS.some(a=>a.id===id)))return createTour();
- const current=activeAct(s).id;
- if(s.sentArtists.some(id=>actorCases(s,id).some(c=>c.place!=='returned'))||s.tourSent!==(s.phase==='complete')||s.phase==='complete'&&(s.rig.some(r=>r!==2)||s.cases.some(c=>c.place!=='returned')))return createTour();
- if(s.phase.startsWith('minor-')&&s.completedActs.includes(HEADLINER.id))return createTour();
- if(s.phase.startsWith('minor-')&&s.cases.some(c=>c.owner!==current&&c.owner!==HEADLINER.id&&c.place==='stage'))return createTour();
+ if(!validTourPhase(s))return createTour();
  return {...s,scheduleCues:Array.isArray(s.scheduleCues)?[...new Set(s.scheduleCues.filter(c=>SHIFT_CUES.includes(c)))]:[],cases:expected.map(c=>({...by.get(c.id)!})),manual:Math.max(0,Number.isFinite(s.manual)?Math.round(s.manual):0),wrong:Math.max(0,Number.isFinite(s.wrong)?Math.round(s.wrong):0)};
 }
 export function loadTour(storage:Pick<Storage,'getItem'>=localStorage){try{return normaliseTour(JSON.parse(storage.getItem(STOCK_KEY)||'null'));}catch{return createTour();}}

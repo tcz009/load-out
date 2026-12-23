@@ -1,3 +1,4 @@
+import { tetrisMilestoneStars } from './tetris-milestones';
 import { DEFAULT_AUDIO_PREFERENCES, isBanterFrequency, type AudioPreferences, type BanterFrequency } from './audio-preferences';
 
 export type { BanterFrequency } from './audio-preferences';
@@ -192,6 +193,10 @@ export function normaliseSave(raw: unknown): SaveData {
     lastDailyDate: typeof rawStats.lastDailyDate === 'string' ? rawStats.lastDailyDate : undefined,
   };
 
+  // Existing pre-milestone saves already record the best loaded item count.
+  // Grant the same best-run entitlement once, without resetting prior stars.
+  const tetrisStars=tetrisMilestoneStars(stats.tetrisItemsBest);
+  if(tetrisStars>0||stars.TETRIS!==undefined)stars.TETRIS=Math.max(stars.TETRIS??0,tetrisStars);
   return { version: 1, stars, records, daily, achievements, settings, stats, modes, festivalClears };
 }
 

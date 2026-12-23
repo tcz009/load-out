@@ -1,3 +1,4 @@
+import {afterSceneShell} from '../render/scene-performance';
 import './field-to-festival.css';
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -62,7 +63,7 @@ export class FieldToFestivalJob {
       }
     },{signal:this.ac.signal});
     this.root.addEventListener('keydown',ev=>{if(ev.key==='Escape')options.onExit();const d:Record<string,string>={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};if(d[ev.key]&&this.holding?.group.id==='unload'&&!(ev.target instanceof HTMLInputElement)){ev.preventDefault();this.drive(d[ev.key]);}},{signal:this.ac.signal});
-    this.render();void this.init();this.raf=requestAnimationFrame(this.tick);
+    this.render();void afterSceneShell().then(()=>{if(this.root.isConnected)void this.init();});this.raf=requestAnimationFrame(this.tick);
     if(this.finished)this.completeVoice();
     else if(this.step===0){const seconds=this.gaffer('gaffer.festival.briefing');if(seconds>0)this.afterVoice('gaffer.festival.plan',seconds,()=>this.step===0&&!this.finished);}
     else this.gaffer('gaffer.festival.resume');
@@ -187,19 +188,19 @@ export class FieldToFestivalJob {
   }
   private tick=()=>{
     if(!this.root.isConnected){cancelAnimationFrame(this.raf);return;}this.raf=requestAnimationFrame(this.tick);
-    const now=performance.now(),time=now/1000,dt=Math.min(.35,Math.max(0,time-this.last));if(dt<1/34)return;this.last=time;
+    const now=performance.now(),time=now/1000,dt=Math.min(.35,Math.max(0,time-this.last));if(document.hidden||dt<1/22)return;this.last=time;
     if(!this.renderer||!this.controls||!this.ready)return;
     if(this.busyUntil&&now>=this.busyUntil){this.busyUntil=0;const task=this.current();if(this.assistGroup&&task?.group.id===this.assistGroup){this.advance(task);}else this.render();}
     if(this.finaleAt&&now>=this.finaleAt){if(this.finaleShot===0){this.selectView('lounge');this.finaleAt=now+5300;this.finaleShot++;}else{this.selectView('site');this.finaleAt=0;}}
     if(this.cameraMove){const m=this.cameraMove,u=Math.min(1,(now-m.start)/760),e=u*u*(3-2*u);this.camera.position.lerpVectors(m.from,m.to,e);this.controls.target.lerpVectors(m.focusFrom,m.focusTo,e);if(u===1)this.cameraMove=undefined;this.dirty=true;}
-    if(this.visuals.tick(this.scene,dt,time,this.finished)){this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}
+    if(this.visuals.tick(this.scene,dt,time,this.finished)){if(!this.finished)this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}
     if(this.finished)this.root.dataset.showTime=String((Number(this.root.dataset.showTime)||0)+dt);
     this.controls.update();this.camera.updateMatrixWorld();
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(this.marker?.visible){this.marker.scale.setScalar(reduced?1:1+Math.sin(time*5)*.10);this.marker.rotation.z=reduced?0:time*.6;const p=this.marker.position.clone();p.y+=.50;p.project(this.camera);
       if(this.targetButton){const x=p.z<1?Math.max(9,Math.min(91,(p.x*.5+.5)*100)):50,y=p.z<1?Math.max(12,Math.min(88,(-p.y*.5+.5)*100)):42;this.targetButton.hidden=this.holding?.group.id==='unload'&&this.deliveryFar();this.targetButton.style.left=`${x}%`;this.targetButton.style.top=`${y}%`;}
     }
-    if(this.dirty||(!reduced&&this.marker?.visible)||this.cameraMove||this.finished){this.renderer.render(this.scene,this.camera);this.dirty=false;}
+    if(this.dirty||(!reduced&&this.marker?.visible)||this.cameraMove||this.finished&&!reduced){this.renderer.render(this.scene,this.camera);this.dirty=false;}
   };
   destroy(){cancelAnimationFrame(this.raf);clearTimeout(this.voiceTimer);this.observer?.disconnect();this.controls?.dispose();this.carry?.removeFromParent();for(const cargo of this.truckCargo)cargo.removeFromParent();this.tele?.dispose();this.truck?.dispose();this.visuals.dispose();this.marker?.geometry.dispose();(this.marker?.material as T.Material|undefined)?.dispose();this.renderer?.dispose();this.renderer?.forceContextLoss();this.ac.abort();document.body.classList.remove('has-f2f-job');this.root.remove();}
 }

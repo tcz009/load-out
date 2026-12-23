@@ -994,7 +994,7 @@ export class ForkliftFrenzy {
       const cine = new GafferCinematic(document.body, 'intro', () => {
         if (this.gafferCinematic === cine) this.gafferCinematic = null;
         this.lastTime = performance.now();
-      });
+      }, this.audio.getVoiceState().subtitles);
       this.gafferCinematic = cine;
     } catch (error) {
       console.warn('Gaffer intro cinematic unavailable', error);

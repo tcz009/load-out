@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test.use({ serviceWorkers: 'block' });
 
 async function openFixture(page: import('@playwright/test').Page) {
-  const js = readdirSync('dist/assets').find(name => /^gaffer-cinematic-.*\.js$/.test(name));
+  const js = readdirSync(`${process.env.LOADOUT_DIST_DIR ?? 'dist'}/assets`).find(name => /^gaffer-cinematic-.*\.js$/.test(name));
   if (!js) throw new Error('Build the Gaffer cinematic chunk before testing');
   await page.route('**/gaffer-media-fixture', route => route.fulfill({
     contentType: 'text/html', body: '<!doctype html><html><head></head><body></body></html>',

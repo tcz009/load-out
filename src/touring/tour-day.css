@@ -7,7 +7,7 @@
 .tour-timetable{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .tour-timetable span{border-radius:7px;padding:7px;font-size:11px;background:#12243a;border:1px solid #4e647c;color:#b3c5da}
 .tour-timetable span.current{border-color:#ffda70;color:#ffe8a9}.tour-timetable span.done{background:#24483a;color:#baf1c6}
-.tour-counters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.tour-counters div{background:#0e2035;padding:5px;border-radius:6px;text-align:center}.tour-counters small{font-size:9px;color:#b6c9df;display:block}.tour-counters strong{font-size:16px;color:#ffd776}
+.tour-counters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.tour-counters div{background:#0e2035;padding:5px;border-radius:6px;text-align:center}.tour-counters small{font-size:11px;color:#b6c9df;display:block}.tour-counters strong{font-size:16px;color:#ffd776}
 .tour-message{min-height:20px;color:#fff1b8!important}
 .tour-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:220px;overflow:auto;overscroll-behavior:contain}
 .tour-choices button{display:flex;align-items:center;gap:5px;text-align:left;min-width:0;font-size:11px;line-height:1.15;min-height:54px}

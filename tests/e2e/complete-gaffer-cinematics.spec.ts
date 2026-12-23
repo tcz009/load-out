@@ -114,3 +114,28 @@ test('Gaffer dispatch cinematic follows a real valid Strap & Send with the Jim l
   await expect(page.locator('.result-modal')).toBeVisible({ timeout: 12_000 });
   expect(legacy).toEqual([]); expect(errors).toEqual([]);
 });
+
+test('Subtitles Off hides the actual forklift cinematic caption without removing Skip', async ({page}) => {
+  await boot(page);
+  await page.locator('[data-action="nav-settings"]').click();
+  await page.locator('[data-setting="subtitles"]').uncheck();
+  await page.locator('[data-action="set-quality"][data-quality="low"]').click();
+  await page.evaluate(() => {
+    const observe = () => {
+      const e = document.querySelector<HTMLElement>('[data-testid="gaffer-cinematic"][data-state="playing"]');
+      if (!e || (window as any).__captionOffObserved) return;
+      const caption = e.querySelector<HTMLElement>('.gc-caption')!;
+      const skip = e.querySelector<HTMLButtonElement>('[data-testid="gaffer-cinematic-skip"]')!;
+      (window as any).__captionOffObserved = {
+        hidden: getComputedStyle(caption).display === 'none',
+        skip: skip.getBoundingClientRect().width > 0,
+        medium: e.dataset.medium,
+      };
+      skip.click();
+    };
+    new MutationObserver(observe).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-state']});
+  });
+  await openFirstForklift(page);
+  await expect.poll(() => page.evaluate(() => (window as any).__captionOffObserved), {timeout:20000}).toMatchObject({hidden:true,skip:true});
+  await expect(layer(page)).toHaveCount(0);
+});

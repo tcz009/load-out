@@ -42,15 +42,27 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,m4a,mp3,ogg,wav,glb}', 'assets/characters/cinematics/*.{mp4,webm}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,m4a,mp3,ogg,wav,glb}'],
         // The 23 supplied fleet GLBs (~12 MB) are lazy on-demand art, not app shell.
         // Keep them out of install-time precache; fetch them through the versioned
         // runtime cache below. Before a vehicle is cached, offline use keeps the
         // procedural rig fallback. Gaffer's smaller bundled GLB stays precached.
         // The developer diagnostics panel is a lazy, opt-in chunk (?diag=1) and must
         // not be install-time precached: normal players never fetch or execute it.
-        globIgnores: ['help-videos/**', 'assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/**', '**/diagnostics-*'],
+        // The 11 tiny Help posters are app art, while full films stream only on selection.
+        globIgnores: ['help-videos/*.mp4', 'assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/**', '**/diagnostics-*'],
         runtimeCaching: [
+          {
+            // Precache only cinematic posters. Fetch the chosen supported codec
+            // as a complete response on playback; keep it for later offline use.
+            urlPattern: ({ url }) => /\/assets\/characters\/cinematics\/gaffer-(intro|dispatch)\.(?:mp4|webm)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'loadout-gaffer-video-v1',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 4, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
           {
             // Packed inspection-only cases are not required by any playable shift.
             // Fetch on first opening, retain for subsequent offline inspection.

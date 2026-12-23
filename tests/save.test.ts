@@ -215,3 +215,16 @@ describe('session result persistence integration', () => {
     expect(session.result!.mode).toBe('tetris');
   });
 });
+
+it('Truck Tetris milestones agree for run, progression and historical saves',()=>{
+ for(const [count,stars] of [[0,0],[1,0],[4,0],[5,1],[9,1],[10,2],[19,2],[20,3],[24,3]]){
+  const session=new TetrisSession({vehicleId:'transit',locationId:'warehouse',unlockLevel:10,seed:'milestone'});session.itemsPlaced=count;
+  // Exercise the actual finish path; no cargo board simulation is needed for
+  // this boundary table because all stars depend solely on items placed.
+  (session as unknown as {finishRun:()=>void}).finishRun();
+  expect(session.result!.stars).toBe(stars);
+  const save=createDefaultSave();recordTetrisRun(save,100,count,1);expect(save.stars.TETRIS??0).toBe(stars);
+  const historical=createDefaultSave();historical.stats.tetrisItemsBest=count;
+  expect(normaliseSave(historical).stars.TETRIS??0).toBe(stars);
+ }
+});

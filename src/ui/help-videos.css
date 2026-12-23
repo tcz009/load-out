@@ -1,0 +1,2 @@
+/* A full touch target even on the narrow Help dialog. */
+.modal-card:has([data-help-videos]) .modal-x{width:44px;height:44px;min-width:44px;min-height:44px}

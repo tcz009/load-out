@@ -4,6 +4,7 @@
 .gc-panel video{width:100%;aspect-ratio:16/10;object-fit:contain;display:block;background:#0c1a2b}
 .gc-eyebrow{color:#91d9ff;font:800 10px system-ui,sans-serif;letter-spacing:.11em}
 .gc-caption{margin:7px 10px 9px;padding:7px 11px;border-radius:9px;background:#071426;border-left:3px solid #ffd267;color:#fff;pointer-events:none}
+.gc-caption[hidden]{display:none}
 .gc-caption small{font:900 9px system-ui,sans-serif;letter-spacing:.13em;color:#ffd267}.gc-caption p{margin:2px 0 0;font:750 clamp(14px,3.2vw,19px)/1.2 system-ui,sans-serif}
 .gc-skip{pointer-events:auto;min-height:44px;border:1px solid #668db6;border-radius:9px;background:#102943;color:#f3faff;font:800 13px system-ui,sans-serif;padding:6px 12px}
 @media(prefers-reduced-motion:reduce){.gc-layer{display:none}}

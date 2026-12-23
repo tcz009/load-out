@@ -1,6 +1,6 @@
 /** Fictional game contracts. These caps, times and layouts are gameplay rules,
  * never real construction, staffing or event planning instructions. */
-import {bill,CREATIVE_BY_ID,itemQuantity,placementIssue,type CreativeDraft,type CreativeItem,type CreativeContractId} from './creative-plan';
+import {bill,CREATIVE_BY_ID,itemQuantity,itemFootprint,placementIssue,type CreativeDraft,type CreativeItem,type CreativeContractId} from './creative-plan';
 export type ContractOrder={assetId:string;x:number;z:number;quantity:number};
 export type CreativeContract={id:CreativeContractId;name:string;short:string;client:string;budget:number;deadline:number;crewCap:number;startingCrew:number;stock:Record<string,number>;orders:ContractOrder[]};
 const order=(assetId:string,x:number,z:number,quantity=1):ContractOrder=>({assetId,x,z,quantity});
@@ -21,10 +21,27 @@ export function contractStockIssue(c:CreativeContract,items:CreativeItem[]){
  return stageCount>stageLimit?'Contract allows '+stageLimit+' stage package(s). Return an extra stage.':'';
 }
 /** Next kit uses a suggested gameplay slot; empty inventory is not auto-created. */
-export function nextContractOrder(c:CreativeContract,items:CreativeItem[]):ContractOrder|undefined{
+export function nextContractOrder(c:CreativeContract,items:CreativeItem[],d?:CreativeDraft):ContractOrder|undefined{
  const q=quantities(items),seen:Record<string,number>={};
  for(const o of c.orders){const before=seen[o.assetId]??0,after=before+o.quantity;seen[o.assetId]=after;
-  if((q[o.assetId]??0)<after)return {...o,quantity:Math.min(o.quantity,after-(q[o.assetId]??0))};
+  if((q[o.assetId]??0)<after){
+   const remaining={...o,quantity:Math.min(o.quantity,after-(q[o.assetId]??0))};
+   if(!d)return remaining;
+   const candidate={...remaining,key:Math.max(0,...items.map(i=>i.key))+1,height:0,angle:0};
+   const clear=(x:number,z:number)=>!placementIssue({...d,items},{...candidate,x,z},Infinity);
+   if(clear(o.x,o.z))return remaining;
+   // A partly reserved order occupies its original slot. Search nearby legal gameplay
+   // slots, including edges of existing kit, rather than ordering over that stock.
+   const nearby:{x:number;z:number}[]=[];
+   const fp=itemFootprint(candidate);
+   for(const i of items){const f=itemFootprint(i);for(const sign of [-1,1]){
+    nearby.push({x:i.x+sign*(f[0]+fp[0])/2+sign*.1,z:o.z},{x:o.x,z:i.z+sign*(f[1]+fp[1])/2+sign*.1});
+   }}
+   for(const dx of [-12,-8,-4,-2,0,2,4,8,12])for(const dz of [-12,-8,-4,-2,0,2,4,8,12])nearby.push({x:o.x+dx,z:o.z+dz});
+   nearby.sort((a,b)=>Math.hypot(a.x-o.x,a.z-o.z)-Math.hypot(b.x-o.x,b.z-o.z));
+   for(const pos of nearby.slice(0,160))if(clear(pos.x,pos.z))return {...remaining,...pos};
+   return undefined;
+  }
  }
 }
 export function contractGoals(c:CreativeContract,items:CreativeItem[]){

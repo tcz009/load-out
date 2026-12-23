@@ -7,10 +7,10 @@ test('Help streams one chosen guide, does not preload media, and preserves writt
   const mediaRequests: string[] = [];
   page.on('request', request => { if (request.url().includes('/help-videos/')) mediaRequests.push(request.url()); });
   await boot(page);
-  expect(mediaRequests).toEqual([]);
+  expect(mediaRequests.filter(url => url.endsWith('.mp4'))).toEqual([]);
   await page.locator('[data-action="menu-help"]').click();
   await expect(page.locator('.crew-notes')).toBeVisible();
-  expect(mediaRequests).toEqual([]);
+  expect(mediaRequests.filter(url => url.endsWith('.mp4'))).toEqual([]);
   await page.locator('[data-help-mode="videos"]').click();
   const library = page.locator('[data-help-videos]');
   await expect(library).toBeVisible();
@@ -50,4 +50,31 @@ test('Help streams one chosen guide, does not preload media, and preserves writt
   await page.getByRole('button',{name:'Close dialog'}).click();
   await expect(page.locator('#modal-root')).toBeHidden();
   await expect(page.locator('#screen-home')).toBeVisible();
+});
+
+test('Help posters are ready offline without precaching either video format', async ({page,context}, testInfo) => {
+  // Current Playwright WebKit does not expose service worker support reliably.
+  test.skip(testInfo.project.use.browserName !== 'chromium', 'Chromium verifies service worker CacheStorage; physical iPhone offline check remains separate.');
+  await page.setViewportSize({width:390,height:844});
+  await boot(page);
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), {timeout:60000}).toBe(true);
+  const cached = await page.evaluate(async () => (await Promise.all((await caches.keys()).filter(k => k.includes('precache')).map(async k => (await (await caches.open(k)).keys()).map(r => r.url)))).flat());
+  for (const video of HELP_VIDEOS) expect(cached.some(url => url.includes('/help-videos/' + video.id + '.webp'))).toBe(true);
+  expect(cached.filter(url => /\/help-videos\/[^?]+\.mp4|\/cinematics\/gaffer-[^?]+\.(mp4|webm)/.test(url))).toEqual([]);
+  try {
+    await context.setOffline(true);
+    await page.locator('[data-action="menu-help"]').click();
+    await page.locator('[data-help-mode="videos"]').click();
+    const posters = page.locator('[data-help-videos] img');
+    await expect(posters).toHaveCount(HELP_VIDEOS.length);
+    await posters.evaluateAll(images => images.forEach(image => (image as HTMLImageElement).loading = 'eager'));
+    await expect.poll(() => posters.evaluateAll(images => images.filter(image => (image as HTMLImageElement).naturalWidth > 0).length)).toBe(HELP_VIDEOS.length);
+    const close = page.getByRole('button',{name:'Close dialog'});
+    const bounds = await close.boundingBox();
+    expect(bounds!.width).toBeGreaterThanOrEqual(44);
+    expect(bounds!.height).toBeGreaterThanOrEqual(44);
+    await close.click();
+    await expect(page.locator('#modal-root')).toBeHidden();
+  } finally { await context.setOffline(false); }
 });

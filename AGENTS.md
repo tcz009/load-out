@@ -2,7 +2,7 @@
 
 - **What:** LOAD OUT – Event Crew Simulator, a static Three.js PWA (Vite + TypeScript); 100 career levels, 8 loading modes plus Split Load, Forklift Frenzy and Truss Master, 5 career vehicles plus an 18-vehicle showroom, 86 truck equipment types (forty-one catalog-only) and 194 truss/Blueprint components, procedural 3D art/music, local saves.
 - **Run:** `npm ci`, `npm run dev` (Vite), `npm run build` then `npm run preview`; browser tests use the built preview on port 4173.
-- **Test:** `npm run check` (typecheck + 533 Vitest tests + 100-level replay validation + audio/asset manifest validation, ~20s), `npm run version:check`, `npm run test:e2e` (Chromium + WebKit). Check docs/QA-REPORT.md for what is *not* verified (physical iPhone etc.).
+- **Test:** `npm run check` (typecheck + Vitest tests + 100-level replay validation + audio/asset manifest validation, ~20s), `npm run version:check`, `npm run test:e2e` (Chromium + WebKit). Check docs/QA-REPORT.md for what is *not* verified (physical iPhone etc.).
 - **Deploy:** `HOST=<nas> SSH_KEY=<key> ./scripts/deploy.sh`; optional env `INSTALL_UPDATER=1 ENABLE_TAILSCALE=1`. NAS `/opt/load-out` is pulled every two minutes by `load-out-updater.timer`; rollback with `./deploy/rollback.sh load-out:v<previous>`. Details in docs/DEPLOYMENT.md.
 - **Secrets:** none in the repo. Never commit SSH keys, `.env`, tokens or NAS details. Deployment headers come from env variables only. The game has no backend or external requests at runtime.
 - **v2.3 diagnostics:** hidden by default; open with `?diag=1` or seven taps on the version pill. Never precache the lazy diagnostics chunk; see docs/DEVICE-DIAGNOSTICS.md.

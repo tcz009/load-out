@@ -138,7 +138,7 @@ export class CreativeScene{
  this.audience=audienceMesh(visitors,d.seed);this.effects.add(this.audience.group);
  }
  tick(t:number){
- if(this.effects.children.length&&this.showStart===null)this.showStart=t;const elapsed=this.showStart===null?0:Math.max(0,t-this.showStart),cue=showCue(elapsed,this.reduced),power=cue.power,sweep=cue.beam,motion=this.reduced?0:t;
+ if(this.reduced&&this.showStart!==null)return this.logistics.active;if(this.effects.children.length&&this.showStart===null)this.showStart=t;const elapsed=this.showStart===null?0:Math.max(0,t-this.showStart),cue=showCue(elapsed,this.reduced),power=cue.power,sweep=cue.beam,motion=this.reduced?0:t;
  this.revealPanels.forEach((m,i)=>{(m.material as T.MeshBasicMaterial).opacity=this.reduced?1:this.expoShow?easeReveal((elapsed-.25-Math.min(.5,i*.012))/.8):cue.screen;});
  this.audience?.reveal(cue.audience);
  this.showLights.forEach(l=>l.intensity=power*(this.expoShow?15:l.distance<=13?54:84));this.expoWashes.forEach(m=>(m.material as T.MeshBasicMaterial).opacity=.48*power);

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {batchStaticMeshes} from '../render/scene-performance';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildFlatbed,type FlatbedRig} from '../forklift/forklift-rigs';
@@ -18,28 +19,28 @@ export class PontoonScene{
  private sun=new T.DirectionalLight(0xffebcc,2.5);private hemi=new T.HemisphereLight(0xd3e9ff,0x203e43,1.65);
  private water:T.Mesh;private waterMaterial:T.ShaderMaterial;private pieces:T.Group[]=[];private targets:T.Vector3[]=[];private ghosts:T.Mesh[]=[];private signs:T.Group[]=[];
  private truck=new T.Group();private truckRig:FlatbedRig|null=null;private crowd=new T.Group();private live=new T.Group();private building=new T.Group();private sky=new T.Group();
- private departingAt=0;private waterTick=0;private active=true;private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;private raf=0;private state:PontoonState|null=null;private view:View='overview';private dirty=true;private texture:T.CanvasTexture;
+ private departingAt=0;private waterTick=0;private lastFrame=0;private active=true;private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;private raf=0;private state:PontoonState|null=null;private view:View='overview';private dirty=true;private texture:T.CanvasTexture;
  private readonly steel=silver();private readonly dark=mat(0x26343a,.3,.65);private readonly rubber=mat(0x161c21,.02,.88);private readonly deck=mat(0x8b7455,.02,.8);
  constructor(private host:HTMLElement,private onSlot:(i:number)=>void){
- this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;host.prepend(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Interactive 3D fictional floating event site');
- this.world.background=new T.Color(0x9ebbd2);this.world.fog=new T.FogExp2(0x9ebbd2,.012);this.sun.position.set(-14,25,12);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:65});this.sun.shadow.bias=-.0004;this.world.add(this.sun,this.hemi,this.truck,this.crowd,this.live,this.building,this.sky);
+ this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.15;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;host.prepend(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Interactive 3D fictional floating event site');
+ this.world.background=new T.Color(0x9ebbd2);this.world.fog=new T.FogExp2(0x9ebbd2,.012);this.sun.position.set(-14,25,12);this.sun.castShadow=true;this.sun.shadow.mapSize.set(768,768);Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:65});this.sun.shadow.bias=-.0004;this.world.add(this.sun,this.hemi,this.truck,this.crowd,this.live,this.building,this.sky);
  const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d')!;c.fillStyle='#b09a78';c.fillRect(0,0,256,256);
  for(let y=0;y<256;y+=24){c.fillStyle='#544d3e';c.fillRect(0,y,256,2);for(let j=0;j<33;j++){c.fillStyle=j%2?'#a99370':'#bea985';c.fillRect((j*83+y*11)%256,y+3+(j*7%20),13+(j*9%41),1);}}
  this.texture=new T.CanvasTexture(cv);this.texture.colorSpace=T.SRGBColorSpace;this.deck.map=this.texture;this.deck.color.set(0xffffff);
  this.waterMaterial=new T.ShaderMaterial({uniforms:{time:{value:0},night:{value:0}},vertexShader:'varying vec2 p; void main(){p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p; uniform float time; uniform float night; void main(){float a=sin(p.x*1.8+p.y*5.1+sin(p.x*.47+p.y*.24)*2.4+time*.48)+.4*sin(p.x*3.8-p.y*4.2+sin(p.y*.66)*1.1-time*.42);float ripple=pow(max(0.,a*.41+.24),4.);vec3 day=mix(vec3(.12,.28,.35),vec3(.29,.49,.52),.5+.5*sin(p.x*.16+p.y*.5)); vec3 n=vec3(.025,.065,.12)+vec3(.09,.24,.29)*ripple; float ref=exp(-pow((p.x-2.0)*.23,2.))*exp(-abs(p.y)*.035);n+=vec3(.02,.10,.13)*ripple*ref;gl_FragColor=vec4(mix(day+vec3(.09,.12,.12)*ripple,n,night),1.); }'});
  this.water=new T.Mesh(new T.PlaneGeometry(105,80),this.waterMaterial);this.water.rotation.x=-Math.PI/2;this.water.position.y=-.18;this.world.add(this.water);
- this.buildShore();this.buildTruck();this.buildKit();this.buildShow();
+ this.buildShore();batchStaticMeshes(this.world,new Set([this.water]));batchStaticMeshes(this.sky);this.buildTruck();this.buildKit();for(const g of this.pieces)batchStaticMeshes(g);this.buildShow();batchStaticMeshes(this.live);
  this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.maxPolarAngle=Math.PI*.48;this.orbit.minDistance=6;this.orbit.maxDistance=72;this.orbit.addEventListener('change',()=>this.dirty=true);
  let down=[0,0];const canvas=this.renderer.domElement;canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});canvas.addEventListener('pointerup',e=>{if(Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=canvas.getBoundingClientRect();const ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),this.camera);const hit=ray.intersectObjects(this.ghosts.filter(g=>g.visible))[0];if(hit)this.onSlot(hit.object.userData.slot);});
- this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);this.resize();this.focus('overview');this.loop();void this.loadModels();
+ this.ro=new ResizeObserver(()=>this.resize());this.ro.observe(host);this.resize();this.focus('overview');this.raf=requestAnimationFrame(()=>this.loop());void this.loadModels();
  }
  private buildShore(){
- const stone=mat(0x778084,.16,.83),paving=mat(0xa2a39b,.03,.9),brick=mat(0x806a62,.02,.9);
+ const stone=mat(0x778084,.16,.83),paving=mat(0xa2a39b,.03,.9),brick=mat(0x806a62,.02,.9),roofs=[mat(0x535c66),mat(0x3d4b55)],window=mat(0x293f50,.3,.55),skyline=mat(0x738c9c),skylineWindow=mat(0x9bb4bf,.2,.65);
  box(this.world,stone,20,1.6,35,-17.3,-.5,0);box(this.world,paving,20,.12,35,-17.3,.36,0);
  for(let z=-17;z<17;z+=1.5){box(this.world,stone,.48,.55,1.42,-7.18,.05,z);box(this.world,this.dark,.18,.45,.25,-7.05,.54,z);if(Math.abs(z)>3.8){cylinder(this.world,this.steel,.075,1.12,-7.55,1.01,z);box(this.world,this.steel,.11,.1,1.5,-7.55,1.52,z+.75);}}
  for(let z=-13;z<=15;z+=4.8){cylinder(this.world,this.dark,.15,.6,-8.25,.75,z);cylinder(this.world,this.steel,.23,.09,-8.25,1.08,z);}
- for(let i=0;i<8;i++){const z=-13+i*3.5;box(this.world,brick,4.4,3.4,3.2,-25.3,2,z);box(this.world,mat(i%2?0x3d4b55:0x535c66),4.6,.18,3.4,-25.3,3.8,z);for(let j=0;j<3;j++)box(this.world,mat(0x293f50,.3,.55),.12,1.35,.66,-23.05,2.18,z-1+j);}
- for(let i=0;i<11;i++){const x=14+(i%4)*6,z=-18+Math.floor(i/4)*-5,h=3+(i*17%9);box(this.sky,mat(0x738c9c),4.4,h,4.7,x,h/2-.1,z);for(let j=0;j<Math.floor(h);j++)box(this.sky,mat(0x9bb4bf,.2,.65),4.1,.15,.08,x,j+.5,z+2.37);}
+ for(let i=0;i<8;i++){const z=-13+i*3.5;box(this.world,brick,4.4,3.4,3.2,-25.3,2,z);box(this.world,roofs[i%2],4.6,.18,3.4,-25.3,3.8,z);for(let j=0;j<3;j++)box(this.world,window,.12,1.35,.66,-23.05,2.18,z-1+j);}
+ for(let i=0;i<11;i++){const x=14+(i%4)*6,z=-18+Math.floor(i/4)*-5,h=3+(i*17%9);box(this.sky,skyline,4.4,h,4.7,x,h/2-.1,z);for(let j=0;j<Math.floor(h);j++)box(this.sky,skylineWindow,4.1,.15,.08,x,j+.5,z+2.37);}
  // Scenic river embankment and distant bridge.
  box(this.world,stone,12,.7,42,23,-.12,0);box(this.world,paving,12,.16,42,23,.28,0);
  box(this.world,stone,33,.46,2.5,8,4,-20);for(const x of [-4,8,20])box(this.world,stone,1.4,4.2,1.6,x,1.8,-20);
@@ -49,7 +50,7 @@ export class PontoonScene{
  this.truck.position.set(-18,.42,-5);this.truck.rotation.y=Math.PI;
  this.truckRig=buildFlatbed({...FLATBEDS.rigid26,cabColor:'#e3b72e',stripeColor:'#20384b'});
  this.truck.add(this.truckRig.root);
- void this.truckRig.loadFleetModel().then(()=>{if(this.active){this.host.dataset.vehicle=this.truckRig?.fleet.status??'fallback';this.dirty=true;}}).catch(()=>{if(this.active)this.host.dataset.vehicle='fallback';});
+ void this.truckRig.loadFleetModel().then(()=>{if(this.active){this.host.dataset.vehicle=this.truckRig?.fleet.status??'fallback';this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}).catch(()=>{if(this.active)this.host.dataset.vehicle='fallback';});
  }
  private pontoon(g:T.Group){
  const blue=mat(0x304f60,.32,.52),black=mat(0x212a2d,.08,.9),edge=this.steel;
@@ -79,7 +80,7 @@ export class PontoonScene{
  this.pieces[9].traverse(o=>{if(o.name==='fallback-sub')o.visible=false;});this.pieces[10].traverse(o=>{if(o.name==='fallback-light')o.visible=false;});
  const source=fit(pa.scene,.70);for(const z of [-.86,.86]){const p=source.clone(true);p.position.z+=z;p.rotation.y=-Math.PI/2;p.position.y=.08;this.pieces[9].add(p);}
  const l=fit(light.scene,.52);for(let i=0;i<4;i++){const p=l.clone(true);p.position.y+=2.08;p.position.z+=-.98+i*.65;p.rotation.y=-Math.PI/2;this.pieces[10].add(p);}
- this.host.dataset.kit='glb';this.dirty=true;
+ this.host.dataset.kit='glb';this.renderer.shadowMap.needsUpdate=true;this.dirty=true;
  }catch{if(this.active)this.host.dataset.kit='fallback';}
  }
  private buildShow(){
@@ -116,11 +117,11 @@ export class PontoonScene{
  if(first||this.reduced)g.position.copy(target);
  }
  for(let i=0;i<MODULES;i++){this.ghosts[i].visible=s.phase==='platform'&&s.stock[i]==='shore';this.signs[i].visible=this.ghosts[i].visible;}
- this.dirty=true;}
- private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());this.orbit.update();
- if(this.departingAt){const t=Math.min(1,(performance.now()-this.departingAt)/2100),offset=-16*t*t;this.truck.position.z=-5+offset;this.truckRig?.setWheelRoll(-t*18);for(let i=0;i<N;i++){const g=this.pieces[i];g.position.copy(this.targets[i]);g.position.z+=offset;}if(t===1){this.departingAt=0;this.truck.visible=false;for(const g of this.pieces)g.visible=false;}this.dirty=true;}
- else for(let i=0;i<N;i++){const g=this.pieces[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.002){g.position.lerp(target,.15);this.dirty=true;}}
- if(!this.reduced&&performance.now()-this.waterTick>33){this.waterTick=performance.now();this.waterMaterial.uniforms.time.value=this.waterTick/1000;this.dirty=true;}if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;this.host.dataset.renderedPhase=this.state?.phase??'';}}
+ this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}
+ private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now();if(document.hidden||now-this.lastFrame<45)return;this.lastFrame=now;this.orbit.update();let moving=false;
+ if(this.departingAt){const t=Math.min(1,(performance.now()-this.departingAt)/2100),offset=-16*t*t;this.truck.position.z=-5+offset;this.truckRig?.setWheelRoll(-t*18);for(let i=0;i<N;i++){const g=this.pieces[i];g.position.copy(this.targets[i]);g.position.z+=offset;}if(t===1){this.departingAt=0;this.truck.visible=false;for(const g of this.pieces)g.visible=false;}this.dirty=true;moving=true;}
+ else for(let i=0;i<N;i++){const g=this.pieces[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.002){g.position.lerp(target,.32);this.dirty=true;moving=true;}}
+ if(moving)this.renderer.shadowMap.needsUpdate=true;if(this.state?.phase==='show'&&!this.reduced&&now-this.waterTick>125){this.waterTick=now;this.waterMaterial.uniforms.time.value=this.waterTick/1000;this.dirty=true;}if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;this.host.dataset.renderedPhase=this.state?.phase??'';}}
  private dispose(root:T.Object3D){const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),ts=new Set<T.Texture>();root.traverse(o=>{if(o instanceof T.Mesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const k of Object.values(m))if(k instanceof T.Texture)ts.add(k);}}});gs.forEach(x=>x.dispose());ms.forEach(x=>x.dispose());ts.forEach(x=>x.dispose());}
  destroy(){this.active=false;cancelAnimationFrame(this.raf);this.ro.disconnect();this.orbit.dispose();this.truckRig?.dispose();this.dispose(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }

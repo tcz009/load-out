@@ -8,3 +8,19 @@ test('layout rejects out of bounds, unearned budget, overlapping sets and mispla
 test('corrupt draft cannot create duplicate or invented inventory',()=>{const d=newDraft('expo',42);d.expoPlan=false;d.items=[item(1,'set-expo'),item(1,'set-power',14,0),item(2,'toString'),item(3,'set-power',1000,0)];expect(normalDraft(d).items).toHaveLength(1);});
 
 test('GO rejects unlinked or distant sources but accepts a complete local power package',()=>{const d=newDraft('field',42);d.items=[item(1,'set-lounge',0,-12),item(2,'set-pit',0,-2),item(3,'power-generator-trailer',15,0)];expect(showIssues(d).join(' ')).toMatch(/Link the power supply/);d.items[2]=item(3,'set-power',35,10);expect(showIssues(d).join(' ')).toMatch(/within the game range/);d.items[2]=item(3,'set-power',15,0);expect(showIssues(d)).toEqual([]);});
+
+test('legacy running v2.9.1 project survives reload but new invalid power layouts cannot GO',()=>{
+ const d=newDraft('field',42);d.items=[item(1,'set-lounge',0,-12),item(2,'set-pit',0,-2),item(3,'power-generator-trailer',15,0)];d.running=true;
+ const {powerRules,...old}=d;
+ const migrated=normalDraft(old);expect(migrated.running).toBe(true);expect(migrated.powerRules).toBe(2);expect(migrated.legacyPowerLayout).toBeTruthy();
+ expect(migrated.items).toEqual(d.items);expect(bill(migrated.items)).toEqual(bill(d.items));
+ expect(normalDraft(JSON.parse(JSON.stringify(migrated))).running).toBe(true);
+ expect(showIssues(migrated).join(' ')).toMatch(/Link the power supply/);
+ expect(normalDraft(d).running).toBe(false);
+ expect(normalDraft({...old,running:false}).legacyPowerLayout).toBeUndefined();
+ const stopped=normalDraft({...migrated,running:false});expect(stopped.legacyPowerLayout).toBeUndefined();
+ expect(normalDraft({...stopped,running:true}).running).toBe(false);
+ const moved={...migrated,items:migrated.items.map(i=>i.key===3?{...i,x:16}:i)};
+ expect(normalDraft(moved).running).toBe(false);
+ expect(normalDraft({...old,items:old.items.map(i=>i.key===2?{...i,z:-25}:i)}).running).toBe(false);
+});

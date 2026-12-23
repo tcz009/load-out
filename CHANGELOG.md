@@ -6,7 +6,7 @@
 - Adds optional starter contracts, managed crew costs and professional client ratings to Own Your Event, with in-world placement, clearer goals, and game-only power and barrier validation. Field to Festival adds optional crew-assisted batches without changing its original inventory.
 - Improves mobile layout, career milestones, recorded scores, one-time credits, graphics recovery and Home truck framing. Adds new touring kit, plant, cases and linked contents with on-demand loading.
 - Replaces the toy-like Gaffer cinematic overlay with Tommy’s animated wave and double-thumbs-up celebration. Jim audio, subtitles, Skip, and a non-blocking poster fallback remain.
-- This candidate is not yet the live NAS release. Physical iPhone sign-off, complete exact-SHA browser release gate, and final approval remain open. See docs/review/physical-iphone-acceptance.md.
+- The original review commit `2a346c6` passed [GitHub CI run 51305345649](https://github.com/tcz009/load-out/actions/runs/51305345649) including all 14 regression shards. Independent runtime review nevertheless identified scene-entry, mobile and compatibility issues. Post-review changes require their own exact-SHA gate; the original passing run does not validate this repaired candidate. Physical iPhone acceptance and final release approval remain open. See docs/review/physical-iphone-acceptance.md.
 
 ## 2.9.1 — Video help library
 

@@ -1,6 +1,18 @@
-# QA report — LOAD OUT v2.4.0 (with v2.0–v2.3 history)
+# QA report — LOAD OUT v3.0.0 private release candidate
 
-**Current release:** **v2.4.0**. Date: 21 December 2026.
+**Date:** 23 December 2026. **Live NAS:** v2.9.1; no promotion of v3.0.0.
+
+## v3.0.0 — independent review baseline and repair gate
+
+- **Baseline:** `2a346c616c73b6d73d246679d461a4a32fa272b3` (`release/v3.0.0-review`). Local checks: 683 unit tests in 62 files, 100-level replay / 2,635 placements, audio register (334 files), asset validation and production build. [Exact baseline CI run 51305345649](https://github.com/tcz009/load-out/actions/runs/51305345649) passed all 14 full regression shards, container health and release validation.
+- **Independent runtime review:** Despite that green CI run, a separate reviewer reproduced long main-thread stalls opening new scenes, repeated idle Pontoon rendering, and a local Pontoon readiness/reload timeout even though the restored save was correct. The host was under variable load; absolute launch timings are indicative, not device measurements. Other findings included small-screen CTA/disclosure issues, subtitle and offline Help behaviour, save compatibility, scoring, and voice scheduling. See the [current remediation checklist](review/v3-independent-remediation.md) for the acceptance requirements.
+- **Foley review:** Separate private audio patch approved for review; eleven added/replaced cues with 335 registered files. Five targeted WebKit gameplay tests passed (career, castors, forklift, truss and pipe/drape). This is not physical-device audible sign-off.
+- **Repair candidate:** Work in progress; rerun typecheck, unit tests, level/audio/asset checks, build, focused browser tests and exact-SHA release CI with the final combined changes. Do not reuse baseline CI as proof of the new code.
+- **Release hold:** Physical iPhone Safari / installed PWA, actual listening, thermals, backgrounding, storage and offline behaviour, final reviewer and owner acceptance remain open. [Physical iPhone acceptance checklist](review/physical-iphone-acceptance.md).
+
+## Historical QA records (v2.4.0 and earlier)
+
+Archived evidence follows; counts below apply to their historical releases, not v3.0.0.
 
 ## v2.4.0 — master-plan pass
 

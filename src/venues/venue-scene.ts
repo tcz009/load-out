@@ -1,5 +1,6 @@
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
+import {batchStaticMeshes} from '../render/scene-performance';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {grassTexture,woodland,nightSky,audienceMesh,easeReveal} from '../render/event-scenery';
@@ -42,8 +43,8 @@ export class VenueScene{
   this.hemi=new T.HemisphereLight(0xe7f5ff,0x6e8965,1.4);scene.add(this.hemi);
   this.deckSun=new T.DirectionalLight(0xffe6c7,2.2);this.deckSun.position.set(-37,65,36);scene.add(this.deckSun);
   this.rim=new T.DirectionalLight(0x99b9fb,.6);this.rim.position.set(36,26,-40);scene.add(this.rim);
-  const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();this.env=pm.fromScene(room,.04);room.dispose();pm.dispose();scene.environment=this.env.texture;scene.environmentIntensity=.55;
-  this.terrain();if(this.spec.family==='stadium'||this.spec.family==='arena')this.stands();else if(this.spec.family==='expo')this.indoorHall();else this.openVenue();if(this.spec.family==='arena')this.indoorHall(true);
+  const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();this.env=pm.fromScene(room,.04,.1,100,{size:64});room.dispose();pm.dispose();scene.environment=this.env.texture;scene.environmentIntensity=.55;
+  this.terrain();if(this.spec.family==='stadium'||this.spec.family==='arena')this.stands();else if(this.spec.family==='expo')this.indoorHall();else this.openVenue();if(this.spec.family==='arena')this.indoorHall(true);for(const geometry of batchStaticMeshes(this.group))this.owned.add(geometry);
   if(!this.creative){if(this.spec.family!=='expo')this.createFoh();this.createCrowd();this.createNightShow();if(this.spec.family==='expo')this.createExpoSigns();}
   const parts=this.spec.tasks.flatMap((task,step)=>task.parts.map((p,order)=>({...p,step:step+1,order,count:task.parts.length})));
   const groups=new Map<string,Part[]>();for(const p of parts){const x=groups.get(p.id)??[];x.push(p);groups.set(p.id,x);}
@@ -225,6 +226,7 @@ export class VenueScene{
   }}
  tick(scene:T.Scene,dt:number,time:number,finished:boolean){let change=false;if(this.animating){this.age+=dt;this.updateInstances();if(this.age>1.25)this.animating=false;change=true;}
   if(this.show!==finished){this.show=finished;this.showAge=0;this.pools.forEach(p=>p.visible=finished);this.glows.forEach(g=>g.visible=finished);this.crowd.visible=finished;this.people.forEach(p=>p.visible=finished);this.screens.forEach(s=>s.visible=finished);this.lamps.forEach(s=>s.mesh.visible=finished);this.boothWashes.forEach(m=>m.visible=finished);if(this.sky)this.sky.points.visible=finished;change=true;}
+  if(this.reduced&&finished&&this.showAge>0&&!change)return false;
   const night=finished&&this.spec.family!=='expo',cue=showCue(finished?(this.showAge+=dt):0,this.reduced),dusk=night?cue.dusk:0,power=finished?cue.power:0;
   this.twilight.copy(this.day).lerp(this.night,dusk);if(this.visualFog){this.visualFog.color.copy(this.twilight);this.visualFog.near=T.MathUtils.lerp(96,65,dusk);this.visualFog.far=T.MathUtils.lerp(270,170,dusk);}
   if(this.hemi)this.hemi.intensity=T.MathUtils.lerp(DAYLIGHT.hemi,NIGHTLIGHT.hemi,dusk);if(this.deckSun)this.deckSun.intensity=T.MathUtils.lerp(DAYLIGHT.sun,NIGHTLIGHT.sun,dusk);if(this.rim)this.rim.intensity=T.MathUtils.lerp(DAYLIGHT.rim,NIGHTLIGHT.rim,dusk);scene.environmentIntensity=T.MathUtils.lerp(DAYLIGHT.environment,NIGHTLIGHT.environment,dusk);

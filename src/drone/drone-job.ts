@@ -1,3 +1,4 @@
+import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import type {AudioEngine} from '../game/audio';
 import {ChapterVoice, CHAPTER_CUES} from '../game/chapter-voice';
 import {DroneScene,type DroneView} from './drone-scene';
@@ -14,11 +15,12 @@ const brief:Record<Phase,[string,string,string]> = {
  complete:['07 · Shift complete','Show delivered. Wagon sent.','Lovely jubbly, lads. That’s a wrap!']
 };
 export class DroneJob{
- readonly root:HTMLElement;private voice:ChapterVoice;private scene:DroneScene;private state=loadDrone();private selected=-1;private message='';private ac=new AbortController();
+ readonly root:HTMLElement;private voice:ChapterVoice;private scene!:DroneScene;private state=loadDrone();private selected=-1;private message='';private ac=new AbortController();
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root=document.createElement('section');this.root.className='vt-job drone-job';this.root.dataset.testid='drone-job';
   this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / CAREER PREVIEW</small><h2>Drone Show Crew</h2><p>Load-in · show cues · strike · dispatch</p></div><button data-drone-action="exit">Save &amp; exit</button></header><main class="vt-body"><div class="vt-view drone-view"><div class="vt-viewtag"><b data-drone="viewtitle">CREW BAY</b><small>Drag to orbit · pinch to zoom</small></div><div class="drone-views"><button data-drone-action="crew">Crew bay</button><button data-drone-action="audience">Audience view</button></div></div><aside class="vt-panel drone-panel"><div class="drone-phase"><small data-drone="phase"></small><h3 data-drone="title"></h3></div><p class="vt-comms" data-drone="caption"></p><p class="vt-comms" data-drone="spoken" aria-live="polite" hidden></p><div class="drone-status" data-drone="status"></div><div data-drone="controls" class="drone-controls"></div><p data-drone="message" class="drone-message" aria-live="polite"></p><details class="vt-manifest"><summary>Six-case manifest</summary><div data-drone="manifest"></div></details><p class="drone-notice">Fictional event game: visual effects only, not real flight planning or operation. Approved Jim recordings play where applicable; other crew briefs are written.</p><button data-drone-action="restart">Restart preview</button></aside></main>';
-  host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(this.audio,this.get('spoken'));this.scene=new DroneScene(this.root.querySelector('.drone-view')!);this.scene.sync(this.state);this.view(this.state.phase==='show'?'show':'crew');this.options.onShow(this.state.phase==='show');this.render();
+  host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(this.audio,this.get('spoken'));this.render();const loading=sceneLoading(this.root.querySelector('.drone-view')!);const buttons=[...this.root.querySelectorAll<HTMLButtonElement>('button:not([data-drone-action=exit]):not(:disabled)')];buttons.forEach(b=>b.disabled=true);
+ void afterSceneShell().then(()=>{if(this.ac.signal.aborted)return;try{this.scene=new DroneScene(this.root.querySelector('.drone-view')!);this.scene.sync(this.state);this.view(this.state.phase==='show'?'show':'crew');this.options.onShow(this.state.phase==='show');buttons.forEach(b=>b.disabled=false);loading.remove();this.render();}catch(error){console.error('3D scene could not load',error);loading.textContent='Unable to load 3D scene. Save & exit, then reopen.';}});
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-drone-action]');if(b&&!b.disabled)this.act(b.dataset.droneAction!,Number(b.dataset.id));},{signal:this.ac.signal});
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.options.onExit();}},{signal:this.ac.signal});
  }
@@ -28,7 +30,7 @@ export class DroneJob{
  if(old.phase!==s.phase){this.options.onShow(s.phase==='show');this.view(s.phase==='show'?'show':'crew');}this.render();}
  private act(action:string,id:number){
   const s=this.state;
-  if(action==='exit'){this.options.onExit();return;}
+  if(action==='exit'){this.options.onExit();return;}if(!this.scene)return;
   if(action==='crew'||action==='audience'){this.view(action==='crew'?'crew':'show');return;}
   if(action==='restart'){if(confirm('Restart Drone Show Crew?')){this.voice.reset();this.message='Shift restarted.';this.commit(initialDrone());this.view('crew');}return;}
   if(action==='select'&&eligible(s).includes(id)){this.selected=id;this.scene.sync(s,id);this.message=CASES[id]+' selected.';this.render();return;}
@@ -60,5 +62,5 @@ export class DroneJob{
   else html='<h3>6/6 cases returned · 3/3 cues called</h3><p>Corrections: '+s.mistakes+' · Wagon dispatched</p>';
   this.get('controls').innerHTML=html;this.get('message').textContent=this.message;
  }
- destroy(){this.ac.abort();saveDrone(this.state);this.scene.destroy();this.voice.destroy();this.audio.stopVoice();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.ac.abort();saveDrone(this.state);this.scene?.destroy();this.voice.destroy();this.audio.stopVoice();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
 }
