@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 import {resolveCreativeVoice} from '../../src/game/creative-voice';
 test.use({serviceWorkers:'block'});
-test('event crew cues use exact approved caption once and written fallback for new order',async({page})=>{
+test('event crew cues use exact approved captions once and written collision fallback',async({page})=>{
  await page.emulateMedia({reducedMotion:'reduce'});await boot(page);
  await page.evaluate(()=>{const audio=(window as any).__loadout.audio;audio.setSettings({voiceEnabled:false,subtitles:true,banterFrequency:'normal'});audio.stopVoice();});
  await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event'),action=(name:string,id?:string)=>root.locator('[data-ce-action="'+name+'"]'+(id?'[data-id="'+id+'"]':''));
