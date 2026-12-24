@@ -22,6 +22,7 @@ import type { SiteAccess } from '../site-access/site-access';
 import type { PowerCrew } from '../power/power-crew';
 import type { FieldToFestivalJob } from '../festival/field-to-festival';
 import type { FlooringCrew } from '../flooring/flooring-crew';
+import type { EmptiesJob } from '../empties/empties-job';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
 import type { PlantYard } from '../plant/plant-yard';
 import type { SeatingCrew } from '../seating/seating-crew';
@@ -444,8 +445,9 @@ export class LoadOutApp {
   private pontoonJob: PontoonJob | null = null;
   private followspot: FollowspotJob | null = null;
   private crewContracts: CrewContracts | null = null;
+  private emptiesJob: EmptiesJob | null = null;
   private plantYard: PlantYard | null = null;
-  private overlayOpening: 'advanced-contracts' | 'plant-yard' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
+  private overlayOpening: 'empties' | 'advanced-contracts' | 'plant-yard' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -2343,6 +2345,16 @@ export class LoadOutApp {
     });
   }
 
+  private async openEmpties(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='empties';this.audio.stopVoice();
+    try{
+      const {EmptiesJob}=await import('../empties/empties-job');
+      const job=new EmptiesJob(this.appEl,this.audio,()=>{job.destroy();this.emptiesJob=null;this.deactivateOverlay();});
+      this.emptiesJob=job;this.activateOverlay(job.root,'Empties backstage storage','open-empties');
+    }catch(error){console.error('Empties could not open',error);this.toast('Empties could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
   private async openAdvancedContracts(group:'site'|'rigging'|'production'): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='advanced-contracts';this.audio.stopVoice();
@@ -3213,6 +3225,8 @@ export class LoadOutApp {
         void this.openSoundcheck();return;
       case 'open-show-control':
         void this.openShowControl();return;
+      case 'open-empties':
+        void this.openEmpties();return;
       case 'open-led-technician':
         void this.openLedTechnician();
         return;
@@ -4582,7 +4596,7 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.plantYard || this.crewContracts || this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
+      if (this.emptiesJob || this.plantYard || this.crewContracts || this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
         this.telehandler?.update(dt);
         this.followspot?.update(dt);
         this.barrierShift?.update(dt);

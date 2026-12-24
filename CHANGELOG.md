@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.3.7 — Empties: backstage storage beta
+
+- Three progressively harder backstage flightcase puzzles in Crew Workshop: little back room (10 cases), stage wings (13), arena midnight strike (18).
+- Actual approved flightcase meshes, 3D room placement and selectable plan view. Rotate, stack compatible fictional game pieces, undo or retrieve the top case, and keep the marked route clear. Pillars, low ceilings and first-out cases add constraints.
+- Space-efficiency medals, move counts, separate autosaved progress and replay. All three manifests have verified gold solutions; no timer requirement or real-world stacking instruction.
+- No new audio, paid media or assets required; private beta.
+
 ## 3.3.6 — Festival entrance and funfair beta
 
 - Original event security steward pair, check-in desk and radio/pass case join the existing gatehouse as separate hire items and actual field scenery.

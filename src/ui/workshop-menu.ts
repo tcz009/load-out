@@ -6,6 +6,7 @@ export type WorkshopGroup={id:WorkshopGroupId;title:string;caption:string;icon:M
 const job=(action:string,title:string,eyebrow:string,description:string,icon:MenuIcon,image?:string):MenuJob=>({action,title,eyebrow,description,icon,image});
 export const WORKSHOP_GROUPS:WorkshopGroup[]=[
  {id:'logistics',title:'Load-in & vehicles',caption:'Truck deliveries, forklifts and heavy lifting',icon:'truck',accent:'#ffcb58',jobs:[
+  job('open-empties','Empties','BACKSTAGE CASE STORAGE','Three graded rooms · rotate, stack, keep access and first-out cases clear','truck'),
   job('open-dispatch-picker','Touring Deliveries','TOURING LOAD-IN','12 truck manifests · receive the exact stock','truck'),
   job('open-lighting-rig','After Hours: Lighting Rig','BONUS LOAD','Luton box van · truss, ladders and DJ kit','rigging'),
   job('open-scenic-shift','Scenic Shift: The Get-In','BONUS LOAD','Luton box van · set flats, stage weights and touring subs','truck'),

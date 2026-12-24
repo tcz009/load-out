@@ -1,5 +1,11 @@
 # QA report — LOAD OUT
 
+## v3.3.7 — Empties backstage puzzle beta (24 December 2026)
+
+- 860/860 integrated local unit tests (97 files), TypeScript and production build passed. Six new focused unit tests validate three mathematically solvable gold routes, supported stacks, first-out access, low ceiling, and malformed progress.
+- Actual 390×844 Chromium normal workshop flow completes all 41 cases across three shifts with silver/gold-space targets achieved at all gold medals, real touchscreen 3D selection, lane rejection, plan/3D change, save/reload/resume and return to Workshop. Both independent and combined actual browser runs passed. Existing approved flightcase assets reused.
+- Full exact release gate and physical iPhone acceptance pending. No paid visuals, narration, or real-world stacking advice.
+
 ## v3.3.6 — Festival entrance and funfair beta (24 December 2026)
 
 - 854/854 integrated local unit tests (96 files), TypeScript and production PWA build passed. Version consistency, 100 career replays (2,635 required placements), 396 existing audio files and 290 registered assets passed.
