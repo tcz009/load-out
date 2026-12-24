@@ -4113,7 +4113,7 @@ export class TrussMaster {
     const h = Math.max(1, this.root.clientHeight);
     this.scene.resize(w, h);
     if(this.roomFilmAbort)this.roomFilmAbort.abort();
-    if(this.screen==='studio'&&this.studioDesign&&roomPreset(this.studioDesign.tags)&&!this.blueprintOpen&&!this.roomFilmAbort)this.scene.fitRoom(this.studioDesign.grid);
+    if(this.screen==='studio'&&this.studioDesign&&roomPreset(this.studioDesign.tags)&&!this.blueprintOpen&&!this.roomFilmAbort){if(this.roomShow&&hasClubStarter(roomPreset(this.studioDesign.tags)))this.scene.fitClubShow(this.studioDesign.grid);else this.scene.fitRoom(this.studioDesign.grid);}
     this.syncViewerFrame();
     this.syncRoomFrame();
     this.syncImportViewport();

@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.3.2 — Original Printworks historical-scale beta rooms
+
+- Three independently editable pre-closure venue rooms at documented music-season scale: Press Halls Electronic Side, Live Side and Inkwells, separate ceiling heights and distinctive cutaway architecture, with full show enclosures and illustrative house lighting. Original compact room and saves retained.
+- Long-room drawing zoom, scaled standalone SVG export and save/reload, bounded per-room grid validation, batched industrial scenery, and venue-specific show framing. Historical dimensions, not a surveyed exact event layout or affiliated venue.
+
 ## 3.3.1 — Beta, Blueprint guide, Jim operations voice and release gate correction
 
 - Game explicitly remains in beta pending better 3D art; home and Settings display the beta label without altering the diagnostic version number.

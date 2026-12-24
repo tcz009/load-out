@@ -6,12 +6,15 @@ export const ROOM_PRESETS = [
   { id:'empty', label:'Empty function room', description:'A flexible blank room for your own corporate or hotel event.', grid:{width:28,depth:24,height:10}, aisle:false },
   { id:'warehouse-rave', label:'Old School Warehouse Rave', description:'Fictional 1990s warehouse venue. Build a period-inspired wall of sound and DJ booth.', grid:{width:40,depth:36,height:14}, aisle:false },
   { id:'modern-club', label:'Modern Industrial Club', description:'Original industrial dance venue with contemporary AV, touring PA and show effects.', grid:{width:48,depth:36,height:16}, aisle:false },
-  { id:'printworks-inspired', label:'Printworks · Press Hall inspired', description:'A long narrow former print hall: tall ribbed walls, overhead gantries and a close end-stage. Fictional layout, not a venue survey.', grid:{width:28,depth:48,height:20}, aisle:false },
+  { id:'printworks-inspired', label:'Printworks · compact practice hall', description:'Legacy compact practice room; not the dimensions of the real building.', grid:{width:28,depth:48,height:20}, aisle:false },
   { id:'drumsheds-inspired', label:'Drumsheds · industrial hall inspired', description:'Wide industrial hall with a large contemporary stage and LED banks. Fictional layout, not a venue survey.', grid:{width:48,depth:48,height:20}, aisle:false },
   { id:'ministry-inspired', label:'Ministry of Sound · Box inspired', description:'Compact dark sound room with surrounding speaker stacks and an intimate console. Fictional layout, not a venue survey.', grid:{width:28,depth:28,height:14}, aisle:false },
   { id:'koko-inspired', label:'KOKO · theatre inspired', description:'Theatrical red-and-gold room, show arch, layered balconies and stage. Fictional layout, not a venue survey.', grid:{width:32,depth:40,height:20}, aisle:false },
   { id:'roller-express-inspired', label:'Future Myth · Roller Express 1993/94', description:'A period-inspired Edmonton rave tribute: rows of huge horn bins, dense haze, separate laser stands and raised DJ stage. Fictional layout, not a reconstruction.', grid:{width:48,depth:40,height:14}, aisle:false },
   { id:'roller-express-arena2-inspired', label:'Future Myth · Ancient Mystics room', description:'An intimate second room tribute with a clear raised DJ booth, flanking old-school PA stacks and hazy separate lasers. Fictional layout, not a reconstruction.', grid:{width:32,depth:30,height:14}, aisle:false },
+  { id:'printworks-press-2022', label:'Printworks 2022 · Press Halls', description:'Pre-closure music-season Electronic Side: 80 × 13 m, 16.8 m tall. Long dancefloor, side mezzanines and overhead steel. Historical dimensions; rig and fixtures are editable artistic reconstruction.', grid:{width:26,depth:160,height:34}, aisle:false },
+  { id:'printworks-live-2022', label:'Printworks 2022 · Live Side', description:'Pre-closure music-season Live Side: 65 × 13 m, 16.8 m tall. Parallel press hall with its own editable event production. Historical dimensions, illustrative interior.', grid:{width:26,depth:130,height:34}, aisle:false },
+  { id:'printworks-inkwells-2022', label:'Printworks 2022 · Inkwells', description:'Basement beneath the Press Halls: 118 × 8.5 m, 2.7 m ceiling, concrete colonnades and ink pipework. Historical dimensions; exact column and production positions are illustrative.', grid:{width:17,depth:236,height:6}, aisle:false },
 ] as const;
 export type RoomPreset = typeof ROOM_PRESETS[number];
 export const ROOM_KIT = [
@@ -25,13 +28,15 @@ export const CLUB_KIT=[
  'room-poseur-table','room-trestle-table','room-buffet-table','foh-sound-desk','foh-lighting-desk','room-dancefloor-panel',
 ] as const;
 export const isClubRoom=(room:RoomPreset|undefined)=>Boolean(room && !['conference','gala','empty'].includes(room.id));
-export type ClubProfile = 'press'|'industrial'|'box'|'theatre'|'retro';
+export type ClubProfile = 'press'|'industrial'|'box'|'theatre'|'retro'|'historic-press'|'inkwells';
 const clubProfiles:Partial<Record<RoomPreset['id'],ClubProfile>> = {
- 'warehouse-rave':'retro','modern-club':'industrial','printworks-inspired':'press','drumsheds-inspired':'industrial','ministry-inspired':'box','koko-inspired':'theatre','roller-express-inspired':'retro','roller-express-arena2-inspired':'retro',
+ 'warehouse-rave':'retro','modern-club':'industrial','printworks-inspired':'press','drumsheds-inspired':'industrial','ministry-inspired':'box','koko-inspired':'theatre','roller-express-inspired':'retro','roller-express-arena2-inspired':'retro', 'printworks-press-2022':'historic-press','printworks-live-2022':'historic-press','printworks-inkwells-2022':'inkwells',
 };
 export const clubProfile=(room:RoomPreset|undefined):ClubProfile|undefined=>room?clubProfiles[room.id]:undefined;
-export const hasClubStarter=(room:RoomPreset|undefined):boolean=>Boolean(room?.id.endsWith('-inspired'));
-export const roomKitFor=(room:RoomPreset|undefined):readonly string[]=>isClubRoom(room)?CLUB_KIT:ROOM_KIT;
+export const historicalPrintworks=(room:RoomPreset|undefined):boolean=>Boolean(room?.id.startsWith('printworks-')&&room.id.endsWith('-2022'));
+export const roomCeilingM=(room:RoomPreset|undefined)=>historicalPrintworks(room)?room?.id==='printworks-inkwells-2022'?2.7:16.8:undefined;
+export const hasClubStarter=(room:RoomPreset|undefined):boolean=>Boolean(room?.id.endsWith('-inspired')||historicalPrintworks(room));
+export const roomKitFor=(room:RoomPreset|undefined):readonly string[]=>room?.id==='printworks-inkwells-2022'?CLUB_KIT.filter(id=>id!=='room-laser-stand'):isClubRoom(room)?CLUB_KIT:ROOM_KIT;
 export const roomHasLighting=(pieces:readonly PlacedPiece[])=>pieces.some(p=>['light-led-uplight-bar','room-laser-fixture','festival-light-profile','festival-led-outdoor'].includes(p.componentId));
 const sizes:Record<string,readonly [number,number]> = {
  'seating-vip-padded-chair':[.56,.61],'seating-folding-chair':[.56,.59],
@@ -92,6 +97,7 @@ export function roomPlacementError(p:PlacedPiece,pieces:readonly PlacedPiece[],g
   if(!p.anchor[1])return 'Place this piece on its matching room base first.';
   if(!pieces.some(q=>q.componentId===support.support&&p.anchor[1]===q.anchor[1]+support.y&&contains(roomFootprint(q)!,r)))return 'Matching base or console is missing.';
  }else if(p.anchor[1]!==0)return 'Place room furniture on the floor.';
+ if(preset.id==='printworks-inkwells-2022'&&['room-laser-stand','room-laser-fixture'].includes(p.componentId)&&(p.componentId==='room-laser-stand'||p.anchor[1]>0))return 'The basement ceiling is too low for the tall laser stand.';
  if(p.anchor[1]<0||p.anchor[1]>=grid.height)return 'Keep the piece within the room height.';
  if(r.left<.15||r.right>w-.15||r.near<.15||r.far>d-.15)return 'Keep the whole piece inside the room.';
  if(r.far>d-1)return 'Keep the marked entrance walk clear.';
@@ -121,6 +127,25 @@ export function clubStarterPieces(room:RoomPreset):PlacedPiece[]{
   pieces.push(p);
  };
  const w=room.grid.width*.5,d=room.grid.depth*.5,c=w/2;
+ if(historicalPrintworks(room)){
+  const low=room.id==='printworks-inkwells-2022',center=Math.round(c*2)/2;
+  place('room-stage-riser',center,3);
+  place('room-dj-console',center,3.5);
+  place('dj-cdj-player',center-.5,3.5);place('dj-mixer',center,3.5);place('dj-cdj-player',center+.5,3.5);
+  const xs=low?[1,w-1]:[1.5,w-1.5];
+  for(const x of xs){
+   for(const z of [2.5,4.5,...(low?[20,44,68,92]:[21,41])]){
+    place('festival-subwoofer',x,z);place('festival-line-array',x,z);
+   }
+   place('stage-hazer',x,7);place('stage-hazer',x,51.5);
+   place('festival-light-profile',x,1.5);place('festival-light-profile',x,5.5);
+   if(!low){place('room-laser-stand',x,9);place('room-laser-fixture',x,9);place('room-laser-stand',x,33);place('room-laser-fixture',x,33);}
+   for(let z=12;z<d-6;z+=12)place('festival-light-profile',x,z);
+  }
+  if(!low){for(const dx of [-2.5,-1.5,-.5,.5,1.5,2.5])place('festival-led-outdoor',center+dx,1);}
+  place('foh-sound-desk',center-.5,Math.round(d*.58*2)/2);place('foh-lighting-desk',center+.5,Math.round(d*.58*2)/2);
+  return pieces;
+ }
  const retro=clubProfile(room)==='retro',theatre=clubProfile(room)==='theatre',box=clubProfile(room)==='box',press=clubProfile(room)==='press';
  place('room-stage-riser',c,2.5);
  place('room-dj-console',c,3);

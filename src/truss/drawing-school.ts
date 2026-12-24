@@ -1,6 +1,6 @@
 import { COMPONENTS, getComponent, orientationCount, PALETTE_GROUPS } from './components';
 import { keyOfCanonical, placementExtent } from './placement';
-import { roomFootprint, roomKitFor, roomPiecePose, roomPlacementError, roomPreset } from './room-blueprint';
+import { roomFootprint, roomKitFor, roomPiecePose, roomPlacementError, roomPreset, historicalPrintworks } from './room-blueprint';
 import { drawingSheetSvg, equipmentCsv, equipmentList, dimensionsOf } from './drawings';
 import { validateDesign, type DesignDef } from './studio';
 import type { ConstructionEngine } from './engine';
@@ -93,11 +93,19 @@ export class DrawingSchool {
     case 'close':this.h.close();return;case 'mode':this.mode=b.dataset.mode as typeof this.mode;this.selected=null;this.h.select(null);this.message=this.mode==='measure'?'Tap two grid points to measure their distance.':this.mode==='select'?'Tap a placed symbol to edit it.':'Pick kit and a grid point.';if(this.mode==='measure')this.measure=[];break;
     case 'turn':if(this.mode==='select'&&this.selected){this.h.rotate();this.selected=null;this.h.select(null);}else this.rotation=(this.rotation+1)%24;break;
     case 'place':this.mode='place';this.place(this.x,this.z);break;
-    case 'labels':this.labels=!this.labels;break;case 'zoom-in':this.zoom=Math.min(3,this.zoom+.5);break;case 'zoom-out':this.zoom=Math.max(1,this.zoom-.5);break;case 'fit':this.zoom=1;break;
+    case 'labels':this.labels=!this.labels;break;case 'zoom-in':this.zoom=historicalPrintworks(roomPreset(this.h.design().tags))?Math.min(12,this.zoom*1.6):Math.min(3,this.zoom+.5);break;case 'zoom-out':this.zoom=historicalPrintworks(roomPreset(this.h.design().tags))?Math.max(1,this.zoom/1.6):Math.max(1,this.zoom-.5);break;case 'fit':this.zoom=1;break;
     case 'undo':this.h.undo();this.selected=null;break;case 'redo':this.h.redo();this.selected=null;break;
     case 'delete':if(this.selected){this.h.remove();this.selected=null;this.message='Selected part removed.';}break;
     case 'save':if(this.h.save()){this.saved=true;this.message='Design saved in your Blueprint library.';}break;
-    case 'svg':{const d=this.h.design();this.h.download(d.id+'-drawing.svg',drawingSheetSvg(d.pieces,d.name),'image/svg+xml');this.message='Drawing sheet exported. Open or print from a browser.';break;}
+    case 'svg':{const d=this.h.design();const historic=historicalPrintworks(roomPreset(d.tags));
+     const plan=this.scroll.querySelector<SVGSVGElement>('svg.ds-plan');
+     if(historic&&plan){
+      const copy=plan.cloneNode(true) as SVGSVGElement;copy.removeAttribute('style');copy.removeAttribute('class');
+      copy.setAttribute('width',String((d.grid.width+3)*25));copy.setAttribute('height',String((d.grid.depth+3)*25));
+      const title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=d.name+' — historical dimensions, fictional event layout';copy.prepend(title);
+      const style=document.createElementNS('http://www.w3.org/2000/svg','style');style.textContent='.ds-grid{fill:none}.ds-grid .minor{stroke:#c9d6e4;stroke-width:.035}.ds-grid .major{stroke:#9eb6cb;stroke-width:.07}';copy.prepend(style);
+      this.h.download(d.id+'-drawing.svg',new XMLSerializer().serializeToString(copy),'image/svg+xml');
+     }else this.h.download(d.id+'-drawing.svg',drawingSheetSvg(d.pieces,d.name),'image/svg+xml');this.message='Drawing sheet exported. Open or print from a browser.';break;}
     case 'csv':{const d=this.h.design();this.h.download(d.id+'-equipment.csv',equipmentCsv(d.pieces),'text/csv');break;}
     case 'play':this.h.close();this.h.play();return;
    }

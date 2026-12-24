@@ -1,5 +1,11 @@
 # QA report — LOAD OUT
 
+## v3.3.2 — Historical Printworks rooms (24 December 2026)
+
+- Venue dimensions taken from the 2022 venue brochure (music-season configuration, not redevelopment); three separately editable rooms and preserved compact legacy room. Exact placement/rig/column details remain interpretive. [Historical reference and scope](PRINTWORKS-HISTORICAL-REFERENCE.md).
+- Local 774/774 unit tests in 82 files; 100-level replay, 395 audio / 216 asset checks, version and TypeScript pass. New extended grid is restricted to the exact three historical presets; round-trip import and save preserve far-end pieces.
+- Real 390×844 Chromium gameplay tested all three rooms, crowd reveal, work lights, full-length 2D editing to 114m in Inkwells, export and save; existing ballroom and structural drawing tests also passed. Full pinned GitHub Chromium/WebKit release gate and physical iPhone acceptance remain separate.
+
 ## v3.3.1 — Beta, Blueprint tutorial, Jim operations voice and release checks (24 December 2026)
 
 - Owner-authorized 19 ElevenLabs Jim lines from two generated takes; both aligned to the 252 intended normalized tokens; individually cut and gain-leveled with exact measured durations and independent ASR review. New audio manifest 395 audio files; no prior audio overwritten, original forecasts retained. No music generated. See [recording evidence](review/jim-operations19.md).

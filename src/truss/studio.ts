@@ -5,7 +5,7 @@
  * stored under its own localStorage key. Designs can be exported, imported,
  * validated and converted into playable Build It challenges.
  */
-import { roomPreset, roomPlacementError } from './room-blueprint';
+import { roomPreset, roomPlacementError, historicalPrintworks } from './room-blueprint';
 import { findOrientationForDirs, getComponent, orientationCount, requireComponent } from './components';
 import { equipmentSummary, dimensionsOf } from './drawings';
 import { LEVELS } from './levels';
@@ -78,9 +78,11 @@ export function createDesign(init: Partial<DesignDef> & { existingIds?: string[]
   };
 }
 
-function validGrid(grid: unknown): grid is GridSize {
+function validGrid(grid: unknown, tags?: readonly string[]): grid is GridSize {
   if (typeof grid !== 'object' || grid === null) return false;
   const g = grid as Record<string, unknown>;
+  const room=roomPreset(tags);
+  if(historicalPrintworks(room)&&room)return g.width===room.grid.width&&g.depth===room.grid.depth&&g.height===room.grid.height;
   return (
     typeof g.width === 'number' &&
     typeof g.depth === 'number' &&
@@ -98,7 +100,7 @@ function validGrid(grid: unknown): grid is GridSize {
 }
 
 /** Validate a parsed piece list; returns normalised pieces and human errors. */
-export function validatePieceArray(raw: unknown): { pieces: PlacedPiece[]; errors: string[] } {
+export function validatePieceArray(raw: unknown, maxAnchor=200): { pieces: PlacedPiece[]; errors: string[] } {
   const errors: string[] = [];
   const pieces: PlacedPiece[] = [];
   if (!Array.isArray(raw)) return { pieces, errors: ['"pieces" must be an array.'] };
@@ -124,7 +126,7 @@ export function validatePieceArray(raw: unknown): { pieces: PlacedPiece[]; error
       return;
     }
     const anchor = p.anchor as [number, number, number];
-    if (anchor.some((n) => Math.abs(n) > 200)) {
+    if (anchor.some((n) => Math.abs(n) > maxAnchor)) {
       errors.push(`${label} (${comp.name}): anchor is outside the usable range.`);
       return;
     }
@@ -170,11 +172,11 @@ export function validateDesign(design: DesignDef): DesignValidation {
   if (!name) errors.push('Give the design a name.');
   if (name.length > 60) errors.push('Keep the design name under 60 characters.');
   if (design.schema !== DESIGN_SCHEMA || design.version !== DESIGN_VERSION) errors.push('Unrecognised design schema or version.');
-  if (!validGrid(design.grid)) errors.push('The grid size is out of range (width/depth 10–48 cells, height 8–28 cells).');
-  const { pieces, errors: pieceErrors } = validatePieceArray(design.pieces);
+  if (!validGrid(design.grid,design.tags)) errors.push('The grid size is out of range (width/depth 10–48 cells, height 8–28 cells).');
+  const { pieces, errors: pieceErrors } = validatePieceArray(design.pieces,historicalPrintworks(roomPreset(design.tags))?236:200);
   errors.push(...pieceErrors);
   if(design.deliveryStock&&parseDeliveryStock(design.deliveryStock,pieces)===null)errors.push('This design exceeds its delivered stock.');
-  const grid = validGrid(design.grid) ? design.grid : DEFAULT_STUDIO_GRID;
+  const grid = validGrid(design.grid,design.tags) ? design.grid : DEFAULT_STUDIO_GRID;
   if (pieces.length > 0 && pieceErrors.length === 0) {
     const room=roomPreset(design.tags);
     const structural=room?pieces.filter(p=>!getComponent(p.componentId)?.cosmetic):pieces;
@@ -346,9 +348,10 @@ function sanitizeDesign(raw: unknown): DesignDef | null {
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) return null;
   const r = raw as Record<string, unknown>;
   if (r.schema !== DESIGN_SCHEMA || r.version !== DESIGN_VERSION) return null;
-  if (!validGrid(r.grid)) return null;
+  const tags=Array.isArray(r.tags)?r.tags.filter((t): t is string=>typeof t==='string').slice(0,8):[];
+  if (!validGrid(r.grid,tags)) return null;
   const grid = gridOf(r.grid as GridSize);
-  const { pieces, errors } = validatePieceArray(r.pieces);
+  const { pieces, errors } = validatePieceArray(r.pieces,historicalPrintworks(roomPreset(tags))?236:200);
   if (errors.length > 0) return null;
   const stock=r.deliveryStock===undefined?undefined:parseDeliveryStock(r.deliveryStock,pieces);
   if(stock===null)return null;
@@ -382,8 +385,9 @@ export function importDesignJson(text: string): ImportResult<DesignDef> {
   if (r.schema !== DESIGN_SCHEMA) return { ok: false, errors: [`"schema" must be "${DESIGN_SCHEMA}" (or import a level file instead).`] };
   if (r.version !== DESIGN_VERSION) return { ok: false, errors: [`"version" must be ${DESIGN_VERSION}.`] };
   const errors: string[] = [];
-  if (!validGrid(r.grid)) errors.push('The grid size is out of range.');
-  const { pieces, errors: pieceErrors } = validatePieceArray(r.pieces);
+  const tags=Array.isArray(r.tags)?r.tags.filter((t): t is string=>typeof t==='string').slice(0,8):[];
+  if (!validGrid(r.grid,tags)) errors.push('The grid size is out of range.');
+  const { pieces, errors: pieceErrors } = validatePieceArray(r.pieces,historicalPrintworks(roomPreset(tags))?236:200);
   errors.push(...pieceErrors);
   if (errors.length > 0) return { ok: false, errors };
   const stock=r.deliveryStock===undefined?undefined:parseDeliveryStock(r.deliveryStock,pieces);
