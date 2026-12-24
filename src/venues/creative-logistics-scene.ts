@@ -200,7 +200,7 @@ export class CreativeLogisticsScene{
  while(visual.workers.length<n){const worker=this.worker(),carry=this.visual();visual.group.add(worker.group,carry.holder);visual.workers.push(worker);visual.carry.push(carry);}
  for(let i=0;i<visual.workers.length;i++){
  const w=visual.workers[i],cargo=visual.carry[i],part=visual.parts[j.installed];w.group.visible=i<n&&!!part;cargo.holder.visible=i===0&&i<n&&!!part;if(i>=n||!part)continue;
- const target=v(...part.p),structure=/^set-(headline|arena|lounge|expo|expo-drape)$/.test(j.item.assetId),from=pos.clone().addScaledVector(side,(i%4-1.5)*.85);
+ const target=v(...part.p),structure=/^set-(headline|arena|lounge|expo|expo-drape|expo-island)$/.test(j.item.assetId),from=pos.clone().addScaledVector(side,(i%4-1.5)*.85);
  const work=structure?crewWorkingPoint(j.item,from,i):v(target.x,0,target.z).addScaledVector(side,.75+(i%4)*.55).addScaledVector(dir,Math.floor(i/4)*.65);
  const outward=work.clone().sub(v(j.item.x,0,j.item.z)).normalize(),start=structure?work.clone().addScaledVector(outward,1.1):from,f=clamp(j.progress*j.total-j.installed),t=smooth(f);
  // Each upcoming piece follows its ledger socket; crew stay on the

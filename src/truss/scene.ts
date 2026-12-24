@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import {VenueEffectKit} from '../render/venue-effect-kit';
 import {sampleAfterfilmShot,DEFAULT_AFTERFILM_SHOTS,type AfterfilmShot} from '../venues/afterfilm';
 import { roomKitFor, ROOM_PRESETS, isClubRoom, clubProfile, roomFootprint, historicalPrintworks, roomCeilingM, type ClubProfile } from './room-blueprint';
+import { roomSurfaceMaterial } from './room-environment-art';
 import { BOX_TRUSS_CHORD_OFFSET, BOX_TRUSS_CORNER_PORT_DEPTH } from './box-truss-art-profile';
 import { BlueprintPowerOn, POWER_ON_CENTRE_AT, POWER_ON_PUSH_AT, POWER_ON_SECONDS } from './power-on';
 import {
@@ -1242,7 +1243,15 @@ export class TrussScene {
     this.setRoomShow(false,[]);
     if(this.roomShell){
       this.scene.remove(this.roomShell);
-      this.roomShell.traverse(o=>{if(o instanceof THREE.InstancedMesh)o.dispose();if(o instanceof THREE.Mesh||o instanceof THREE.LineSegments){o.geometry.dispose();(o.material as THREE.Material).dispose();}});
+      this.roomShell.traverse(o=>{
+        if(o instanceof THREE.InstancedMesh)o.dispose();
+        if(o instanceof THREE.Mesh||o instanceof THREE.LineSegments){
+          o.geometry.dispose();
+          const material=o.material as THREE.Material;
+          if(material instanceof THREE.MeshStandardMaterial)material.map?.dispose();
+          material.dispose();
+        }
+      });
       this.roomShell=null;
     }
     this.grid.visible=!grid;
@@ -1257,18 +1266,29 @@ export class TrussScene {
     // Prioritise the real room GLBs while the older global catalogue warms.
     const roomIds=roomKitFor(preset).filter(id=>!pitVariant(id)&&!id.startsWith('prolight-')).map(id=>KIT_COMPONENT_MODELS[id]).filter(Boolean);
     void loadKitModels(roomIds).then(()=>{if(!this.disposed&&this.roomShell===g)this.refreshKitModels();});
+    // All decorative repeating pieces share instanced meshes by material.
+    // Surfaces own small generated tile maps; the kit objects and grid stay independent.
     const shellBatches=new Map<number,number[][]>();
     const box=(x:number,y:number,z:number,sx:number,sy:number,sz:number,color:number)=>{
-      if(historic){const list=shellBatches.get(color)??[];list.push([x,y,z,sx,sy,sz]);shellBatches.set(color,list);return;}
-      const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),new THREE.MeshStandardMaterial({color,roughness:.78}));
-      m.position.set(x,y,z);m.receiveShadow=true;g.add(m);return m;
+      const list=shellBatches.get(color)??[];list.push([x,y,z,sx,sy,sz]);shellBatches.set(color,list);
     };
-    // Carpet inset and herringbone border, two cutaway walls, doorway threshold.
-    box(w/2,-.045,d/2,w,.085,d,historic?0x242528:this.roomClub?0x343943:0x3b4b57);
-    for(const [x,z,sx,sz] of [[w/2,.15,w,.3],[w/2,d-.15,w,.3],[.15,d/2,.3,d],[w-.15,d/2,.3,d]])box(x,-.008,z,sx,.009,sz,0xa78756);
+    const surface=(x:number,y:number,z:number,sx:number,sy:number,sz:number,floor:boolean,width:number,height:number)=>{
+      const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),roomSurfaceMaterial(this.roomClubProfile,floor,width,height));
+      m.position.set(x,y,z);m.receiveShadow=true;m.name=floor?'room-floor-finish':'room-wall-finish';g.add(m);
+    };
+    // Real grid and room sizes are unchanged. These are surface-only visual finishes.
+    surface(w/2,-.045,d/2,w,.085,d,true,w,d);
     const style=this.roomClubProfile,retro=style==='retro',theatre=style==='theatre',boxRoom=style==='box',press=style==='press',oldPress=style==='historic-press',club=this.roomClub;
-    box(w/2,h/2,-.13,w+.3,h,.2,club?(theatre?0x57232c:boxRoom?0x191b22:retro?0x594a48:0x373c48):0xddd1b4);
-    box(-.13,h/2,d/2,.2,h,d+.2,club?(theatre?0x461d2c:boxRoom?0x20222b:retro?0x4c4341:0x303642):0xb7a893);
+    const border=theatre?0x835d33:club?0x3e4148:0x635140;
+    for(const [x,z,sx,sz] of [[w/2,.15,w,.3],[w/2,d-.15,w,.3],[.15,d/2,.3,d],[w-.15,d/2,.3,d]])box(x,-.008,z,sx,.009,sz,border);
+    surface(w/2,h/2,-.13,w+.3,h,.2,false,w,h);
+    surface(-.13,h/2,d/2,.2,h,d+.2,false,d,h);
+    // Finish the exposed cutaway wall edges and top trim without creating obstructions.
+    const edge=theatre?0x936c3a:club?0x51555b:0xb8a58b;
+    box(w/2,h+.006,-.126,w+.31,.06,.23,edge);
+    box(-.126,h+.006,d/2,.23,.06,d+.21,edge);
+    box(w+.075,h*.5,-.13,.10,h,.23,edge);
+    box(-.13,h*.5,d+.075,.23,h,.10,edge);
     if(historic){
       // Cutaway representation of the documented original industrial fabric;
       // rib spacing, partial gantries and columns are illustrative, not a survey.
@@ -1315,6 +1335,22 @@ export class TrussScene {
       for(let z=1;z<d;z+=3.5){box(-.03,h*.5,z,.22,h,.20,retro?0x3d3736:0x78808a);}
       if(retro){for(let y=.3;y<h;y+=.35){box(w/2,y,-.025,w,.018,.02,0x3a3636);box(-.025,y,d/2,.02,.018,d,0x3a3636);}}
       else{for(let y of [.65,2.8,4.35])box(w/2,y,.04,w,.08,.06,0x73818d);}
+      // Deep wall bays, recessed plant-room panels and visible service conduit.
+      if(!theatre&&!boxRoom){
+        const surround=retro?0x372b2a:0x303740,inside=retro?0x483d39:0x222b35;
+        for(let x=1.65;x<w-.6;x+=3.5){
+          box(x,h*.54,.035,1.58,.90,.12,surround);
+          box(x,h*.54,.105,1.40,.74,.035,inside);
+          for(let j=0;j<6;j++)box(x,h*.54-.28+j*.11,.13,1.28,.028,.03,retro?0x544643:0x4e5965);
+        }
+        for(let z=1.65;z<d-.6;z+=4.0){
+          box(.035,h*.54,z,.12,.90,1.58,surround);
+          box(.105,h*.54,z,.035,.74,1.40,inside);
+          for(let j=0;j<6;j++)box(.13,h*.54-.28+j*.11,z,.03,.028,1.28,retro?0x544643:0x4e5965);
+        }
+        box(w/2,h*.82,.065,w-.20,.08,.10,0x33353a);
+        box(.065,h*.82,d/2,.10,.08,d-.20,0x33353a);
+      }
       // Original cutaway motifs distinguish the venue-inspired house shells.
       if(press){
         for(let z=2;z<d;z+=4){
@@ -1333,6 +1369,23 @@ export class TrussScene {
         for(const x of [w*.5-3,w*.5+3])box(x,1.9,.72,.36,3.8,.46,0xb48a47);
         box(w*.5,3.8,.72,6.7,.40,.43,0xb48a47);
         box(w*.5,3.5,.73,5.9,.24,.34,0x962840);
+        // Recessed velvet/gilt panels below the first balcony, not stage equipment.
+        for(let x=.9;x<w-.45;x+=1.8){
+          box(x,1.12,.046,1.53,1.65,.11,0x5b1727);
+          box(x,1.12,.11,1.31,1.42,.025,0x7d2939);
+          for(const side of [-1,1]){
+            box(x+side*.73,1.12,.125,.045,1.63,.05,0xb79049);
+            box(x,1.12+side*.78,.125,1.46,.045,.05,0xb79049);
+          }
+        }
+        for(let z=.9;z<d-.45;z+=1.8){
+          box(.046,1.12,z,.11,1.65,1.53,0x501925);
+          box(.11,1.12,z,.025,1.42,1.31,0x742535);
+          for(const side of [-1,1]){
+            box(.125,1.12,z+side*.73,.05,1.63,.045,0xb79049);
+            box(.125,1.12+side*.78,z,.05,.045,1.46,0xb79049);
+          }
+        }
       }
       if(boxRoom){
         for(let z=1;z<d;z+=1.4)box(.02,h*.5,z,.11,h*.80,1.22,0x171922);
@@ -1344,13 +1397,56 @@ export class TrussScene {
         for(const z of [3,8,13,18])if(z<d){box(.16,h-.3,z,.28,.45,1.7,0x75818d);box(w*.18,h-.3,z,w*.36,.21,.20,0x657180);}
       }
     }
-    for(let x=.5;!this.roomClub&&x<w;x+=2.5){
-      box(x,h*.5,-.025,.07,h,.04,0x857354);
-      box(x,h-.24,.035,.22,.1,.13,0xffdb94);
+    if(!this.roomClub){
+      const gala=roomId==='gala';
+      const shadow=gala?0x977956:0x9ba3a5,trim=gala?0xb69a69:0x9eaaa9,lower=gala?0x80664c:0x64747a;
+      const inset=gala?0xd9c6a5:0xc5d0ce,base=gala?0xb49870:0x8e9ea0;
+      // Warm inset wainscot, crown, and two-level wall paneling on both cutaway walls.
+      box(w/2,.43,.012,w,.82,.06,lower);
+      box(.012,.43,d/2,.06,.82,d,lower);
+      for(const y of [.07,.84,h-.13,h-.06]){
+        box(w/2,y,.058,w,.06,.08,trim);
+        box(.058,y,d/2,.08,.06,d,trim);
+      }
+      const bay=2.4;
+      for(let x=1.2;x<w-.65;x+=bay){
+        // Tall raised wall panel and a contrasting lower panel with narrow beveled-looking trim.
+        box(x,1.66,.033,2.08,1.36,.06,shadow);
+        box(x,1.66,.067,1.93,1.20,.04,inset);
+        for(const e of [-1,1]){
+          box(x+e*1.00,1.66,.094,.038,1.30,.04,trim);
+          box(x,1.66+e*.65,.094,2.0,.038,.04,trim);
+        }
+        box(x,.42,.073,1.98,.64,.05,base);
+        box(x,.42,.105,1.78,.46,.04,lower);
+        // Decorative wall sconce follows the fixed wall only; does not trigger show power.
+        if(gala){
+          box(x,1.72,.123,.14,.31,.08,0x9b7d4c);
+          box(x,1.70,.177,.105,.21,.09,0xffdda1);
+          box(x,1.84,.177,.14,.035,.10,0xb79359);
+        }
+        box(x-1.12,1.50,.069,.085,2.76,.075,trim);
+      }
+      for(let z=1.2;z<d-.65;z+=bay){
+        box(.033,1.66,z,.06,1.36,2.08,shadow);
+        box(.067,1.66,z,.04,1.20,1.93,inset);
+        for(const e of [-1,1]){
+          box(.094,1.66,z+e*1.0,.04,1.30,.038,trim);
+          box(.094,1.66+e*.65,z,.04,.038,2.0,trim);
+        }
+        box(.073,.42,z,.05,.64,1.98,base);
+        box(.105,.42,z,.04,.46,1.78,lower);
+        if(gala){
+          box(.123,1.72,z,.08,.31,.14,0x9b7d4c);
+          box(.177,1.70,z,.09,.21,.105,0xffdda1);
+          box(.177,1.84,z,.10,.035,.14,0xb79359);
+        }
+        box(.069,1.50,z-1.12,.075,2.76,.085,trim);
+      }
     }
-    for(let z=.5;!this.roomClub&&z<d;z+=2.5)box(-.025,h*.5,z,.04,h,.07,0x8b795e);
-    box(w/2,.12,-.005,w,.24,.07,0x6b5140);
-    box(.0,.12,d/2,.07,.24,d,0x6b5140);
+    const skirting=theatre?0x6a461d:club?0x34383f:0x665441;
+    box(w/2,.12,-.005,w,.24,.07,skirting);
+    box(.0,.12,d/2,.07,.24,d,skirting);
     // Near/right wall cut away for clear interactive access; doorway posts and
     // golden threshold identify the actual entrance without blocking the view.
     box(w/2-1.05,.35,d+.025,.15,.7,.15,0xbda780);
@@ -1358,8 +1454,7 @@ export class TrussScene {
     box(w/2,.003,d-.18,2,.014,.35,0xb59b63);
     box(w/2,.002,d-.53,w-.25,.01,.85,0x677a81);
     if(aisle)box(w/2,.004,(d+3)/2,1.2,.012,d-3,0x677a81);
-    // Historical halls are much longer; batch the repeat modules per material
-    // to keep the same cutaway usable on a mobile renderer.
+    // Batch all repeat modules per material to keep decorated cutaways mobile-friendly.
     for(const [color,rows] of shellBatches){
       const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color,roughness:.82}),rows.length);
       const mx=new THREE.Matrix4();for(const [i,[x,y,z,sx,sy,sz]] of rows.entries()){mx.makeScale(sx,sy,sz);mx.setPosition(x,y,z);mesh.setMatrixAt(i,mx);}
@@ -1369,7 +1464,7 @@ export class TrussScene {
     const pts:number[]=[];
     for(let x=0;x<=w;x+=.5)pts.push(x,.014,0,x,.014,d);
     for(let z=0;z<=d;z+=.5)pts.push(0,.014,z,w,.014,z);
-    const lines=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pts,3)),new THREE.LineBasicMaterial({color:0x8a9ca4,transparent:true,opacity:.16}));
+    const lines=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pts,3)),new THREE.LineBasicMaterial({color:this.roomClub?0xa2b2bc:0x314755,transparent:true,opacity:this.roomClub?.22:.32}));
     lines.name='room-edit-grid';g.add(lines);
   }
 

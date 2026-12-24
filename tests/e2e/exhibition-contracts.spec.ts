@@ -1,0 +1,28 @@
+import {expect,test} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+import {finishStrike,ledgerState,operation} from './creative-show-helpers';
+test.use({serviceWorkers:'block'});
+test('three graded exhibition contracts preserve stock, unlock through real strike and retain progress on phone',async({page},info)=>{
+ test.setTimeout(240000);await page.setViewportSize({width:390,height:844});await page.emulateMedia({reducedMotion:'reduce'});
+ await boot(page);await page.evaluate(()=>{const a=(window as any).__loadout.audio;a.setSettings({voiceEnabled:false,subtitles:true,banterFrequency:'off'});a.stopVoice();});
+ await openWorkshopJob(page,'open-exhibition-contracts');
+ const root=page.getByTestId('creative-event'),action=(a:string,id?:string)=>root.locator('[data-ce-action="'+a+'"]'+(id?'[data-id="'+id+'"]':'')),field=(n:string)=>root.locator('[data-ce="'+n+'"]');
+ const ready=async()=>expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await ready();
+ await expect(root.locator('.vt-head h2')).toHaveText('Exhibition Contracts');await expect(action('start-contract','expo-island')).toBeDisabled();await expect(action('start-contract','expo-tenants')).toBeDisabled();
+ const begin=async(id:string)=>{await action('start-contract',id).click();await expect(root).toHaveAttribute('data-contract',id);await ready();if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();await action('speed','0').click();};
+ const order=async()=>{await action('next-kit').click();await expect(action('confirm-target')).toBeVisible();await expect(action('confirm-target')).toBeEnabled();await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});};
+ const show=async(id:string)=>{await action('skip').click();await expect(root).toHaveAttribute('data-pending','0',{timeout:90000});await expect(field('expo-power-status')).toContainText('valid indoor power');await action('go').click();await expect(root).toHaveAttribute('data-running','true');await expect(field('live-title')).toHaveText('Exhibition open!');await page.screenshot({path:info.outputPath(id+'-open-phone.png')});for(const a of ['open','hold','changeover','close'])await operation(root,a).click();await finishStrike(root);expect((await ledgerState(page)).exhibitionProgress).toContain(id);await action('stop').click();await expect(root).toHaveAttribute('data-running','false');};
+ await begin('expo-small');
+ await action('next-kit').click();await action('expo-bay','2').click();await expect(field('quote')).toContainText('unbooked bays');await expect(action('confirm-target')).toBeDisabled();await action('expo-bay','1').click();await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});
+ await order();await show('expo-small');
+ await expect(action('start-contract','expo-island')).toBeEnabled();await expect(action('start-contract','expo-tenants')).toBeDisabled();
+ await page.reload();await openWorkshopJob(page,'open-exhibition-contracts');await ready();
+ await expect(action('start-contract','expo-island')).toBeEnabled();await expect(action('start-contract','expo-small')).toHaveAttribute('data-progress','complete');
+ await begin('expo-island');if(await root.locator('.ce-crew').getAttribute('open')===null)await root.locator('.ce-crew summary').click();for(const dept of ['exhibition','power'])for(let i=0;i<2;i++)await action('crew-plus',dept).click();
+ await order();await order();await show('expo-island');await expect(action('start-contract','expo-tenants')).toBeEnabled();
+ await begin('expo-tenants');if(await root.locator('.ce-crew').getAttribute('open')===null)await root.locator('.ce-crew summary').click();for(let i=0;i<3;i++)await action('crew-plus','exhibition').click();
+ for(let i=0;i<7;i++)await order();
+ await show('expo-tenants');await expect(action('start-contract','expo-tenants')).toHaveAttribute('data-progress','complete');
+ await page.screenshot({path:info.outputPath('expo-grades-complete-phone.png')});
+ expect(await root.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBeTruthy();
+});

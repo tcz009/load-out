@@ -3,7 +3,7 @@ import {boot,openWorkshopJob} from './helpers';
 import {VENUE_EFFECT_IDS} from '../../src/render/venue-effect-kit';
 
 test.use({serviceWorkers:'block'});
-test('room Blueprint uses nine placed effects, animates the authored mirror rotor and cleans up',async({page},info)=>{
+test('room Blueprint uses nine placed effects, animates the authored mirror rotor and cleans up',async({page,browserName},info)=>{
  test.setTimeout(240000);
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.setViewportSize({width:1440,height:900});
@@ -49,7 +49,8 @@ test('room Blueprint uses nine placed effects, animates the authored mirror roto
  expect((await effectState()).ids).toEqual([...VENUE_EFFECT_IDS]);expect((await effectState()).mirror).toBe(true);
  await expect.poll(rotor).not.toBe(baseline);
  await page.screenshot({path:info.outputPath('nine-placed-room-effects.png')});
- await page.mouse.move(880,340);for(let i=0;i<5;i++)await page.mouse.wheel(0,-120);
+ // Desktop close-up evidence only; mobile WebKit cannot dispatch wheel input.
+ if(browserName==='chromium'){await page.mouse.move(880,340);for(let i=0;i<5;i++)await page.mouse.wheel(0,-120);}
  await page.waitForTimeout(250);await page.screenshot({path:info.outputPath('nine-effects-close-show.png')});
  if(!await show.isVisible())await toggle.click();await show.click();
  await expect.poll(async()=>(await effectState()).count).toBe(0);expect((await effectState()).visible).toBe(false);
@@ -67,7 +68,7 @@ test('room Blueprint uses nine placed effects, animates the authored mirror roto
  expect(errors).toEqual([]);
 });
 
-test('Own Your Event previews only actual installed effect fixtures and clears them on strike',async({page},info)=>{
+test('Own Your Event previews only actual installed effect fixtures and clears them on strike',async({page,browserName},info)=>{
  test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-own-event');
  const root=page.getByTestId('creative-event'),field=(name:string)=>root.locator('[data-ce="'+name+'"]'),action=(name:string,id?:string)=>root.locator('[data-ce-action="'+name+'"]'+(id?'[data-id="'+id+'"]':''));
  await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
@@ -89,7 +90,7 @@ test('Own Your Event previews only actual installed effect fixtures and clears t
  await expect.poll(async()=>(await fx()).count).toBe(2);expect((await fx()).mirror).toBe(true);
  expect((await fx()).fixtures).toEqual(expect.arrayContaining([expect.objectContaining({id:'prolight-mirror-ball',position:[14,0,-10]}),expect.objectContaining({id:'prolight-pinspot',position:[14,0,-14]})]));
  await page.screenshot({path:info.outputPath('own-event-effects-preview.png')});
- const canvas=await root.locator('canvas').first().boundingBox();if(canvas){await page.mouse.move(canvas.x+canvas.width*.5,canvas.y+canvas.height*.5);for(let i=0;i<5;i++)await page.mouse.wheel(0,160);}
+ const canvas=await root.locator('canvas').first().boundingBox();if(canvas&&browserName==='chromium'){await page.mouse.move(canvas.x+canvas.width*.5,canvas.y+canvas.height*.5);for(let i=0;i<5;i++)await page.mouse.wheel(0,160);}
  await page.waitForTimeout(300);await page.screenshot({path:info.outputPath('own-event-effects-overview.png')});
  for(const id of ['open','hold','changeover','close'])await action('show-step',id).click();
  await expect(root).toHaveAttribute('data-show-phase','strike');await expect.poll(async()=>(await fx()).count).toBe(0);

@@ -1,3 +1,4 @@
+import {exhibitionContractId,EXHIBITION_CHALLENGE_SEED,type ExhibitionContractId} from './exhibition-scenarios';
 import {PROLIGHT_KIT} from '../truss/prolight-kit';
 import {PIT_VARIANT_KIT} from '../barrier/pit-variant-kit';
 import {barrierBounds,barrierJoint,fineBarrier,pitInstalled,pitVariant,queueBarrier,validKitAngle} from '../barrier/pit-placement';
@@ -11,13 +12,13 @@ import {seedVenue,expoBays,expoPowerPoints,expoStandPhases,type ExpoBay,type Ven
 export const FAMILIES:VenueFamily[]=['park','field','stadium','arena','expo'];
 export type CreativeAsset={id:string;name:string;group:string;parts:Placement[];price:number;footprint?:readonly[number,number];overlay?:boolean;tags:string[]};
 export type CreativeItem={key:number;assetId:string;x:number;z:number;angle:number;height:number;quantity?:number};
-export type CreativeContractId='community'|'band-rush'|'weekender';
+export type CreativeContractId='community'|'band-rush'|'weekender'|ExhibitionContractId;
 export type CreativeDraft={powerRules?:2;legacyPowerLayout?:string;contractId?:CreativeContractId;projectId:string;family:VenueFamily;seed:number;name:string;practice:boolean;items:CreativeItem[];running:boolean;logistics?:LogisticsState;instantMode?:boolean;expoPlan?:boolean;show?:ShowState};
 const cost=(id:string)=>id.includes('generator')?420:id.includes('led-outdoor')?35:id.includes('truss')?40:id.includes('deck')?30:id.includes('chair')?8:id.includes('light')?55:id.includes('line-array')?80:(pitInstalled(id)||id.includes('barrier'))?18:queueBarrier(id)?10:pitVariant(id)?8:id.includes('flooring')?9:id.includes('cabin')||id.includes('van')?260:25;
 const centre=(parts:Placement[],x:number,z:number)=>parts.map(p=>({...p,p:[p.p[0]-x,p.p[1],p.p[2]-z] as Vec}));
 const pack=(id:string,name:string,group:string,parts:Placement[],tags:string[],footprint?:readonly[number,number],overlay=false):CreativeAsset=>({id,name,group,parts,price:parts.reduce((a,p)=>a+cost(p.id),0),tags,footprint,overlay});
 const single=(id:string,name:string,group:string,tags:string[]=[]):CreativeAsset=>{const dim=pitVariant(id)?.dims??PROLIGHT_KIT.find(p=>p.id===id)?.dims;return pack(id,name,group,[{id,p:[0,0,0]}],tags,dim?[dim[0],dim[2]]:undefined);};
-const stage=centre(FIELD_LAYOUT.stage.flatMap(t=>t.parts).filter(p=>!['festival-cowshed','festival-loading-dock'].includes(p.id)),MAIN.x,MAIN.z);
+const stage=centre(FIELD_LAYOUT.stage.flatMap(t=>t.parts).filter(p=>!['festival-cowshed','festival-loading-dock','stage-hardware-tin'].includes(p.id)),MAIN.x,MAIN.z);
 const lounge=centre(FIELD_LAYOUT.lounge.slice(0,3).flatMap(t=>t.parts),LOUNGE.x,LOUNGE.z);
 const prod=centre(FIELD_LAYOUT.production.flatMap(t=>t.parts).filter(p=>!['festival-delay-tower','festival-foh-tower'].includes(p.id)&&Math.abs(p.p[0]-MAIN.x)<12&&Math.abs(p.p[2]-MAIN.z)<8),MAIN.x,MAIN.z);
 const chairs=Array.from({length:24},(_,i):Placement=>({id:'seating-folding-chair',p:[(i%6-2.5)*.8,0,(Math.floor(i/6)-1.5)*.95],rotation:[0,Math.PI,0]}));
@@ -25,6 +26,15 @@ const expoShellPhases=expoStandPhases('shell',{preserveLegacyShell:true});
 const expoDrapePhases=expoStandPhases('drape');
 const expo=expoShellPhases.flatMap(p=>p.parts);
 const expoDrape=expoDrapePhases.flatMap(p=>p.parts);
+// Open-sided island: real inventory models centred on carpet, without perimeter walls.
+const expoIsland:Placement[]=[...expoDrapePhases[0].parts,
+ {id:'stand-tv-floor',p:[0,.04,0],rotation:[0,Math.PI/2,0]},
+ {id:'screen-tv-55',p:[0,1.3,0],rotation:[0,Math.PI/2,0]},
+ {id:'expo-counter',p:[-.95,.025,-.25]},
+ {id:'expo-brochure-rack',p:[.95,.025,-.25],rotation:[0,Math.PI,0]},
+ {id:'light-led-uplight-bar',p:[0,.04,.75]},
+ {id:'seating-folding-chair',p:[-.65,0,.9],rotation:[0,Math.PI,0]},
+ {id:'seating-folding-chair',p:[.65,0,.9],rotation:[0,Math.PI,0]}];
 const packs=[
  pack('set-headline','Headline stage · outdoor','Build sets',stage,['stage'],[23,14]),
  pack('set-arena','Headline stage · indoor','Build sets',stage.filter(p=>!['festival-roof-panel','festival-roof-rafter'].includes(p.id)),['stage'],[23,14]),
@@ -34,6 +44,7 @@ const packs=[
  pack('set-seats','Seating bank','Build sets',chairs,['seating'],[5,4]),
  pack('set-expo','Shell scheme exhibition stand','Build sets',expo,['expo','lighting','screen'],[4.4,4.4]),
  pack('set-expo-drape','Pipe and drape AV stand','Build sets',expoDrape,['expo','lighting','screen'],[4.4,4.4]),
+ pack('set-expo-island','Open island AV stand','Build sets',expoIsland,['expo','lighting','screen'],[4.4,4.4]),
  pack('set-indoor-power','Indoor house distribution','Build sets',[{id:'power-site-distro',p:[-.65,0,-.8]},{id:'power-stage-distro',p:[.65,0,-.8]},{id:'power-feeder-coil',p:[.65,0,.3]},{id:'cable_ramp',p:[0,.02,1.1]}],['power','indoor-power'],[3,3]),
  pack('set-power','Power distribution and generator','Build sets',[{id:'power-generator-trailer',p:[0,0,0]},{id:'power-stage-distro',p:[2,0,0]},{id:'power-feeder-coil',p:[2,0,1]},{id:'cable_ramp',p:[0,0,2]}],['power'],[5,5]),
  pack('set-pit','Front-of-stage barrier sections','Build sets',Array.from({length:4},(_,i)=>({id:'mojo-front-barrier',p:[(i-1.5)*4.9,0,0],size:[4.9,1.18,.93]})),['barrier'],[20,1]),
@@ -102,6 +113,7 @@ export function installPhase(item:CreativeItem,index:number):string{
  if(id==='set-expo'||id==='set-expo-drape'){
   let i=Math.max(0,index);for(const p of id==='set-expo'?expoShellPhases:expoDrapePhases){if(i<p.parts.length)return p.label;i-=p.parts.length;}
  }
+ if(id==='set-expo-island')return index<16?'Lay carpet tiles':'Install central AV and island furniture';
  if(id==='set-indoor-power')return 'Fit indoor house distribution';
  const groups=id==='set-headline'||id==='set-arena'?FIELD_LAYOUT.stage:id==='set-lounge'?FIELD_LAYOUT.lounge.slice(0,3):id==='set-production'?FIELD_LAYOUT.production:id==='set-backline'?FIELD_LAYOUT.backline:undefined;
  if(groups){let i=Math.max(0,index);for(const g of groups){
@@ -118,7 +130,7 @@ export function layoutBounds(i:CreativeItem){
 }
 const hasFootprint=(i:CreativeItem)=>!!CREATIVE_BY_ID[i.assetId]?.footprint||itemQuantity(i)>1;
 const groundCover=(i:CreativeItem)=>i.assetId.includes('flooring')||i.assetId.includes('carpet');
-export function isExpoStand(assetId:string){return assetId==='set-expo'||assetId==='set-expo-drape';}
+export function isExpoStand(assetId:string){return assetId==='set-expo'||assetId==='set-expo-drape'||assetId==='set-expo-island';}
 const isNumberedExpo=(d:CreativeDraft)=>d.family==='expo'&&d.expoPlan===true;
 const centreMatch=(item:CreativeItem,p:{x:number;z:number})=>Math.abs(item.x-p.x)<=.26&&Math.abs(item.z-p.z)<=.26;
 export function expoBayForItem(d:CreativeDraft,item:CreativeItem):ExpoBay|undefined{
@@ -199,7 +211,7 @@ export function showIssues(d:CreativeDraft){return checkShowIssues(d);}
 function powerLayoutSignature(d:CreativeDraft){return JSON.stringify([d.family,d.seed,d.items.map(i=>[i.key,i.assetId,i.x,i.z,i.angle,i.height,itemQuantity(i)])]);}
 export function newDraft(family:VenueFamily,seed:number,practice=true):CreativeDraft{return {powerRules:2,projectId:'event-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),family,seed:seed>>>0,name:'My '+(family==='expo'?'exhibition':'event'),practice,items:[],running:false,instantMode:false,expoPlan:family==='expo',logistics:newLogistics()};}
 const KEY='loadout.own-event.v1',PROJECTS_KEY='loadout.own-event.projects.v1';
-export function normalDraft(raw:unknown):CreativeDraft{if(!raw||typeof raw!=='object')return newDraft('park',20261222);const d=raw as CreativeDraft;if(!FAMILIES.includes(d.family)||!Number.isInteger(d.seed))return newDraft('park',20261222);const out=newDraft(d.family,d.seed,d.practice!==false);if(typeof d.projectId==='string'&&/^event-[a-z0-9-]{1,48}$/.test(d.projectId))out.projectId=d.projectId;out.name=typeof d.name==='string'?d.name.slice(0,48):out.name;out.expoPlan=d.family==='expo'&&d.expoPlan===true;const keys=new Set<number>();for(const i of Array.isArray(d.items)?d.items:[]){if(out.items.length>=140||!CREATIVE_BY_ID[i?.assetId]||!Number.isSafeInteger(i.key)||keys.has(i.key)||![i.x,i.z,i.angle,i.height].every(Number.isFinite)||i.height<0||i.height>12||!validKitAngle(i.assetId,i.angle))continue;const clean={...i,...(i.quantity===undefined?{}:{quantity:itemQuantity(i)})};if(!placementIssue(out,clean,Infinity)){keys.add(clean.key);out.items.push(clean);}}out.contractId=d.family==='park'&&['community','band-rush','weekender'].includes(d.contractId??'')?d.contractId:undefined;out.instantMode=!out.contractId&&d.instantMode===true;
+export function normalDraft(raw:unknown):CreativeDraft{if(!raw||typeof raw!=='object')return newDraft('park',20261222);const d=raw as CreativeDraft;if(!FAMILIES.includes(d.family)||!Number.isInteger(d.seed))return newDraft('park',20261222);const out=newDraft(d.family,d.seed,d.practice!==false);if(typeof d.projectId==='string'&&/^event-[a-z0-9-]{1,48}$/.test(d.projectId))out.projectId=d.projectId;out.name=typeof d.name==='string'?d.name.slice(0,48):out.name;out.expoPlan=d.family==='expo'&&(d.expoPlan===true||exhibitionContractId(d.contractId)&&d.seed===EXHIBITION_CHALLENGE_SEED);const keys=new Set<number>();for(const i of Array.isArray(d.items)?d.items:[]){if(out.items.length>=140||!CREATIVE_BY_ID[i?.assetId]||!Number.isSafeInteger(i.key)||keys.has(i.key)||![i.x,i.z,i.angle,i.height].every(Number.isFinite)||i.height<0||i.height>12||!validKitAngle(i.assetId,i.angle))continue;const clean={...i,...(i.quantity===undefined?{}:{quantity:itemQuantity(i)})};if(!placementIssue(out,clean,Infinity)){keys.add(clean.key);out.items.push(clean);}}out.contractId=d.family==='park'&&['community','band-rush','weekender'].includes(d.contractId??'')||d.family==='expo'&&d.seed===EXHIBITION_CHALLENGE_SEED&&exhibitionContractId(d.contractId)?d.contractId:undefined;out.instantMode=!out.contractId&&d.instantMode===true;
  out.logistics=normalizeLogistics(d.logistics);
  const accepted=out.items.slice();
  out.logistics.jobs=out.logistics.jobs.filter(j=>{

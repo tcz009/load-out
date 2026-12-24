@@ -1,10 +1,11 @@
+import {EXHIBITION_CONTRACT_IDS,exhibitionContractId,type ExhibitionContractId} from './exhibition-scenarios';
 import {normalizeShow,type ShowReceipt,type ShowState} from './creative-show';
 import type {CreativeDraft} from './creative-plan';
 import type {VenueFamily} from './venue-plan';
 import type {ContractRating} from './creative-contracts';
 export type EventResult={projectId:string;name:string;family:VenueFamily;cost:number;pieces:number;plays:number;completedAt:number;career:boolean;rating?:ContractRating};
 type Settlement={projectId:string;family:VenueFamily;receipt:ShowReceipt};
-export type EventLedger={version:1;results:EventResult[];rewarded:VenueFamily[];settlements?:Settlement[]};
+export type EventLedger={version:1;results:EventResult[];rewarded:VenueFamily[];settlements?:Settlement[];exhibitionProgress?:ExhibitionContractId[]};
 const KEY='loadout.event-results.v1';
 const families:VenueFamily[]=['park','field','stadium','arena','expo'];
 const rewards:Record<VenueFamily,number>={park:750,field:1250,stadium:1800,arena:1250,expo:1000};
@@ -16,7 +17,8 @@ export function normalEventLedger(raw:unknown):EventLedger{
  if(!raw||typeof raw!=='object')return l;const x=raw as Partial<EventLedger>;
  if(x.version!==1)return l;
  l.rewarded=Array.isArray(x.rewarded)?families.filter(f=>x.rewarded!.includes(f)):[];
- if(Array.isArray(x.results)){const seen=new Set<string>();for(const r of x.results){if(!r||typeof r.projectId!=='string'||!/^event-[a-z0-9-]{1,48}$/.test(r.projectId)||typeof r.name!=='string'||!families.includes(r.family)||!integer(r.cost)||!integer(r.pieces)||!integer(r.plays)||!integer(r.completedAt)||typeof r.career!=='boolean'||seen.has(r.projectId))continue;seen.add(r.projectId);const rating=r.rating;const validRating=rating&&['community','band-rush','weekender'].includes(rating.contractId)&&integer(rating.score)&&rating.score<=100&&typeof rating.metBrief==='boolean'&&integer(rating.seconds)&&integer(rating.cost)&&Array.isArray(rating.reasons)&&rating.reasons.every(v=>typeof v==='string')&&typeof rating.next==='string';l.results.push({...r,name:r.name.slice(0,48),...(rating?{rating:validRating?{...rating,reasons:rating.reasons.slice(0,4).map(v=>v.slice(0,180)),next:rating.next.slice(0,240)}:undefined}:{})});if(l.results.length>=100)break;}}
+ if(Array.isArray(x.results)){const seen=new Set<string>();for(const r of x.results){if(!r||typeof r.projectId!=='string'||!/^event-[a-z0-9-]{1,48}$/.test(r.projectId)||typeof r.name!=='string'||!families.includes(r.family)||!integer(r.cost)||!integer(r.pieces)||!integer(r.plays)||!integer(r.completedAt)||typeof r.career!=='boolean'||seen.has(r.projectId))continue;seen.add(r.projectId);const rating=r.rating;const validRating=rating&&(['community','band-rush','weekender'].includes(rating.contractId)||exhibitionContractId(rating.contractId)&&r.family==='expo')&&integer(rating.score)&&rating.score<=100&&typeof rating.metBrief==='boolean'&&integer(rating.seconds)&&integer(rating.cost)&&Array.isArray(rating.reasons)&&rating.reasons.every(v=>typeof v==='string')&&typeof rating.next==='string';l.results.push({...r,name:r.name.slice(0,48),...(rating?{rating:validRating?{...rating,reasons:rating.reasons.slice(0,4).map(v=>v.slice(0,180)),next:rating.next.slice(0,240)}:undefined}:{})});if(l.results.length>=100)break;}}
+ if(Array.isArray(x.exhibitionProgress)){l.exhibitionProgress=[];for(const id of EXHIBITION_CONTRACT_IDS){if(!x.exhibitionProgress.includes(id))break;l.exhibitionProgress.push(id);}}
  if(Array.isArray(x.settlements)){
   const seen=new Set<string>();
   for(const row of x.settlements){
@@ -50,6 +52,11 @@ export function recordShow(l:EventLedger,d:CreativeDraft,state:ShowState,time=Da
  if(receipt.career&&(l.settlements?.length??0)>=settlementLimit)return {ledger:l,reward:0,receipt,alreadySettled:true};
  // Preserve the legacy result history, but do not also grant its old award.
  const result=recordEvent(l,{projectId:d.projectId,name:d.name,family:d.family,pieces:receipt.pieces,cost:receipt.cost,career:receipt.career,rating:show.rating},time,false);
+ const id=show.rating?.contractId;
+ if(receipt.metBrief&&exhibitionContractId(id)&&d.family==='expo'){
+  const progress=result.ledger.exhibitionProgress??[],idx=EXHIBITION_CONTRACT_IDS.indexOf(id);
+  if(EXHIBITION_CONTRACT_IDS.slice(0,idx).every(p=>progress.includes(p)))result.ledger.exhibitionProgress=EXHIBITION_CONTRACT_IDS.filter(p=>progress.includes(p)||p===id);
+ }
  if(!receipt.career)return {ledger:result.ledger,reward:0,receipt,alreadySettled:false};
  const ledger={...result.ledger,settlements:[...(l.settlements??[]),{projectId:d.projectId,family:d.family,receipt}]};
  return {ledger,reward:receipt.metBrief?Math.max(0,receipt.net):0,receipt,alreadySettled:false};

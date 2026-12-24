@@ -61,6 +61,7 @@ export class DrawingSchool {
    <footer class="ds-footer"><span>Game drawings only · not certified construction plans</span><div><button data-ds="save" data-testid="drawing-save">Save design</button><button data-ds="svg" data-testid="drawing-svg">Drawing sheet SVG</button><button data-ds="csv">Kit CSV</button><button data-ds="play" data-testid="drawing-play">Play challenge</button></div></footer>`;
   this.scroll=this.el.querySelector('.ds-scroll')!;
   this.el.addEventListener('click',this.click);
+  this.el.addEventListener('input',this.coordinateInput);
   this.el.addEventListener('change',this.change);
   this.el.addEventListener('keydown',this.keydown);
   const allowed=room?new Set(roomKitFor(room)):null;
@@ -80,11 +81,16 @@ export class DrawingSchool {
  dispose(){this.resize.disconnect();this.el.remove();this.h.root.classList.remove('ds-open');}
  private fitPlan(){const svg=this.scroll.querySelector<SVGSVGElement>('svg.ds-plan');if(!svg)return;const g=this.h.design().grid,w=this.scroll.clientWidth,h=this.scroll.clientHeight;if(w&&h){svg.style.width=Math.floor(Math.min(w,h*(g.width+3)/(g.depth+3))*this.zoom)+'px';svg.style.marginInline=this.zoom===1?'auto':'0';}}
  private keydown=(e:KeyboardEvent)=>{if(e.key==='Tab'){const buttons=[...this.el.querySelectorAll<HTMLElement>('button:not(:disabled),input,select,[tabindex="0"]')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}};
+ private coordinateInput=(e:Event)=>{
+  const t=e.target as HTMLInputElement;
+  if(t.dataset.dsInput==='x')this.x=Math.round(t.valueAsNumber*2);
+  else if(t.dataset.dsInput==='z')this.z=Math.round(t.valueAsNumber*2);
+ };
  private change=(e:Event)=>{
   const t=e.target as HTMLInputElement;
-  switch(t.dataset.dsInput){case 'name':this.h.rename(t.value);this.saved=false;break;case 'kit':this.id=t.value;this.mode='place';this.rotation=0;this.message='Select an anchor on the grid, or type X and Z.';break;
+  switch(t.dataset.dsInput){case 'name':this.h.rename(t.value);this.saved=false;break;case 'kit':if(this.id!==t.value){this.id=t.value;this.rotation=0;}this.mode='place';this.message='Select an anchor on the grid, or type X and Z.';break;
    case 'height':this.y=Number(t.value);this.rotation=0;break;case 'layer':this.layer=t.value;break;
-   case 'x':this.x=Math.round(Number(t.value)*2);break;case 'z':this.z=Math.round(Number(t.value)*2);break;default:return;}
+   case 'x':case 'z':this.coordinateInput(e);if(Number.isFinite(t.valueAsNumber))t.value=String(Math.round(t.valueAsNumber*2)*.5);return;default:return;}
   this.refresh();
  };
  private click=(e:MouseEvent)=>{
@@ -93,7 +99,12 @@ export class DrawingSchool {
    switch(b.dataset.ds){
     case 'close':this.h.close();return;case 'mode':this.mode=b.dataset.mode as typeof this.mode;this.selected=null;this.h.select(null);this.message=this.mode==='measure'?'Tap two grid points to measure their distance.':this.mode==='select'?'Tap a placed symbol to edit it.':'Pick kit and a grid point.';if(this.mode==='measure')this.measure=[];break;
     case 'turn':if(this.mode==='select'&&this.selected){this.h.rotate();this.selected=null;this.h.select(null);}else this.rotation=(this.rotation+1)%orientationCount(getComponent(this.id)?.orientationMode??'cube');break;
-    case 'place':this.mode='place';this.place(this.x,this.z);break;
+    case 'place':{
+     // Safari may dispatch the number-field change only after a button receives focus.
+     // Read both live inputs instead of relying on blur order; avoid rebuilding the drawing during blur.
+     const x=this.el.querySelector<HTMLInputElement>('[data-ds-input=x]')!,z=this.el.querySelector<HTMLInputElement>('[data-ds-input=z]')!;
+     this.x=Math.round(x.valueAsNumber*2);this.z=Math.round(z.valueAsNumber*2);this.mode='place';this.place(this.x,this.z);break;
+    }
     case 'labels':this.labels=!this.labels;break;case 'zoom-in':this.zoom=historicalPrintworks(roomPreset(this.h.design().tags))?Math.min(12,this.zoom*1.6):Math.min(3,this.zoom+.5);break;case 'zoom-out':this.zoom=historicalPrintworks(roomPreset(this.h.design().tags))?Math.max(1,this.zoom/1.6):Math.max(1,this.zoom-.5);break;case 'fit':this.zoom=1;break;
     case 'undo':this.h.undo();this.selected=null;break;case 'redo':this.h.redo();this.selected=null;break;
     case 'delete':if(this.selected){this.h.remove();this.selected=null;this.message='Selected part removed.';}break;

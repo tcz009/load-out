@@ -4,13 +4,13 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {buildFlatbed,type FlatbedRig} from '../forklift/forklift-rigs';
 import {FLATBEDS} from '../forklift/forklift-data';
-import {MODULES,N,type PontoonState} from './pontoon-state';
+import {MODULES,N,slotOf,variantOf,accessSlots,type PontoonVariant,type PontoonState} from './pontoon-state';
 const mat=(c:number,m=.05,r=.65)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const box=(parent:T.Object3D,m:T.Material,w:number,h:number,d:number,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;parent.add(o);return o;};
 const cylinder=(p:T.Object3D,m:T.Material,r:number,h:number,x:number,y:number,z:number)=>{const o=new T.Mesh(new T.CylinderGeometry(r,r,h,12),m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o;};
 const PITCH=3.2;
-const slot=(i:number)=>v(-3.9+i%3*PITCH,.42,(Math.floor(i/3)-.5)*PITCH);
+const slot=(i:number,variant:PontoonVariant='classic')=>{const n=slotOf(i,variant);return v(-3.9+n%3*PITCH,.42,(Math.floor(n/3)-.5)*PITCH);};
 const arrangement=[v(-7.05,.72,0),v(-.7,.62,-3.07),v(3.99,.62,0),v(2.45,.62,-1.6),v(2.45,.62,1.6)];
 const silver=()=>mat(0xb8c8d1,.74,.31);
 export type View='overview'|'plan'|'show';
@@ -104,7 +104,7 @@ export class PontoonScene{
  const warm=new T.MeshBasicMaterial({color:0xffca71}),teal=new T.MeshBasicMaterial({color:0x65e8ff});
  for(let i=0;i<14;i++){let z=-5.4+i*.83;box(this.live,warm,.11,.12,.11,-7.02,1.05,z);}
  for(let i=0;i<6;i++){let x=-5.1+i*1.48;box(this.live,teal,.15,.09,.15,x,.75,-3.05);box(this.live,warm,.15,.09,.15,x,.75,3.05);}
- for(let i=0;i<4;i++){const beam=new T.Mesh(new T.ConeGeometry(.95,6,24,1,true),new T.MeshBasicMaterial({color:i%2?0xffb65b:0x45d9ff,transparent:true,opacity:.10,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));beam.position.set(-.12,2.5,-1+i*.67);beam.rotation.z=-Math.PI/2;this.live.add(beam);}
+ for(let i=0;i<4;i++){const beam=new T.Mesh(new T.ConeGeometry(.95,6,24,1,true),new T.MeshBasicMaterial({color:i%2?0xffb65b:0x45d9ff,transparent:true,opacity:.10,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending}));beam.name='pontoon-show-beam';beam.userData.offset=-.98+i*.65;beam.position.set(-.12,2.5,1.6+beam.userData.offset);beam.rotation.z=-Math.PI/2;this.live.add(beam);}
  const spot=new T.PointLight(0x3ac7ff,25,20,1.4);spot.position.set(2.4,3.5,0);this.live.add(spot);const warmLight=new T.PointLight(0xff9b44,16,13,1.6);warmLight.position.set(-5.9,3.3,0);this.live.add(warmLight);
  const peopleCount=42,bodyMat=mat(0x748393),headMat=mat(0xc49d85),legMat=mat(0x293241);
  const bodies=new T.InstancedMesh(new T.CapsuleGeometry(.13,.28,3,7),bodyMat,peopleCount);
@@ -125,15 +125,16 @@ export class PontoonScene{
  }
  private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.dirty=true;}
  focus(view:View){this.view=view;this.host.dataset.view=view;if(view==='plan'){this.camera.position.set(-1,25,.01);this.orbit.target.set(-1,0,0);}else if(view==='show'){this.camera.position.set(-9,8.3,15);this.orbit.target.set(-.9,1,0);}else if(this.state?.phase==='unload'||this.state?.phase==='dispatch'||this.state?.phase==='complete'){this.camera.position.set(-10,13,11);this.orbit.target.set(-16,.8,-3);}else{this.camera.position.set(-11,15,18);this.orbit.target.set(-2.1,.3,0);}this.orbit.update();this.dirty=true;}
- sync(s:PontoonState){const first=this.state===null;const previous=this.state;this.state=s;this.departingAt=previous?.phase==='dispatch'&&s.phase==='complete'&&!this.reduced?performance.now():0;this.truck.position.set(-18,.42,-5);const live=s.phase==='show';this.crowd.visible=this.live.visible=live;this.world.background=new T.Color(live?0x09192c:0x9ebbd2);this.world.fog=new T.FogExp2(live?0x09192c:0x9ebbd2,.012);this.sun.intensity=live?.35:2.5;this.hemi.intensity=live?.82:1.65;this.waterMaterial.uniforms.night.value=live?1:0;this.truck.visible=s.phase!=='complete'||this.departingAt>0;
+ sync(s:PontoonState){const first=this.state===null||variantOf(this.state)!==variantOf(s);const previous=this.state;this.state=s;const variant=variantOf(s);this.host.dataset.layout=variant;this.departingAt=previous?.phase==='dispatch'&&s.phase==='complete'&&!this.reduced?performance.now():0;this.truck.position.set(-18,.42,-5);const live=s.phase==='show';this.crowd.visible=this.live.visible=live;this.world.background=new T.Color(live?0x09192c:0x9ebbd2);this.world.fog=new T.FogExp2(live?0x09192c:0x9ebbd2,.012);this.sun.intensity=live?.35:2.5;this.hemi.intensity=live?.82:1.65;this.waterMaterial.uniforms.night.value=live?1:0;this.truck.visible=s.phase!=='complete'||this.departingAt>0;
  for(let i=0;i<N;i++){const p=s.stock[i],g=this.pieces[i];g.visible=s.phase!=='complete'||this.departingAt>0;const target=this.targets[i];
- if(p==='built'){target.copy(i<MODULES?slot(i):arrangement[i-MODULES]);g.scale.setScalar(1);}
+ if(p==='built'){target.copy(i<MODULES?slot(i,variant):arrangement[i-MODULES]);if(variant==='night-turnaround'&&i>=9)target.z*=-1;g.scale.setScalar(1);}
  else if(p==='shore'){target.set(-12.3-(i%3)*3.0,.62,6.2+Math.floor(i/3)*2.1);g.scale.setScalar(i===7||i===8?.18:i>=MODULES?.33:.76);}
  else if(i<MODULES){target.set(-18+(i%2-.5)*1.35,1.75,-8.10+Math.floor(i/2)*2.30);g.scale.setScalar(.42);}
  else{const j=i-MODULES;target.set(-18+(j%3-1)*1.05,1.72+Math.floor(j/3)*.20,-1.91+Math.floor(j/3)*.57);g.scale.setScalar(i===7||i===8?.095:i===6?.22:.19);}
  if(first||this.reduced)g.position.copy(target);
  }
- for(let i=0;i<MODULES;i++){this.ghosts[i].visible=s.phase==='platform'&&s.stock[i]==='shore';this.signs[i].visible=this.ghosts[i].visible;}
+ for(let i=0;i<MODULES;i++){const grid=slot(i,variant);this.ghosts[i].position.copy(grid);this.ghosts[i].position.y=.09;this.signs[i].position.copy(grid);this.signs[i].position.y=.15;const entry=accessSlots(variant).includes(i)&&variant!=='classic',material=this.ghosts[i].material as T.MeshBasicMaterial;material.color.set(entry?0x57ef8d:0xfbd263);material.opacity=entry?.65:.26;this.ghosts[i].visible=s.phase==='platform'&&s.stock[i]==='shore';this.signs[i].visible=this.ghosts[i].visible;}
+ for(const beam of this.live.children.filter(o=>o.name==='pontoon-show-beam'))beam.position.z=(variant==='night-turnaround'?-1.6:1.6)+Number(beam.userData.offset);
  this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}
  private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now();if(document.hidden||now-this.lastFrame<45)return;this.lastFrame=now;this.orbit.update();let moving=false;
  if(this.departingAt){const t=Math.min(1,(performance.now()-this.departingAt)/2100),offset=-16*t*t;this.truck.position.z=-5+offset;this.truckRig?.setWheelRoll(-t*18);for(let i=0;i<N;i++){const g=this.pieces[i];g.position.copy(this.targets[i]);g.position.z+=offset;}if(t===1){this.departingAt=0;this.truck.visible=false;for(const g of this.pieces)g.visible=false;}this.dirty=true;moving=true;}

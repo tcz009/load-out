@@ -8,7 +8,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { equipmentSnapshotGroup } from '../render/equipment-models';
 import { KIT_MODEL_URLS } from '../truss/kit-bench';
 import { FESTIVAL_MODEL_URLS } from './festival-kit';
-import { ALL_FIELD_PARTS, FIELD_LAYOUT, MAIN, LOUNGE, LOUNGE_SEATS, PIT_Z, type Placement } from './festival-layout';
+import { ALL_FIELD_PARTS, FIELD_LAYOUT, MAIN, LOUNGE, LOUNGE_SEATS, PIT_Z, FIELD_BOUNDS,FIELD_ENTRY_X,FIELD_SERVICE_GATE_X,FIELD_HARDWARE_STEP,STAGE_HARDWARE_TIN,type Placement } from './festival-layout';
 
 /** Approved reel scene translated into efficient, checkpoint-driven 3D. Nothing
  * here registers extra inventory types: reference assemblies are visual only. */
@@ -26,12 +26,14 @@ const ease=(x:number)=>{x=clamp(x);return x*x*(3-2*x);};
 const steps=Object.values(FIELD_LAYOUT).flat();
 const timed=steps.flatMap((t,i)=>t.parts.map((p,j)=>({...p,step:i+1,order:j,count:t.parts.length})));
 function texture(w:number,h:number,paint:(ctx:CanvasRenderingContext2D)=>void){const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d')!);const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;return tx;}
-function flatten(root:T.Object3D):Template{
+function flatten(root:T.Object3D,id:string):Template{
  root.updateMatrixWorld(true);
  const bb=new T.Box3().setFromObject(root),center=bb.getCenter(V()),dims=bb.getSize(V());
  const meshes=new Map<T.Material,T.BufferGeometry[]>();
  root.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;
-   let g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);g.translate(-center.x,-bb.min.y,-center.z);if(g.index){const q=g.toNonIndexed();g.dispose();g=q;}g.deleteAttribute('tangent');g.deleteAttribute('uv1');
+   let g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);// Pit art uses centreline X/Z pivots; preserve those so the front
+   // checkerplate never offsets the line or stretches to a fictional length.
+   const preserve=id.startsWith('pit-');g.translate(preserve?0:-center.x,-bb.min.y,preserve?0:-center.z);if(g.index){const q=g.toNonIndexed();g.dispose();g=q;}g.deleteAttribute('tangent');g.deleteAttribute('uv1');
    const list=meshes.get(o.material)??[];list.push(g);meshes.set(o.material,list);
  });
  const mesh:GeoMesh[]=[];
@@ -54,7 +56,7 @@ async function loadTemplates(){
       if(!url)throw new Error('Field kit registration missing: '+id);
       root=(await loader.loadAsync(url)).scene;
     }
-    const item=flatten(root);
+    const item=flatten(root,id);
     if(!item.mesh.length||item.dims.x<=0||item.dims.y<=0||item.dims.z<=0)throw new Error('Empty Field model: '+id);
     item.items=timed.filter(p=>p.id===id);map.set(id,item);
   }));
@@ -65,7 +67,7 @@ type Sign={o:T.Mesh;step:number};
 type Beam={mesh:T.Mesh;from:T.Vector3;to:T.Vector3;phase:number};
 export class FestivalVisuals{
  readonly group=new T.Group();readonly crowd=new T.Group();
- private templates?:Map<string,Template>;private instances:Inst[]=[];private signage:Sign[]=[];private screens:T.Mesh[]=[];
+ private templates?:Map<string,Template>;private hardwarePreview?:T.Group;private instances:Inst[]=[];private signage:Sign[]=[];private screens:T.Mesh[]=[];
  private beams:Beam[]=[];private pools:T.Mesh[]=[];private glows:T.Sprite[]=[];private bulbs:T.Mesh[]=[];private haze:T.Sprite[]=[];private crowdHead?:T.InstancedMesh;private crowdBody?:T.InstancedMesh;
  private people:{x:number;y:number;z:number;seated:boolean;phase:number;color:T.Color;skin:T.Color}[]=[];
  private stagePeople:T.Group[]=[];private achieved=0;private age=5;private animating=false;private dummy=new T.Object3D();private lights:T.PointLight[]=[];
@@ -88,9 +90,10 @@ export class FestivalVisuals{
     const instances=template.mesh.map(({geo,mat})=>{
       const m=new T.InstancedMesh(geo,mat,template.items.length);m.count=0;m.visible=false;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
       // Dense fence mesh/chair batches use contact lighting; structural pieces cast.
-      const id=template.items[0]?.id??'';m.castShadow=!/heras|fence_foot|flooring|seating|festoon-string/.test(id);m.receiveShadow=true;this.group.add(m);return m;
+      const id=template.items[0]?.id??'';m.castShadow=!/steelshield|heras|fence_foot|flooring|seating|festoon-string/.test(id);m.receiveShadow=true;this.group.add(m);return m;
     });this.instances.push({template,instances});
   }
+  this.hardwarePreview=this.makeCarry('stage-hardware-tin');if(this.hardwarePreview){this.hardwarePreview.position.set(...STAGE_HARDWARE_TIN);this.hardwarePreview.visible=false;this.group.add(this.hardwarePreview);}
   this.createSigns();this.createPowerRoutes();
   const logo=await new T.TextureLoader().loadAsync(ROOT+'assets/blueprint-kit/images/cockney-entertainment-led-wall.png');if(!active()){logo.dispose();return;}logo.colorSpace=T.SRGBColorSpace;this.disposables.push(logo);
   this.createScreens(logo);
@@ -106,7 +109,7 @@ export class FestivalVisuals{
    this.sky=nightSky(9874,112);this.group.add(this.sky.points);this.disposables.push(...this.sky.owned);
    // Dashed paint on the grass belongs to the site plan, not a dummy placeholder.
    const lineMat=new T.LineDashedMaterial({color:'#f7d769',dashSize:1,gapSize:.55,transparent:true,opacity:.60});
-   const outline=new T.LineLoop(new T.BufferGeometry().setFromPoints([V(-42,.025,-35),V(45,.025,-35),V(45,.025,35),V(-42,.025,35)]),lineMat);outline.computeLineDistances();this.group.add(outline);this.disposables.push(outline.geometry,lineMat);
+   const outline=new T.LineLoop(new T.BufferGeometry().setFromPoints([V(FIELD_BOUNDS.west,.025,FIELD_BOUNDS.north),V(FIELD_BOUNDS.east,.025,FIELD_BOUNDS.north),V(FIELD_BOUNDS.east,.025,FIELD_BOUNDS.south),V(FIELD_BOUNDS.west,.025,FIELD_BOUNDS.south)]),lineMat);outline.computeLineDistances();this.group.add(outline);this.disposables.push(outline.geometry,lineMat);
  }
  private label(title:string,sub:string,x:number,y:number,z:number,w:number,h:number,step:number){
    const tx=texture(1024,256,c=>{c.fillStyle='#13263a';c.fillRect(0,0,1024,256);c.textAlign='center';c.fillStyle='#ffcf52';c.font='900 88px system-ui';c.fillText(title,512,108,990);c.fillStyle='#fff';c.font='700 42px system-ui';c.fillText(sub,512,192,990);});
@@ -115,7 +118,8 @@ export class FestivalVisuals{
  private createSigns(){
   this.label('MAIN STAGE','COCKNEY ENTERTAINMENT',MAIN.x,10.2,MAIN.z+6.65,19.3,1.05,13);
   this.label('LIVE LOUNGE','SEATED SHOW',LOUNGE.x,5.15,LOUNGE.z+4.05,7.4,.58,16);
-  this.label('FESTIVAL ENTRY','COCKNEY ENTERTAINMENT',-7,2.65,35,6.8,.66,7);
+  this.label('FESTIVAL ENTRY','COCKNEY ENTERTAINMENT',FIELD_ENTRY_X,2.65,FIELD_BOUNDS.south+.04,2.6,.40,7);
+  this.label('SERVICE GATE','DELIVERY ACCESS',FIELD_SERVICE_GATE_X,2.65,FIELD_BOUNDS.south+.04,3.4,.42,7);
   this.label('FRONT OF HOUSE','SOUND · LIGHTING',MAIN.x,3.2,4.31,4.8,.5,21);
  }
  private createPowerRoutes(){
@@ -179,7 +183,7 @@ export class FestivalVisuals{
   for(const v of t.mesh)g.add(new T.Mesh(v.geo,v.mat));return g;
  }
  setCheckpoint(step:number,instant=false){
-  this.achieved=step;this.age=instant?5:0;this.animating=!instant;this.updateInstances();
+  this.achieved=step;if(this.hardwarePreview)this.hardwarePreview.visible=step===FIELD_HARDWARE_STEP;this.age=instant?5:0;this.animating=!instant;this.updateInstances();
   for(const s of this.signage)s.o.visible=step>=s.step;for(const p of this.powerRoutes)p.mesh.visible=step>=p.step;
  }
  private updateInstances(){

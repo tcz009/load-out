@@ -12,14 +12,15 @@ describe('Gaffer Festival Voiceover Complete — exact wiring', () => {
     expect(events.some((e) => e.includes('advert'))).toBe(false);
     expect(CREW_GAFFER_CUES.filter((c) => c.event.startsWith('gaffer.festival.')).every((c) => c.takes.length === 1)).toBe(true);
   });
-  it('Field to Festival uses approved festival cues, no unrelated temporary cues and only four Mojo', () => {
+  it('Field to Festival uses approved festival cues, no unrelated temporary cues and four pit checkpoints without inaccurate retired speech', () => {
     const s = src('festival/field-to-festival.ts');
     expect(s).not.toContain('truss.start');
     expect(s).not.toContain('truck.space');
     expect(s).not.toContain('telehandler.reach');
     expect(s).toContain("'gaffer.festival.briefing'");
     expect(s).toContain("'gaffer.festival.resume'");
-    expect(s).toContain("'gaffer.festival.mojo_complete'");
+    expect(s).not.toContain("'gaffer.festival.mojo_complete'");
+    expect(s).toContain("Four runs of pit modules complete");expect(s).toContain("SteelShield around the outside");
     expect(s).toContain("'gaffer.festival.complete'");
     expect(s).not.toMatch(/eight Mojo|8 Mojo/i);
     expect(s).toMatch(/id: 'mojo', label: 'Front-of-stage barriers', count: 4/);

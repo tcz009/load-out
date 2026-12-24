@@ -5,15 +5,17 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { AudioEngine } from '../game/audio';
 import {blueprintPlacementSound} from '../ui/audio-mapping';
 import { loadFleetGlb, type FleetGlb } from '../render/fleet-glb';
-import { FIELD_LAYOUT, SITE_CAMERA, SITE_FOCUS, DELIVERY_START, DELIVERY_TARGET, MAIN, LOUNGE, type FieldTaskLayout } from './festival-layout';
+import { FIELD_LAYOUT, SITE_CAMERA, SITE_FOCUS, DELIVERY_START, DELIVERY_TARGET, MAIN, LOUNGE, FIELD_HARDWARE_STEP,STAGE_HARDWARE_TIN,type FieldTaskLayout } from './festival-layout';
 import { FestivalVisuals } from './festival-visuals';
+import {normaliseFieldProgress} from './festival-progress';
+import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 
 export interface FieldToFestivalOptions { onExit: () => void; }
 type Group = { id: string; label: string; count: number; icon: string; note: string };
 const GROUPS: Group[] = [
   { id: 'plan', label: 'Site plan', count: 1, icon: '▦', note: 'Mark the field boundary and load-in lane.' },
   { id: 'ground', label: 'Trackway & flooring', count: 3, icon: '▬', note: 'Lay the heavy trackway and pedestrian crossing.' },
-  { id: 'perimeter', label: 'Mesh fence perimeter', count: 3, icon: '▥', note: 'Lay feet first, then build the mesh fence line.' },
+  { id: 'perimeter', label: 'SteelShield perimeter', count: 3, icon: '▥', note: 'Build the tall solid panel runs, with distinct pedestrian and service gates in the game drawing.' },
   { id: 'unload', label: 'Telehandler delivery', count: 1, icon: '↗', note: 'Carry the heavy scaffold stillage to the build zone.' },
   { id: 'stage', label: 'Headline stage', count: 5, icon: '△', note: 'Jacks, towers, roof and main PA for the headline stage.' },
   { id: 'lounge', label: 'Seated lounge', count: 4, icon: '▤', note: 'Build the smaller stage and its seated banks.' },
@@ -24,21 +26,20 @@ const GROUPS: Group[] = [
   { id: 'welfare', label: 'Crew & welfare', count: 4, icon: '＋', note: 'Cabins, standard and accessible toilets, showers.' },
   { id: 'food', label: 'Food & bars', count: 3, icon: '◒', note: 'Food stalls, burger van and the festival bar.' },
   { id: 'power', label: 'Power feeds', count: 2, icon: 'ϟ', note: 'Separate main and lounge stage feeds. Check before enable.' },
-  { id: 'mojo', label: 'Front-of-stage barriers', count: 4, icon: '▣', note: 'Place each pit barrier section individually. Keep the pit visibly clear.' },
+  { id: 'mojo', label: 'Front-of-stage barriers', count: 4, icon: '▣', note: 'Four runs of individual native-size pit modules, with gate sections and capped ends. Keep the game pit visibly clear.' },
   { id: 'show', label: 'Power up & show', count: 1, icon: '★', note: 'Enable both stages and run the night show.' },
 ];
 type Task = { group: Group; index: number; layout: FieldTaskLayout };
 const TASKS: Task[] = GROUPS.flatMap((group) => Array.from({ length: group.count }, (_, i) => ({ group, index: i + 1, layout: FIELD_LAYOUT[group.id][i] })));
 const KEY = 'loadout.field-to-festival.v1';
 const MAX = TASKS.length;
-const clamp = (n: number) => Math.max(0, Math.min(MAX, n));
 export class FieldToFestivalJob {
   readonly root:HTMLElement;
   private readonly ac=new AbortController();private readonly viewEl:HTMLElement;
   private readonly scene=new T.Scene();private readonly camera=new T.PerspectiveCamera(46,16/10,.1,260);
   private readonly world=new T.Group();private readonly visuals=new FestivalVisuals();
   private renderer?:T.WebGLRenderer;private controls?:OrbitControls;private observer?:ResizeObserver;
-  private marker?:T.Mesh;private targetButton?:HTMLButtonElement;private tele?:FleetGlb;private truck?:FleetGlb;private truckCargo:T.Group[]=[];private carry?:T.Group;
+  private marker?:T.Mesh;private targetButton?:HTMLButtonElement;private hardwareTarget?:HTMLButtonElement;private hardwareChecked=false;private tele?:FleetGlb;private truck?:FleetGlb;private truckCargo:T.Group[]=[];private carry?:T.Group;
   private assistGroup:string|null=null;private step=0;private finished=false;private holding:Task|null=null;private last=0;private raf=0;private ready=false;private loadError='';private busyUntil=0;
   private voiceTimer=0;private said=new Set<string>();private dirty=true;private machineView:'free'|'forks'|'manual'|'none'='none';private finaleAt=0;private finaleShot=0;
   private cameraMove?:{start:number;from:T.Vector3;to:T.Vector3;focusFrom:T.Vector3;focusTo:T.Vector3};
@@ -46,18 +47,18 @@ export class FieldToFestivalJob {
     this.root=document.createElement('section');this.root.className='f2f-job';this.root.setAttribute('data-testid','field-to-festival');
     this.root.innerHTML=`<header class="f2f-head"><div><small>LOAD OUT / FIELD TO FESTIVAL</small><h2>One field. One show.</h2></div><button type="button" data-f2f="exit">Back to Home</button></header>
       <main class="f2f-body"><div class="f2f-view" data-testid="field-to-festival-view" aria-label="3D festival site build"><div class="f2f-drive" data-testid="f2f-drive" hidden><b>Drive the T9 to the landing ring</b><div class="f2f-pad"><button type="button" data-f2f="drive" data-dir="up" aria-label="Drive telehandler forward">▲</button><div><button type="button" data-f2f="drive" data-dir="left" aria-label="Drive telehandler left">◀</button><button type="button" data-f2f="drive" data-dir="down" aria-label="Drive telehandler back">▼</button><button type="button" data-f2f="drive" data-dir="right" aria-label="Drive telehandler right">▶</button></div></div></div></div>
-      <aside class="f2f-panel"><small data-testid="f2f-group"></small><h3 data-testid="f2f-task"></h3><p data-testid="f2f-note"></p><div class="f2f-bar"><i data-testid="f2f-progress"></i></div><div class="f2f-count" data-testid="f2f-count"></div><div class="f2f-parts" data-testid="f2f-parts"></div>
+      <aside class="f2f-panel"><small data-testid="f2f-group"></small><h3 data-testid="f2f-task"></h3><p data-testid="f2f-note"></p><div class="f2f-bar"><i data-testid="f2f-progress"></i></div><div class="f2f-count" data-testid="f2f-count"></div><div class="f2f-parts" data-testid="f2f-parts"></div><button type="button" class="f2f-hardware" data-f2f="hardware" data-testid="f2f-hardware" hidden><img src="${KIT_COMPONENT_THUMBNAILS['stage-hardware-tin']}" alt=""><span></span></button>
       <div class="f2f-cameras"><button type="button" data-f2f="site">Site view</button><button type="button" data-f2f="stage">Main stage</button><button type="button" data-f2f="lounge">Lounge</button><button type="button" data-f2f="task">Current task</button></div><div class="f2f-machine-camera" data-testid="f2f-machine-camera" hidden><button type="button" data-f2f="free">Chase view</button><button type="button" data-f2f="forks">Fork view</button><button type="button" data-f2f="zoom-in" aria-label="Zoom camera in">＋</button><button type="button" data-f2f="zoom-out" aria-label="Zoom camera out">−</button></div>
       <p class="f2f-comms" data-testid="f2f-gaffer" aria-live="polite"></p><button class="f2f-next" type="button" data-f2f="next" data-testid="f2f-next">Pick up next kit</button>
       <button class="f2f-assist" type="button" data-f2f="assist" data-testid="f2f-assist" hidden>Build this department with crew</button><button class="f2f-place" type="button" data-f2f="place" data-testid="f2f-place-control" hidden>Place held kit</button><div class="f2f-row"><button type="button" data-f2f="restart">Restart</button><button type="button" data-f2f="exit">Leave (saved)</button></div><p class="f2f-hint">Drag to orbit · pinch or wheel to zoom · right-drag or two-finger drag to pan.</p><details><summary>Site brief</summary><p>Game-scale build only. Not real structural, rigging, sanitation or electrical guidance. Keep the pit between the front-of-stage barrier line and main stage clear; the crowd stays outside the barriers.</p></details></aside></main>`;
     this.viewEl=this.root.querySelector('.f2f-view')!;const drive=this.root.querySelector('[data-testid="f2f-drive"]');const machineControls=this.root.querySelector('[data-testid="f2f-machine-camera"]');if(drive&&machineControls)machineControls.after(drive);const panel=this.root.querySelector('.f2f-panel')!;const bar=panel.querySelector('.f2f-parts')!;const nextButton=panel.querySelector('.f2f-next')!;const placeControl=panel.querySelector('.f2f-place')!;const assist=panel.querySelector('.f2f-assist')!;bar.after(assist,nextButton,placeControl);const comms=panel.querySelector('.f2f-comms')!;panel.querySelector('[data-testid=f2f-note]')?.after(comms);host.append(this.root);document.body.classList.add('has-f2f-job');
-    try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Number.isFinite(v.step)){this.step=clamp(Math.floor(v.step));this.finished=this.step===MAX;}}catch{/* invalid save */}
+    try{const v=normaliseFieldProgress(JSON.parse(localStorage.getItem(KEY)||'null'),MAX);this.step=v.step;this.hardwareChecked=v.hardwareChecked;this.finished=this.step===MAX;}catch{/* invalid save */}
     this.root.addEventListener('click',ev=>{
       const b=(ev.target as Element).closest<HTMLElement>('[data-f2f]');if(!b)return;
       switch(b.dataset.f2f){
         case 'drive': this.drive(b.dataset.dir??''); break;
         case 'exit': options.onExit();break;
-        case 'restart':this.restart();break;
+        case 'restart':this.restart();break;case 'hardware':this.checkHardware(true);break;
         case 'place':this.placeHeld();break;
         case 'site':case 'stage':case 'lounge':case 'task':this.finaleAt=0;this.selectView(b.dataset.f2f);break;case 'free':this.machineCamera('free');break;case 'forks':this.machineCamera('forks');break;case 'zoom-in':this.zoomMachine(.78);break;case 'zoom-out':this.zoomMachine(1.28);break;
         case 'next':this.pickup();break;case 'assist':this.startAssist();break;
@@ -77,6 +78,7 @@ export class FieldToFestivalJob {
       this.scene.add(this.world);this.camera.position.set(...SITE_CAMERA);this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.target.set(...SITE_FOCUS);this.controls.enableDamping=true;this.controls.maxPolarAngle=Math.PI*.47;this.controls.minDistance=7;this.controls.maxDistance=240;this.controls.update();this.controls.addEventListener('start',()=>{this.cameraMove=undefined;this.finaleAt=0;if(this.machineView==='forks'||this.machineView==='free')this.machineView='manual';this.dirty=true;});this.controls.addEventListener('change',()=>{this.dirty=true;});
       this.marker=new T.Mesh(new T.RingGeometry(.72,1,40),new T.MeshBasicMaterial({color:'#ffe16a',transparent:true,opacity:.95,side:T.DoubleSide,depthTest:true}));this.marker.rotation.x=-Math.PI/2;this.marker.renderOrder=4;this.marker.visible=false;this.world.add(this.marker);
       this.targetButton=document.createElement('button');this.targetButton.type='button';this.targetButton.className='f2f-target';this.targetButton.dataset.f2f='place';this.targetButton.dataset.testid='f2f-target';this.targetButton.textContent='PLACE HERE';this.targetButton.setAttribute('aria-label','Place the held kit at the highlighted 3D target');this.targetButton.hidden=true;this.viewEl.append(this.targetButton);
+      this.hardwareTarget=document.createElement('button');this.hardwareTarget.type='button';this.hardwareTarget.className='f2f-target f2f-hardware-target';this.hardwareTarget.dataset.f2f='hardware';this.hardwareTarget.dataset.testid='f2f-hardware-target';this.hardwareTarget.textContent='CHECK TIN';this.hardwareTarget.setAttribute('aria-label','Check the stage hardware ammo tin');this.hardwareTarget.hidden=true;this.viewEl.append(this.hardwareTarget);
       this.resize();this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.viewEl);
       await this.visuals.init(this.scene,this.renderer,()=>this.root.isConnected);
       if(!this.root.isConnected){this.visuals.dispose();return;}
@@ -95,9 +97,11 @@ export class FieldToFestivalJob {
     let focus=mode==='stage'?(this.finished?[MAIN.x,5.3,MAIN.z+3.2] as const:[MAIN.x,4,MAIN.z+2] as const):mode==='lounge'?(this.finished?[LOUNGE.x,2.7,LOUNGE.z+2.8] as const:[LOUNGE.x,2.7,LOUNGE.z+2] as const):mode==='task'&&task?task.focus:SITE_FOCUS;
     // The site button remains the full overview. Groundworks and perimeter
     // tasks get an actionable close shot of their target rather than an empty aerial.
-    if(mode==='task'&&task&&['ground','perimeter','backline','power'].includes(group??'')){
+    if(mode==='task'&&this.step===FIELD_HARDWARE_STEP&&!this.hardwareChecked&&!this.holding){
+      const [x,,z]=STAGE_HARDWARE_TIN;focus=[x,.22,z];position=[x+1.2,1.25,z+1.48];this.controls.minDistance=1.7;
+    }else if(mode==='task'&&task&&['ground','perimeter','backline','power','mojo'].includes(group??'')){
       const [x,y,z]=task.target;focus=[x,Math.max(y,.7),z];
-      const d=group==='ground'||group==='perimeter'?16:group==='backline'?8:11;
+      const d=group==='ground'||group==='perimeter'?16:group==='mojo'?7.5:group==='backline'?8:11;
       position=[x+d*.72,Math.max(y,.7)+d*.55,z+d];
     }
     const dest=new T.Vector3(...position),f=new T.Vector3(...focus);
@@ -139,10 +143,16 @@ export class FieldToFestivalJob {
     const state=this.audio.getVoiceState();if(state.mode==='off'||!state.voiceEnabled&&!state.subtitles||attempt>=40)return;
     clearTimeout(this.voiceTimer);this.voiceTimer=window.setTimeout(()=>this.completeVoice(attempt+1),350);
   }
-  private store(){try{localStorage.setItem(KEY,JSON.stringify({step:this.step,savedAt:Date.now()}));}catch{/* optional storage */}}
+  private store(){try{localStorage.setItem(KEY,JSON.stringify({step:this.step,hardwareChecked:this.hardwareChecked,savedAt:Date.now()}));}catch{/* optional storage */}}
+  private writtenBrief(text:string){const el=this.root.querySelector<HTMLElement>('[data-testid="f2f-gaffer"]');if(el)el.textContent='Crew brief · '+text;}
+  private checkHardware(reframe=false){
+    if(this.step!==FIELD_HARDWARE_STEP||this.hardwareChecked||!this.ready)return;
+    this.hardwareChecked=true;this.store();this.writtenBrief('Hardware tin checked: 1 game inventory token logged. Stage foundations ready.');this.audio.play('pickup');if(this.hardwareTarget)this.hardwareTarget.hidden=true;
+    if(reframe)this.selectView('task');this.render();
+  }
   private pickup(){
     if(this.finished||this.holding||this.assistGroup||!this.ready||performance.now()<this.busyUntil)return;
-    const task=this.current();if(!task)return;this.holding=task;this.audio.play('pickup');this.selectView('task');
+    const task=this.current();if(!task)return;if(this.step===FIELD_HARDWARE_STEP&&!this.hardwareChecked)this.checkHardware();this.holding=task;this.audio.play('pickup');this.selectView('task');
     if(this.marker){this.marker.position.set(...task.layout.target);this.marker.position.y+=.12;this.marker.visible=true;}
     if(task.group.id==='unload'&&this.tele){this.tele.root.visible=true;const socket=this.tele.node('ForkSocket');if(socket){this.carry=this.loadedStillage();if(this.carry){this.carry.position.set(0,-.12,0);socket.add(this.carry);}}}
     this.root.dataset.holding=task.group.id;this.updateTruck();this.render();
@@ -161,18 +171,18 @@ export class FieldToFestivalJob {
     if(this.marker)this.marker.visible=false;if(this.targetButton)this.targetButton.hidden=true;delete this.root.dataset.holding;
     this.advance(task);
   }
-  private startAssist(){const task=this.current();if(!task||this.holding||this.assistGroup||!this.ready||performance.now()<this.busyUntil||task.group.count<2)return;this.assistGroup=task.group.id;this.selectView(['stage','production','backline','mojo'].includes(task.group.id)?'stage':task.group.id==='lounge'?'lounge':'site');this.advance(task);}
-  private advance(task:Task){const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;this.step++;this.updateTruck();if(task.group.id==='plan')this.audio.play('click');else if(task.group.id!=='show'){const id=task.layout.parts[0]?.id??'';void this.audio.playYard(blueprintPlacementSound(id,undefined,this.step%2?1:2),{volume:.65,fallback:'place'});}this.visuals.setCheckpoint(this.step,reduced);this.busyUntil=performance.now()+(reduced?180:Math.min(1450,370+40*task.layout.parts.length));this.store();
+  private startAssist(){const task=this.current();if(!task||this.holding||this.assistGroup||!this.ready||performance.now()<this.busyUntil||task.group.count<2)return;if(this.step===FIELD_HARDWARE_STEP&&!this.hardwareChecked)this.checkHardware();this.assistGroup=task.group.id;this.selectView(['stage','production','backline','mojo'].includes(task.group.id)?'stage':task.group.id==='lounge'?'lounge':'site');this.advance(task);}
+  private advance(task:Task){const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;this.step++;this.updateTruck();if(task.group.id==='plan')this.audio.play('click');else if(task.group.id!=='show'){const id=task.layout.parts.find(p=>p.id!=='stage-hardware-tin')?.id??'';const variant=this.step%2?1:2;void this.audio.playYard(task.group.id==='perimeter'||task.group.id==='mojo'?('kit.barrier_'+variant):blueprintPlacementSound(id,undefined,variant),{volume:.65,fallback:'place'});}this.visuals.setCheckpoint(this.step,reduced);this.busyUntil=performance.now()+(reduced?180:Math.min(1450,370+40*task.layout.parts.length));this.store();
     if(this.step===1)this.gaffer('gaffer.festival.plan');
-    if(this.step===7&&this.tele){this.tele.root.position.set(...DELIVERY_START);this.tele.root.visible=true;}
-    const next=this.current();if(this.assistGroup&&next?.group.id!==this.assistGroup)this.assistGroup=null;if(next?.index===1&&next.group.id!=='show')this.gaffer(this.cueFor(next.group.id));
-    if(this.step===44){const secs=this.gaffer('gaffer.festival.mojo_complete');this.afterVoice('gaffer.festival.show',secs||4.2,()=>this.step===44&&!this.finished);}
+    if(this.step===7&&this.tele){this.tele.root.position.set(...DELIVERY_START);this.tele.root.visible=true;}if(this.step===FIELD_HARDWARE_STEP)this.selectView('task',reduced);
+    const next=this.current();if(this.assistGroup&&next?.group.id!==this.assistGroup)this.assistGroup=null;if(next?.index===1&&next.group.id!=='show'){if(next.group.id==='perimeter')this.writtenBrief('SteelShield around the outside, pedestrian and service gates in their marked bays.');else this.gaffer(this.cueFor(next.group.id));}
+    if(this.step===44){this.writtenBrief('Four runs of pit modules complete. Gate sections and capped ends in, game pit clear.');this.afterVoice('gaffer.festival.show',2.1,()=>this.step===44&&!this.finished);}
     if(this.step>=MAX){this.finished=true;clearTimeout(this.voiceTimer);this.audio.play('complete');this.completeVoice();this.selectView('stage',true);if(!matchMedia('(prefers-reduced-motion: reduce)').matches){this.finaleAt=performance.now()+5800;this.finaleShot=0;}}
     this.render();
   }
   private restart(){
     if(!this.ready)return;this.assistGroup=null;this.holding=null;if(this.marker)this.marker.visible=false;if(this.targetButton)this.targetButton.hidden=true;
-    if(this.carry){this.carry.removeFromParent();this.carry=undefined;}delete this.root.dataset.holding;this.step=0;this.finished=false;this.finaleAt=0;this.busyUntil=0;this.said.clear();clearTimeout(this.voiceTimer);this.store();this.visuals.setCheckpoint(0,true);
+    if(this.carry){this.carry.removeFromParent();this.carry=undefined;}delete this.root.dataset.holding;this.step=0;this.hardwareChecked=false;if(this.hardwareTarget)this.hardwareTarget.hidden=true;this.finished=false;this.finaleAt=0;this.busyUntil=0;this.said.clear();clearTimeout(this.voiceTimer);this.store();this.visuals.setCheckpoint(0,true);
     if(this.tele){this.tele.root.position.set(...DELIVERY_START);this.tele.root.rotation.y=Math.PI;this.tele.root.visible=false;}
     this.updateTruck();this.root.dataset.finished='false';this.root.dataset.stage='plan';this.selectView('site',true);this.render();
   }
@@ -182,6 +192,8 @@ export class FieldToFestivalJob {
     const note=this.root.querySelector<HTMLElement>('[data-testid="f2f-note"]');if(note)note.textContent=task?task.group.note:'All sites built, barriers set, feed live and the night show is running.';
     const count=this.root.querySelector<HTMLElement>('[data-testid="f2f-count"]');if(count)count.textContent=`${this.step} / ${MAX} build tasks`+(this.finished?' · SHIFT COMPLETE':'');
     const parts=this.root.querySelector<HTMLElement>('[data-testid="f2f-parts"]');if(parts)parts.textContent=task?(task.layout.parts.length?task.layout.parts.length+(task.layout.parts.length===1?' piece':' pieces')+' installed in sequence':task.layout.label):'All kit positions complete';
+    const hw=this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-hardware"]');if(hw){hw.hidden=task?.group.id!=='stage';hw.disabled=!this.ready||this.hardwareChecked||!!this.holding||!!this.assistGroup;const label=hw.querySelector('span');if(label)label.textContent=this.hardwareChecked?'Hardware tin checked · 1/1 game token':'Check hardware tin · 0/1 game token';}
+    this.root.dataset.hardwareChecked=String(this.hardwareChecked);
     const bar=this.root.querySelector<HTMLElement>('[data-testid="f2f-progress"]');if(bar)bar.style.width=`${Math.round(this.step/MAX*100)}%`;
     const driveUi=this.root.querySelector<HTMLElement>('[data-testid="f2f-drive"]');if(driveUi)driveUi.hidden=this.holding?.group.id!=='unload';const mc=this.root.querySelector<HTMLElement>('[data-testid="f2f-machine-camera"]');if(mc)mc.hidden=this.holding?.group.id!=='unload';
     const fallback=this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-place-control"]');if(fallback){fallback.hidden=!this.holding;fallback.disabled=this.holding?.group.id==='unload'&&this.deliveryFar();fallback.textContent=fallback.disabled?'Drive to landing ring':'Place held kit';}const assist=this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-assist"]');if(assist){assist.hidden=!task||task.group.count<2||!!this.holding||this.finished;assist.disabled=!this.ready||!!this.assistGroup||performance.now()<this.busyUntil;assist.textContent=this.assistGroup?'Crew building '+task!.group.label+'…':task?'Crew assist · '+task.group.label+' ('+(task.group.count-task.index+1)+' tasks)':'';}const next=this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-next"]');if(next){const busy=performance.now()<this.busyUntil;next.disabled=this.finished||!this.ready||!!this.holding||!!this.assistGroup||busy;next.textContent=this.finished?'Show is running — the field is alive':!this.ready?(this.loadError||'Loading the 3D festival…'):this.holding?'Kit in hand — tap PLACE HERE':busy?'Crew placing kit…':`Pick up kit · ${task!.layout.label}`;}
@@ -201,6 +213,7 @@ export class FieldToFestivalJob {
     if(this.marker?.visible){this.marker.scale.setScalar(reduced?1:1+Math.sin(time*5)*.10);this.marker.rotation.z=reduced?0:time*.6;const p=this.marker.position.clone();p.y+=.50;p.project(this.camera);
       if(this.targetButton){const x=p.z<1?Math.max(9,Math.min(91,(p.x*.5+.5)*100)):50,y=p.z<1?Math.max(12,Math.min(88,(-p.y*.5+.5)*100)):42;this.targetButton.hidden=this.holding?.group.id==='unload'&&this.deliveryFar();this.targetButton.style.left=`${x}%`;this.targetButton.style.top=`${y}%`;}
     }
+    if(this.hardwareTarget){const p=new T.Vector3(...STAGE_HARDWARE_TIN).add(new T.Vector3(0,.36,0)).project(this.camera);this.hardwareTarget.hidden=this.step!==FIELD_HARDWARE_STEP||this.hardwareChecked||!!this.holding||p.z>=1||Math.abs(p.x)>1||Math.abs(p.y)>1;this.hardwareTarget.style.left=(Math.max(15,Math.min(85,(p.x*.5+.5)*100)))+'%';this.hardwareTarget.style.top=(Math.max(13,Math.min(88,(-p.y*.5+.5)*100)))+'%';}
     if(this.dirty||(!reduced&&this.marker?.visible)||this.cameraMove||this.finished&&!reduced){this.renderer.render(this.scene,this.camera);this.dirty=false;}
   };
   destroy(){cancelAnimationFrame(this.raf);clearTimeout(this.voiceTimer);this.observer?.disconnect();this.controls?.dispose();this.carry?.removeFromParent();for(const cargo of this.truckCargo)cargo.removeFromParent();this.tele?.dispose();this.truck?.dispose();this.visuals.dispose();this.marker?.geometry.dispose();(this.marker?.material as T.Material|undefined)?.dispose();this.renderer?.dispose();this.renderer?.forceContextLoss();this.ac.abort();document.body.classList.remove('has-f2f-job');this.root.remove();}

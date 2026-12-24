@@ -4,7 +4,7 @@ import { boot } from './helpers';
 
 test.use({ serviceWorkers: 'block' });
 
-test('Complete handover art: 15 show-kit thumbnails load and a placed followspot uses its exact GLB', async ({ page }) => {
+test('Complete handover art: 18 show-kit thumbnails load and a placed followspot uses its exact GLB', async ({ page }) => {
   test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -20,8 +20,9 @@ test('Complete handover art: 15 show-kit thumbnails load and a placed followspot
     'screen-tv-43', 'screen-tv-55', 'screen-tv-65', 'screen-tv-75',
     'light-profile-static', 'light-followspot', 'light-led-strobe', 'light-led-uplight-bar',
     'dj-turntable-1210', 'dj-cdj-player', 'dj-mixer',
+    'prolight-mirror-ball', 'prolight-confetti-unit', 'prolight-co2-plume',
   ]);
-  // WebKit lazy-loads the offscreen rows in the clipped palette: scroll its list to load all 15.
+  // WebKit lazy-loads the offscreen rows in the clipped palette: scroll its list to load all 18.
   await page.locator('.tm-parts').evaluate(async (el) => {
     for (let y = 0; y <= el.scrollHeight; y += 45) {
       el.scrollTop = y;
@@ -31,7 +32,7 @@ test('Complete handover art: 15 show-kit thumbnails load and a placed followspot
     el.scrollTop = 0;
   });
   await expect.poll(async () => page.locator('[data-testid="truss-parts"] .tm-part-glyph.has-thumbnail img').evaluateAll((imgs) => imgs.every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
-  expect(await page.locator('[data-testid="truss-parts"] .tm-part-glyph.has-thumbnail img').count()).toBe(15);
+  expect(await page.locator('[data-testid="truss-parts"] .tm-part-glyph.has-thumbnail img').count()).toBe(18);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && innerWidth === 390)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('complete-showkit-phone.png') });
 

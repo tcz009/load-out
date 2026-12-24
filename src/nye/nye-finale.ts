@@ -146,7 +146,7 @@ export class NyeFinale{
  private write(p:ReturnType<typeof points>,i:number,pos:T.Vector3,c:T.Color,size:number,alpha:number){p.pos.set([pos.x,pos.y,pos.z],i*3);p.tint.set([c.r,c.g,c.b],i*3);p.size[i]=size;p.alpha[i]=alpha;}
  private trail(i:number,pos:T.Vector3,c:T.Color,alpha:number){this.trailPos.set([pos.x,pos.y,pos.z],i*3);this.trailTint.set([c.r,c.g,c.b],i*3);this.trailAlpha[i]=alpha;}
  private flush(p:ReturnType<typeof points>,n:number){p.geo.setDrawRange(0,n);for(const a of Object.values(p.geo.attributes))a.needsUpdate=true;}
- update(t:number){
+ update(t:number,fault:number|null=null){
   this.water.uniforms.time.value=t;const clock=((t%12)+12)%12;
   let index=0,trails=0,halos=0;
   const per=this.mobile?122:192,cap=this.spark.alpha.length;
@@ -166,7 +166,7 @@ export class NyeFinale{
   }
   this.flush(this.spark,index);this.flush(this.halo,halos);this.trailGeo.setDrawRange(0,trails);for(const a of Object.values(this.trailGeo.attributes))a.needsUpdate=true;
   for(let i=0;i<192;i++){const p=i/192,a=p*Math.PI*2;eyeShowColour(clock,p,tmpColor);this.write(this.rim,i,this.a.set(Math.sin(a)*EYE_RADIUS,EYE_CENTRE-Math.cos(a)*EYE_RADIUS,.59),tmpColor,2.15+.75*Math.sin(clock*3+p*18)**2,.98);}
-  for(let i=0;i<32;i++){const p=i/32,a=p*Math.PI*2;eyeShowColour(clock,p,tmpColor);this.write(this.rim,192+i,this.a.set(Math.sin(a)*EYE_RADIUS,EYE_CENTRE-Math.cos(a)*EYE_RADIUS,.82),tmpColor,8.1,.53);}
+  for(let i=0;i<32;i++){const p=i/32,a=p*Math.PI*2;eyeShowColour(clock,p,tmpColor);this.write(this.rim,192+i,this.a.set(Math.sin(a)*EYE_RADIUS,EYE_CENTRE-Math.cos(a)*EYE_RADIUS,.82),tmpColor,8.1,i===fault?0:.53);}
   this.flush(this.rim,224);
  }
 }

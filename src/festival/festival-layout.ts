@@ -11,6 +11,12 @@ export const SITE_CAMERA: Vec = [65, 60, 78];
 export const SITE_FOCUS: Vec = [0, 1.5, 0];
 export const DELIVERY_START: Vec = [38, .09, 8.6];
 export const DELIVERY_TARGET: Vec = [40, .09, 5.7];
+/** Exact panel-length game drawing (not a real site plan). */
+export const FIELD_BOUNDS = {west:-43.2,east:45.6,north:-36,south:36} as const;
+export const FIELD_ENTRY_X=-6.6;
+export const FIELD_SERVICE_GATE_X=41.4;
+export const STAGE_HARDWARE_TIN:Vec=[MAIN.x-11.2,0,MAIN.z+7.4];
+export const FIELD_HARDWARE_STEP=8;
 const layout: Record<string, FieldTaskLayout[]> = {};
 function job(group: string, label: string, target: Vec, focus: Vec, camera: Vec): FieldTaskLayout {
   const t = { label, target, focus, camera, parts: [] as Placement[] };
@@ -30,24 +36,35 @@ const g2=job('ground','Public walkway',[-6,.05,1],wideFocus,wideCam);
 for(let z=-28;z<=33;z+=2.1)put(g2,'flooring-pedestrian-sheet',-7,.02,z,[2.5,.055,2.08]);
 const g3=job('ground','Cross-site access mat',[-7,.05,8],wideFocus,wideCam);
 for(let x=-36;x<=32;x+=3.35)put(g3,'flooring-pedestrian-sheet',x,.02,7.6,[3.3,.055,2.55]);
-const p1=job('perimeter','Unload fence feet and north fence',[-6,.08,-35],wideFocus,wideCam);
-const p2=job('perimeter','Build side fence runs',[-40,.08,1],wideFocus,wideCam);
-const p3=job('perimeter','Complete perimeter and entrance',[-11,.08,35],wideFocus,wideCam);
-function fence(t:FieldTaskLayout,x:number,z:number,r=0){
-  put(t,'fence_foot',x-Math.cos(r)*1.65,.01,z+Math.sin(r)*1.65,[.65,.13,.36],yRot(r));
-  put(t,'heras_fence',x,.09,z,[3.28,1.9,.06],yRot(r));
+const p1=job('perimeter','SteelShield north perimeter',[-6,.08,FIELD_BOUNDS.north],wideFocus,wideCam);
+const p2=job('perimeter','Build SteelShield side runs',[FIELD_BOUNDS.west,.08,1],wideFocus,wideCam);
+const p3=job('perimeter','Complete south perimeter and gates',[FIELD_ENTRY_X,.08,FIELD_BOUNDS.south],wideFocus,wideCam);
+// Native 2.4m tall green game panels, no stretched mesh or duplicate loose feet.
+// Repeated real-sized assets are instanced. The 1.2m and 3.6m gate art fills
+// their corresponding nominal visual slots in the south line.
+const shield=(t:FieldTaskLayout,x:number,z:number,r=0,id='steelshield-panel-high')=>put(t,id,x,0,z,undefined,yRot(r));
+const panelStep=2.4;
+for(let i=0;i<37;i++)shield(p1,FIELD_BOUNDS.west+(i+.5)*panelStep,FIELD_BOUNDS.north);
+for(let i=0;i<30;i++){
+ const z=FIELD_BOUNDS.north+(i+.5)*panelStep;
+ shield(p2,FIELD_BOUNDS.west,z,Math.PI/2);shield(p2,FIELD_BOUNDS.east,z,Math.PI/2);
 }
-for(let x=-39.6;x<=42;x+=3.3)fence(p1,x,-35);
-for(let z=-33.35;z<=33;z+=3.3){fence(p2,-42,z,Math.PI/2);fence(p2,45,z,Math.PI/2);}
-for(let x=-40.35;x<35;x+=3.3)if(Math.abs(x+7)>4.0)fence(p3,x,35);
+let cursor:number=FIELD_BOUNDS.west;
+function southRun(id:string,span:number,count:number){for(let i=0;i<count;i++){shield(p3,cursor+span/2,FIELD_BOUNDS.south,0,id);cursor+=span;}}
+southRun('steelshield-panel-high',2.4,15);
+southRun('steelshield-pedestrian-gate',1.2,1);
+southRun('steelshield-panel-high',2.4,19);
+southRun('steelshield-vehicle-gate',3.6,1);
+southRun('steelshield-panel-high',2.4,1);
 put(p3,'crew-security-cabin',-13,0,32,undefined,yRot(Math.PI/2));
 const unload=job('unload','Deliver scaffold stillage',DELIVERY_TARGET,[39,1,6],[53,11,18]);
 put(unload,'festival-stillage',40,.10,5.7);
-const s1=job('stage','Stage foundations and ballast',[M.x-10,.03,M.z+6],mainFocus,mainCam);
+const s1=job('stage','Stage hardware tin, foundations and ballast',[M.x-10,.03,M.z+6],mainFocus,mainCam);
 const s2=job('stage','Standards, ledgers and bracing',[M.x-8,.03,M.z+4],mainFocus,mainCam);
 const s3=job('stage','Lay stage decking and stairs',[M.x,2.0,M.z],mainFocus,mainCam);
 const s4=job('stage','Raise square-junction truss and tower heads',[M.x-9.6,0,M.z+5.6],mainFocus,[36,20,1]);
 const s5=job('stage','Canopy, rear scrim and fascia',[M.x,10.45,M.z],mainFocus,mainCam);
+put(s1,'stage-hardware-tin',...STAGE_HARDWARE_TIN);
 for(let x=-10;x<=10;x+=2)for(let z=-6;z<=6;z+=2){
   put(s1,'festival-base-jack',M.x+x,0,M.z+z);
   put(s2,'festival-standard-1p5m',M.x+x,.24,M.z+z);
@@ -172,10 +189,18 @@ const e2=job('power','Lounge feed and cable covers',[-15,0,-30],[-10,1,-30],[5,1
 put(e1,'power-generator-trailer',-6,0,-31.5,[3.4,1.7,1.71]);put(e1,'power-site-distro',-6,0,-28.9);put(e1,'power-stage-distro',3.3,0,-28.9);
 put(e2,'power-stage-distro',-15.3,0,-28.9);put(e2,'power-cable-cover-closed',-7,.055,-28.9,[1.08,.15,.65]);
 export const PIT_Z=M.z+10.1;
+// Four legacy saved checkpoints; each now owns five 1m physical game modules,
+// instead of stretching one GLB 4.9m. End pieces cap the visible line, gates
+// stay distinct from the eighteen standard straight modules.
 for(let i=0;i<4;i++){
- const x=M.x-7.35+i*4.9;
- const pit=job('mojo','Front-of-stage barrier section '+(i+1),[x,.04,PIT_Z], [M.x,2.9,M.z+5], [M.x+18,15,M.z+30]);
- put(pit,'mojo-front-barrier',x,0,PIT_Z,[4.90,1.18,.93]);
+ const x=M.x-7.5+i*5;
+ const pit=job('mojo','Fit pit barrier run '+(i+1),[x,.04,PIT_Z], [M.x,2.9,M.z+5], [M.x+18,15,M.z+30]);
+ if(i===0)put(pit,'pit-end-left',M.x-10.34,0,PIT_Z);
+ for(let j=0;j<5;j++){
+  const k=i*5+j;
+  put(pit,k===0||k===19?'pit-gate-1m':'pit-straight-1m',M.x-9.5+k,0,PIT_Z);
+ }
+ if(i===3)put(pit,'pit-end-right',M.x+10.34,0,PIT_Z);
 }
 job('show','Power on and open the show',[M.x,1.6,1],SITE_FOCUS,SITE_CAMERA);
 export const FIELD_LAYOUT=layout;

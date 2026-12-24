@@ -5,7 +5,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VehicleRig,GROUND_Y} from '../render/vehicle-model';
 import {vehicleDef} from '../game/vehicles';
 import {TOURING_MODEL_URLS} from '../touring/touring-kit';
-import {CASES,type DroneState} from './drone-state';
+import {bayFor,visualCue,type DroneState} from './drone-state';
 const mat=(c:number,m=.1,r=.65)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const box=(p:T.Object3D,m:T.Material,w:number,h:number,d:number,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o;};
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -113,8 +113,8 @@ export class DroneScene{
   this.orbit.update();this.dirty=true;
  }
  sync(s:DroneState,selected=-1){const first=this.lastState===null;this.lastState=s;this.live=s.phase==='show';this.points.visible=this.live&&s.cue>0;
-  this.van.root.visible=s.phase!=='complete';this.van.setDoorOpenness(s.phase==='complete'?0:1,true);this.displayKits.forEach((g,i)=>g.visible=s.stock[i]==='ready');this.cases.forEach((g,i)=>{const p=s.stock[i];g.visible=s.phase!=='complete';const target=this.targets[i];if(p==='truck'||p==='packed')target.set(4+(i%2)*2,-GROUND_Y+.06,-5.5+Math.floor(i/2)*2.1);else if(p==='staged')target.set(-8.4+(i%3)*3.1,.1,-1.6-Math.floor(i/3)*2.0);else target.set(-7.5+(i%3)*3.1,.12,1+Math.floor(i/3)*3.5);if(first||this.reduced)g.position.copy(target);g.scale.setScalar(i===selected?1.08:1);(this.bays[i].material as T.MeshStandardMaterial).color.set(p==='ready'?0x198467:i===selected?0xd6b34e:0x74814d);});
-  if(this.live&&s.cue>0)this.drawGraphic(s.cue-1);this.host.dataset.cue=String(s.cue);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;
+  this.van.root.visible=s.phase!=='complete';this.van.setDoorOpenness(s.phase==='complete'?0:1,true);this.displayKits.forEach((g,i)=>g.visible=s.stock[i]==='ready');this.cases.forEach((g,i)=>{const p=s.stock[i];g.visible=s.phase!=='complete';const target=this.targets[i];if(p==='truck'||p==='packed')target.set(4+(i%2)*2,-GROUND_Y+.06,-5.5+Math.floor(i/2)*2.1);else if(p==='staged')target.set(-8.4+(i%3)*3.1,.1,-1.6-Math.floor(i/3)*2.0);else {const bay=bayFor(s,i);target.set(-7.5+(bay%3)*3.1,.12,1+Math.floor(bay/3)*3.5);}if(first||this.reduced)g.position.copy(target);g.scale.setScalar(i===selected?1.08:1);(this.bays[bayFor(s,i)].material as T.MeshStandardMaterial).color.set(p==='ready'?0x198467:i===selected?0xd6b34e:0x74814d);});
+  if(this.live&&s.cue>0)this.drawGraphic(visualCue(s)!);this.host.dataset.cue=String(s.cue);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;
  }
  private drawGraphic(index:number){
   // Purely decorative screen-space artwork, not positions, flight paths or control code for real UAVs.

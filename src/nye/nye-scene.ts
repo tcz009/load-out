@@ -6,7 +6,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VehicleRig,GROUND_Y} from '../render/vehicle-model';
 import {vehicleDef} from '../game/vehicles';
 import {TOURING_MODEL_URLS} from '../touring/touring-kit';
-import {POD_COUNT,PER_TRUCK,eligible,truckOf,type NyeState} from './nye-state';
+import {POD_COUNT,PER_TRUCK,eligible,truckOf,truckIds,nextTruck,variantOf,faultPod,FAULT_POD,type NyeVariant,type NyeState} from './nye-state';
 export type NyeView='wheel'|'pod'|'truck';
 const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const mat=(color:number,metalness=.1,roughness=.6)=>new T.MeshStandardMaterial({color,metalness,roughness});
@@ -17,7 +17,7 @@ export class NyeScene {
  readonly world=new T.Scene();private renderer:T.WebGLRenderer;private camera=new T.PerspectiveCamera(43,1,.1,180);private controls:OrbitControls;
  private overview=new T.Group();private dayScenery=new T.Group();private finale:NyeFinale;private showAge=0;private showStart=0;private cameraPull?:{at:number;from:T.Vector3;target:T.Vector3;to:T.Vector3;focus:T.Vector3};private podBay=new T.Group();private truckBay=new T.Group();private pods:T.MeshStandardMaterial[]=[];private podLamps:T.Group[]=[];
  private wheel=new T.Group();private truck:VehicleRig;private dollyBase=new T.Group();private activeDolly=new T.Group();private truckDollies:T.Group[]=[];
- private observer:ResizeObserver;private raf=0;private active=true;private dirty=true;private last=performance.now();private live=false;
+ private observer:ResizeObserver;private raf=0;private active=true;private dirty=true;private last=performance.now();private live=false;private fault:number|null=null;private variant:NyeVariant='classic';private spareTruck=new T.Group();private sparePod=new T.Group();
  private day=new T.Color(0x8aa5c1);private night=new T.Color(0x061324);private sun:T.DirectionalLight;private hemisphere:T.HemisphereLight;
  private resources=new Set<T.BufferGeometry>();private materials=new Set<T.Material>();private textures=new Set<T.Texture>();
  private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;private sky=new T.Group();
@@ -30,6 +30,13 @@ export class NyeScene {
   this.truck=new VehicleRig(vehicleDef('rigid18'),{primary:'#efc638',stripe:'#142138'});this.truck.root.scale.setScalar(.66);this.truck.root.position.set(-2,-GROUND_Y*.66,0);this.truck.setCameraSide(1);this.truck.setDoorOpenness(1,true);this.truck.setTailLiftTarget(-.86,true);this.truckBay.add(this.truck.root);void this.truck.loadFleetModel().then(()=>{if(this.active){this.host.dataset.truck=this.truck.getFleetState().status;this.dirty=true;}}).catch(()=>{});
   box(this.truckBay,mat(0x3c4755),20,.18,26,0,-.1,3);box(this.truckBay,mat(0x344659),19,4,.3,0,2,-8);
   for(let i=0;i<PER_TRUCK;i++){const d=this.dollyBase.clone(true);d.position.set(1.25+(i%2)*2.5,.04,1.3+Math.floor(i/2)*2.5);d.scale.setScalar(1.12);this.truck.root.add(d);this.truckDollies.push(d);}
+  const spare=new T.Group(),caseBlack=mat(0x243044,.35,.45),caseTrim=mat(0xb0bec8,.62,.33);
+  box(spare,caseBlack,.72,.46,.52,0,.25,0);for(const y of [.06,.46])for(const z of [-.25,.25])box(spare,caseTrim,.75,.045,.045,0,y,z);
+  for(const x of [-.355,.355])for(const z of [-.25,.25])box(spare,caseTrim,.045,.46,.045,x,.25,z);
+  const cv=document.createElement('canvas');cv.width=128;cv.height=64;const ctx=cv.getContext('2d')!;ctx.fillStyle='#efc638';ctx.fillRect(0,0,128,64);ctx.fillStyle='#17253b';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.fillText('C16',64,43);
+  const spareLabel=new T.Mesh(new T.PlaneGeometry(.30,.15),new T.MeshBasicMaterial({map:new T.CanvasTexture(cv)}));spareLabel.position.set(0,.27,.266);spare.add(spareLabel);
+  this.spareTruck.add(spare.clone(true));this.spareTruck.position.set(.40,.07,.40);this.spareTruck.scale.setScalar(.75);this.truck.root.add(this.spareTruck);
+  this.sparePod.add(spare.clone(true));this.sparePod.position.set(-2,.16,-1.4);this.podBay.add(this.sparePod);this.spareTruck.visible=this.sparePod.visible=false;
   this.marker=new T.Mesh(new T.RingGeometry(.7,.94,32),new T.MeshBasicMaterial({color:0xffcb59,transparent:true,opacity:.95,side:T.DoubleSide}));this.marker.rotation.x=-Math.PI/2;this.marker.position.set(1.25,.28,0);this.podBay.add(this.marker);
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.focus('wheel');this.collect(this.world);this.collect(this.dollyBase);
   void new GLTFLoader().loadAsync(TOURING_MODEL_URLS['v3-light-outdoor-longthrow']).then(({scene})=>{
@@ -94,8 +101,9 @@ export class NyeScene {
   else{this.cameraPull={at:performance.now(),from:this.camera.position.clone(),target:this.controls.target.clone(),to,focus};}
  }this.dirty=true;}
  private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);this.dirty=true;}
- sync(s:NyeState){const show=s.phase==='show';this.live=show;this.dayScenery.visible=!show;this.finale.group.visible=show;this.waterGlow.visible=false;this.sky.visible=show;this.skylineLights.visible=false;this.rimLights.visible=false;this.showTick=0;this.showStart=performance.now();this.showAge=0;if(!show)this.cameraPull=undefined;this.world.background=(show?this.night:this.day).clone();this.hemisphere.intensity=show?.85:2;this.sun.intensity=show?.42:3;this.pods.forEach((m,id)=>{const loaded=s.stock[id]==='pod';m.color.setHex(show?0x294b68:0xb8d9ea);m.emissive.setHex(show&&loaded?0x9a59ff:loaded?0x356277:0x091d32);m.emissiveIntensity=show?1.0:loaded?.6:.15;this.podLamps[id].visible=show&&loaded;});
- const ids=eligible(s),truck=s.phase==='dispatch'?s.sent.length:ids.length?truckOf(ids[0]):0;this.truckDollies.forEach((g,i)=>{const id=truck*PER_TRUCK+i;g.visible=s.stock[id]==='truck'||s.stock[id]==='packed';});this.truck.root.position.z=0;this.truck.root.visible=s.phase!=='complete';this.truck.setDoorOpenness(s.phase==='complete'?0:1,true);
+ sync(s:NyeState){const show=s.phase==='show',changed=show!==this.live||this.variant!==variantOf(s);this.variant=variantOf(s);this.fault=faultPod(s);this.live=show;this.dayScenery.visible=!show;this.finale.group.visible=show;this.waterGlow.visible=false;this.sky.visible=show;this.skylineLights.visible=false;this.rimLights.visible=false;this.showTick=0;if(changed){this.showStart=performance.now();this.showAge=0;}if(!show)this.cameraPull=undefined;this.world.background=(show?this.night:this.day).clone();this.hemisphere.intensity=show?.85:2;this.sun.intensity=show?.42:3;this.pods.forEach((m,id)=>{const loaded=s.stock[id]==='pod'&&id!==this.fault;m.color.setHex(show?0x294b68:0xb8d9ea);m.emissive.setHex(show&&loaded?0x9a59ff:loaded?0x356277:0x091d32);m.emissiveIntensity=show?1.0:loaded?.6:.15;this.podLamps[id].visible=show&&loaded;});
+ const ids=eligible(s),truck=s.phase==='dispatch'?nextTruck(s):ids.length?truckOf(ids[0],this.variant):0,members=truckIds(truck,this.variant);this.truckDollies.forEach((g,i)=>{const id=members[i];g.visible=s.stock[id]==='truck'||s.stock[id]==='packed';});this.truck.root.position.z=0;this.truck.root.visible=s.phase!=='complete';this.truck.setDoorOpenness(s.phase==='complete'?0:1,true);
+ this.spareTruck.visible=this.variant==='midnight-recovery'&&s.phase!=='complete'&&truck===truckOf(FAULT_POD,this.variant)&&(s.spare==='truck'||s.spare==='returned');this.sparePod.visible=this.variant==='midnight-recovery'&&(s.spare==='staged'||s.spare==='used');this.host.dataset.failedPod=this.fault===null?'':String(this.fault+1);
  this.activeDolly.position.set(s.phase==='strike'?1.2:-4.1,.24,0);this.activeDolly.visible=s.phase==='pods'||s.phase==='strike';this.marker.visible=this.activeDolly.visible;this.host.dataset.pods=String(s.stock.filter(p=>p==='pod').length);this.dirty=true;}
  async roll(progress:number,reverse:boolean){if(!this.active)return;this.focus('pod');const end=reverse?1.2-5.3*progress:-4.1+5.3*progress,start=this.activeDolly.position.x,began=performance.now();if(this.reduced){this.activeDolly.position.x=end;this.dirty=true;return;}await new Promise<void>(resolve=>{const tick=()=>{if(!this.active){resolve();return;}const f=Math.min(1,(performance.now()-began)/290);this.activeDolly.position.x=start+(end-start)*f;this.dirty=true;if(f<1)requestAnimationFrame(tick);else resolve();};tick();});}
  async sendTruck(){this.focus('truck');this.truck.setDoorOpenness(0,true);this.truck.setTailLiftTarget(0,true);if(this.reduced){this.truck.root.position.z=-10;this.dirty=true;return;}const start=performance.now();await new Promise<void>(resolve=>{const tick=()=>{if(!this.active){resolve();return;}const f=Math.min(1,(performance.now()-start)/850);this.truck.root.position.z=-12*f;this.truck.setWheelSpin(f*4);this.dirty=true;if(f<1)requestAnimationFrame(tick);else{this.truck.setWheelSpin(0);resolve();}};tick();});}
@@ -104,7 +112,7 @@ export class NyeScene {
   if(this.cameraPull){const m=this.cameraPull,u=Math.min(1,(t-m.at)/2200),e=u*u*(3-2*u);this.camera.position.lerpVectors(m.from,m.to,e);this.controls.target.lerpVectors(m.target,m.focus,e);if(u===1)this.cameraPull=undefined;this.dirty=true;}
   this.controls.update();
   if(this.live&&this.overview.visible&&(!this.showTick||!this.reduced&&t-this.showTick>50)){this.showTick=t;this.showAge=this.reduced?5.45:Math.max(0,(t-this.showStart)/1000);
-   this.pods.forEach((m,i)=>{eyeShowColour(this.showAge,i/32,m.emissive);m.color.copy(m.emissive).multiplyScalar(.34);m.emissiveIntensity=.90+.35*Math.sin(this.showAge*2.4+i*.26)**2;const lamp=this.podLamps[i].children[0] as T.Mesh<T.BoxGeometry,T.MeshBasicMaterial>;lamp.material.color.copy(m.emissive);lamp.material.toneMapped=false;});this.finale.update(this.showAge);this.dirty=true;
+   this.pods.forEach((m,i)=>{if(i===this.fault){m.emissive.setHex(0x050910);m.color.setHex(0x142030);m.emissiveIntensity=.05;this.podLamps[i].visible=false;return;}this.podLamps[i].visible=true;eyeShowColour(this.showAge,i/32,m.emissive);m.color.copy(m.emissive).multiplyScalar(.34);m.emissiveIntensity=.90+.35*Math.sin(this.showAge*2.4+i*.26)**2;const lamp=this.podLamps[i].children[0] as T.Mesh<T.BoxGeometry,T.MeshBasicMaterial>;lamp.material.color.copy(m.emissive);lamp.material.toneMapped=false;});this.finale.update(this.showAge,this.fault);this.dirty=true;
   }
   this.truck.update(dt);if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;this.host.dataset.renderedShow=String(this.live);}
  }

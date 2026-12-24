@@ -1,5 +1,13 @@
 # QA report — LOAD OUT
 
+## v3.3.4 — Festival integration and show replay beta (24 December 2026)
+
+- Combined local 837/837 tests (90 files), 100 career level replays, 2,635 required placements, TypeScript, version check, 396 audio files, and 268 registered assets passed. No new paid media, no real-world professional qualification or equipment-operation guidance.
+- The preceding v3.3.3 exact GitHub gate failed five shards. Reproduced actual WebKit Drawing School rotation loss (orientation 0 instead of 1) and corrected numeric field blur/refresh; the exact failing phone-sized WebKit case now passes with the strengthened anchor and angle assertions. Other failures were the exact show-kit palette list (now 18, preserving all original 15 and checking three new thumbnails; corrected WebKit test passed), unsupported mobile WebKit wheel input for optional screenshot framing, and WebKit's native audio response observability (test records the real native play request and retrieves the exact MP3; corrected WebKit full event flow passed). No assertion of actual physical-device audibility.
+- Field to Festival retains 45 saved checkpoints, real individual SteelShield and Mojo kit, and stage hardware check. Original full 45-step mobile flow, saved step 12, legacy step 44 to finished show, and close-up pit camera were exercised. Old context-inaccurate references to Heras/four pit sections remain in audio library but are not triggered in the changed scene.
+- Actual 390×844 Chromium: three exhibition contracts completed full install/show/fault/changeover/strike with persistent grades; both new London Eye variants completed all pod and truck returns with a visual cue fault and spare; both pontoon variants completed delivery, show and return; drone Riverside completed a full virtual show run and City partial save/resume plus full state tests. LED original and three advanced 3D wall contracts completed including fault repair, invalid actions, saved completion and replay. Room-shell test passed placement/save/show/reopen and texture disposal; measured ballroom shell draws 36 to 17, KOKO 70 to 22. Original entry points and saves retained.
+- Physical iPhone Safari/installed PWA, thermal/performance and true device audio remain manual acceptance; full exact-SHA CI is the release gate. All room-shell patterns and geometry are original code-generated decorative game art, not surveyed venue interiors.
+
 ## v3.3.3 — Barrier transport, Blueprint joints and venue effects beta (24 December 2026)
 
 - Local 819/819 unit tests (87 files), 100 career replays, TypeScript, 396 audio files and 268 registered assets. The final mirror-reflection polish passed its four focused unit tests and production build.

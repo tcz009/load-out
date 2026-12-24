@@ -8,11 +8,11 @@ import type { AssetManifest } from './types';
 
 export const ASSET_MANIFEST: AssetManifest = {
   "schemaVersion": 1,
-  "manifestVersion": "3.3.3",
+  "manifestVersion": "3.3.4",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-24T04:41:00Z",
+  "updated": "2026-12-24T05:12:00Z",
   "assets": [
     {
       "id": "equipment.thumb.prolight-mirror-ball",

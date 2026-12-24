@@ -22,6 +22,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-power-crew','Power Crew','DISTRIBUTION','Generator, cable covers, separate feeds and power-up','power','power-generator-trailer'),
   job('open-advanced-site','Advanced Site Contracts','SIX GRADED JOBS','Seating layout and virtual power allocation','site'),
   job('open-exhibition-crew','Exhibition Crew','INDOOR VENUE','Build shell-scheme and drape stands, AV and displays','site','expo-shell-panel'),
+  job('open-exhibition-contracts','Exhibition Contracts','THREE GRADED SHIFTS','Small stand, open island and deadline-driven multi-tenant expo','site','expo-shell-panel'),
  ]},
  {id:'rigging',title:'Rigging & Blueprint',caption:'Learn the kit, build truss and plan your rig',icon:'rigging',accent:'#c3aaff',jobs:[
   job('open-rig-prep','Rigging Prep','LIFTING KIT','Pack slings, hardware and motor accessories','rigging','rig-chain-sling'),
@@ -38,9 +39,9 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
  ]},
  {id:'events',title:'Build an event',caption:'Put all the departments together in 3D',icon:'events',accent:'#ffd269',jobs:[
   job('open-field-to-festival','Field to Festival','FLAGSHIP JOB','From empty field to a live two-stage show','events'),
-  job('open-nye-crew','London Eye NYE','LIGHTING CAREER PREVIEW','32 pods · midnight lighting display · four truck load-outs','events'),
-  job('open-drone-crew','Drone Show Crew','ENTERTAINMENT CAREER PREVIEW','Touring cases · cue calling · night show · load-out','events'),
-  job('open-pontoon-crew','Pontoon Crew','RIVERSIDE CAREER PREVIEW','Floating platform · riverside live show · strike','events'),
+  job('open-nye-crew','London Eye NYE','LIGHTING CAREER PREVIEW','Three shifts · 32 pods · midnight lighting and load-outs','events'),
+  job('open-drone-crew','Drone Show Crew','ENTERTAINMENT CAREER PREVIEW','Three shifts · case allocation · cue calling · night show','events'),
+  job('open-pontoon-crew','Pontoon Crew','RIVERSIDE CAREER PREVIEW','Three shifts · floating platform · riverside show · strike','events'),
   job('open-tour-day','The Full Shift','CAREER PROTOTYPE','Morning rig, artist vans, headline show and touring load out','events'),
   job('open-venue-takeover','Venue Generator','EVENT TAKEOVER','Stadiums, parks, fields, indoor arenas and exhibitions','events'),
   job('open-own-event','Own Your Event','CREATIVE MODE','Choose a site · hire kit · build and power up your own event','play'),
@@ -51,7 +52,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
  ]},
 ];
 export const LED_JOBS:MenuJob[]=[
- job('open-led-technician','LED Technician','01 · PANEL BUILD','Build from the plan · daisy-chain the rear · power on','led','led-cabinet-500'),
+ job('open-led-technician','LED Technician','01 · PANEL BUILD','Wall build · three advanced LED contracts','led','led-cabinet-500'),
  job('open-led-ground-stack','Ground Stack','02 · GROUND SUPPORTED','Base rails · rear supports · cabinet build','led','led-stack-foot'),
  job('open-led-flown','Flown Wall','03 · SUSPENDED','Motors · flying bars · cabinet build and power-up','led','led-flying-bar-1000'),
 ];

@@ -178,3 +178,9 @@
 .ce-selected [data-ce-action=joint-snap]{width:100%;margin-top:6px}.ce-selected [data-ce-action=joint-snap][aria-pressed=true]{border-color:#a0dbbb;color:#b7f8cb}.ce-selected [data-ce-action=joint-snap][hidden]{display:none}
 
 .ce-transform [hidden]{display:none!important}.ce-transform [data-ce=angle]{width:72px}.ce-transform [data-ce-action=rotate-quarter]{flex:none}
+.ce-exhibition-heading{display:block;margin:9px 1px 4px;font-size:10px;letter-spacing:.05em;color:#8ad6ff;font-weight:800}
+.ce-starter-grid[hidden]{display:none!important}
+.ce-exhibition-contracts button[data-progress=complete]{border-color:#7ed8ad}
+.ce-exhibition-contracts button[data-progress=locked]{opacity:.68}
+.ce-job .ce-expo-grid button{overflow-wrap:anywhere}
+.ce-exhibition-heading[hidden]{display:none!important}

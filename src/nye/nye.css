@@ -3,3 +3,4 @@
 @media(max-width:760px){.nye-job .nye-view{min-height:280px;height:38svh;max-height:42svh;flex:none}.nye-job .vt-panel{gap:6px}.nye-status b{font-size:16px}.nye-cell{min-height:19px}.nye-job .nye-viewbuttons button{font-size:11px;padding:4px}.nye-job .nye-notice{font-size:9px!important}}
 
 @media(max-width:760px){.nye-job[data-phase="show"] .nye-view{height:45svh;max-height:46svh}}
+.nye-shift-select{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:900;color:#ffd26a;margin-top:3px}.nye-shift-select select{min-width:0;max-width:100%;min-height:32px;color:#fff;background:#132943;border:1px solid #526d90;border-radius:6px;font:700 12px system-ui;padding:4px}.nye-cell.cue-fault{background:#693335;border-color:#ef8b72;color:#ffe2ca}.nye-incident{color:#ffe4a5!important;border-left:3px solid #f4ad70;padding-left:6px;font-weight:800}

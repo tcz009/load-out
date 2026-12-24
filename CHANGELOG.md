@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.3.4 — Festival integration and progressive show contracts (beta)
+
+- Field to Festival now builds the solid SteelShield perimeter with separate pedestrian/vehicle gates and native-size individual modular pit sections; the original 45 checkpoint saves and crew-assist route remain. Stage hardware tin is a selectable fictional inventory check. No real venue safety or assembly guidance.
+- LED Technician adds three progressively unlocking advanced 3D wall contracts: cabinet map/rotation, alternate virtual rear links and fault recovery with an actual spare. Original build, ground, flown and fault modes remain.
+- Exhibition Contracts adds small booth, island and multi-tenant expo, with game-only order quantities, installed kit, bay choices, deadline/crew costs and complete scored strike. Original generated Exhibition Crew and free event entry remain.
+- Two more fictional entertainment variants each for London Eye NYE, Drone Show Crew and Pontoon Crew; existing original entries and save slots retained, separate variant saves and distinct gameplay constraints.
+- Original textured and instanced room-shell finishes for corporate rooms and club environments, preserving historical Printworks dimensions, actual equipment placement and existing editor controls.
+- Fixed WebKit Drawing School orientation/coordinate changes on touch-sized layouts. Updated exact show-kit assertions and cross-browser media/effect checks; all original catalogue and playback assertions remain meaningful.
+- Remains private beta pending full exact release gate and physical iPhone acceptance. No new paid media or music.
+
 ## 3.3.3 — Modular pit & queue kit, live event effects and Jim reveal (beta)
 
 - Original 17-piece barrier/transport/queue art family: 1m straight aluminium, fine-angle modules, reverse and flexi visual, gates and ends, folded stock and empty/loaded black dolly, red/black chrome belt runs; matching transparent renders and measured visual connector data.

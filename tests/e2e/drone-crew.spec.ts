@@ -14,3 +14,27 @@ test('Drone Show Crew: six 3D cases, labelled bays, three live visual cues and d
  await expect(root).toHaveAttribute('data-packed','6');await action('send').click();await expect(root).toHaveAttribute('data-sent','true');await expect(root).toHaveAttribute('data-phase','complete');
  expect(await root.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);await action('exit').click();await expect(root).not.toBeVisible();
 });
+test('alternate virtual entertainment contracts preserve original progress and score independently',async({page},info)=>{
+ test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-drone-crew');
+ const root=page.getByTestId('drone-job'),view=root.locator('.drone-view'),action=(a:string)=>root.locator('[data-drone-action="'+a+'"]');
+ await expect(view).toHaveAttribute('data-kit','glb',{timeout:30000});
+ await action('select').first().click();await action('place').click();
+ const choose=async(id:number)=>{await root.locator('.drone-contracts summary').click();await action('contract').filter({hasText:id===1?'Riverside Festival':id===2?'City Celebration':'Original night show'}).click();};
+ await root.locator('.drone-contracts summary').click();await page.screenshot({path:info.outputPath('entertainment-contracts.png')});await action('contract').nth(1).click();
+ await expect(root).toHaveAttribute('data-variant','festival');
+ for(let i=0;i<6;i++){await action('select').first().click();await action('place').click();}
+ await expect(root).toHaveAttribute('data-phase','sort');await root.locator('.vt-manifest summary').click();
+ await expect(root.locator('[data-drone="manifest"]')).toContainText('Show lights A · staged · Bay C');await page.screenshot({path:info.outputPath('festival-allocation.png')});
+ for(const [i,bay] of [2,0,1,4,5,3].entries()){await action('select').first().click();if(i===0){await action('place').nth(0).click();await expect(root.locator('[data-drone="message"]')).toContainText('Wrong bay');}await action('place').nth(bay).click();}
+ await action('start').click();
+ for(const [i,cue] of [1,0,1,2].entries()){await action('cue').nth(cue).click();await expect(view).toHaveAttribute('data-rendered-cue',String(i+1));}
+ await page.screenshot({path:info.outputPath('festival-visual-show.png')});
+ await action('strike').click();for(let i=0;i<6;i++){await action('select').first().click();await action('place').click();}
+ await action('send').click();await expect(root.locator('[data-drone="controls"]')).toContainText('Shift score: 95/100');await page.screenshot({path:info.outputPath('festival-score.png')});
+ await choose(2);await expect(root).toHaveAttribute('data-variant','celebration');await action('select').first().click();await action('place').click();
+ await choose(0);await expect(root).toHaveAttribute('data-variant','original');await expect(action('select')).toHaveCount(5);
+ await action('exit').click();await page.reload();await boot(page);await openWorkshopJob(page,'open-drone-crew');await expect(view).toHaveAttribute('data-kit','glb',{timeout:30000});
+ await choose(1);await expect(root).toHaveAttribute('data-phase','complete');await expect(root.locator('[data-drone="controls"]')).toContainText('Best 95/100');
+ await choose(2);await expect(root).toHaveAttribute('data-phase','unload');await expect(action('select')).toHaveCount(5);
+ expect(await root.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
+});

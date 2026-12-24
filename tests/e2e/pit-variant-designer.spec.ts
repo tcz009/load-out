@@ -24,9 +24,9 @@ test('individual new kit comes from real GLBs, joints snap and a bent pit run re
 test('room Drawing School places and saves chrome belt kit',async({page},info)=>{
  test.setTimeout(150_000);await boot(page);await openWorkshopJob(page,'open-truss-master');await page.getByTestId('truss-room-gala').click();await page.getByTestId('truss-studio-toggle').click();await page.getByTestId('truss-studio-drawing').click();
  const desk=page.getByTestId('truss-drawing-school');await page.getByTestId('drawing-kit').selectOption('queue-belt-chrome-red');
- await page.getByTestId('drawing-x').fill('4');await page.getByTestId('drawing-z').fill('5');await page.getByTestId('drawing-turn').click();await page.getByTestId('drawing-place').click();await expect(desk.locator('.ds-caption')).toContainText('Chrome queue belt run');
+ await page.getByTestId('drawing-x').fill('4');await page.getByTestId('drawing-z').fill('5');await expect(page.getByTestId('drawing-turn')).toHaveText('Turn 0.00°');await page.getByTestId('drawing-turn').click();await expect(page.getByTestId('drawing-turn')).toHaveText('Turn 2.81°');await page.getByTestId('drawing-place').click();await expect(desk.locator('.ds-caption')).toContainText('Chrome queue belt run');
  await page.getByTestId('drawing-save').click();await page.getByTestId('drawing-close').click();await expect(page.getByTestId('truss-studio-validation')).toHaveAttribute('data-valid','true');
  await expect.poll(()=>page.evaluate(()=>Boolean((window as any).__loadoutKitModels?.has('queue-belt-chrome-red'))),{timeout:15000}).toBe(true);
- const p=await page.evaluate(()=>(window as any).__loadout.truss.engine.pieces.find((p:any)=>p.componentId==='queue-belt-chrome-red'));expect(p.orientation).toBe(1);
+ const p=await page.evaluate(()=>(window as any).__loadout.truss.engine.pieces.find((p:any)=>p.componentId==='queue-belt-chrome-red'));expect(p.orientation).toBe(1);expect(p.anchor).toEqual([8,0,10]);
  await page.screenshot({path:info.outputPath('queue-room.png')});
 });

@@ -26,7 +26,7 @@ function crewFor(item:CreativeItem):CrewDept{
  if(/flooring|trackway|carpet/.test(id))return 'flooring';
  if(id==='set-seats'||/seating|chair/.test(id))return 'seating';
  if(id==='set-power'||id==='set-indoor-power'||/generator|distro|^power-|feeder|cable.ramp/.test(id))return 'power';
- if(id==='set-expo'||id==='set-expo-drape'||/expo-shell|expo-fascia|expo-counter|expo-brochure/.test(id))return 'exhibition';
+ if(id==='set-expo'||id==='set-expo-drape'||id==='set-expo-island'||/expo-shell|expo-fascia|expo-counter|expo-brochure/.test(id))return 'exhibition';
  if(id==='set-headline'||id==='set-arena'||id==='set-lounge'||/truss|deck|festival-(standard|ledger|diagonal|ballast|base-jack|tower|roof|square-node)|marquee/.test(id))return 'rigging';
  if(id==='set-production'||id==='set-backline'||a?.tags.some(t=>['audio','lighting','screen','backline'].includes(t))||/audio|lighting|rigging|signals/.test(group))return 'production';
  return 'site';
