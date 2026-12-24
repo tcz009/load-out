@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.2.1 — Blueprint Drawing School (private candidate)
+
+- Interactive metric 2D drafting desk for Studio rigs and room layouts, with exact grid anchors, height, orientation, layers, live numbered kit schedule, measurements, undo/redo and saved shared 3D designs.
+- Draw and validate using the existing game construction and room rules; export SVG/CSV, preview and play a valid rig. Fictional game designs, not real venue approval.
+
 ## 3.2.0 — Crew progression (private review candidate)
 
 - Barrier Crew keeps its five original training jobs and adds ten progressively unlocked shifts: real layout variations, direct drag and rotate, access checks, show handover and complete return to the rack. Persist completion per family.

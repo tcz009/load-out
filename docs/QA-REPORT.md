@@ -1,5 +1,11 @@
 # QA report — LOAD OUT
 
+## v3.2.1 — Drawing School private candidate (24 December 2026)
+
+- Exact game construction and room rules now drive editable 2D metric plans with measured distance, numbered equipment symbols, layers, game hire estimates, shared saved designs and existing technical drawing/CSV exports. The plan is not real engineering approval.
+- All 741 unit tests / 75 files, 100 career replay checks (2,635 required placements), 376 audio files, 200 assets, version/typecheck/production build pass. The two actual 390×844 Chromium journeys passed: 10 individually placed ballroom parts including rejected overlap, 3 m measure, rename/save and SVG download, actual 3D room preview and reload; separate exact anchor rig placement, undo, validated Play Challenge transition. Desktop and phone screenshots checked; Gaffer no longer covers drawing desk.
+- Exact pinned Chromium/WebKit full CI and physical iPhone acceptance remain separate.
+
 ## v3.2.0 — crew progression private candidate (23 December 2026)
 
 - Scope: 15 barrier shifts (five preserved originals + ten progressively unlocked jobs), four flooring shifts, three site access shifts, two Chippy retail kiosk shifts, six fictional plant/height tickets and 18 game exercises. Separate game-only progress; existing level and event saves not reset. The Chippy strike sorts nine individual kit pieces to return bays, not an interactive truck load. Plant Yard uses stylized 3D diagrams; it is not real machinery training, site certification or a replacement for existing driving simulators.

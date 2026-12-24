@@ -1,3 +1,4 @@
+import { DrawingSchool } from './drawing-school';
 import {requestCreativeVoice,type CreativeVoiceHook} from '../game/creative-voice';
 import {afterfilmSupport,recordAfterfilm,saveAfterfilm,readAfterfilm,downloadAfterfilm,DEFAULT_AFTERFILM_SHOTS,sampleAfterfilmShot,type AfterfilmShot,type Afterfilm} from '../venues/afterfilm';
 import { ROOM_PRESETS, roomKitFor, roomPreset, roomPlacementError, roomPiecePose, roomTargetHeight, roomHasLighting, isClubRoom, isRoomKit, type RoomPreset } from './room-blueprint';
@@ -439,6 +440,7 @@ export class TrussMaster {
   private bpFromPhase: 'preview' | 'playing' | 'ready-exit' | 'result' = 'playing';
 
   // Studio state.
+  private drawingSchool: DrawingSchool | null = null;
   private studioDesigns: DesignDef[] = [];
   private studioDesign: DesignDef | null = null;
   private studioDirty = false;
@@ -604,6 +606,7 @@ export class TrussMaster {
   }
 
   destroy(): void {
+    this.drawingSchool?.dispose();this.drawingSchool=null;
     if (this.destroyed) return;
     this.destroyed = true;
     this.roomFilmAbort?.abort();this.roomFilmPanel?.remove();
@@ -1342,7 +1345,7 @@ export class TrussMaster {
             <h3>Design your own rig. Then make it a challenge.</h3>
             <p>Place, move and rotate parts on the grid with real connection rules. Save locally, preview in 3D and 2D drawings, generate an equipment list with weights, export or import JSON, and play your design as a Build It challenge.</p>
           </div>
-          <button class="tm-btn tm-btn-primary tm-btn-big" data-action="open-studio" data-testid="truss-open-studio">Open Blueprint Studio ✏️</button>
+          <button class="tm-btn tm-btn-primary tm-btn-big" data-action="open-studio" data-testid="truss-open-studio">Open Blueprint Studio ✏️</button><button class="tm-btn tm-btn-big" data-action="open-drawing-school" data-testid="truss-open-drawing-school">📐 Drawing School</button>
         </div>
 
         <div class="tm-studio-cta tm-room-cta">
@@ -2910,7 +2913,7 @@ export class TrussMaster {
         <div class="tm-studio-actions tm-studio-actions-main">
           <button class="tm-btn tm-btn-primary tm-btn-sm" data-action="studio-save" data-testid="truss-studio-save">💾 Save</button>
           <button class="tm-btn tm-btn-sm" data-action="studio-validate" data-testid="truss-studio-validate">✓ Validate</button>
-          <button class="tm-btn tm-btn-sm" data-action="studio-preview" data-testid="truss-studio-preview">👁 Preview</button>
+          <button class="tm-btn tm-btn-sm" data-action="studio-preview" data-testid="truss-studio-preview">👁 Preview</button><button class="tm-btn tm-btn-sm" data-action="open-drawing-school" data-testid="truss-studio-drawing">📐 Draw in 2D</button>
           ${room?`<button class="tm-btn tm-btn-sm" data-action="studio-room-show" data-testid="truss-room-show" ${validation.ok&&roomHasLighting(d.pieces)?'':'disabled'}>${this.roomShow?'Return to work lights':'Room show preview'}</button>`:''}
           <button class="tm-btn tm-btn-sm" data-action="studio-power-on" data-testid="truss-studio-power-on" ${validation.ok && canPowerOn(d.pieces) ? '' : 'disabled'}>⚡ Power on</button>
           <button class="tm-btn tm-btn-accent tm-btn-sm" data-action="studio-play" data-testid="truss-studio-play" ${validation.canPlay ? '' : 'disabled'}>▶ Play challenge</button>
@@ -2960,6 +2963,26 @@ export class TrussMaster {
         </div>
       </div>`;
     this.syncRoomFrame();
+  }
+
+  private openDrawingSchool(): void {
+    if (this.screen !== 'studio') this.openStudio();
+    if (!this.engine || !this.studioDesign || this.drawingSchool) return;
+    this.clearSelection();
+    this.drawingSchool = new DrawingSchool({
+      root: this.root, engine: () => this.engine!, design: () => this.currentDesign()!,
+      place: p => this.attemptPlace(p), select: key => this.selectStudioPiece(key),
+      rotate: () => this.rotateStudioSelection(1), remove: () => this.deleteStudioSelection(),
+      undo: () => this.doUndo(), redo: () => this.doRedo(), save: () => this.studioSave(),
+      rename: name => { if(!this.studioDesign)return; if(this.roomFilmEvent===this.studioDesign.name)this.roomFilmEvent=name;this.studioDesign.name=name;this.studioDirty=true;this.renderStudio();this.updateStudioTitle(); },
+      play: () => this.studioPlay(), download: (f,d,m) => this.downloadText(f,d,m),
+      close: () => this.closeDrawingSchool(),
+    });
+  }
+  private closeDrawingSchool(): void {
+    this.drawingSchool?.dispose(); this.drawingSchool=null;
+    this.scene.setView('iso');
+    this.root.querySelector<HTMLButtonElement>('[data-testid="truss-studio-drawing"]')?.focus();
   }
 
   private studioSave(): boolean {
@@ -3619,6 +3642,7 @@ export class TrussMaster {
         this.downloadText(`${this.bpTitle.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-sheet.svg`, sheet, 'image/svg+xml');
         return;
       }
+      case 'open-drawing-school': this.openDrawingSchool(); return;
       case 'studio-toggle':
         this.studioCollapsed = !this.studioCollapsed;
         this.renderStudio();
@@ -4128,6 +4152,7 @@ export class TrussMaster {
   }
 
   private onKeyDown = (ev: KeyboardEvent): void => {
+    if(this.drawingSchool){if(ev.key==='Escape'){ev.preventDefault();this.closeDrawingSchool();}return;}
     if(this.roomFilmAbort){if(ev.key==='Escape'){ev.preventDefault();this.roomFilmAbort.abort();}return;}
     if (!this.revealEl.hidden && ev.key === 'Escape') {
       ev.preventDefault();

@@ -8,6 +8,10 @@ Blueprint Studio is the reusable structure editor inside the Truss Master overla
 
 ---
 
+## Drawing School (v3.2.1)
+
+Open **Drawing School** from Truss Master, or **Draw in 2D** in any Studio project, including the room presets. The editable plan uses the same 0.5 m construction grid and exact component placements as the actual 3D model. Select a kit symbol, elevation and orientation option, then tap the plan or enter X/Z positions. For room kit the existing furniture footprint and aisle rules apply; for rigs the exact anchor must have a legal connection candidate. No hidden snapping to another grid point. Select existing symbols to rotate or delete; use Undo/Redo to correct errors. The layer filter and numbered symbols reference the live kit schedule with game hire credits. Name the drawing directly in the desk. Measure two grid points; use zoom/fit to inspect detail. The teaching panel tracks drawing, measuring and saving during the session. Save the existing shared design, export the existing multi-view SVG drawing sheet and kit CSV; return to the real 3D model or play a validated rig as a challenge. Indoor layouts can preview and run the show in Studio; they are not structural challenges. These are game drawings only, not engineering or venue approval. Annotation and dedicated whole-site contract drafting are future work.
+
 ## 1. At a glance
 
 - **Build** with the full 52-part palette on a half-metre lattice (default grid 30 × 24 × 16 cells = 15 × 12 × 8 m; configurable through JSON import: 10–48 wide/deep, 8–28 high).
