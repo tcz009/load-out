@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.3.2` · 216 assets (40 planned slots + 176 shipped assets that can be upgraded).
+Manifest version `3.3.3` · 268 assets (40 planned slots + 228 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `3.3.2` · 216 assets (40 planned slots + 176 shipped assets th
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 25 | 11 | 14 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 173 | 22 | 151 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 225 | 22 | 203 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 141 | 0 | 0 | 141 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 193 | 0 | 0 | 193 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -325,7 +325,475 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*173 assets · 22 planned slots · 151 optional upgrades of shipped assets.*
+*225 assets · 22 planned slots · 203 optional upgrades of shipped assets.*
+
+#### `equipment.thumb.prolight-mirror-ball` — Mirror ball & scenic goalpost
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/images/prolight-mirror-ball.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/images/prolight-mirror-ball.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `model.equipment.prolight-mirror-ball` — Mirror ball & scenic goalpost
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/models/prolight-mirror-ball.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/models/prolight-mirror-ball.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `equipment.thumb.prolight-pinspot` — Focused pinspot
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/images/prolight-pinspot.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/images/prolight-pinspot.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `model.equipment.prolight-pinspot` — Focused pinspot
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/models/prolight-pinspot.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/models/prolight-pinspot.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `equipment.thumb.prolight-led-starcloth` — LED starcloth & support frame
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/images/prolight-led-starcloth.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/images/prolight-led-starcloth.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `model.equipment.prolight-led-starcloth` — LED starcloth & support frame
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/models/prolight-led-starcloth.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/models/prolight-led-starcloth.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `equipment.thumb.prolight-uv-bar` — UV effect bar
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/images/prolight-uv-bar.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/images/prolight-uv-bar.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `model.equipment.prolight-uv-bar` — UV effect bar
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/models/prolight-uv-bar.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/models/prolight-uv-bar.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `equipment.thumb.prolight-gobo-projector` — Gobo image projector
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/images/prolight-gobo-projector.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/images/prolight-gobo-projector.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `model.equipment.prolight-gobo-projector` — Gobo image projector
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/models/prolight-gobo-projector.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/models/prolight-gobo-projector.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `equipment.thumb.prolight-battery-uplight` — Battery uplight
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/images/prolight-battery-uplight.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/images/prolight-battery-uplight.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `model.equipment.prolight-battery-uplight` — Battery uplight
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/models/prolight-battery-uplight.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/models/prolight-battery-uplight.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `equipment.thumb.prolight-led-tape` — LED tape & scenic channel panel
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/images/prolight-led-tape.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/images/prolight-led-tape.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `model.equipment.prolight-led-tape` — LED tape & scenic channel panel
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/models/prolight-led-tape.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/models/prolight-led-tape.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `equipment.thumb.prolight-confetti-unit` — Confetti visual-effects unit
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/images/prolight-confetti-unit.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/images/prolight-confetti-unit.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `model.equipment.prolight-confetti-unit` — Confetti visual-effects unit
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/models/prolight-confetti-unit.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/models/prolight-confetti-unit.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `equipment.thumb.prolight-co2-plume` — CO₂-style visual plume unit
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/images/prolight-co2-plume.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/images/prolight-co2-plume.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `model.equipment.prolight-co2-plume` — CO₂-style visual plume unit
+
+- **Today:** production shipped — optional upgrade (`public/assets/prolight-kit/models/prolight-co2-plume.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/prolight-kit/models/prolight-co2-plume.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Fictional visual game equipment only; no installation, electrical, gas or pyrotechnic instruction.
+
+#### `equipment.thumb.pit-straight-1m` — 1m aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-straight-1m.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-straight-1m.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-straight-1m` — 1m aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-straight-1m.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-straight-1m.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-angle-45` — 45° aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-angle-45.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-angle-45.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-angle-45` — 45° aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-angle-45.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-angle-45.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-angle-22p5` — 22.5° aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-angle-22p5.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-angle-22p5.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-angle-22p5` — 22.5° aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-angle-22p5.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-angle-22p5.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-angle-11p25` — 11.25° aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-angle-11p25.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-angle-11p25.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-angle-11p25` — 11.25° aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-angle-11p25.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-angle-11p25.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-angle-5p63` — 5.63° aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-angle-5p63.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-angle-5p63.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-angle-5p63` — 5.63° aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-angle-5p63.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-angle-5p63.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-reverse-angle` — Reverse angle aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-reverse-angle.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-reverse-angle.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-reverse-angle` — Reverse angle aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-reverse-angle.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-reverse-angle.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-flexible` — Flexi aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-flexible.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-flexible.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-flexible` — Flexi aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-flexible.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-flexible.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-gate-1m` — Single front-of-stage gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-gate-1m.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-gate-1m.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-gate-1m` — Single front-of-stage gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-gate-1m.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-gate-1m.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-snake-gate` — Snake gate pit section
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-snake-gate.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-snake-gate.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-snake-gate` — Snake gate pit section
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-snake-gate.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-snake-gate.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-gate-2m` — 2m front-of-stage gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-gate-2m.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-gate-2m.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-gate-2m` — 2m front-of-stage gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-gate-2m.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-gate-2m.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-end-left` — Stage-left pit end piece
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-end-left.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-end-left.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-end-left` — Stage-left pit end piece
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-end-left.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-end-left.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-end-right` — Stage-right pit end piece
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-end-right.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-end-right.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-end-right` — Stage-right pit end piece
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-end-right.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-end-right.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-folded` — Folded aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-folded.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-folded.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-folded` — Folded aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-folded.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-folded.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-dolly-empty` — Empty pit transport dolly
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-dolly-empty.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-dolly-empty.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-dolly-empty` — Empty pit transport dolly
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-dolly-empty.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-dolly-empty.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-dolly-loaded` — Loaded dolly · nine folded pit barriers
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-dolly-loaded.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-dolly-loaded.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-dolly-loaded` — Loaded dolly · nine folded pit barriers
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-dolly-loaded.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-dolly-loaded.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.queue-belt-chrome-black` — Chrome queue belt run · black
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/queue-belt-chrome-black.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/queue-belt-chrome-black.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.queue-belt-chrome-black` — Chrome queue belt run · black
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/queue-belt-chrome-black.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/queue-belt-chrome-black.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.queue-belt-chrome-red` — Chrome queue belt run · red
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/queue-belt-chrome-red.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/queue-belt-chrome-red.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.queue-belt-chrome-red` — Chrome queue belt run · red
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/queue-belt-chrome-red.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/queue-belt-chrome-red.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
 
 #### `equipment.thumb.steelshield-panel-high` — SteelShield-style high panel
 

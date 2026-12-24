@@ -1,3 +1,5 @@
+import {PROLIGHT_KIT,type ProlightKitId} from './prolight-kit';
+import {PIT_VARIANT_KIT,type PitVariantId} from '../barrier/pit-variant-kit';
 import {LOGISTICS_KIT,type LogisticsKitId} from '../barrier/logistics-kit';
 import {TOURING_LIGHTS,TOURING_CARRIERS,TOURING_THUMBNAILS,TOURING_MODEL_URLS,ACCESS_COMPONENTS,ACCESS_CARRIERS} from '../touring/touring-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
@@ -20,6 +22,8 @@ export function blueprintKitAsset(relativePath: string): string {
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
   ...Object.fromEntries(LOGISTICS_KIT.map(p=>[p.id,blueprintKitAsset('images/'+p.id+'.png')])),
+  ...Object.fromEntries(PIT_VARIANT_KIT.map(p=>[p.id,blueprintKitAsset('images/'+p.id+'.png')])),
+  ...Object.fromEntries(PROLIGHT_KIT.map(p=>[p.id,PUBLIC_BASE_URL+'assets/prolight-kit/images/'+p.id+'.png'])),
   'room-banquet-table':blueprintKitAsset('images/room-banquet-table.svg'),
   'room-trestle-table':blueprintKitAsset('images/room-trestle-table.svg'),
   'room-poseur-table':blueprintKitAsset('images/room-poseur-table.svg'),
@@ -209,6 +213,8 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 export const KIT_MODEL_URLS = {
   ...TOURING_MODEL_URLS,
   ...Object.fromEntries(LOGISTICS_KIT.map(p=>[p.id,blueprintKitAsset('models/'+p.id+'.glb')])) as Record<LogisticsKitId,string>,
+  ...Object.fromEntries(PIT_VARIANT_KIT.map(p=>[p.id,blueprintKitAsset('models/'+p.id+'.glb')])) as Record<PitVariantId,string>,
+  ...Object.fromEntries(PROLIGHT_KIT.map(p=>[p.id,PUBLIC_BASE_URL+'assets/prolight-kit/models/'+p.id+'.glb'])) as Record<ProlightKitId,string>,
   'expo-shell-post': blueprintKitAsset('models/expo-shell-post.glb'),
   'expo-shell-panel': blueprintKitAsset('models/expo-shell-panel.glb'),
   'expo-shell-beam': blueprintKitAsset('models/expo-shell-beam.glb'),
@@ -527,7 +533,7 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'dj-cdj-player': 'dj-cdj-player',
   'dj-mixer': 'dj-mixer',
 };
-Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...LOGISTICS_KIT].map((a) => [a.id, a.id])));
+Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...LOGISTICS_KIT,...PIT_VARIANT_KIT,...PROLIGHT_KIT].map((a) => [a.id, a.id])));
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [

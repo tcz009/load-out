@@ -1,3 +1,6 @@
+import { PROLIGHT_KIT } from './prolight-kit';
+import { PIT_VARIANT_KIT } from '../barrier/pit-variant-kit';
+import { fineBarrier } from '../barrier/pit-placement';
 import { LOGISTICS_KIT } from '../barrier/logistics-kit';
 import { EXPO_PARTS } from './exhibition-kit';
 import { SITE_PARTS } from './site-access-kit';
@@ -76,6 +79,8 @@ export function orientationCount(mode: OrientationMode): number {
       return CUBE_BASES.length;
     case 'yaw':
       return YAW_BASES.length;
+    case 'fine-yaw':
+      return 128;
     case 'axis':
       return AXIS_BASES.length;
     case 'fixed':
@@ -91,6 +96,7 @@ export function basisFor(mode: OrientationMode, index: number): Basis {
       return CUBE_BASES[i];
     case 'yaw':
       return YAW_BASES[i];
+    case 'fine-yaw': {const a=i*Math.PI/64,c=Math.cos(a),s=Math.sin(a);return {ex:[c,0,s],ey:[0,1,0],ez:[-s,0,c]};}
     case 'axis':
       return AXIS_BASES[i];
     case 'fixed':
@@ -814,6 +820,16 @@ for(const [i,p] of LOGISTICS_KIT.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.short,description:p.detail+' Game art only; not an engineered specification.',
  category:'dressing',shape:'handover-display',variant:'barrier-logistics',paletteGroup:'sitekit',
  paletteOrder:1120+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['barrier-logistics','site-access','catalogue-only']
+});
+for(const [i,p] of PIT_VARIANT_KIT.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.detail+' Visual game kit, not an engineered plan.',
+ category:'dressing',shape:'handover-display',variant:'pit-variants',paletteGroup:'sitekit',
+ paletteOrder:1150+i,weightKg:1,orientationMode:fineBarrier(p.id)?'fine-yaw':'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['barrier-variants','site-access','catalogue-only']
+});
+for(const [i,p] of PROLIGHT_KIT.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.detail+' Original visual game stock; not operating guidance.',
+ category:'dressing',shape:'handover-display',variant:'prolight-effects',paletteGroup:['mirror-ball','confetti','co2-plume'].includes(p.variant)?'showkit':'lighting',
+ paletteOrder:1170+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['prolight-effects','catalogue-only']
 });
 for(const [i,p] of EXPO_PARTS.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.short,description:p.detail+' Individual exhibition game stock.',

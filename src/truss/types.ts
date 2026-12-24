@@ -44,7 +44,7 @@ export type PortKind =
 
 export type PortGender = 'male' | 'female' | 'either';
 
-export type OrientationMode = 'axis' | 'yaw' | 'cube' | 'fixed';
+export type OrientationMode = 'axis' | 'yaw' | 'fine-yaw' | 'cube' | 'fixed';
 
 export type ComponentCategory =
   | 'truss'

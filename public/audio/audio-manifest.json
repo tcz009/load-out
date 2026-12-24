@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "audioManifestVersion": "1.4.0",
+  "audioManifestVersion": "1.4.1",
   "targetGameVersion": "2.2.0",
   "updated": "2026-12-23",
   "runtimeRoot": "audio/packs/",
@@ -20,12 +20,12 @@
         "crewVoices": 63,
         "shiftVoices": 4,
         "priorityVoices": 39,
-        "operationsVoices": 19,
-        "audioFiles": 325
+        "operationsVoices": 20,
+        "audioFiles": 326
       },
-      "audioCount": 325,
-      "treeSha256": "e811cba7859154f51f43f04dc66413ac7f0553acc17345413c7a25e44cbb606e",
-      "license": "Owner-supplied for LOAD OUT (20 Dec 2026); 39 additional approved Jim takes generated from the two authorized 23 Dec 2026 batches, individually isolated clips and attribution in docs/review/jim-priority-recordings.md and docs/review/jim-active19-recordings.md; 19 authorized 24 Dec 2026 ElevenLabs Jim Cockney London operations lines, selected and verified as documented in docs/review/jim-operations19.md."
+      "audioCount": 326,
+      "treeSha256": "2f38de032e6e2502939e28911be6d33b542ec32af65aa3762c0476083e9b3e0b",
+      "license": "Owner-supplied for LOAD OUT (20 Dec 2026); 39 additional approved Jim takes generated from the two authorized 23 Dec 2026 batches, individually isolated clips and attribution in docs/review/jim-priority-recordings.md and docs/review/jim-active19-recordings.md; 19 authorized 24 Dec 2026 ElevenLabs Jim Cockney London operations lines, selected and verified as documented in docs/review/jim-operations19.md; one owner-requested show reveal recorded in docs/review/jim-build-it.md."
     },
     {
       "id": "yard-mobile",

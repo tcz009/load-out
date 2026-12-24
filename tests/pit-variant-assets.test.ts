@@ -1,0 +1,36 @@
+import {describe,it,expect} from 'vitest';
+import {readFileSync} from 'node:fs';
+import {PIT_VARIANT_KIT,PIT_VARIANT_GEOMETRY,PIT_VARIANT_BY_ID,PIT_DOLLY_VISUAL,pitBend} from '../src/barrier/pit-variant-kit';
+type Accessor={count:number;min?:number[];max?:number[]};
+type Primitive={attributes:{POSITION:number};indices?:number;material:number};
+type Gltf={accessors:Accessor[];meshes:{primitives:Primitive[]}[];materials:{name?:string;alphaMode?:string;pbrMetallicRoughness?:{baseColorTexture?:{index:number}}}[];nodes:{extras?:{foldedCount?:number;connectors?:unknown;visualOnly?:boolean}}[]};
+function glb(id:string){const b=readFileSync(new URL('../public/assets/blueprint-kit/models/'+id+'.glb',import.meta.url));expect(b.toString('ascii',0,4)).toBe('glTF');expect(b.readUInt32LE(4)).toBe(2);expect(b.readUInt32LE(8)).toBe(b.length);const n=b.readUInt32LE(12);return {b,json:JSON.parse(b.toString('utf8',20,20+n).trim()) as Gltf};}
+describe('Original pit/queue art',()=>{
+ it('has 17 unique authored model and transparent thumbnail pairs',()=>expect(new Set(PIT_VARIANT_KIT.map(p=>p.id)).size).toBe(17));
+ for(const item of PIT_VARIANT_KIT)it(item.id+' has matching geometry, mobile-sized primitives and RGBA art',()=>{
+  const {b,json}=glb(item.id),stats=PIT_VARIANT_GEOMETRY[item.id];
+  const primitives=json.meshes.flatMap(m=>m.primitives);
+  expect(b.length).toBe(stats.bytes);expect(b.length).toBeLessThan(512*1024);
+  expect(primitives.length).toBe(stats.drawCalls);expect(primitives.length).toBeLessThanOrEqual(8);
+  expect(primitives.reduce((n,p)=>n+json.accessors[p.indices??p.attributes.POSITION].count/3,0)).toBe(stats.triangles);expect(stats.triangles).toBeLessThan(5000);
+  const positions=primitives.map(p=>json.accessors[p.attributes.POSITION]);
+  const min=[0,1,2].map(i=>Math.min(...positions.map(p=>p.min![i]))),max=[0,1,2].map(i=>Math.max(...positions.map(p=>p.max![i])));
+  expect(min[1]).toBeCloseTo(0,5);
+  for(let i=0;i<3;i++)expect(max[i]-min[i]).toBeCloseTo(item.dims[i],3);
+  for(const [i,num] of [min[0],max[0],min[2],max[2]].entries())expect(num).toBeCloseTo(item.bounds[i],3);
+  if(item.id.startsWith('pit-')&&item.id!=='pit-dolly-empty'){
+   expect(json.materials.some(m=>m.alphaMode==='MASK'&&m.pbrMetallicRoughness?.baseColorTexture)).toBe(true);
+   expect(json.materials.some(m=>m.name==='Embossed checker plate'&&m.pbrMetallicRoughness?.baseColorTexture)).toBe(true);
+  }
+  if(item.connectors)expect(json.nodes.some(n=>JSON.stringify(n.extras?.connectors)===JSON.stringify(item.connectors))).toBe(true);
+  if(item.variant==='dolly')expect(json.nodes.some(n=>n.extras?.foldedCount===item.contents)).toBe(true);
+  const png=readFileSync(new URL('../public/assets/blueprint-kit/images/'+item.id+'.png',import.meta.url));expect(png.toString('hex',0,8)).toBe('89504e470d0a1a0a');expect(png.readUInt32BE(16)).toBe(360);expect(png.readUInt32BE(20)).toBe(320);expect(png[25]).toBe(6);
+ });
+ it('preserves exact fictional connector math, terminal ends and nine folded stack count',()=>{
+  expect(PIT_VARIANT_BY_ID['pit-straight-1m'].connectors?.map(p=>p.x)).toEqual([-.5,.5]);
+  expect(PIT_VARIANT_BY_ID['pit-gate-2m'].connectors?.map(p=>p.x)).toEqual([-1,1]);
+  expect(pitBend(5.625).connectors[1].headingDeg).toBe(2.8125);
+  expect(PIT_VARIANT_BY_ID['pit-end-left'].connectors).toHaveLength(1);expect(PIT_VARIANT_BY_ID['pit-end-right'].connectors).toHaveLength(1);
+  expect(PIT_VARIANT_BY_ID['pit-dolly-loaded'].contents).toBe(9);expect(PIT_DOLLY_VISUAL.capacity).toBe(9);
+ });
+});

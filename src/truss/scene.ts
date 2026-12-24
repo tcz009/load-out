@@ -1,3 +1,4 @@
+import {pitVariant} from '../barrier/pit-placement';
 /**
  * Truss Master — Three.js presentation layer.
  *
@@ -9,6 +10,7 @@
  * raycast, rendering modes and celebration animation.
  */
 import * as THREE from 'three';
+import {VenueEffectKit} from '../render/venue-effect-kit';
 import {sampleAfterfilmShot,DEFAULT_AFTERFILM_SHOTS,type AfterfilmShot} from '../venues/afterfilm';
 import { roomKitFor, ROOM_PRESETS, isClubRoom, clubProfile, roomFootprint, historicalPrintworks, roomCeilingM, type ClubProfile } from './room-blueprint';
 import { BOX_TRUSS_CHORD_OFFSET, BOX_TRUSS_CORNER_PORT_DEPTH } from './box-truss-art-profile';
@@ -1048,6 +1050,10 @@ export class TrussScene {
   private lastPlacedSig = '';
   private roomShell: THREE.Group | null = null;
   private roomGlow: THREE.Group | null = null;
+  private readonly roomFx=new VenueEffectKit();
+  private roomFxStart=0;
+  private roomFxHeight=3;
+  private roomFxReduced=false;
   private roomClub=false;
   private roomClubProfile:ClubProfile|undefined;
   private roomGrid:GridSize|null=null;
@@ -1247,9 +1253,9 @@ export class TrussScene {
     this.perspective.far=historic?900:220;this.perspective.updateProjectionMatrix();
     if(!grid)return;
     const g=new THREE.Group(),w=grid.width*.5,d=grid.depth*.5,h=roomCeilingM(preset)??(this.roomClub?Math.min(4.8,grid.height*.5):Math.min(2.9,grid.height*.5));
-    this.roomShell=g; this.scene.add(g);
+    this.roomShell=g; this.scene.add(g);this.roomFxHeight=h;
     // Prioritise the real room GLBs while the older global catalogue warms.
-    const roomIds=roomKitFor(preset).map(id=>KIT_COMPONENT_MODELS[id]).filter(Boolean);
+    const roomIds=roomKitFor(preset).filter(id=>!pitVariant(id)&&!id.startsWith('prolight-')).map(id=>KIT_COMPONENT_MODELS[id]).filter(Boolean);
     void loadKitModels(roomIds).then(()=>{if(!this.disposed&&this.roomShell===g)this.refreshKitModels();});
     const shellBatches=new Map<number,number[][]>();
     const box=(x:number,y:number,z:number,sx:number,sy:number,sz:number,color:number)=>{
@@ -1367,8 +1373,19 @@ export class TrussScene {
     lines.name='room-edit-grid';g.add(lines);
   }
 
+  private roomRotorAngle(angle:number):void{
+    // Rotate only the named per-instance rotor on an authored game fixture;
+    // shared GLB resources and supporting frame transforms remain untouched.
+    for(const item of this.items.placed){
+      if(item.piece.componentId!=='prolight-mirror-ball')continue;
+      const rotor=item.group.getObjectByName('mirror-ball-rotor');
+      if(rotor)rotor.rotation.y=(rotor.userData.roomRotorBaseY??=rotor.rotation.y)+angle;
+    }
+  }
+
   /** Preview the installed uplights only; cosmetic game lighting, not power validation. */
   setRoomShow(active:boolean,pieces:PlacedPiece[]):void{
+    this.roomFx.stop();this.roomRotorAngle(0);
     if(this.roomGlow){this.scene.remove(this.roomGlow);this.roomGlow.traverse(o=>{if(o instanceof THREE.InstancedMesh)o.dispose();if(o instanceof THREE.Mesh||o instanceof THREE.LineSegments){o.geometry.dispose();(o.material as THREE.Material).dispose();}else if(o instanceof THREE.Sprite){o.material.map?.dispose();o.material.dispose();}});this.roomGlow=null;}
     if(this.roomWorkLight){[this.hemi.intensity,this.sun.intensity,this.fill.intensity]=this.roomWorkLight;this.roomWorkLight=null;}
     const editGrid=this.roomShell?.getObjectByName('room-edit-grid');if(editGrid)editGrid.visible=!active;
@@ -1377,6 +1394,13 @@ export class TrussScene {
     const archivalRoom=this.roomClubProfile==='historic-press'||this.roomClubProfile==='inkwells';
     this.hemi.intensity=archivalRoom?.58:this.roomClub?.40:.72;this.sun.intensity=archivalRoom?.49:this.roomClub?.37:.55;this.fill.intensity=archivalRoom?.55:this.roomClub?.44:.52;
     const group=new THREE.Group();this.roomGlow=group;this.scene.add(group);
+    if(this.roomGrid){
+      if(!this.roomFx.group.parent)this.scene.add(this.roomFx.group);
+      this.roomFxStart=this.clock;this.roomFxReduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+      this.roomFx.start(pieces.map(p=>({id:p.componentId,position:[p.anchor[0]*.5,p.anchor[1]*.5,p.anchor[2]*.5],yaw:-p.orientation*Math.PI*.5})),
+        {minX:0,maxX:this.roomGrid.width*.5,minY:0,maxY:this.roomFxHeight,minZ:0,maxZ:this.roomGrid.depth*.5},
+        {mobile:matchMedia('(max-width:760px)').matches,reducedMotion:this.roomFxReduced});
+    }
     const colors=this.roomClub?(this.roomClubProfile==='retro'?[0xef389e,0x332cf9,0x24a65d]:this.roomClubProfile==='theatre'?[0xef9640,0xdc335b,0x795cff]:[0xe83f90,0x795cff,0x20b7ff]):[0xfeb868,0xa77dff,0x69c5ff];
     for(const [i,p] of pieces.filter(p=>p.componentId==='light-led-uplight-bar'||p.componentId==='festival-light-profile').slice(0,8).entries()){
       const color=colors[i%colors.length],x=p.anchor[0]*.5,z=p.anchor[2]*.5;
@@ -1579,7 +1603,7 @@ export class TrussScene {
     const id = KIT_COMPONENT_MODELS[comp.id];
     if(!id)return undefined;
     const template=kitModel(id);
-    if(!template&&(id.startsWith('v3-')||Boolean(this.roomShell))&&!this.touringModelsRequested.has(id)){
+    if(!template&&(id.startsWith('v3-')||Boolean(pitVariant(id))||id.startsWith('prolight-')||Boolean(this.roomShell))&&!this.touringModelsRequested.has(id)){
       this.touringModelsRequested.add(id);
       void loadKitModels([id]).then(()=>{if(!this.disposed)this.refreshKitModels();});
     }
@@ -2270,6 +2294,8 @@ export class TrussScene {
     if (this.disposed) return;
     const step = Math.max(0, Math.min(0.05, dt));
     this.clock += step;
+    this.roomFx.tick(this.clock-this.roomFxStart,1);
+    if(this.roomFx.active&&!this.roomFxReduced)this.roomRotorAngle((this.clock-this.roomFxStart)*.21);
     if(this.roomClub&&this.roomGlow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
       for(const [i,o] of this.roomGlow.children.entries()){
         if(o instanceof THREE.LineSegments){const m=o.material as THREE.LineBasicMaterial;m.opacity=.64+.13*Math.sin(this.clock*.9+i*.7);}
@@ -2382,6 +2408,7 @@ export class TrussScene {
     this.previewBadMat.dispose();
     this.hintMat.dispose();
     this.setRoom(null);
+    this.roomFx.dispose();
     this.grid.geometry.dispose();
     (this.grid.material as THREE.Material).dispose();
     this.floor.geometry.dispose();

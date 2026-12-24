@@ -264,5 +264,19 @@
         "seconds": 3.859
       }
     ]
+  },
+  {
+    "event": "gaffer.v3.ops.event.build_it",
+    "category": "reward",
+    "caption": "If you build it, they will come.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 4,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.event.build_it.mp3",
+        "seconds": 2.351
+      }
+    ]
   }
 ]

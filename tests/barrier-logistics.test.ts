@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {LOGISTICS_JOBS,newLogisticsState,logisticsStep,readLogistics,writeLogistics,logisticsDone,logisticsUnlocked,type LogisticsState,type LogisticsAction} from '../src/barrier/logistics-plan';
 const storage=()=>{const m=new Map<string,string>();return {getItem:(k:string)=>m.get(k)??null,setItem:(k:string,v:string)=>m.set(k,v),m};};
 describe('Barrier Logistics game-only plan and stock',()=>{
- for(const job of LOGISTICS_JOBS) it(job.title+' uses exact stock; rejects invalid actions; completes and saves the full shift',()=>{
+ for(const job of LOGISTICS_JOBS.filter(j=>!j.mode)) it(job.title+' uses exact stock; rejects invalid actions; completes and saves the full shift',()=>{
   let s=newLogisticsState();const data=storage();
   const ok=(a:LogisticsAction)=>{const r=logisticsStep(job,s,a);expect(r.issue).toBeUndefined();s=r.state;writeLogistics(job,s,data);expect(readLogistics(job,data)).toEqual(s);};
   const bad=(a:LogisticsAction)=>{const before=s;const r=logisticsStep(job,s,a);expect(r.issue).toBeTruthy();expect(r.state).toEqual({...before,mistakes:before.mistakes+1});s=r.state;};

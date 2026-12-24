@@ -174,3 +174,7 @@
 .ce-hire-check ul{margin:6px 0 0;padding-left:17px;display:grid;gap:4px}
 .ce-order[data-service=rush]{border-color:#d1aa5a}
 .ce-job .ce-order [data-ce-action=rush-job]{min-height:44px;color:#ffd360}
+
+.ce-selected [data-ce-action=joint-snap]{width:100%;margin-top:6px}.ce-selected [data-ce-action=joint-snap][aria-pressed=true]{border-color:#a0dbbb;color:#b7f8cb}.ce-selected [data-ce-action=joint-snap][hidden]{display:none}
+
+.ce-transform [hidden]{display:none!important}.ce-transform [data-ce=angle]{width:72px}.ce-transform [data-ce-action=rotate-quarter]{flex:none}

@@ -5,12 +5,12 @@ import {barrierOperationsCue,tourOperationsCue} from '../src/game/operations-voi
 import {createTour} from '../src/touring/tour-day';
 import {PHONE_BANTER,PHONE_BANTER_EVENT,shouldShowPhoneBanter} from '../src/game/written-banter';
 describe('approved operations recordings',()=>{
- it('registers exactly nineteen distinct existing MP3s without colliding',()=>{
-  expect(OPERATIONS_GAFFER_CUES).toHaveLength(19);
+ it('registers exactly twenty distinct existing MP3s without colliding',()=>{
+  expect(OPERATIONS_GAFFER_CUES).toHaveLength(20);
   expect(new Set(ALL_GAFFER_CUES.map(c=>c.event)).size).toBe(ALL_GAFFER_CUES.length);
   for(const c of OPERATIONS_GAFFER_CUES){expect(c.takes).toHaveLength(1);expect(c.takes[0].seconds).toBeGreaterThan(2);expect(existsSync('public/audio/packs/gaffer/'+c.takes[0].file)).toBe(true);}
   const phone=OPERATIONS_GAFFER_CUES.find(c=>c.event===PHONE_BANTER_EVENT)!;
-  expect(phone.caption).toBe(PHONE_BANTER);expect(phone.optional).toBe(true);expect(phone.cooldownSec).toBe(300);
+  expect(OPERATIONS_GAFFER_CUES.find(c=>c.event==='gaffer.v3.ops.event.build_it')?.caption).toBe('If you build it, they will come.');expect(phone.caption).toBe(PHONE_BANTER);expect(phone.optional).toBe(true);expect(phone.cooldownSec).toBe(300);
  });
  it('keeps Mojo and Shield phases relevant and refuses nonexistent captions',()=>{
   expect(barrierOperationsCue('pit-stillage','delivery')).toBe('gaffer.v3.ops.mojo.brief');

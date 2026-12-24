@@ -1,6 +1,7 @@
 /** Deterministic, save-friendly event-management simulation. All rates are game credits
  * and compressed game time, not real staffing estimates or construction instructions. */
-import {CREATIVE_BY_ID,itemPartCount,itemPrice,itemFootprint,itemQuantity,type CreativeItem} from './creative-plan';
+import {pitVariant,validKitAngle} from '../barrier/pit-placement';
+import {CREATIVE_BY_ID,layoutBounds,itemPartCount,itemPrice,itemFootprint,itemQuantity,type CreativeItem} from './creative-plan';
 
 export const CREW_DEPARTMENTS=['barriers','flooring','seating','rigging','production','power','site','exhibition'] as const;
 export type CrewDept=typeof CREW_DEPARTMENTS[number];
@@ -21,7 +22,7 @@ const phases:LogisticsPhase[]=['queued','en-route','unloading','staged','install
 const clamp=(value:unknown,min:number,max:number,fallback=min)=>typeof value==='number'&&Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
 function crewFor(item:CreativeItem):CrewDept{
  const id=item.assetId,a=CREATIVE_BY_ID[id],group=a?.group??'';
- if(id==='set-pit'||/barrier|fence|chapter-8|^met-/.test(id))return 'barriers';
+ if(id==='set-pit'||pitVariant(id)||/barrier|fence|chapter-8|^met-|steelshield/.test(id))return 'barriers';
  if(/flooring|trackway|carpet/.test(id))return 'flooring';
  if(id==='set-seats'||/seating|chair/.test(id))return 'seating';
  if(id==='set-power'||id==='set-indoor-power'||/generator|distro|^power-|feeder|cable.ramp/.test(id))return 'power';
@@ -96,12 +97,11 @@ export function jobEta(state:LogisticsState,j:LogisticsJob):number{
 function validItem(i:unknown):i is CreativeItem{
  if(!i||typeof i!=='object')return false;
  const v=i as CreativeItem;
- return !!CREATIVE_BY_ID[v.assetId]&&Number.isSafeInteger(v.key)&&[v.x,v.z,v.angle,v.height].every(Number.isFinite)&&v.angle%90===0&&v.height>=0&&v.height<=12;
+ return !!CREATIVE_BY_ID[v.assetId]&&Number.isSafeInteger(v.key)&&[v.x,v.z,v.angle,v.height].every(Number.isFinite)&&validKitAngle(v.assetId,v.angle)&&v.height>=0&&v.height<=12;
 }
 function overlaps(a:CreativeItem,b:CreativeItem){
- const ext=(i:CreativeItem)=>{const f=itemFootprint(i)??[1,1];return i.angle%180?[f[1],f[0]]:f;};
- const [ax,az]=ext(a),[bx,bz]=ext(b);
- return Math.abs(a.x-b.x)<(ax+bx)/2&&Math.abs(a.z-b.z)<(az+bz)/2;
+ const x=layoutBounds(a),y=layoutBounds(b);
+ return x.left<y.right&&x.right>y.left&&x.near<y.far&&x.far>y.near;
 }
 function isStage(item:CreativeItem){return CREATIVE_BY_ID[item.assetId]?.tags.includes('stage');}
 /** Jobs rely only on actual pending orders. Previously installed items need not wait. */

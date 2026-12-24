@@ -1,3 +1,4 @@
+import { BARRIER_ANGLE_STEP } from '../barrier/pit-placement';
 import { COMPONENTS, getComponent, orientationCount, PALETTE_GROUPS } from './components';
 import { keyOfCanonical, placementExtent } from './placement';
 import { roomFootprint, roomKitFor, roomPiecePose, roomPlacementError, roomPreset, historicalPrintworks } from './room-blueprint';
@@ -91,7 +92,7 @@ export class DrawingSchool {
   if(b){
    switch(b.dataset.ds){
     case 'close':this.h.close();return;case 'mode':this.mode=b.dataset.mode as typeof this.mode;this.selected=null;this.h.select(null);this.message=this.mode==='measure'?'Tap two grid points to measure their distance.':this.mode==='select'?'Tap a placed symbol to edit it.':'Pick kit and a grid point.';if(this.mode==='measure')this.measure=[];break;
-    case 'turn':if(this.mode==='select'&&this.selected){this.h.rotate();this.selected=null;this.h.select(null);}else this.rotation=(this.rotation+1)%24;break;
+    case 'turn':if(this.mode==='select'&&this.selected){this.h.rotate();this.selected=null;this.h.select(null);}else this.rotation=(this.rotation+1)%orientationCount(getComponent(this.id)?.orientationMode??'cube');break;
     case 'place':this.mode='place';this.place(this.x,this.z);break;
     case 'labels':this.labels=!this.labels;break;case 'zoom-in':this.zoom=historicalPrintworks(roomPreset(this.h.design().tags))?Math.min(12,this.zoom*1.6):Math.min(3,this.zoom+.5);break;case 'zoom-out':this.zoom=historicalPrintworks(roomPreset(this.h.design().tags))?Math.max(1,this.zoom/1.6):Math.max(1,this.zoom-.5);break;case 'fit':this.zoom=1;break;
     case 'undo':this.h.undo();this.selected=null;break;case 'redo':this.h.redo();this.selected=null;break;
@@ -141,7 +142,7 @@ export class DrawingSchool {
   this.el.querySelector<HTMLButtonElement>('[data-ds=delete]')!.disabled=!this.selected;
   this.el.querySelector<HTMLButtonElement>('[data-ds=undo]')!.disabled=!this.h.engine().canUndo;
   this.el.querySelector<HTMLButtonElement>('[data-ds=redo]')!.disabled=!this.h.engine().canRedo;
-  this.el.querySelector('[data-ds=turn]')!.textContent=this.mode==='select'?'Turn selected':'Turn option '+(this.rotation+1);
+  this.el.querySelector('[data-ds=turn]')!.textContent=this.mode==='select'?'Turn selected':getComponent(this.id)?.orientationMode==='fine-yaw'?'Turn '+(this.rotation*BARRIER_ANGLE_STEP).toFixed(2)+'°':'Turn option '+(this.rotation+1);
   this.el.querySelectorAll<HTMLElement>('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===this.mode)));
   this.el.querySelector<HTMLInputElement>('[data-ds-input=x]')!.value=String(this.x*.5);
   this.el.querySelector<HTMLInputElement>('[data-ds-input=z]')!.value=String(this.z*.5);

@@ -1,0 +1,3 @@
+# Jim — build it, they will come
+
+Owner request, 24 December 2026: “If you build it, they will come.” Generated one approved line using the same existing ElevenLabs Jim – Cockney London voice and Multilingual v2 model as the operations pack. One take, 16 credits; no music or other material generated. Original 2.351s MP3 level-matched by +5.5 dB to mono 44.1kHz 128kbps; measured peak −4.8dBFS, mean −20.3dBFS. Exact caption and one registered cue are used on the successfully validated Own Your Event crowd reveal, replacing the previous reveal cue in non-exhibition events. Prior dialogue stops at the mode transition; invalid GO or repeated reload does not trigger this line. The user received the isolated recording.

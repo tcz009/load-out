@@ -25,3 +25,9 @@
 .bl-plan .bl-slot{font-size:.61rem;padding:2px 3px;min-height:23px;min-width:29px}
 
 .bl-voice{margin:2px 0 6px;color:#ffe0a1;font-size:.78rem;line-height:1.2}.bl-voice[hidden]{display:none}
+/* New Arena drawing controls remain reachable on narrow phones: selected kit
+   collapses the inventory; the same numbered bays remain available as buttons. */
+.bl-shift[data-family=arena] .bl-plan .bl-slot,.bl-shift[data-family=queue] .bl-plan .bl-slot{font-size:.61rem;min-width:27px;min-height:23px;padding:2px 3px}
+.bl-shift[data-family=arena] .bl-controls [data-bl=deselect],.bl-shift[data-family=queue] .bl-controls [data-bl=deselect]{flex:1 1 42%}
+.bl-shift[data-family=arena] .bl-controls [data-bl=rotate],.bl-shift[data-family=queue] .bl-controls [data-bl=rotate]{flex:1 1 42%}
+.bl-shift[data-family=arena] .bl-bays button,.bl-shift[data-family=queue] .bl-bays button{flex:1 1 90px;min-height:42px}

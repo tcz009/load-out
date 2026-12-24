@@ -1,3 +1,6 @@
+import {PROLIGHT_KIT} from './prolight-kit';
+import { PIT_VARIANT_KIT } from '../barrier/pit-variant-kit';
+import { barrierBounds, barrierJoint, fineBarrier, pitInstalled, pitVariant, queueBarrier, BARRIER_ANGLE_STEP } from '../barrier/pit-placement';
 import type { GridSize, PlacedPiece } from './types';
 
 export const ROOM_PRESETS = [
@@ -17,15 +20,18 @@ export const ROOM_PRESETS = [
   { id:'printworks-inkwells-2022', label:'Printworks 2022 · Inkwells', description:'Basement beneath the Press Halls: 118 × 8.5 m, 2.7 m ceiling, concrete colonnades and ink pipework. Historical dimensions; exact column and production positions are illustrative.', grid:{width:17,depth:236,height:6}, aisle:false },
 ] as const;
 export type RoomPreset = typeof ROOM_PRESETS[number];
+const EFFECT_ROOM_KIT=PROLIGHT_KIT.map(p=>p.id);
+const QUEUE_KIT=PIT_VARIANT_KIT.filter(p=>queueBarrier(p.id)).map(p=>p.id);
+const PIT_ROOM_KIT=PIT_VARIANT_KIT.filter(p=>pitInstalled(p.id)).map(p=>p.id);
 export const ROOM_KIT = [
  'seating-vip-padded-chair','seating-folding-chair','room-banquet-table','room-trestle-table','room-poseur-table','room-buffet-table','room-dancefloor-panel',
  'festival-deck-2x1','festival-deck-2x2','stand-tv-floor','screen-tv-55','screen-tv-75',
- 'light-led-uplight-bar','stand-speaker-tripod','foh-sound-desk','foh-lighting-desk',
+ 'light-led-uplight-bar','stand-speaker-tripod','foh-sound-desk','foh-lighting-desk',...QUEUE_KIT,...EFFECT_ROOM_KIT,
 ] as const;
 export const CLUB_KIT=[
  'room-dj-console','dj-turntable-1210','dj-cdj-player','dj-mixer','room-horn-sub','room-horn-top','festival-subwoofer','festival-line-array',
  'room-stage-riser','room-laser-stand','room-laser-fixture','stage-hazer','festival-light-profile','light-led-uplight-bar','festival-led-outdoor','festival-deck-2x2','festival-bar-counter',
- 'room-poseur-table','room-trestle-table','room-buffet-table','foh-sound-desk','foh-lighting-desk','room-dancefloor-panel',
+ 'room-poseur-table','room-trestle-table','room-buffet-table','foh-sound-desk','foh-lighting-desk','room-dancefloor-panel',...PIT_ROOM_KIT,...QUEUE_KIT,...EFFECT_ROOM_KIT,
 ] as const;
 export const isClubRoom=(room:RoomPreset|undefined)=>Boolean(room && !['conference','gala','empty'].includes(room.id));
 export type ClubProfile = 'press'|'industrial'|'box'|'theatre'|'retro'|'historic-press'|'inkwells';
@@ -37,8 +43,9 @@ export const historicalPrintworks=(room:RoomPreset|undefined):boolean=>Boolean(r
 export const roomCeilingM=(room:RoomPreset|undefined)=>historicalPrintworks(room)?room?.id==='printworks-inkwells-2022'?2.7:16.8:undefined;
 export const hasClubStarter=(room:RoomPreset|undefined):boolean=>Boolean(room?.id.endsWith('-inspired')||historicalPrintworks(room));
 export const roomKitFor=(room:RoomPreset|undefined):readonly string[]=>room?.id==='printworks-inkwells-2022'?CLUB_KIT.filter(id=>id!=='room-laser-stand'):isClubRoom(room)?CLUB_KIT:ROOM_KIT;
-export const roomHasLighting=(pieces:readonly PlacedPiece[])=>pieces.some(p=>['light-led-uplight-bar','room-laser-fixture','festival-light-profile','festival-led-outdoor'].includes(p.componentId));
+export const roomHasLighting=(pieces:readonly PlacedPiece[])=>pieces.some(p=>['light-led-uplight-bar','room-laser-fixture','festival-light-profile','festival-led-outdoor',...EFFECT_ROOM_KIT].includes(p.componentId));
 const sizes:Record<string,readonly [number,number]> = {
+ ...Object.fromEntries(PROLIGHT_KIT.map(p=>[p.id,[p.dims[0],p.dims[2]] as const])),
  'seating-vip-padded-chair':[.56,.61],'seating-folding-chair':[.56,.59],
  'room-banquet-table':[1.8,1.8],'room-dancefloor-panel':[1,1],
  'room-trestle-table':[1.8,.75],'room-poseur-table':[.7,.7],'room-buffet-table':[1.8,.85],
@@ -54,9 +61,12 @@ const sizes:Record<string,readonly [number,number]> = {
 export function roomPreset(tags:readonly string[]|undefined):RoomPreset|undefined{
  return ROOM_PRESETS.find(p=>tags?.includes('room:'+p.id));
 }
-export const isRoomKit = (id:string):boolean => Object.hasOwn(sizes,id);
+export const isRoomKit = (id:string):boolean => Object.hasOwn(sizes,id)||fineBarrier(id);
+export const roomOrientationCount=(id:string)=>fineBarrier(id)?128:4;
+const barrierPose=(p:PlacedPiece)=>({assetId:p.componentId,x:p.anchor[0]*.5,z:p.anchor[2]*.5,angle:(360-p.orientation*BARRIER_ANGLE_STEP)%360});
 type Rect = { left:number; right:number; near:number; far:number };
 export function roomFootprint(piece:PlacedPiece):Rect|undefined{
+ if(fineBarrier(piece.componentId))return barrierBounds(barrierPose(piece));
  const size=sizes[piece.componentId];
  if(!size)return undefined;
  const [w,d]=piece.orientation%2?[size[1],size[0]]:size;
@@ -98,6 +108,7 @@ export function roomPlacementError(p:PlacedPiece,pieces:readonly PlacedPiece[],g
   if(!pieces.some(q=>q.componentId===support.support&&p.anchor[1]===q.anchor[1]+support.y&&contains(roomFootprint(q)!,r)))return 'Matching base or console is missing.';
  }else if(p.anchor[1]!==0)return 'Place room furniture on the floor.';
  if(preset.id==='printworks-inkwells-2022'&&['room-laser-stand','room-laser-fixture'].includes(p.componentId)&&(p.componentId==='room-laser-stand'||p.anchor[1]>0))return 'The basement ceiling is too low for the tall laser stand.';
+ const effect=PROLIGHT_KIT.find(x=>x.id===p.componentId);if(effect&&effect.dims[1]>(roomCeilingM(preset)??grid.height*.5))return 'That scenic fixture is taller than this room.';
  if(p.anchor[1]<0||p.anchor[1]>=grid.height)return 'Keep the piece within the room height.';
  if(r.left<.15||r.right>w-.15||r.near<.15||r.far>d-.15)return 'Keep the whole piece inside the room.';
  if(r.far>d-1)return 'Keep the marked entrance walk clear.';
@@ -107,7 +118,7 @@ export function roomPlacementError(p:PlacedPiece,pieces:readonly PlacedPiece[],g
    if((p.componentId.startsWith('screen-tv-')&&other.componentId==='stand-tv-floor')||(other.componentId.startsWith('screen-tv-')&&p.componentId==='stand-tv-floor'))continue;
    if(other.anchor[1]!==p.anchor[1])continue;
    const q=roomFootprint(other);
-   if(q&&overlaps(r,q))return 'That room kit overlaps another item.';
+   if(q&&overlaps(r,q)&&!barrierJoint(barrierPose(p),barrierPose(other)))return 'That room kit overlaps another item.';
  }
  return null;
 }

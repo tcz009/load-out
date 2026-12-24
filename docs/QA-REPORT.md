@@ -1,5 +1,12 @@
 # QA report — LOAD OUT
 
+## v3.3.3 — Barrier transport, Blueprint joints and venue effects beta (24 December 2026)
+
+- Local 819/819 unit tests (87 files), 100 career replays, TypeScript, 396 audio files and 268 registered assets. The final mirror-reflection polish passed its four focused unit tests and production build.
+- Actual Chromium gameplay checks: three Arena/reception logistics flows (including stage-ready, return and save); two precise-angle Blueprint designer/save flows; successful Own Your Event GO with the new Jim recording; nine-fixture room animation/cleanup plus reduced-motion phone preview; Own Your Event hire/GO/strike cleanup. Final polished room browser replay passed.
+- Original 17 barrier/queue and nine venue-effect model/image pairs. The new assets load on demand; mobile visual-effect emitters are capped. Existing PWA saves are preserved. Barrier positions, fictional crew qualifications and show effects are game simulations, not real-world design or operational advice.
+- Full exact-SHA GitHub release gate and physical iPhone acceptance remain separate.
+
 ## v3.3.2 — Historical Printworks rooms (24 December 2026)
 
 - Venue dimensions taken from the 2022 venue brochure (music-season configuration, not redevelopment); three separately editable rooms and preserved compact legacy room. Exact placement/rig/column details remain interpretive. [Historical reference and scope](PRINTWORKS-HISTORICAL-REFERENCE.md).

@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.3.3 — Modular pit & queue kit, live event effects and Jim reveal (beta)
+
+- Original 17-piece barrier/transport/queue art family: 1m straight aluminium, fine-angle modules, reverse and flexi visual, gates and ends, folded stock and empty/loaded black dolly, red/black chrome belt runs; matching transparent renders and measured visual connector data.
+- Three progressively harder Arena logistics shifts and reception queue; nine folded units, separate gate cargo, paired fictional crew, plan decisions, exact stock and return, saved progression; existing shifts remain.
+- Actual individually editable barrier and queue parts in Blueprint rooms and Own Your Event, 2.8125° turn controls and optional magnetic visual joint snapping in event builder. The old virtual 4.9m hire-bank billing is preserved while displaying five individual sections instead of stretching a single model. Transport does not satisfy the game’s show-ready barrier check.
+- Nine original lighting and effect models with real in-game preview: mirror ball and pinspot, starcloth, UV bar, gobo, battery uplight, LED channel, confetti and cosmetic plume. Bounded effects, reduced motion, disposal; no real operation guidance.
+- One owner-requested Jim line on successful venue crowd reveal; no repeated take, no new music. New asset packs cached on demand rather than initial PWA install.
+
 ## 3.3.2 — Original Printworks historical-scale beta rooms
 
 - Three independently editable pre-closure venue rooms at documented music-season scale: Press Halls Electronic Side, Live Side and Inkwells, separate ceiling heights and distinctive cutaway architecture, with full show enclosures and illustrative house lighting. Original compact room and saves retained.

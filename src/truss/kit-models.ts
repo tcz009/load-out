@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {pitVariant} from '../barrier/pit-placement';
 import { KIT_MODEL_URLS, type KitModelId } from './kit-bench';
 import { FESTIVAL_MODEL_URLS } from '../festival/festival-kit';
 
@@ -289,7 +290,7 @@ function loadTemplate(id: KitModelId, loader: GLTFLoader): Promise<void> {
  * with concurrent GLB downloads and mesh decoding. */
 export function loadKitModels(ids?: readonly string[]): Promise<void> {
   if (!ids && pending) return pending;
-  const selected = [...new Set(ids ?? [...MODEL_ENTRIES.keys()].filter(id=>!id.startsWith('v3-')))] as KitModelId[];
+  const selected = [...new Set(ids ?? [...MODEL_ENTRIES.keys()].filter(id=>!id.startsWith('v3-')&&!pitVariant(id)&&!id.startsWith('prolight-')))] as KitModelId[];
   const work = (async () => {
     const loader = new GLTFLoader();
     for (let i = 0; i < selected.length; i += 6) {

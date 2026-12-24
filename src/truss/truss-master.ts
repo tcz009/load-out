@@ -1,7 +1,7 @@
 import { DrawingSchool } from './drawing-school';
 import {requestCreativeVoice,type CreativeVoiceHook} from '../game/creative-voice';
 import {afterfilmSupport,recordAfterfilm,saveAfterfilm,readAfterfilm,downloadAfterfilm,DEFAULT_AFTERFILM_SHOTS,sampleAfterfilmShot,type AfterfilmShot,type Afterfilm} from '../venues/afterfilm';
-import { ROOM_PRESETS, roomKitFor, roomPreset, roomPlacementError, roomPiecePose, roomTargetHeights, roomHasLighting, clubStarterPieces, hasClubStarter, clubProfile, isClubRoom, isRoomKit, type RoomPreset } from './room-blueprint';
+import { ROOM_PRESETS, roomKitFor, roomPreset, roomPlacementError, roomPiecePose, roomTargetHeights, roomHasLighting, clubStarterPieces, hasClubStarter, clubProfile, isClubRoom, isRoomKit, roomOrientationCount, type RoomPreset } from './room-blueprint';
 import {markCrew} from '../venues/creative-career';
 import { remainingDeliveryStock } from './studio';
 /**
@@ -1691,7 +1691,7 @@ export class TrussMaster {
       })
       .join('');
     const info = selected
-      ? `<strong>${esc(selected.name)}</strong><span>${esc(selected.description)}</span><small>${selected.weightKg} kg each${selected.orientationMode !== 'fixed' ? ' · use Turn L / Turn R to rotate' : ''}</small>`
+      ? `<strong>${esc(selected.name)}</strong><span>${esc(selected.description)}</span><small>${(selected.tags?.includes('barrier-variants')||selected.tags?.includes('prolight-effects'))?'Visual game stock':selected.weightKg+' kg each'}${selected.orientationMode !== 'fixed' ? ' · use Turn L / Turn R to rotate' : ''}</small>`
       : this.screen === 'studio'
         ? `<strong>Pick a part.</strong><span>Tap the grid or a free socket to place it. Tap a placed part to select it, then drag to move or use Turn / Delete.</span>`
         : `<strong>Pick a part.</strong><span>Tap the rig to snap it on. Blue ghost pieces are the blueprint — tap a ghost to pick the right part for that spot.</span>`;
@@ -2140,7 +2140,7 @@ export class TrussMaster {
     if (!this.engine) return null;
     const room=this.screen==='studio'?roomPreset(this.studioDesign?.tags):undefined;
     if(room&&isRoomKit(componentId)){
-      const p=roomPiecePose(componentId,Math.round(hitGrid[0]),Math.round(hitGrid[2]),this.studioDrag?.orig.orientation??((this.rotationOffset%4+4)%4),this.engine.pieces);
+      const p=roomPiecePose(componentId,Math.round(hitGrid[0]),Math.round(hitGrid[2]),this.studioDrag?.orig.orientation??((this.rotationOffset%roomOrientationCount(componentId)+roomOrientationCount(componentId))%roomOrientationCount(componentId)),this.engine.pieces);
       if(roomPlacementError(p,this.engine.pieces,this.engine.grid,room))return null;
       const check=this.engine.check(p);
       if(!check.ok||!check.placement)return null;
@@ -2173,7 +2173,7 @@ export class TrussMaster {
       for(const height of roomTargetHeights(roomComp,this.engine?.pieces??[])){
         const pt=this.scene.raycastRoomLevel(nx,ny,height);
         if(!pt)continue;
-        const orientation=this.studioDrag?.orig.orientation??((this.rotationOffset%4+4)%4);
+        const orientation=this.studioDrag?.orig.orientation??((this.rotationOffset%roomOrientationCount(roomComp)+roomOrientationCount(roomComp))%roomOrientationCount(roomComp));
         const pose=roomPiecePose(roomComp,Math.round(pt.x/.5),Math.round(pt.z/.5),orientation,this.engine?.pieces??[]);
         if(pose.anchor[1]*.5===height)return {hit:hit??{kind:'floor',point:pt},hitGrid:[pt.x/.5,pt.y/.5,pt.z/.5]};
       }
@@ -2273,7 +2273,7 @@ export class TrussMaster {
         }
         const room=roomPreset(this.studioDesign?.tags);
         if(room&&isRoomKit(this.selectedComponent)){
-          this.showToast(roomPlacementError(roomPiecePose(this.selectedComponent,Math.round(hitGrid[0]),Math.round(hitGrid[2]),(this.rotationOffset%4+4)%4,this.engine.pieces),this.engine.pieces,this.engine.grid,room)??'That position is unavailable.','info',2.4);
+          this.showToast(roomPlacementError(roomPiecePose(this.selectedComponent,Math.round(hitGrid[0]),Math.round(hitGrid[2]),(this.rotationOffset%roomOrientationCount(this.selectedComponent)+roomOrientationCount(this.selectedComponent))%roomOrientationCount(this.selectedComponent),this.engine.pieces),this.engine.pieces,this.engine.grid,room)??'That position is unavailable.','info',2.4);
           return;
         }
       }
@@ -2435,6 +2435,12 @@ export class TrussMaster {
     if (!this.selectedComponent) {
       this.showToast('Pick a part first, then use Turn L / Turn R to rotate the snap preview.', 'info', 2.6);
       this.sfx('click');
+      return;
+    }
+    if(this.screen==='studio'&&roomPreset(this.studioDesign?.tags)&&isRoomKit(this.selectedComponent)){
+      this.rotationOffset+=dir;this.sfx('rotate');
+      const anchor=this.previewCandidate?.placement.anchor;
+      if(anchor){const next=this.chooseCandidate(this.selectedComponent,anchor);this.previewCandidate=next;this.scene.setPreview(next?.placement??null,Boolean(next));}
       return;
     }
     const all = this.engine.getCandidates(this.selectedComponent);

@@ -1,4 +1,4 @@
-// Exact approved event IDs plus written future briefs. No new recordings.
+// Exact approved recorded event IDs plus written future briefs.
 // See docs/review/new-creative-voice-plan.md before adding trigger calls.
 export const CREATIVE_VOICE_PLAN = {
   "gaffer.v3.blueprint.intro": {
@@ -96,6 +96,10 @@ export const CREATIVE_VOICE_PLAN = {
   "gaffer.v3.blueprint.go": {
     "brief": "You built it, mate. Now watch it come to life!",
     "event": "gaffer.v3.blueprint.go"
+  },
+  "gaffer.v3.ops.event.build_it": {
+    "brief": "If you build it, they will come.",
+    "event": "gaffer.v3.ops.event.build_it"
   },
   "gaffer.v3.event.opening": {
     "brief": "Stand by, crew. Take that opening cue when you're ready.",
