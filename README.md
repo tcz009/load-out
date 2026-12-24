@@ -10,7 +10,7 @@ LOAD OUT is a bright, original, mobile-first 3D truck-loading puzzle game. You a
 Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then take on **Let There Be Bass** in the Luton. Play in your browser without an account or a download. Demo progress stays on this device.
 
 - **Source:** <https://github.com/tcz009/load-out>
-- **Current candidate:** v3.2.0 (private review, pending exact release checks) — see [CHANGELOG.md](CHANGELOG.md)
+- **Current candidate:** v3.3.0 (private review, pending exact release checks) — see [CHANGELOG.md](CHANGELOG.md)
 - **Own Your Event:** manage exact hire orders and crew logistics; build festivals and numbered exhibition halls. See [managed event gameplay](docs/CREATIVE-EVENT-MANAGEMENT.md) and [Exhibition Crew](docs/EXHIBITION-EVENT-MANAGEMENT.md).
 - **Test evidence:** [docs/QA-REPORT.md](docs/QA-REPORT.md)
 
@@ -21,6 +21,8 @@ Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then 
 *v1.1 Fuller Loads: level 100's 50 required items complete at 71% fill — before the optional bonus kit.*
 
 ## What's in the game
+
+- **Festival operations (v3.3.0):** new paired barrier logistics and solid perimeter shifts, upper FOH telehandler delivery, 21 graded crew boards, three new 3D Followspot performances, artist changeover and fault recovery, game hire quotes with expedited delivery fees, six club-inspired editable room layouts, and a rare written Jim phone joke. See the [changelog](CHANGELOG.md) and [QA evidence](docs/QA-REPORT.md).
 
 - **Crew progression (v3.2.0):** 15 barrier shifts, four flooring shifts, three site-access shifts, two shopping-centre kiosk Chippy Crew jobs and 18 training-yard exercises for six fictional game-only plant/height tickets. Progression saves per shift, and new challenges include direct drag/rotation, route planning, blocked approaches and sorted strike. See [the crew progression audit](docs/CREW-SHIFT-PROGRESSION-AUDIT.md) for remaining department plans. Training Yard is a stylized game diagram, not real machinery qualification or operational instruction.
 

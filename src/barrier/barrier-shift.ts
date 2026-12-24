@@ -6,6 +6,9 @@ import { addBox, addCylinder } from '../forklift/forklift-rigs';
 import { kitModel, loadKitModels } from '../truss/kit-models';
 import type { AudioEngine } from '../game/audio';
 import './barrier-shift.css';
+import {LogisticsShift,preloadLogistics} from './logistics-shift';
+import {LOGISTICS_JOBS,logisticsDone,logisticsUnlocked,type LogisticsJob} from './logistics-plan';
+import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {barrierKey,barrierOrientation,barrierUnlocked,readBarrierProgress,recordBarrierProgress,validBarrierPlacement,type BarrierLevel,type BayChoice} from './barrier-progression';
 
 const RACK = new T.Vector3(-3.4,0,2.8);
@@ -410,18 +413,24 @@ class BarrierJob {
 export class BarrierShift {
  readonly root:HTMLElement;
  private menu:HTMLElement;
- private active:BarrierJob|null=null;
+ private active:BarrierJob|LogisticsShift|null=null;
  private abort=new AbortController();
  constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void){
   this.root=document.createElement('section');this.root.className='bc-hub';
   this.menu=document.createElement('div');this.menu.className='bc-hub-menu';
   this.renderMenu();
   this.root.append(this.menu);host.append(this.root);
-  this.menu.addEventListener('click',e=>{const button=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!button)return;if(button.dataset.bch==='exit'){this.onExit();return;}const job=ALL_JOBS.find(j=>barrierKey(j.id,j.level??1)===button.dataset.job);if(job&&barrierUnlocked(job.id,job.level??1,readBarrierProgress()))this.start(job);},{signal:this.abort.signal});
+  this.menu.addEventListener('click',e=>{const button=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!button)return;if(button.dataset.bch==='exit'){this.onExit();return;}const logistics=LOGISTICS_JOBS.find(j=>j.id===button.dataset.logisticsJob);if(logistics&&logisticsUnlocked(logistics)){void this.startLogistics(logistics);return;}const job=ALL_JOBS.find(j=>barrierKey(j.id,j.level??1)===button.dataset.job);if(job&&barrierUnlocked(job.id,job.level??1,readBarrierProgress()))this.start(job);},{signal:this.abort.signal});
  }
  private renderMenu(){
   const progress=readBarrierProgress();
-  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Barrier Crew</h2></div><button type="button" data-bch="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Pick your shift</h3><p>'+progress.length+' / '+ALL_JOBS.length+' shifts complete · Learn, plan, then run and strike. Complete each level to open the next.</p><div class="bc-hub-grid">'+ALL_JOBS.map(j=>{const level=j.level??1,id=barrierKey(j.id,level),unlocked=barrierUnlocked(j.id,level,progress);return '<button type="button" data-job="'+id+'" '+(!unlocked?'disabled aria-disabled="true"':'')+'><img src="'+PUBLIC_BASE_URL+'assets/blueprint-kit/images/'+THUMB[j.id]+'.png" alt=""/><div class="bc-job-copy"><small>'+['','01 · Training','02 · Plan & fit','03 · Full shift'][level]+' · '+j.kit+(progress.includes(id)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.description+(!unlocked?' · Complete previous shift to unlock':'')+'</span></div></button>';}).join('')+'</div></div>';
+  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Barrier Crew</h2></div><button type="button" data-bch="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Pick your shift</h3><p>'+progress.length+' / '+ALL_JOBS.length+' shifts complete · Learn, plan, then run and strike. Complete each level to open the next.</p><div class="bc-hub-grid">'+ALL_JOBS.map(j=>{const level=j.level??1,id=barrierKey(j.id,level),unlocked=barrierUnlocked(j.id,level,progress);return '<button type="button" data-job="'+id+'" '+(!unlocked?'disabled aria-disabled="true"':'')+'><img src="'+PUBLIC_BASE_URL+'assets/blueprint-kit/images/'+THUMB[j.id]+'.png" alt=""/><div class="bc-job-copy"><small>'+['','01 · Training','02 · Plan & fit','03 · Full shift'][level]+' · '+j.kit+(progress.includes(id)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.description+(!unlocked?' · Complete previous shift to unlock':'')+'</span></div></button>';}).join('')+'</div><h3 class="bl-menu-title">Barrier Logistics</h3><p>'+logisticsDone().length+' / '+LOGISTICS_JOBS.length+' complete · Truck, stillage, paired crew and drawing.</p><div class="bc-hub-grid">'+LOGISTICS_JOBS.map(j=>'<button type="button" data-logistics-job="'+j.id+'" '+(!logisticsUnlocked(j)?'disabled':'')+'><img src="'+KIT_COMPONENT_THUMBNAILS[j.thumbnail]+'" alt=""/><div class="bc-job-copy"><small>TRANSPORT &amp; BUILD'+(logisticsDone().includes(j.id)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.description+(!logisticsUnlocked(j)?' · Complete The Pit Team to unlock':'')+'</span></div></button>').join('')+'</div></div>';
+ }
+ private loadingLogistics=false;
+ private async startLogistics(job:LogisticsJob){if(this.active||this.loadingLogistics)return;this.loadingLogistics=true;const button=this.menu.querySelector<HTMLButtonElement>('[data-logistics-job="'+job.id+'"]');if(button)button.disabled=true;
+  try{await preloadLogistics();if(this.abort.signal.aborted)return;this.active=new LogisticsShift(this.root,this.audio,()=>this.menuBack(),job);this.menu.hidden=true;}
+  catch(error){console.warn('Logistics shift unavailable',error);const p=document.createElement('p');p.textContent='Unable to open kit artwork. Retry the shift.';p.setAttribute('role','alert');this.menu.prepend(p);}
+  finally{this.loadingLogistics=false;if(button)button.disabled=false;}
  }
  private start(job:Job){if(this.active)return;this.audio.play('click');this.menu.hidden=true;this.active=new BarrierJob(this.root,this.audio,()=>this.menuBack(),job);}
  private menuBack(){this.active?.destroy();this.active=null;this.menu.hidden=false;this.renderMenu();this.menu.querySelector<HTMLButtonElement>('button[data-job]')?.focus();}

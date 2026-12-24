@@ -2,8 +2,8 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
-- **Manifest version:** `3.2.1` · schema v1 · target game version `2.2.0` · updated 2026-12-23T19:24:00Z
-- **Assets:** 200 total — 158 production, 1 fallback, 1 placeholder, 40 planned
+- **Manifest version:** `3.3.0` · schema v1 · target game version `2.2.0` · updated 2026-12-24T03:37:00Z
+- **Assets:** 216 total — 174 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -32,7 +32,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 ### Paths and cache busting
 
 - **Registry path** (`path` in the manifest) is relative to the public root: `assets/...` or `icons/...` are files under `public/`; `bundled: true` entries live under `src/` and are hashed by Vite (equipment thumbnails and the Gaffer GLB).
-- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`3.2.1`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
+- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`3.3.0`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
 - **Fallbacks:** resolution order is runtime override → primary file → `fallback` chain → generated labelled placeholder (images) / `available: false` (models). A URL that fails to load is remembered and skipped on the next call.
 - **Per-asset `version`:** content revision of that entry (`0.0.0` while planned). Bump it with `manifestVersion` when the bytes change.
 - **Offline / PWA:** `public/assets/**` is copied as-is and precached through Workbox `globPatterns`. `vite.config.ts` sets `ignoreURLParametersMatching: [/.*/]`, so the `?v=` query still matches the precached URL. When the first **WebP** artwork ships, add `webp` to `workbox.globPatterns` (PNG, SVG and GLB are covered today). The manifest JSON is not fetched at runtime — it is compiled into the JS bundle from `src/assets/asset-manifest.generated.ts`.
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 125 | 125 | 0 | 0 | 0 | P0:0 P1:0 P2:125 P3:0 |
+| Equipment thumbnails (`equipment`) | 141 | 141 | 0 | 0 | 0 | P0:0 P1:0 P2:141 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 10 | 0 | 0 | 0 | 10 | P0:0 P1:0 P2:10 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **200** | **158** | **1** | **1** | **40** | P0:6 P1:25 P2:157 P3:12 |
+| **Total** | **216** | **174** | **1** | **1** | **40** | P0:6 P1:25 P2:173 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -63,6 +63,13 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | File / target | Format | Budget |
 |---|---|---|---|---|---|---|
+| `model.equipment.steelshield-panel-high` | SteelShield-style high panel | `production` | P2 | `public/assets/blueprint-kit/models/steelshield-panel-high.glb` | GLB | Under 256 KiB; no external textures. |
+| `model.equipment.steelshield-panel-low` | SteelShield-style low panel | `production` | P2 | `public/assets/blueprint-kit/models/steelshield-panel-low.glb` | GLB | Under 256 KiB; no external textures. |
+| `model.equipment.steelshield-pedestrian-gate` | SteelShield-style pedestrian gate | `production` | P2 | `public/assets/blueprint-kit/models/steelshield-pedestrian-gate.glb` | GLB | Under 256 KiB; no external textures. |
+| `model.equipment.steelshield-vehicle-gate` | SteelShield-style vehicle gate | `production` | P2 | `public/assets/blueprint-kit/models/steelshield-vehicle-gate.glb` | GLB | Under 256 KiB; no external textures. |
+| `model.equipment.mojo-transport-stillage` | Mojo transport stillage | `production` | P2 | `public/assets/blueprint-kit/models/mojo-transport-stillage.glb` | GLB | Under 256 KiB; no external textures. |
+| `model.equipment.steelshield-transport-stillage` | SteelShield transport stillage | `production` | P2 | `public/assets/blueprint-kit/models/steelshield-transport-stillage.glb` | GLB | Under 256 KiB; no external textures. |
+| `model.equipment.stage-hardware-tin` | Green hardware ammo tin | `production` | P2 | `public/assets/blueprint-kit/models/stage-hardware-tin.glb` | GLB | Under 256 KiB; no external textures. |
 | `model.gaffer` | Gaffer character model (GLB) | `production` | P3 | `src/render/gaffer-rig.glb` | GLB | 76,996 triangles, 16 meshes, 2,090,472 bytes. Within 80k triangle and 2.5 MB targets. |
 | `model.vehicle.transit` | Transit Panel Van 3D model (GLB) | `production` | P1 | `public/assets/models/vehicles/transit.glb` | GLB | 5,636 triangles, 442,588 bytes, ≤ 8 materials, no atlas textures. |
 | `model.vehicle.luton` | 3.5 Tonne Luton Van 3D model (GLB) | `production` | P1 | `public/assets/models/vehicles/luton.glb` | GLB | 5,452 triangles, 437,404 bytes, ≤ 8 materials, no atlas textures. |
@@ -621,6 +628,20 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
 |---|---|---|---|---|---|---|
+| `equipment.thumb.steelshield-panel-high` | SteelShield-style high panel | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/steelshield-panel-high.png` |
+| `model.equipment.steelshield-panel-high` | SteelShield-style high panel | `production` | P2 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/steelshield-panel-high.glb` |
+| `equipment.thumb.steelshield-panel-low` | SteelShield-style low panel | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/steelshield-panel-low.png` |
+| `model.equipment.steelshield-panel-low` | SteelShield-style low panel | `production` | P2 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/steelshield-panel-low.glb` |
+| `equipment.thumb.steelshield-pedestrian-gate` | SteelShield-style pedestrian gate | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/steelshield-pedestrian-gate.png` |
+| `model.equipment.steelshield-pedestrian-gate` | SteelShield-style pedestrian gate | `production` | P2 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/steelshield-pedestrian-gate.glb` |
+| `equipment.thumb.steelshield-vehicle-gate` | SteelShield-style vehicle gate | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/steelshield-vehicle-gate.png` |
+| `model.equipment.steelshield-vehicle-gate` | SteelShield-style vehicle gate | `production` | P2 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/steelshield-vehicle-gate.glb` |
+| `equipment.thumb.mojo-transport-stillage` | Mojo transport stillage | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/mojo-transport-stillage.png` |
+| `model.equipment.mojo-transport-stillage` | Mojo transport stillage | `production` | P2 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/mojo-transport-stillage.glb` |
+| `equipment.thumb.steelshield-transport-stillage` | SteelShield transport stillage | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/steelshield-transport-stillage.png` |
+| `model.equipment.steelshield-transport-stillage` | SteelShield transport stillage | `production` | P2 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/steelshield-transport-stillage.glb` |
+| `equipment.thumb.stage-hardware-tin` | Green hardware ammo tin | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/stage-hardware-tin.png` |
+| `model.equipment.stage-hardware-tin` | Green hardware ammo tin | `production` | P2 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/stage-hardware-tin.glb` |
 | `equipment.thumb.steeldeck_4x2` | Steeldeck 4 × 2 thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/steeldeck_4x2.png` |
 | `equipment.thumb.flight_small` | Small Flight Case thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/flight_small.png` |
 | `equipment.thumb.ratchet_strap` | Ratchet Strap Bag thumbnail | `production` | P2 | 1.0.0 | PNG | `src/render/equipment-thumbs/ratchet_strap.png` |
@@ -742,10 +763,348 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.room-trestle-table` | Folding trestle table | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-trestle-table.svg` |
 | `equipment.thumb.room-poseur-table` | Bar-height poseur table | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-poseur-table.svg` |
 | `equipment.thumb.room-buffet-table` | Dressed buffet table | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-buffet-table.svg` |
+| `equipment.thumb.room-stage-riser` | Raised DJ stage | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-stage-riser.svg` |
+| `equipment.thumb.room-laser-stand` | Show effects tower | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-laser-stand.svg` |
 | `equipment.thumb.room-dj-console` | DJ console | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-dj-console.svg` |
 | `equipment.thumb.room-horn-sub` | Old-school horn-loaded bass bin | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-horn-sub.svg` |
 | `equipment.thumb.room-horn-top` | Old-school mid/high cabinet | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-horn-top.svg` |
 | `equipment.thumb.room-laser-fixture` | Show laser fixture | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-laser-fixture.svg` |
+
+### `equipment.thumb.steelshield-panel-high` — SteelShield-style high panel
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-panel-high.png` (registry path `assets/blueprint-kit/images/steelshield-panel-high.png`; served from the public root, 7.3 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Dimensions / aspect:** 360 × 280 px · 9:7
+- **Recommended resolution:** 360 × 280 px
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 7.3 KB)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `steelshield-panel-high`, `barrier-logistics`
+
+### `model.equipment.steelshield-panel-high` — SteelShield-style high panel
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-panel-high.glb` (registry path `assets/blueprint-kit/models/steelshield-panel-high.glb`; served from the public root, 94.5 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Format / max size:** GLB · max 256.0 KB · shipped 94.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `steelshield-panel-high`, `barrier-logistics`
+
+**3D contract — `model.equipment.steelshield-panel-high`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Stylised game stock envelope, not a real equipment rating. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | 1 source unit = 1 stylised game metre. |
+| Pivot | Ground-centred. |
+| Origin | Ground centre. |
+| Animations | None; logistics shift animates the whole model. |
+| Bones | None. |
+| Bones / nodes | Original grouped meshes batched by material. |
+| Materials | Compact original PBR palette. |
+| Collision | Game plan and stock model are authoritative. |
+| Attachments | None. |
+| Loading points | None; fictional game stock markers only. |
+| Connection points | Ground-centred model used by game drawing. |
+| Budget | Under 256 KiB; no external textures. |
+| Runtime / consumer | src/barrier/logistics-shift.ts and Blueprint kit model cache. |
+
+### `equipment.thumb.steelshield-panel-low` — SteelShield-style low panel
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-panel-low.png` (registry path `assets/blueprint-kit/images/steelshield-panel-low.png`; served from the public root, 8.3 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Dimensions / aspect:** 360 × 280 px · 9:7
+- **Recommended resolution:** 360 × 280 px
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 8.3 KB)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `steelshield-panel-low`, `barrier-logistics`
+
+### `model.equipment.steelshield-panel-low` — SteelShield-style low panel
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-panel-low.glb` (registry path `assets/blueprint-kit/models/steelshield-panel-low.glb`; served from the public root, 94.5 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Format / max size:** GLB · max 256.0 KB · shipped 94.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `steelshield-panel-low`, `barrier-logistics`
+
+**3D contract — `model.equipment.steelshield-panel-low`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Stylised game stock envelope, not a real equipment rating. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | 1 source unit = 1 stylised game metre. |
+| Pivot | Ground-centred. |
+| Origin | Ground centre. |
+| Animations | None; logistics shift animates the whole model. |
+| Bones | None. |
+| Bones / nodes | Original grouped meshes batched by material. |
+| Materials | Compact original PBR palette. |
+| Collision | Game plan and stock model are authoritative. |
+| Attachments | None. |
+| Loading points | None; fictional game stock markers only. |
+| Connection points | Ground-centred model used by game drawing. |
+| Budget | Under 256 KiB; no external textures. |
+| Runtime / consumer | src/barrier/logistics-shift.ts and Blueprint kit model cache. |
+
+### `equipment.thumb.steelshield-pedestrian-gate` — SteelShield-style pedestrian gate
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-pedestrian-gate.png` (registry path `assets/blueprint-kit/images/steelshield-pedestrian-gate.png`; served from the public root, 6.8 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Dimensions / aspect:** 360 × 280 px · 9:7
+- **Recommended resolution:** 360 × 280 px
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 6.8 KB)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `steelshield-pedestrian-gate`, `barrier-logistics`
+
+### `model.equipment.steelshield-pedestrian-gate` — SteelShield-style pedestrian gate
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-pedestrian-gate.glb` (registry path `assets/blueprint-kit/models/steelshield-pedestrian-gate.glb`; served from the public root, 71.1 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Format / max size:** GLB · max 256.0 KB · shipped 71.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `steelshield-pedestrian-gate`, `barrier-logistics`
+
+**3D contract — `model.equipment.steelshield-pedestrian-gate`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Stylised game stock envelope, not a real equipment rating. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | 1 source unit = 1 stylised game metre. |
+| Pivot | Ground-centred. |
+| Origin | Ground centre. |
+| Animations | None; logistics shift animates the whole model. |
+| Bones | None. |
+| Bones / nodes | Original grouped meshes batched by material. |
+| Materials | Compact original PBR palette. |
+| Collision | Game plan and stock model are authoritative. |
+| Attachments | None. |
+| Loading points | None; fictional game stock markers only. |
+| Connection points | Ground-centred model used by game drawing. |
+| Budget | Under 256 KiB; no external textures. |
+| Runtime / consumer | src/barrier/logistics-shift.ts and Blueprint kit model cache. |
+
+### `equipment.thumb.steelshield-vehicle-gate` — SteelShield-style vehicle gate
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-vehicle-gate.png` (registry path `assets/blueprint-kit/images/steelshield-vehicle-gate.png`; served from the public root, 8.0 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Dimensions / aspect:** 360 × 280 px · 9:7
+- **Recommended resolution:** 360 × 280 px
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 8.0 KB)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `steelshield-vehicle-gate`, `barrier-logistics`
+
+### `model.equipment.steelshield-vehicle-gate` — SteelShield-style vehicle gate
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-vehicle-gate.glb` (registry path `assets/blueprint-kit/models/steelshield-vehicle-gate.glb`; served from the public root, 151.8 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Format / max size:** GLB · max 256.0 KB · shipped 151.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `steelshield-vehicle-gate`, `barrier-logistics`
+
+**3D contract — `model.equipment.steelshield-vehicle-gate`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Stylised game stock envelope, not a real equipment rating. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | 1 source unit = 1 stylised game metre. |
+| Pivot | Ground-centred. |
+| Origin | Ground centre. |
+| Animations | None; logistics shift animates the whole model. |
+| Bones | None. |
+| Bones / nodes | Original grouped meshes batched by material. |
+| Materials | Compact original PBR palette. |
+| Collision | Game plan and stock model are authoritative. |
+| Attachments | None. |
+| Loading points | None; fictional game stock markers only. |
+| Connection points | Ground-centred model used by game drawing. |
+| Budget | Under 256 KiB; no external textures. |
+| Runtime / consumer | src/barrier/logistics-shift.ts and Blueprint kit model cache. |
+
+### `equipment.thumb.mojo-transport-stillage` — Mojo transport stillage
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/mojo-transport-stillage.png` (registry path `assets/blueprint-kit/images/mojo-transport-stillage.png`; served from the public root, 15.0 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Dimensions / aspect:** 360 × 280 px · 9:7
+- **Recommended resolution:** 360 × 280 px
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 15.0 KB)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `mojo-transport-stillage`, `barrier-logistics`
+
+### `model.equipment.mojo-transport-stillage` — Mojo transport stillage
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/models/mojo-transport-stillage.glb` (registry path `assets/blueprint-kit/models/mojo-transport-stillage.glb`; served from the public root, 41.8 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Format / max size:** GLB · max 256.0 KB · shipped 41.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `mojo-transport-stillage`, `barrier-logistics`
+
+**3D contract — `model.equipment.mojo-transport-stillage`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Stylised game stock envelope, not a real equipment rating. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | 1 source unit = 1 stylised game metre. |
+| Pivot | Ground-centred. |
+| Origin | Ground centre. |
+| Animations | None; logistics shift animates the whole model. |
+| Bones | None. |
+| Bones / nodes | Original grouped meshes batched by material. |
+| Materials | Compact original PBR palette. |
+| Collision | Game plan and stock model are authoritative. |
+| Attachments | None. |
+| Loading points | None; fictional game stock markers only. |
+| Connection points | Ground-centred model used by game drawing. |
+| Budget | Under 256 KiB; no external textures. |
+| Runtime / consumer | src/barrier/logistics-shift.ts and Blueprint kit model cache. |
+
+### `equipment.thumb.steelshield-transport-stillage` — SteelShield transport stillage
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-transport-stillage.png` (registry path `assets/blueprint-kit/images/steelshield-transport-stillage.png`; served from the public root, 12.0 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Dimensions / aspect:** 360 × 280 px · 9:7
+- **Recommended resolution:** 360 × 280 px
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 12.0 KB)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `steelshield-transport-stillage`, `barrier-logistics`
+
+### `model.equipment.steelshield-transport-stillage` — SteelShield transport stillage
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-transport-stillage.glb` (registry path `assets/blueprint-kit/models/steelshield-transport-stillage.glb`; served from the public root, 41.8 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Format / max size:** GLB · max 256.0 KB · shipped 41.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `steelshield-transport-stillage`, `barrier-logistics`
+
+**3D contract — `model.equipment.steelshield-transport-stillage`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Stylised game stock envelope, not a real equipment rating. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | 1 source unit = 1 stylised game metre. |
+| Pivot | Ground-centred. |
+| Origin | Ground centre. |
+| Animations | None; logistics shift animates the whole model. |
+| Bones | None. |
+| Bones / nodes | Original grouped meshes batched by material. |
+| Materials | Compact original PBR palette. |
+| Collision | Game plan and stock model are authoritative. |
+| Attachments | None. |
+| Loading points | None; fictional game stock markers only. |
+| Connection points | Ground-centred model used by game drawing. |
+| Budget | Under 256 KiB; no external textures. |
+| Runtime / consumer | src/barrier/logistics-shift.ts and Blueprint kit model cache. |
+
+### `equipment.thumb.stage-hardware-tin` — Green hardware ammo tin
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/stage-hardware-tin.png` (registry path `assets/blueprint-kit/images/stage-hardware-tin.png`; served from the public root, 10.2 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Dimensions / aspect:** 360 × 280 px · 9:7
+- **Recommended resolution:** 360 × 280 px
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 10.2 KB)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `stage-hardware-tin`, `barrier-logistics`
+
+### `model.equipment.stage-hardware-tin` — Green hardware ammo tin
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/models/stage-hardware-tin.glb` (registry path `assets/blueprint-kit/models/stage-hardware-tin.glb`; served from the public root, 32.0 KB)
+- **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Format / max size:** GLB · max 256.0 KB · shipped 32.0 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original game-native procedural kit authored for Barrier Logistics
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+- **Tags:** `stage-hardware-tin`, `barrier-logistics`
+
+**3D contract — `model.equipment.stage-hardware-tin`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Stylised game stock envelope, not a real equipment rating. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | 1 source unit = 1 stylised game metre. |
+| Pivot | Ground-centred. |
+| Origin | Ground centre. |
+| Animations | None; logistics shift animates the whole model. |
+| Bones | None. |
+| Bones / nodes | Original grouped meshes batched by material. |
+| Materials | Compact original PBR palette. |
+| Collision | Game plan and stock model are authoritative. |
+| Attachments | None. |
+| Loading points | None; fictional game stock markers only. |
+| Connection points | Ground-centred model used by game drawing. |
+| Budget | Under 256 KiB; no external textures. |
+| Runtime / consumer | src/barrier/logistics-shift.ts and Blueprint kit model cache. |
 
 ### `equipment.thumb.steeldeck_4x2` — Steeldeck 4 × 2 thumbnail
 
@@ -2682,6 +3041,38 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **Creative direction:** Original 160px vector equipment illustration matching procedural room component.
 - **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
 - **Tags:** `room-buffet-table`, `room-blueprint`
+
+### `equipment.thumb.room-stage-riser` — Raised DJ stage
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/room-stage-riser.svg` (registry path `assets/blueprint-kit/images/room-stage-riser.svg`; served from the public root, 808 B)
+- **Purpose:** Fictional raised platform with separate DJ console above.
+- **Screens:** `blueprint-studio`, `room-blueprint`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 160 × 160 px
+- **Format / transparency / max size:** SVG · transparency required · 20.0 KB max (shipped 808 B)
+- **Replacement instructions:** Keep artwork consistent with the actual room component and regenerate the asset register after updates.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT room Blueprint vector artwork
+- **Creative direction:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+- **Tags:** `room-stage-riser`, `room-blueprint`
+
+### `equipment.thumb.room-laser-stand` — Show effects tower
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/blueprint-kit/images/room-laser-stand.svg` (registry path `assets/blueprint-kit/images/room-laser-stand.svg`; served from the public root, 858 B)
+- **Purpose:** Separate fictional show fixture support tower.
+- **Screens:** `blueprint-studio`, `room-blueprint`
+- **Dimensions / aspect:** 160 × 160 px · 1:1
+- **Recommended resolution:** 160 × 160 px
+- **Format / transparency / max size:** SVG · transparency required · 20.0 KB max (shipped 858 B)
+- **Replacement instructions:** Keep artwork consistent with the actual room component and regenerate the asset register after updates.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
+- **Source:** Original LOAD OUT room Blueprint vector artwork
+- **Creative direction:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+- **Tags:** `room-laser-stand`, `room-blueprint`
 
 ### `equipment.thumb.room-dj-console` — DJ console
 

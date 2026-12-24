@@ -1,12 +1,12 @@
 import {describe,it,expect} from 'vitest';
-import {roomPreset,roomPlacementError,roomPiecePose,CLUB_KIT,ROOM_KIT,ROOM_PRESETS} from '../src/truss/room-blueprint';
+import {roomPreset,roomPlacementError,roomPiecePose,CLUB_KIT,ROOM_KIT,ROOM_PRESETS,clubStarterPieces,hasClubStarter,roomTargetHeights} from '../src/truss/room-blueprint';
 import {createDesign,validateDesign,loadDesigns,saveDesigns} from '../src/truss/studio';
 import {requireComponent} from '../src/truss/components';
 import type {PlacedPiece} from '../src/truss/types';
 const piece=(componentId:string,x:number,z:number,orientation=0):PlacedPiece=>({componentId,anchor:[x,0,z],orientation});
 describe('corporate room blueprint',()=>{
- it('offers three actual room grids with unique IDs and all real catalogue entries',()=>{
-  expect(new Set(ROOM_PRESETS.map(p=>p.id)).size).toBe(5);[...ROOM_KIT,...CLUB_KIT].forEach(id=>expect(requireComponent(id)).toBeTruthy());
+ it('offers unique room grids with unique IDs and all real catalogue entries',()=>{
+  expect(new Set(ROOM_PRESETS.map(p=>p.id)).size).toBe(11);[...ROOM_KIT,...CLUB_KIT].forEach(id=>expect(requireComponent(id)).toBeTruthy());
   expect(roomPreset(['room:gala'])?.grid.width).toBe(40);
  });
  it('rejects overlapping tables, door and central conference aisle but allows aligned tiles',()=>{
@@ -34,5 +34,40 @@ describe('corporate room blueprint',()=>{
   const storage={s:'',getItem(){return this.s},setItem(_k:string,v:string){this.s=v},removeItem(){this.s=''}};
   expect(saveDesigns([d,legacy],storage)).toBe(true);
   expect(loadDesigns(storage)).toEqual([d,legacy]);
+ });
+});
+
+describe('venue-inspired editable club examples',()=>{
+ it('validates every complete example and keeps the layouts different',()=>{
+  const rooms=ROOM_PRESETS.filter(hasClubStarter);
+  expect(rooms).toHaveLength(6);
+  const layouts=new Set<string>();
+  for(const r of rooms){
+   const pieces=clubStarterPieces(r);
+   const d=createDesign({name:r.label,tags:['room:'+r.id],grid:r.grid,pieces});
+   expect(validateDesign(d),r.id).toMatchObject({ok:true,canPlay:false});
+   expect(pieces.find(p=>p.componentId==='room-dj-console')?.anchor[1]).toBe(1);
+   expect(pieces.filter(p=>p.componentId==='room-laser-fixture').every(p=>p.anchor[1]===6)).toBe(true);
+   layouts.add(JSON.stringify(pieces));
+  }
+  expect(layouts.size).toBe(6);
+ });
+ it('adds the raised console and its DJ devices without changing legacy floor positions',()=>{
+  const r=ROOM_PRESETS[9],g=r.grid,stage=piece('room-stage-riser',20,8);
+  const booth=roomPiecePose('room-dj-console',20,8,0,[stage]);
+  const mixer=roomPiecePose('dj-mixer',20,8,0,[stage,booth]);
+  expect(booth.anchor[1]).toBe(1);expect(mixer.anchor[1]).toBe(3);
+  expect(roomTargetHeights('dj-mixer',[booth])).toContain(1.5);
+  expect(roomPlacementError(booth,[stage],g,r)).toBeNull();
+  expect(roomPlacementError(mixer,[stage,booth],g,r)).toBeNull();
+  expect(roomPlacementError(booth,[],g,r)).toMatch(/missing/);
+  expect(roomPiecePose('room-dj-console',20,8,0,[]).anchor[1]).toBe(0);
+ });
+ it('keeps separately elevated effects on a matching game stand',()=>{
+  const r=ROOM_PRESETS[9],stand=piece('room-laser-stand',10,8);
+  const laser=roomPiecePose('room-laser-fixture',10,8,0,[stand]);
+  expect(laser.anchor[1]).toBe(6);
+  expect(roomPlacementError(laser,[stand],r.grid,r)).toBeNull();
+  expect(roomPlacementError(laser,[],r.grid,r)).toMatch(/missing/);
  });
 });

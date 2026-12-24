@@ -7,11 +7,19 @@ import {COMPONENTS} from '../truss/components';
 import {CREATIVE_BY_ID,partsFor,type CreativeItem} from '../venues/creative-plan';
 
 export type Phase='rig'|'headliner-prep'|'minor-arrival'|'minor-load'|'minor-ready'|'minor-live'|'minor-pack'|'minor-dispatch'|'headliner-ready'|'headliner-live'|'headliner-pack'|'rig-strike'|'tour-dispatch'|'complete';
-export type CasePlace='vehicle'|'protected'|'stage'|'returned';
+export type CasePlace='vehicle'|'protected'|'stage'|'returned'|'transfer';
 export type ShiftCue='early'|'staying_back'|'overtime'|'extra_hour';
 export const SHIFT_CUES:readonly ShiftCue[]=['early','staying_back','overtime','extra_hour'];
 export type TourCase={id:string;owner:string;typeId:string;place:CasePlace};
-export type TourState={schema:1;venue:number;phase:Phase;actIndex:number;rig:number[];cases:TourCase[];completedActs:string[];sentArtists:string[];tourSent:boolean;wrong:number;manual:number;scheduleCues:ShiftCue[]};
+export type TourState={schema:1;venue:number;phase:Phase;actIndex:number;rig:number[];cases:TourCase[];completedActs:string[];sentArtists:string[];tourSent:boolean;wrong:number;manual:number;scheduleCues:ShiftCue[];repairs:Record<string,RepairStatus>};
+export type RepairStatus='reported'|'diagnosed'|'restored';
+export type TourFault={id:string;title:string;report:string;diagnosis:string;correct:string;options:readonly {id:string;label:string}[]};
+const TOUR_FAULTS:Readonly<Record<string,TourFault>>={
+ act1:{id:'speaker',title:'Stage monitor out',report:'The singer reports no sound from the left monitor. The rest of the stage is working.',diagnosis:'Game diagnostics: left monitor fault; feed and stage lighting both green. The replacement monitor is marked M-02.',correct:'monitor',options:[{id:'feed',label:'Swap virtual lighting feed'},{id:'monitor',label:'Bring matching spare M-02'},{id:'screen',label:'Replace video case'}]},
+ act3:{id:'feed',title:'Tent cue feed interrupted',report:'The next cue has dropped on the tent display. The monitor and main stage are still working.',diagnosis:'Game diagnostics: tent link F-02 dark; screen and monitor green. Select the tagged spare simulated feed F-02.',correct:'feed',options:[{id:'screen',label:'Replace display cabinet'},{id:'monitor',label:'Swap the stage monitor'},{id:'feed',label:'Restore virtual feed F-02'}]}
+};
+export function activeFault(s:TourState):TourFault|null{return s.phase==='minor-live'?TOUR_FAULTS[activeAct(s).id]??null:null;}
+export function repairStatus(s:TourState):RepairStatus|null{const fault=activeFault(s);return fault?s.repairs[fault.id]??'reported':null;}
 export type TourAct=typeof raw.acts[number];
 export const ACTS:readonly TourAct[]=raw.acts;
 export const HEADLINER=ACTS.find(a=>a.headline)!;
@@ -45,28 +53,30 @@ export function packingPlan(actorId:string):readonly PackedTourCase[]{
  packingCache.set(actorId,plan);return plan;
 }
 export function createTour(venue=0):TourState{
- return {schema:1,venue:Math.max(0,Math.floor(venue)),phase:'rig',actIndex:0,rig:RIG_ITEMS.map(()=>0),cases:manifestCases(),completedActs:[],sentArtists:[],tourSent:false,wrong:0,manual:0,scheduleCues:[]};
+ return {schema:1,venue:Math.max(0,Math.floor(venue)),phase:'rig',actIndex:0,rig:RIG_ITEMS.map(()=>0),cases:manifestCases(),completedActs:[],sentArtists:[],tourSent:false,wrong:0,manual:0,scheduleCues:[],repairs:{}};
 }
 export function activeAct(s:TourState):TourAct{
  return s.phase.startsWith('minor-')?MINOR_ACTS[s.actIndex]??MINOR_ACTS[0]:HEADLINER;
 }
 export function caseContents(typeId:string){return EQUIPMENT_BY_ID[typeId]?.blueprintContents??[];}
 export function actorCases(s:TourState,id:string){return s.cases.filter(c=>c.owner===id);}
-export function counts(s:TourState,id:string){const items=actorCases(s,id);return {total:items.length,vehicle:items.filter(c=>c.place==='vehicle').length,protected:items.filter(c=>c.place==='protected').length,stage:items.filter(c=>c.place==='stage').length,returned:items.filter(c=>c.place==='returned').length};}
+export function counts(s:TourState,id:string){const items=actorCases(s,id);return {total:items.length,vehicle:items.filter(c=>c.place==='vehicle').length,protected:items.filter(c=>c.place==='protected'||c.place==='transfer').length,stage:items.filter(c=>c.place==='stage').length,returned:items.filter(c=>c.place==='returned').length};}
 export function rigManifest():Record<string,number>{
  const result:Record<string,number>={};for(const item of RIG_ITEMS)for(const part of partsFor(item))result[part.id]=(result[part.id]??0)+1;return result;
 }
-export type Move={kind:'rig'|'case'|'advance';id?:string;manual?:boolean};
+export type Move={kind:'rig'|'case'|'advance'|'diagnose'|'repair';id?:string;manual?:boolean};
 export type TourResult={state:TourState;ok:boolean;message:string};
 const names=(id:string)=>EQUIPMENT_BY_ID[id]?.name??id;
 function moveCase(s:TourState,id:string,manual:boolean):TourResult{
- const c=s.cases.find(x=>x.id===id),a=activeAct(s);const next={...s,cases:s.cases.map(x=>({...x})),manual:s.manual+(manual?1:0)};
+ const c=s.cases.find(x=>x.id===id),a=activeAct(s);const next={...s,cases:s.cases.map(x=>({...x})),manual:s.manual+(manual&&(s.phase==='headliner-prep'||c?.place==='transfer')?1:0)};
  if(!c||c.owner!==a.id)return refuse(s,'That belongs to another artist. Check the manifest.');
  if(!availableMoves(s).some(m=>m.id===id))return refuse(s,'Follow the marked loading order so the cases stay supported.');
  const row=next.cases.find(x=>x.id===id)!;
  if(s.phase==='headliner-prep'&&c.place==='vehicle'){row.place='protected';return accept(next,names(c.typeId)+' prepared in the headliner bay.');}
- if(s.phase==='minor-load'&&c.place==='vehicle'){row.place='stage';return accept(next,names(c.typeId)+' unpacked for '+a.name+'.');}
- if((s.phase==='minor-pack'||s.phase==='headliner-pack')&&c.place==='stage'){row.place='returned';return accept(next,names(c.typeId)+' packed into the correct vehicle.');}
+ if(s.phase==='minor-load'&&c.place==='vehicle'){row.place='transfer';return accept(next,names(c.typeId)+' unloaded into the checked handover bay.');}
+ if(s.phase==='minor-load'&&c.place==='transfer'){row.place='stage';return accept(next,names(c.typeId)+' unpacked for '+a.name+' on stage.');}
+ if((s.phase==='minor-pack'||s.phase==='headliner-pack')&&c.place==='stage'){row.place='transfer';return accept(next,names(c.typeId)+' packed and checked at the handover bay.');}
+ if((s.phase==='minor-pack'||s.phase==='headliner-pack')&&c.place==='transfer'){row.place='returned';return accept(next,names(c.typeId)+' loaded into the correct vehicle.');}
  return refuse(s,'That case is not ready to move. Follow the shift plan.');
 }
 function accept(state:TourState,message:string):TourResult{return {state,ok:true,message};}
@@ -77,12 +87,19 @@ export function availableMoves(s:TourState):Move[]{
  if(s.phase==='headliner-prep'||s.phase==='minor-load'||s.phase==='minor-pack'||s.phase==='headliner-pack'){
   const want=s.phase.endsWith('pack')?'stage':'vehicle';
   const a=activeAct(s),plan=[...packingPlan(a.id)];if(want==='vehicle')plan.reverse();
-  const next=plan.find(row=>s.cases.some(c=>c.id===row.caseId&&c.place===want));
+  const next=plan.find(row=>s.cases.some(c=>c.id===row.caseId&&(c.place===want||c.place==='transfer')));
   return next?[{kind:'case',id:next.caseId}]:[];
  }return [];
 }
-export function canAdvance(s:TourState){return availableMoves(s).length===0;}
+export function canAdvance(s:TourState){const status=repairStatus(s);return availableMoves(s).length===0&&(!status||status==='restored');}
 export function applyTourMove(s:TourState,m:Move):TourResult{
+ if(m.kind==='diagnose'||m.kind==='repair'){
+  const fault=activeFault(s),status=repairStatus(s);
+  if(!fault||status==='restored')return refuse(s,'No live fault awaiting recovery.');
+  if(m.kind==='diagnose'&&status==='reported')return accept({...s,repairs:{...s.repairs,[fault.id]:'diagnosed'}},fault.diagnosis);
+  if(m.kind==='repair'&&status==='diagnosed'&&m.id===fault.correct)return accept({...s,repairs:{...s.repairs,[fault.id]:'restored'}},'Correct tagged spare fitted in the game. Cue restored!');
+  return refuse(s,status==='reported'?'Read the game diagnostics first.':'Wrong spare: compare the fault status with the tag.');
+ }
  if(m.kind==='case')return moveCase(s,m.id??'',m.manual!==false);
  if(m.kind==='rig'){
   if(s.phase!=='rig'&&s.phase!=='rig-strike')return refuse(s,'No rig work is scheduled right now.');
@@ -90,7 +107,7 @@ export function applyTourMove(s:TourState,m:Move):TourResult{
   if(index<0||!availableMoves(s).some(x=>x.id===m.id)||s.rig[index]!==Number(s.phase==='rig-strike'))return refuse(s,'That rig group is already in the correct state.');
   const rig=s.rig.slice();rig[index]=s.phase==='rig'?1:2;return accept({...s,rig,manual:s.manual+(m.manual===false?0:1)},s.phase==='rig'?'Rig group assembled from exact stock.':'Rig group returned to the touring manifest.');
  }
- if(!canAdvance(s))return refuse(s,'Finish the marked kit jobs before moving on.');
+ if(!canAdvance(s))return refuse(s,activeFault(s)?'Restore the live cue before ending the act.':'Finish the marked kit jobs before moving on.');
  switch(s.phase){
   case 'rig':return accept({...s,phase:'headliner-prep'},'Prepare the headliner’s kit in its protected bay.');
   case 'headliner-prep':return accept({...s,phase:'minor-arrival'},'Headliner ready. Opening artist arriving.');
@@ -123,7 +140,7 @@ export function crewBatch(s:TourState):TourResult{
  * save two planned minutes, manual moves cost two, errors incur ten for rework.
  * Never announce an early finish on a shift with an overdue estimate. */
 export function shiftForecast(s:TourState):number{
- const jobs=s.rig.reduce((n,x)=>n+x,0)+s.cases.reduce((n,c)=>n+(c.place==='returned'?2:c.place==='vehicle'?0:1),0);
+ const jobs=s.rig.reduce((n,x)=>n+x,0)+s.cases.reduce((n,c)=>n+(c.place==='returned'?2:c.place==='vehicle'||c.place==='transfer'&&s.phase==='minor-load'?0:1),0);
  const assisted=Math.max(0,jobs-s.manual);
  return s.manual*2-assisted*2+s.wrong*10;
 }
@@ -148,10 +165,10 @@ function validTourPhase(s:TourState):boolean{
  const rigAll=(n:number)=>s.rig.every(r=>r===n);
  const prefix=(values:number[],first:number,rest:number)=>values.every((n,i)=>n===first||n===rest&&values.slice(i).every(m=>m===rest));
  const ordered=(id:string,from:CasePlace,to:CasePlace,unpack:boolean)=>{
-  const cases=actorCases(s,id);if(cases.some(c=>c.place!==from&&c.place!==to))return false;
+  const cases=actorCases(s,id);if(cases.some(c=>c.place!==from&&c.place!==to&&c.place!=='transfer')||cases.filter(c=>c.place==='transfer').length>1||(to==='protected'&&cases.some(c=>c.place==='transfer')))return false;
   if(cases.every(c=>c.place===from)||cases.every(c=>c.place===to))return true;
   const plan=[...packingPlan(id)];if(unpack)plan.reverse();
-  let stillWaiting=false;for(const row of plan){const c=cases.find(x=>x.id===row.caseId)!;if(c.place===from)stillWaiting=true;else if(stillWaiting)return false;}return true;
+  let stillWaiting=false;for(const row of plan){const c=cases.find(x=>x.id===row.caseId)!;if(c.place===from)stillWaiting=true;else if(stillWaiting)return false;else if(c.place==='transfer')stillWaiting=true;}return true;
  };
  if(s.tourSent!==(s.phase==='complete'))return false;
  if(s.phase==='rig'||s.phase==='headliner-prep'){
@@ -185,10 +202,23 @@ export function normaliseTour(rawState:unknown):TourState{
  if(s.schema!==1||!Number.isInteger(s.venue)||s.venue<0||!phases.includes(s.phase)||!Number.isInteger(s.actIndex)||s.actIndex<0||s.actIndex>=MINOR_ACTS.length||!Array.isArray(s.rig)||s.rig.length!==RIG_ITEMS.length||s.rig.some(n=>![0,1,2].includes(n))||!Array.isArray(s.cases)||s.cases.length!==expected.length||!Array.isArray(s.completedActs)||!Array.isArray(s.sentArtists)||typeof s.tourSent!=='boolean')return createTour();
  if(s.cases.some(c=>!c||typeof c!=='object'))return createTour();
  const by=new Map(s.cases.map(c=>[c.id,c]));
- if(by.size!==expected.length||expected.some(c=>{const x=by.get(c.id);return !x||x.owner!==c.owner||x.typeId!==c.typeId||!['vehicle','protected','stage','returned'].includes(x.place);}))return createTour();
+ if(by.size!==expected.length||expected.some(c=>{const x=by.get(c.id);return !x||x.owner!==c.owner||x.typeId!==c.typeId||!['vehicle','protected','stage','returned','transfer'].includes(x.place);}))return createTour();
  if(new Set(s.completedActs).size!==s.completedActs.length||s.completedActs.some(id=>!ACTS.some(a=>a.id===id))||new Set(s.sentArtists).size!==s.sentArtists.length||s.sentArtists.some(id=>!MINOR_ACTS.some(a=>a.id===id)))return createTour();
  if(!validTourPhase(s))return createTour();
- return {...s,scheduleCues:Array.isArray(s.scheduleCues)?[...new Set(s.scheduleCues.filter(c=>SHIFT_CUES.includes(c)))]:[],cases:expected.map(c=>({...by.get(c.id)!})),manual:Math.max(0,Number.isFinite(s.manual)?Math.round(s.manual):0),wrong:Math.max(0,Number.isFinite(s.wrong)?Math.round(s.wrong):0)};
+ const repairs:Record<string,RepairStatus>={};
+ const supplied=s.repairs;
+ if(supplied!==undefined&&(!supplied||typeof supplied!=='object'||Array.isArray(supplied)||Object.keys(supplied).some(id=>!Object.values(TOUR_FAULTS).some(f=>f.id===id))))return createTour();
+ for(const [actId,fault] of Object.entries(TOUR_FAULTS)){
+  const status=supplied?.[fault.id];
+  if(s.completedActs.includes(actId)){
+   if(supplied!==undefined&&status!=='restored')return createTour();
+   repairs[fault.id]='restored';
+  }else if(activeFault(s)?.id===fault.id){
+   if(status!==undefined&&!['diagnosed','restored'].includes(status))return createTour();
+   if(status)repairs[fault.id]=status;
+  }else if(status!==undefined)return createTour();
+ }
+ return {...s,repairs,scheduleCues:Array.isArray(s.scheduleCues)?[...new Set(s.scheduleCues.filter(c=>SHIFT_CUES.includes(c)))]:[],cases:expected.map(c=>({...by.get(c.id)!})),manual:Math.max(0,Number.isFinite(s.manual)?Math.round(s.manual):0),wrong:Math.max(0,Number.isFinite(s.wrong)?Math.round(s.wrong):0)};
 }
 export function loadTour(storage:Pick<Storage,'getItem'>=localStorage){try{return normaliseTour(JSON.parse(storage.getItem(STOCK_KEY)||'null'));}catch{return createTour();}}
 export function saveTour(s:TourState,storage:Pick<Storage,'setItem'>=localStorage){try{storage.setItem(STOCK_KEY,JSON.stringify(s));return true;}catch{return false;}}

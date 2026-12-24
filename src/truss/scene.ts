@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import {sampleAfterfilmShot,DEFAULT_AFTERFILM_SHOTS,type AfterfilmShot} from '../venues/afterfilm';
-import { roomKitFor, ROOM_PRESETS, isClubRoom, roomFootprint } from './room-blueprint';
+import { roomKitFor, ROOM_PRESETS, isClubRoom, clubProfile, roomFootprint, type ClubProfile } from './room-blueprint';
 import { BOX_TRUSS_CHORD_OFFSET, BOX_TRUSS_CORNER_PORT_DEPTH } from './box-truss-art-profile';
 import { BlueprintPowerOn, POWER_ON_CENTRE_AT, POWER_ON_PUSH_AT, POWER_ON_SECONDS } from './power-on';
 import {
@@ -895,6 +895,19 @@ function buildPieceGeometry(comp: ComponentDef): PieceGeometry {
           b.quad([-.78,.14,z],[-.29,.50,-.19],[-.29,h-.50,-.19],[-.78,h-.14,z],'#383d43',[1,0,0]);
           b.quad([.78,.14,z],[.78,h-.14,z],[.29,h-.50,-.19],[.29,.50,-.19],'#383d43',[-1,0,0]);
         }
+      }else if(comp.id==='room-stage-riser'){
+        // Skirted platform, top is at .5 m on the editor grid.
+        b.box([0,.43,0],[4,.14,3],'#2e3540');
+        for(const x of [-1.88,1.88])for(const z of [-1.38,1.38])b.box([x,.22,z],[.12,.44,.12],'#a0a8b0');
+        b.box([0,.20,1.47],[3.96,.40,.06],'#131720');b.box([0,.20,-1.47],[3.96,.40,.06],'#151923');
+        for(const x of [-1.97,1.97])b.box([x,.20,0],[.06,.40,2.96],'#171b24');
+        for(const x of [-2,2])b.box([x,.48,0],[.035,.055,3],'#828c98');
+        for(const z of [-1.5,1.5])b.box([0,.48,z],[4,.055,.035],'#828c98');
+        b.box([0,.502,0],[.018,.004,2.93],'#121820');
+      }else if(comp.id==='room-laser-stand'){
+        b.box([0,.045,0],[.68,.09,.68],'#313841');b.box([0,2.95,0],[.58,.10,.58],'#424b57');
+        for(const x of [-.22,.22])for(const z of [-.22,.22])b.tube([x,.08,z],[x,2.91,z],.033,'#a4afba',10,true);
+        for(let y=.1;y<2.68;y+=.55){for(const x of [-.22,.22])b.tube([x,y,-.22],[x,y+.55,.22],.018,'#75818b',8,true);for(const z of [-.22,.22])b.tube([-.22,y,z],[.22,y+.55,z],.018,'#75818b',8,true);}
       }else if(comp.id==='room-laser-fixture'){
         b.box([0,.105,0],[.36,.17,.33],'#20242b');
         b.box([0,.10,.17],[.33,.13,.018],'#11151a');
@@ -1036,6 +1049,7 @@ export class TrussScene {
   private roomShell: THREE.Group | null = null;
   private roomGlow: THREE.Group | null = null;
   private roomClub=false;
+  private roomClubProfile:ClubProfile|undefined;
   private roomGrid:GridSize|null=null;
   private roomWorkLight: [number,number,number] | null=null;
   private lastGhostSig = '';
@@ -1227,7 +1241,7 @@ export class TrussScene {
     }
     this.grid.visible=!grid;
     this.roomGrid=grid?{...grid}:null;
-    const preset=ROOM_PRESETS.find(r=>r.id===roomId);this.roomClub=isClubRoom(preset);
+    const preset=ROOM_PRESETS.find(r=>r.id===roomId);this.roomClub=isClubRoom(preset);this.roomClubProfile=clubProfile(preset);
     const fog=this.scene.fog as THREE.Fog;fog.near=grid?90:28;fog.far=grid?170:88;
     if(!grid)return;
     const g=new THREE.Group(),w=grid.width*.5,d=grid.depth*.5,h=this.roomClub?Math.min(4.8,grid.height*.5):Math.min(2.9,grid.height*.5);
@@ -1242,9 +1256,9 @@ export class TrussScene {
     // Carpet inset and herringbone border, two cutaway walls, doorway threshold.
     box(w/2,-.045,d/2,w,.085,d,this.roomClub?0x343943:0x3b4b57);
     for(const [x,z,sx,sz] of [[w/2,.15,w,.3],[w/2,d-.15,w,.3],[.15,d/2,.3,d],[w-.15,d/2,.3,d]])box(x,-.008,z,sx,.009,sz,0xa78756);
-    const retro=roomId==='warehouse-rave',club=this.roomClub;
-    box(w/2,h/2,-.13,w+.3,h,.2,club?(retro?0x594a48:0x373c48):0xddd1b4);
-    box(-.13,h/2,d/2,.2,h,d+.2,club?(retro?0x4c4341:0x303642):0xb7a893);
+    const style=this.roomClubProfile,retro=style==='retro',theatre=style==='theatre',boxRoom=style==='box',press=style==='press',club=this.roomClub;
+    box(w/2,h/2,-.13,w+.3,h,.2,club?(theatre?0x57232c:boxRoom?0x191b22:retro?0x594a48:0x373c48):0xddd1b4);
+    box(-.13,h/2,d/2,.2,h,d+.2,club?(theatre?0x461d2c:boxRoom?0x20222b:retro?0x4c4341:0x303642):0xb7a893);
     if(club){
       // Warehouse pilasters and masonry courses or contemporary steel ribbing.
       for(let x=1;x<w;x+=3.5){
@@ -1255,6 +1269,34 @@ export class TrussScene {
       for(let z=1;z<d;z+=3.5){box(-.03,h*.5,z,.22,h,.20,retro?0x3d3736:0x78808a);}
       if(retro){for(let y=.3;y<h;y+=.35){box(w/2,y,-.025,w,.018,.02,0x3a3636);box(-.025,y,d/2,.02,.018,d,0x3a3636);}}
       else{for(let y of [.65,2.8,4.35])box(w/2,y,.04,w,.08,.06,0x73818d);}
+      // Original cutaway motifs distinguish the venue-inspired house shells.
+      if(press){
+        for(let z=2;z<d;z+=4){
+          box(.23,h*.5,z,.22,h,.42,0x88919a);
+          // Short overhead rig ribs keep the cutaway roof open.
+          box(w*.20,h-.12,z,w*.4,.16,.24,0x747f8d);
+        }
+        for(let x=1.5;x<w;x+=3)box(x,h-.34,.45,.28,.4,1.2,0x8998a4);
+      }
+      if(theatre){
+        for(const y of [2.3,3.7]){
+          box(.45,y,d*.50,.9,.18,d*.9,0xa68036);box(.9,y+.25,d*.50,.08,.48,d*.86,0x8b2c42);
+          box(w*.5,y,.45,w*.88,.18,.9,0xa68036);box(w*.5,y+.25,.9,w*.86,.48,.08,0x8b2c42);
+          for(let z=1;z<d;z+=1.5)box(.94,y+.3,z,.06,.34,.09,0xe8ba58);
+        }
+        for(const x of [w*.5-3,w*.5+3])box(x,1.9,.72,.36,3.8,.46,0xb48a47);
+        box(w*.5,3.8,.72,6.7,.40,.43,0xb48a47);
+        box(w*.5,3.5,.73,5.9,.24,.34,0x962840);
+      }
+      if(boxRoom){
+        for(let z=1;z<d;z+=1.4)box(.02,h*.5,z,.11,h*.80,1.22,0x171922);
+        for(let x=1;x<w;x+=1.4)box(x,h*.5,.035,1.22,h*.80,.11,0x171922);
+        box(w*.50,2.6,.15,w*.88,.12,.18,0x856334);
+      }
+      if(style==='industrial'&&roomId==='drumsheds-inspired'){
+        for(let x=2;x<w;x+=5)box(x,h*.66,.10,2.1,1.3,.12,0x2a4859);
+        for(const z of [3,8,13,18])if(z<d){box(.16,h-.3,z,.28,.45,1.7,0x75818d);box(w*.18,h-.3,z,w*.36,.21,.20,0x657180);}
+      }
     }
     for(let x=.5;!this.roomClub&&x<w;x+=2.5){
       box(x,h*.5,-.025,.07,h,.04,0x857354);
@@ -1275,21 +1317,22 @@ export class TrussScene {
     for(let x=0;x<=w;x+=.5)pts.push(x,.014,0,x,.014,d);
     for(let z=0;z<=d;z+=.5)pts.push(0,.014,z,w,.014,z);
     const lines=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(pts,3)),new THREE.LineBasicMaterial({color:0x8a9ca4,transparent:true,opacity:.16}));
-    g.add(lines);
+    lines.name='room-edit-grid';g.add(lines);
   }
 
   /** Preview the installed uplights only; cosmetic game lighting, not power validation. */
   setRoomShow(active:boolean,pieces:PlacedPiece[]):void{
     if(this.roomGlow){this.scene.remove(this.roomGlow);this.roomGlow.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.LineSegments){o.geometry.dispose();(o.material as THREE.Material).dispose();}else if(o instanceof THREE.Sprite){o.material.map?.dispose();o.material.dispose();}});this.roomGlow=null;}
     if(this.roomWorkLight){[this.hemi.intensity,this.sun.intensity,this.fill.intensity]=this.roomWorkLight;this.roomWorkLight=null;}
+    const editGrid=this.roomShell?.getObjectByName('room-edit-grid');if(editGrid)editGrid.visible=!active;
     if(!active||!this.roomShell)return;
     this.roomWorkLight=[this.hemi.intensity,this.sun.intensity,this.fill.intensity];
-    this.hemi.intensity=this.roomClub?.28:.72;this.sun.intensity=this.roomClub?.25:.55;this.fill.intensity=this.roomClub?.32:.52;
+    this.hemi.intensity=this.roomClub?.40:.72;this.sun.intensity=this.roomClub?.37:.55;this.fill.intensity=this.roomClub?.44:.52;
     const group=new THREE.Group();this.roomGlow=group;this.scene.add(group);
-    const colors=this.roomClub?[0xe83f90,0x795cff,0x20b7ff]:[0xfeb868,0xa77dff,0x69c5ff];
+    const colors=this.roomClub?(this.roomClubProfile==='retro'?[0xef389e,0x332cf9,0x24a65d]:this.roomClubProfile==='theatre'?[0xef9640,0xdc335b,0x795cff]:[0xe83f90,0x795cff,0x20b7ff]):[0xfeb868,0xa77dff,0x69c5ff];
     for(const [i,p] of pieces.filter(p=>p.componentId==='light-led-uplight-bar'||p.componentId==='festival-light-profile').slice(0,8).entries()){
       const color=colors[i%colors.length],x=p.anchor[0]*.5,z=p.anchor[2]*.5;
-      const lamp=new THREE.PointLight(color,12,6,1.6);lamp.position.set(x,.75,z);group.add(lamp);
+      const lamp=new THREE.PointLight(color,p.componentId==='festival-light-profile'?26:12,8,1.6);lamp.position.set(x,p.componentId==='festival-light-profile'?1.35:.75,z);group.add(lamp);
       if(p.componentId==='light-led-uplight-bar'){const lens=new THREE.Mesh(new THREE.BoxGeometry(.67,.015,.13),new THREE.MeshBasicMaterial({color}));
       lens.position.set(x,.14,z);lens.rotation.y=p.orientation*Math.PI/2;group.add(lens);}
     }
@@ -1297,21 +1340,31 @@ export class TrussScene {
       const w=this.roomGrid.width*.5,d=this.roomGrid.depth*.5;
       // Decorative virtual effect fan originates only at separately placed fixtures.
       for(const [i,p] of pieces.filter(p=>p.componentId==='room-laser-fixture').slice(0,6).entries()){
-        const origin=new THREE.Vector3(p.anchor[0]*.5,.13,p.anchor[2]*.5);
-        const fan:number[]=[];
-        for(let n=0;n<11;n++){const target=new THREE.Vector3(Math.max(.3,Math.min(w-.3,origin.x+(n-5)*1.9)),2.5+Math.abs(n-5)*.18,d-.5);
-          fan.push(origin.x,origin.y,origin.z,target.x,target.y,target.z);}
+        const yaw=p.orientation*Math.PI*.5;
+        const origin=new THREE.Vector3(p.anchor[0]*.5+Math.sin(yaw)*.185+.075*Math.cos(yaw),p.anchor[1]*.5+.105,p.anchor[2]*.5+Math.cos(yaw)*.185-.075*Math.sin(yaw));
+        const fan:number[]=[],surface:number[]=[];let previous:THREE.Vector3|undefined;
+        for(let n=0;n<11;n++){
+          const ray=yaw+(n-5)*.13,dx=Math.sin(ray),dz=Math.cos(ray);
+          const tx=dx>.001?(w-.3-origin.x)/dx:dx<-.001?(.3-origin.x)/dx:Number.POSITIVE_INFINITY;
+          const tz=dz>.001?(d-.3-origin.z)/dz:dz<-.001?(.3-origin.z)/dz:Number.POSITIVE_INFINITY;
+          const t=Math.max(0,Math.min(tx,tz));
+          const target=new THREE.Vector3(origin.x+dx*t,p.anchor[1]>0?2.15+Math.abs(n-5)*.12:2.5+Math.abs(n-5)*.18,origin.z+dz*t);
+          fan.push(origin.x,origin.y,origin.z,target.x,target.y,target.z);if(previous)surface.push(origin.x,origin.y,origin.z,previous.x,previous.y,previous.z,target.x,target.y,target.z);previous=target;}
         const lines=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(fan,3)),new THREE.LineBasicMaterial({color:[0x39ffc2,0x537fff,0xff51b7][i%3],transparent:true,opacity:.78,blending:THREE.AdditiveBlending,depthWrite:false}));
         group.add(lines);
+        if(p.anchor[1]>0){
+          const beam=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(surface,3)),new THREE.MeshBasicMaterial({color:[0x39ffc2,0x537fff,0xff51b7][i%3],side:THREE.DoubleSide,transparent:true,opacity:.035,depthWrite:false,blending:THREE.AdditiveBlending}));
+          group.add(beam);
+        }
       }
       // Stylised non-physical atmospheric haze from installed hazer(s).
-      for(const p of pieces.filter(p=>p.componentId==='stage-hazer').slice(0,3)){
+      for(const p of pieces.filter(p=>p.componentId==='stage-hazer').slice(0,4)){
         const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
         const ctx=canvas.getContext('2d');
         if(ctx){ const grad=ctx.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'rgba(150,159,194,.60)');grad.addColorStop(.5,'rgba(150,159,194,.23)');grad.addColorStop(1,'rgba(150,159,194,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
           const tex=new THREE.CanvasTexture(canvas);
-          const haze=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:.22,depthWrite:false,color:0xbac5ff}));
-          haze.scale.set(w*.55,d*.28,1);haze.position.set(p.anchor[0]*.5,1.5,Math.min(d-2,p.anchor[2]*.5+d*.20));group.add(haze);
+          const haze=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,opacity:this.roomClubProfile==='retro'?.46:.30,depthWrite:false,color:0xbac5ff}));
+          haze.scale.set(w*.63,d*.38,1);haze.position.set(p.anchor[0]*.5,1.5,Math.min(d-2,p.anchor[2]*.5+d*.20));group.add(haze);
         }
       }
       for(const [i,p] of pieces.filter(p=>p.componentId==='festival-led-outdoor').slice(0,12).entries()){
@@ -1319,14 +1372,22 @@ export class TrussScene {
         const yaw=p.orientation*Math.PI*.5;
         face.position.set(p.anchor[0]*.5+Math.sin(yaw)*.13,.49,p.anchor[2]*.5+Math.cos(yaw)*.13);face.rotation.y=yaw;group.add(face);
       }
-      if(pieces.some(p=>p.componentId==='room-dj-console')){
+      const booth=pieces.find(p=>p.componentId==='room-dj-console');
+      if(booth){
+        // DJ silhouette stands behind the actual booth; just cosmetic stage dressing.
+        const yaw=booth.orientation*Math.PI*.5,base=booth.anchor[1]*.5;
+        const dj=new THREE.Group();
+        const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.62,3,8),new THREE.MeshStandardMaterial({color:0x25232a,roughness:.8}));torso.position.y=.76;dj.add(torso);
+        const head=new THREE.Mesh(new THREE.SphereGeometry(.135,8,6),new THREE.MeshStandardMaterial({color:0xa58b78,roughness:.9}));head.position.y=1.38;dj.add(head);
+        const standBack=-.75;dj.position.set(booth.anchor[0]*.5+Math.sin(yaw)*standBack,base,booth.anchor[2]*.5+Math.cos(yaw)*standBack);dj.rotation.y=yaw;group.add(dj);
         // Batched silhouettes avoid expensive individual animated people.
-        const body=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.17,.73,3,6),new THREE.MeshStandardMaterial({color:0x343341,roughness:.9}),112);
-        const heads=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,7,5),new THREE.MeshStandardMaterial({color:0x8b766e,roughness:.9}),112);
+        const body=new THREE.InstancedMesh(new THREE.CapsuleGeometry(.17,.73,3,6),new THREE.MeshStandardMaterial({color:0x343341,roughness:.9}),280);
+        const heads=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,7,5),new THREE.MeshStandardMaterial({color:0x8b766e,roughness:.9}),280);
         const matrix=new THREE.Matrix4();let num=0;
-        for(let ix=0;ix<12;ix++)for(let iz=0;iz<10;iz++){
-          const x=2+(w-4)*(ix+.3+((iz*13+ix*7)%9)/15)/12,z=5+(d-8)*(iz+.25+((ix*11+iz*9)%7)/15)/10;
-          if(num>=112||pieces.some(p=>{const r=roomFootprint(p);return r&&x>r.left-.55&&x<r.right+.55&&z>r.near-.55&&z<r.far+.55;}))continue;
+        const cols=Math.max(9,Math.min(19,Math.floor(w/.95))), rows=Math.max(6,Math.min(15,Math.floor((d-8)/.85)));
+        for(let ix=0;ix<cols;ix++)for(let iz=0;iz<rows;iz++){
+          const x=2+(w-4)*(ix+.3+((iz*13+ix*7)%9)/15)/cols,z=5+(d-8)*(iz+.25+((ix*11+iz*9)%7)/15)/rows;
+          if(num>=280||pieces.some(p=>{const r=roomFootprint(p);return r&&x>r.left-.55&&x<r.right+.55&&z>r.near-.55&&z<r.far+.55;}))continue;
           matrix.makeTranslation(x,.7,z);body.setMatrixAt(num,matrix);matrix.makeTranslation(x,1.32,z);heads.setMatrixAt(num,matrix);num++;
         }
         body.count=heads.count=num;group.add(body,heads);
@@ -1361,6 +1422,12 @@ export class TrussScene {
     this.target.set(grid.width*.25,.35,grid.depth*.25);
     this.fitDist=span*(this.width<this.height?4.05:1.95)+3;this.fitHalf=span*.65+1;this.dist=this.fitDist;this.pan.set(0,0);
     this.orthoZoom=1;this.yaw=.7;this.pitch=.8;this.applyCamera();
+  }
+
+  /** Director-style stage view from the virtual crowd, while keeping orbit controls. */
+  fitClubShow(grid:GridSize):void{
+    this.fitRoom(grid);this.view='iso';this.target.set(grid.width*.25,1.0,grid.depth*.225);
+    this.yaw=.19;this.pitch=.47;this.dist=this.fitDist*(grid.width>=grid.depth?.95:.92);this.applyCamera();
   }
 
   resize(width: number, height: number): void {
@@ -2105,7 +2172,11 @@ export class TrussScene {
     const step = Math.max(0, Math.min(0.05, dt));
     this.clock += step;
     if(this.roomClub&&this.roomGlow&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      for(const [i,o] of this.roomGlow.children.entries())if(o instanceof THREE.LineSegments){const m=o.material as THREE.LineBasicMaterial;m.opacity=.64+.13*Math.sin(this.clock*.9+i*.7);}
+      for(const [i,o] of this.roomGlow.children.entries()){
+        if(o instanceof THREE.LineSegments){const m=o.material as THREE.LineBasicMaterial;m.opacity=.64+.13*Math.sin(this.clock*.9+i*.7);}
+        else if(o instanceof THREE.Sprite){o.position.x=(o.userData.baseX??=o.position.x)+Math.sin(this.clock*.28+i*.52)*.38;o.position.y=1.5+Math.sin(this.clock*.21+i)*.12;}
+        else if(o instanceof THREE.InstancedMesh){o.position.y=.025*(1+Math.sin(this.clock*3.1));}
+      }
     }
     this.powerOn.step(step, this.powerReduced);
     if (this.powerOrbit) this.stepPowerOrbit(step);

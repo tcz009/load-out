@@ -8,12 +8,565 @@ import type { AssetManifest } from './types';
 
 export const ASSET_MANIFEST: AssetManifest = {
   "schemaVersion": 1,
-  "manifestVersion": "3.2.1",
+  "manifestVersion": "3.3.0",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-23T19:24:00Z",
+  "updated": "2026-12-24T03:37:00Z",
   "assets": [
+    {
+      "id": "equipment.thumb.steelshield-panel-high",
+      "displayName": "SteelShield-style high panel",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "steelshield-panel-high",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/steelshield-panel-high.png",
+      "dimensions": {
+        "width": 360,
+        "height": 280
+      },
+      "aspect": "9:7",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 280
+      },
+      "transparency": "required",
+      "maxBytes": 65536
+    },
+    {
+      "id": "model.equipment.steelshield-panel-high",
+      "displayName": "SteelShield-style high panel",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "steelshield-panel-high",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/steelshield-panel-high.glb",
+      "maxBytes": 262144,
+      "model": {
+        "physicalDimensions": "Stylised game stock envelope, not a real equipment rating.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Ground-centred.",
+        "origin": "Ground centre.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Ground-centred model used by game drawing.",
+        "budget": "Under 256 KiB; no external textures.",
+        "runtime": "src/barrier/logistics-shift.ts and Blueprint kit model cache."
+      }
+    },
+    {
+      "id": "equipment.thumb.steelshield-panel-low",
+      "displayName": "SteelShield-style low panel",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "steelshield-panel-low",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/steelshield-panel-low.png",
+      "dimensions": {
+        "width": 360,
+        "height": 280
+      },
+      "aspect": "9:7",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 280
+      },
+      "transparency": "required",
+      "maxBytes": 65536
+    },
+    {
+      "id": "model.equipment.steelshield-panel-low",
+      "displayName": "SteelShield-style low panel",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "steelshield-panel-low",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/steelshield-panel-low.glb",
+      "maxBytes": 262144,
+      "model": {
+        "physicalDimensions": "Stylised game stock envelope, not a real equipment rating.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Ground-centred.",
+        "origin": "Ground centre.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Ground-centred model used by game drawing.",
+        "budget": "Under 256 KiB; no external textures.",
+        "runtime": "src/barrier/logistics-shift.ts and Blueprint kit model cache."
+      }
+    },
+    {
+      "id": "equipment.thumb.steelshield-pedestrian-gate",
+      "displayName": "SteelShield-style pedestrian gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "steelshield-pedestrian-gate",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/steelshield-pedestrian-gate.png",
+      "dimensions": {
+        "width": 360,
+        "height": 280
+      },
+      "aspect": "9:7",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 280
+      },
+      "transparency": "required",
+      "maxBytes": 65536
+    },
+    {
+      "id": "model.equipment.steelshield-pedestrian-gate",
+      "displayName": "SteelShield-style pedestrian gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "steelshield-pedestrian-gate",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/steelshield-pedestrian-gate.glb",
+      "maxBytes": 262144,
+      "model": {
+        "physicalDimensions": "Stylised game stock envelope, not a real equipment rating.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Ground-centred.",
+        "origin": "Ground centre.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Ground-centred model used by game drawing.",
+        "budget": "Under 256 KiB; no external textures.",
+        "runtime": "src/barrier/logistics-shift.ts and Blueprint kit model cache."
+      }
+    },
+    {
+      "id": "equipment.thumb.steelshield-vehicle-gate",
+      "displayName": "SteelShield-style vehicle gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "steelshield-vehicle-gate",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/steelshield-vehicle-gate.png",
+      "dimensions": {
+        "width": 360,
+        "height": 280
+      },
+      "aspect": "9:7",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 280
+      },
+      "transparency": "required",
+      "maxBytes": 65536
+    },
+    {
+      "id": "model.equipment.steelshield-vehicle-gate",
+      "displayName": "SteelShield-style vehicle gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "steelshield-vehicle-gate",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/steelshield-vehicle-gate.glb",
+      "maxBytes": 262144,
+      "model": {
+        "physicalDimensions": "Stylised game stock envelope, not a real equipment rating.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Ground-centred.",
+        "origin": "Ground centre.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Ground-centred model used by game drawing.",
+        "budget": "Under 256 KiB; no external textures.",
+        "runtime": "src/barrier/logistics-shift.ts and Blueprint kit model cache."
+      }
+    },
+    {
+      "id": "equipment.thumb.mojo-transport-stillage",
+      "displayName": "Mojo transport stillage",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "mojo-transport-stillage",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/mojo-transport-stillage.png",
+      "dimensions": {
+        "width": 360,
+        "height": 280
+      },
+      "aspect": "9:7",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 280
+      },
+      "transparency": "required",
+      "maxBytes": 65536
+    },
+    {
+      "id": "model.equipment.mojo-transport-stillage",
+      "displayName": "Mojo transport stillage",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "mojo-transport-stillage",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/mojo-transport-stillage.glb",
+      "maxBytes": 262144,
+      "model": {
+        "physicalDimensions": "Stylised game stock envelope, not a real equipment rating.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Ground-centred.",
+        "origin": "Ground centre.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Ground-centred model used by game drawing.",
+        "budget": "Under 256 KiB; no external textures.",
+        "runtime": "src/barrier/logistics-shift.ts and Blueprint kit model cache."
+      }
+    },
+    {
+      "id": "equipment.thumb.steelshield-transport-stillage",
+      "displayName": "SteelShield transport stillage",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "steelshield-transport-stillage",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/steelshield-transport-stillage.png",
+      "dimensions": {
+        "width": 360,
+        "height": 280
+      },
+      "aspect": "9:7",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 280
+      },
+      "transparency": "required",
+      "maxBytes": 65536
+    },
+    {
+      "id": "model.equipment.steelshield-transport-stillage",
+      "displayName": "SteelShield transport stillage",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "steelshield-transport-stillage",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/steelshield-transport-stillage.glb",
+      "maxBytes": 262144,
+      "model": {
+        "physicalDimensions": "Stylised game stock envelope, not a real equipment rating.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Ground-centred.",
+        "origin": "Ground centre.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Ground-centred model used by game drawing.",
+        "budget": "Under 256 KiB; no external textures.",
+        "runtime": "src/barrier/logistics-shift.ts and Blueprint kit model cache."
+      }
+    },
+    {
+      "id": "equipment.thumb.stage-hardware-tin",
+      "displayName": "Green hardware ammo tin",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "stage-hardware-tin",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/stage-hardware-tin.png",
+      "dimensions": {
+        "width": 360,
+        "height": 280
+      },
+      "aspect": "9:7",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 280
+      },
+      "transparency": "required",
+      "maxBytes": 65536
+    },
+    {
+      "id": "model.equipment.stage-hardware-tin",
+      "displayName": "Green hardware ammo tin",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game-native procedural kit authored for Barrier Logistics",
+      "tags": [
+        "stage-hardware-tin",
+        "barrier-logistics"
+      ],
+      "notes": "Game art only; no structural specification, operating instruction or stock rating.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/stage-hardware-tin.glb",
+      "maxBytes": 262144,
+      "model": {
+        "physicalDimensions": "Stylised game stock envelope, not a real equipment rating.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Ground-centred.",
+        "origin": "Ground centre.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Ground-centred model used by game drawing.",
+        "budget": "Under 256 KiB; no external textures.",
+        "runtime": "src/barrier/logistics-shift.ts and Blueprint kit model cache."
+      }
+    },
     {
       "id": "brand.logo.wordmark",
       "displayName": "LOAD OUT wordmark lockup",
@@ -8017,6 +8570,78 @@ export const ASSET_MANIFEST: AssetManifest = {
       "source": "Original LOAD OUT room Blueprint vector artwork",
       "tags": [
         "room-buffet-table",
+        "room-blueprint"
+      ],
+      "notes": "Individual cosmetic kit in the room Blueprint, not additional truck cargo."
+    },
+    {
+      "id": "equipment.thumb.room-stage-riser",
+      "displayName": "Raised DJ stage",
+      "category": "equipment",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/room-stage-riser.svg",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 160,
+        "height": 160
+      },
+      "transparency": "required",
+      "maxBytes": 20480,
+      "screens": [
+        "blueprint-studio",
+        "room-blueprint"
+      ],
+      "purpose": "Fictional raised platform with separate DJ console above.",
+      "direction": "Original 160px vector equipment illustration matching procedural room component.",
+      "replacement": "Keep artwork consistent with the actual room component and regenerate the asset register after updates.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT room Blueprint vector artwork",
+      "tags": [
+        "room-stage-riser",
+        "room-blueprint"
+      ],
+      "notes": "Individual cosmetic kit in the room Blueprint, not additional truck cargo."
+    },
+    {
+      "id": "equipment.thumb.room-laser-stand",
+      "displayName": "Show effects tower",
+      "category": "equipment",
+      "kind": "image",
+      "format": "svg",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/blueprint-kit/images/room-laser-stand.svg",
+      "dimensions": {
+        "width": 160,
+        "height": 160
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 160,
+        "height": 160
+      },
+      "transparency": "required",
+      "maxBytes": 20480,
+      "screens": [
+        "blueprint-studio",
+        "room-blueprint"
+      ],
+      "purpose": "Separate fictional show fixture support tower.",
+      "direction": "Original 160px vector equipment illustration matching procedural room component.",
+      "replacement": "Keep artwork consistent with the actual room component and regenerate the asset register after updates.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT room Blueprint vector artwork",
+      "tags": [
+        "room-laser-stand",
         "room-blueprint"
       ],
       "notes": "Individual cosmetic kit in the room Blueprint, not additional truck cargo."

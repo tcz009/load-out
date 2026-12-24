@@ -5,17 +5,18 @@ import {CREATIVE_BY_ID,itemPartCount,itemPrice,itemFootprint,itemQuantity,type C
 export const CREW_DEPARTMENTS=['barriers','flooring','seating','rigging','production','power','site','exhibition'] as const;
 export type CrewDept=typeof CREW_DEPARTMENTS[number];
 export type Speed=0|1|2|4;
+export type DeliveryService='standard'|'rush';
 export type LogisticsPhase='queued'|'en-route'|'unloading'|'staged'|'installing'|'departing'|'complete';
 export type LogisticsJob={
  key:number;item:CreativeItem;dept:CrewDept;phase:LogisticsPhase;
  /** Fractional progress in the current phase, not total percentage. */
  progress:number;total:number;delivered:number;installed:number;wages:number;
- dependsOn:number[];
+ dependsOn:number[];service:DeliveryService;
 };
-export type LogisticsState={jobs:LogisticsJob[];crew:Record<CrewDept,number>;speed:Speed;wagesPaid:number;time:number};
+export type LogisticsState={jobs:LogisticsJob[];crew:Record<CrewDept,number>;speed:Speed;wagesPaid:number;rushFeesPaid:number;time:number};
 /** Wage rate per person per simulated second. Actual cost is charged once on completion. */
 export const CREW_RATES:Record<CrewDept,number>={barriers:1,flooring:1,seating:1,rigging:2,production:2,power:2,site:1,exhibition:2};
-export function newLogistics():LogisticsState{return {jobs:[],crew:{barriers:2,flooring:2,seating:2,rigging:2,production:2,power:2,site:2,exhibition:2},speed:1,wagesPaid:0,time:0};}
+export function newLogistics():LogisticsState{return {jobs:[],crew:{barriers:2,flooring:2,seating:2,rigging:2,production:2,power:2,site:2,exhibition:2},speed:1,wagesPaid:0,rushFeesPaid:0,time:0};}
 const phases:LogisticsPhase[]=['queued','en-route','unloading','staged','installing','departing','complete'];
 const clamp=(value:unknown,min:number,max:number,fallback=min)=>typeof value==='number'&&Number.isFinite(value)?Math.max(min,Math.min(max,value)):fallback;
 function crewFor(item:CreativeItem):CrewDept{
@@ -31,13 +32,15 @@ function crewFor(item:CreativeItem):CrewDept{
 }
 const durationUnload=(total:number)=>5+Math.sqrt(total)*.55;
 const durationInstall=(total:number,count:number)=>count>0?(1.8+total*.34)/(1+(count-1)*.52):Infinity;
-const durationDrive=3;
+// Compressed game-time and simulated supplier prices only.
+const durationDrive=(service:DeliveryService)=>service==='rush'?1:3;
+export const rushDeliveryFee=(item:CreativeItem)=>Math.max(25,Math.ceil(itemPrice(item)*.25));
 const durationDepart=2;
 export const MAX_ACTIVE_DELIVERIES=3;
 const transportPhases=new Set<LogisticsPhase>(['en-route','unloading','departing']);
 function duration(state:LogisticsState,j:LogisticsJob){
  switch(j.phase){
- case 'en-route':return durationDrive;
+ case 'en-route':return durationDrive(j.service);
  case 'unloading':return durationUnload(j.total);
  case 'installing':return durationInstall(j.total,state.crew[j.dept]);
  case 'departing':return durationDepart;
@@ -60,9 +63,12 @@ export function reservedWages(state:LogisticsState):number{
  return sum+wageCredits(j.wages+remaining*count*CREW_RATES[j.dept]*durationInstall(j.total,count));
  },0);
 }
-export function quote(state:LogisticsState,item:CreativeItem){
+export const reservedRushFees=(state:LogisticsState)=>state.jobs.reduce((sum,j)=>sum+(j.service==='rush'?rushDeliveryFee(j.item):0),0);
+export const deliveryCost=(state:LogisticsState)=>state.rushFeesPaid+reservedRushFees(state);
+export function quote(state:LogisticsState,item:CreativeItem,service:DeliveryService='standard'){
  const dept=crewFor(item),pieces=itemPartCount(item),hire=itemPrice(item),wages=estimatedWages(state,item);
- return {hire,wages,total:hire+wages,seconds:durationDrive+durationUnload(pieces)+durationInstall(pieces,state.crew[dept])+durationDepart,dept,pieces};
+ const delivery=service==='rush'?rushDeliveryFee(item):0;
+ return {hire,wages,delivery,total:hire+wages+delivery,seconds:durationDrive(service)+durationUnload(pieces)+durationInstall(pieces,state.crew[dept])+durationDepart,dept,pieces};
 }
 /** Projected simulated seconds to completion, including crew and bay contention.
  * Cache one forecast per state snapshot so rendering many queue rows does not rerun
@@ -71,7 +77,7 @@ export function quote(state:LogisticsState,item:CreativeItem){
 const etaCache=new WeakMap<LogisticsState,{signature:string;times:Map<number,number>}>();
 export function jobEta(state:LogisticsState,j:LogisticsJob):number{
  if(j.phase==='complete')return 0;
- const signature=[state.time,...CREW_DEPARTMENTS.map(d=>state.crew[d]),...state.jobs.map(k=>k.key+':'+k.phase+':'+k.progress)].join('|');
+ const signature=[state.time,...CREW_DEPARTMENTS.map(d=>state.crew[d]),...state.jobs.map(k=>k.key+':'+k.phase+':'+k.progress+':'+k.service)].join('|');
  let cached=etaCache.get(state);
  if(!cached||cached.signature!==signature){
   const sim:LogisticsState={...state,speed:1,crew:{...state.crew},jobs:state.jobs.map(k=>({...k}))};
@@ -99,7 +105,7 @@ function overlaps(a:CreativeItem,b:CreativeItem){
 }
 function isStage(item:CreativeItem){return CREATIVE_BY_ID[item.assetId]?.tags.includes('stage');}
 /** Jobs rely only on actual pending orders. Previously installed items need not wait. */
-export function queueOrder(state:LogisticsState,item:CreativeItem,completedItems:CreativeItem[]=[]):LogisticsState{
+export function queueOrder(state:LogisticsState,item:CreativeItem,completedItems:CreativeItem[]=[],service:DeliveryService='standard'):LogisticsState{
  if(!validItem(item)||state.jobs.length>=140||state.jobs.some(j=>j.key===item.key)||completedItems.some(i=>i.key===item.key))return state;
  const clean={...item,...(item.quantity===undefined?{}:{quantity:itemQuantity(item)})};
  const dept=crewFor(clean);
@@ -108,8 +114,13 @@ export function queueOrder(state:LogisticsState,item:CreativeItem,completedItems
  ((clean.assetId==='set-production'||clean.assetId==='set-backline')&&isStage(j.item))||
  (dept==='seating'&&j.dept==='flooring')
  )).map(j=>j.key);
- state.jobs.push({key:clean.key,item:clean,dept,phase:'queued',progress:0,total:itemPartCount(clean),delivered:0,installed:0,wages:0,dependsOn});
+ state.jobs.push({key:clean.key,item:clean,dept,phase:'queued',progress:0,total:itemPartCount(clean),delivered:0,installed:0,wages:0,dependsOn,service:service==='rush'?'rush':'standard'});
  return state;
+}
+/** Change service only while waiting for the truck. Caller checks the event budget. */
+export function rushQueuedOrder(state:LogisticsState,key:number):boolean{
+ const job=state.jobs.find(j=>j.key===key&&j.phase==='queued'&&j.service==='standard');
+ if(!job)return false;job.service='rush';return true;
 }
 /** Only untouched orders can be cancelled. Prevent orphaned dependent orders. */
 export function cancelOrder(state:LogisticsState,key:number):LogisticsState{
@@ -120,6 +131,7 @@ export function completeOrder(state:LogisticsState,key:number):LogisticsState{
  const job=state.jobs.find(j=>j.key===key&&j.phase==='complete');
  if(job){
   state.wagesPaid+=wageCredits(job.wages);
+  if(job.service==='rush')state.rushFeesPaid+=rushDeliveryFee(job.item);
   state.jobs=state.jobs.filter(j=>j.key!==key);
   // A fulfilled dependency cannot be reactivated if a removed kit's key is reused.
   for(const pending of state.jobs)pending.dependsOn=pending.dependsOn.filter(dep=>dep!==key);
@@ -138,7 +150,10 @@ function schedule(state:LogisticsState){
  if(!state.jobs.some(j=>transportPhases.has(j.phase))){
   const depart=state.jobs.find(j=>j.phase==='installing'&&j.installed===j.total);
   const occupied=state.jobs.filter(j=>j.phase!=='queued'&&j.phase!=='complete').length;
-  const next=depart??(occupied<MAX_ACTIVE_DELIVERIES?state.jobs.find(j=>j.phase==='queued'):undefined);
+  // Expedite only ready jobs: jumping a dependency can fill every parking
+  // slot with dependent kit and prevent the prerequisite from arriving.
+  const priority=state.jobs.find(j=>j.phase==='queued'&&j.service==='rush'&&ready(state,j));
+  const next=depart??(occupied<MAX_ACTIVE_DELIVERIES?priority??state.jobs.find(j=>j.phase==='queued'):undefined);
   if(next){next.phase=depart?'departing':'en-route';next.progress=0;}
  }
  for(const dept of CREW_DEPARTMENTS){
@@ -183,7 +198,7 @@ export function normalizeLogistics(raw:unknown):LogisticsState{
  const state=newLogistics();if(!raw||typeof raw!=='object')return state;
  const input=raw as Partial<LogisticsState>;
  for(const dept of CREW_DEPARTMENTS)setCrew(state,dept,clamp(input.crew?.[dept],0,8,state.crew[dept]));
- setSpeed(state,input.speed??1);state.wagesPaid=Math.floor(clamp(input.wagesPaid,0,1e9));state.time=clamp(input.time,0,1e9);
+ setSpeed(state,input.speed??1);state.wagesPaid=Math.floor(clamp(input.wagesPaid,0,1e9));state.rushFeesPaid=Math.floor(clamp(input.rushFeesPaid,0,1e9));state.time=clamp(input.time,0,1e9);
  if(!Array.isArray(input.jobs))return state;
  const keys=new Set<number>();let usedTruck=false,occupied=0;const usedCrew=new Set<CrewDept>();
  for(const rawJob of input.jobs.slice(0,140)){
@@ -204,7 +219,7 @@ export function normalizeLogistics(raw:unknown):LogisticsState{
   const installed=phase==='installing'?Math.floor(progress*total+1e-8):phase==='departing'||phase==='complete'?total:0;
   const wages=phase==='queued'||phase==='en-route'||phase==='unloading'?0:clamp(rawJob.wages,0,1e7);
   const dependsOn=Array.isArray(rawJob.dependsOn)?rawJob.dependsOn.filter(key=>Number.isSafeInteger(key)&&keys.has(key)):[];
-  keys.add(item.key);state.jobs.push({key:item.key,item,dept,phase,progress,total,delivered,installed,wages,dependsOn});
+  keys.add(item.key);state.jobs.push({key:item.key,item,dept,phase,progress,total,delivered,installed,wages,dependsOn,service:rawJob.service==='rush'?'rush':'standard'});
  }
  return state;
 }

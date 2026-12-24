@@ -12,6 +12,11 @@ test('real 3D touring day keeps the headliner ready while the opening artist loa
  const phase=async(name:string)=>expect(job).toHaveAttribute('data-phase',name,{timeout:60000});
  const state=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.full-shift.prototype.v1')||'null'));
  const crew=async()=>{await expect(btn('crew')).toBeEnabled({timeout:60000});await btn('crew').click();await expect(btn('advance')).toBeEnabled({timeout:90000});};
+ const restore=async()=>{const incident=job.locator('[data-tour="incident"]');if(!await incident.isVisible())return;
+  await expect(btn('advance')).toBeDisabled();await incident.getByRole('button',{name:'Check game diagnostics'}).click();
+  await expect(incident.getByRole('button',{name:/matching spare|Restore virtual feed/})).toBeVisible();
+  await incident.getByRole('button',{name:/matching spare|Restore virtual feed/}).click();await expect(incident.getByText('● RESTORED')).toBeVisible();
+ };
  const advance=async(name:string)=>{await expect(btn('advance')).toBeEnabled({timeout:90000});await btn('advance').click();await phase(name);};
  await phase('rig');
  await job.locator('[data-tour-action="select"]').first().click();
@@ -20,8 +25,8 @@ test('real 3D touring day keeps the headliner ready while the opening artist loa
  await expect.poll(async()=> (await state()).cases.filter((c:any)=>c.owner==='headliner'&&c.place==='protected').length).toBe(15);
  await advance('minor-arrival');await advance('minor-load');
  await job.locator('[data-tour-action="select"]').first().click();await btn('manual').click();
- await expect.poll(async()=> (await state()).cases.filter((c:any)=>c.owner==='act1'&&c.place==='stage').length).toBe(1);
- await crew();await advance('minor-ready');await advance('minor-live');
+ await expect.poll(async()=> (await state()).cases.filter((c:any)=>c.owner==='act1'&&c.place==='transfer').length).toBe(1);
+ await crew();await advance('minor-ready');await advance('minor-live');await restore();
  await expect(btn('advance')).toBeEnabled({timeout:90000});await page.waitForTimeout(1400);
  await page.screenshot({path:info.outputPath('live-opening-act.png'),fullPage:false});
  await advance('minor-pack');await crew();await advance('minor-dispatch');await advance('minor-arrival');
@@ -31,7 +36,7 @@ test('real 3D touring day keeps the headliner ready while the opening artist loa
  await openWorkshopJob(page,'open-tour-day');await phase('minor-arrival');await expect(job).toHaveAttribute('data-act','act2');await expect(job).toHaveAttribute('data-ready','true',{timeout:90000});
  await page.screenshot({path:info.outputPath('next-van-resume.png'),fullPage:false});
  for(const next of ['minor-arrival','headliner-ready']){
-   await advance('minor-load');await crew();await advance('minor-ready');await advance('minor-live');
+   await advance('minor-load');await crew();await advance('minor-ready');await advance('minor-live');await restore();
    await advance('minor-pack');await crew();await advance('minor-dispatch');await advance(next);
  }
  await advance('headliner-live');await expect(btn('advance')).toBeEnabled({timeout:90000});

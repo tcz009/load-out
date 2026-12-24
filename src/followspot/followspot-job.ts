@@ -1,3 +1,4 @@
+import {SPOT_ROUTINES,spotDesired,readSpotProgress,recordSpot,spotUnlocked,type SpotRoutine} from './followspot-routines';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {markCrew} from '../venues/creative-career';
 import { FollowspotStage } from './followspot-stage';
@@ -49,6 +50,12 @@ export class FollowspotJob {
   private onAir = 0;
   private spill = 0;
   private best = 0;
+  private routine:SpotRoutine=0;
+  private spotProgress=readSpotProgress();
+  private activeTrack=0;
+  private lastSpecial="";
+  private specialTime=0;
+  private specialGood=0;
   private done = false;
   private message = '';
   private readonly signal = new AbortController();
@@ -75,7 +82,7 @@ export class FollowspotJob {
           <label class="fs-fader"><span>INTENSITY</span><output data-testid="followspot-intensity">0%</output><input type="range" min="0" max="100" step="1" value="0" data-testid="followspot-fader" aria-label="Followspot brightness" /></label>
           <div class="fs-buttons"><button type="button" data-fs-action="half" data-testid="followspot-half">50% HALF</button><button type="button" data-fs-action="full" data-testid="followspot-full">100% FULL</button><button type="button" data-fs-action="blackout" data-testid="followspot-blackout">BLACKOUT</button><button type="button" data-fs-action="restore" data-testid="followspot-restore">RESTORE</button></div>
           <p class="fs-score" data-testid="followspot-score">Track the singer. Bring the spot up only when called.</p>
-          <div class="fs-footer"><small>Best tracking: <b data-testid="followspot-best">${this.best}%</b></small><button type="button" data-fs-action="retry" data-testid="followspot-retry">Retry cue ↻</button></div>
+          <div class="fs-routines" hidden><label>Performance (restarts) <select data-fs-routine aria-label="Select followspot performance"></select></label><button type="button" data-fs-action="performance">Start →</button></div><div class="fs-footer"><small>Best tracking: <b data-testid="followspot-best">${this.best}%</b></small><button type="button" data-fs-action="retry" data-testid="followspot-retry">Retry cue ↻</button></div>
         </aside>
       </div>`;
     this.canvas = this.root.querySelector<HTMLCanvasElement>('.fs-monitor canvas')!;
@@ -83,7 +90,7 @@ export class FollowspotJob {
     this.reticle=this.root.querySelector('.fs-reticle')!;this.standbyMarker=this.root.querySelector('.fs-standby-marker')!;
     host.append(this.root);
     try{this.stage=new FollowspotStage(this.canvas);}catch(error){this.root.remove();throw error;}
-    this.bind();this.reset();
+    this.bind();this.updateRoutineMenu();this.reset();
     this.stage.ready.then(()=>{if(this.signal.signal.aborted)return;this.loaded=true;this.root.dataset.phase='intro';this.render();this.draw(true);}).catch(error=>{if(this.signal.signal.aborted)return;console.error('Followspot stage art unavailable',error);this.failed=true;this.render();});
   }
   private bind(): void {
@@ -95,6 +102,7 @@ export class FollowspotJob {
       else if (act === 'skip') this.finishIntro();
       else if(act==='overview'){this.venueOverview=!this.venueOverview;this.stage.setVenueOverview(this.venueOverview);}
       else if(act==='focus'){this.focused=!this.focused;const a=this.stage.setFocus(this.focused,this.aimX,this.aimY,this.t);this.aimX=a.x;this.aimY=a.y;}
+      else if(act==='performance'){const value=Number(this.root.querySelector<HTMLSelectElement>('[data-fs-routine]')!.value) as SpotRoutine;if(!spotUnlocked(value,this.spotProgress))return;this.routine=value;this.stage.setRoutine(value);this.reset();if(this.loaded)this.introElapsed=INTRO_TIME;this.render();this.draw(true);return;}
       else if (act === 'retry') {this.reset();if(this.loaded)this.introElapsed=INTRO_TIME;this.render();this.draw(true);return;}
       else if (act === 'blackout') { this.blacked = true; this.message = 'Blackout is on. Aim stays live.'; }
       else if (act === 'restore') { this.blacked = false; this.message = 'Restored to the fader.'; }
@@ -126,8 +134,8 @@ export class FollowspotJob {
   }
   private finishIntro(){if(!this.loaded)return;this.introElapsed=INTRO_TIME;this.render();this.draw(true);}
   private reset(): void {
-    this.t=0;this.introElapsed=0;this.focused=false;this.venueOverview=false;this.stage.setVenueOverview(false);if(this.loaded)this.stage.setFocus(false,0,0,0);this.aimX=-.42;this.aimY=0;this.faderValue=0;this.fader.value='0';this.blacked=false;
-    this.currentCue=null;this.cueCursor=0;this.cueRuns=[];this.good=0;this.onAir=0;this.brightnessGood=0;this.spill=0;this.done=false;this.message='';
+    this.t=0;this.introElapsed=0;this.focused=false;this.venueOverview=false;this.stage.setVenueOverview(false);if(this.loaded)this.stage.setFocus(false,0,0,0);this.aimX=this.routine===0?-.42:this.stage.target(0).x;this.aimY=this.routine===0?0:this.stage.target(0).y;this.faderValue=0;this.fader.value='0';this.blacked=false;
+    this.currentCue=null;this.cueCursor=0;this.cueRuns=[];this.good=0;this.onAir=0;this.activeTrack=0;this.lastSpecial="";this.specialTime=0;this.specialGood=0;this.brightnessGood=0;this.spill=0;this.done=false;this.message='';
     this.audio?.pause();this.audio=null;this.options.onVoiceActive?.(false);this.caption('');this.render();if(this.loaded)this.draw(true);
   }
   private target(t:number):{x:number;y:number}{return this.stage.target(t);}
@@ -140,7 +148,7 @@ export class FollowspotJob {
     while(this.cueCursor<CUES.length&&this.t>=CUES[this.cueCursor]!.due){
       if(this.currentCue)break;
       const cue=CUES[this.cueCursor++]!;this.currentCue=cue;this.caption(cue.caption);this.root.dataset.cue=cue.id;this.cueRuns.push({id:cue.id,start:cue.due,end:cue.due+cue.duration});
-      const prefs=this.options.preferences?.();try{if(!prefs||prefs.voiceEnabled&&!prefs.muteAll){const a=new Audio(audioUrl(cue.id));a.volume=prefs?clamp(prefs.masterVolume*prefs.voiceVolume,0,1):.9;this.audio=a;void a.play().then(()=>{if(this.audio===a&&this.currentCue===cue)this.options.onVoiceActive?.(true);}).catch(()=>undefined);}}catch{/* captions remain available */}
+      const prefs=this.options.preferences?.();try{if(this.routine===0&&(!prefs||prefs.voiceEnabled&&!prefs.muteAll)){const a=new Audio(audioUrl(cue.id));a.volume=prefs?clamp(prefs.masterVolume*prefs.voiceVolume,0,1):.9;this.audio=a;void a.play().then(()=>{if(this.audio===a&&this.currentCue===cue)this.options.onVoiceActive?.(true);}).catch(()=>undefined);}}catch{/* captions remain available */}
       if(cue.id==='go'){this.message='GO · follow the singer and bring the spot up.';this.options.onShowStart?.();}
       if(cue.id==='half_up')this.message='Half up · keep the singer in the pool of light.';
       if(cue.id==='chorus_up')this.message='Chorus · bring the spot up nice and easy.';
@@ -149,22 +157,33 @@ export class FollowspotJob {
     }
     if(this.t>=GO_ANCHOR&&this.t<33.95){
       const target=this.target(this.t),err=Math.hypot((this.aimX-target.x)*10,(this.aimY-target.y)*5);
-      this.onAir+=dt;const level=this.level();const desired=this.t<15.5?.5:this.t<32?.92:Math.max(0,.92*(1-(this.t-32)/1.95));
-      if(level>.02){if(err<=.92)this.good+=dt;else this.spill+=dt;}
+      this.onAir+=dt;const level=this.level();const desired=spotDesired(this.routine,this.t);
+      if(this.routine===0||desired>.02){this.activeTrack+=dt;if(level>.02){if(err<=.92)this.good+=dt;else this.spill+=dt;}}else if(level>.02)this.spill+=dt;
       if(Math.abs(level-desired)<=.23)this.brightnessGood+=dt;
+      if(this.routine===2&&this.t>=20&&this.t<29){this.specialTime+=dt;if(err<=.92&&level>.5)this.specialGood+=dt;}
+      if(this.routine===3&&this.t>=19&&this.t<22){this.specialTime+=dt;if(level<=.02)this.specialGood+=dt;}
     }
+    const special=this.routine===2?(this.t>=20&&this.t<29?'HANDOFF · blue jacket':this.t>=29&&this.t<32?'RETURN · gold jacket':''):this.routine===3?(this.t>=19&&this.t<22?'BLACKOUT WINDOW · close the spot':this.t>=22&&this.t<25?'RESTORE · performer back on stage':''):this.routine===1&&this.t>=15.5&&this.t<32?'BALLAD · hold a gentle 75%':'';
+    if(special!==this.lastSpecial){this.lastSpecial=special;if(special){this.message=special;this.caption(special);}else if(this.currentCue===null){this.message='Stay on the performer.';this.caption('');}}
     if(this.t>=END_TIME){this.done=true;this.finish();}
     this.render();this.draw();
   }
   private level():number{return !this.loaded||this.introElapsed<INTRO_TIME||this.blacked||this.t<GO_ANCHOR||this.done?0:this.faderValue/100;}
   private finish():void{
-    const pct=this.onAir?Math.round(100*this.good/this.onAir):0,brightness=this.onAir?Math.round(this.brightnessGood*100/this.onAir):0;
-    if(pct>=60&&brightness>=60)markCrew('Followspot');if(pct>this.best){this.best=pct;try{localStorage.setItem('loadout.followspot.best',String(pct));}catch{/* optional */}}
-    this.message=`Debrief · tracking ${pct}% · intensity cues ${brightness}% · spill ${Math.round(this.spill*10)/10}s`;this.caption('');this.audio?.pause();this.options.onVoiceActive?.(false);
-    this.root.querySelector('[data-testid="followspot-best"]')!.textContent=`${this.best}%`;
+    const pct=this.activeTrack?Math.round(100*this.good/this.activeTrack):0,brightness=this.onAir?Math.round(this.brightnessGood*100/this.onAir):0;
+    const extra=this.specialTime===0?100:Math.round(100*this.specialGood/this.specialTime);
+    if(pct>=60&&brightness>=60&&extra>=60){markCrew('Followspot');this.spotProgress=recordSpot(this.routine,pct,brightness);}if(this.routine===0&&pct>this.best){this.best=pct;try{localStorage.setItem('loadout.followspot.best',String(pct));}catch{/* optional */}}
+    this.message=`Debrief · tracking ${pct}% · intensity cues ${brightness}% · spill ${Math.round(this.spill*10)/10}s`;if(this.routine>=2)this.message+=' · special cue '+extra+'%';this.caption('');this.audio?.pause();this.options.onVoiceActive?.(false);
+    this.root.querySelector('[data-testid="followspot-best"]')!.textContent=String(this.routine===0?this.best:(this.spotProgress[this.routine]?.tracking??0))+'%';
+    this.updateRoutineMenu();
+
+  }
+  private updateRoutineMenu(){
+    const selector=this.root.querySelector<HTMLSelectElement>('[data-fs-routine]')!;selector.replaceChildren(...SPOT_ROUTINES.map((name,i)=>{const option=document.createElement('option');option.value=String(i);option.disabled=!spotUnlocked(i as SpotRoutine,this.spotProgress);option.selected=i===Math.min(3,this.routine+1)&&!option.disabled;option.textContent=name+(option.disabled?' · locked':this.spotProgress[i as SpotRoutine]?' · '+this.spotProgress[i as SpotRoutine]!.tracking+'% best':'');return option;}));
   }
   private render():void{
     const intro=!this.loaded||this.introElapsed<INTRO_TIME;
+    this.root.dataset.routine=String(this.routine);this.root.querySelector<HTMLElement>('.fs-routines')!.hidden=!this.done&&(!this.loaded||Object.keys(this.spotProgress).length===0);setText(this.root.querySelector('.fs-intro h3')!,SPOT_ROUTINES[this.routine]);setText(this.root.querySelector('[data-testid="followspot-best"]')!,String(this.routine===0?this.best:(this.spotProgress[this.routine]?.tracking??0))+'%');
     this.root.dataset.phase=this.failed?'error':!this.loaded?'loading':intro?'intro':this.done?'done':this.t<GO_ANCHOR?'standby':this.t<32?'live':'fade';
     const introEl=this.root.querySelector<HTMLElement>('.fs-intro')!;introEl.hidden=!intro&&!this.failed;introEl.classList.toggle('is-linking',this.loaded&&this.introElapsed/INTRO_TIME>.82);
     setText(this.root.querySelector('[data-testid="followspot-intro-note"]')!,this.failed?'Stage assets unavailable. Back to Home and reopen.':this.loaded?(this.introElapsed/INTRO_TIME>.82?'Front of house linked · connecting remote spot camera…':'Flying down to the front-of-house control position…'):'Loading the actual 3D rig and front of house…');
@@ -187,6 +206,6 @@ export class FollowspotJob {
     const target=this.target(this.t),projected=this.stage.projectSinger(this.t);this.reticle.style.left='50%';this.reticle.style.top='50%';this.reticle.hidden=this.venueOverview||intro<1||this.done;this.standbyMarker.style.left=`${(projected.x+1)*50}%`;this.standbyMarker.style.top=`${(1-projected.y)*50}%`;
     const err=Math.hypot((this.aimX-target.x)*10,(this.aimY-target.y)*5);this.reticle.classList.toggle('on-target',err<.92);
   }
-  debugState(){return {phase:this.root.dataset.phase,t:this.t,cue:this.currentCue?.id??null,cueRuns:this.cueRuns,aimX:this.aimX,aimY:this.aimY,fader:this.faderValue,level:this.level(),blacked:this.blacked,done:this.done,best:this.best,score:this.onAir?Math.round(100*this.good/this.onAir):0,spill:this.spill,introElapsed:this.introElapsed,loaded:this.loaded,brightnessScore:this.onAir?Math.round(100*this.brightnessGood/this.onAir):0,actor:this.stage.actor(this.t).toArray(),target:this.target(this.t),camera:this.stage.camera.position.toArray(),fov:this.stage.camera.fov,feed:this.stage.feed,cameraDirection:this.stage.cameraDirection,aimPoint:(this.stage as any).aimPoint.toArray()};}
+  debugState(){return {phase:this.root.dataset.phase,t:this.t,cue:this.currentCue?.id??null,cueRuns:this.cueRuns,aimX:this.aimX,aimY:this.aimY,fader:this.faderValue,level:this.level(),blacked:this.blacked,done:this.done,best:this.best,score:this.activeTrack?Math.round(100*this.good/this.activeTrack):0,routine:this.routine,spill:this.spill,introElapsed:this.introElapsed,loaded:this.loaded,brightnessScore:this.onAir?Math.round(100*this.brightnessGood/this.onAir):0,actor:this.stage.actor(this.t).toArray(),target:this.target(this.t),camera:this.stage.camera.position.toArray(),fov:this.stage.camera.fov,feed:this.stage.feed,cameraDirection:this.stage.cameraDirection,aimPoint:(this.stage as any).aimPoint.toArray()};}
   destroy():void{this.options.onVoiceActive?.(false);this.audio?.pause();this.audio=null;this.signal.abort();this.stage.destroy();this.root.remove();}
 }

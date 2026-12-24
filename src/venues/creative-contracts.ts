@@ -1,5 +1,6 @@
 /** Fictional game contracts. These caps, times and layouts are gameplay rules,
  * never real construction, staffing or event planning instructions. */
+import {quote,type LogisticsState} from './creative-logistics';
 import {bill,CREATIVE_BY_ID,itemQuantity,itemFootprint,placementIssue,type CreativeDraft,type CreativeItem,type CreativeContractId} from './creative-plan';
 export type ContractOrder={assetId:string;x:number;z:number;quantity:number};
 export type CreativeContract={id:CreativeContractId;name:string;short:string;client:string;budget:number;deadline:number;crewCap:number;startingCrew:number;stock:Record<string,number>;orders:ContractOrder[]};
@@ -60,6 +61,34 @@ export function contractGoals(c:CreativeContract,items:CreativeItem[]){
   goals.push({id:'paired-feeds',label:'Separate stage power routes',count:feeds,total:2,done:feeds===2},{id:'paired-pits',label:'Separate pit lines in front of stages',count:fronts,total:2,done:fronts===2});
  }
  return goals;
+}
+/** Missing package quantities after both installed and confirmed orders.
+ * Layout goals (e.g. independent feeds) remain separate from the supplier list. */
+export function contractShortages(c:CreativeContract,installed:CreativeItem[],ordered:CreativeItem[],state:LogisticsState){
+ const built=quantities(installed),reserved=quantities(ordered);
+ return Array.from(new Set(c.orders.map(o=>o.assetId))).map(id=>{
+  const required=wanted(c.orders,id),ready=Math.min(required,built[id]??0),pending=Math.min(required-ready,reserved[id]??0),missing=required-ready-pending;
+  const template=c.orders.find(o=>o.assetId===id)!;
+  // A fixed stage/backline package is one order; never price repeated packages as one unit.
+  const missingOrders=c.orders.filter(o=>o.assetId===id).reduce((acc,o)=>{
+   const fulfilled=Math.min(acc.remaining,o.quantity),quantity=o.quantity-fulfilled;
+   acc.remaining-=fulfilled;
+   if(quantity>0)acc.items.push({...template,quantity,key:0,angle:0,height:0});
+   return acc;
+  },{remaining:ready+pending,items:[] as CreativeItem[]}).items;
+  const hire=missingOrders.reduce((n,i)=>n+quote(state,i).hire,0),
+    wages=missingOrders.reduce((n,i)=>n+quote(state,i).wages,0),
+    rush=missingOrders.reduce((n,i)=>n+quote(state,i,'rush').delivery,0);
+  return {id,label:CREATIVE_BY_ID[id]?.name??id,required,ready,pending,missing,hire,wages,rush};
+ });
+}
+/** Optional/extra package spending is advisory: players can still design beyond the brief. */
+export function contractExtras(c:CreativeContract,items:CreativeItem[]){
+ const q=quantities(items);
+ return Object.entries(q).flatMap(([id,count])=>{
+  const extra=count-wanted(c.orders,id);
+  return extra>0?[{id,label:CREATIVE_BY_ID[id]?.name??id,quantity:extra}]:[];
+ });
 }
 export type ContractRating={contractId:CreativeContractId;score:number;metBrief:boolean;seconds:number;cost:number;reasons:string[];next:string};
 export function rateContract(c:CreativeContract,d:CreativeDraft,cost:number):ContractRating{

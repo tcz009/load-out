@@ -11,7 +11,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-scenic-shift','Scenic Shift: The Get-In','BONUS LOAD','Luton box van · set flats, stage weights and touring subs','truck'),
   job('open-plant-yard','Plant Training Yard','CAREER TICKETS','Six game-only tickets · training, assessments and advanced shifts','forklift'),
   job('open-forklift-frenzy','Flatbed Challenge','FORKLIFT FRENZY','14 shifts · indoor yards and rough terrain','forklift'),
-  job('open-telehandler','Telehandler Crew','TELEHANDLER','Four real lift and reach exercises with the 9 m machine','forklift'),
+  job('open-telehandler','Telehandler Crew','TELEHANDLER','Five driving and lift shifts · includes two-storey FOH','forklift'),
  ]},
  {id:'site',title:'Site & venue crew',caption:'Prepare the site before the show',icon:'site',accent:'#9be0b1',jobs:[
   job('open-site-access','Site Access Crew','LOAD-IN & ACCESS','Three shifts · site set-up, deliveries and recovery','site','site-utility-cart'),
@@ -20,10 +20,12 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-barrier-shift','Barrier Crew','CROWD PROTECTION','15 shifts · train, plan, show and strike · five barrier types','barrier','mojo-front-barrier'),
   job('open-seating-crew','Seating Crew','AUDIENCE SETUP','Conference seating, grandstands and VIP','seat','seating-folding-chair'),
   job('open-power-crew','Power Crew','DISTRIBUTION','Generator, cable covers, separate feeds and power-up','power','power-generator-trailer'),
+  job('open-advanced-site','Advanced Site Contracts','SIX GRADED JOBS','Seating layout and virtual power allocation','site'),
   job('open-exhibition-crew','Exhibition Crew','INDOOR VENUE','Build shell-scheme and drape stands, AV and displays','site','expo-shell-panel'),
  ]},
  {id:'rigging',title:'Rigging & Blueprint',caption:'Learn the kit, build truss and plan your rig',icon:'rigging',accent:'#c3aaff',jobs:[
   job('open-rig-prep','Rigging Prep','LIFTING KIT','Pack slings, hardware and motor accessories','rigging','rig-chain-sling'),
+  job('open-advanced-rigging','Advanced Rigging Contracts','THREE GRADED JOBS','Manifest checks, mixed stock and short shipments','rigging'),
   job('open-truss-master','Truss Master','BLUEPRINT STUDIO','Build the rig · practice, career and Studio','rigging','festival-truss-4m'),
  ]},
  {id:'production',title:'Show production',caption:'LED, sound, cable, lighting and control',icon:'production',accent:'#7dcaff',jobs:[
@@ -31,7 +33,8 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-patch-crew','Patch Crew','TECHNICAL CREW','Route audio, lighting and video leads','cable','signal-xlr-lead'),
   job('open-soundcheck','Soundcheck & Comms','AUDIO & COMMS','Wireless kit, in-ears and crew radio checks','sound','comms-overear-headset'),
   job('open-show-control','Show Control','CONTROL & RACKS','Fit and link audio, lighting and video racks','production','foh-lighting-desk'),
-  job('open-followspot','Followspot Operator','LIGHTING','Follow a performer using a remote spotlight · Gaffer comms','production','light-followspot'),
+  job('open-advanced-production','Advanced Production Contracts','TWELVE GRADED JOBS','Cable routes, signal mapping, comms and cue calling','production'),
+  job('open-followspot','Followspot Operator','LIGHTING','Four performances · tracking, duet handoff and blackout','production','light-followspot'),
  ]},
  {id:'events',title:'Build an event',caption:'Put all the departments together in 3D',icon:'events',accent:'#ffd269',jobs:[
   job('open-field-to-festival','Field to Festival','FLAGSHIP JOB','From empty field to a live two-stage show','events'),

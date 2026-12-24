@@ -10,7 +10,7 @@ export type ShowReceipt={gross:number;cost:number;net:number;score:number;career
 type ShowLog={action:ShowAction;staffed?:boolean};
 type StrikeBatch={title:string;keys:number[];pieces:number;crew:CrewDept[];wages:number};
 export type ShowState={
- version:1;projectId:string;family:VenueFamily;lockedLayout:string;career:boolean;committedCost:number;
+ version:1;projectId:string;family:VenueFamily;lockedLayout:string;career:boolean;committedCost:number;rushDeliveryCost:number;
  rating?:ContractRating;log:ShowLog[];score:number;phase:ShowPhase;operatingCost:number;returnedPieces:number;
  totalPieces:number;receipt?:ShowReceipt;cursor:number;steps:ShowCue[];batches:StrikeBatch[];counts:Record<number,number>;
 };
@@ -62,12 +62,12 @@ function cleanRating(r:unknown,contractId:CreativeDraft['contractId']):ContractR
  return {contractId:x.contractId,score:x.score,metBrief:x.metBrief,seconds:x.seconds,cost:x.cost,reasons:x.reasons.filter((a):a is string=>typeof a==='string').slice(0,4).map(a=>a.slice(0,180)),next:x.next.slice(0,240)};
 }
 export function startShow(d:CreativeDraft,committedCost:number,eligibleCareer:boolean,rating?:ContractRating):ShowState|null{
- if(!d.logistics||d.logistics.jobs.length||showIssues(d).length||!integer(committedCost)||committedCost<bill(d.items).total)return null;
+ if(!d.logistics||d.logistics.jobs.length||showIssues(d).length||!integer(committedCost)||committedCost<bill(d.items).total+d.logistics.rushFeesPaid)return null;
  const kit=batches(d),counts=Object.fromEntries(d.items.map(i=>[i.key,itemPartCount(i)]));
  const steps=sequence(d,kit),clean=cleanRating(rating,d.contractId);
  if(d.contractId&&!clean)return null;
  return {version:1,projectId:d.projectId,family:d.family,lockedLayout:signature(d),career:eligibleCareer===true&&!d.practice,
-  committedCost,rating:clean,log:[],score:clean?.score??100,phase:'live',operatingCost:0,returnedPieces:0,
+  committedCost,rushDeliveryCost:d.logistics.rushFeesPaid,rating:clean,log:[],score:clean?.score??100,phase:'live',operatingCost:0,returnedPieces:0,
   totalPieces:kit.reduce((n,b)=>n+b.pieces,0),cursor:0,steps,batches:kit,counts};
 }
 export function showStep(s:ShowState):ShowCue{
@@ -98,7 +98,7 @@ function played(s:ShowState,a:ShowAction,staffed?:boolean):{state:ShowState;mess
  if(t.phase==='complete'){
   const score=tally(t),metBrief=(t.rating?.metBrief??true)&&score>=65;
   const cost=t.committedCost+t.operatingCost;
-  const gross=t.career?Math.floor((Math.min(t.committedCost,FEES[t.family]*8)+FEES[t.family])*score/100):0;
+  const gross=t.career?Math.floor((Math.min(t.committedCost-t.rushDeliveryCost,FEES[t.family]*8)+FEES[t.family])*score/100):0;
   t.receipt={gross,cost,net:t.career?gross-cost:0,score,career:t.career,metBrief,pieces:t.totalPieces};
  }
  return {state:t,message};

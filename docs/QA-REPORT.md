@@ -1,5 +1,12 @@
 # QA report — LOAD OUT
 
+## v3.3.0 — Festival Operations and Advanced Crew private candidate (24 December 2026)
+
+- Combined source version consistency, TypeScript, 768/768 unit tests in 81 files, all 100 career levels (2,635 required and 98 bonus placements), 376 existing audio files, 216 registered assets (31 models; seven new original GLBs) and production PWA build passed. All 408 tests discovered exactly once across 14 mixed-browser release shards. The new asset assertions name all seven prop models and nine new thumbnails.
+- Individual actual 390×844 Chromium checks completed: all three barrier logistics shifts build, strike and save; T9 two-case upper FOH and legacy telehandler routes; full shift through three support vans, live fault recovery, protected headliner and dispatch; hire quote, cancel, rush priority and cost settlement; three advanced contract groups, independent progression and multi-phase route/signal/cue decisions; original Followspot plus duet handoff / blackout; six editable club examples, existing club layout, manual raised DJ and laser placements; written phone joke in existing comms.
+- Voice is written-only for the new cues pending an approved recording source; existing local recordings and effects retained. No paid media. All new machinery, crowd layout, cue recovery and stock mechanisms are fictional game rules, not professional training/certification. Stage hardware is represented but full stage hardware assembly deferred; additional career event variants remain on the audit plan.
+- Combined production build: all nine targeted actual mobile Chromium 390×844 runs passed in 2.5 minutes, including every new family, new club presets, exact shifts and saved state. Full pinned GitHub Chromium/WebKit gate and physical iPhone acceptance remain separate.
+
 ## v3.2.1 — Drawing School private candidate (24 December 2026)
 
 - Exact game construction and room rules now drive editable 2D metric plans with measured distance, numbered equipment symbols, layers, game hire estimates, shared saved designs and existing technical drawing/CSV exports. The plan is not real engineering approval.

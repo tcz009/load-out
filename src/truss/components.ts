@@ -1,3 +1,4 @@
+import { LOGISTICS_KIT } from '../barrier/logistics-kit';
 import { EXPO_PARTS } from './exhibition-kit';
 import { SITE_PARTS } from './site-access-kit';
 import { LIFTING_PARTS } from './lifting-kit';
@@ -809,6 +810,11 @@ for(const [i,p] of SITE_PARTS.entries()) COMPONENT_LIST.push({
  category:'dressing',shape:'handover-display',variant:'site-access',paletteGroup:'sitekit',
  paletteOrder:1100+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['site-access',p.family,'catalogue-only']
 });
+for(const [i,p] of LOGISTICS_KIT.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.short,description:p.detail+' Game art only; not an engineered specification.',
+ category:'dressing',shape:'handover-display',variant:'barrier-logistics',paletteGroup:'sitekit',
+ paletteOrder:1120+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['barrier-logistics','site-access','catalogue-only']
+});
 for(const [i,p] of EXPO_PARTS.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.short,description:p.detail+' Individual exhibition game stock.',
  category:'dressing',shape:'handover-display',variant:'exhibition',paletteGroup:'expo',
@@ -823,6 +829,8 @@ for(const [i,p] of [
  {id:'room-dj-console',name:'DJ console · 2.4 m',short:'DJ booth',description:'Separate dark DJ booth with top surface and recessed fascia. Place existing decks and mixer on it.',weightKg:32},
  {id:'room-horn-sub',name:'Old-school horn-loaded bass bin',short:'Horn bass bin',description:'Original period-inspired large folded-horn enclosure, game art only.',weightKg:86},
  {id:'room-horn-top',name:'Old-school mid/high cabinet',short:'Horn mid/high',description:'Separate period-inspired mid/top cabinet that stacks on the matching horn bin.',weightKg:44},
+ {id:'room-stage-riser',name:'Raised DJ stage · 4 × 3 m',short:'DJ riser',description:'Low raised platform with skirt and clear front edge. Place the DJ console on top. Game prop only.',weightKg:120},
+ {id:'room-laser-stand',name:'Show effects tower',short:'Laser stand',description:'Separate visual effects tower with platform for a fictional show laser. Game prop only.',weightKg:28},
  {id:'room-laser-fixture',name:'Show laser fixture',short:'Laser fixture',description:'Unbranded fictional show effects unit with separate housing and aperture. Visual game prop only.',weightKg:8},
  {id:'room-dancefloor-panel',name:'Modular oak dancefloor panel · 1 m',short:'Dancefloor panel',description:'One square polished parquet panel; join the edges to build a dancefloor.',weightKg:12},
 ].entries()) COMPONENT_LIST.push({...p,category:'dressing',shape:'handover-display',variant:'room-furniture',paletteGroup:'room',paletteOrder:1300+i,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,tags:['room','furniture','catalogue-only']});

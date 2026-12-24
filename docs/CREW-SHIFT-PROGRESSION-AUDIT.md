@@ -1,5 +1,11 @@
 # Crew Workshop shift progression audit
 
+## v3.3.0 implementation update (24 December 2026)
+
+The next-wave P1 workshop boards described below now ship as 21 distinct graded jobs, three each for Seating, Cable, Power, Rigging, Patch, Soundcheck & Comms and Show Control. They are separate decision-led 2D boards with independent game progression, best scores and replay counts; original 3D training remains. Followspot additionally provides three new continuous 3D routines, including a two-performer handoff and blackout cue. Other P2/P3 job variations remain proposed rather than claiming every audit row is complete.
+
+Barrier Logistics includes three new full build/strike shifts and seven authored GLB props with matching model renders. Plant includes upper FOH delivery in the existing T9. Full Shift includes physical artist case handover and two virtual repair decisions. Own Your Event has a quote, shortages, surplus and real rush fee in game credits. Club room examples are distinct editable designs inspired by the venue identities, not exact historic floor plans. Matching pictures are actual catalogue renders. Stage hardware tin is a catalogue prop and barrier-job counter; physical stage hardware assembly and new spoken Jim recordings remain future work. No actual operational or structural guidance.
+
 Baseline: LOAD OUT v3.1.0, exact source 734184c20e75a0e584c2bacddc73f1ddbc3cba50 (23 December 2026). Counts below distinguish real selectable shifts from tasks inside a single shift. Proposed additions are game mechanics, **not professional operating, electrical, rigging or site-safety guidance**. Keep existing entry-level modes available; fictional qualifications and career challenges are separate from real tickets.
 
 ## Existing departments and proposed progression

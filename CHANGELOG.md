@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.3.0 — Festival Operations and Advanced Crew (private review candidate)
+
+- Three new 3D Barrier logistics jobs: paired Mojo pit and surge runs, SteelShield solid perimeter with individual gates, simulated stillage transport, hardware tins, drawing-based fit, checked handover and full reverse return. Seven game-ready GLBs with matching rendered inventory thumbnails. Original fifteen shifts remain.
+- The fifth Telehandler Crew job delivers two separate sound and lighting desk cases onto a two-storey FOH and returns the T9 between deliveries.
+- Twenty-one advanced graded crew boards across Seating, Cable, Power, Rigging, Patch, Soundcheck and Show Control; choose layouts/routes, allocate stock/signal destinations and execute cue order. Three additional continuous 3D Followspot routines: ballad, duet handoff and faster finale; original 3D training retained.
+- The Full Shift adds checked artist case transfers, exact van returns and two fictional live-show incidents with diagnostic clues and tagged spare choices.
+- Hire quote breaks down equipment, labour and optional expedited delivery charge. Rush costs 25% extra (minimum 25 game credits), prioritises ready deliveries and reduces actual settlement profit. Client contract checklist identifies shortages and surplus.
+- Six editable venue-inspired indoor club examples, raised DJ stage and separate laser stands; two Roller Express rooms inspired by the supplied Future Myth flyer. Not historical floor plans. Use actual 3D project and room Director.
+- Rare written-only Jim phone joke in compact comms and a separate recording brief; no new speech generated or fake audio. Game-only, not professional training.
+
 ## 3.2.1 — Blueprint Drawing School (private candidate)
 
 - Interactive metric 2D drafting desk for Studio rigs and room layouts, with exact grid anchors, height, orientation, layers, live numbered kit schedule, measurements, undo/redo and saved shared 3D designs.

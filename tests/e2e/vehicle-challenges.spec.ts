@@ -23,8 +23,8 @@ test('rough terrain shift: real RT, mud grip, camera, hydraulic controls, pause 
  }
  await expect(page.locator('[data-ff=send]')).toBeEnabled();await page.locator('[data-ff=send]').click();await expect(page.locator('.ff-win')).toBeVisible({timeout:60000});await page.screenshot({path:info.outputPath('rough-terrain-result.png')});
 });
-test('four telehandler choices, actual machine controls and compact screens',async({page},info)=>{
- test.setTimeout(150000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-telehandler');const r=page.locator('.tele-job');await expect(r).toHaveAttribute('data-ready','true',{timeout:60000});await expect(r.locator('[data-tel-scenario] option')).toHaveCount(4);
+test('five telehandler choices, actual machine controls and compact screens',async({page},info)=>{
+ test.setTimeout(150000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-telehandler');const r=page.locator('.tele-job');await expect(r).toHaveAttribute('data-ready','true',{timeout:60000});await expect(r.locator('[data-tel-scenario] option')).toHaveCount(5);
  for(const id of ['TH002','TH003','TH004']){await r.locator('[data-tel-scenario]').selectOption(id);await expect(r).toHaveAttribute('data-scenario',id);await expect(r).toHaveAttribute('data-phase','collect');}
  const pose=await r.getAttribute('data-pose');await r.locator('[data-tel-hold=forward]').tap();await expect(r).not.toHaveAttribute('data-pose',pose!);await r.locator('[data-tel-action=pause]').click();const paused=await r.getAttribute('data-pose');await page.keyboard.down('w');await page.waitForTimeout(200);await page.keyboard.up('w');await expect(r).toHaveAttribute('data-pose',paused!);await r.locator('[data-tel-action=pause]').click();
  for(const view of ['fork','side','overhead','yard']){await r.locator('[data-tel-view]').selectOption(view);await expect(r.locator('[data-tel-cam]')).toContainText(view==='overhead'?'OVERHEAD':view.toUpperCase());}

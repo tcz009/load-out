@@ -2,15 +2,16 @@ import {markCrew} from '../venues/creative-career';
 
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {instantiateEquipment} from '../render/equipment-models';
 import { loadFleetGlb, type FleetGlb } from '../render/fleet-glb';
-import { BARRIER_HALF,PALLET_BELOW_SOCKET,TELE_SCENARIOS,teleScenario,readTeleProgress,recordTeleProgress,initialJob,move,drive,handlePallet,socket, type Pose, type Job } from './job';
+import { BARRIER_HALF,PALLET_BELOW_SOCKET,TELE_SCENARIOS,TELE_CHALLENGES,FOH_LOADS,FOH_PARK_Z,teleScenario,readTeleProgress,recordTeleProgress,initialJob,move,drive,handlePallet,socket,atLanding, type Pose, type Job } from './job';
 import './telehandler.css';
 
 type Options={onExit:()=>void;voice:(cue:'start'|'reach'|'target'|'return')=>void;stopVoice:()=>void};
-const titles={collect:'01 · Pick up',carry:'02 · Reach and land',retract:'03 · Retract',complete:'✓ Shift complete'};
-const hints={collect:'Steer around the yard and line the low forks up with the pallet. Press Pick up.',carry:'Steer into the yellow approach lane with the boom retracted. Raise above the barrier, extend over it, then lower onto the landing bay.',retract:'Take the forks out of the pallet. As the empty forks approach the barrier, raise them, then retract all the way.',complete:'Load landed and boom retracted. Nice one.'};
+const titles={collect:'01 · Pick up',carry:'02 · Reach and land',retract:'03 · Retract',return:'04 · Return to yard',complete:'✓ Shift complete'};
+const hints={collect:'Steer around the yard and line the low forks up with the pallet. Press Pick up.',carry:'Steer into the yellow approach lane with the boom retracted. Raise above the barrier, extend over it, then lower onto the landing bay.',retract:'Take the forks out of the pallet. As the empty forks approach the barrier, raise them, then retract all the way.',return:'Return the empty machine to the painted bay.',complete:'Load landed and boom retracted. Nice one.'};
 const keys:Record<string,string>={KeyW:'forward',ArrowUp:'forward',KeyS:'reverse',ArrowDown:'reverse',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyR:'raise',KeyF:'lower',KeyE:'extend',KeyQ:'retract'};
 const steps:Record<string,Partial<Pose>>={forward:{z:1.05},reverse:{z:-1.05},raise:{lift:14},lower:{lift:-14},extend:{extension:.34},retract:{extension:-.34}};
 const mat=(n:number,roughness=.69)=>new T.MeshStandardMaterial({color:n,roughness});
@@ -28,6 +29,8 @@ export class TelehandlerSideJob {
   private yard=new T.Group();
   private scenery=new T.Group();
   private pallet=new T.Group();
+  private fohLighting=new T.Group();
+  private fohTransfer=[0,0];
   private fleet:FleetGlb|null=null;
   private replay:Job=initialJob();
   private scenario=TELE_SCENARIOS[0];
@@ -55,7 +58,7 @@ export class TelehandlerSideJob {
      <div class="tele-body">
       <div class="tele-field" data-tel-field><div class="tele-view-label">9 M TELEHANDLER · <span data-tel-cam>YARD VIEW</span></div><div class="tele-camera-controls"><label><span class="sr-only">Camera angle</span><select data-tel-view aria-label="Camera angle"><option value="yard">Drive / orbit</option><option value="fork">Forks</option><option value="side">Side</option><option value="overhead">Overhead</option></select></label><button data-tel-action="camera" type="button" class="tele-camera">Fork view</button><button type="button" data-tel-action="zoom-in" aria-label="Zoom in">+</button><button type="button" data-tel-action="zoom-out" aria-label="Zoom out">−</button></div></div>
       <aside class="tele-desk">
-        <div class="tele-status"><span data-tel-phase></span><strong data-tel-hint></strong><p data-tel-feedback aria-live="polite"></p></div><div class="tele-time"><span data-tel-time>0:00</span><button data-tel-action="pause" aria-label="Pause telehandler" type="button">Ⅱ Pause</button></div>
+        <div class="tele-status"><span data-tel-phase></span><strong data-tel-hint></strong><p data-tel-feedback aria-live="polite"></p></div><div class="tele-foh-manifest" data-tel-manifest hidden></div><div class="tele-time"><span data-tel-time>0:00</span><button data-tel-action="pause" aria-label="Pause telehandler" type="button">Ⅱ Pause</button></div>
         <div class="tele-readout"><span>Boom <b data-tel-angle></b></span><span>Reach <b data-tel-reach></b></span><span>Clearance <b data-tel-clear></b></span></div>
         <div class="tele-controls" aria-label="Telehandler controls">
           <button type="button" data-tel-hold="forward" title="W or up arrow">▲ Forward</button><button type="button" data-tel-hold="reverse" title="S or down arrow">▼ Reverse</button>
@@ -109,7 +112,7 @@ export class TelehandlerSideJob {
       if(action==='exit')this.options.onExit();
       else if(action==='restart')this.restart();
       else if(action==='pause'){this.manuallyPaused=!this.manuallyPaused;this.held.clear();this.renderHud();}
-      else if(action==='next'){const index=TELE_SCENARIOS.findIndex(s=>s.id===this.scenario.id);this.chooseScenario(TELE_SCENARIOS[(index+1)%TELE_SCENARIOS.length].id);}
+      else if(action==='next'){const index=TELE_CHALLENGES.findIndex(s=>s.id===this.scenario.id);this.chooseScenario(TELE_CHALLENGES[(index+1)%TELE_CHALLENGES.length].id);}
       else if(action==='camera')this.setView(this.view==='fork'?'yard':'fork');
       else if(action==='zoom-in'||action==='zoom-out'){if(this.view!=='yard')this.setView('yard');this.zoom=T.MathUtils.clamp(this.zoom*(action==='zoom-in'?.83:1.2),.62,1.6);this.drawPending=true;}
       else if(action==='pallet'){this.interact();}
@@ -144,7 +147,7 @@ export class TelehandlerSideJob {
     const old=this.replay;
     this.replay=next;
     if(next.message&&next.message!==old.message)this.setMessage(next.message);
-    if(next.phase==='complete'&&old.phase!=='complete'){markCrew('Telehandler');recordTeleProgress(this.scenario.id,this.elapsed);this.progress=readTeleProgress();this.updateChooser();}if(next.phase!==old.phase){this.held.clear();this.drawPending=true;}
+    if(next.phase==='complete'&&old.phase!=='complete'){if(this.scenario.surface==='foh')this.options.stopVoice();markCrew('Telehandler');recordTeleProgress(this.scenario.id,this.elapsed);this.progress=readTeleProgress();this.updateChooser();}if(next.phase!==old.phase){this.held.clear();this.drawPending=true;}
     if(next.cue&&next.cue!==old.cue)this.cue(next.cue);
     if(next.pose!==old.pose){
       const dz=next.pose.z-old.pose.z,dx=(next.pose.x??0)-(old.pose.x??0);this.wheel-=Math.hypot(dx,dz)*Math.sign(dx*Math.sin(next.pose.heading??0)+dz*Math.cos(next.pose.heading??0))/.53;
@@ -167,34 +170,37 @@ export class TelehandlerSideJob {
     this.steerAngle=steer*.42;this.setJob(drive(this.replay,throttle,steer,dt));this.drawPending=true;
   }
   private restart(){
-    this.held.clear();this.options.stopVoice();this.cuePlayed.clear();this.replay=initialJob(this.scenario.id);this.manuallyPaused=false;this.elapsed=0;this.setMessage(this.replay.message);
+    this.held.clear();this.options.stopVoice();this.cuePlayed.clear();this.fohTransfer=[0,0];this.replay=initialJob(this.scenario.id);this.manuallyPaused=false;this.elapsed=0;this.setMessage(this.replay.message);
     this.wheel=0;this.steerAngle=0;this.orbit=.34;this.zoom=1;this.drawPending=true;if(this.fleet)this.cue('start');this.renderHud();
   }
-  private updateChooser(){const select=this.root.querySelector<HTMLSelectElement>('[data-tel-scenario]')!;select.replaceChildren();for(const s of TELE_SCENARIOS){const o=document.createElement('option');o.value=s.id;o.textContent=(this.progress[s.id]?'✓ ':'')+s.title;select.append(o);}select.value=this.scenario.id;this.field('[data-tel-title]').textContent=this.scenario.title;this.field('[data-tel-progress]').textContent=Object.keys(this.progress).length+' / '+TELE_SCENARIOS.length+' complete';}
-  private chooseScenario(id:string){const s=teleScenario(id);if(s.id===this.scenario.id)return;this.scenario=s;this.scenery.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();if(o.material instanceof T.Material&&![metal,floorMat,yellow,black,teal,blue,wood,lightWood,caseBlack,caseEdge].includes(o.material as T.MeshStandardMaterial))o.material.dispose();}});this.scenery.clear();this.pallet=new T.Group();this.buildYard();this.updateChooser();this.restart();this.setMessage(s.description);this.renderHud();this.root.focus({preventScroll:true});}
+  private updateChooser(){const select=this.root.querySelector<HTMLSelectElement>('[data-tel-scenario]')!;select.replaceChildren();for(const s of TELE_CHALLENGES){const o=document.createElement('option');o.value=s.id;o.textContent=(this.progress[s.id]?'✓ ':'')+s.title;select.append(o);}select.value=this.scenario.id;this.field('[data-tel-title]').textContent=this.scenario.title;this.field('[data-tel-progress]').textContent=Object.keys(this.progress).length+' / '+TELE_CHALLENGES.length+' complete';}
+  private chooseScenario(id:string){const s=teleScenario(id);if(s.id===this.scenario.id)return;this.scenario=s;this.scenery.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();if(o.name==='foh-deck-sign'&&o.material instanceof T.MeshBasicMaterial)o.material.map?.dispose();if(o.material instanceof T.Material&&![metal,floorMat,yellow,black,teal,blue,wood,lightWood,caseBlack,caseEdge].includes(o.material as T.MeshStandardMaterial))o.material.dispose();}});this.scenery.clear();this.pallet=new T.Group();this.fohLighting=new T.Group();this.buildYard();this.updateChooser();this.restart();this.setMessage(s.description);this.renderHud();this.root.focus({preventScroll:true});}
   private setView(view:typeof this.view){this.view=view;this.field('[data-tel-cam]').textContent=view==='fork'?'FORK VIEW':view==='yard'?'YARD VIEW':view==='side'?'SIDE VIEW':'OVERHEAD';const b=this.root.querySelector<HTMLButtonElement>('[data-tel-action=camera]')!;b.textContent=view==='fork'?'Yard view':'Fork view';b.setAttribute('aria-pressed',String(view==='fork'));this.root.querySelector<HTMLSelectElement>('[data-tel-view]')!.value=view;this.drawPending=true;}
   private renderHud(){
     const p=this.replay.pose,s=socket(p), phase=this.replay.phase;
     this.field('[data-tel-phase]').textContent=titles[phase];
-    this.field('[data-tel-hint]').textContent=hints[phase];
+    const foh=this.scenario.surface==='foh',delivered=this.replay.delivered??0;
+    const alignedForDrop=foh&&phase==='carry'&&atLanding(p,this.scenario);
+    this.field('[data-tel-hint]').textContent=alignedForDrop?'Upper receiving bay aligned. Set down the case.':foh&&phase==='collect'?'Collect the '+FOH_LOADS[delivered].label.toLowerCase()+' for the upper deck.':foh&&phase==='complete'?'Both FOH departments have their kit. Handover complete.':hints[phase];
+    const manifest=this.field('[data-tel-manifest]');manifest.hidden=!foh;if(foh){manifest.textContent=FOH_LOADS.map((load,i)=>(i<delivered?'✓ ':'○ ')+load.label).join('  |  ');this.root.dataset.delivered=String(delivered);}else delete this.root.dataset.delivered;
     this.field('[data-tel-angle]').textContent=p.lift.toFixed(0)+'°';
     this.field('[data-tel-reach]').textContent=Math.round(p.extension*100)+'%';
     this.field('[data-tel-clear]').textContent=phase==='carry'?(s.y-PALLET_BELOW_SOCKET>this.scenario.barrierTop+.035?'Above barrier':'Below barrier'):'—';
-    if(this.lastDisplayed!==this.message){this.field('[data-tel-feedback]').textContent=this.message;this.lastDisplayed=this.message;}
+    const feedback=alignedForDrop?'Ready for the upper-deck handover.':this.message;if(this.lastDisplayed!==feedback){this.field('[data-tel-feedback]').textContent=feedback;this.lastDisplayed=feedback;}
     this.root.dataset.phase=phase;this.root.dataset.scenario=this.scenario.id;this.root.dataset.paused=String(this.manuallyPaused);
     this.root.dataset.ready=String(Boolean(this.fleet));
     this.root.dataset.pose=[p.z.toFixed(3),p.lift.toFixed(3),p.extension.toFixed(3),(p.x??0).toFixed(3),(p.heading??0).toFixed(3)].join(',');
     const pallet=this.root.querySelector<HTMLButtonElement>('[data-tel-action="pallet"]')!;
-    pallet.textContent=phase==='collect'?'Pick up pallet':'Set down pallet';
-    pallet.disabled=!this.fleet||this.manuallyPaused||phase==='retract'||phase==='complete';
+    pallet.textContent=phase==='collect'?'Pick up pallet':foh&&phase==='return'?'Return to bay':foh&&phase==='complete'?'Delivered':'Set down pallet';
+    pallet.disabled=!this.fleet||this.manuallyPaused||phase==='retract'||phase==='return'||phase==='complete';
     const pause=this.root.querySelector<HTMLButtonElement>('[data-tel-action=pause]')!;pause.textContent=this.manuallyPaused?'▶ Resume':'Ⅱ Pause';pause.setAttribute('aria-pressed',String(this.manuallyPaused));pause.setAttribute('aria-label',this.manuallyPaused?'Resume telehandler':'Pause telehandler');this.field('[data-tel-time]').textContent=Math.floor(this.elapsed/60)+':'+String(Math.floor(this.elapsed%60)).padStart(2,'0')+(this.progress[this.scenario.id]?' · best '+Math.round(this.progress[this.scenario.id].best)+'s':'');this.field('[data-tel-action=next]').hidden=phase!=='complete';
     for(const button of this.root.querySelectorAll<HTMLButtonElement>('[data-tel-hold]'))button.disabled=!this.fleet||this.manuallyPaused||phase==='complete';
   }
   private buildYard(){
     const g=this.scenery,c=this.scenario;
-    this.scene.background=new T.Color(c.surface==='night'?0x15233c:c.surface==='field'?0xb7dcf2:0xabc3d2);
-    const ground=box(g,42,.13,49,0,-.09,3,c.surface==='field'?mat(0x77875d):floorMat);ground.receiveShadow=true;
-    const lane=mat(c.surface==='field'?0x606967:0x526270);box(g,3.3,.018,21,0,-.013,1,lane);
+    this.scene.background=new T.Color(c.surface==='night'?0x15233c:c.surface==='field'||c.surface==='foh'?0xb7dcf2:0xabc3d2);
+    const ground=box(g,42,.13,49,0,-.09,3,c.surface==='field'||c.surface==='foh'?mat(0x77875d):floorMat);ground.receiveShadow=true;
+    const lane=mat(c.surface==='field'||c.surface==='foh'?0x606967:0x526270);box(g,3.3,.018,21,0,-.013,1,lane);
     for(const x of [-6.8,6.8])box(g,.095,.013,22,x,.004,1,yellow);
     // Road and loading lane surface detail, using small non-blocking painted marks.
     for(let z=-8;z<12;z+=1.7){for(const x of [-5.25,5.25])box(g,.06,.007,.65,x,.005,z,mat(0xdac77c));}
@@ -214,8 +220,9 @@ export class TelehandlerSideJob {
     box(g,3.04,.063,.51,0,c.barrierTop-.032,c.barrier,yellow);
     for(let i=-6;i<=6;i++) box(g,.102,.060,.025,i*.22,.53,c.barrier-BARRIER_HALF-.006,i%2?yellow:black);
     for(const x of [-1.34,1.34]) box(g,.25,.14,.72,x,.07,c.barrier,metal);
-    box(g,2.23,c.targetTop,.96,0,c.targetTop/2,c.target,metal);
-    box(g,2.34,.068,1.38,0,c.targetTop-.034,c.target,blue);
+    if(c.surface==='foh')this.buildFohDeck(g,c);
+    else {box(g,2.23,c.targetTop,.96,0,c.targetTop/2,c.target,metal);
+    box(g,2.34,.068,1.38,0,c.targetTop-.034,c.target,blue);}
     box(g,1.25,.006,.78,-.16,c.targetTop+.004,c.target,teal);
     for(const x of [-.96,.79]) for(const z of [c.target-.46,c.target+.46])box(g,.14,.16,.14,x,c.targetTop+.075,z,yellow);
     for(const x of [-7.8,7.8])for(let z=-9;z<14;z+=2){
@@ -228,7 +235,7 @@ export class TelehandlerSideJob {
       box(g,1.25,1.1,1.95,8.7,.56,z,z%2?mat(0x4f7480):mat(0x577d91));
       for(let k=0;k<4;k++)box(g,.018,.88,.025,8.065,.54,z-.65+.4*k,metal);
     }
-    if(c.surface==='field'){
+    if(c.surface==='field'||c.surface==='foh'){
       for(let i=-2;i<12;i++)box(g,3.2,.018,.94,0,-.009,i,mat(0x7b8184));
       for(const [x,z,color] of [[-10,6,0xf5cc57],[10,8,0x7caee0],[-10,12,0xc96b4b]] as [number,number,number][]){const roof=new T.Mesh(new T.ConeGeometry(2.1,1.25,4),mat(color));roof.rotation.y=Math.PI/4;roof.position.set(x,3.1,z);g.add(roof);box(g,2.7,2.45,2.7,x,1.2,z,mat(0xe0ded1));}
     }else if(c.surface==='arena'){box(g,20,8,.24,0,4,13,mat(0x586b84));for(const x of [-8,-4,0,4,8])box(g,.25,8,.25,x,4,12.8,metal);}
@@ -236,7 +243,7 @@ export class TelehandlerSideJob {
     const p=this.pallet;g.add(p);
     // Reuse real in-game kit and site equipment; these props sit outside the driving area.
     const token=++this.artToken;
-    if(c.surface==='field'||c.surface==='night'){
+    if(c.surface==='field'||c.surface==='night'||c.surface==='foh'){
       this.addArt('crew-office-cabin',g,9.7,0,-3.5,0,token);
       this.addArt('power-generator-trailer',g,-9.7,0,-3.2,Math.PI/2,token);
     }else if(c.surface==='arena'){
@@ -244,7 +251,8 @@ export class TelehandlerSideJob {
     }
     g.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
     const art=new T.Group();p.add(art);
-    if(c.cargo==='trackway'){this.addArt('flooring-heavy-pallet-loaded',art,0,.02,0,0,token,[.96,.60,.82]);}
+    if(c.surface==='foh'){g.add(this.fohLighting);this.buildFohPallet(p,'foh-sound-desk-case',token);this.buildFohPallet(this.fohLighting,'foh-lighting-desk-case',token);}
+    else if(c.cargo==='trackway'){this.addArt('flooring-heavy-pallet-loaded',art,0,.02,0,0,token,[.96,.60,.82]);}
     else if(c.cargo==='ballast'){for(const x of [-.34,0,.34])box(p,.13,.10,.82,x,.05,0,wood);for(let z=-.36;z<=.38;z+=.18)box(p,.96,.04,.14,0,.116,z,lightWood);this.addArt('festival-ballast',art,0,.13,0,0,token,[.9,.58,.74]);}
     else{
       const model=instantiateEquipment(c.cargo==='rack'?'touring_rack':'flight_large',true);
@@ -257,6 +265,64 @@ export class TelehandlerSideJob {
 
 
   }
+  private buildFohPallet(p:T.Group,id:string,token:number){
+    for(const x of [-.34,0,.34])box(p,.13,.10,.82,x,.05,0,wood);
+    for(let z=-.36;z<=.38;z+=.18)box(p,.96,.04,.14,0,.116,z,lightWood);
+    // Match the catalogue: the actual supplied sound and lighting desk transport GLBs.
+    this.addArt(id,p,0,.14,0,0,token,[.88,.36,.70]);
+  }
+  private buildFohDeck(g:T.Group,c:typeof this.scenario){
+    // Scene proportions are fictional visual art, not specifications for a scaffold.
+    const frame=mat(0x93a7b3),deck=mat(0x485661),roof=mat(0x172b42),trim=mat(0xffd775);
+    const midZ=c.target+1.65,backZ=c.target+3.9,frontZ=c.target-.70;
+    box(g,6.2,.14,4.6,0,.06,midZ,deck);
+    box(g,6.2,.20,4.6,0,c.targetTop-.10,midZ,deck);
+    box(g,6.7,.23,4.9,0,5.35,midZ,roof);
+    for(const x of [-3.04,3.04])for(const z of [frontZ,midZ,backZ]){
+      box(g,.13,5.2,.13,x,2.6,z,frame);
+      box(g,.36,.08,.36,x,.04,z,metal);
+    }
+    // Side frame rails and diagonal braces leave the clearly marked upper loading bay visible.
+    for(const x of [-3.04,3.04]){
+      for(const y of [1.05,2.9,3.75,4.8])box(g,.075,.075,4.6,x,y,midZ,frame);
+      for(const [z1,z2] of [[frontZ,midZ],[midZ,backZ]])for(const y0 of [0.2,3.15]){
+        const a=new T.Vector3(x,y0,z1),b=new T.Vector3(x,y0+1.85,z2),delta=b.clone().sub(a),bar=box(g,.07,delta.length(),.07,x,y0+.925,(z1+z2)/2,frame);
+        bar.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
+      }
+    }
+    for(const y of [.95,3.92,4.65]) box(g,6.15,.08,.08,0,y,backZ,frame);
+    for(const x of [-2.12,2.12])for(const y of [3.60,3.98])box(g,1.78,.076,.076,x,y,frontZ,frame);
+    for(const x of [-1.20,1.20])box(g,.10,.92,.10,x,3.49,frontZ,trim);
+    box(g,2.34,.06,1.38,0,c.targetTop-.025,c.target,blue);
+    // Visible 2D colour-coded storage pads on upper deck, distinct from the receiving bay.
+    box(g,1.18,.012,.85,-2,c.targetTop+.008,c.target+1.4,blue);
+    box(g,1.18,.012,.85,2,c.targetTop+.008,c.target+1.4,mat(0x8364c1));
+    for(const z of [FOH_PARK_Z-1.4,FOH_PARK_Z+1.4]) box(g,2.8,.013,.075,0,.01,z,trim);
+    for(const x of [-1.40,1.40])box(g,.075,.012,2.8,x,.01,FOH_PARK_Z,trim);
+    // Solid heading plate and contrasting tier sign, readable in the drive camera.
+    box(g,5.8,.51,.06,0,5.08,frontZ-.08,roof);
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128;const ctx=canvas.getContext('2d');if(ctx){ctx.fillStyle='#172b42';ctx.fillRect(0,0,1024,128);ctx.fillStyle='#ffd775';ctx.font='bold 88px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('FOH / UPPER DECK',512,64);const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(5.65,.48),new T.MeshBasicMaterial({map,side:T.DoubleSide}));sign.position.set(0,5.08,frontZ-.119);sign.rotation.y=Math.PI;sign.name='foh-deck-sign';g.add(sign);}
+    // Existing touring consoles sit at the rear, leaving freight bays open.
+    const table=mat(0x233346);box(g,2.2,.11,.62,0,1.08,backZ-.4,table);
+    for(const x of [-.96,.96])box(g,.075,1.08,.075,x,.54,backZ-.4,frame);
+    this.addArt('foh-sound-desk',g,0,1.14,backZ-.4,Math.PI,this.artToken+1,[1.9,.25,.52]);
+  }
+  private positionFohPallets(job:Job,s:ReturnType<typeof socket>,h:number){
+    const c=this.scenario,delivered=job.delivered??0;
+    for(const [i,pallet] of [this.pallet,this.fohLighting].entries()){
+      const onFork=job.phase==='carry'&&i===delivered;
+      const inReceiving=job.phase==='retract'&&i===delivered-1;
+      const stagedNext=(i===delivered&&job.phase==='collect');
+      const parked=i<delivered&&!inReceiving;
+      const t=parked?this.fohTransfer[i]:0;
+      if(onFork)pallet.position.set(s.x-.16*Math.cos(h),s.y-PALLET_BELOW_SOCKET,s.z+.16*Math.sin(h));
+      else if(inReceiving||parked)pallet.position.set(T.MathUtils.lerp(-.16,i===0?-2:2,t),c.targetTop,T.MathUtils.lerp(c.target,c.target+1.4,t));
+      else if(stagedNext)pallet.position.set(-.16,.006,c.pickup);
+      else if(i===1&&delivered===1&&job.phase==='return'){const handover=this.fohTransfer[0];pallet.position.set(T.MathUtils.lerp(-4.6,-.16,handover),.006,T.MathUtils.lerp(c.pickup+1.25,c.pickup,handover));}
+      else pallet.position.set(-4.6,.006,c.pickup+1.25);
+      pallet.rotation.y=onFork?h:0;
+    }
+  }
   private fitArt(model:T.Object3D,parent:T.Group,fit:[number,number,number],base=0){
     model.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3()),centre=bounds.getCenter(new T.Vector3());
     const wrap=new T.Group();wrap.add(model);model.position.sub(new T.Vector3(centre.x,bounds.min.y,centre.z));
@@ -264,7 +330,7 @@ export class TelehandlerSideJob {
     wrap.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
   }
   private addArt(id:string,parent:T.Group,x:number,y:number,z:number,heading:number,token:number,fit?:[number,number,number]){
-    const url=FESTIVAL_MODEL_URLS[id];if(!url)return;
+    const url=FESTIVAL_MODEL_URLS[id]??KIT_MODEL_URLS[id as keyof typeof KIT_MODEL_URLS];if(!url)return;
     const placeholder=fit?box(parent,fit[0],fit[1],fit[2],x,y+fit[1]/2,z,metal):null;
     new GLTFLoader().loadAsync(url).then(gltf=>{
       if(this.done||token!==this.artToken){gltf.scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();}});return;}
@@ -287,6 +353,7 @@ export class TelehandlerSideJob {
       if(throttle||steer)this.driveStep(throttle,steer,dt);
       for(const a of actions)if(!['forward','reverse','left','right'].includes(a))this.step(a,dt);
     }else if(this.steerAngle){this.steerAngle=0;this.drawPending=true;}
+    const j=this.replay;if(this.scenario.surface==='foh'&&!this.manuallyPaused){for(let i=0;i<2;i++)if((j.delivered??0)>i&&(j.phase!=='retract'||(j.delivered??0)>i+1)&&this.fohTransfer[i]<1){this.fohTransfer[i]=Math.min(1,this.fohTransfer[i]+dt*1.8);this.drawPending=true;}}
     if(!this.drawPending)return;
     this.drawPending=false;
     const job=this.replay,p=job.pose,s=socket(p),c=this.scenario;
@@ -300,20 +367,21 @@ export class TelehandlerSideJob {
     }
     const h=p.heading??0,px=p.x??0;
     if(this.contactShadow){this.contactShadow.position.set(px,.027,p.z);this.contactShadow.rotation.z=-h;this.contactShadow.visible=!this.renderer.shadowMap.enabled;}
-    this.pallet.position.set(job.phase==='carry'?s.x-.16*Math.cos(h):-.16,job.phase==='collect'?.006:job.phase==='carry'?s.y-PALLET_BELOW_SOCKET:c.targetTop,job.phase==='collect'?c.pickup:job.phase==='carry'?s.z+.16*Math.sin(h):c.target);
-    this.pallet.rotation.y=job.phase==='carry'?h:0;
+    if(c.surface==='foh')this.positionFohPallets(job,s,h);
+    else {this.pallet.position.set(job.phase==='carry'?s.x-.16*Math.cos(h):-.16,job.phase==='collect'?.006:job.phase==='carry'?s.y-PALLET_BELOW_SOCKET:c.targetTop,job.phase==='collect'?c.pickup:job.phase==='carry'?s.z+.16*Math.sin(h):c.target);
+    this.pallet.rotation.y=job.phase==='carry'?h:0;}
     const a=this.viewBox.clientWidth/Math.max(1,this.viewBox.clientHeight);
     this.camera.up.set(0,1,0);this.camera.aspect=a;
     if(this.view==='yard'){
-      const o=h+this.orbit,range=(a<1?9.1:8.2)*this.zoom;
-      this.camera.position.set(px-Math.sin(o)*range,5.7*this.zoom,p.z-Math.cos(o)*range);
-      this.camera.lookAt(px+Math.sin(h)*2.6,1.05,p.z+Math.cos(h)*2.6);
+      const o=h+this.orbit,range=(c.surface==='foh'?(a<1?11.8:10.0):(a<1?9.1:8.2))*this.zoom;
+      this.camera.position.set(px-Math.sin(o)*range,(c.surface==='foh'?7.8:5.7)*this.zoom,p.z-Math.cos(o)*range);
+      this.camera.lookAt(px+Math.sin(h)*2.6,c.surface==='foh'?2.25:1.05,p.z+Math.cos(h)*2.6);
       this.camera.fov=54;
     }else if(this.view==='fork'){
       this.camera.position.set(s.x+Math.cos(h)*1.7-Math.sin(h)*2.4,Math.max(2.35,s.y+1.25),s.z-Math.cos(h)*2.4-Math.sin(h)*1.7);
       this.camera.lookAt(s.x,s.y*.8,s.z+.52*Math.cos(h));this.camera.fov=61;
     }else if(this.view==='side'){
-      this.camera.position.set(px+12,5.7,p.z+1.8);this.camera.lookAt(px,1.2,p.z+3.2);this.camera.fov=a<1?66:49;
+      if(c.surface==='foh'){const centre=(p.z+c.target+1.5)/2;const distance=Math.max(14.6,(c.target+1.5-p.z)*1.42);this.camera.position.set(px+distance,Math.max(7.1,distance*.49),centre-2.3);this.camera.lookAt(px,2.4,centre);this.camera.fov=a<1?68:52;}else{this.camera.position.set(px+12,5.7,p.z+1.8);this.camera.lookAt(px,1.2,p.z+3.2);this.camera.fov=a<1?66:49;}
     }else{
       this.camera.position.set(px,18,p.z+2.8);this.camera.up.set(0,0,-1);this.camera.lookAt(px,0,p.z+2.8);this.camera.fov=49;
     }
@@ -322,7 +390,7 @@ export class TelehandlerSideJob {
   }
   destroy(){
     if(this.done)return;this.done=true;this.lifetime.abort();this.observers.disconnect();this.held.clear();this.options.stopVoice();this.fleet?.dispose();
-    this.yard.traverse(node=>{const mesh=node as T.Mesh;if(mesh.isMesh){mesh.geometry.dispose();}});
+    this.yard.traverse(node=>{const mesh=node as T.Mesh;if(mesh.isMesh){mesh.geometry.dispose();if(mesh.name==='foh-deck-sign'&&mesh.material instanceof T.MeshBasicMaterial)mesh.material.map?.dispose();}});
     // Materials declared above are shared between side-job instances.
     this.yard.traverse(node=>{const mesh=node as T.Mesh;if(mesh.isMesh&&mesh.material instanceof T.Material&&![metal,floorMat,yellow,black,teal,blue,wood,lightWood,caseBlack,caseEdge].includes(mesh.material as T.MeshStandardMaterial))mesh.material.dispose();});
     if(this.contactShadow){const material=this.contactShadow.material as T.MeshBasicMaterial;material.map?.dispose();}this.renderer.dispose();this.root.remove();

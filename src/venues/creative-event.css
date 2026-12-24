@@ -165,3 +165,12 @@
 .ce-job .ce-crew-brief{display:grid;gap:2px;border:1px solid #567c83;border-left:3px solid #ffcf59;background:#172f3c;color:#e6f2ff;border-radius:6px;padding:5px 7px;margin:4px 0;font-size:11px;line-height:1.3}
 .ce-job .ce-crew-brief[hidden]{display:none!important}
 .ce-job .ce-crew-brief small{font-size:9px;letter-spacing:.06em;color:#ffdd84;font-weight:800}
+.ce-service{display:grid;gap:5px;margin:6px 0;padding:6px;background:#142a41;border:1px solid #54728c;border-radius:7px}
+.ce-service[hidden],.ce-order button[hidden]{display:none!important}
+.ce-service small,.ce-hire-check p,.ce-hire-check li{color:#bed5e9;font-size:11px;line-height:1.35}
+.ce-service .ce-mode button{min-width:0;font-size:12px;white-space:normal;min-height:44px}
+.ce-hire-check{padding:6px;border:1px solid #496783;border-radius:6px}
+.ce-hire-check summary{cursor:pointer;color:#ffd360;font-weight:750;font-size:12px}
+.ce-hire-check ul{margin:6px 0 0;padding-left:17px;display:grid;gap:4px}
+.ce-order[data-service=rush]{border-color:#d1aa5a}
+.ce-job .ce-order [data-ce-action=rush-job]{min-height:44px;color:#ffd360}

@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.2.1` · 200 assets (40 planned slots + 160 shipped assets that can be upgraded).
+Manifest version `3.3.0` · 216 assets (40 planned slots + 176 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `3.2.1` · 200 assets (40 planned slots + 160 shipped assets th
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 25 | 11 | 14 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 157 | 22 | 135 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 173 | 22 | 151 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 125 | 0 | 0 | 125 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 141 | 0 | 0 | 141 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -325,7 +325,133 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*157 assets · 22 planned slots · 135 optional upgrades of shipped assets.*
+*173 assets · 22 planned slots · 151 optional upgrades of shipped assets.*
+
+#### `equipment.thumb.steelshield-panel-high` — SteelShield-style high panel
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/steelshield-panel-high.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** 360 × 280 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/steelshield-panel-high.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `model.equipment.steelshield-panel-high` — SteelShield-style high panel
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/steelshield-panel-high.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/steelshield-panel-high.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `equipment.thumb.steelshield-panel-low` — SteelShield-style low panel
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/steelshield-panel-low.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** 360 × 280 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/steelshield-panel-low.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `model.equipment.steelshield-panel-low` — SteelShield-style low panel
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/steelshield-panel-low.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/steelshield-panel-low.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `equipment.thumb.steelshield-pedestrian-gate` — SteelShield-style pedestrian gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/steelshield-pedestrian-gate.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** 360 × 280 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/steelshield-pedestrian-gate.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `model.equipment.steelshield-pedestrian-gate` — SteelShield-style pedestrian gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/steelshield-pedestrian-gate.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/steelshield-pedestrian-gate.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `equipment.thumb.steelshield-vehicle-gate` — SteelShield-style vehicle gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/steelshield-vehicle-gate.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** 360 × 280 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/steelshield-vehicle-gate.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `model.equipment.steelshield-vehicle-gate` — SteelShield-style vehicle gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/steelshield-vehicle-gate.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/steelshield-vehicle-gate.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `equipment.thumb.mojo-transport-stillage` — Mojo transport stillage
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/mojo-transport-stillage.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** 360 × 280 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/mojo-transport-stillage.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `model.equipment.mojo-transport-stillage` — Mojo transport stillage
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/mojo-transport-stillage.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/mojo-transport-stillage.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `equipment.thumb.steelshield-transport-stillage` — SteelShield transport stillage
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/steelshield-transport-stillage.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** 360 × 280 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/steelshield-transport-stillage.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `model.equipment.steelshield-transport-stillage` — SteelShield transport stillage
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/steelshield-transport-stillage.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/steelshield-transport-stillage.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `equipment.thumb.stage-hardware-tin` — Green hardware ammo tin
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/stage-hardware-tin.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** 360 × 280 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/stage-hardware-tin.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
+
+#### `model.equipment.stage-hardware-tin` — Green hardware ammo tin
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/stage-hardware-tin.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/stage-hardware-tin.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Game art only; no structural specification, operating instruction or stock rating.
 
 #### `icon.app.180` — Apple touch icon 180
 
@@ -1692,6 +1818,24 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Supply:** 160 × 160 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 20.0 KB
 - **Goes to:** replace `public/assets/blueprint-kit/images/room-buffet-table.svg` or add the new file at the path in the register
 - **Why:** Original rectangular catering table with linen skirt.
+- **Art brief:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+
+#### `equipment.thumb.room-stage-riser` — Raised DJ stage
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/room-stage-riser.svg`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `room-blueprint`
+- **Supply:** 160 × 160 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 20.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/room-stage-riser.svg` or add the new file at the path in the register
+- **Why:** Fictional raised platform with separate DJ console above.
+- **Art brief:** Original 160px vector equipment illustration matching procedural room component.
+- **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+
+#### `equipment.thumb.room-laser-stand` — Show effects tower
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/room-laser-stand.svg`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `room-blueprint`
+- **Supply:** 160 × 160 px · SVG recommended (PNG, WebP or SVG accepted) · transparency: required · max 20.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/room-laser-stand.svg` or add the new file at the path in the register
+- **Why:** Separate fictional show fixture support tower.
 - **Art brief:** Original 160px vector equipment illustration matching procedural room component.
 - **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
 

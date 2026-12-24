@@ -1,0 +1,25 @@
+.bl-shift .bc-head{padding-block:8px}
+.bl-hud{flex:none;background:#213a60;color:#ffe0a2;font-size:.78rem;font-weight:800;letter-spacing:.025em;padding:9px 12px;text-align:center}
+.bl-view{min-height:140px;position:relative}
+.bl-console{background:#142541;flex:none;padding:9px 12px 11px;display:grid;gap:7px;max-height:47vh;overflow:auto}
+.bl-console small{font-size:.67rem;color:#b8c9de}
+.bl-brief{margin:0;color:#e7ecfa;font-weight:700;font-size:.83rem;line-height:1.3}
+.bl-controls{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch}
+.bl-controls button{flex:1 1 auto;min-height:42px;font-size:.8rem;padding:7px 10px}
+.bl-controls button:disabled{opacity:.55;cursor:default}
+.bl-controls button[aria-pressed=true]{background:#ffce49;color:#142038;border-color:#ffe6a0}
+.bl-controls>p{margin:0;width:100%;font-size:.8rem;color:#ffe0a2}
+.bl-bays{width:100%;display:flex;gap:5px;flex-wrap:wrap}
+.bl-bays button{flex:1 1 44px;min-height:40px}
+.bl-controls .bl-kit{display:flex;align-items:center;gap:7px;min-height:44px;flex:1 1 42%;text-align:left}
+.bl-kit img{width:45px;height:34px;object-fit:contain;flex:none}
+.bl-plan{position:absolute;inset:0;pointer-events:none}
+.bl-plan .bl-slot{position:absolute;padding:3px 6px;min-height:27px;min-width:35px;font-size:.68rem;border-radius:7px;background:#192f4c;color:#ffdb78;border:1px solid #dfae55;transform:translate(-50%,-50%);pointer-events:auto;white-space:nowrap}
+.bl-plan .bl-slot:disabled{cursor:default;pointer-events:none}
+.bl-plan .bl-slot.fitted{background:#244e3b;color:#a9ffc2;border-color:#73c98e}
+.bl-plan .bl-slot.loose{background:#654b24;color:#ffdf85}
+@media(max-width:400px){.bl-console{padding:7px 9px;gap:5px}.bl-controls .bl-kit{flex:1 1 45%;padding:4px;font-size:.72rem;gap:3px}.bl-kit img{width:34px;height:29px}.bl-plan .bl-slot{font-size:.59rem;padding:3px 3px;min-width:28px}.bl-hud{font-size:.7rem}}
+.bl-menu-title{margin-top:28px!important}
+
+.bl-plan[hidden]{display:none}
+.bl-plan .bl-slot{font-size:.61rem;padding:2px 3px;min-height:23px;min-width:29px}

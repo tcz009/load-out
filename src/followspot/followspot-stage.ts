@@ -1,3 +1,4 @@
+import {spotPath,secondaryTarget,type SpotRoutine} from './followspot-routines';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -42,7 +43,7 @@ export class FollowspotStage{
  private readonly remoteCamera=new T.PerspectiveCamera(64,1,.04,100);
  private readonly feedCamera=new T.PerspectiveCamera(64,16/9,.04,100);private readonly monitorFeed=new T.WebGLRenderTarget(384,216);private monitorDisplay?:T.Mesh;private lastMonitorFeed=-1000;
  private readonly stageRoot=new T.Group();private readonly audience=new T.Group();private readonly templates=new Map<string,Model>();private readonly sharedGeos=new Set<T.BufferGeometry>();private readonly sharedMats=new Set<T.Material>();private readonly sharedTex=new Set<T.Texture>();
- private readonly people:Character[]=[];private singer:Character;private crowdHead?:T.InstancedMesh;private crowdBody?:T.InstancedMesh;private crowdArms?:T.InstancedMesh;private crowd: {x:number;z:number;h:number;phase:number}[]=[];
+ private readonly people:Character[]=[];private singer:Character;private guest?:Character;private routine:SpotRoutine=0;private crowdHead?:T.InstancedMesh;private crowdBody?:T.InstancedMesh;private crowdArms?:T.InstancedMesh;private crowd: {x:number;z:number;h:number;phase:number}[]=[];
  private readonly dummy=new T.Object3D();private readonly beams:{mesh:T.Mesh;from:T.Vector3;to:T.Vector3;phase:number}[]=[];
  private readonly spotOrigin=V(-4.55,9.93,6.18);private readonly secondSpotOrigin=V(4.55,9.93,6.18);private readonly aimPoint=V(0,3.28,2.5);private readonly remoteLamp=new T.Group();private readonly parkedLamp=new T.Group();private readonly lightTarget=new T.Object3D();private readonly spot:T.SpotLight;
  private readonly cone:T.Mesh;private readonly innerCone:T.Mesh;private readonly pool:T.Mesh;
@@ -199,11 +200,13 @@ export class FollowspotStage{
  get feed(){return this.venueOverview?'venue':'remote';}
  get cameraDirection(){return this.camera.getWorldDirection(V()).toArray();}
  /** Continuous singer route along the real stage, including the exit during fade. */
- actor(t:number):T.Vector3{
-  const points:[[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number],[number,number,number]]=[[0,-6.4,3.2],[9.11,-6.4,3.2],[15.5,-.15,3.7],[23,4.7,2.7],[31,-2.8,3.8],[36,8.2,3.0]];
+ setRoutine(routine:SpotRoutine){this.routine=routine;if(routine===2&&!this.guest){this.guest=performer(mat(0x5ea8ef),true);this.guest.root.name='Guest singer';this.scene.add(this.guest.root);}if(this.guest)this.guest.root.visible=routine===2;}
+ private actorPath(t:number,secondary=false):T.Vector3{
+  const points=spotPath(this.routine,secondary);
   for(let i=1;i<points.length;i++)if(t<=points[i][0]){const a=points[i-1],b=points[i],k=smooth((t-a[0])/(b[0]-a[0]));return V(T.MathUtils.lerp(a[1],b[1],k),MAIN.deck+.18,T.MathUtils.lerp(a[2],b[2],k));}
-  return V(8.2,MAIN.deck+.18,3.0);
+  const last=points.at(-1)!;return V(last[1],MAIN.deck+.18,last[2]);
  }
+ actor(t:number):T.Vector3{return this.actorPath(t,secondaryTarget(this.routine,t));}
  target(t:number){const p=this.actor(t);return {x:p.x/10,y:(p.z-2.5)/5};}
  projectSinger(t:number){const p=this.actor(t);p.y+=1.15;p.project(this.camera);return {x:p.x,y:p.y};}
  draw(t:number,intro:number,aimX:number,aimY:number,level:number){
@@ -217,9 +220,10 @@ export class FollowspotStage{
   if(intro<1||this.venueOverview){this.camera.position.copy(pos);this.camera.lookAt(this.stageLook.clone().lerp(V(0,4.15,1),1-k));this.camera.fov=this.stageFov;}
   else{this.camera.position.copy(this.remoteCamera.position);this.camera.quaternion.copy(this.remoteCamera.quaternion);this.camera.fov=this.remoteCamera.fov;}
   this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
-  const p=this.actor(t),next=this.actor(t+.10),moving=p.distanceTo(next)>.012;this.singer.root.position.copy(p);
+  const p=this.actorPath(t),next=this.actorPath(t+.10),moving=p.distanceTo(next)>.012;this.singer.root.position.copy(p);
   this.singer.root.rotation.y=moving?Math.atan2(next.x-p.x,next.z-p.z)*.24:Math.sin(t*.8)*.14;
   this.singer.legs[0].rotation.x=moving?Math.sin(t*11)*.28:0;this.singer.legs[1].rotation.x=moving?-Math.sin(t*11)*.28:0;this.singer.arms[0].rotation.x=moving?Math.sin(t*11)*.23:Math.sin(t*2)*.12;this.singer.head.rotation.y=Math.sin(t*.8)*.13;this.singer.root.position.y+=moving?Math.abs(Math.sin(t*11))*.025:.009*Math.sin(t*2.4);
+  if(this.guest&&this.routine===2){const pos=this.actorPath(t,true),next=this.actorPath(t+.1,true);this.guest.root.position.copy(pos);this.guest.root.rotation.y=Math.atan2(next.x-pos.x,next.z-pos.z)*.20;this.guest.legs[0].rotation.x=Math.sin(t*10)*.22;this.guest.legs[1].rotation.x=-Math.sin(t*10)*.22;}
   for(const [i,b] of this.people.entries()){b.root.rotation.z=.04*Math.sin(t*3.2+i);b.arms[0].rotation.x=-.6+Math.sin(t*4+i)*.14;}
   if(this.crowdHead&&this.crowdBody){for(let i=0;i<this.crowd.length;i+=3){const a=this.crowd[i],bob=.07*Math.sin(t*3.4+a.phase);this.dummy.rotation.set(0,0,0);this.dummy.position.set(a.x,a.h+bob,a.z);this.dummy.scale.setScalar(1);this.dummy.updateMatrix();this.crowdHead.setMatrixAt(i,this.dummy.matrix);this.dummy.position.y-=.50;this.dummy.scale.set(1,1,.73);this.dummy.updateMatrix();this.crowdBody.setMatrixAt(i,this.dummy.matrix);}this.crowdHead.instanceMatrix.needsUpdate=true;this.crowdBody.instanceMatrix.needsUpdate=true;}
   // The light and adjacent mounted camera share the same world-space aim.

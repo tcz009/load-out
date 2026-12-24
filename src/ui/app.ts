@@ -22,6 +22,7 @@ import type { SiteAccess } from '../site-access/site-access';
 import type { PowerCrew } from '../power/power-crew';
 import type { FieldToFestivalJob } from '../festival/field-to-festival';
 import type { FlooringCrew } from '../flooring/flooring-crew';
+import type { CrewContracts } from '../crew-contracts/crew-contracts';
 import type { SeatingCrew } from '../seating/seating-crew';
 import type { RigPrep } from '../rig-prep/rig-prep';
 import type { PatchCrew } from '../patch-crew/patch-crew';
@@ -71,6 +72,7 @@ import {
   type OptionalHistoryEntry,
 } from './audio-mapping';
 import { SubtitleLayer } from './subtitles';
+import { PHONE_BANTER, PHONE_BANTER_DURATION_MS, shouldShowPhoneBanter } from '../game/written-banter';
 import { pieceAtCursor } from '../game/board';
 import { pieceDims } from '../game/orientation';
 import { gafferLine, type GafferKey } from '../game/dialogue';
@@ -393,6 +395,7 @@ export class LoadOutApp {
   private tutorialIdleAt = 0;
   private pendingRetryCue: string[] = [];
   private nextBanterAt = 0;
+  private lastPhoneBanterAt: number | null = null;
   /** Recent optional deliveries (banter/pause/secret) for repetition prevention. */
   private optionalHistory: OptionalHistoryEntry[] = [];
   private optionalInFlight: string | null = null;
@@ -439,7 +442,8 @@ export class LoadOutApp {
   private droneJob: DroneJob | null = null;
   private pontoonJob: PontoonJob | null = null;
   private followspot: FollowspotJob | null = null;
-  private overlayOpening: 'plant-yard' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
+  private crewContracts: CrewContracts | null = null;
+  private overlayOpening: 'advanced-contracts' | 'plant-yard' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -2336,6 +2340,16 @@ export class LoadOutApp {
     });
   }
 
+  private async openAdvancedContracts(group:'site'|'rigging'|'production'): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='advanced-contracts';this.audio.stopVoice();
+    try{
+      const {CrewContracts}=await import('../crew-contracts/crew-contracts');
+      const board=new CrewContracts(this.appEl,group,this.audio,()=>{board.destroy();this.crewContracts=null;this.deactivateOverlay();});this.crewContracts=board;
+      this.activateOverlay(board.root,'Advanced crew contracts',`open-advanced-${group}`);
+    }catch(error){console.error('Advanced contracts could not open',error);this.toast('Advanced contracts could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
   private async openPlantYard(): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='plant-yard';this.audio.stopVoice();
@@ -3157,6 +3171,12 @@ export class LoadOutApp {
       case 'open-scenic-shift':
         this.openLevelBrief(SCENIC_SHIFT, 'tea');
         return;
+      case 'open-advanced-site':
+        void this.openAdvancedContracts('site');return;
+      case 'open-advanced-rigging':
+        void this.openAdvancedContracts('rigging');return;
+      case 'open-advanced-production':
+        void this.openAdvancedContracts('production');return;
       case 'open-plant-yard':
         void this.openPlantYard();return;
       case 'open-telehandler':
@@ -4554,7 +4574,7 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
+      if (this.crewContracts || this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
         this.telehandler?.update(dt);
         this.followspot?.update(dt);
         this.barrierShift?.update(dt);
@@ -4685,6 +4705,21 @@ export class LoadOutApp {
     });
     if (now < due) {
       if (due > this.nextBanterAt) this.nextBanterAt = due;
+      return;
+    }
+    // This rare, written-only joke shares the optional slot with the
+    // existing recordings. Gameplay, instructions and dialogue take priority.
+    if (shouldShowPhoneBanter({
+      mode, subtitles: this.save.settings.subtitles,
+      idle: !this.play.selected && !this.gesture && this.activePointers.size === 0 && !this.bubbleHideAt,
+      hasSpeech: !!this.pendingCues || !!this.voiceDelivery || Boolean(this.audio.getAudioDebugState().voice.busy),
+      timed: this.playMode === 'getout', ready: this.readyAnnounced,
+      nowMs: now, lastShownAtMs: this.lastPhoneBanterAt, previousOptionalCues: this.optionalHistory.length, roll: Math.random(),
+    })) {
+      this.lastPhoneBanterAt = now;
+      this.showBubble(PHONE_BANTER, PHONE_BANTER_DURATION_MS);
+      this.logAudio('written-banter', 'banter.phone');
+      this.nextBanterAt = banterAttemptAt(now + PHONE_BANTER_DURATION_MS, mode);
       return;
     }
     const recent = recentOptionalEvents(this.optionalHistory, Date.now());

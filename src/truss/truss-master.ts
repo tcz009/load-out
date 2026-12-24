@@ -1,7 +1,7 @@
 import { DrawingSchool } from './drawing-school';
 import {requestCreativeVoice,type CreativeVoiceHook} from '../game/creative-voice';
 import {afterfilmSupport,recordAfterfilm,saveAfterfilm,readAfterfilm,downloadAfterfilm,DEFAULT_AFTERFILM_SHOTS,sampleAfterfilmShot,type AfterfilmShot,type Afterfilm} from '../venues/afterfilm';
-import { ROOM_PRESETS, roomKitFor, roomPreset, roomPlacementError, roomPiecePose, roomTargetHeight, roomHasLighting, isClubRoom, isRoomKit, type RoomPreset } from './room-blueprint';
+import { ROOM_PRESETS, roomKitFor, roomPreset, roomPlacementError, roomPiecePose, roomTargetHeights, roomHasLighting, clubStarterPieces, hasClubStarter, clubProfile, isClubRoom, isRoomKit, type RoomPreset } from './room-blueprint';
 import {markCrew} from '../venues/creative-career';
 import { remainingDeliveryStock } from './studio';
 /**
@@ -1349,7 +1349,7 @@ export class TrussMaster {
         </div>
 
         <div class="tm-studio-cta tm-room-cta">
-          <div><span class="tm-eyebrow">ROOM BLUEPRINT</span><h3>Hotels, conference rooms &amp; clubs</h3><p>Choose a hotel, warehouse rave or modern club, then build your own layout.</p>
+          <div><span class="tm-eyebrow">ROOM BLUEPRINT</span><h3>Hotels, conference rooms &amp; clubs</h3><p>Choose a hotel, original club or venue-inspired example. Each club layout is editable and fictional.</p>
           <div class="tm-room-presets">${ROOM_PRESETS.map(r=>`<button class="tm-btn tm-btn-sm" data-action="studio-room" data-room="${r.id}" data-testid="truss-room-${r.id}"><strong>${r.label}</strong><small>${r.grid.width/2} × ${r.grid.depth/2} m</small></button>`).join('')}</div></div>
         </div>
         <div class="tm-studio-cta tm-demo-cta">
@@ -2170,8 +2170,13 @@ export class TrussMaster {
     const hit = this.scene.raycast(nx, ny);
     const roomComp=this.studioDrag?.compId??this.selectedComponent;
     if(this.screen==='studio'&&roomPreset(this.studioDesign?.tags)&&roomComp&&isRoomKit(roomComp)){
-      const pt=this.scene.raycastRoomLevel(nx,ny,roomTargetHeight(roomComp));
-      if(pt)return {hit:hit??{kind:'floor',point:pt},hitGrid:[pt.x/.5,pt.y/.5,pt.z/.5]};
+      for(const height of roomTargetHeights(roomComp,this.engine?.pieces??[])){
+        const pt=this.scene.raycastRoomLevel(nx,ny,height);
+        if(!pt)continue;
+        const orientation=this.studioDrag?.orig.orientation??((this.rotationOffset%4+4)%4);
+        const pose=roomPiecePose(roomComp,Math.round(pt.x/.5),Math.round(pt.z/.5),orientation,this.engine?.pieces??[]);
+        if(pose.anchor[1]*.5===height)return {hit:hit??{kind:'floor',point:pt},hitGrid:[pt.x/.5,pt.y/.5,pt.z/.5]};
+      }
     }
     if (!hit) return { hit: null, hitGrid: null };
     return { hit, hitGrid: [hit.point.x / 0.5, hit.point.y / 0.5, hit.point.z / 0.5] };
@@ -2920,6 +2925,7 @@ export class TrussMaster {
         </div>
         <div class="tm-studio-actions tm-studio-actions-sub">
           <button class="tm-linkbtn" data-action="studio-room-picker" data-testid="truss-room-picker">＋ Room Blueprint</button>
+          ${hasClubStarter(room)?'<button class="tm-linkbtn" data-action="studio-room-blank" data-testid="truss-room-blank">＋ Blank version of this room</button>':''}
           <button class="tm-linkbtn" data-action="studio-new" data-testid="truss-studio-new">＋ New</button>
           <button class="tm-linkbtn" data-action="studio-library" data-testid="truss-studio-library" aria-expanded="${this.studioLibraryOpen}">📚 Designs (${this.studioDesigns.length})</button>
           <button class="tm-linkbtn" data-action="studio-duplicate" data-testid="truss-studio-duplicate">⧉ Duplicate</button>
@@ -3077,12 +3083,12 @@ export class TrussMaster {
     }catch{/* voice remains optional */}
   }
   private roomBrief(hook:CreativeVoiceHook):void{this.roomCue(hook);}
-  private openRoomStudio(preset:RoomPreset):void{
+  private openRoomStudio(preset:RoomPreset,blank=false):void{
     if(this.screen!=='studio')this.openStudio();
-    const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:preset.label,description:preset.description,grid:preset.grid,theme:'expo',tags:['room:'+preset.id], now:this.nowFn().getTime()});
+    const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:preset.label,description:preset.description,grid:preset.grid,theme:'expo',tags:['room:'+preset.id],pieces:blank?[]:clubStarterPieces(preset), now:this.nowFn().getTime()});
     this.studioDirty=true;this.studioLibraryOpen=false;this.roomPickerOpen=false;this.studioCollapsed=true;this.paletteOpen=true;
     this.loadStudioDesign(design);this.renderPalette();this.renderToolbar();this.renderStudio();this.updateStudioTitle();
-    const hook:CreativeVoiceHook=preset.id==='warehouse-rave'?'gaffer.v3.contract.rave':preset.id==='modern-club'?'gaffer.v3.contract.soundclub':preset.id==='conference'?'gaffer.v3.room.conference':preset.id==='gala'?'gaffer.v3.room.gala':'gaffer.v3.room.free';
+    const hook:CreativeVoiceHook=clubProfile(preset)==='retro'?'gaffer.v3.contract.rave':isClubRoom(preset)?'gaffer.v3.contract.soundclub':preset.id==='conference'?'gaffer.v3.room.conference':preset.id==='gala'?'gaffer.v3.room.gala':'gaffer.v3.room.free';
     this.roomBrief(hook);
   }
   private newStudioDesign(): void {
@@ -3683,12 +3689,14 @@ export class TrussMaster {
         const d=this.currentDesign();
         if(d&&roomPreset(d.tags)&&validateDesign(d).ok&&roomHasLighting(d.pieces)){
           this.audio.stopVoice();this.roomShow=!this.roomShow;this.scene.setRoomShow(this.roomShow,d.pieces);
-          if(this.roomShow){const preset=roomPreset(d.tags);this.roomBrief(preset?.id==='warehouse-rave'?'gaffer.v3.contract.rave_reveal':preset?.id==='modern-club'?'gaffer.v3.club.modern_reveal':'gaffer.v3.room.preview');}this.studioCollapsed=true;this.renderStudio();this.renderPalette();
+          if(hasClubStarter(roomPreset(d.tags))){this.paletteOpen=!this.roomShow;if(this.roomShow)this.scene.fitClubShow(d.grid);else this.scene.fitRoom(d.grid);}
+          if(this.roomShow){const preset=roomPreset(d.tags);this.roomBrief(clubProfile(preset)==='retro'?'gaffer.v3.contract.rave_reveal':isClubRoom(preset)?'gaffer.v3.club.modern_reveal':'gaffer.v3.room.preview');}this.studioCollapsed=true;this.renderStudio();this.renderPalette();
         }
         return;
       }
       case 'studio-room-picker':
         this.roomPickerOpen=!this.roomPickerOpen;this.renderStudio();return;
+      case 'studio-room-blank': {const room=roomPreset(this.studioDesign?.tags);if(room)this.openRoomStudio(room,true);return;}
       case 'studio-room': {
         const preset=ROOM_PRESETS.find(p=>p.id===el.dataset.room);if(preset)this.openRoomStudio(preset);return;
       }

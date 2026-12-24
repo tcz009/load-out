@@ -1,0 +1,55 @@
+import {expect,test} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+test.use({serviceWorkers:'block'});
+test('phone hire quote, missing stock, rush confirmation, cancellation, resume and cost settlement',async({page},info)=>{
+ test.setTimeout(180000);
+ await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});
+ await boot(page);await openWorkshopJob(page,'open-own-event');
+ const root=page.locator('[data-testid=creative-event]'),action=(a:string,id?:string)=>root.locator('[data-ce-action="'+a+'"]'+(id?'[data-id="'+id+'"]':'')),field=(n:string)=>root.locator('[data-ce="'+n+'"]');
+ await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
+ await action('start-contract','community').click();await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
+ await expect(field('shortage-summary')).toContainText('4 missing kit type');
+ if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
+ await action('speed','0').click();await action('next-kit').click();
+ await expect(field('quote')).toContainText('delivery 0 cr');
+ const standard=Number((await field('quote').textContent())!.split(' = ')[1].split(' cr')[0].replace(/,/g,''));
+ await action('delivery-rush').click();await expect(action('delivery-rush')).toHaveAttribute('aria-pressed','true');
+ const rush=Number((await field('quote').textContent())!.split(' = ')[1].split(' cr')[0].replace(/,/g,''));
+ expect(rush).toBeGreaterThan(standard);
+ await field('quote').scrollIntoViewIfNeeded();
+ await page.screenshot({path:info.outputPath('phone-rush-quote.png')});
+ // The quote is only a preview; no fee booked until confirm.
+ await expect(root).toHaveAttribute('data-spent','0');
+ await action('delivery-standard').click();await action('place').click();
+ await expect(root).toHaveAttribute('data-pending','1',{timeout:60000});await expect(root).toHaveAttribute('data-busy','false',{timeout:60000});
+ await expect(root).toHaveAttribute('data-spent',String(standard));
+ await action('next-kit').click();await field('quantity').fill('2');await field('quantity').press('Tab');
+ await action('delivery-rush').click();
+ const pitRush=Number((await field('quote').textContent())!.split(' = ')[1].split(' cr')[0].replace(/,/g,''));
+ await action('place').click();await expect(root).toHaveAttribute('data-pending','2',{timeout:60000});
+ await expect(root).toHaveAttribute('data-spent',String(standard+pitRush));
+ await expect(root.locator('.ce-order[data-key="2"]')).toHaveAttribute('data-service','rush');
+ await root.locator('.ce-hire-check summary').click();
+ await expect(field('shortage-list')).toContainText('0 built / 2 ordered / 2 missing');
+ await action('cancel-job','2').click();await expect(root).toHaveAttribute('data-pending','1');
+ await expect(root).toHaveAttribute('data-spent',String(standard));
+ // Select the remaining client item, order as standard, then expedite it
+ // from the queue. A repeat upgrade cannot create a second premium.
+ await action('next-kit').click();await field('quantity').fill('2');await field('quantity').press('Tab');
+ await expect(action('delivery-standard')).toHaveAttribute('aria-pressed','true');
+ await action('place').click();await expect(root).toHaveAttribute('data-pending','2',{timeout:60000});
+ await action('rush-job','2').click();await expect(root).toHaveAttribute('data-spent',String(standard+pitRush));
+ await expect(root.locator('.ce-order[data-key="2"]')).toHaveAttribute('data-service','rush');
+ await page.reload();await openWorkshopJob(page,'open-own-event');
+ await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await expect(root).toHaveAttribute('data-pending','2');
+ await expect(root).toHaveAttribute('data-spent',String(standard+pitRush));
+ await expect(root.locator('.ce-order[data-key="2"]')).toHaveAttribute('data-service','rush');
+ await expect(field('wages')).toContainText('Rush reserved:');
+ await action('speed','1').click();await expect(root.locator('.ce-order[data-key="2"]')).toHaveAttribute('data-phase','en-route',{timeout:10000});
+ await action('skip').click();await expect(root).toHaveAttribute('data-pending','0',{timeout:60000});
+ await expect(root).toHaveAttribute('data-spent',String(standard+pitRush));
+ await expect(field('wages')).toContainText('Rush reserved: 0 cr');
+ await expect(field('wages')).not.toContainText('Rush paid: 0 cr');
+ await field('wages').scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('phone-rush-complete.png')});
+ expect(await root.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBeTruthy();
+});

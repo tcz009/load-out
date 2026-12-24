@@ -1,3 +1,4 @@
+import {LOGISTICS_KIT,type LogisticsKitId} from '../barrier/logistics-kit';
 import {TOURING_LIGHTS,TOURING_CARRIERS,TOURING_THUMBNAILS,TOURING_MODEL_URLS,ACCESS_COMPONENTS,ACCESS_CARRIERS} from '../touring/touring-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 /**
@@ -18,6 +19,7 @@ export function blueprintKitAsset(relativePath: string): string {
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(LOGISTICS_KIT.map(p=>[p.id,blueprintKitAsset('images/'+p.id+'.png')])),
   'room-banquet-table':blueprintKitAsset('images/room-banquet-table.svg'),
   'room-trestle-table':blueprintKitAsset('images/room-trestle-table.svg'),
   'room-poseur-table':blueprintKitAsset('images/room-poseur-table.svg'),
@@ -25,6 +27,8 @@ export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
   'room-dj-console':blueprintKitAsset('images/room-dj-console.svg'),
   'room-horn-sub':blueprintKitAsset('images/room-horn-sub.svg'),
   'room-horn-top':blueprintKitAsset('images/room-horn-top.svg'),
+  'room-stage-riser':blueprintKitAsset('images/room-stage-riser.svg'),
+  'room-laser-stand':blueprintKitAsset('images/room-laser-stand.svg'),
   'room-laser-fixture':blueprintKitAsset('images/room-laser-fixture.svg'),
 
   'room-dancefloor-panel':blueprintKitAsset('images/room-dancefloor-panel.svg'),
@@ -204,6 +208,7 @@ Object.assign(KIT_COMPONENT_THUMBNAILS as Record<string, string>, {
 /** GLB templates used by the live Blueprint scene and the Power On demo. */
 export const KIT_MODEL_URLS = {
   ...TOURING_MODEL_URLS,
+  ...Object.fromEntries(LOGISTICS_KIT.map(p=>[p.id,blueprintKitAsset('models/'+p.id+'.glb')])) as Record<LogisticsKitId,string>,
   'expo-shell-post': blueprintKitAsset('models/expo-shell-post.glb'),
   'expo-shell-panel': blueprintKitAsset('models/expo-shell-panel.glb'),
   'expo-shell-beam': blueprintKitAsset('models/expo-shell-beam.glb'),
@@ -522,7 +527,7 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'dj-cdj-player': 'dj-cdj-player',
   'dj-mixer': 'dj-mixer',
 };
-Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS,...ACCESS_COMPONENTS].map((a) => [a.id, a.id])));
+Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...LOGISTICS_KIT].map((a) => [a.id, a.id])));
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [

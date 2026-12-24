@@ -17,3 +17,8 @@
 @media(max-width:760px){.tour-job .tour-view{min-height:290px;max-height:42svh}.tour-choices{max-height:166px}.tour-body{padding-bottom:8px}.tour-panel{min-height:auto}}
 
 .tour-cameras button{min-width:0;padding-inline:8px;font-size:12px;white-space:nowrap}
+
+.tour-live-incident{display:grid;gap:7px;padding:10px;border:1px solid #c69b53;background:#253349;border-radius:8px}
+.tour-live-incident[hidden]{display:none}.tour-live-incident small{color:#ffd36b;font-weight:900;letter-spacing:.07em}.tour-live-incident strong{font-size:16px;color:#fff}.tour-live-incident p{margin:0;color:#dfeaf6}.tour-live-incident button{min-height:44px;text-align:left}.tour-repaired{font-weight:bold;color:#96eca3}
+
+.tour-actions button[hidden]{display:none!important}
