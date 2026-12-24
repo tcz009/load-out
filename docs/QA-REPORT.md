@@ -1,5 +1,12 @@
 # QA report — LOAD OUT
 
+## v3.3.9 — Stadium pitch protection and exterior logistics beta (24 December 2026)
+
+- 885/885 unit tests (104 files), TypeScript, version consistency, all 100 career replays (2,635 required placements), 396 registered audio files, 296 assets and 575 indexed runtime media files passed. Existing material only.
+- Pitch protection: actual 390×844 Chromium and WebKit full five-event runs passed; validates wrong-order rejection, saved mid-cover and mid-event resume, underlay/white floor sequencing and 15 original + two protection stock batches accounted for. Independent final Chromium proof includes the native forklift delivery camera.
+- Exterior job: independent 390×844 Chromium full lifecycle passed, including two manual batches, banksman checks and crossing holds, assisted remaining trips, distinct arrival/egress plans, 40 panels returned, local grade and active save/reopen. State tests additionally verify all ten manual inbound runs. Actual motion separately checked with normal motion enabled. A fictional game board, not a surveyed route or crowd-management plan.
+- Physical iPhone acceptance and full exact-SHA GitHub gate remain pending. No public release claim.
+
 ## v3.3.8 — Operations Manual, touring transport and stadium beta (24 December 2026)
 
 - **881/881 integrated local unit tests (103 files)**, exact version, TypeScript/production PWA, all 100 career replays (2,635 required placements), 396 registered pack audio files and 296 asset records passed. All 575 physical runtime media files accounted for by independent source/hash audit and portable stale-index check; 532 logical media rows, 481 canonical kit records and 489 jobs/rules in the actual final index. Source evidence is not physical-device audibility.

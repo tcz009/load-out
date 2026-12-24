@@ -24,6 +24,7 @@ import type { SiteAccess } from '../site-access/site-access';
 import type { PowerCrew } from '../power/power-crew';
 import type { FieldToFestivalJob } from '../festival/field-to-festival';
 import type { FlooringCrew } from '../flooring/flooring-crew';
+import type { ExteriorJob } from '../stadium-exterior/exterior-job';
 import type { EmptiesJob } from '../empties/empties-job';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
 import type { PlantYard } from '../plant/plant-yard';
@@ -449,9 +450,10 @@ export class LoadOutApp {
   private followspot: FollowspotJob | null = null;
   private crewContracts: CrewContracts | null = null;
   private emptiesJob: EmptiesJob | null = null;
+  private exteriorJob: ExteriorJob | null = null;
   private plantYard: PlantYard | null = null;
   private operationsIndex:OperationsIndex|null=null;
-  private overlayOpening: 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
+  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -2366,6 +2368,16 @@ export class LoadOutApp {
     }catch(error){console.error('Operations Manual could not open',error);this.toast('Operations Manual could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
+  private async openStadiumExterior(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='stadium-exterior';this.audio.stopVoice();
+    try{
+      const {ExteriorJob}=await import('../stadium-exterior/exterior-job');
+      const job=new ExteriorJob(this.appEl,this.audio,()=>{job.destroy();this.exteriorJob=null;this.deactivateOverlay();});
+      this.exteriorJob=job;this.activateOverlay(job.root,'Station to Stadium exterior crew','open-stadium-exterior');
+    }catch(error){console.error('Stadium exterior could not open',error);this.toast('Exterior crew could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
   private async openEmpties(): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='empties';this.audio.stopVoice();
@@ -3257,6 +3269,8 @@ export class LoadOutApp {
         void this.openSoundcheck();return;
       case 'open-show-control':
         void this.openShowControl();return;
+      case 'open-stadium-exterior':
+        void this.openStadiumExterior();return;
       case 'open-empties':
         void this.openEmpties();return;
       case 'open-led-technician':
@@ -4633,7 +4647,7 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.stadiumJob || this.emptiesJob || this.plantYard || this.crewContracts || this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
+      if (this.exteriorJob || this.stadiumJob || this.emptiesJob || this.plantYard || this.crewContracts || this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
         this.telehandler?.update(dt);
         this.followspot?.update(dt);
         this.barrierShift?.update(dt);

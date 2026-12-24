@@ -8,11 +8,11 @@ import type { AssetManifest } from './types';
 
 export const ASSET_MANIFEST: AssetManifest = {
   "schemaVersion": 1,
-  "manifestVersion": "3.3.8",
+  "manifestVersion": "3.3.9",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-24T06:14:00Z",
+  "updated": "2026-12-24T06:34:00Z",
   "assets": [
     {
       "id": "equipment.thumb.touring-sleeper-coach",

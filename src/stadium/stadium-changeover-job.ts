@@ -1,14 +1,14 @@
 import type {AudioEngine} from '../game/audio';
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import {StadiumChangeoverScene} from './stadium-changeover-scene';
-import {availableMoves,confirmStage,initialStadium,LOCATIONS,moveStock,nextStage,readStadium,saveStadium,stageReady,stageScore,STADIUM_STAGES,STADIUM_STOCK,summerScore,type Location,type StockId,type StadiumState} from './stadium-changeover-state';
+import {pitchAction,movePitch,pitchInventory,PITCH_ACTIONS,PITCH_ROUNDS,PITCH_PROTECTION_STOCK,type PitchAction,availableMoves,confirmStage,initialStadium,LOCATIONS,moveStock,nextStage,readStadium,saveStadium,stageReady,stageScore,STADIUM_STAGES,STADIUM_STOCK,summerScore,type Location,type StockId,type StadiumState} from './stadium-changeover-state';
 import '../venues/venue-job.css';
 import './stadium-changeover.css';
 export class StadiumChangeoverJob{
  readonly root:HTMLElement;private state=readStadium();private scene?:StadiumChangeoverScene;private ready=false;private selected:StockId|null=null;private message='';private abort=new AbortController();
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void){
   this.root=document.createElement('section');this.root.className='vt-job stadium-job';this.root.dataset.testid='stadium-changeover';
-  this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / CAREER PREVIEW</small><h2>Stadium Summer Changeover</h2><p>London Stadium inspired · 5 linked shifts</p></div><button data-stadium="exit">Save &amp; exit</button></header><main class="vt-body stadium-body"><div class="vt-view stadium-view"><div class="vt-viewtag"><b data-stadium-value="view">STADIUM OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><div class="stadium-views"><button data-stadium="overview">Overview</button><button data-stadium="plan">Plan</button><button data-stadium="yard">Truck yard</button></div></div><aside class="vt-panel stadium-panel"><div class="vt-phase"><small data-stadium-value="phase"></small><strong data-stadium-value="score"></strong></div><div class="vt-bar"><i data-stadium-value="progress"></i></div><div class="stadium-milestones" data-stadium-value="milestones"></div><h3 data-stadium-value="title"></h3><p class="vt-comms" data-stadium-value="brief"></p><div data-stadium-value="controls"></div><p class="stadium-feedback" data-stadium-value="message" aria-live="polite"></p><details class="vt-manifest"><summary>Tagged stock &amp; return manifest · 15 batches</summary><div data-stadium-value="manifest"></div></details><p class="stadium-disclaimer">Original game illustration inspired by public summer changeovers. Not a surveyed stadium, physical lifting plan, scaffold design or real operational guidance.</p><button data-stadium="restart">Restart summer</button></aside></main>';
+  this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / CAREER PREVIEW</small><h2>Stadium Summer Changeover</h2><p>London Stadium inspired · 5 linked shifts</p></div><button data-stadium="exit">Save &amp; exit</button></header><main class="vt-body stadium-body"><div class="vt-view stadium-view"><div class="vt-viewtag"><b data-stadium-value="view">STADIUM OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><div class="stadium-views"><button data-stadium="overview">Overview</button><button data-stadium="plan">Plan</button><button data-stadium="yard">Truck yard</button><button data-stadium="pitch-view">Pitch crew</button></div></div><aside class="vt-panel stadium-panel"><div class="vt-phase"><small data-stadium-value="phase"></small><strong data-stadium-value="score"></strong></div><div class="vt-bar"><i data-stadium-value="progress"></i></div><div class="stadium-milestones" data-stadium-value="milestones"></div><h3 data-stadium-value="title"></h3><p class="vt-comms" data-stadium-value="brief"></p><div data-stadium-value="controls"></div><p class="stadium-feedback" data-stadium-value="message" aria-live="polite"></p><details class="vt-manifest"><summary>Tagged stock &amp; return manifest · 17 batches</summary><div data-stadium-value="manifest"></div></details><p class="stadium-disclaimer">Original game illustration inspired by public summer changeovers. Not a surveyed stadium, physical lifting plan, scaffold design or real operational guidance.</p><button data-stadium="restart">Restart summer</button></aside></main>';
   host.append(this.root);document.body.classList.add('has-vt-job');this.render();
   this.root.addEventListener('click',e=>{const b=(e.target as Element).closest<HTMLButtonElement>('button[data-stadium]');if(b&&!b.disabled)this.act(b.dataset.stadium!,b.dataset.id);},{signal:this.abort.signal});
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();this.exit();}},{signal:this.abort.signal});
@@ -19,7 +19,7 @@ export class StadiumChangeoverJob{
  private commit(s:StadiumState){this.state=s;this.scene?.sync(s);if(!saveStadium(s))this.message='Could not save on this device.';this.render();}
  private act(action:string,id?:string){
   if(action==='exit'){this.exit();return;}if(!this.ready)return;
-  if(action==='overview'||action==='plan'||action==='yard'){this.scene?.focus(action);this.value('view').textContent=action==='yard'?'TAGGED TRUCK YARD':action==='plan'?'STADIUM PLAN':'STADIUM OVERVIEW';return;}
+  if(action==='overview'||action==='plan'||action==='yard'||action==='pitch-view'){this.scene?.focus(action==='pitch-view'?'pitch':action);this.value('view').textContent=action==='yard'?'TAGGED TRUCK YARD':action==='plan'?'STADIUM PLAN':action==='pitch-view'?'PITCH CREW · PROTECTION':'STADIUM OVERVIEW';return;}
   if(action==='restart'){if(confirm('Restart all five Stadium Summer shifts?')){this.selected=null;this.message='Original football layout restored.';this.commit(initialStadium());}return;}
   const s=this.state;
   if(action==='stock'&&STADIUM_STOCK.some(x=>x.id===id)){this.selected=id as StockId;this.message='Select the tagged destination.';this.render();return;}
@@ -28,20 +28,26 @@ export class StadiumChangeoverJob{
    const next=moveStock(s,this.selected,id as Location);if(next===s)return;
    this.message=next.errors>s.errors?'Incorrect destination or old event kit still on floor. Check the job plan.':this.selected+' moved to '+LOCATIONS[id as Location]+'.';this.audio.play(next.errors>s.errors?'invalid':'place');if(next.errors===s.errors)this.selected=null;this.commit(next);return;
   }
+  if(action==='pitch'&&id){const next=movePitch(s,id as PitchAction);if(next===s)return;this.selected=null;this.message=next.errors>s.errors?'Wrong sequence. Follow the marked game pitch-protection checkpoint.':PITCH_ACTIONS.find(a=>a.id===id)!.label+' · accounted for.';this.audio.play(next.errors>s.errors?'invalid':'place');this.commit(next);return;}
   if(action==='assist'){const m=availableMoves(s)[0];if(!m)return;this.selected=null;this.message='Crew moved '+m.id+' to '+LOCATIONS[m.to]+'.';this.audio.play('place');this.commit(moveStock(s,m.id,m.to,true));return;}
-  if(action==='confirm'&&stageReady(s)){this.selected=null;this.message='Client accepts the game layout. Reveal the event.';this.audio.play('complete');this.commit(confirmStage(s));this.scene?.focus('overview');return;}
+  if(action==='confirm'&&stageReady(s)){this.selected=null;this.message='Client accepts the game layout. Reveal the event.';this.audio.play('complete');this.commit(confirmStage(s));this.scene?.focus('overview');this.value('view').textContent='STADIUM OVERVIEW';return;}
   if(action==='next'&&s.mode==='show'){this.selected=null;this.message=s.stage===4?'Football ready. Every tagged batch accounted for.':'Next conversion brief received.';this.commit(nextStage(s));return;}
  }
  private render(){
-  const s=this.state,stage=STADIUM_STAGES[s.stage],moves=availableMoves(s),transfers=STADIUM_STOCK.filter(k=>s.stock[k.id]!==stage.target[k.id]),btn=(action:string,label:string,id?:string,chosen=false)=>'<button type="button" data-stadium="'+action+'"'+(id?' data-id="'+id+'"':'')+(chosen?' aria-pressed="true"':'')+(!this.ready?' disabled':'')+'>'+label+'</button>';
-  Object.assign(this.root.dataset,{ready:String(this.ready),stage:stage.id,mode:s.mode,remaining:String(transfers.length),score:String(stageScore(s))});this.value('phase').textContent='SHIFT '+(s.stage+1)+' / 5';this.value('score').textContent=stageScore(s)+'/100 · '+s.errors+' corrections';this.value('progress').style.width=(s.history.length/5*100)+'%';
+  const s=this.state,stage=STADIUM_STAGES[s.stage],pitch=pitchAction(s),inventory=pitchInventory(s.pitchCursor),moves=availableMoves(s),transfers=STADIUM_STOCK.filter(k=>s.stock[k.id]!==stage.target[k.id]),btn=(action:string,label:string,id?:string,chosen=false)=>'<button type="button" data-stadium="'+action+'"'+(id?' data-id="'+id+'"':'')+(chosen?' aria-pressed="true"':'')+(!this.ready?' disabled':'')+'>'+label+'</button>';
+  Object.assign(this.root.dataset,{ready:String(this.ready),stage:stage.id,mode:s.mode,remaining:String(transfers.length),score:String(stageScore(s)),pitchCursor:String(s.pitchCursor),pitchCover:inventory.whiteLaid?'white':inventory.underlayLaid?'terram':'uncovered',pitchActive:String(Boolean(pitch))});this.value('phase').textContent='SHIFT '+(s.stage+1)+' / 5';this.value('score').textContent=stageScore(s)+'/100 · '+s.errors+' corrections';this.value('progress').style.width=(s.history.length/5*100)+'%';
   this.value('milestones').innerHTML=STADIUM_STAGES.map((p,i)=>'<span class="'+(i<s.history.length?'done':i===s.stage?'active':'')+'">'+(i<s.history.length?'✓ ':i+1+' ')+p.label+'</span>').join('');
   this.value('title').textContent=s.mode==='complete'?'Summer complete · football restored':s.mode==='show'?stage.label+' · ready':stage.label;
-  this.value('brief').textContent=s.mode==='complete'?'All 15 tagged items and shop stock returned to their original locations.':stage.brief;
+  this.value('brief').textContent=s.mode==='complete'?'All 15 original tagged items and both pitch-protection batches returned to their original locations.':stage.brief;
   let html='';
   if(!this.ready)html='<p>Loading the real venue models…</p>';
-  else if(s.mode==='complete')html='<div class="stadium-result">Summer score <strong>'+summerScore(s)+'/100</strong><p>15 / 15 stock batches accounted for · five event handovers</p>'+s.history.map((h,i)=>'<p>'+STADIUM_STAGES[i].label+' · '+h.score+'/100</p>').join('')+'</div>';
+  else if(s.mode==='complete')html='<div class="stadium-result">Summer score <strong>'+summerScore(s)+'/100</strong><p>15 / 15 original stock + 2 / 2 protection batches accounted for · five event handovers</p>'+s.history.map((h,i)=>'<p>'+STADIUM_STAGES[i].label+' · '+h.score+'/100</p>').join('')+'</div>';
   else if(s.mode==='show')html='<div class="stadium-result"><strong>'+stageScore(s)+'/100</strong><p>Layout approved · inspect the actual stadium.</p></div>'+btn('next',s.stage===4?'FINISH SUMMER':'NEXT CONVERSION');
+  else if(pitch){
+   const round=PITCH_ROUNDS.find(r=>s.pitchCursor>=r.from&&s.pitchCursor<r.to)!;
+   const choices=PITCH_ACTIONS.slice(round.from,round.to);
+   html='<section class="stadium-pitch"><strong>'+round.label+' · '+(s.pitchCursor-round.from)+' / '+(round.to-round.from)+'</strong><p>CREW BRIEF · '+pitch.label+'.</p><p>Pitch: '+(inventory.whiteLaid?'White flooring over Terram':inventory.underlayLaid?'Terram underlay down':'Uncovered')+'</p><div class="stadium-destinations">'+choices.map(a=>btn('pitch',a.label,a.id)).join('')+'</div></section>';
+  }
   else if(stageReady(s))html='<p>All tagged items in the correct game locations.</p>'+btn('confirm','CONFIRM HANDOVER · REVEAL');
   else {const selected=this.selected&&STADIUM_STOCK.find(k=>k.id===this.selected);
    html='<p class="stadium-subhead">TRANSFER BOARD · '+transfers.length+' remaining</p><div class="stadium-stock">'+transfers.map(k=>btn('stock','<b>'+k.id+' · '+k.label+'</b><small>'+LOCATIONS[s.stock[k.id]]+' → '+LOCATIONS[stage.target[k.id]]+'</small>',k.id,this.selected===k.id)).join('')+'</div>';
@@ -50,7 +56,7 @@ export class StadiumChangeoverJob{
    if(moves.length<transfers.length)html+='<small>Return obsolete event-floor kit before the next install.</small>';
   }
   this.value('controls').innerHTML=html;this.value('message').textContent=this.message;
-  this.value('manifest').innerHTML=STADIUM_STOCK.map(k=>'<p><b>'+k.id+' '+k.label+'</b> · '+LOCATIONS[s.stock[k.id]]+'</p>').join('');
+  this.value('manifest').innerHTML=STADIUM_STOCK.map(k=>'<p><b>'+k.id+' '+k.label+'</b> · '+LOCATIONS[s.stock[k.id]]+'</p>').join('')+PITCH_PROTECTION_STOCK.map((k,i)=>'<p><b>'+k.id+' '+k.label+'</b> · '+(i?inventory.flooring:inventory.underlay)+'</p>').join('');
   for(const b of this.root.querySelectorAll<HTMLButtonElement>('.stadium-views button,[data-stadium=restart]'))b.disabled=!this.ready;
  }
  destroy(){this.abort.abort();saveStadium(this.state);this.scene?.destroy();this.audio.stopVoice();document.body.classList.remove('has-vt-job');this.root.remove();}

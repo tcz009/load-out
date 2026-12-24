@@ -21,18 +21,48 @@ const baseball:Stock={...open,W1:'outer',W2:'outer',B1:'field',B2:'field'};
 const monster:Stock={...open,W1:'outer',W2:'outer',M1:'field',M2:'field'};
 const athletics:Stock={...open,W1:'outer',W2:'outer'};
 export const STADIUM_STAGES=[
- {id:'concert',label:'Concert load-in',brief:'Football banks out, stand kit into stillages, stage and PA/LED in. Watch the old pitch give way to the concert.',target:concert},
+ {id:'concert',label:'Concert load-in',brief:'Protect the pitch first with Terram and white flooring. Football banks out, stand kit into stillages, stage and PA/LED in. Watch the old pitch give way to the concert.',target:concert},
  {id:'baseball',label:'Baseball conversion',brief:'Return the concert stock, move the west banks to their marked outer game positions and bring in the tagged baseball kits.',target:baseball},
  {id:'monster',label:'Monster trucks',brief:'Return the baseball kits, then place the fictional dirt course and marker packs. Reveal the arena.',target:monster},
- {id:'athletics',label:'Athletics meet',brief:'Return the motorsport packs to reveal the running track with the banks out. Confirm the clear game plan.',target:athletics},
- {id:'football',label:'Football returns',brief:'Recover every stored bank and scaffold kit, move the west banks home and bring back the marked pitch kit.',target:BASE_STOCK},
+ {id:'athletics',label:'Athletics meet',brief:'Return the motorsport packs, collect the pitch protection and reveal the running track with the banks out. Confirm the clear game plan.',target:athletics},
+ {id:'football',label:'Football returns',brief:'Protect the pitch again, recover every stored bank and scaffold kit, move the west banks home, restore football and uncover the pitch.',target:BASE_STOCK},
 ] as const;
+/** Ordered fictional game checkpoints; actual site procedures are not represented. */
+export const PITCH_PROTECTION_STOCK=[
+ {id:'P1',label:'Terram underlay bundle'}, {id:'P2',label:'White flooring pallet batch'}
+] as const;
+const cover=[
+ {id:'deliver-underlay',label:'Forklift delivers Terram bundle'},
+ {id:'lay-underlay',label:'Crew lays Terram underlay'},
+ {id:'return-underlay-carrier',label:'Forklift returns empty carrier'},
+ {id:'deliver-floor',label:'Forklift delivers white flooring'},
+ {id:'lay-floor',label:'Crew lays white flooring'},
+ {id:'return-floor-carrier',label:'Forklift returns empty flooring pallet'}
+] as const;
+const uncover=[
+ {id:'lift-floor',label:'Crew lifts white flooring'},
+ {id:'collect-floor',label:'Forklift collects flooring pallet'},
+ {id:'lift-underlay',label:'Crew gathers Terram underlay'},
+ {id:'collect-underlay',label:'Forklift collects Terram bundle'}
+] as const;
+export const PITCH_ACTIONS=[...cover,...uncover,...cover,...uncover] as const;
+export type PitchAction=typeof PITCH_ACTIONS[number]['id'];
+export const PITCH_ROUNDS=[{id:'cover-summer',label:'Protect before summer',from:0,to:6},{id:'uncover-athletics',label:'Uncover for athletics',from:6,to:10},{id:'cover-football',label:'Protect for rebuild',from:10,to:16},{id:'uncover-football',label:'Uncover restored football',from:16,to:20}] as const;
+const finalPitch=[6,6,6,10,20] as const;
+export function pitchInventory(cursor:number){
+ const n=cursor>=10?cursor-10:cursor;
+ return {underlay:n===0||n>=10?'truck':n===1?'staged':n<9?'laid':'staged',
+  flooring:n<4||n>=8?'truck':n===4||n===7?'staged':'laid',
+  carrier:n===1||n===2||n===4||n===5||n===7||n===9?'pitch':'yard',
+  underlayLaid:n>=2&&n<=8,whiteLaid:n>=5&&n<=6} as const;
+}
+
 type Move={id:StockId,to:Location};
-export type StadiumState={version:1;stage:number;stock:Stock;mode:'build'|'show'|'complete';moves:Move[];history:{moves:Move[];errors:number;assists:number;score:number}[];errors:number;assists:number};
+export type StadiumState={version:1;stage:number;stock:Stock;mode:'build'|'show'|'complete';moves:Move[];history:{moves:Move[];errors:number;assists:number;score:number}[];errors:number;assists:number;pitchCursor:number};
 export const STADIUM_KEY='loadout.stadium-summer.v1';
-export function initialStadium():StadiumState{return {version:1,stage:0,stock:{...BASE_STOCK},mode:'build',moves:[],history:[],errors:0,assists:0};}
+export function initialStadium():StadiumState{return {version:1,stage:0,stock:{...BASE_STOCK},mode:'build',moves:[],history:[],errors:0,assists:0,pitchCursor:0};}
 const score=(errors:number,assists:number)=>Math.max(1,100-errors*8-assists*3);
-export function availableMoves(s:StadiumState):Move[]{
+function stockMoves(s:StadiumState):Move[]{
  if(s.mode!=='build')return [];
  const target=STADIUM_STAGES[s.stage].target;
  const remaining=STADIUM_STOCK.filter(k=>s.stock[k.id]!==target[k.id]).map(k=>({id:k.id,to:target[k.id]}));
@@ -41,7 +71,18 @@ export function availableMoves(s:StadiumState):Move[]{
  const clearing=remaining.filter(m=>s.stock[m.id]==='field'&&m.to==='truck');
  return clearing.length?clearing:remaining;
 }
-export function stageReady(s:StadiumState){return s.mode==='build'&&availableMoves(s).length===0;}
+export function pitchAction(s:StadiumState){
+ if(s.mode!=='build')return undefined;
+ if(s.stage===0&&s.pitchCursor<6||s.stage===3&&!stockMoves(s).length&&s.pitchCursor<10||s.stage===4&&(s.pitchCursor<16||!stockMoves(s).length&&s.pitchCursor<20))return PITCH_ACTIONS[s.pitchCursor];
+ return undefined;
+}
+export function movePitch(s:StadiumState,id:PitchAction):StadiumState{
+ const expected=pitchAction(s);if(!expected||!PITCH_ACTIONS.some(a=>a.id===id))return s;
+ return expected.id!==id?{...s,errors:Math.min(999,s.errors+1)}:{...s,pitchCursor:s.pitchCursor+1};
+}
+export function availableMoves(s:StadiumState):Move[]{return pitchAction(s)?[]:stockMoves(s);}
+export function stageReady(s:StadiumState){return s.mode==='build'&&!pitchAction(s)&&stockMoves(s).length===0&&s.pitchCursor===finalPitch[s.stage];}
+
 export function moveStock(s:StadiumState,id:StockId,to:Location,assist=false):StadiumState{
  if(s.mode!=='build'||!STADIUM_STOCK.some(k=>k.id===id)||!Object.hasOwn(LOCATIONS,to))return s;
  if(!availableMoves(s).some(m=>m.id===id&&m.to===to))return {...s,errors:Math.min(999,s.errors+1)};
@@ -67,12 +108,19 @@ export function normalizeStadium(raw:unknown):StadiumState{
  let s=reset;
  const replay=(moves:Move[],errors:number,assists:number)=>{
   if(!Array.isArray(moves)||moves.length>STADIUM_STOCK.length||!validCount(errors)||!validCount(assists)||assists>moves.length)return false;
-  for(const m of moves){if(!m||!availableMoves(s).some(v=>v.id===m.id&&v.to===m.to))return false;s=moveStock(s,m.id,m.to);}
+  for(const m of moves){if(!m||!stockMoves(s).some(v=>v.id===m.id&&v.to===m.to))return false;s={...s,stock:{...s.stock,[m.id]:m.to},moves:[...s.moves,m]};}
   s={...s,errors,assists};return true;
  };
- for(const h of r.history){if(!h||!replay(h.moves,h.errors,h.assists)||!stageReady(s))return reset;s=nextStage(confirmStage(s));}
- if(s.mode==='complete')return r.mode==='complete'?s:reset;
+ for(const h of r.history){if(!h||!replay(h.moves,h.errors,h.assists)||stockMoves(s).length)return reset;s={...s,pitchCursor:finalPitch[s.stage]};s=nextStage(confirmStage(s));}
+ if(s.mode==='complete')return r.mode==='complete'&&(r.pitchCursor===undefined||r.pitchCursor===20)?s:reset;
  if(r.stage!==s.stage||r.mode==='complete'||!replay(r.moves,r.errors,r.assists))return reset;
+ // Existing saves predate pitch protection. Assume the cover state appropriate
+ // to their existing completed stock work, never replay or erase prior grades.
+ const remaining=stockMoves(s).length;
+ const migrated=s.stage===0?(r.mode==='show'||s.moves.length?6:0):s.stage<=2?6:s.stage===3?(r.mode==='show'?10:6):(r.mode==='show'?20:s.moves.length?16:10);
+ const cursor=r.pitchCursor===undefined?migrated:r.pitchCursor;
+ const valid=Number.isInteger(cursor)&&(s.stage===0?cursor>=0&&cursor<=6&&(!s.moves.length||cursor===6):s.stage<=2?cursor===6:s.stage===3?cursor>=6&&cursor<=10&&(cursor===6||!remaining):cursor>=10&&cursor<=20&&(!s.moves.length||cursor>=16)&&(cursor<=16||!remaining));
+ if(!valid)return reset;s={...s,pitchCursor:cursor};
  if(r.mode==='show'){if(!stageReady(s))return reset;s=confirmStage(s);}
  return s;
 }

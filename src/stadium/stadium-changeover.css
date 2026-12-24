@@ -18,3 +18,7 @@
 .stadium-result{border:1px solid #7eb99b;background:#163c3c;border-radius:8px;padding:12px}
 .stadium-result strong{font-size:24px;color:#beeace;display:block}
 @media(max-width:760px){.stadium-body{grid-template-columns:1fr;grid-template-rows:minmax(230px,38vh) auto;flex:1;overflow:auto}.stadium-panel{overflow:visible}.stadium-job .vt-viewtag{top:5px;left:5px}}
+.stadium-pitch{border:1px solid #b39d61;border-radius:8px;padding:9px;background:#27394a}
+.stadium-pitch>strong{color:#ffdb84;display:block;margin-bottom:4px}
+.stadium-pitch p{margin:4px 0;font-size:12px}
+.stadium-pitch .stadium-destinations button{min-height:52px;text-align:left}

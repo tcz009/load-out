@@ -3,17 +3,17 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
-import {STADIUM_STOCK,type StadiumState,type Location,type StockId} from './stadium-changeover-state';
+import {pitchInventory,STADIUM_STOCK,type StadiumState,type Location,type StockId} from './stadium-changeover-state';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-const IDs=['seating-grandstand-tier-low','seating-grandstand-tier-middle','seating-grandstand-tier-high','seating-grandstand-tip-up-seat','seating-grandstand-seat-stillage','seating-grandstand-tier-pack','festival-standard-2m','festival-ledger-2m','festival-stillage','festival-deck-2x2','festival-line-array','festival-led-outdoor'] as const;
+const IDs=['seating-grandstand-tier-low','seating-grandstand-tier-middle','seating-grandstand-tier-high','seating-grandstand-tip-up-seat','seating-grandstand-seat-stillage','seating-grandstand-tier-pack','festival-standard-2m','festival-ledger-2m','festival-stillage','festival-deck-2x2','festival-line-array','festival-led-outdoor','flooring-pedestrian-sheet','flooring-pedestrian-pallet-loaded','flooring-pallet-empty'] as const;
 type AssetId=typeof IDs[number];
 /** Compact original stadium-inspired scene with clear direct stock representations.
  * Models reused from LOAD OUT; no surveyed stadium layout or construction method. */
 export class StadiumChangeoverScene{
- private renderer:T.WebGLRenderer;private scene=new T.Scene();private camera=new T.PerspectiveCamera(38,1,.5,300);private orbit:OrbitControls;private resize:ResizeObserver;private raf=0;private dead=false;private dirty=true;private models=new Map<string,T.Group>();private tokens=new Map<StockId,{group:T.Group;variants:Map<Location,T.Group>;target:T.Vector3}>();private ground=new T.Group();private field=new T.Group();private loader=new GLTFLoader();private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;private last=0;private state?:StadiumState;private isReady=false;
+ private renderer:T.WebGLRenderer;private scene=new T.Scene();private camera=new T.PerspectiveCamera(38,1,.5,300);private orbit:OrbitControls;private resize:ResizeObserver;private raf=0;private dead=false;private dirty=true;private models=new Map<string,T.Group>();private tokens=new Map<StockId,{group:T.Group;variants:Map<Location,T.Group>;target:T.Vector3}>();private ground=new T.Group();private field=new T.Group();private loader=new GLTFLoader();private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;private last=0;private state?:StadiumState;private isReady=false;private pitch=new T.Group();private terram?:T.Group;private whiteFloor?:T.Group;private fork?:T.Group;private pitchCarrier?:T.Group;private forkTarget=V(47,0,8);
  constructor(private host:HTMLElement){
   this.renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power',preserveDrawingBuffer:true});this.renderer.setPixelRatio(Math.min(1.4,devicePixelRatio||1));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.setClearColor(0x102438);host.prepend(this.renderer.domElement);this.renderer.domElement.setAttribute('aria-label','Original 3D stadium conversion illustration');this.scene.background=new T.Color(0x102438);
-  const hemi=new T.HemisphereLight(0xf2faff,0x586354,2.9),sun=new T.DirectionalLight(0xffe5cc,3.6);sun.position.set(15,60,32);this.scene.add(hemi,sun,this.ground,this.field);
+  const hemi=new T.HemisphereLight(0xf2faff,0x586354,2.9),sun=new T.DirectionalLight(0xffe5cc,3.6);sun.position.set(15,60,32);this.scene.add(hemi,sun,this.ground,this.field,this.pitch);
   this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=false;this.orbit.minDistance=18;this.orbit.maxDistance=180;this.orbit.maxPolarAngle=1.5;this.orbit.addEventListener('change',()=>{this.dirty=true;});this.resize=new ResizeObserver(()=>this.size());this.resize.observe(host);this.size();this.buildBowl();this.focus('overview');this.tick();
  }
  private size(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);this.dirty=true;}
@@ -37,15 +37,35 @@ export class StadiumChangeoverScene{
   for(const z of [-10,-3,4,11,18,24,30,36])this.lines(g,[43,.16,z,55,.16,z],0xffd665);
  }
  async prepare(){
-  await Promise.all([...IDs.map(async id=>{const url=FESTIVAL_MODEL_URLS[id];if(!url)throw new Error('Unregistered stadium model '+id);const root=(await this.loader.loadAsync(url)).scene;if(this.dead){this.dispose(root);return;}this.models.set(id,root);}),this.loader.loadAsync(PUBLIC_BASE_URL+'assets/models/vehicles/rigid18.glb').then(gl=>{if(this.dead){this.dispose(gl.scene);return;}this.models.set('truck',gl.scene);})]);
+  await Promise.all([...IDs.map(async id=>{const url=FESTIVAL_MODEL_URLS[id];if(!url)throw new Error('Unregistered stadium model '+id);const root=(await this.loader.loadAsync(url)).scene;if(this.dead){this.dispose(root);return;}this.models.set(id,root);}),this.loader.loadAsync(PUBLIC_BASE_URL+'assets/models/vehicles/rigid18.glb').then(gl=>{if(this.dead){this.dispose(gl.scene);return;}this.models.set('truck',gl.scene);}),this.loader.loadAsync(PUBLIC_BASE_URL+'assets/models/forklifts/counterbalance.glb').then(gl=>{if(this.dead){this.dispose(gl.scene);return;}this.models.set('forklift',gl.scene);})]);
   if(this.dead)return false;
   for(let i=0;i<2;i++){const truck=this.fit(this.clone('truck'),9,3,3.3);truck.position.set(49,0,-13-i*10);truck.rotation.y=Math.PI/2;this.ground.add(truck);}
-  this.isReady=true;const initial=this.state;this.state=undefined;if(initial)this.sync(initial,true);return true;
+  this.buildProtection();this.isReady=true;const initial=this.state;this.state=undefined;if(initial)this.sync(initial,true);return true;
  }
- private clone(id:AssetId|'truck'){const o=this.models.get(id);if(!o)throw new Error('Missing stadium kit '+id);return o.clone(true);}
+ private clone(id:AssetId|'truck'|'forklift'){const o=this.models.get(id);if(!o)throw new Error('Missing stadium kit '+id);return o.clone(true);}
  private fit(o:T.Group,w:number,h:number,d:number){const box=new T.Box3().setFromObject(o),size=box.getSize(V()),c=box.getCenter(V());const wrapper=new T.Group();o.position.sub(V(c.x,box.min.y,c.z));wrapper.add(o);wrapper.scale.set(w/Math.max(.001,size.x),h/Math.max(.001,size.y),d/Math.max(.001,size.z));return wrapper;}
  private prop(g:T.Group,id:AssetId,x:number,y:number,z:number,scale=1,rot=0){const o=this.clone(id);const box=new T.Box3().setFromObject(o),center=box.getCenter(V());o.position.sub(V(center.x,box.min.y,center.z));const w=new T.Group();w.add(o);w.scale.setScalar(scale);w.position.set(x,y,z);w.rotation.y=rot;g.add(w);return w;}
  private instances(g:T.Group,id:AssetId,positions:T.Vector3[],scale=1){const source=this.clone(id);source.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(source),center=bounds.getCenter(V()),offset=new T.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z),m=new T.Matrix4(),q=new T.Quaternion(),sc=V(scale,scale,scale);source.traverse(o=>{if(!(o instanceof T.Mesh))return;const batch=new T.InstancedMesh(o.geometry,o.material,positions.length);positions.forEach((p,i)=>{m.compose(p,q,sc).multiply(offset).multiply(o.matrixWorld);batch.setMatrixAt(i,m);});batch.computeBoundingSphere();g.add(batch);});}
+ private buildProtection(){
+  this.terram=new T.Group();this.terram.name='terram-underlay';this.box(this.terram,0,.193,0,54,.04,31,0x666b64);
+  for(let x=-24;x<27;x+=6)this.box(this.terram,x,.218,0,.06,.012,30.8,0x454b4a);
+  this.whiteFloor=new T.Group();this.whiteFloor.name='white-pitch-flooring';
+  const model=this.clone('flooring-pedestrian-sheet');model.updateMatrixWorld(true);const b=new T.Box3().setFromObject(model),size=b.getSize(V()),center=b.getCenter(V()),offset=new T.Matrix4().makeTranslation(-center.x,-b.min.y,-center.z);
+  const cols=24,rows=18,sx=54/cols,sz=31/rows,matrix=new T.Matrix4(),q=new T.Quaternion(),scale=V(sx/Math.max(.001,size.x),.075/Math.max(.001,size.y),sz/Math.max(.001,size.z));
+  model.traverse(o=>{if(!(o instanceof T.Mesh))return;const batch=new T.InstancedMesh(o.geometry,o.material,cols*rows);for(let z=0;z<rows;z++)for(let x=0;x<cols;x++){matrix.compose(V(-27+sx*(x+.5),.215,-15.5+sz*(z+.5)),q,scale).multiply(offset).multiply(o.matrixWorld);batch.setMatrixAt(z*cols+x,matrix);}batch.computeBoundingSphere();this.whiteFloor!.add(batch);});
+  const carrier=new T.Group(),floor=this.prop(carrier,'flooring-pedestrian-pallet-loaded',0,0,0,1.7),empty=this.prop(carrier,'flooring-pallet-empty',0,0,0,1.7);
+  floor.name='floor-loaded';empty.name='carrier-empty';
+  const roll=new T.Group(),axis=new T.Mesh(new T.CylinderGeometry(.40,.40,2.8,20),new T.MeshStandardMaterial({color:0x666b64,roughness:.9}));axis.rotation.z=Math.PI/2;axis.position.y=.55;roll.add(axis);roll.name='terram-packed';carrier.add(roll);
+  this.pitchCarrier=carrier;this.fork=this.fit(this.clone('forklift'),3.1,2.2,1.45);this.fork.rotation.y=Math.PI/2;this.fork.position.copy(this.forkTarget);
+  this.pitch.add(this.terram,this.whiteFloor,this.pitchCarrier,this.fork);
+ }
+ private syncProtection(s:StadiumState,instant:boolean){
+  const inventory=pitchInventory(s.pitchCursor),n=s.pitchCursor>=10?s.pitchCursor-10:s.pitchCursor,returnedTerram=s.pitchCursor===10||s.pitchCursor===20;
+  if(this.terram)this.terram.visible=inventory.underlayLaid;if(this.whiteFloor)this.whiteFloor.visible=inventory.whiteLaid;
+  this.forkTarget.set(inventory.carrier==='pitch'?30:48,0,inventory.carrier==='pitch'?14:8);
+  if(this.fork&&(instant||this.reduced))this.fork.position.copy(this.forkTarget);
+  if(this.pitchCarrier){this.pitchCarrier.position.copy(this.fork?.position??this.forkTarget).add(V(-2.5,0,0));this.pitchCarrier.getObjectByName('floor-loaded')!.visible=!returnedTerram&&(n===4||n===7||n===8||n===0);this.pitchCarrier.getObjectByName('carrier-empty')!.visible=n===2||n===3||n===5||n===6;this.pitchCarrier.getObjectByName('terram-packed')!.visible=n===1||n===9||returnedTerram;}
+ }
  private model(id:StockId,loc:Location){
   const s=STADIUM_STOCK.find(k=>k.id===id)!,g=new T.Group();g.name=id+'-'+loc;
   if(s.kind==='seat'){
@@ -87,8 +107,8 @@ export class StadiumChangeoverScene{
   if(loc==='inner'||loc==='outer'){if(id.startsWith('N'))return {p:V(id==='N1'?-8:8,0,-18),yaw:0};if(id.startsWith('S'))return {p:V(id==='S1'?-8:8,0,18),yaw:Math.PI};if(id.startsWith('W'))return {p:V(loc==='outer'?-35:-26,0,id==='W1'?-7:7),yaw:Math.PI/2};return {p:V(0,0,id==='R1'?-16:16),yaw:0};}
   return {p:id==='C1'?V(0,0,-10):id==='C2'?V(0,0,-9.3):V(),yaw:0};
  }
- sync(s:StadiumState,instant=false){const old=this.state;this.state=s;if(!this.isReady)return;
-  for(const stock of STADIUM_STOCK){const id=stock.id,loc=s.stock[id],pose=this.pose(id,loc);let t=this.tokens.get(id);if(!t){const g=new T.Group();g.name='stock-'+id;this.scene.add(g);this.tokens.set(id,t={group:g,variants:new Map(),target:pose.p.clone()});t.group.position.copy(pose.p);}
+ sync(s:StadiumState,instant=false){const old=this.state;this.state=s;if(!this.isReady)return;this.syncProtection(s,instant);
+  for(const stock of STADIUM_STOCK){const id=stock.id,loc=s.stock[id],pose=this.pose(id,loc);if(loc==='field'&&id!=='F1'&&pitchInventory(s.pitchCursor).whiteLaid)pose.p.y+=.31;let t=this.tokens.get(id);if(!t){const g=new T.Group();g.name='stock-'+id;this.scene.add(g);this.tokens.set(id,t={group:g,variants:new Map(),target:pose.p.clone()});t.group.position.copy(pose.p);}
    if(!t.variants.has(loc)){const variant=this.model(id,loc);t.variants.set(loc,variant);t.group.add(variant);}
    for(const [k,v] of t.variants)v.visible=k===loc;t.target.copy(pose.p);t.group.rotation.y=pose.yaw;if(instant||this.reduced)t.group.position.copy(pose.p);
   }
@@ -97,8 +117,8 @@ export class StadiumChangeoverScene{
   }this.dirty=true;
  }
  private clearField(){this.dispose(this.field);this.field.clear();}
- focus(mode:'overview'|'plan'|'yard'){this.orbit.target.set(mode==='yard'?39:0,mode==='yard'?1:0,mode==='yard'?7:0);if(mode==='plan'){this.camera.position.set(0,146,.1);}else if(mode==='yard')this.camera.position.set(76,30,41);else this.camera.position.set(72,72,93);this.orbit.update();this.dirty=true;}
- private tick=()=>{if(this.dead)return;this.raf=requestAnimationFrame(this.tick);const now=performance.now();if(document.hidden||now-this.last<35)return;this.last=now;for(const t of this.tokens.values())if(t.group.position.distanceToSquared(t.target)>.005){t.group.position.lerp(t.target,.16);this.dirty=true;}if(this.dirty){this.renderer.render(this.scene,this.camera);this.dirty=false;}};
+ focus(mode:'overview'|'plan'|'yard'|'pitch'){this.orbit.target.set(mode==='pitch'?25:mode==='yard'?39:0,mode==='yard'?1:0,mode==='pitch'?13:mode==='yard'?7:0);if(mode==='plan'){this.camera.position.set(0,146,.1);}else if(mode==='pitch')this.camera.position.set(41,20,30);else if(mode==='yard')this.camera.position.set(76,30,41);else this.camera.position.set(72,72,93);this.orbit.update();this.dirty=true;}
+ private tick=()=>{if(this.dead)return;this.raf=requestAnimationFrame(this.tick);const now=performance.now();if(document.hidden||now-this.last<35)return;this.last=now;for(const t of this.tokens.values())if(t.group.position.distanceToSquared(t.target)>.005){t.group.position.lerp(t.target,.16);this.dirty=true;}if(this.fork&&this.fork.position.distanceToSquared(this.forkTarget)>.005){this.fork.position.lerp(this.forkTarget,.16);this.pitchCarrier?.position.copy(this.fork.position).add(V(-2.5,0,0));this.dirty=true;}if(this.dirty){this.renderer.render(this.scene,this.camera);this.dirty=false;}};
  private dispose(root:T.Object3D){const geo=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();root.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();if(o instanceof T.Mesh||o instanceof T.LineSegments){geo.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v);}}});geo.forEach(x=>x.dispose());mats.forEach(x=>x.dispose());textures.forEach(x=>x.dispose());}
  destroy(){this.dead=true;cancelAnimationFrame(this.raf);this.resize.disconnect();this.orbit.dispose();for(const model of this.models.values())this.scene.add(model);this.dispose(this.scene);this.models.clear();this.renderer.dispose();this.renderer.domElement.remove();}
 }

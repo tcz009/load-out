@@ -1,5 +1,5 @@
 {
-  "baseCommit": "7c627b0971aae798e95e64d469eeef838781b532",
+  "baseCommit": "0b4c1d4aa87e043d83b260bd6308ac2caf737bae",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -1941,28 +1941,28 @@
   },
   "voiceHooks": {
     "tutorial.open": [
-      "src/ui/app.ts:2226",
+      "src/ui/app.ts:2228",
       "src/ui/audio-mapping.ts:488",
       "src/ui/audio-mapping.ts:538"
     ],
     "shift.start": [
-      "src/ui/app.ts:2232",
-      "src/ui/app.ts:2294",
+      "src/ui/app.ts:2234",
+      "src/ui/app.ts:2296",
       "src/ui/audio-mapping.ts:500",
       "src/ui/audio-mapping.ts:745"
     ],
     "placement.rotate": [
-      "src/ui/app.ts:3860"
+      "src/ui/app.ts:3874"
     ],
     "placement.perfect": [
       "src/game/chapter-voice.ts:15",
       "src/game/chapter-voice.ts:25",
-      "src/ui/app.ts:3839",
+      "src/ui/app.ts:3853",
       "src/ui/audio-mapping.ts:739",
       "src/ui/audio-mapping.ts:774"
     ],
     "piece.incompatible": [
-      "src/ui/app.ts:3861",
+      "src/ui/app.ts:3875",
       "src/ui/audio-mapping.ts:760"
     ],
     "forklift.pickup": [
@@ -1983,86 +1983,86 @@
     ],
     "shift.lastCase": [
       "src/forklift/forklift-frenzy.ts:1445",
-      "src/ui/app.ts:3842",
+      "src/ui/app.ts:3856",
       "src/ui/audio-mapping.ts:501"
     ],
     "shift.straps": [
       "src/forklift/forklift-frenzy.ts:1446",
-      "src/ui/app.ts:3143",
+      "src/ui/app.ts:3155",
       "src/ui/audio-mapping.ts:502"
     ],
     "pause.open": [
-      "src/ui/app.ts:827",
+      "src/ui/app.ts:829",
       "src/ui/audio-mapping.ts:548",
       "src/ui/audio-mapping.ts:715"
     ],
     "level.retry": [
       "src/truss/truss-master.ts:2021",
-      "src/ui/app.ts:4200",
+      "src/ui/app.ts:4214",
       "src/ui/audio-mapping.ts:504",
       "src/ui/audio-mapping.ts:748"
     ],
     "level.threeStars": [
-      "src/ui/app.ts:4014",
+      "src/ui/app.ts:4028",
       "src/ui/audio-mapping.ts:503",
       "src/ui/audio-mapping.ts:725"
     ],
     "tutorial.select": [
       "src/game/chapter-voice.ts:12",
       "src/game/chapter-voice.ts:22",
-      "src/ui/app.ts:4712",
+      "src/ui/app.ts:4726",
       "src/ui/audio-mapping.ts:489"
     ],
     "tutorial.drag": [
-      "src/ui/app.ts:3118",
-      "src/ui/app.ts:4713",
+      "src/ui/app.ts:3130",
+      "src/ui/app.ts:4727",
       "src/ui/audio-mapping.ts:490"
     ],
     "tutorial.rotate": [
-      "src/ui/app.ts:3647",
+      "src/ui/app.ts:3661",
       "src/ui/audio-mapping.ts:491"
     ],
     "tutorial.undo": [
-      "src/ui/app.ts:3686",
+      "src/ui/app.ts:3700",
       "src/ui/audio-mapping.ts:492",
       "src/ui/audio-mapping.ts:761"
     ],
     "tutorial.zoom": [
       "src/game/chapter-voice.ts:13",
-      "src/ui/app.ts:4414",
-      "src/ui/app.ts:4511",
+      "src/ui/app.ts:4428",
+      "src/ui/app.ts:4525",
       "src/ui/audio-mapping.ts:493"
     ],
     "tutorial.balance": [
-      "src/ui/app.ts:4716",
+      "src/ui/app.ts:4730",
       "src/ui/audio-mapping.ts:494"
     ],
     "tutorial.weight": [],
     "tutorial.plan": [
       "src/game/chapter-voice.ts:32",
-      "src/ui/app.ts:1902",
+      "src/ui/app.ts:1904",
       "src/ui/audio-mapping.ts:495"
     ],
     "tutorial.hint": [
-      "src/ui/app.ts:3753",
-      "src/ui/app.ts:4715",
+      "src/ui/app.ts:3767",
+      "src/ui/app.ts:4729",
       "src/ui/audio-mapping.ts:496"
     ],
     "tutorial.snap": [
-      "src/ui/app.ts:3118",
-      "src/ui/app.ts:4713",
+      "src/ui/app.ts:3130",
+      "src/ui/app.ts:4727",
       "src/ui/audio-mapping.ts:497",
       "src/ui/audio-mapping.ts:773"
     ],
     "tutorial.firstFit": [
-      "src/ui/app.ts:3122",
+      "src/ui/app.ts:3134",
       "src/ui/audio-mapping.ts:498",
       "src/ui/audio-mapping.ts:740"
     ],
     "tutorial.finish": [
       "src/game/chapter-voice.ts:18",
       "src/game/chapter-voice.ts:27",
-      "src/ui/app.ts:3142",
+      "src/ui/app.ts:3154",
       "src/ui/audio-mapping.ts:499"
     ],
     "forklift.start": [
@@ -2099,60 +2099,60 @@
       "src/ui/audio-mapping.ts:742"
     ],
     "telehandler.start": [
-      "src/ui/app.ts:2411"
+      "src/ui/app.ts:2423"
     ],
     "telehandler.reach": [
-      "src/ui/app.ts:2412"
+      "src/ui/app.ts:2424"
     ],
     "telehandler.target": [
-      "src/ui/app.ts:2413"
+      "src/ui/app.ts:2425"
     ],
     "telehandler.return": [
-      "src/ui/app.ts:2414"
+      "src/ui/app.ts:2426"
     ],
     "truck.start": [
-      "src/ui/app.ts:2233",
+      "src/ui/app.ts:2235",
       "src/ui/audio-mapping.ts:505",
       "src/ui/audio-mapping.ts:745"
     ],
     "truck.luton": [
-      "src/ui/app.ts:2235",
+      "src/ui/app.ts:2237",
       "src/ui/audio-mapping.ts:506",
       "src/ui/audio-mapping.ts:745"
     ],
     "truck.artic": [
-      "src/ui/app.ts:2235",
+      "src/ui/app.ts:2237",
       "src/ui/audio-mapping.ts:507",
       "src/ui/audio-mapping.ts:745"
     ],
     "truck.curtain": [],
     "truck.wheels": [],
     "truck.balance": [
-      "src/ui/app.ts:3150",
-      "src/ui/app.ts:3871"
+      "src/ui/app.ts:3162",
+      "src/ui/app.ts:3885"
     ],
     "truck.gap": [
-      "src/ui/app.ts:3841"
+      "src/ui/app.ts:3855"
     ],
     "truck.long": [
-      "src/ui/app.ts:3860",
+      "src/ui/app.ts:3874",
       "src/ui/audio-mapping.ts:508"
     ],
     "truck.row": [
-      "src/ui/app.ts:3151",
+      "src/ui/app.ts:3163",
       "src/ui/audio-mapping.ts:509",
       "src/ui/audio-mapping.ts:770"
     ],
     "truck.door": [
-      "src/ui/app.ts:3143",
+      "src/ui/app.ts:3155",
       "src/ui/audio-mapping.ts:510"
     ],
     "truck.space": [
-      "src/ui/app.ts:3146",
+      "src/ui/app.ts:3158",
       "src/ui/audio-mapping.ts:511"
     ],
     "truck.dispatch": [
-      "src/ui/app.ts:3909",
+      "src/ui/app.ts:3923",
       "src/ui/audio-mapping.ts:512"
     ],
     "truss.start": [
@@ -2213,7 +2213,7 @@
     ],
     "truss.done": [
       "src/game/chapter-voice.ts:34",
-      "src/ui/app.ts:1393",
+      "src/ui/app.ts:1395",
       "src/ui/audio-mapping.ts:537",
       "src/ui/audio-mapping.ts:735"
     ],
@@ -2227,93 +2227,93 @@
     ],
     "mistake.overhang": [],
     "mistake.wrong": [
-      "src/ui/app.ts:3864",
-      "src/ui/app.ts:3866",
+      "src/ui/app.ts:3878",
+      "src/ui/app.ts:3880",
       "src/ui/audio-mapping.ts:751"
     ],
     "mistake.stack": [
-      "src/ui/app.ts:3840",
+      "src/ui/app.ts:3854",
       "src/ui/audio-mapping.ts:752"
     ],
     "mistake.full": [
-      "src/ui/app.ts:3865",
+      "src/ui/app.ts:3879",
       "src/ui/audio-mapping.ts:753"
     ],
     "mistake.turn": [
-      "src/ui/app.ts:3650",
+      "src/ui/app.ts:3664",
       "src/ui/audio-mapping.ts:754"
     ],
     "mistake.timeout": [
       "src/forklift/forklift-frenzy.ts:1590",
       "src/truss/truss-master.ts:2021",
-      "src/ui/app.ts:4830",
+      "src/ui/app.ts:4844",
       "src/ui/audio-mapping.ts:513",
       "src/ui/audio-mapping.ts:755"
     ],
     "mistake.overweight": [],
     "mistake.blocked": [
-      "src/ui/app.ts:3863",
-      "src/ui/app.ts:3873",
+      "src/ui/app.ts:3877",
+      "src/ui/app.ts:3887",
       "src/ui/audio-mapping.ts:756"
     ],
     "mistake.undo": [
-      "src/ui/app.ts:3687",
+      "src/ui/app.ts:3701",
       "src/ui/audio-mapping.ts:757"
     ],
     "mistake.close": [
-      "src/ui/app.ts:3871",
+      "src/ui/app.ts:3885",
       "src/ui/audio-mapping.ts:758"
     ],
     "mistake.floor": [
-      "src/ui/app.ts:4484",
+      "src/ui/app.ts:4498",
       "src/ui/audio-mapping.ts:759"
     ],
     "reward.first": [
-      "src/ui/app.ts:4016",
+      "src/ui/app.ts:4030",
       "src/ui/audio-mapping.ts:514",
       "src/ui/audio-mapping.ts:726"
     ],
     "reward.clean": [
-      "src/ui/app.ts:4017",
+      "src/ui/app.ts:4031",
       "src/ui/audio-mapping.ts:515",
       "src/ui/audio-mapping.ts:727"
     ],
     "reward.speed": [
-      "src/ui/app.ts:4018",
+      "src/ui/app.ts:4032",
       "src/ui/audio-mapping.ts:516",
       "src/ui/audio-mapping.ts:728"
     ],
     "reward.streak": [
-      "src/ui/app.ts:4019",
+      "src/ui/app.ts:4033",
       "src/ui/audio-mapping.ts:517",
       "src/ui/audio-mapping.ts:729"
     ],
     "reward.unlock": [
-      "src/ui/app.ts:4020",
+      "src/ui/app.ts:4034",
       "src/ui/audio-mapping.ts:518",
       "src/ui/audio-mapping.ts:730"
     ],
     "reward.perfect": [
-      "src/ui/app.ts:4021",
+      "src/ui/app.ts:4035",
       "src/ui/audio-mapping.ts:519",
       "src/ui/audio-mapping.ts:731"
     ],
     "reward.best": [
-      "src/ui/app.ts:4022",
-      "src/ui/app.ts:4053",
+      "src/ui/app.ts:4036",
+      "src/ui/app.ts:4067",
       "src/ui/audio-mapping.ts:520",
       "src/ui/audio-mapping.ts:732"
     ],
     "reward.finish": [
       "src/game/chapter-voice.ts:19",
       "src/game/chapter-voice.ts:28",
-      "src/ui/app.ts:4015",
-      "src/ui/app.ts:4054",
+      "src/ui/app.ts:4029",
+      "src/ui/app.ts:4068",
       "src/ui/audio-mapping.ts:521",
       "src/ui/audio-mapping.ts:733"
     ],
     "reward.promotion": [
-      "src/ui/app.ts:4023",
+      "src/ui/app.ts:4037",
       "src/ui/audio-mapping.ts:522",
       "src/ui/audio-mapping.ts:734"
     ],
@@ -2358,11 +2358,11 @@
       "src/ui/audio-mapping.ts:567"
     ],
     "secret.midnight": [
-      "src/ui/app.ts:2251",
+      "src/ui/app.ts:2253",
       "src/ui/audio-mapping.ts:566"
     ],
     "secret.gaffer": [
-      "src/ui/app.ts:1283",
+      "src/ui/app.ts:1285",
       "src/ui/audio-mapping.ts:565",
       "src/ui/audio-mapping.ts:775"
     ],
@@ -2776,10 +2776,10 @@
       "src/venues/creative-event.ts:272"
     ],
     "gaffer.v3.ops.foh.brief": [
-      "src/ui/app.ts:2415"
+      "src/ui/app.ts:2427"
     ],
     "gaffer.v3.ops.foh.complete": [
-      "src/ui/app.ts:2416"
+      "src/ui/app.ts:2428"
     ],
     "gaffer.v3.ops.event.build_it": [
       "src/venues/creative-event.ts:280"
@@ -2823,7 +2823,7 @@
     "machine.crane_slew": [],
     "machine.tail_lift": [
       "src/game/audio.ts:114",
-      "src/ui/app.ts:1082",
+      "src/ui/app.ts:1084",
       "src/ui/audio-mapping.ts:361"
     ],
     "machine.winch": [],
@@ -2833,7 +2833,7 @@
     ],
     "machine.boom_retract": [],
     "machine.air_brake": [
-      "src/ui/app.ts:1095",
+      "src/ui/app.ts:1097",
       "src/ui/audio-mapping.ts:371"
     ],
     "machine.hydraulic_release": [
@@ -2872,19 +2872,19 @@
     "machine.stabiliser": [],
     "machine.lift_stop": [
       "src/forklift/forklift-frenzy.ts:1859",
-      "src/ui/app.ts:1088",
+      "src/ui/app.ts:1090",
       "src/ui/audio-mapping.ts:362"
     ],
     "kit.castors_smooth": [
       "src/game/audio.ts:115",
-      "src/ui/app.ts:1033",
-      "src/ui/app.ts:1038",
+      "src/ui/app.ts:1035",
+      "src/ui/app.ts:1040",
       "src/ui/audio-mapping.ts:382"
     ],
     "kit.castors_rough": [],
     "kit.roller_shutter": [
-      "src/ui/app.ts:1074",
-      "src/ui/app.ts:1146",
+      "src/ui/app.ts:1076",
+      "src/ui/app.ts:1148",
       "src/ui/audio-mapping.ts:377"
     ],
     "kit.cable_reel": [
@@ -2953,13 +2953,13 @@
     ],
     "kit.ratchet": [
       "src/game/audio.ts:111",
-      "src/ui/app.ts:1075",
-      "src/ui/app.ts:3906"
+      "src/ui/app.ts:1077",
+      "src/ui/app.ts:3920"
     ],
     "kit.strap_pull": [],
     "kit.butterfly_latch": [
-      "src/ui/app.ts:1075",
-      "src/ui/app.ts:1152",
+      "src/ui/app.ts:1077",
+      "src/ui/app.ts:1154",
       "src/ui/audio-mapping.ts:373"
     ],
     "kit.truss_pin": [
@@ -2993,8 +2993,8 @@
       "src/ui/audio-mapping.ts:379"
     ],
     "kit.velcro": [
-      "src/ui/app.ts:1075",
-      "src/ui/app.ts:1162",
+      "src/ui/app.ts:1077",
+      "src/ui/app.ts:1164",
       "src/ui/audio-mapping.ts:374"
     ],
     "venue.warehouse": [
@@ -3021,7 +3021,7 @@
       "src/ui/audio-mapping.ts:69"
     ],
     "venue.rain_on_roof": [
-      "src/ui/app.ts:1010"
+      "src/ui/app.ts:1012"
     ],
     "venue.night_yard": [
       "src/ui/audio-mapping.ts:67",

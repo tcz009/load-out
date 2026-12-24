@@ -17,6 +17,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-telehandler','Telehandler Crew','TELEHANDLER','Five driving and lift shifts · includes two-storey FOH','forklift'),
  ]},
  {id:'site',title:'Site & venue crew',caption:'Prepare the site before the show',icon:'site',accent:'#9be0b1',jobs:[
+  job('open-stadium-exterior','Station to Stadium','EXTERIOR SITE CREW','Ten tagged flatbed runs · paired game drawings · arrival and egress · full return','barrier','review-ped-barrier'),
   job('open-site-access','Site Access Crew','LOAD-IN & ACCESS','Three shifts · site set-up, deliveries and recovery','site','site-utility-cart'),
   job('open-chippy-crew','Chippy Crew','RETAIL FIT-OUT','Build and strike a shopping-centre kiosk','site','review-chapter-8'),
   job('open-flooring-crew','Flooring Crew','PITCH & GROUND','Four shifts · trackway, pedestrian flooring and route planning','site','flooring-heavy-trackway-mat'),
@@ -45,7 +46,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-nye-crew','London Eye NYE','LIGHTING CAREER PREVIEW','Three shifts · 32 pods · midnight lighting and load-outs','events'),
   job('open-drone-crew','Drone Show Crew','ENTERTAINMENT CAREER PREVIEW','Three shifts · case allocation · cue calling · night show','events'),
   job('open-pontoon-crew','Pontoon Crew','RIVERSIDE CAREER PREVIEW','Three shifts · floating platform · riverside show · strike','events'),
-  job('open-stadium-changeover','Stadium Summer Changeover','FIVE LINKED SHIFTS','Concert, baseball, monster trucks, athletics and football restoration','events','seating-grandstand-tip-up-seat'),
+  job('open-stadium-changeover','Stadium Summer Changeover','FIVE LINKED SHIFTS','Protect pitch · concert, baseball, trucks, athletics and football restoration','events','seating-grandstand-tip-up-seat'),
   job('open-tour-day','The Full Shift','CAREER PROTOTYPE','Morning rig, artist vans, headline show and touring load out','events'),
   job('open-venue-takeover','Venue Generator','EVENT TAKEOVER','Stadiums, parks, fields, indoor arenas and exhibitions','events'),
   job('open-own-event','Own Your Event','CREATIVE MODE','Choose a site · hire kit · build and power up your own event','play'),
