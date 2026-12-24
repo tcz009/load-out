@@ -7,6 +7,7 @@
 - Both jobs preserve progress and grade completion. Uses existing original models; fictional game logic only, not a real stadium route, lifting procedure or crowd plan.
 
 - Corrected the outdated career-lock regression assertion (unchanged game behaviour) and recorded the living festival research roadmap; no claim that the new simulation is implemented.
+- Made the short Full Shift Gaffer video proof race-safe by collecting the real playing-state layout atomically, including exactly one video, correct comms host, compact dimensions, no modal/legacy cut-in, and cleanup. No game runtime change.
 
 ## 3.3.8 — Operations Manual, touring coaches and stadium changeover beta
 
