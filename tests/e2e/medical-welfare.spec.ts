@@ -1,0 +1,27 @@
+import {test,expect} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+import {MEDICAL_FIELD_CHECKPOINT} from '../../src/festival/festival-layout';
+test.use({serviceWorkers:'block'});
+test('medical welfare is delivered at the real legacy checkpoint and independently placed in Own Your Event',async({page},info)=>{
+ test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(step=>{if(!localStorage.getItem('loadout.field-to-festival.v1'))localStorage.setItem('loadout.field-to-festival.v1',JSON.stringify({step,hardwareChecked:true}));},MEDICAL_FIELD_CHECKPOINT-1);
+ const loaded=new Set<string>();page.on('response',r=>{if(r.ok()&&r.url().includes('/medical-kit/models/'))loaded.add(r.url().split('/').at(-1)!);});
+ await boot(page);await openWorkshopJob(page,'open-field-to-festival');const field=page.getByTestId('field-to-festival');
+ await expect(field).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});await expect(page.getByTestId('f2f-count')).toContainText((MEDICAL_FIELD_CHECKPOINT-1)+' / 45');
+ await expect(page.getByTestId('f2f-medical')).toContainText('tent, crew pair and ambulance');
+ await page.getByTestId('f2f-next').click();await page.getByTestId('f2f-place-control').click();
+ await expect(field).toHaveAttribute('data-step',String(MEDICAL_FIELD_CHECKPOINT));await expect(page.getByTestId('f2f-medical')).toContainText('3/3 props placed');
+ expect([...loaded].sort()).toEqual(['medical-ambulance.glb','medical-crew.glb','medical-tent.glb']);
+ await page.waitForTimeout(300);await page.screenshot({path:info.outputPath('medical-field-welfare.png')});
+ await field.locator('.f2f-head [data-f2f=exit]').click();
+ await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});
+ if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
+ await root.locator('[data-ce-action=instant]').click();
+ const place=async(id:string,name:string,x:number,z:number)=>{await root.locator('[data-ce=search]').fill(name);await root.locator('[data-ce-action=pick][data-id='+id+']').click();await root.locator('[data-ce=x]').fill(String(x));await root.locator('[data-ce=x]').press('Tab');await root.locator('[data-ce=z]').fill(String(z));await root.locator('[data-ce=z]').press('Tab');await root.locator('[data-ce-action=place]').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});};
+ await place('medical-tent','Medical welfare tent',-5,0);await expect(root).toHaveAttribute('data-items','1');
+ await place('medical-crew','Medical crew pair',-5,4);await expect(root).toHaveAttribute('data-items','2');
+ await place('medical-ambulance','Medical support ambulance',1,0);await expect(root).toHaveAttribute('data-items','3');
+ await root.locator('[data-ce-action=perspective]').click();await page.waitForTimeout(250);await root.locator('[data-ce=search]').fill('medical');await page.screenshot({path:info.outputPath('medical-creative-event.png')});
+ await page.reload();await boot(page);await openWorkshopJob(page,'open-own-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});await expect(root).toHaveAttribute('data-items','3');
+ expect(await root.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
+});

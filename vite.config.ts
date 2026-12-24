@@ -50,8 +50,14 @@ export default defineConfig({
         // The developer diagnostics panel is a lazy, opt-in chunk (?diag=1) and must
         // not be install-time precached: normal players never fetch or execute it.
         // The 11 tiny Help posters are app art, while full films stream only on selection.
-        globIgnores: ['help-videos/*.mp4', 'assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/**','assets/blueprint-kit/images/pit-*.png','assets/blueprint-kit/images/queue-belt-*.png','assets/prolight-kit/**', '**/diagnostics-*'],
+        globIgnores: ['help-videos/*.mp4', 'assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/**','assets/blueprint-kit/images/pit-*.png','assets/blueprint-kit/images/queue-belt-*.png','assets/prolight-kit/**', 'assets/models/venues/**','assets/venue-previews/**','assets/medical-kit/**', '**/diagnostics-*'],
         runtimeCaching: [
+          {
+            // Original venue exteriors and thumbnails are on-demand.
+            urlPattern: ({url}) => /\/assets\/(?:models\/venues|venue-previews|medical-kit\/(?:models|images))\/[^/]+\.(?:glb|png)$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {cacheName:'loadout-venue-exteriors-v1', cacheableResponse:{statuses:[200]},expiration:{maxEntries:12,maxAgeSeconds:30*24*60*60}},
+          },
           {
             // New barrier and effects packs are optional visual stock: fetch only
             // assets players inspect/place, then retain for offline reopen.

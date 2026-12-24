@@ -83,9 +83,9 @@ function tile(kind:SurfaceKind):HTMLCanvasElement{
  return canvas;
 }
 function surfaceKind(profile:ClubProfile|undefined,floor:boolean):SurfaceKind{
- if(floor)return profile==='theatre'?'wood':profile?'concrete':'carpet';
- if(profile==='retro')return 'brick';
- if(profile==='theatre')return 'theatre';
+ if(floor)return (profile==='theatre'||profile==='koko-theatre')?'wood':profile?'concrete':'carpet';
+ if(profile==='retro'||profile==='bagleys-main'||profile==='bagleys-gold')return 'brick';
+ if(profile==='theatre'||profile==='koko-theatre')return 'theatre';
  if(profile==='box')return 'acoustic';
  if(profile==='historic-press'||profile==='inkwells')return 'concrete';
  return profile?'metal':'wallpaper';
@@ -98,5 +98,5 @@ export function roomSurfaceMaterial(profile:ClubProfile|undefined,floor:boolean,
  const scale=kind==='brick'?1.5:kind==='carpet'?2.8:kind==='wallpaper'?1.8:kind==='concrete'?3.6:kind==='theatre'?1.4:kind==='metal'?2.4:kind==='wood'?2.5:1.6;
  map.repeat.set(Math.max(.5,width/scale),Math.max(.5,height/scale));
  map.anisotropy=2;
- return new THREE.MeshStandardMaterial({map,roughness:floor?(kind==='wood'?.68:profile?.84:.93):kind==='metal'?.58:.86,metalness:kind==='metal'?.18:0,color:0xffffff});
+ return new THREE.MeshStandardMaterial({map,roughness:floor?(kind==='wood'?.68:profile?.84:.93):kind==='metal'?.58:.86,metalness:kind==='metal'?.18:0,color:!floor&&profile==='bagleys-main'?0xb099c9:!floor&&profile==='bagleys-gold'?0xe6b476:0xffffff});
 }

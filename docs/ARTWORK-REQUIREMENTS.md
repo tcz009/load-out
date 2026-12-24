@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.3.4` · 268 assets (40 planned slots + 228 shipped assets that can be upgraded).
+Manifest version `3.3.5` · 276 assets (40 planned slots + 236 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `3.3.4` · 268 assets (40 planned slots + 228 shipped assets th
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 25 | 11 | 14 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 225 | 22 | 203 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 233 | 22 | 211 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,11 +34,11 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 193 | 0 | 0 | 193 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 199 | 0 | 0 | 199 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
-| Environment backdrops | `environment.*` | 10 | 0 | 0 | 10 | 0 |
+| Environment backdrops | `environment.*` | 12 | 0 | 0 | 12 | 0 |
 | Promo & social artwork | `promo.*` | 3 | 2 | 0 | 1 | 0 |
 | Particle sprites | `particle.*` | 2 | 0 | 0 | 1 | 1 |
 Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.*`, `ui.*`; **menu** → `menu.*`; **backgrounds / loading / env** → `background.*`, `loading.*`, `environment.*`; **character portraits & expressions** → `character.gaffer.portrait`, `character.gaffer.expressions`, `character.gaffer.fullbody`; **equipment icons / thumbnails** → `equipment.thumb.*`; **vehicle liveries / materials** → `vehicle.livery.atlas`, `vehicle.material.atlas`; **badges / rewards** → `reward.*`; **promo** → `promo.*`; **particles** → `particle.*`; **3D models** → `model.gaffer`, `model.vehicle.*`, `model.forklift.*`, `model.flatbed.*`.
@@ -325,7 +325,79 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*225 assets · 22 planned slots · 203 optional upgrades of shipped assets.*
+*233 assets · 22 planned slots · 211 optional upgrades of shipped assets.*
+
+#### `equipment.thumb.medical-tent` — Medical welfare tent
+
+- **Today:** production shipped — optional upgrade (`public/assets/medical-kit/images/medical-tent.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/medical-kit/images/medical-tent.png` or add the new file at the path in the register
+- **Why:** Fictional scenic event medical welfare kit.
+- **Art brief:** Fictional scenic event medical welfare kit.
+- **Notes:** Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.
+
+#### `model.equipment.medical-tent` — Medical welfare tent
+
+- **Today:** production shipped — optional upgrade (`public/assets/medical-kit/models/medical-tent.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/medical-kit/models/medical-tent.glb` or add the new file at the path in the register
+- **Why:** Fictional scenic event medical welfare kit.
+- **Art brief:** Fictional scenic event medical welfare kit.
+- **Notes:** Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.
+
+#### `equipment.thumb.medical-crew` — Medical crew pair
+
+- **Today:** production shipped — optional upgrade (`public/assets/medical-kit/images/medical-crew.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/medical-kit/images/medical-crew.png` or add the new file at the path in the register
+- **Why:** Fictional scenic event medical welfare kit.
+- **Art brief:** Fictional scenic event medical welfare kit.
+- **Notes:** Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.
+
+#### `model.equipment.medical-crew` — Medical crew pair
+
+- **Today:** production shipped — optional upgrade (`public/assets/medical-kit/models/medical-crew.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/medical-kit/models/medical-crew.glb` or add the new file at the path in the register
+- **Why:** Fictional scenic event medical welfare kit.
+- **Art brief:** Fictional scenic event medical welfare kit.
+- **Notes:** Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.
+
+#### `equipment.thumb.medical-ambulance` — Medical support ambulance
+
+- **Today:** production shipped — optional upgrade (`public/assets/medical-kit/images/medical-ambulance.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/medical-kit/images/medical-ambulance.png` or add the new file at the path in the register
+- **Why:** Fictional scenic event medical welfare kit.
+- **Art brief:** Fictional scenic event medical welfare kit.
+- **Notes:** Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.
+
+#### `model.equipment.medical-ambulance` — Medical support ambulance
+
+- **Today:** production shipped — optional upgrade (`public/assets/medical-kit/models/medical-ambulance.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/medical-kit/models/medical-ambulance.glb` or add the new file at the path in the register
+- **Why:** Fictional scenic event medical welfare kit.
+- **Art brief:** Fictional scenic event medical welfare kit.
+- **Notes:** Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.
+
+#### `model.venue.koko-exterior` — KOKO / Camden Palace exterior
+
+- **Today:** production shipped — optional upgrade (`public/assets/models/venues/koko-exterior.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 2.00 MB
+- **Goes to:** replace `public/assets/models/venues/koko-exterior.glb` or add the new file at the path in the register
+- **Why:** Original playable heritage venue exterior preview.
+- **Art brief:** Original playable heritage venue exterior preview.
+- **Notes:** Approximate artistic reconstruction for the game, not surveyed geometry or a real building specification.
+
+#### `env.thumb.koko-exterior` — KOKO / Camden Palace exterior
+
+- **Today:** production shipped — optional upgrade (`public/assets/venue-previews/koko-exterior.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/venue-previews/koko-exterior.png` or add the new file at the path in the register
+- **Why:** Original playable heritage venue exterior preview.
+- **Art brief:** Original playable heritage venue exterior preview.
+- **Notes:** Approximate artistic reconstruction for the game, not surveyed geometry or a real building specification.
 
 #### `equipment.thumb.prolight-mirror-ball` — Mirror ball & scenic goalpost
 

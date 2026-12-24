@@ -1,3 +1,4 @@
+import {medicalKitItem} from '../festival/medical-kit';
 /**
  * Truss Master — stateful construction engine: inventory, magnetic snap
  * candidates, placement, removal, undo/redo, hints and goal evaluation.
@@ -306,6 +307,11 @@ export class ConstructionEngine {
           addRaw({ componentId: comp.id, anchor: [x, 0, z], orientation: 0 }, 'ground');
         }
       }
+    }
+
+    // Medical welfare pieces are independent floor scenery in the fantasy event editor.
+    if(medicalKitItem(comp.id)){
+      for(let x=0;x<this.grid.width;x++)for(let z=0;z<this.grid.depth;z++)for(let o=0;o<orientationCount(comp.orientationMode);o++)addRaw({componentId:comp.id,anchor:[x,0,z],orientation:o},'ground');
     }
 
     // 3. Support-mounted candidates: outriggers and ballast attach to base plates / masts.

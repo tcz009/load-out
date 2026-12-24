@@ -72,3 +72,5 @@ body.has-f2f-job #gaffer-subtitle, body.has-f2f-job #gaffer-bubble {visibility:h
 /* A visible game inventory token; the existing placement action also logs it
    when users follow the original pickup flow or crew-assisted department. */
 .f2f-hardware{display:flex;align-items:center;gap:8px;border:1px solid #729e81;border-radius:8px;min-height:44px;flex-shrink:0;background:#203d37;color:#e9f9e9;padding:4px 8px;font:800 12px system-ui;text-align:left}.f2f-hardware[hidden]{display:none}.f2f-hardware img{width:40px;height:34px;object-fit:contain}.f2f-hardware:disabled{opacity:.85}.f2f-hardware-target{background:#8dce89;border-color:#d9f4cf;box-shadow:0 0 0 4px #8dce8944,0 4px 14px #0008;top:30%}
+
+.f2f-medical:not([hidden]){padding:6px 8px;border:1px solid #3f806c;border-radius:7px;color:#b5f0cc;background:#143b36;font-size:11px;margin:4px 0;}

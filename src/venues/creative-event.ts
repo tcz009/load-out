@@ -137,7 +137,7 @@ export class CreativeEvent{
   const gate=this.draft.projectId+':'+hook+(context?':'+context:'');
   if(this.briefHistory.has(gate))return;
   // One committed trigger per project/context. Never retry from render or
-  // interrupt another accepted engine cue. Keep history separate from saves.
+  // interrupt another accepted engine cue except the one successful GO reveal. Keep history separate from saves.
   this.briefHistory.add(gate);if(this.briefHistory.size>1200)this.briefHistory.delete(this.briefHistory.values().next().value!);
   try{localStorage.setItem(BRIEF_KEY,JSON.stringify([...this.briefHistory]));}catch{}
   const result=requestCreativeVoice(this.audio,{hook,gate,accepted:this.voiceAccepted,filmActive:this.filmActive});

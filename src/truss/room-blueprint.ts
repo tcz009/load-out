@@ -1,3 +1,4 @@
+import {DRUMSHEDS_ROOMS,drumshedsDimensions} from './drumsheds-art';
 import {PROLIGHT_KIT} from './prolight-kit';
 import { PIT_VARIANT_KIT } from '../barrier/pit-variant-kit';
 import { barrierBounds, barrierJoint, fineBarrier, pitInstalled, pitVariant, queueBarrier, BARRIER_ANGLE_STEP } from '../barrier/pit-placement';
@@ -18,6 +19,12 @@ export const ROOM_PRESETS = [
   { id:'printworks-press-2022', label:'Printworks 2022 · Press Halls', description:'Pre-closure music-season Electronic Side: 80 × 13 m, 16.8 m tall. Long dancefloor, side mezzanines and overhead steel. Historical dimensions; rig and fixtures are editable artistic reconstruction.', grid:{width:26,depth:160,height:34}, aisle:false },
   { id:'printworks-live-2022', label:'Printworks 2022 · Live Side', description:'Pre-closure music-season Live Side: 65 × 13 m, 16.8 m tall. Parallel press hall with its own editable event production. Historical dimensions, illustrative interior.', grid:{width:26,depth:130,height:34}, aisle:false },
   { id:'printworks-inkwells-2022', label:'Printworks 2022 · Inkwells', description:'Basement beneath the Press Halls: 118 × 8.5 m, 2.7 m ceiling, concrete colonnades and ink pipework. Historical dimensions; exact column and production positions are illustrative.', grid:{width:17,depth:236,height:6}, aisle:false },
+  { id:'koko-theatre-2025', label:'KOKO · Camden Palace auditorium', description:'2025 restored-theatre interpretation. Curved two-tier balconies, ornate proscenium, raised house stage, editable LED/PA and show kit. Proportional game envelope, not a surveyed modern plan.', grid:{width:26,depth:48,height:24}, aisle:false },
+  { id:'bagleys-main-inspired', label:"Bagley's Studios · upstairs main", description:'1990s King’s Cross tribute: purple-painted exposed brick, timber roof structure and a wall of sound. Illustrative game dimensions and rig, not a surveyed layout.', grid:{width:48,depth:40,height:14}, aisle:false },
+  { id:'bagleys-gold-bar-inspired', label:"Bagley's Studios · Gold Bar", description:'Intimate foyer DJ room inspired by first-hand accounts, with amber-lit industrial brick arches. Illustrative game dimensions and rig, not a surveyed layout.', grid:{width:28,depth:24,height:9}, aisle:false },
+  ...DRUMSHEDS_ROOMS,
+  { id:'rocket-great-hall-inspired', label:'The Rocket · Holloway Road Great Hall', description:'1990s rave tribute in a Victorian vaulted proscenium hall. Historically inspired game layout, not a measured floor plan.', grid:{width:36,depth:44,height:16}, aisle:false },
+  { id:'rocket-classics-inspired', label:'The Rocket · 1994 Classics Arena inspired', description:'Separate classics room advertised in 1994; imagined compact lower-room vibe echoes the later Rocket bar. No claim of exact historic location or layout.', grid:{width:28,depth:30,height:8}, aisle:false },
 ] as const;
 export type RoomPreset = typeof ROOM_PRESETS[number];
 const EFFECT_ROOM_KIT=PROLIGHT_KIT.map(p=>p.id);
@@ -34,15 +41,23 @@ export const CLUB_KIT=[
  'room-poseur-table','room-trestle-table','room-buffet-table','foh-sound-desk','foh-lighting-desk','room-dancefloor-panel',...PIT_ROOM_KIT,...QUEUE_KIT,...EFFECT_ROOM_KIT,
 ] as const;
 export const isClubRoom=(room:RoomPreset|undefined)=>Boolean(room && !['conference','gala','empty'].includes(room.id));
-export type ClubProfile = 'press'|'industrial'|'box'|'theatre'|'retro'|'historic-press'|'inkwells';
+export type ClubProfile = 'press'|'industrial'|'box'|'theatre'|'retro'|'historic-press'|'inkwells'|'koko-theatre'|'bagleys-main'|'bagleys-gold';
+export const isDrumsheds=(room:RoomPreset|undefined):boolean=>Boolean(room&&drumshedsDimensions(room.id));
+export const roomDimensionsLabel=(r:RoomPreset)=>{const m=drumshedsDimensions(r.id);return m?m[0]+' × '+m[1]+' m · '+(r.id==='drumsheds-z'?'ceiling estimate 3.5 m':m[2]+' m high')+' · build grid '+r.grid.width/2+' × '+r.grid.depth/2+' m':r.grid.width/2+' × '+r.grid.depth/2+' m';};
 const clubProfiles:Partial<Record<RoomPreset['id'],ClubProfile>> = {
- 'warehouse-rave':'retro','modern-club':'industrial','printworks-inspired':'press','drumsheds-inspired':'industrial','ministry-inspired':'box','koko-inspired':'theatre','roller-express-inspired':'retro','roller-express-arena2-inspired':'retro', 'printworks-press-2022':'historic-press','printworks-live-2022':'historic-press','printworks-inkwells-2022':'inkwells',
+ 'rocket-great-hall-inspired':'retro','rocket-classics-inspired':'retro',
+ 'drumsheds-x':'industrial','drumsheds-y':'industrial','drumsheds-z':'industrial',
+ 'bagleys-main-inspired':'bagleys-main','bagleys-gold-bar-inspired':'bagleys-gold',
+ 'warehouse-rave':'retro','modern-club':'industrial','printworks-inspired':'press','drumsheds-inspired':'industrial','ministry-inspired':'box','koko-inspired':'theatre','koko-theatre-2025':'koko-theatre','roller-express-inspired':'retro','roller-express-arena2-inspired':'retro', 'printworks-press-2022':'historic-press','printworks-live-2022':'historic-press','printworks-inkwells-2022':'inkwells',
 };
 export const clubProfile=(room:RoomPreset|undefined):ClubProfile|undefined=>room?clubProfiles[room.id]:undefined;
 export const historicalPrintworks=(room:RoomPreset|undefined):boolean=>Boolean(room?.id.startsWith('printworks-')&&room.id.endsWith('-2022'));
-export const roomCeilingM=(room:RoomPreset|undefined)=>historicalPrintworks(room)?room?.id==='printworks-inkwells-2022'?2.7:16.8:undefined;
-export const hasClubStarter=(room:RoomPreset|undefined):boolean=>Boolean(room?.id.endsWith('-inspired')||historicalPrintworks(room));
-export const roomKitFor=(room:RoomPreset|undefined):readonly string[]=>room?.id==='printworks-inkwells-2022'?CLUB_KIT.filter(id=>id!=='room-laser-stand'):isClubRoom(room)?CLUB_KIT:ROOM_KIT;
+export const isKokoTheatre=(room:RoomPreset|undefined):boolean=>room?.id==='koko-theatre-2025';
+export const roomCeilingM=(room:RoomPreset|undefined)=>isDrumsheds(room)?drumshedsDimensions(room!.id)![2]:room?.id==='bagleys-main-inspired'?6.8:room?.id==='bagleys-gold-bar-inspired'?4.3:historicalPrintworks(room)?room?.id==='printworks-inkwells-2022'?2.7:16.8:isKokoTheatre(room)?12:undefined;
+/** Fictional house playing surface. These are game construction dimensions, not venue certification. */
+export const KOKO_STAGE={left:1.75,right:11.25,near:.25,far:8.25,height:1} as const;
+export const hasClubStarter=(room:RoomPreset|undefined):boolean=>Boolean(room?.id.endsWith('-inspired')||historicalPrintworks(room)||isKokoTheatre(room)||isDrumsheds(room));
+export const roomKitFor=(room:RoomPreset|undefined):readonly string[]=>isKokoTheatre(room)?[...new Set([...CLUB_KIT,...ROOM_KIT])]:room?.id==='printworks-inkwells-2022'?CLUB_KIT.filter(id=>id!=='room-laser-stand'):isClubRoom(room)?CLUB_KIT:ROOM_KIT;
 export const roomHasLighting=(pieces:readonly PlacedPiece[])=>pieces.some(p=>['light-led-uplight-bar','room-laser-fixture','festival-light-profile','festival-led-outdoor',...EFFECT_ROOM_KIT].includes(p.componentId));
 const sizes:Record<string,readonly [number,number]> = {
  ...Object.fromEntries(PROLIGHT_KIT.map(p=>[p.id,[p.dims[0],p.dims[2]] as const])),
@@ -80,16 +95,27 @@ const supportedHeight:Record<string,{support:string;y:number;optional?:boolean}>
  'room-dj-console':{support:'room-stage-riser',y:1,optional:true},
  'room-laser-fixture':{support:'room-laser-stand',y:6,optional:true},
 };
+/** Fixed house stage in this new venue is a real second editor work plane. */
+function houseFloor(p:PlacedPiece,room?:RoomPreset):number{
+ const r=roomFootprint(p);return isKokoTheatre(room)&&r&&contains(KOKO_STAGE,r)?KOKO_STAGE.height*2:0;
+}
+function roomSupport(componentId:string,room?:RoomPreset){
+ if(componentId==='festival-led-outdoor'&&isKokoTheatre(room))return {support:'festival-led-outdoor',y:2,optional:true};
+ return supportedHeight[componentId];
+}
 /** Possible work planes for the game editor, highest matching support first. */
-export function roomTargetHeights(componentId:string,pieces:readonly PlacedPiece[]):number[]{
- const fit=supportedHeight[componentId];if(!fit)return [0];
+export function roomTargetHeights(componentId:string,pieces:readonly PlacedPiece[],room?:RoomPreset):number[]{
+ const fit=roomSupport(componentId,room);
+ const floors=isKokoTheatre(room)?[KOKO_STAGE.height,0]:[0];
+ if(!fit)return floors;
  const levels=pieces.filter(q=>q.componentId===fit.support).map(q=>(q.anchor[1]+fit.y)*.5);
- return [...new Set([...levels,fit.optional?0:fit.y*.5])].sort((a,b)=>b-a);
+ return [...new Set([...levels,...(fit.optional?floors:[fit.y*.5])])].sort((a,b)=>b-a);
 }
 export const roomTargetHeight=(componentId:string)=>(supportedHeight[componentId]?.optional?0:supportedHeight[componentId]?.y??0)*.5;
-export function roomPiecePose(componentId:string,x:number,z:number,orientation:number,pieces:readonly PlacedPiece[]):PlacedPiece{
+export function roomPiecePose(componentId:string,x:number,z:number,orientation:number,pieces:readonly PlacedPiece[],room?:RoomPreset):PlacedPiece{
  const p:PlacedPiece={componentId,anchor:[x,0,z],orientation};
- const fit=supportedHeight[componentId],r=roomFootprint(p);
+ const fit=roomSupport(componentId,room),r=roomFootprint(p);
+ p.anchor[1]=houseFloor(p,room);
  if(fit&&r){
   const matches=pieces.filter(q=>q.componentId===fit.support&&contains(roomFootprint(q)!,r));
   if(matches.length)p.anchor[1]=Math.max(...matches.map(q=>q.anchor[1]+fit.y));
@@ -102,11 +128,16 @@ export function roomPlacementError(p:PlacedPiece,pieces:readonly PlacedPiece[],g
  const r=roomFootprint(p);
  if(!r)return null;
  const w=grid.width*.5,d=grid.depth*.5;
- const support=supportedHeight[p.componentId];
- if(support&&(!support.optional||p.anchor[1]!==0)){
-  if(!p.anchor[1])return 'Place this piece on its matching room base first.';
+ const support=roomSupport(p.componentId,preset),floor=houseFloor(p,preset);
+ if(isKokoTheatre(preset)){
+  if(overlaps(KOKO_STAGE,r)&&!contains(KOKO_STAGE,r))return 'Keep the whole item on the stage or on the auditorium floor.';
+  if(r.left<.75||r.right>w-.75)return 'Keep the theatrical wall and columns clear.';
+  if(p.componentId==='festival-led-outdoor'&&p.anchor[1]>floor+6)return 'Keep the game LED wall within four cabinets high.';
+ }
+ if(support&&(!support.optional||p.anchor[1]!==floor)){
+  if(p.anchor[1]===floor)return 'Place this piece on its matching room base first.';
   if(!pieces.some(q=>q.componentId===support.support&&p.anchor[1]===q.anchor[1]+support.y&&contains(roomFootprint(q)!,r)))return 'Matching base or console is missing.';
- }else if(p.anchor[1]!==0)return 'Place room furniture on the floor.';
+ }else if(p.anchor[1]!==floor)return 'Place the item on the room floor or house stage.';
  if(preset.id==='printworks-inkwells-2022'&&['room-laser-stand','room-laser-fixture'].includes(p.componentId)&&(p.componentId==='room-laser-stand'||p.anchor[1]>0))return 'The basement ceiling is too low for the tall laser stand.';
  const effect=PROLIGHT_KIT.find(x=>x.id===p.componentId);if(effect&&effect.dims[1]>(roomCeilingM(preset)??grid.height*.5))return 'That scenic fixture is taller than this room.';
  if(p.anchor[1]<0||p.anchor[1]>=grid.height)return 'Keep the piece within the room height.';
@@ -132,12 +163,83 @@ export function clubStarterPieces(room:RoomPreset):PlacedPiece[]{
  if(!hasClubStarter(room))return [];
  const pieces:PlacedPiece[]=[];
  const place=(id:string,x:number,z:number,rot=0)=>{
-  const p=roomPiecePose(id,Math.round(x*2),Math.round(z*2),rot,pieces);
+  const p=roomPiecePose(id,Math.round(x*2),Math.round(z*2),rot,pieces,room);
   const issue=roomPlacementError(p,pieces,room.grid,room);
   if(issue)throw new Error(room.id+' example: '+id+' '+x+','+z+': '+issue);
   pieces.push(p);
  };
  const w=room.grid.width*.5,d=room.grid.depth*.5,c=w/2;
+ if(isKokoTheatre(room)){
+  // Raised permanent house stage: all guest production gear remains individually editable.
+  place('room-dj-console',c,5.5);
+  place('dj-cdj-player',c-.5,5.5);place('dj-mixer',c,5.5);place('dj-cdj-player',c+.5,5.5);
+  // Real existing 1m cabinet models build a 7×4-tile virtual stage LED wall.
+  for(const dx of [-3,-2,-1,0,1,2,3])for(let row=0;row<4;row++)place('festival-led-outdoor',c+dx,1.5);
+  for(const x of [3,10]){
+   place('festival-subwoofer',x,7);place('festival-line-array',x,7);
+   place('festival-light-profile',x,3);place('festival-light-profile',x,6);
+   place('stage-hazer',x,4.5);
+   place('light-led-uplight-bar',x,9.5);
+  }
+  for(const x of [2.5,10.5]){place('festival-subwoofer',x,9.5+1.5);place('festival-light-profile',x,13.5);}
+  place('foh-sound-desk',c-.5,19);place('foh-lighting-desk',c+.5,19);
+  return pieces;
+ }
+ if(room.id==='bagleys-main-inspired'||room.id==='bagleys-gold-bar-inspired'){
+  const main=room.id==='bagleys-main-inspired';
+  place('room-stage-riser',c,2.5);
+  place('room-dj-console',c,3);
+  place('dj-turntable-1210',c-.5,3);place('dj-mixer',c,3);place('dj-turntable-1210',c+.5,3);
+  // Main room has broad flanking stacks, while foyer has a compact DJ rig and bar.
+  for(const dx of main?[-8,-6,-4,4,6,8]:[-4,4]){
+   place('room-horn-sub',c+dx,3);place('room-horn-top',c+dx,3);
+  }
+  for(const dx of [-2.5,2.5]){
+   place('festival-light-profile',c+dx,5);
+   place('room-laser-stand',c+dx,1);place('room-laser-fixture',c+dx,1);
+  }
+  for(const x of [1,w-1]){
+   place('stage-hazer',x,5.5);place('festival-light-profile',x,1.5);place('light-led-uplight-bar',x,d-4);
+   if(main){place('stage-hazer',x,10);place('room-laser-stand',x,7);place('room-laser-fixture',x,7);}
+  }
+  if(main){place('foh-sound-desk',c-.5,d-4);place('foh-lighting-desk',c+.5,d-4);}
+  else{
+   place('festival-bar-counter',3,d-3,1);place('festival-bar-counter',3,d-6,1);
+   for(const z of [6.5,9])place('room-poseur-table',w-2,z);
+  }
+  return pieces;
+ }
+ if(isDrumsheds(room)){
+  const center=Math.round(c*2)/2,large=room.id==='drumsheds-x',small=room.id==='drumsheds-z';
+  place('room-stage-riser',center,3);place('room-dj-console',center,3.5);
+  place('dj-cdj-player',center-.5,3.5);place('dj-mixer',center,3.5);place('dj-cdj-player',center+.5,3.5);
+  const xs=large?[center-13,center-11,center-9,center-7,center+7,center+9,center+11,center+13]:small?[center-4,center+4]:[center-7,center-5,center+5,center+7];
+  for(const x of xs){place('festival-subwoofer',x,4);place('festival-line-array',x,4);place('festival-light-profile',x,1.5);place('stage-hazer',x,6);}
+  for(let dx=large?-10:small?-2:-5;dx<=(large?10:small?2:5);dx++)place('festival-led-outdoor',center+dx,.8);
+  if(!small)for(const dx of (large?[-16,-5,5,16]:[-3,3])){place('room-laser-stand',center+dx,2);place('room-laser-fixture',center+dx,2);}
+  for(const x of [Math.round(w*.18*2)/2,Math.round(w*.82*2)/2])for(let z=12;z<d-5;z+=(large?15:small?8:12))place('festival-light-profile',x,z);
+  place('foh-sound-desk',center-.5,Math.round(d*.36*2)/2);place('foh-lighting-desk',center+.5,Math.round(d*.36*2)/2);
+  return pieces;
+ }
+ if(room.id==='rocket-great-hall-inspired'||room.id==='rocket-classics-inspired'){
+  const great=room.id==='rocket-great-hall-inspired';
+  place('room-stage-riser',c,3);
+  place('room-dj-console',c,3.5);
+  place('dj-turntable-1210',c-.5,3.5);place('dj-mixer',c,3.5);place('dj-turntable-1210',c+.5,3.5);
+  for(const dx of great?[-6,-4,4,6]:[-4,4]){
+   place('room-horn-sub',c+dx,3.5);place('room-horn-top',c+dx,3.5);
+  }
+  for(const x of [1,w-1]){
+   place('room-laser-stand',x,1.5);place('room-laser-fixture',x,1.5);
+   place('stage-hazer',x,5.5);place('stage-hazer',x,d*.5);
+   place('festival-light-profile',x,3.5);place('light-led-uplight-bar',x,d-4);
+   if(great){place('room-laser-stand',x,8.5);place('room-laser-fixture',x,8.5);place('prolight-gobo-projector',x,7);}
+  }
+  place('prolight-mirror-ball',c,7.5);place('prolight-pinspot',c-2,5);place('prolight-pinspot',c+2,5);
+  place('foh-sound-desk',c-.5,d-4);place('foh-lighting-desk',c+.5,d-4);
+  for(const x of [2,w-2]){place('festival-bar-counter',x,d-2.5);if(!great)place('room-poseur-table',x,d-5);}
+  return pieces;
+ }
  if(historicalPrintworks(room)){
   const low=room.id==='printworks-inkwells-2022',center=Math.round(c*2)/2;
   place('room-stage-riser',center,3);

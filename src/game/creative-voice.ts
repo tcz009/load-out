@@ -328,7 +328,8 @@ export const CREATIVE_VOICE_PLAN = {
 } as const;
 export type CreativeVoiceHook = keyof typeof CREATIVE_VOICE_PLAN;
 type VoiceDelivery={event:string;caption:string;seconds?:number};
-type VoiceRequester={hasVoiceCue(event:string):boolean;requestVoice(events:readonly string[]):VoiceDelivery|null};
+type VoiceRequester={hasVoiceCue(event:string):boolean;requestVoice(events:readonly string[],options?:{force?:boolean}):VoiceDelivery|null};
+const hookIsShowReveal=(hook:CreativeVoiceHook)=>hook==='gaffer.v3.ops.event.build_it';
 type RequestOptions={hook:CreativeVoiceHook;gate:string;accepted:Set<string>;filmActive:boolean};
 export function resolveCreativeVoice(hook:CreativeVoiceHook):{brief:string;event:string|null}{
  const row=CREATIVE_VOICE_PLAN[hook];
@@ -338,8 +339,8 @@ export type CreativeVoiceResult={brief:string;delivery:VoiceDelivery|null;attemp
 /** Caller invokes only after a real, committed action/phase transition. Never
  * call from paint/render polling. gate must identify actual project/transition;
  * accepted records only accepted engine requests, including subtitle-only.
- * Resume must not re-trigger completed transitions. The controller does not
- * force, queue, retry, interrupt or change audio settings. On film entry,
+ * Resume must not re-trigger completed transitions. The controller never queues or retries. The one non-optional GO reveal
+ * cue may interrupt its preceding instruction; audio settings still apply. On film entry,
  * caller should stop existing voice; filmActive blocks new requests. */
 export function requestCreativeVoice(audio:VoiceRequester,options:RequestOptions):CreativeVoiceResult{
  const row=resolveCreativeVoice(options.hook);
@@ -347,7 +348,7 @@ export function requestCreativeVoice(audio:VoiceRequester,options:RequestOptions
  if(options.filmActive||options.accepted.has(options.gate))return result;
  const event=row.event;
  if(!event||!audio.hasVoiceCue(event))return result;
- const delivery=audio.requestVoice([event]);
+ const delivery=hookIsShowReveal(options.hook)?audio.requestVoice([event],{force:true}):audio.requestVoice([event]);
  if(!delivery||delivery.event!==event)return {...result,attempted:true};
  options.accepted.add(options.gate);
  return {...result,delivery,attempted:true};

@@ -2,6 +2,7 @@
  * Truss Master — lattice occupancy, port mating, structural validation and
  * placement checking. Pure geometry in half-metre grid units; no Three.js.
  */
+import {medicalKitItem} from '../festival/medical-kit';
 import {
   basisFor,
   canonicalizePlacement,
@@ -147,6 +148,8 @@ export function occupancyOf(comp: ComponentDef, placement: PlacedPiece): Occupan
 /** Axis-aligned extents of a piece in grid units (used for cameras and drawings). */
 export function placementExtent(comp: ComponentDef, placement: PlacedPiece): { min: Vec3; max: Vec3 } {
   const a = placement.anchor;
+  const medical=medicalKitItem(comp.id);
+  if(medical){const [w,h,d]=medical.dims,turn=placement.orientation%2!==0;const x=turn?d:w,z=turn?w:d;return {min:[a[0]-x,a[1],a[2]-z],max:[a[0]+x,a[1]+2*h,a[2]+z]};}
   const basis = basisFor(comp.orientationMode, placement.orientation);
   const min: Vec3 = [a[0], a[1], a[2]];
   const max: Vec3 = [a[0], a[1], a[2]];
@@ -795,6 +798,15 @@ export function checkPlacement(index: BuildIndex, raw: PlacedPiece, ctx: Placeme
     }
   }
 
+  // Only the fictional prop footprint is checked here; no medical or structural assessment.
+  const medical=medicalKitItem(comp.id);
+  if(medical||index.pieces.some(p=>medicalKitItem(p.comp.id))){
+    const e=placementExtent(comp,placement);
+    if(medical&&placement.anchor[1]!==0)add('bad-anchor','Place the scenic medical item on the ground.');
+    if(medical&&(e.min[0]<0||e.min[2]<0||e.max[0]>ctx.grid.width||e.max[2]>ctx.grid.depth||e.max[1]>ctx.grid.height))add('out-of-bounds','Keep the full game prop inside the drawing.');
+    const overlap=index.pieces.find(p=>{if(!medical&&!medicalKitItem(p.comp.id))return false;const b=placementExtent(p.comp,p.placement);return e.min[0]<b.max[0]&&e.max[0]>b.min[0]&&e.min[2]<b.max[2]&&e.max[2]>b.min[2]&&e.min[1]<b.max[1]&&e.max[1]>b.min[1];});
+    if(overlap)add('occupied','Keep this scenic prop clear of '+overlap.comp.name+'.');
+  }
   // Set dressing from the 3D-kit handover is cosmetic: it still has to sit
   // inside the build zone and not collide with another piece, but it has no
   // agreed structural sockets, support rule or inventory rule to enforce.

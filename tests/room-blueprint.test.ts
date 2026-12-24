@@ -1,12 +1,12 @@
 import {describe,it,expect} from 'vitest';
-import {roomPreset,roomPlacementError,roomPiecePose,CLUB_KIT,ROOM_KIT,ROOM_PRESETS,clubStarterPieces,hasClubStarter,roomTargetHeights,historicalPrintworks,roomCeilingM} from '../src/truss/room-blueprint';
+import {roomPreset,roomPlacementError,roomPiecePose,CLUB_KIT,ROOM_KIT,ROOM_PRESETS,clubStarterPieces,hasClubStarter,roomTargetHeights,historicalPrintworks,roomCeilingM,isKokoTheatre} from '../src/truss/room-blueprint';
 import {createDesign,validateDesign,loadDesigns,saveDesigns,importDesignJson,exportDesignJson} from '../src/truss/studio';
 import {requireComponent} from '../src/truss/components';
 import type {PlacedPiece} from '../src/truss/types';
 const piece=(componentId:string,x:number,z:number,orientation=0):PlacedPiece=>({componentId,anchor:[x,0,z],orientation});
 describe('corporate room blueprint',()=>{
  it('offers unique room grids with unique IDs and all real catalogue entries',()=>{
-  expect(new Set(ROOM_PRESETS.map(p=>p.id)).size).toBe(14);[...ROOM_KIT,...CLUB_KIT].forEach(id=>expect(requireComponent(id)).toBeTruthy());
+  expect(new Set(ROOM_PRESETS.map(p=>p.id)).size).toBe(22);[...ROOM_KIT,...CLUB_KIT].forEach(id=>expect(requireComponent(id)).toBeTruthy());
   expect(roomPreset(['room:gala'])?.grid.width).toBe(40);
  });
  it('rejects overlapping tables, door and central conference aisle but allows aligned tiles',()=>{
@@ -40,17 +40,17 @@ describe('corporate room blueprint',()=>{
 describe('venue-inspired editable club examples',()=>{
  it('validates every complete example and keeps the layouts different',()=>{
   const rooms=ROOM_PRESETS.filter(hasClubStarter);
-  expect(rooms).toHaveLength(9);
+  expect(rooms).toHaveLength(17);
   const layouts=new Set<string>();
   for(const r of rooms){
    const pieces=clubStarterPieces(r);
    const d=createDesign({name:r.label,tags:['room:'+r.id],grid:r.grid,pieces});
    expect(validateDesign(d),r.id).toMatchObject({ok:true,canPlay:false});
-   expect(pieces.find(p=>p.componentId==='room-dj-console')?.anchor[1]).toBe(1);
+   expect(pieces.find(p=>p.componentId==='room-dj-console')?.anchor[1]).toBe(isKokoTheatre(r)?2:1);
    expect(pieces.filter(p=>p.componentId==='room-laser-fixture').every(p=>p.anchor[1]===6)).toBe(true);
    layouts.add(JSON.stringify(pieces));
   }
-  expect(layouts.size).toBe(9);
+  expect(layouts.size).toBe(17);
  });
  it('adds the raised console and its DJ devices without changing legacy floor positions',()=>{
   const r=ROOM_PRESETS[9],g=r.grid,stage=piece('room-stage-riser',20,8);
@@ -92,5 +92,44 @@ describe('pre-closure Printworks layouts',()=>{
   expect(importDesignJson(exportDesignJson({...d,tags:[]})).ok).toBe(false);
   expect(roomPlacementError(piece('room-laser-stand',8,16),[],ink.grid,ink)).toMatch(/ceiling/);
   expect(ROOM_PRESETS.filter(historicalPrintworks)).toHaveLength(3);
+ });
+});
+
+describe('KOKO modern auditorium interpretation',()=>{
+ it('preserves the original save grid and models the permanent stage and editable LED cabinet wall',()=>{
+ const r=roomPreset(['room:koko-theatre-2025'])!;
+ expect(r.grid).toEqual({width:26,depth:48,height:24});
+ expect(roomCeilingM(r)).toBe(12);
+ expect(clubStarterPieces(r).filter(p=>p.componentId==='festival-led-outdoor')).toHaveLength(28);
+ const led:PlacedPiece[]=[];
+ for(let n=0;n<4;n++){
+  const p=roomPiecePose('festival-led-outdoor',13,5,0,led,r);
+  expect(p.anchor[1]).toBe(2+2*n);
+  expect(roomPlacementError(p,led,r.grid,r)).toBeNull();
+  led.push(p);
+ }
+ expect(roomPlacementError({...led[3],anchor:[13,10,5]},led,r.grid,r)).not.toBeNull();
+ expect(roomPiecePose('room-dj-console',13,11,0,[],r).anchor[1]).toBe(2);
+ expect(roomPiecePose('room-dj-console',13,24,0,[],r).anchor[1]).toBe(0);
+ const d=createDesign({name:r.label,grid:r.grid,tags:['room:'+r.id],pieces:clubStarterPieces(r)});
+ expect(importDesignJson(exportDesignJson(d))).toMatchObject({ok:true,value:{pieces:d.pieces}});
+ });
+});
+
+describe('documented DRUMSHEDS venue envelopes',()=>{
+ it('keeps all three starter rooms independently editable with rounded-down floor grids and real heights where published',()=>{
+  const original=roomPreset(['room:drumsheds-inspired'])!;
+  expect(original.grid).toEqual({width:48,depth:48,height:20});
+  for(const [id,grid,height] of [
+   ['drumsheds-x',{width:191,depth:175,height:16},8],
+   ['drumsheds-y',{width:45,depth:173,height:9},4.4],
+   ['drumsheds-z',{width:25,depth:52,height:7},3.5],
+  ] as const){
+   const r=roomPreset(['room:'+id])!;expect(r.grid).toEqual(grid);expect(roomCeilingM(r)).toBe(height);
+   const d=createDesign({name:r.label,grid:r.grid,tags:['room:'+id],pieces:clubStarterPieces(r)});
+   expect(validateDesign(d).ok,id).toBe(true);
+   expect(importDesignJson(exportDesignJson(d))).toMatchObject({ok:true,value:{pieces:d.pieces}});
+   expect(validateDesign({...d,tags:[]}).ok).toBe(false);
+  }
  });
 });

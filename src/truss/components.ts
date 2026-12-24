@@ -29,6 +29,7 @@ import type {
 import { vAdd, vCross, vDot, vEq, vKey, vScale } from './types';
 import { LED_RIG_PARTS } from '../led/led-rigging-kit';
 import { TOURING_LIGHTS, ACCESS_COMPONENTS } from '../touring/touring-kit';
+import {MEDICAL_KIT} from '../festival/medical-kit';
 import { FESTIVAL_BLUEPRINTS } from '../festival/festival-kit';
 
 /* -------------------------------------------------------------------------- */
@@ -767,6 +768,11 @@ const JUNCTION_SPECS: JunctionSpec[] = [
   }
 }
 
+for(const [i,p] of MEDICAL_KIT.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.name.slice(0,24),category:'dressing',shape:'handover-display',variant:'medical-welfare',description:p.notes,
+ paletteGroup:'sitekit',paletteOrder:1250+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,
+ tags:['medical-welfare','site-access','catalogue-only']
+});
 for(const [i,p] of TOURING_LIGHTS.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.name.slice(0,24),category:'fixture',shape:'handover-display',variant:'touring-lighting',description:p.notes,
  paletteGroup:'lighting',paletteOrder:940+i,weightKg:p.weightKg,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,

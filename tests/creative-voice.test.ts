@@ -60,3 +60,10 @@ it('all priority Jim recordings are present and exact in the resolver',async()=>
 it('uses the corrected exact crew-count line for both hire and release',()=>{
  expect(resolveCreativeVoice('gaffer.v3.blueprint.crew')).toEqual({brief:'Crew numbers changed, mate. Check your build time and costs.',event:'gaffer.v3.blueprint.crew'});
 });
+
+ it('successful show reveal preempts only the earlier instruction and remains one accepted cue per gate',()=>{
+ const accepted=new Set<string>();const requestVoice=vi.fn((events:readonly string[],options?:{force?:boolean})=>options?.force?{event:events[0],caption:'If you build it, they will come.'}:null);
+ const audio={hasVoiceCue:()=>true,requestVoice};const o={accepted,gate:'project:show',hook:'gaffer.v3.ops.event.build_it' as const,filmActive:false};
+ expect(requestCreativeVoice(audio,o).delivery?.event).toBe(o.hook);
+ expect(requestVoice).toHaveBeenCalledWith([o.hook],{force:true});expect(requestCreativeVoice(audio,o).attempted).toBe(false);expect(requestVoice).toHaveBeenCalledTimes(1);
+ });

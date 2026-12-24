@@ -1,5 +1,14 @@
 # QA report — LOAD OUT
 
+## v3.3.5 — Heritage venues and medical welfare beta (24 December 2026)
+
+- 847/847 integrated local tests (93 files); TypeScript, version consistency, 100 career-level replays with 2,635 required placements, 396 audio files and 276 registered assets passed. Production PWA build passed.
+- 3.3.4 had one repeat WebKit Jim reveal failure after faster earlier voice instructions. The director lock could outlast the interrupted audio element; the one successful GO cue now explicitly takes priority, still respecting settings and the per-project gate. The real WebKit full event flow passed after deliberately starting an actual previous voice, asserting the exact native MP3 request and successful retrieval. No claim of physical-device audible sign-off.
+- KOKO actual original facade GLB and matching thumbnail are demand-loaded; real Chromium exterior, dusk/day, one shared renderer, returning/reopening without changing the plan or saved data passed. The real stage placement drill validated the raised room stage, stacked LED, booth and mixer, saved and reopened. Final KOKO camera and coherent LED-wall visual refinement reduced measured draw calls from 2,262 to 974 before graphics polish; no new paid visuals.
+- Separate actual mobile Chromium tests passed for three DRUMSHEDS rooms, both Bagley's rooms and both Rocket rooms with editable starter production, save/reopen and show. Historical or documented dimensions and interpretation scope are covered in dedicated venue notes; no surveyed historic plan claim.
+- Medical tent, crew and support ambulance placed in the actual 45-step festival welfare checkpoint and separately hired in Own Your Event (520 game credits), persisted reload. Original assets and matching pictures verified; game-only decorative welfare, no treatment or emergency protocols.
+- Full exact-SHA gate and physical iPhone/installed PWA remain pending.
+
 ## v3.3.4 — Festival integration and show replay beta (24 December 2026)
 
 - Combined local 837/837 tests (90 files), 100 career level replays, 2,635 required placements, TypeScript, version check, 396 audio files, and 268 registered assets passed. No new paid media, no real-world professional qualification or equipment-operation guidance.

@@ -1,3 +1,4 @@
+import {MEDICAL_MODEL_URLS,MEDICAL_THUMBNAILS} from './medical-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 export const FESTIVAL_BLUEPRINTS = [
   { id: "marquee-base", name: "Marquee foot plate", dims: [0.55, 0.2665, 0.55], notes: "Stylised game asset. Not a real structural or electrical design." },
@@ -138,3 +139,6 @@ export const FESTIVAL_TRANSPORT = [
 const base = (p: string): string => `${PUBLIC_BASE_URL}assets/festival-kit/${p}`;
 export const FESTIVAL_MODEL_URLS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`models/${a.id}.glb`)]));
 export const FESTIVAL_THUMBNAILS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`images/${a.id}.png`)]));
+
+Object.assign(FESTIVAL_MODEL_URLS,MEDICAL_MODEL_URLS);
+Object.assign(FESTIVAL_THUMBNAILS,MEDICAL_THUMBNAILS);

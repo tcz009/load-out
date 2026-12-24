@@ -1,7 +1,7 @@
 import { BARRIER_ANGLE_STEP } from '../barrier/pit-placement';
 import { COMPONENTS, getComponent, orientationCount, PALETTE_GROUPS } from './components';
 import { keyOfCanonical, placementExtent } from './placement';
-import { roomFootprint, roomKitFor, roomPiecePose, roomPlacementError, roomPreset, historicalPrintworks } from './room-blueprint';
+import { roomFootprint, roomKitFor, roomPiecePose, roomPlacementError, roomPreset, historicalPrintworks, isDrumsheds } from './room-blueprint';
 import { drawingSheetSvg, equipmentCsv, equipmentList, dimensionsOf } from './drawings';
 import { validateDesign, type DesignDef } from './studio';
 import type { ConstructionEngine } from './engine';
@@ -16,7 +16,7 @@ export function drawingPlacement(engine:ConstructionEngine,design:DesignDef,id:s
  if(!comp||![x,z,y,rotation].every(Number.isInteger)||x<0||z<0||y<0||x>=g.width||z>=g.depth||y>=g.height)return {error:'Choose a grid point inside the drawing.'};
  const room=roomPreset(design.tags);
  if(room&&roomKitFor(room).includes(id)){
-  const p=roomPiecePose(id,x,z,rotation%orientationCount(comp.orientationMode),engine.pieces);
+  const p=roomPiecePose(id,x,z,rotation%orientationCount(comp.orientationMode),engine.pieces,room);
   const issue=roomPlacementError(p,engine.pieces,g,room);
   if(issue)return {error:issue};
   const check=engine.check(p);
@@ -105,11 +105,11 @@ export class DrawingSchool {
      const x=this.el.querySelector<HTMLInputElement>('[data-ds-input=x]')!,z=this.el.querySelector<HTMLInputElement>('[data-ds-input=z]')!;
      this.x=Math.round(x.valueAsNumber*2);this.z=Math.round(z.valueAsNumber*2);this.mode='place';this.place(this.x,this.z);break;
     }
-    case 'labels':this.labels=!this.labels;break;case 'zoom-in':this.zoom=historicalPrintworks(roomPreset(this.h.design().tags))?Math.min(12,this.zoom*1.6):Math.min(3,this.zoom+.5);break;case 'zoom-out':this.zoom=historicalPrintworks(roomPreset(this.h.design().tags))?Math.max(1,this.zoom/1.6):Math.max(1,this.zoom-.5);break;case 'fit':this.zoom=1;break;
+    case 'labels':this.labels=!this.labels;break;case 'zoom-in':this.zoom=(historicalPrintworks(roomPreset(this.h.design().tags))||isDrumsheds(roomPreset(this.h.design().tags)))?Math.min(12,this.zoom*1.6):Math.min(3,this.zoom+.5);break;case 'zoom-out':this.zoom=(historicalPrintworks(roomPreset(this.h.design().tags))||isDrumsheds(roomPreset(this.h.design().tags)))?Math.max(1,this.zoom/1.6):Math.max(1,this.zoom-.5);break;case 'fit':this.zoom=1;break;
     case 'undo':this.h.undo();this.selected=null;break;case 'redo':this.h.redo();this.selected=null;break;
     case 'delete':if(this.selected){this.h.remove();this.selected=null;this.message='Selected part removed.';}break;
     case 'save':if(this.h.save()){this.saved=true;this.message='Design saved in your Blueprint library.';}break;
-    case 'svg':{const d=this.h.design();const historic=historicalPrintworks(roomPreset(d.tags));
+    case 'svg':{const d=this.h.design();const historic=historicalPrintworks(roomPreset(d.tags))||isDrumsheds(roomPreset(d.tags));
      const plan=this.scroll.querySelector<SVGSVGElement>('svg.ds-plan');
      if(historic&&plan){
       const copy=plan.cloneNode(true) as SVGSVGElement;copy.removeAttribute('style');copy.removeAttribute('class');

@@ -8,12 +8,332 @@ import type { AssetManifest } from './types';
 
 export const ASSET_MANIFEST: AssetManifest = {
   "schemaVersion": 1,
-  "manifestVersion": "3.3.4",
+  "manifestVersion": "3.3.5",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-24T05:12:00Z",
+  "updated": "2026-12-24T05:33:00Z",
   "assets": [
+    {
+      "id": "equipment.thumb.medical-tent",
+      "displayName": "Medical welfare tent",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional scenic event medical welfare kit.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art; generic first aid signage, no protected emblem.",
+      "tags": [
+        "medical-tent",
+        "medical-welfare"
+      ],
+      "notes": "Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/medical-kit/images/medical-tent.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.medical-tent",
+      "displayName": "Medical welfare tent",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional scenic event medical welfare kit.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art; generic first aid signage, no protected emblem.",
+      "tags": [
+        "medical-tent",
+        "medical-welfare"
+      ],
+      "notes": "Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/medical-kit/models/medical-tent.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 6.19 × 3.382 × 6.299 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and day/dusk lights.",
+        "bones": "None.",
+        "nodes": "19 material-based mesh primitives.",
+        "materials": "Original compact architectural material palette.",
+        "collision": "Decorative preview only, no gameplay boundary or real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative exterior.",
+        "budget": "2,958 triangles, 11 draw primitives; 512 KiB maximum.",
+        "runtime": "Original on-demand game inventory; model matching art, no operational simulation."
+      }
+    },
+    {
+      "id": "equipment.thumb.medical-crew",
+      "displayName": "Medical crew pair",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional scenic event medical welfare kit.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art; generic first aid signage, no protected emblem.",
+      "tags": [
+        "medical-crew",
+        "medical-welfare"
+      ],
+      "notes": "Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/medical-kit/images/medical-crew.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.medical-crew",
+      "displayName": "Medical crew pair",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional scenic event medical welfare kit.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art; generic first aid signage, no protected emblem.",
+      "tags": [
+        "medical-crew",
+        "medical-welfare"
+      ],
+      "notes": "Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/medical-kit/models/medical-crew.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 1.565 × 1.771 × 0.334 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and day/dusk lights.",
+        "bones": "None.",
+        "nodes": "19 material-based mesh primitives.",
+        "materials": "Original compact architectural material palette.",
+        "collision": "Decorative preview only, no gameplay boundary or real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative exterior.",
+        "budget": "6,544 triangles, 11 draw primitives; 512 KiB maximum.",
+        "runtime": "Original on-demand game inventory; model matching art, no operational simulation."
+      }
+    },
+    {
+      "id": "equipment.thumb.medical-ambulance",
+      "displayName": "Medical support ambulance",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional scenic event medical welfare kit.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art; generic first aid signage, no protected emblem.",
+      "tags": [
+        "medical-ambulance",
+        "medical-welfare"
+      ],
+      "notes": "Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/medical-kit/images/medical-ambulance.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.medical-ambulance",
+      "displayName": "Medical support ambulance",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional scenic event medical welfare kit.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art; generic first aid signage, no protected emblem.",
+      "tags": [
+        "medical-ambulance",
+        "medical-welfare"
+      ],
+      "notes": "Game-only visual scenery and inventory; not real medical advice, care, emergency or safety planning.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/medical-kit/models/medical-ambulance.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 2.52 × 2.695 × 5.875 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and day/dusk lights.",
+        "bones": "None.",
+        "nodes": "19 material-based mesh primitives.",
+        "materials": "Original compact architectural material palette.",
+        "collision": "Decorative preview only, no gameplay boundary or real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative exterior.",
+        "budget": "6,168 triangles, 16 draw primitives; 512 KiB maximum.",
+        "runtime": "Original on-demand game inventory; model matching art, no operational simulation."
+      }
+    },
+    {
+      "id": "model.venue.koko-exterior",
+      "displayName": "KOKO / Camden Palace exterior",
+      "category": "environment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio"
+      ],
+      "purpose": "Original playable heritage venue exterior preview.",
+      "replacement": "Preserve distinctive documented facade; replace with matching original game model and render.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned. Venue name used for identification; no affiliation implied.",
+      "source": "Original Blender model, based on Historic England list entry 1272425 and public KOKO 2025 venue brochure.",
+      "tags": [
+        "koko-exterior",
+        "heritage",
+        "venue"
+      ],
+      "notes": "Approximate artistic reconstruction for the game, not surveyed geometry or a real building specification.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/models/venues/koko-exterior.glb",
+      "maxBytes": 2097152,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 22 × 22.73 × 17.05 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and day/dusk lights.",
+        "bones": "None.",
+        "nodes": "19 material-based mesh primitives.",
+        "materials": "Original compact architectural material palette.",
+        "collision": "Decorative preview only, no gameplay boundary or real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative exterior.",
+        "budget": "32,600 triangles, 19 draw primitives; 2 MiB maximum.",
+        "runtime": "Lazy on-demand single-renderer scene; dispose on return to room."
+      }
+    },
+    {
+      "id": "env.thumb.koko-exterior",
+      "displayName": "KOKO / Camden Palace exterior",
+      "category": "environment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio"
+      ],
+      "purpose": "Original playable heritage venue exterior preview.",
+      "replacement": "Preserve distinctive documented facade; replace with matching original game model and render.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned. Venue name used for identification; no affiliation implied.",
+      "source": "Original Blender model, based on Historic England list entry 1272425 and public KOKO 2025 venue brochure.",
+      "tags": [
+        "koko-exterior",
+        "heritage",
+        "venue"
+      ],
+      "notes": "Approximate artistic reconstruction for the game, not surveyed geometry or a real building specification.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/venue-previews/koko-exterior.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
     {
       "id": "equipment.thumb.prolight-mirror-ball",
       "displayName": "Mirror ball & scenic goalpost",

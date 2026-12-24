@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.3.5 — Heritage venues and medical welfare (beta)
+
+- Reference-led editable theatre room and original high-detail exterior, based on Historic England's listing, KOKO's 2025 venue brochure and the architect's restoration portfolio. Existing compact practice room remains.
+- Exterior scene shares the existing editor renderer; day/dusk, orbit, reset and return to the untouched plan. Original GLB and matching thumbnail are fetched on demand.
+- Three separately editable DRUMSHEDS X/Y/Z rooms using official filming-brochure envelopes and inset half-metre construction grids; Z ceiling estimated. Distinct game show production and cinematic preview. Original compact room retained.
+- Bagley’s upstairs main and Gold Bar, plus the Rocket Great Hall and separate 1994 classics-inspired arena: original historically informed game rooms with distinct architecture and period touring kit. No claim of surveyed historic floor plans.
+- Three original medical welfare kit models and image renders (tent, two crew, small support ambulance), individually hireable, placeable and included in the existing 45-checkpoint festival welfare build. No real medical advice, emergency planning or operational guidance.
+- Successful Own Your Event GO now reliably gives Jim’s one requested reveal line priority over earlier optional instructions, while preserving all audio preferences and once-per-project gate.
+- These are approximate game recreations, not surveyed floor plans, actual venue safety specifications or venue endorsements.
+
 ## 3.3.4 — Festival integration and progressive show contracts (beta)
 
 - Field to Festival now builds the solid SteelShield perimeter with separate pedestrian/vehicle gates and native-size individual modular pit sections; the original 45 checkpoint saves and crew-assist route remain. Stage hardware tin is a selectable fictional inventory check. No real venue safety or assembly guidance.

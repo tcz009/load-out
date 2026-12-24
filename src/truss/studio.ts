@@ -5,7 +5,7 @@
  * stored under its own localStorage key. Designs can be exported, imported,
  * validated and converted into playable Build It challenges.
  */
-import { roomPreset, roomPlacementError, historicalPrintworks } from './room-blueprint';
+import { roomPreset, roomPlacementError, historicalPrintworks, isDrumsheds } from './room-blueprint';
 import { findOrientationForDirs, getComponent, orientationCount, requireComponent } from './components';
 import { equipmentSummary, dimensionsOf } from './drawings';
 import { LEVELS } from './levels';
@@ -82,7 +82,7 @@ function validGrid(grid: unknown, tags?: readonly string[]): grid is GridSize {
   if (typeof grid !== 'object' || grid === null) return false;
   const g = grid as Record<string, unknown>;
   const room=roomPreset(tags);
-  if(historicalPrintworks(room)&&room)return g.width===room.grid.width&&g.depth===room.grid.depth&&g.height===room.grid.height;
+  if((historicalPrintworks(room)||isDrumsheds(room))&&room)return g.width===room.grid.width&&g.depth===room.grid.depth&&g.height===room.grid.height;
   return (
     typeof g.width === 'number' &&
     typeof g.depth === 'number' &&

@@ -1,0 +1,10 @@
+# Bagley's Studios: 1990s King's Cross tribute
+
+These two independent, editable game rooms evoke the former Eastern Coal Drops warehouse, rather than reproduce a historical surveyed floor plan. Grid sizes, positions and production kit are fictional artistic examples, not evidence of the real dimensions or capacity, nor real venue advice.
+
+- **Upstairs main room**: Andrew Whitehead's [Curious King's Cross extract](https://www.curiouslondon.net/extract-raving-at-bagleys.html) records a former promoter recalling the upstairs room's exposed brick painted purple, and the former Gold Bar/foyer DJ space. [King's Cross Coal Drops history](https://www.kingscross.co.uk/meet-mr-coal-drops) documents original overhead timber from the main dancefloor. Original interpretation: purple brick, tall arch-shaped bays, overhead timber and steel, two turntables and a large flanking horn-bin PA. The exact arch, beam, equipment and room positions are not attested.
+- **Gold Bar foyer**: the same first-hand recollection identifies this as the room at entrance level with a DJ. The original game scene uses lower amber-lit masonry, separate bars, tables and a compact horn-based PA; no claim that the original bar's decor matched these colors.
+- [Dave Swindells' official King's Cross historical feature](https://www.kingscross.co.uk/from-bagleys-to-spiritland) describes the expansive multi-room era and includes contemporary photographs. These two playable rooms are independent interpretations, not a reproduction of all five spaces.
+- [Camden Railway Heritage Trust's Club City history](https://crht.thinknewr.com/history/kings-cross-railway-lands/club-city/) provides context for the former industrial railway site. No adjacent nightclub's documented layout is attributed to Bagley's.
+
+All masonry geometry and textures are original procedural art. Existing in-game DJ rig, raised deck, horn stacks, separate lasers, haze and lighting are editable independently. No external archival recording, image or music is embedded.

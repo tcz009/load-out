@@ -173,11 +173,13 @@ for(let c=0;c<2;c++)put(t3,'festival-camping-tunnel',-40+c*4.1,0,10);
 const w1=job('welfare','Place crew cabins',[34,0,13],[32,1.2,15],[46,13,35]);
 const w2=job('welfare','Install portable toilets',[-34,0,31],[-27,1,30],[-12,13,43]);
 const w3=job('welfare','Shower and changing facilities',[34,0,25],[34,1.2,23],[46,13,39]);
-const w4=job('welfare','Accessible toilet and handwash',[-22,0,32],[-25,1,30],[-12,13,43]);
+const w4=job('welfare','Accessible welfare and medical point',[-22,0,32],[-19,1.2,28],[-2,19,46]);
 put(w1,'crew-office-cabin',33.5,0,7);put(w1,'crew-welfare-cabin',33.5,0,13.8);
 for(let i=0;i<8;i++)put(w2,'welfare-portable-wc',-34+i*1.23,0,31);
 put(w3,'crew-shower-cabin',33.5,0,20.6);put(w3,'crew-changing-cabin',33.5,0,27.4);
 put(w4,'welfare-access-wc',-23.3,0,31);put(w4,'welfare-handwash-station',-21.2,0,31);put(w4,'welfare-water-ibc',-20,0,33);
+// Three original, independent scenic medical items within the existing saved checkpoint.
+put(w4,'medical-tent',-14.5,0,25);put(w4,'medical-crew',-14.5,0,29.1);put(w4,'medical-ambulance',-9.65,0,25);
 const v1=job('food','Food vans arrive',[18,0,33],[19,1.5,32],[36,15,45]);
 const v2=job('food','Festival bar',[28,0,22],[26,1.5,22],[38,13,38]);
 const v3=job('food','Food village',[25,0,27],[25,1.5,28],[37,16,45]);
@@ -204,4 +206,5 @@ for(let i=0;i<4;i++){
 }
 job('show','Power on and open the show',[M.x,1.6,1],SITE_FOCUS,SITE_CAMERA);
 export const FIELD_LAYOUT=layout;
+export const MEDICAL_FIELD_CHECKPOINT=Object.values(FIELD_LAYOUT).flat().findIndex(t=>t.parts.some(p=>p.id==='medical-tent'))+1;
 export const ALL_FIELD_PARTS=Object.values(layout).flatMap(tasks=>tasks.flatMap(t=>t.parts));

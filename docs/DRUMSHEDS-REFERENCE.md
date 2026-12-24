@@ -1,0 +1,4 @@
+# DRUMSHEDS rooms: public dimensions and original game interpretation
+
+Sources: [official 2024 filming brochure](https://drumshedslondon.com/app/uploads/2024/04/filming-brochure.pdf#page=18) (room dimensions, photography and p22 public floor-plan); [official spaces](https://drumshedslondon.com/spaces/) (room identities).
+X shell width 95.8 m, depth 87.8 m, height 8 m. Y shell width 22.6 m, depth 86.7 m, height 4.4 m. Z shell width 12.7 m, depth 26.4 m; its ceiling height is not stated in the brochure, so the 3.5 m game ceiling is illustrative. Editable floor grid rounds width/depth down to the nearest half-metre (95.5×87.5, 22.5×86.5, 12.5×26). Production is original editable staging, not the venue's actual PA, lighting, structural, security or event plan. Industrial steel detailing and the small caged booth are original interpretations. Existing compact Drumsheds practice room and its save ID are untouched. No crowd/capacity or safety advice.
