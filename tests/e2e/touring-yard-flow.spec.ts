@@ -1,0 +1,24 @@
+import {test,expect} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+import {TOURING_FIELD_CHECKPOINT} from '../../src/festival/festival-layout';
+test.use({serviceWorkers:'block'});
+test('Field to Festival actual artist parking and equipment apron; Full Shift cargo yard',async({page},info)=>{
+ test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));const loaded=new Set<string>();
+ page.on('response',r=>{if(r.ok()&&r.url().includes('/touring-transport/models/'))loaded.add(r.url().split('/').at(-1)!);});
+ await page.addInitScript(step=>{if(!localStorage.getItem('loadout.field-to-festival.v1'))localStorage.setItem('loadout.field-to-festival.v1',JSON.stringify({step,hardwareChecked:true}));},TOURING_FIELD_CHECKPOINT-1);
+ await boot(page);await page.evaluate(()=>{const a=(window as any).__loadout.audio;a.setSettings({voiceEnabled:false,subtitles:false,banterFrequency:'off'});a.stopVoice();});
+ await openWorkshopJob(page,'open-field-to-festival');const field=page.getByTestId('field-to-festival');
+ await expect(field).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});
+ await page.getByTestId('f2f-assist').click();await expect.poll(async()=>Number(await field.getAttribute('data-step'))).toBeGreaterThanOrEqual(TOURING_FIELD_CHECKPOINT);
+ await expect(page.getByTestId('f2f-touring')).toContainText('2/2');
+ await expect.poll(()=>loaded.size).toBe(3);await page.getByTestId('f2f-touring').click();
+ await page.screenshot({path:info.outputPath('festival-artist-coaches.png')});
+ await page.getByTestId('f2f-loading-bay').click();await page.screenshot({path:info.outputPath('festival-equipment-loading-bay.png')});
+ await field.locator('.f2f-head [data-f2f=exit]').click();
+ loaded.clear();await openWorkshopJob(page,'open-tour-day');const tour=page.getByTestId('tour-day');
+ await expect(tour).toHaveAttribute('data-ready','true',{timeout:120000});
+ await tour.locator('[data-tour-action=yard]').click();await expect(tour.locator('[data-tour=camera-label]')).toContainText('ARTIST LOADING BAY');
+ await page.screenshot({path:info.outputPath('full-shift-loading-yard.png')});
+ expect(errors).toEqual([]);
+});

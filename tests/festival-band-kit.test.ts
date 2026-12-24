@@ -9,8 +9,8 @@ describe('Festival & Band Complete Handover — catalogue and stock', () => {
   it('registers 101 separate Blueprint display pieces with exact thumbs and GLBs, no references', () => {
     expect(FESTIVAL_BLUEPRINTS).toHaveLength(101);
     expect(FESTIVAL_TRANSPORT).toHaveLength(29);
-    expect(Object.keys(FESTIVAL_THUMBNAILS)).toHaveLength(140); // original 130 plus medical/security and entrance/fairground props
-    expect(Object.keys(FESTIVAL_MODEL_URLS)).toHaveLength(140);
+    expect(Object.keys(FESTIVAL_THUMBNAILS)).toHaveLength(143); // original 130 plus medical/security, entrance/fairground and touring transport props
+    expect(Object.keys(FESTIVAL_MODEL_URLS)).toHaveLength(143);
     for (const p of FESTIVAL_BLUEPRINTS) {
       expect(requireComponent(p.id).cosmetic, p.id).toBe(true);
       expect(KIT_COMPONENT_THUMBNAILS[p.id], p.id).toContain(`festival-kit/images/${p.id}.png`);

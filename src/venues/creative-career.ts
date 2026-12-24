@@ -6,7 +6,7 @@ export const DEPARTMENTS=['Forklift','Truss construction','Telehandler','Floorin
 export type Department=typeof DEPARTMENTS[number];
 const KEY='loadout.event-builder.training.v1';
 export function trained(raw:unknown):Department[]{return Array.isArray(raw)?DEPARTMENTS.filter(d=>raw.includes(d)):[];}
-export function readTraining(storage:Pick<Storage,'getItem'>=localStorage){try{const list=trained(JSON.parse(storage.getItem(KEY)||'[]'));const add=(d:Department)=>{if(!list.includes(d))list.push(d);};const parse=(k:string)=>{try{return JSON.parse(storage.getItem(k)||'null');}catch{return null;}};const fork=parse('loadout.forklift.v1');if(Object.values(fork?.stars??{}).some(n=>typeof n==='number'&&n>0))add('Forklift');const truss=parse('loadout.truss.v1');if(Object.values(truss?.best??{}).some(r=>typeof (r as {stars?:number})?.stars==='number'&&((r as {stars:number}).stars)>0))add('Truss construction');if(storage.getItem('loadout-seating-conference')==='1')add('Seating');return DEPARTMENTS.filter(d=>list.includes(d));}catch{return [];}}
+export function readTraining(storage:Pick<Storage,'getItem'>=localStorage){try{const list=trained(JSON.parse(storage.getItem(KEY)||'[]'));const add=(d:Department)=>{if(!list.includes(d))list.push(d);};const parse=(k:string)=>{try{return JSON.parse(storage.getItem(k)||'null');}catch{return null;}};const fork=parse('loadout.forklift.v1');if(Object.values(fork?.stars??{}).some(n=>typeof n==='number'&&n>0))add('Forklift');const truss=parse('loadout.truss.v1');if(Object.values(truss?.best??{}).some(r=>typeof (r as {stars?:number})?.stars==='number'&&((r as {stars:number}).stars)>0))add('Truss construction');if(storage.getItem('loadout-seating-conference')==='1')add('Seating');if(readEventLedger(storage).exhibitionProgress?.includes('expo-small'))add('Exhibition');return DEPARTMENTS.filter(d=>list.includes(d));}catch{return [];}}
 export function markCrew(d:Department){try{const list=readTraining();if(!list.includes(d))localStorage.setItem(KEY,JSON.stringify([...list,d]));}catch{/* optional browser persistence */}}
 export const CORE_DEPARTMENTS=['Forklift','Truss construction','Barriers','Power'] as const;
 export function creativeCareer(stars:number,departments:readonly Department[],earnedCredits=0,completedVenues:readonly VenueFamily[]=[]){
@@ -17,3 +17,11 @@ export function creativeCareer(stars:number,departments:readonly Department[],ea
 }
 export function careerVenueAllowed(c:ReturnType<typeof creativeCareer>,family:VenueFamily){return c.advanced||c.unlocked&&(family==='park'||(c.paidPath&&(family!=='stadium'||c.settledVenueCount>=2)));}
 export function currentCreativeCareer(){const ledger=readEventLedger();return creativeCareer(totalStars(readSave()),readTraining(),credits(ledger),completedShowFamilies(ledger));}
+
+/** Describe the same unlock predicate used by the actual venue selection. */
+export function careerPathText(c:ReturnType<typeof creativeCareer>){
+ if(c.advanced||c.unlocked&&c.paidPath&&c.settledVenueCount>=2)return 'All event career venues unlocked.';
+ if(c.unlocked&&c.paidPath)return 'Park, field, arena and expo career unlocked. Complete one more different venue to unlock stadium.';
+ if(c.unlocked)return 'Park career unlocked. Finish a park show and return all hire kit with the client brief met to unlock field, arena and expo.';
+ return 'Earn three stars and four core qualifications: Forklift, Truss, Barriers and Power. Practice is free.';
+}

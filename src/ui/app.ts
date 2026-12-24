@@ -1,3 +1,5 @@
+import type {StadiumChangeoverJob} from '../stadium/stadium-changeover-job';
+import type {OperationsIndex} from '../ops-index/operations-index';
 import type { GafferCinematic } from './gaffer-cinematic';
 import type {PontoonJob} from '../pontoon/pontoon-job';
 import type {DroneJob} from '../drone/drone-job';
@@ -9,8 +11,8 @@ import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {WORKSHOP_GROUPS,LED_JOBS,groupForAction,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {FESTIVAL_THUMBNAILS} from '../festival/festival-kit';
-import {credits,readEventLedger} from '../venues/creative-results';
-import {creativeCareer,readTraining,DEPARTMENTS} from '../venues/creative-career';
+import {completedShowFamilies,credits,readEventLedger} from '../venues/creative-results';
+import {creativeCareer,careerPathText,readTraining,DEPARTMENTS} from '../venues/creative-career';
 import {TICKETS,readPlantProgress} from '../plant/training';
 import type {CreativeEvent} from '../venues/creative-event';
 import type {VenueTakeover} from '../venues/venue-job';
@@ -440,6 +442,7 @@ export class LoadOutApp {
   private venueJob: VenueTakeover | CreativeEvent | null = null;
   private festivalJob: FieldToFestivalJob | null = null;
   private tourDayJob: TourDayJob | null = null;
+  private stadiumJob: StadiumChangeoverJob | null = null;
   private nyeJob: NyeJob | null = null;
   private droneJob: DroneJob | null = null;
   private pontoonJob: PontoonJob | null = null;
@@ -447,7 +450,8 @@ export class LoadOutApp {
   private crewContracts: CrewContracts | null = null;
   private emptiesJob: EmptiesJob | null = null;
   private plantYard: PlantYard | null = null;
-  private overlayOpening: 'empties' | 'advanced-contracts' | 'plant-yard' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
+  private operationsIndex:OperationsIndex|null=null;
+  private overlayOpening: 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -1395,7 +1399,7 @@ export class LoadOutApp {
   private renderWorkshopScreen(): void {
     const screen=this.byId('screen-workshop');
     const group=WORKSHOP_GROUPS.find(g=>g.id===this.workshopGroup);
-    if(!group){screen.innerHTML=`<div class="page-head"><p class="eyebrow">CREW WORKSHOP</p><h1>Choose your department.</h1><p>Learn the trade, take on a full event or browse the equipment. Everything in its place.</p></div><div class="department-grid workshop-department-grid">${this.departmentCardsHtml()}</div><p class="page-footnote">Each department uses the same kit and game progress.</p>`;return;}
+    if(!group){screen.innerHTML=`<div class="page-head"><p class="eyebrow">CREW WORKSHOP</p><h1>Choose your department.</h1><p>Learn the trade, take on a full event or browse the equipment. Everything in its place.</p></div><button type="button" class="ops-index-entry secondary-button" data-action="open-operations-index"><span><strong>Operations Manual</strong><small>Game inventory, jobs, earnings, voices, sound effects, films and connections</small></span><span aria-hidden="true">›</span></button><div class="department-grid workshop-department-grid">${this.departmentCardsHtml()}</div><p class="page-footnote">Each department uses the same kit and game progress.</p>`;return;}
     const led=this.workshopLed&&group.id==='production';
     screen.innerHTML=`<div class="workshop-breadcrumb"><button type="button" data-action="${led?'workshop-group':'workshop-overview'}"${led?' data-group="production"':''} class="workshop-back">‹ ${led?'Show production':'All departments'}</button><span>${esc(group.title)}${led?' / LED':''}</span></div><div class="page-head workshop-heading"><span class="department-icon" style="--department-accent:${group.accent}">${menuIcon(led?'led':group.icon)}</span><div><p class="eyebrow">${led?'LED WALL CREW':'CREW WORKSHOP'}</p><h1>${led?'LED Technician':esc(group.title)}</h1><p>${led?'Three build shifts and three advanced LED contracts.':esc(group.caption)}</p></div></div><div class="workshop-jobs-grid">${(led?LED_JOBS:group.jobs).map(j=>this.workshopJobHtml(j,group.accent)).join('')}${!led&&group.id==='production'?'<button type="button" class="workshop-job-card led-menu-card" data-action="open-led-menu" style="--department-accent:#7dcaff"><span class="workshop-job-art">'+menuIcon('led')+'</span><span class="workshop-job-copy"><span class="eyebrow">6 LED CHALLENGES</span><strong>LED Technician</strong><small>Panel build · ground stack · flown wall · advanced jobs</small></span><span class="workshop-arrow" aria-hidden="true">›</span></button>':''}</div>${group.id==='logistics'&&readDelivery()?'<button type="button" class="secondary-button workshop-resume" data-action="resume-delivery-workshop">Resume delivery →</button>':''}`;
   }
@@ -1467,7 +1471,7 @@ export class LoadOutApp {
     const screen = this.byId('screen-crew');
     const livery = activeLivery(this.save);
     const kit = activeCrewKit(this.save);
-    const ledger=readEventLedger();const qualification=creativeCareer(totalStars(this.save),readTraining(),credits(ledger));
+    const ledger=readEventLedger();const qualification=creativeCareer(totalStars(this.save),readTraining(),credits(ledger),completedShowFamilies(ledger));
     const plantProgress=readPlantProgress();
     const unlockedVehicles = VEHICLES.filter((v) => isVehicleUnlocked(this.save, v.unlockLevel)).length;
     const vehicles = VEHICLES.map((vehicle) => {
@@ -1521,9 +1525,9 @@ export class LoadOutApp {
         ${this.statCard('Truck Tetris best', String(this.save.stats.tetrisBest), '#8d66ff')}
         ${this.statCard('Daily streak', `${this.save.stats.dailyStreak} day${this.save.stats.dailyStreak === 1 ? '' : 's'}`, '#ff7d48')}
       </div>
-      <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">EVENT BUILDER CAREER</span><h2>Crew qualifications</h2></div><span class="tiny-note">${qualification.trained.length} / ${DEPARTMENTS.length}</span></div><div class="crew-training-grid">${DEPARTMENTS.map(d=>`<span class="training-chip${qualification.trained.includes(d)?' done':''}">${qualification.trained.includes(d)?'✓':'○'} ${esc(d)}</span>`).join('')}</div><p class="page-footnote">${qualification.advanced?'All event career venues unlocked.':qualification.unlocked?'Park career unlocked. Earn eight stars and all 16 departments for the full venue roster.':'Earn three stars and four core qualifications: Forklift, Truss, Barriers and Power.'}</p><button type="button" class="secondary-button" data-action="workshop-overview">Go to Workshop →</button></section>
+      <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">EVENT BUILDER CAREER</span><h2>Crew qualifications</h2></div><span class="tiny-note">${qualification.trained.length} / ${DEPARTMENTS.length}</span></div><div class="crew-training-grid">${DEPARTMENTS.map(d=>`<span class="training-chip${qualification.trained.includes(d)?' done':''}">${qualification.trained.includes(d)?'✓':'○'} ${esc(d)}</span>`).join('')}</div><p class="page-footnote">${esc(careerPathText(qualification))}</p><button type="button" class="secondary-button" data-action="workshop-overview">Go to Workshop →</button></section>
       <section class="locker-section crew-qualification"><div class="section-heading"><div><span class="eyebrow">PLANT TRAINING YARD</span><h2>Game tickets</h2></div><span class="tiny-note">${TICKETS.filter(t=>plantProgress[t.id]?.assessment).length} / 6</span></div><div class="crew-training-grid">${TICKETS.map(t=>`<span class="plant-ticket-chip ${plantProgress[t.id]?.assessment?' done':''}">${plantProgress[t.id]?.assessment?'✓':'○'} ${esc(t.name)}</span>`).join('')}</div><p class="page-footnote">Training, practical assessment and a harder shift for every game-only ticket. These are not real operator qualifications.</p><button type="button" class="secondary-button" data-action="open-plant-yard">Go to Plant Training Yard →</button></section>
-      <section class="locker-section event-ledger"><div class="section-heading"><div><span class="eyebrow">EVENT COMPLETIONS</span><h2>Your event ledger</h2></div><span class="tiny-note">${credits(ledger).toLocaleString('en-GB')} bonus cr</span></div>${ledger.results.length?ledger.results.map(r=>`<div class="event-ledger-line"><strong>${esc(r.name)} · ${esc(r.family)}</strong><small>${r.career?'Career':'Practice'} · ${r.pieces} pieces · ${r.cost.toLocaleString('en-GB')} cr · ${r.plays} show(s)</small></div>`).join(''):'<p class="page-footnote">Power on your first valid event to record it here. Earn a hire-credit bonus once for each career venue family.</p>'}</section>
+      <section class="locker-section event-ledger"><div class="section-heading"><div><span class="eyebrow">EVENT COMPLETIONS</span><h2>Your event ledger</h2></div><span class="tiny-note">${credits(ledger).toLocaleString('en-GB')} bonus cr</span></div>${ledger.results.length?ledger.results.map(r=>`<div class="event-ledger-line"><strong>${esc(r.name)} · ${esc(r.family)}</strong><small>${r.career?'Career':'Practice'} · ${r.pieces} pieces · ${r.cost.toLocaleString('en-GB')} cr · ${r.plays} show(s)${(()=>{const receipt=ledger.settlements?.find(s=>s.projectId===r.projectId)?.receipt;return receipt?' · '+receipt.score+'/100 · '+(receipt.net>=0?'Profit ':'Loss ')+Math.abs(receipt.net).toLocaleString('en-GB')+' cr'+(receipt.metBrief?'':' · Brief missed'):r.rating?' · '+r.rating.score+'/100':'';})()}</small></div>`).join(''):'<p class="page-footnote">Finish your first show and return all hire kit to record the result. Career projects settle once; successful profitable briefs earn hire credits.</p>'}</section>
       <section class="locker-section">
         <div class="section-heading"><div><span class="eyebrow">THE FLEET</span><h2>Five British motors</h2></div><span class="tiny-note">${unlockedVehicles} / ${VEHICLES.length} unlocked</span></div>
         <div class="vehicle-grid">${vehicles}</div>
@@ -1904,6 +1908,7 @@ export class LoadOutApp {
         <button type="button" class="secondary-button" data-action="help-mode" data-help-mode="written" aria-pressed="true">Written guide</button>
         <button type="button" class="secondary-button" data-action="help-mode" data-help-mode="videos" aria-pressed="false">▶ Video guides</button>
       </div>
+      ${this.screen!=='game'?'<button type="button" class="secondary-button" data-action="open-operations-index">Open Operations Manual · complete game index →</button>':''}
       <div data-help-written>
       <ol class="help-steps">
         <li><b>1</b><span><strong>Pick a kit box.</strong> Tap a card in the manifest. The ghost preview shows where the auto-assist thinks it fits.</span></li>
@@ -2345,6 +2350,22 @@ export class LoadOutApp {
     });
   }
 
+  private async openOperationsIndex():Promise<void>{
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    const returnAction=this.modalKind==='help'?'menu-help':'open-operations-index';
+    this.closeModalInternal();this.overlayOpening='ops-index';this.clearPendingCues();this.audio.stopVoice();
+    try{
+      const {OperationsIndex,allowedOpsAction}=await import('../ops-index/operations-index');
+      const close=()=>{this.operationsIndex?.destroy();this.operationsIndex=null;this.deactivateOverlay();};
+      const navigate=(action:string)=>{if(!allowedOpsAction(action))return;close();window.requestAnimationFrame(()=>this.handleAction(action,document.createElement('button'),new MouseEvent('click')));};
+      this.operationsIndex=new OperationsIndex(this.appEl,{onExit:close,onAction:navigate,onGuide:id=>{close();window.requestAnimationFrame(()=>{this.openHelp();this.switchHelpMode('videos');if(id)this.selectHelpVideo(id);});},
+        onAudio:active=>{if(active){this.clearPendingCues();this.audio.stopVoice();this.audio.setSettings({...this.audioPreferences(),muteAll:true});}else this.audio.setSettings(this.audioPreferences());},
+        audioVolume:kind=>{const p=this.audioPreferences();return p.muteAll?0:p.masterVolume*(kind==='voice'?p.voiceVolume:p.sfxVolume);}
+      });
+      this.activateOverlay(this.operationsIndex.root,'Operations Manual',returnAction);
+    }catch(error){console.error('Operations Manual could not open',error);this.toast('Operations Manual could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
   private async openEmpties(): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='empties';this.audio.stopVoice();
@@ -2592,6 +2613,17 @@ export class LoadOutApp {
       this.nyeJob=new NyeJob(this.appEl,this.audio,{onExit:()=>{this.nyeJob?.destroy();this.nyeJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu')});
       this.activateOverlay(this.nyeJob.root,'London Eye NYE career preview','open-nye-crew');
     }catch(error){console.error('NYE Crew could not open',error);this.toast('NYE Crew could not open. Try again.');}
+    finally{this.overlayOpening=null;}
+  }
+
+  private async openStadiumChangeover(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
+    try {
+      const {StadiumChangeoverJob}=await import('../stadium/stadium-changeover-job');
+      this.stadiumJob=new StadiumChangeoverJob(this.appEl,this.audio,()=>{this.stadiumJob?.destroy();this.stadiumJob=null;this.deactivateOverlay();});
+      this.activateOverlay(this.stadiumJob.root,'Stadium Summer Changeover career preview','open-stadium-changeover');
+    }catch(error){console.error('Stadium Changeover could not open',error);this.toast('Stadium Changeover could not open. Try again.');}
     finally{this.overlayOpening=null;}
   }
 
@@ -3254,6 +3286,8 @@ export class LoadOutApp {
       case 'open-nye-crew':
         void this.openNyeCrew();
         return;
+      case 'open-stadium-changeover':
+        void this.openStadiumChangeover();return;
       case 'open-tour-day':
         void this.openTourDay();
         return;
@@ -3265,6 +3299,9 @@ export class LoadOutApp {
         return;
       case 'open-truss-master':
         void this.openTrussMaster();
+        return;
+      case 'open-operations-index':
+        void this.openOperationsIndex();
         return;
       case 'open-kit-showroom':
         void this.openKitShowroom();
@@ -4596,7 +4633,7 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.emptiesJob || this.plantYard || this.crewContracts || this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
+      if (this.stadiumJob || this.emptiesJob || this.plantYard || this.crewContracts || this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
         this.telehandler?.update(dt);
         this.followspot?.update(dt);
         this.barrierShift?.update(dt);

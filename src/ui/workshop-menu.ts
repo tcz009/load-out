@@ -1,3 +1,5 @@
+import {BARRIER_FAMILIES} from '../barrier/barrier-progression';
+import {LOGISTICS_JOBS} from '../barrier/logistics-plan';
 /** One menu register for the playable crew jobs. Existing action IDs remain stable. */
 export type WorkshopGroupId='logistics'|'site'|'rigging'|'production'|'events'|'showrooms';
 export type MenuIcon='home'|'career'|'workshop'|'crew'|'settings'|'truck'|'site'|'rigging'|'production'|'events'|'showrooms'|'led'|'play'|'power'|'forklift'|'sound'|'seat'|'barrier'|'cable';
@@ -18,7 +20,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-site-access','Site Access Crew','LOAD-IN & ACCESS','Three shifts · site set-up, deliveries and recovery','site','site-utility-cart'),
   job('open-chippy-crew','Chippy Crew','RETAIL FIT-OUT','Build and strike a shopping-centre kiosk','site','review-chapter-8'),
   job('open-flooring-crew','Flooring Crew','PITCH & GROUND','Four shifts · trackway, pedestrian flooring and route planning','site','flooring-heavy-trackway-mat'),
-  job('open-barrier-shift','Barrier Crew','CROWD PROTECTION','15 shifts · train, plan, show and strike · five barrier types','barrier','mojo-front-barrier'),
+  job('open-barrier-shift','Barrier Crew','CROWD PROTECTION',(BARRIER_FAMILIES.length*3)+' training shifts + '+LOGISTICS_JOBS.length+' logistics jobs · build, inspect and return','barrier','mojo-front-barrier'),
   job('open-seating-crew','Seating Crew','AUDIENCE SETUP','Conference seating, grandstands and VIP','seat','seating-folding-chair'),
   job('open-power-crew','Power Crew','DISTRIBUTION','Generator, cable covers, separate feeds and power-up','power','power-generator-trailer'),
   job('open-advanced-site','Advanced Site Contracts','SIX GRADED JOBS','Seating layout and virtual power allocation','site'),
@@ -43,6 +45,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-nye-crew','London Eye NYE','LIGHTING CAREER PREVIEW','Three shifts · 32 pods · midnight lighting and load-outs','events'),
   job('open-drone-crew','Drone Show Crew','ENTERTAINMENT CAREER PREVIEW','Three shifts · case allocation · cue calling · night show','events'),
   job('open-pontoon-crew','Pontoon Crew','RIVERSIDE CAREER PREVIEW','Three shifts · floating platform · riverside show · strike','events'),
+  job('open-stadium-changeover','Stadium Summer Changeover','FIVE LINKED SHIFTS','Concert, baseball, monster trucks, athletics and football restoration','events','seating-grandstand-tip-up-seat'),
   job('open-tour-day','The Full Shift','CAREER PROTOTYPE','Morning rig, artist vans, headline show and touring load out','events'),
   job('open-venue-takeover','Venue Generator','EVENT TAKEOVER','Stadiums, parks, fields, indoor arenas and exhibitions','events'),
   job('open-own-event','Own Your Event','CREATIVE MODE','Choose a site · hire kit · build and power up your own event','play'),

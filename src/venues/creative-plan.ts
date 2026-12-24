@@ -1,3 +1,4 @@
+import {TOURING_TRANSPORT_KIT,touringTransportItem} from '../touring/touring-transport-kit';
 import {exhibitionContractId,EXHIBITION_CHALLENGE_SEED,type ExhibitionContractId} from './exhibition-scenarios';
 import {PROLIGHT_KIT} from '../truss/prolight-kit';
 import {PIT_VARIANT_KIT} from '../barrier/pit-variant-kit';
@@ -7,7 +8,7 @@ import {TOURING_LIGHTS,ACCESS_COMPONENTS} from '../touring/touring-kit';
 import {ENTRANCE_KIT,entranceKitItem,SITE_TRESTLE} from '../festival/entrance-kit';
 import {SECURITY_KIT,securityKitItem,siteSceneryKitItem} from '../festival/security-kit';
 import {MEDICAL_KIT,medicalKitItem} from '../festival/medical-kit';
-import {FESTIVAL_BLUEPRINTS} from '../festival/festival-kit';
+import {FESTIVAL_BLUEPRINTS,scaffoldKitItem} from '../festival/festival-kit';
 import {COMPONENTS} from '../truss/components';
 import {FIELD_LAYOUT,MAIN,LOUNGE,type Placement,type Vec} from '../festival/festival-layout';
 import {normalizeLogistics,newLogistics,type LogisticsState} from './creative-logistics';
@@ -22,6 +23,7 @@ const centre=(parts:Placement[],x:number,z:number)=>parts.map(p=>({...p,p:[p.p[0
 const pack=(id:string,name:string,group:string,parts:Placement[],tags:string[],footprint?:readonly[number,number],overlay=false):CreativeAsset=>({id,name,group,parts,price:parts.reduce((a,p)=>a+cost(p.id),0),tags,footprint,overlay});
 const single=(id:string,name:string,group:string,tags:string[]=[]):CreativeAsset=>{const dim=siteSceneryKitItem(id)?.dims??pitVariant(id)?.dims??PROLIGHT_KIT.find(p=>p.id===id)?.dims;return pack(id,name,group,[{id,p:[0,0,0]}],tags,dim?[dim[0],dim[2]]:undefined);};
 const stage=centre(FIELD_LAYOUT.stage.flatMap(t=>t.parts).filter(p=>!['festival-cowshed','festival-loading-dock','stage-hardware-tin'].includes(p.id)),MAIN.x,MAIN.z);
+const scaffoldPlatform=centre(FIELD_LAYOUT.stage.slice(0,3).flatMap(t=>t.parts).filter(p=>scaffoldKitItem(p.id)),MAIN.x,MAIN.z);
 const lounge=centre(FIELD_LAYOUT.lounge.slice(0,3).flatMap(t=>t.parts),LOUNGE.x,LOUNGE.z);
 const prod=centre(FIELD_LAYOUT.production.flatMap(t=>t.parts).filter(p=>!['festival-delay-tower','festival-foh-tower'].includes(p.id)&&Math.abs(p.p[0]-MAIN.x)<12&&Math.abs(p.p[2]-MAIN.z)<8),MAIN.x,MAIN.z);
 const chairs=Array.from({length:24},(_,i):Placement=>({id:'seating-folding-chair',p:[(i%6-2.5)*.8,0,(Math.floor(i/6)-1.5)*.95],rotation:[0,Math.PI,0]}));
@@ -40,6 +42,7 @@ const expoIsland:Placement[]=[...expoDrapePhases[0].parts,
  {id:'seating-folding-chair',p:[.65,0,.9],rotation:[0,Math.PI,0]}];
 const packs=[
  pack('set-headline','Headline stage · outdoor','Build sets',stage,['stage'],[23,14]),
+ pack('set-scaffold-platform','System scaffold stage platform','Build sets',scaffoldPlatform,['stage','scaffold'],[26,14]),
  pack('set-arena','Headline stage · indoor','Build sets',stage.filter(p=>!['festival-roof-panel','festival-roof-rafter'].includes(p.id)),['stage'],[23,14]),
  pack('set-lounge','Live lounge · stage + AV','Build sets',lounge,['stage','audio','lighting','screen'],[12,10]),
  pack('set-production','Headline production · LED, PA and lights','Build sets',prod,['audio','lighting','screen'],[24,14],true),
@@ -52,7 +55,7 @@ const packs=[
  pack('set-power','Power distribution and generator','Build sets',[{id:'power-generator-trailer',p:[0,0,0]},{id:'power-stage-distro',p:[2,0,0]},{id:'power-feeder-coil',p:[2,0,1]},{id:'cable_ramp',p:[0,0,2]}],['power'],[5,5]),
  pack('set-pit','Front-of-stage barrier sections','Build sets',Array.from({length:4},(_,i)=>({id:'mojo-front-barrier',p:[(i-1.5)*4.9,0,0],size:[4.9,1.18,.93]})),['barrier'],[20,1]),
 ];
-function tagsFor(id:string,group:string){return [medicalKitItem(id)?'medical-welfare':'',securityKitItem(id)?'security-scenery':'',entranceKitItem(id)?'event-scenery':'',id.includes('generator')||id.includes('distro')?'power':'',id==='mojo-front-barrier'||pitInstalled(id)?'barrier':'',queueBarrier(id)?'queue-barrier':'',(id.startsWith('prolight-')?group==='lighting':group==='lighting'||id==='expo-rail-spot'||id.includes('light-')||id.includes('festival-light'))?'lighting':'',group==='audio'||id.includes('line-array')||id.includes('speaker')||id.includes('subwoofer')?'audio':'',id.includes('led-outdoor')||id.includes('screen-tv')||id.includes('led-cabinet')?'screen':'',id.includes('deck')?'deck':'',id.includes('expo-shell-panel')?'expo-piece':''].filter(Boolean);}
+function tagsFor(id:string,group:string){return [scaffoldKitItem(id)?'scaffold':'',touringTransportItem(id)?'touring-transport':'',medicalKitItem(id)?'medical-welfare':'',securityKitItem(id)?'security-scenery':'',entranceKitItem(id)?'event-scenery':'',id.includes('generator')||id.includes('distro')?'power':'',id==='mojo-front-barrier'||pitInstalled(id)?'barrier':'',queueBarrier(id)?'queue-barrier':'',(id.startsWith('prolight-')?group==='lighting':group==='lighting'||id==='expo-rail-spot'||id.includes('light-')||id.includes('festival-light'))?'lighting':'',group==='audio'||id.includes('line-array')||id.includes('speaker')||id.includes('subwoofer')?'audio':'',id.includes('led-outdoor')||id.includes('screen-tv')||id.includes('led-cabinet')?'screen':'',id.includes('deck')&&!touringTransportItem(id)?'deck':'',id.includes('expo-shell-panel')?'expo-piece':''].filter(Boolean);}
 export const CREATIVE_ASSETS:CreativeAsset[]=[...packs,...COMPONENTS.map(c=>single(c.id,c.name,c.paletteGroup,tagsFor(c.id,c.paletteGroup))),single('heras_fence','Heras fence panel','sitekit'),single('fence_foot','Heras fence foot','sitekit'),single('cable_ramp','Cable ramp','sitekit')];
 export const CREATIVE_BY_ID=Object.assign(Object.create(null),Object.fromEntries(CREATIVE_ASSETS.map(a=>[a.id,a]))) as Record<string,CreativeAsset>;
 /** Quantity is repeat count, except the established seat and barrier packages. */
@@ -60,12 +63,13 @@ export function quantityBounds(id:string):{min:number;max:number;default:number}
  const a=CREATIVE_BY_ID[id];
  if(id==='set-pit')return {min:1,max:20,default:4};
  if(id==='set-seats')return {min:1,max:120,default:24};
+ if(touringTransportItem(id))return {min:1,max:1,default:1};
  if(pitVariant(id)&&id!=='pit-straight-1m')return {min:1,max:1,default:1};
  if(!a||a.parts.length!==1||id.startsWith('set-'))return {min:1,max:1,default:1};
  return {min:1,max:120,default:1};
 }
 export function itemQuantity(item:CreativeItem){const b=quantityBounds(item.assetId);return Number.isFinite(item.quantity)?Math.max(b.min,Math.min(b.max,Math.round(item.quantity!))):b.default;}
-const dimsById=new Map<string,readonly number[]>([...FESTIVAL_BLUEPRINTS,...MEDICAL_KIT,...SECURITY_KIT,...ENTRANCE_KIT,SITE_TRESTLE,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...PIT_VARIANT_KIT,...PROLIGHT_KIT].map(c=>[c.id,c.dims]));
+const dimsById=new Map<string,readonly number[]>([...FESTIVAL_BLUEPRINTS,...TOURING_TRANSPORT_KIT,...MEDICAL_KIT,...SECURITY_KIT,...ENTRANCE_KIT,SITE_TRESTLE,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...PIT_VARIANT_KIT,...PROLIGHT_KIT].map(c=>[c.id,c.dims]));
 const componentById=new Map(COMPONENTS.map(c=>[c.id,c]));
 function repeatSpacing(id:string):[number,number]{
  if(id==='heras_fence'||id==='fence_foot')return [3.3,.65];
@@ -123,7 +127,7 @@ export function installPhase(item:CreativeItem,index:number):string{
   const n=g.parts.filter(p=>id==='set-headline'||id==='set-arena'?!['festival-cowshed','festival-loading-dock',...(id==='set-arena'?['festival-roof-panel','festival-roof-rafter']:[])].includes(p.id):id==='set-production'?!['festival-delay-tower','festival-foh-tower'].includes(p.id)&&Math.abs(p.p[0]-MAIN.x)<12&&Math.abs(p.p[2]-MAIN.z)<8:true).length;
   if(i<n)return g.label;i-=n;
  }}
- return entranceKitItem(id)?'Place scenic event item':securityKitItem(id)?'Place scenic security item':medicalKitItem(id)?'Place scenic medical welfare item':id==='set-pit'||pitInstalled(id)||queueBarrier(id)?'Fit barrier sections':id==='set-seats'?'Set out seating':id.includes('flooring')?'Lay flooring':id.includes('fence')?'Install fencing':id==='set-power'?'Set up power distribution':'Install kit';
+ return id==='set-scaffold-platform'||scaffoldKitItem(id)?'Place system scaffold game kit':entranceKitItem(id)?'Place scenic event item':securityKitItem(id)?'Place scenic security item':medicalKitItem(id)?'Place scenic medical welfare item':id==='set-pit'||pitInstalled(id)||queueBarrier(id)?'Fit barrier sections':id==='set-seats'?'Set out seating':id.includes('flooring')?'Lay flooring':id.includes('fence')?'Install fencing':id==='set-power'?'Set up power distribution':'Install kit';
 }
 export function bill(items:CreativeItem[]){const counts:Record<string,number>={};let total=0;for(const i of items){for(const p of localParts(i)){total+=cost(p.id);counts[p.id]=(counts[p.id]??0)+1;}}return {counts,total,count:Object.values(counts).reduce((a,b)=>a+b,0)};}
 export function layoutBounds(i:CreativeItem){
@@ -189,6 +193,7 @@ function expoPlacementIssue(d:CreativeDraft,item:CreativeItem,others:CreativeIte
  return expoBayForItem(d,item)?'':'Keep the exhibition aisle and load-in route clear; place individual kit inside a numbered bay.';
 }
 export function placementIssue(d:CreativeDraft,item:CreativeItem,budget:number){const a=CREATIVE_BY_ID[item.assetId];if(!a)return 'Choose a registered kit item.';const v=seedVenue(d.seed,d.family),box=layoutBounds(item);if((siteSceneryKitItem(item.assetId)||pitVariant(item.assetId)||item.assetId.startsWith('prolight-'))&&item.height!==0)return 'Place this freestanding kit on the floor.';if(!validKitAngle(item.assetId,item.angle))return 'Choose a valid kit angle.';if(box.left<-v.width/2+1||box.right>v.width/2-1||box.near<-v.length/2+1||box.far>v.length/2-1)return 'Keep the kit within the marked venue.';const others=d.items.filter(i=>i.key!==item.key);if(others.length>=140)return 'Venue has reached its 140 placement limit.';if(bill([...others,item]).total>budget)return 'Not enough event hire credits.';
+ if(touringTransportItem(item.assetId)&&['expo','arena'].includes(d.family))return 'Choose an outdoor venue for this touring vehicle or loading bay.';
  const expoIssue=expoPlacementIssue(d,item,others);if(expoIssue)return expoIssue;
  // In a numbered hall a booth package and its own added kit deliberately coexist
  // inside the same bay. Separate package placements still require unique bays.

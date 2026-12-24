@@ -51,7 +51,7 @@ export function recordShow(l:EventLedger,d:CreativeDraft,state:ShowState,time=Da
  if(receipt.career&&legacyPaid)return {ledger:l,reward:0,receipt,alreadySettled:true};
  if(receipt.career&&(l.settlements?.length??0)>=settlementLimit)return {ledger:l,reward:0,receipt,alreadySettled:true};
  // Preserve the legacy result history, but do not also grant its old award.
- const result=recordEvent(l,{projectId:d.projectId,name:d.name,family:d.family,pieces:receipt.pieces,cost:receipt.cost,career:receipt.career,rating:show.rating},time,false);
+ const result=recordEvent(l,{projectId:d.projectId,name:d.name,family:d.family,pieces:receipt.pieces,cost:receipt.cost,career:receipt.career,rating:show.rating?{...show.rating,score:receipt.score,metBrief:receipt.metBrief,next:receipt.metBrief?'Client brief met.':'Client brief missed during build or show operations.'}:undefined},time,false);
  const id=show.rating?.contractId;
  if(receipt.metBrief&&exhibitionContractId(id)&&d.family==='expo'){
   const progress=result.ledger.exhibitionProgress??[],idx=EXHIBITION_CONTRACT_IDS.indexOf(id);

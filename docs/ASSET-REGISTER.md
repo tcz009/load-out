@@ -2,8 +2,8 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
-- **Manifest version:** `3.3.7` · schema v1 · target game version `2.2.0` · updated 2026-12-24T05:58:00Z
-- **Assets:** 290 total — 248 production, 1 fallback, 1 placeholder, 40 planned
+- **Manifest version:** `3.3.8` · schema v1 · target game version `2.2.0` · updated 2026-12-24T06:14:00Z
+- **Assets:** 296 total — 254 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -32,7 +32,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 ### Paths and cache busting
 
 - **Registry path** (`path` in the manifest) is relative to the public root: `assets/...` or `icons/...` are files under `public/`; `bundled: true` entries live under `src/` and are hashed by Vite (equipment thumbnails and the Gaffer GLB).
-- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`3.3.7`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
+- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`3.3.8`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
 - **Fallbacks:** resolution order is runtime override → primary file → `fallback` chain → generated labelled placeholder (images) / `available: false` (models). A URL that fails to load is remembered and skipped on the next call.
 - **Per-asset `version`:** content revision of that entry (`0.0.0` while planned). Bump it with `manifestVersion` when the bytes change.
 - **Offline / PWA:** `public/assets/**` is copied as-is and precached through Workbox `globPatterns`. `vite.config.ts` sets `ignoreURLParametersMatching: [/.*/]`, so the `?v=` query still matches the precached URL. When the first **WebP** artwork ships, add `webp` to `workbox.globPatterns` (PNG, SVG and GLB are covered today). The manifest JSON is not fetched at runtime — it is compiled into the JS bundle from `src/assets/asset-manifest.generated.ts`.
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 213 | 213 | 0 | 0 | 0 | P0:0 P1:0 P2:213 P3:0 |
+| Equipment thumbnails (`equipment`) | 219 | 219 | 0 | 0 | 0 | P0:0 P1:0 P2:219 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **290** | **248** | **1** | **1** | **40** | P0:6 P1:25 P2:247 P3:12 |
+| **Total** | **296** | **254** | **1** | **1** | **40** | P0:6 P1:25 P2:253 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -63,6 +63,9 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | File / target | Format | Budget |
 |---|---|---|---|---|---|---|
+| `model.equipment.touring-sleeper-coach` | Artist sleeper tour coach | `production` | P2 | `public/assets/touring-transport/models/touring-sleeper-coach.glb` | GLB | 20,000 triangles, 14 material primitives; 1.2 MiB maximum. |
+| `model.equipment.touring-sleeper-double-deck` | Double-deck sleeper tour coach | `production` | P2 | `public/assets/touring-transport/models/touring-sleeper-double-deck.glb` | GLB | 24,000 triangles, 14 material primitives; 1.2 MiB maximum. |
+| `model.equipment.touring-loading-bay` | Marked equipment loading bay | `production` | P2 | `public/assets/touring-transport/models/touring-loading-bay.glb` | GLB | 4,000 triangles, 3 material primitives; 1.2 MiB maximum. |
 | `model.equipment.entry-lineup-gate` | Festival line-up gate | `production` | P2 | `public/assets/festival-entrance-kit/models/entry-lineup-gate.glb` | GLB | 3,500 triangles, 4 draw primitives; 1 MiB maximum. |
 | `model.equipment.entry-turnstile` | Festival turnstile gate | `production` | P2 | `public/assets/festival-entrance-kit/models/entry-turnstile.glb` | GLB | 4,014 triangles, 6 draw primitives; 1 MiB maximum. |
 | `model.equipment.fair-ferris-wheel` | Fairground big wheel | `production` | P2 | `public/assets/festival-entrance-kit/models/fair-ferris-wheel.glb` | GLB | 19,288 triangles, 29 draw primitives; 1 MiB maximum. |
@@ -665,6 +668,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
 |---|---|---|---|---|---|---|
+| `equipment.thumb.touring-sleeper-coach` | Artist sleeper tour coach | `production` | P2 | 1.0.0 | PNG | `public/assets/touring-transport/images/touring-sleeper-coach.png` |
+| `model.equipment.touring-sleeper-coach` | Artist sleeper tour coach | `production` | P2 | 1.0.0 | GLB | `public/assets/touring-transport/models/touring-sleeper-coach.glb` |
+| `equipment.thumb.touring-sleeper-double-deck` | Double-deck sleeper tour coach | `production` | P2 | 1.0.0 | PNG | `public/assets/touring-transport/images/touring-sleeper-double-deck.png` |
+| `model.equipment.touring-sleeper-double-deck` | Double-deck sleeper tour coach | `production` | P2 | 1.0.0 | GLB | `public/assets/touring-transport/models/touring-sleeper-double-deck.glb` |
+| `equipment.thumb.touring-loading-bay` | Marked equipment loading bay | `production` | P2 | 1.0.0 | PNG | `public/assets/touring-transport/images/touring-loading-bay.png` |
+| `model.equipment.touring-loading-bay` | Marked equipment loading bay | `production` | P2 | 1.0.0 | GLB | `public/assets/touring-transport/models/touring-loading-bay.glb` |
 | `equipment.thumb.entry-lineup-gate` | Festival line-up gate | `production` | P2 | 1.0.0 | PNG | `public/assets/festival-entrance-kit/images/entry-lineup-gate.png` |
 | `model.equipment.entry-lineup-gate` | Festival line-up gate | `production` | P2 | 1.0.0 | GLB | `public/assets/festival-entrance-kit/models/entry-lineup-gate.glb` |
 | `equipment.thumb.entry-turnstile` | Festival turnstile gate | `production` | P2 | 1.0.0 | PNG | `public/assets/festival-entrance-kit/images/entry-turnstile.png` |
@@ -878,6 +887,150 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.room-horn-sub` | Old-school horn-loaded bass bin | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-horn-sub.svg` |
 | `equipment.thumb.room-horn-top` | Old-school mid/high cabinet | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-horn-top.svg` |
 | `equipment.thumb.room-laser-fixture` | Show laser fixture | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-laser-fixture.svg` |
+
+### `equipment.thumb.touring-sleeper-coach` — Artist sleeper tour coach
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/touring-transport/images/touring-sleeper-coach.png` (registry path `assets/touring-transport/images/touring-sleeper-coach.png`; served from the public root, 207.3 KB)
+- **Purpose:** Original fictional artist transport and separate equipment loading yard.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 207.3 KB)
+- **Replacement instructions:** Preserve native game dimensions, materials and matching thumbnail.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender mesh and product render from native geometry, no manufacturer artwork.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
+- **Tags:** `touring-sleeper-coach`, `touring-transport`
+
+### `model.equipment.touring-sleeper-coach` — Artist sleeper tour coach
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/touring-transport/models/touring-sleeper-coach.glb` (registry path `assets/touring-transport/models/touring-sleeper-coach.glb`; served from the public root, 721.1 KB)
+- **Purpose:** Original fictional artist transport and separate equipment loading yard.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Format / max size:** GLB · max 1.20 MB · shipped 721.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve native game dimensions, materials and matching thumbnail.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender mesh and product render from native geometry, no manufacturer artwork.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
+- **Tags:** `touring-sleeper-coach`, `touring-transport`
+
+**3D contract — `model.equipment.touring-sleeper-coach`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Conservative game envelope: 3.07 × 3.87 × 13.35 m. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | 1 unit to 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Floor centre; coach nose faces +Z. |
+| Animations | None; scenic parked prop. |
+| Bones | None. |
+| Bones / nodes | One compact mesh; 14 material-based mesh primitives maximum. |
+| Materials | Original compact PBR material palette. |
+| Collision | Separate approximate native rectangular game footprint. |
+| Attachments | None. |
+| Loading points | None; artist coach is not the playable cargo vehicle. |
+| Connection points | None; decorative marked apron. |
+| Budget | 20,000 triangles, 14 material primitives; 1.2 MiB maximum. |
+| Runtime / consumer | On-demand native game inventory; matching original product artwork. |
+
+### `equipment.thumb.touring-sleeper-double-deck` — Double-deck sleeper tour coach
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/touring-transport/images/touring-sleeper-double-deck.png` (registry path `assets/touring-transport/images/touring-sleeper-double-deck.png`; served from the public root, 215.7 KB)
+- **Purpose:** Original fictional artist transport and separate equipment loading yard.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 215.7 KB)
+- **Replacement instructions:** Preserve native game dimensions, materials and matching thumbnail.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender mesh and product render from native geometry, no manufacturer artwork.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
+- **Tags:** `touring-sleeper-double-deck`, `touring-transport`
+
+### `model.equipment.touring-sleeper-double-deck` — Double-deck sleeper tour coach
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/touring-transport/models/touring-sleeper-double-deck.glb` (registry path `assets/touring-transport/models/touring-sleeper-double-deck.glb`; served from the public root, 845.5 KB)
+- **Purpose:** Original fictional artist transport and separate equipment loading yard.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Format / max size:** GLB · max 1.20 MB · shipped 845.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve native game dimensions, materials and matching thumbnail.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender mesh and product render from native geometry, no manufacturer artwork.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
+- **Tags:** `touring-sleeper-double-deck`, `touring-transport`
+
+**3D contract — `model.equipment.touring-sleeper-double-deck`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Conservative game envelope: 3.07 × 4.23 × 13.35 m. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | 1 unit to 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Floor centre; coach nose faces +Z. |
+| Animations | None; scenic parked prop. |
+| Bones | None. |
+| Bones / nodes | One compact mesh; 14 material-based mesh primitives maximum. |
+| Materials | Original compact PBR material palette. |
+| Collision | Separate approximate native rectangular game footprint. |
+| Attachments | None. |
+| Loading points | None; artist coach is not the playable cargo vehicle. |
+| Connection points | None; decorative marked apron. |
+| Budget | 24,000 triangles, 14 material primitives; 1.2 MiB maximum. |
+| Runtime / consumer | On-demand native game inventory; matching original product artwork. |
+
+### `equipment.thumb.touring-loading-bay` — Marked equipment loading bay
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/touring-transport/images/touring-loading-bay.png` (registry path `assets/touring-transport/images/touring-loading-bay.png`; served from the public root, 170.9 KB)
+- **Purpose:** Original fictional artist transport and separate equipment loading yard.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 170.9 KB)
+- **Replacement instructions:** Preserve native game dimensions, materials and matching thumbnail.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender mesh and product render from native geometry, no manufacturer artwork.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
+- **Tags:** `touring-loading-bay`, `touring-transport`
+
+### `model.equipment.touring-loading-bay` — Marked equipment loading bay
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/touring-transport/models/touring-loading-bay.glb` (registry path `assets/touring-transport/models/touring-loading-bay.glb`; served from the public root, 44.1 KB)
+- **Purpose:** Original fictional artist transport and separate equipment loading yard.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Format / max size:** GLB · max 1.20 MB · shipped 44.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve native game dimensions, materials and matching thumbnail.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender mesh and product render from native geometry, no manufacturer artwork.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
+- **Tags:** `touring-loading-bay`, `touring-transport`
+
+**3D contract — `model.equipment.touring-loading-bay`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Conservative game envelope: 3.8 × 0.1 × 15.8 m. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | 1 unit to 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Floor centre; coach nose faces +Z. |
+| Animations | None; scenic parked prop. |
+| Bones | None. |
+| Bones / nodes | One compact mesh; 3 material-based mesh primitives maximum. |
+| Materials | Original compact PBR material palette. |
+| Collision | Separate approximate native rectangular game footprint. |
+| Attachments | None. |
+| Loading points | None; artist coach is not the playable cargo vehicle. |
+| Connection points | None; decorative marked apron. |
+| Budget | 4,000 triangles, 3 material primitives; 1.2 MiB maximum. |
+| Runtime / consumer | On-demand native game inventory; matching original product artwork. |
 
 ### `equipment.thumb.entry-lineup-gate` — Festival line-up gate
 

@@ -25,4 +25,7 @@ test('three graded exhibition contracts preserve stock, unlock through real stri
  await show('expo-tenants');await expect(action('start-contract','expo-tenants')).toHaveAttribute('data-progress','complete');
  await page.screenshot({path:info.outputPath('expo-grades-complete-phone.png')});
  expect(await root.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBeTruthy();
+ await action('exit').click();await page.locator('[data-action="nav-crew"]').click();
+ await expect(page.locator('.training-chip.done').filter({hasText:'Exhibition'})).toBeVisible();
+ await page.screenshot({path:info.outputPath('exhibition-qualification-phone.png')});
 });

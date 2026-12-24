@@ -1,3 +1,4 @@
+import { hasPreviewCompletion, retainPreviewCompletion } from '../game/preview-completion';
 export const KEY='loadout-pontoon-crew-v1';
 const ACTIVE_KEY='loadout-pontoon-active-variant-v1';
 export const MODULES=6;
@@ -90,4 +91,6 @@ export function valid(x:unknown):x is PontoonState{
 }
 const keyFor=(variant:PontoonVariant)=>variant==='classic'?KEY:KEY+'-'+variant;
 export function load(variant?:PontoonVariant){try{const active=localStorage.getItem(ACTIVE_KEY),selected=variant??(isPontoonVariant(active)?active:'classic');const s=JSON.parse(localStorage.getItem(keyFor(selected))??'null');return valid(s)&&variantOf(s)===selected?s:initialPontoon(selected);}catch{return initialPontoon(variant);}}
-export function save(s:PontoonState){try{const variant=variantOf(s);localStorage.setItem(keyFor(variant),JSON.stringify(s));localStorage.setItem(ACTIVE_KEY,variant);}catch{/* storage disabled */}}
+export function save(s:PontoonState){try{const variant=variantOf(s);retainPreviewCompletion(localStorage,keyFor(variant),s.phase==='complete',x=>valid(x)&&variantOf(x)===variant&&x.phase==='complete');localStorage.setItem(keyFor(variant),JSON.stringify(s));localStorage.setItem(ACTIVE_KEY,variant);}catch{/* storage disabled */}}
+
+export function isPontoonCompleted(v:PontoonVariant, storage?:Pick<Storage,'getItem'>):boolean{try{return hasPreviewCompletion(storage??localStorage,keyFor(v),s=>valid(s)&&variantOf(s)===v&&s.phase==='complete');}catch{return false;}}

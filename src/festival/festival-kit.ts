@@ -1,7 +1,11 @@
+import {TOURING_TRANSPORT_MODELS,TOURING_TRANSPORT_THUMBNAILS} from '../touring/touring-transport-kit';
 import {ENTRANCE_MODEL_URLS,ENTRANCE_THUMBNAILS} from './entrance-kit';
 import {SECURITY_MODEL_URLS,SECURITY_THUMBNAILS} from './security-kit';
 import {MEDICAL_MODEL_URLS,MEDICAL_THUMBNAILS} from './medical-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
+/** Existing original rosette-system game art, not manufacturer specifications or real rigging plans. */
+export const SCAFFOLD_KIT_IDS = ['festival-base-jack','festival-standard-1p5m','festival-standard-2m','festival-standard-3m','festival-ledger-1m','festival-ledger-2m','festival-diagonal','festival-deck-2x1','festival-deck-2x2','festival-access-stairs'] as const;
+export const scaffoldKitItem=(id:string)=>SCAFFOLD_KIT_IDS.some(k=>k===id);
 export const FESTIVAL_BLUEPRINTS = [
   { id: "marquee-base", name: "Marquee foot plate", dims: [0.55, 0.2665, 0.55], notes: "Stylised game asset. Not a real structural or electrical design." },
   { id: "marquee-upright", name: "Aluminium marquee upright", dims: [0.235, 3.235, 0.278], notes: "Stylised game asset. Not a real structural or electrical design." },
@@ -40,13 +44,13 @@ export const FESTIVAL_BLUEPRINTS = [
   { id: "festoon-string-10m", name: "10m festoon bulb string", dims: [10.13, 0.6241, 0.136], notes: "Stylised game asset. Not a real structural or electrical design." },
   { id: "festoon-string-5m", name: "5m festoon bulb string", dims: [5.13, 0.6241, 0.136], notes: "Stylised game asset. Not a real structural or electrical design." },
   { id: "festoon-string-3m", name: "3m festoon bulb string", dims: [3.13, 0.6163, 0.136], notes: "Stylised game asset. Not a real structural or electrical design." },
-  { id: "festival-base-jack", name: "Scaffold screw jack", dims: [0.26, 0.4395, 0.26], notes: "Stylised game asset. Not a real structural or electrical design." },
-  { id: "festival-standard-1p5m", name: "Rosette standard 1.5 m", dims: [0.196, 1.5765, 0.196], notes: "Stylised game asset. Not a real structural or electrical design." },
-  { id: "festival-standard-2m", name: "Rosette standard 2 m", dims: [0.196, 2.0765, 0.196], notes: "Stylised game asset. Not a real structural or electrical design." },
-  { id: "festival-standard-3m", name: "Rosette standard 3 m", dims: [0.196, 3.0765, 0.196], notes: "Stylised game asset. Not a real structural or electrical design." },
-  { id: "festival-ledger-2m", name: "Scaffold ledger 2 m", dims: [2.02, 0.1465, 0.1195], notes: "Stylised game asset. Not a real structural or electrical design." },
-  { id: "festival-ledger-1m", name: "Scaffold ledger 1 m", dims: [1.02, 0.1465, 0.1195], notes: "Stylised game asset. Not a real structural or electrical design." },
-  { id: "festival-diagonal", name: "Scaffold diagonal brace", dims: [2.11, 1.61, 0.094], notes: "Stylised game asset. Not a real structural or electrical design." },
+  { id: "festival-base-jack", name: "System scaffold screw jack", dims: [0.26, 0.4395, 0.26], notes: "Stylised game asset. Not a real structural or electrical design." },
+  { id: "festival-standard-1p5m", name: "Layher-style rosette standard 1.5 m", dims: [0.196, 1.5765, 0.196], notes: "Stylised game asset. Not a real structural or electrical design." },
+  { id: "festival-standard-2m", name: "Layher-style rosette standard 2 m", dims: [0.196, 2.0765, 0.196], notes: "Stylised game asset. Not a real structural or electrical design." },
+  { id: "festival-standard-3m", name: "Layher-style rosette standard 3 m", dims: [0.196, 3.0765, 0.196], notes: "Stylised game asset. Not a real structural or electrical design." },
+  { id: "festival-ledger-2m", name: "System scaffold ledger 2 m", dims: [2.02, 0.1465, 0.1195], notes: "Stylised game asset. Not a real structural or electrical design." },
+  { id: "festival-ledger-1m", name: "System scaffold ledger 1 m", dims: [1.02, 0.1465, 0.1195], notes: "Stylised game asset. Not a real structural or electrical design." },
+  { id: "festival-diagonal", name: "System scaffold diagonal brace", dims: [2.11, 1.61, 0.094], notes: "Stylised game asset. Not a real structural or electrical design." },
   { id: "festival-deck-2x1", name: "Modular stage deck 2 × 1", dims: [2, 0.155, 1], notes: "Stylised game asset. Not a real structural or electrical design." },
   { id: "festival-deck-2x2", name: "Modular stage deck 2 × 2", dims: [2, 0.155, 2], notes: "Stylised game asset. Not a real structural or electrical design." },
   { id: "festival-truss-4m", name: "Heavy-duty truss 4 m", dims: [4.058, 0.89, 0.89], notes: "Stylised game asset. Not a real structural or electrical design." },
@@ -142,5 +146,5 @@ const base = (p: string): string => `${PUBLIC_BASE_URL}assets/festival-kit/${p}`
 export const FESTIVAL_MODEL_URLS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`models/${a.id}.glb`)]));
 export const FESTIVAL_THUMBNAILS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`images/${a.id}.png`)]));
 
-Object.assign(FESTIVAL_MODEL_URLS,MEDICAL_MODEL_URLS,SECURITY_MODEL_URLS,ENTRANCE_MODEL_URLS);
-Object.assign(FESTIVAL_THUMBNAILS,MEDICAL_THUMBNAILS,SECURITY_THUMBNAILS,ENTRANCE_THUMBNAILS);
+Object.assign(FESTIVAL_MODEL_URLS,MEDICAL_MODEL_URLS,SECURITY_MODEL_URLS,ENTRANCE_MODEL_URLS,TOURING_TRANSPORT_MODELS);
+Object.assign(FESTIVAL_THUMBNAILS,MEDICAL_THUMBNAILS,SECURITY_THUMBNAILS,ENTRANCE_THUMBNAILS,TOURING_TRANSPORT_THUMBNAILS);

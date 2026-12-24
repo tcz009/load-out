@@ -1,3 +1,4 @@
+import {touringTransportItem} from '../touring/touring-transport-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {entranceKitItem,SITE_TRESTLE} from './entrance-kit';
 import {medicalKitItem} from './medical-kit';
@@ -10,6 +11,6 @@ export const SECURITY_KIT=[
 ] as const;
 export const SECURITY_CABIN={id:'crew-security-cabin',name:'Security gatehouse',dims:[3,3.04,2.73],hireCredits:260,notes:'Existing scenic security gatehouse.'} as const;
 export const securityKitItem=(id:string)=>id===SECURITY_CABIN.id?SECURITY_CABIN:SECURITY_KIT.find(p=>p.id===id);
-export const siteSceneryKitItem=(id:string)=>medicalKitItem(id)??securityKitItem(id)??entranceKitItem(id)??(id===SITE_TRESTLE.id?SITE_TRESTLE:undefined);
+export const siteSceneryKitItem=(id:string)=>touringTransportItem(id)??medicalKitItem(id)??securityKitItem(id)??entranceKitItem(id)??(id===SITE_TRESTLE.id?SITE_TRESTLE:undefined);
 export const SECURITY_MODEL_URLS:Record<string,string>=Object.fromEntries(SECURITY_KIT.map(p=>[p.id,`${PUBLIC_BASE_URL}assets/security-kit/models/${p.id}.glb`]));
 export const SECURITY_THUMBNAILS:Record<string,string>=Object.fromEntries(SECURITY_KIT.map(p=>[p.id,`${PUBLIC_BASE_URL}assets/security-kit/images/${p.id}.png`]));

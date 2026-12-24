@@ -64,8 +64,8 @@ export class TourDayJob {
    this.renderer.render(this.world,this.camera);this.ready=true;this.get('scene-loading').hidden=true;this.say();this.render();this.dirty=false;this.previousTime=performance.now();this.raf=requestAnimationFrame(()=>this.loop());}catch(e){console.error('Tour day visual failed',e);if(this.active){this.get('scene-loading').textContent='Scene could not load. Please exit and try again.';this.message='3D preview unavailable.';this.render();}}
  }
  private focus(mode:'stage'|'yard'|'wide'|'wing'){
-  this.cameraMode=mode;const focus=mode==='stage'?v(0,3,-16):mode==='yard'?v(YARD_X,1,YARD_Z-3):mode==='wing'?v(-17,1,-20):v(0,2,-12);
-  this.control.target.copy(focus);this.camera.position.copy(focus).add(mode==='stage'?v(13,10,20):mode==='yard'?v(12,8,13):mode==='wing'?v(-7,6,12):v(35,28,40));this.control.update();this.get('camera-label').textContent=mode==='stage'?'MAIN STAGE':mode==='yard'?'ARTIST LOADING BAY':mode==='wing'?'PROTECTED HEADLINE WING':'FESTIVAL OVERVIEW';this.dirty=true;
+  this.cameraMode=mode;const focus=mode==='stage'?v(0,3,-16):mode==='yard'?v(YARD_X+3,1,YARD_Z-2):mode==='wing'?v(-17,1,-20):v(0,2,-12);
+  this.control.target.copy(focus);this.camera.position.copy(focus).add(mode==='stage'?v(13,10,20):mode==='yard'?v(15,10,16):mode==='wing'?v(-7,6,12):v(35,28,40));this.control.update();this.get('camera-label').textContent=mode==='stage'?'MAIN STAGE':mode==='yard'?'ARTIST LOADING BAY':mode==='wing'?'PROTECTED HEADLINE WING':'FESTIVAL OVERVIEW';this.dirty=true;
  }
  private bind(){this.root.addEventListener('click',e=>{
   const b=(e.target as HTMLElement)?.closest<HTMLButtonElement>('[data-tour-action]');if(!b||b.disabled)return;
@@ -207,7 +207,13 @@ export class TourDayJob {
  private async sync(){
   if(!this.active)return;
   const rig=RIG_ITEMS.filter((_,i)=>this.state.rig[i]===1);
-  const desired=[...rig,...this.performancePieces()];
+  // Scenic artist coach parking and a marked equipment bay are separate
+  // from the actual cutaway equipment vehicle and its conserved manifest.
+  const baseYard:CreativeItem[]=[
+   {key:90001,assetId:'touring-loading-bay',x:YARD_X,z:YARD_Z,angle:0,height:0},
+   {key:90002,assetId:'touring-sleeper-coach',x:YARD_X+7.0,z:YARD_Z,angle:180,height:0}
+  ];
+  const desired=[...rig,...this.performancePieces(),...baseYard];
   const old=this.currentItems;
   const next=new Map(desired.map(i=>[i.key,i]));
   for(const key of [...old.keys()].reverse())if(!next.has(key)){const item=old.get(key)!;if(this.ready&&key<=4)await this.reveal(item,false);this.models.remove(key);if(!this.active)return;}

@@ -293,7 +293,7 @@ function loadTemplate(id: KitModelId, loader: GLTFLoader): Promise<void> {
  * with concurrent GLB downloads and mesh decoding. */
 export function loadKitModels(ids?: readonly string[]): Promise<void> {
   if (!ids && pending) return pending;
-  const selected = [...new Set(ids ?? [...MODEL_ENTRIES.keys()].filter(id=>!id.startsWith('v3-')&&!pitVariant(id)&&!id.startsWith('prolight-')&&!id.startsWith('medical-')&&!id.startsWith('security-')&&!id.startsWith('entry-')&&!id.startsWith('fair-')))] as KitModelId[];
+  const selected = [...new Set(ids ?? [...MODEL_ENTRIES.keys()].filter(id=>!id.startsWith('v3-')&&!pitVariant(id)&&!id.startsWith('prolight-')&&!id.startsWith('medical-')&&!id.startsWith('security-')&&!id.startsWith('entry-')&&!id.startsWith('fair-')&&!id.startsWith('touring-')))] as KitModelId[];
   const work = (async () => {
     const loader = new GLTFLoader();
     for (let i = 0; i < selected.length; i += 6) {

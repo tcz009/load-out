@@ -1,5 +1,13 @@
 # QA report — LOAD OUT
 
+## v3.3.8 — Operations Manual, touring transport and stadium beta (24 December 2026)
+
+- **881/881 integrated local unit tests (103 files)**, exact version, TypeScript/production PWA, all 100 career replays (2,635 required placements), 396 registered pack audio files and 296 asset records passed. All 575 physical runtime media files accounted for by independent source/hash audit and portable stale-index check; 532 logical media rows, 481 canonical kit records and 489 jobs/rules in the actual final index. Source evidence is not physical-device audibility.
+- Actual integrated 390×844 Chromium tests: manual search/six tabs, explicit preview controls, download, save unchanged, correct Help film opens paused; desktop layout/Kit Showroom route; five-stage stadium stock restoration; distinct coach/apron orders and save/reopen. Four passed. Final revised stadium visuals independently tested end-to-end with nonempty rendered canvas, mid-event resume and correct 15/15 returned virtual stock. Real source-referenced scenery, not surveyed/engineering guidance.
+- Final integrated **four WebKit tests passed**, covering manual phone and desktop, all five stadium phases with mid-show reopen and native camera, Field coach/loading bay and Full Shift yard. Native scaffold standard and the separate 372-piece scaffold stage platform were placed and saved in a focused Chromium run. No new paid visuals/audio, no protected source footage.
+- Independent audit re-ran complete Field to Festival (all 45 checkpoints), both medical/security hire scenes, fairground motion, hire rush and receipt, advanced jobs, full touring show/strike, Drone alternatives and complete graded Exhibition progression. Corrected actual saved completion, Expo qualification, career progression display, final receipt rating, practice budget and specific Barrier regression timeout without weakening replay coverage.
+- Independent physical iPhone/installed PWA acceptance and exact GitHub release gate remain pending. The prior 3.3.6 candidate passed all 14 mixed-browser shards and was promoted to main; the new candidate is separate.
+
 ## v3.3.7 — Empties backstage puzzle beta (24 December 2026)
 
 - 860/860 integrated local unit tests (97 files), TypeScript and production build passed. Six new focused unit tests validate three mathematically solvable gold routes, supported stacks, first-out access, low ceiling, and malformed progress.

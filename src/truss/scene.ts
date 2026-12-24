@@ -1773,7 +1773,7 @@ export class TrussScene {
     const id = KIT_COMPONENT_MODELS[comp.id];
     if(!id)return undefined;
     const template=kitModel(id);
-    if(!template&&(id.startsWith('v3-')||Boolean(pitVariant(id))||id.startsWith('prolight-')||id.startsWith('medical-')||id.startsWith('security-')||id.startsWith('entry-')||id.startsWith('fair-')||Boolean(this.roomShell))&&!this.touringModelsRequested.has(id)){
+    if(!template&&(id.startsWith('v3-')||Boolean(pitVariant(id))||id.startsWith('prolight-')||id.startsWith('medical-')||id.startsWith('security-')||id.startsWith('entry-')||id.startsWith('fair-')||id.startsWith('touring-')||Boolean(this.roomShell))&&!this.touringModelsRequested.has(id)){
       this.touringModelsRequested.add(id);
       void loadKitModels([id]).then(()=>{if(!this.disposed)this.refreshKitModels();});
     }

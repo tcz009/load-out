@@ -1,9 +1,12 @@
 import {expect,test} from '@playwright/test';
-import {openWorkshopJob} from './helpers';
+import {boot,openWorkshopJob} from './helpers';
 import {LOGISTICS_JOBS} from '../../src/barrier/logistics-plan';
 
 test('Mojo and SteelShield use real delivery, paired build, matching plan, inspection, strike and saved state',async({page},info)=>{
- test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');
+ // Three complete model-heavy shifts (18 sections; every delivery, pair, fit,
+ // bolt, return and dispatch) plus a cold reopen exceed 180s on CI WebKit.
+ // Keep each individual assertion bounded; allow the full real sequence 300s.
+ test.setTimeout(300000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-barrier-shift');
  const hub=page.locator('.bc-hub'),shift=hub.locator('.bl-shift');
  const action=(key:string,value?:string)=>shift.locator('.bl-console [data-bl='+key+']'+(value?'[data-value="'+value+'"]':''));
  const settled=async()=>await expect(shift).toHaveAttribute('data-busy','false',{timeout:20000});
@@ -24,6 +27,6 @@ test('Mojo and SteelShield use real delivery, paired build, matching plan, inspe
   for(const s of [...job.slots].reverse()){await action('unbolt',s.id).click();await action('return').click();await settled();}
   await action('dispatch').click();await settled();await expect(shift).toHaveAttribute('data-phase','complete');await expect(shift).toHaveAttribute('data-rendered','true');await page.waitForTimeout(200);await page.screenshot({path:info.outputPath(job.id+'-complete.png')});await shift.locator('[data-bl=exit]').click();await expect(hub.locator('[data-logistics-job="'+job.id+'"]')).toContainText('COMPLETE');
  }
- await page.reload();await openWorkshopJob(page,'open-barrier-shift');await hub.locator('[data-logistics-job="shield-stillage"]').click();await expect(shift).toHaveAttribute('data-phase','complete');
+ await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true,undefined,{timeout:30000});await expect(page.locator('#screen-home')).toBeVisible();await openWorkshopJob(page,'open-barrier-shift');await hub.locator('[data-logistics-job="shield-stillage"]').click();await expect(shift).toHaveAttribute('data-phase','complete');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

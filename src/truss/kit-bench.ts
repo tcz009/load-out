@@ -1,3 +1,4 @@
+import {TOURING_TRANSPORT_KIT} from '../touring/touring-transport-kit';
 import {PROLIGHT_KIT,type ProlightKitId} from './prolight-kit';
 import {PIT_VARIANT_KIT,type PitVariantId} from '../barrier/pit-variant-kit';
 import {LOGISTICS_KIT,type LogisticsKitId} from '../barrier/logistics-kit';
@@ -536,7 +537,7 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'dj-cdj-player': 'dj-cdj-player',
   'dj-mixer': 'dj-mixer',
 };
-Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...MEDICAL_KIT,...SECURITY_KIT,...ENTRANCE_KIT,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...LOGISTICS_KIT,...PIT_VARIANT_KIT,...PROLIGHT_KIT].map((a) => [a.id, a.id])));
+Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...TOURING_TRANSPORT_KIT,...MEDICAL_KIT,...SECURITY_KIT,...ENTRANCE_KIT,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...LOGISTICS_KIT,...PIT_VARIANT_KIT,...PROLIGHT_KIT].map((a) => [a.id, a.id])));
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [

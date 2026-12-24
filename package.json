@@ -1,7 +1,7 @@
 {
   "name": "load-out",
   "private": true,
-  "version": "3.3.7",
+  "version": "3.3.8",
   "type": "module",
   "description": "LOAD OUT – Event Crew Simulator. A Cockney Entertainment game.",
   "scripts": {
@@ -12,17 +12,19 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "PLAYWRIGHT_BROWSERS_PATH=\"${PLAYWRIGHT_BROWSERS_PATH:-$PWD/../.pw-browsers}\" playwright test",
-    "check:fast": "npm run version:check && npm run typecheck && npm run test && npm run audio:check && npm run assets:check",
+    "check:fast": "npm run version:check && npm run typecheck && npm run test && npm run audio:check && npm run assets:check && npm run media:index:check",
     "assets:generate": "tsx scripts/generate-asset-register.ts",
     "assets:check": "tsx scripts/generate-asset-register.ts --check",
     "test:gameplay": "npm run test:e2e -- tests/e2e/gameplay.spec.ts tests/e2e/forklift-frenzy.spec.ts tests/e2e/v2-showroom.spec.ts tests/e2e/v2-truss-master.spec.ts tests/e2e/cold-start.spec.ts",
     "test:release": "npm run check && npm run build && npm run test:e2e",
     "levels": "tsx scripts/generate-levels.ts",
     "validate:levels": "tsx scripts/validate-levels.ts",
-    "check": "npm run version:check && npm run typecheck && npm run test && npm run validate:levels && npm run audio:check && npm run assets:check",
+    "check": "npm run version:check && npm run typecheck && npm run test && npm run validate:levels && npm run audio:check && npm run assets:check && npm run media:index:check",
     "version:check": "node scripts/version-check.mjs",
     "audio:generate": "node scripts/check-audio-packs.mjs --write",
-    "audio:check": "node scripts/check-audio-packs.mjs"
+    "audio:check": "node scripts/check-audio-packs.mjs",
+    "media:index:generate": "python3 scripts/generate-media-index-facts.py",
+    "media:index:check": "python3 scripts/generate-media-index-facts.py --check"
   },
   "dependencies": {
     "three": "0.187.0"

@@ -1,0 +1,17 @@
+# LOAD OUT v3.3.7 independent operations audit
+Exact branch commit: 7c627b0971aae798e95e64d469eeef838781b532. Isolated checkout only; no push or deployment.
+
+## Findings and fixes
+- **P1: misleading career unlock text.** Crew screen omitted completed-show families from career calculation, while Own Your Event advertised the old full-training gate after paid Park. Single shared career path message now follows actual predicate and settlement progression. Crew ledger reads completed families. Legacy full qualification path remains valid.
+- **P1: client rating stale after live decisions.** A show could fail fault/changeover choices but stored contract rating still showed the opening construction score and metBrief. Final recorded result now uses receipt score and metBrief, preserving the original build rating used for replay. On-screen build rating labelled before strike and final client rating after. Crew ledger shows actual receipt score and profit/loss when present.
+- **P2: upper practice cost mismatch.** Builder advertises up to 1m game credits of practice; show start previously rejected committed cost >200k even in valid practice. Align validation and replay with practice cap, keep career cap unchanged.
+- **P2: misleading ledger empty state.** Previously said power on to record and old one-time venue-family bonus; now explains actual show and strike settlement.
+- **Nonblocking scope limits:** Field to Festival includes new medical/security/entrance/ride scenery in legacy checkpoints, not separate career shifts. Fairground is true moving native GLB scenery in Field to Festival only; Own Your Event uses static individually billed scenery. Advanced short 2D contracts save completed grades/attempts/unlocks, not in-flight board state; no save-in-progress promise. Full Shift / NYE / Pontoon save full progress, with exact manifests and proper strike. These are virtual game rules, not real safety or operational guidance.
+
+## Evidence
+Baseline exact SHA: production build and 70 focused economy/scene/festival/touring/site unit tests passed; 33 additional chapter/LED/expo/drone/graded-contract tests passed. Post-fix 17 focused economy tests passed and TypeScript clean; incremental patch includes final score/failed brief, 500k practice start/reload, unlock path tests and strengthened actual contract browser assertions.
+Observed actual 390×844 Chromium (software-rendered, not physical iPhone): hire quote/rush reserve/cancellation/resume/settlement passed, two graded crew contract entry tests passed, native fairground show animation passed. Remaining browsers in progress. See baseline and shift logs; report updated at completion.
+
+**Completed baseline browser audit:** all 8 tests passed in 7.7 minutes. All 45 Field to Festival tasks and exact saved restart, independently placed medical and security kit in Own Your Event and reopened, native funfair motion, actual rush-quote cancellation and settlement, both graded board suites (all seven tracks), full touring show-day (four acts, support faults, exact strike, truck dispatch and next venue). Evidence screenshots in proof/. No physical iPhone claim.
+
+Post-fix actual starter contract browser passed (1 minute): guided managed orders, opening screen fault, repair, handover, complete return manifest, reload mid-strike and again after settlement, accurate final rating and truthful newly unlocked venue-path label. No duplicate payout. New result screenshot and test log included.

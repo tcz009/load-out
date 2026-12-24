@@ -2,7 +2,7 @@ import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import type {AudioEngine} from '../game/audio';
 import {ChapterVoice, CHAPTER_CUES} from '../game/chapter-voice';
 import {DroneScene,type DroneView} from './drone-scene';
-import {initialDrone,loadDrone,saveDrone,eligible,moveCase,startShow,nextCue,strike,send,CASES,BAYS,CUES,DRONE_CONTRACTS,contractFor,bayFor,scoreDrone,bestDrone,type DroneVariant,type Phase,type DroneState} from './drone-state';
+import {initialDrone,loadDrone,loadActiveDrone,saveDrone,eligible,moveCase,startShow,nextCue,strike,send,CASES,BAYS,CUES,DRONE_CONTRACTS,contractFor,bayFor,scoreDrone,bestDrone,type DroneVariant,type Phase,type DroneState} from './drone-state';
 import '../venues/venue-job.css';
 import './drone.css';
 const brief:Record<Phase,[string,string,string]> = {
@@ -15,7 +15,7 @@ const brief:Record<Phase,[string,string,string]> = {
  complete:['07 · Shift complete','Show delivered. Wagon sent.','Lovely jubbly, lads. That’s a wrap!']
 };
 export class DroneJob{
- readonly root:HTMLElement;private voice:ChapterVoice;private scene!:DroneScene;private state=loadDrone();private selected=-1;private message='';private ac=new AbortController();
+ readonly root:HTMLElement;private voice:ChapterVoice;private scene!:DroneScene;private state=loadActiveDrone();private selected=-1;private message='';private ac=new AbortController();
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root=document.createElement('section');this.root.className='vt-job drone-job';this.root.dataset.testid='drone-job';
   this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / CAREER PREVIEW</small><h2>Drone Show Crew</h2><p>Load-in · show cues · strike · dispatch</p></div><button data-drone-action="exit">Save &amp; exit</button></header><main class="vt-body"><div class="vt-view drone-view"><div class="vt-viewtag"><b data-drone="viewtitle">CREW BAY</b><small>Drag to orbit · pinch to zoom</small></div><div class="drone-views"><button data-drone-action="crew">Crew bay</button><button data-drone-action="audience">Audience view</button></div></div><aside class="vt-panel drone-panel"><details class="drone-contracts"><summary>Choose or resume a show</summary><div data-drone="contracts"></div></details><div class="drone-contract-name" data-drone="contract"></div><div class="drone-phase"><small data-drone="phase"></small><h3 data-drone="title"></h3></div><p class="vt-comms" data-drone="caption"></p><p class="vt-comms" data-drone="spoken" aria-live="polite" hidden></p><div class="drone-status" data-drone="status"></div><div data-drone="controls" class="drone-controls"></div><p data-drone="message" class="drone-message" aria-live="polite"></p><details class="vt-manifest"><summary>Six-case manifest</summary><div data-drone="manifest"></div></details><p class="drone-notice">Fictional event game: visual effects only, not real flight planning or operation. Approved Jim recordings play where applicable; other crew briefs are written.</p><button data-drone-action="restart">Restart preview</button></aside></main>';

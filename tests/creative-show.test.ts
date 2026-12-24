@@ -93,3 +93,22 @@ test('pending work, incorrect contract information or missing power prevents sta
  const incomplete=showDraft();incomplete.items=incomplete.items.filter(i=>i.key!==3);expect(start(incomplete)).toBeNull();
 });
 
+
+test('completed contract records final operational score and brief status, not the opening build rating',()=>{
+ const d={...showDraft(),contractId:'community' as const};
+ const rating={contractId:'community' as const,score:100,metBrief:true,seconds:10,cost:bill(d.items).total+100,reasons:['4/4 client kit goals met'],next:'Client brief met.'};
+ const initial=startShow(d,rating.cost,true,rating)!;
+ const failed=finish(['open','ignore','rush','close'].reduce((s,a)=>act(s,a as ShowAction),initial));
+ expect(failed.receipt).toMatchObject({score:56,metBrief:false});
+ const stored=recordShow(normalEventLedger(null),d,failed);
+ expect(stored.ledger.results[0].rating).toMatchObject({score:56,metBrief:false});
+ expect(normalEventLedger(stored.ledger)).toEqual(stored.ledger);
+ expect(stored.reward).toBe(0);
+ expect(initial.rating).toEqual(rating); // ongoing project retains its original build rating for replay
+});
+
+test('large practice layouts can start and resume within the displayed practice budget',()=>{
+ const d=showDraft(true),s=startShow(d,500000,false);
+ expect(s).not.toBeNull();expect(normalizeShow(s,d)).toEqual(s);
+ expect(startShow(d,1000001,false)).toBeNull();
+});

@@ -1,0 +1,21 @@
+import {test,expect} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+test.use({serviceWorkers:'block'});
+test('touring coach and loading pad are separate ordered props and persist after reopening',async({page},info)=>{
+ test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));const loaded=new Set<string>();
+ page.on('response',r=>{if(r.ok()&&r.url().includes('/touring-transport/models/'))loaded.add(r.url().split('/').at(-1)!);});
+ await boot(page);await page.evaluate(()=>{const a=(window as any).__loadout.audio;a.setSettings({voiceEnabled:false,subtitles:false,banterFrequency:'off'});a.stopVoice();});
+ await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});
+ if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
+ await root.locator('[data-ce-action=instant]').click();
+ const pick=async(id:string,x:number,z:number)=>{await root.locator('[data-ce=search]').fill(id);await root.locator('[data-ce-action=pick][data-id='+id+']').click();await root.locator('[data-ce=x]').fill(String(x));await root.locator('[data-ce=x]').press('Tab');await root.locator('[data-ce=z]').fill(String(z));await root.locator('[data-ce=z]').press('Tab');};
+ const place=async(id:string,x:number,z:number,n:number)=>{await pick(id,x,z);await root.locator('[data-ce-action=place]').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});await expect(root).toHaveAttribute('data-items',String(n));};
+ await place('touring-sleeper-coach',-8,0,1);
+ await place('touring-loading-bay',0,0,2);
+ await place('touring-sleeper-double-deck',8,0,3);
+ await expect.poll(()=>loaded.size,{timeout:20000}).toBe(3);
+ await root.locator('[data-ce-action=perspective]').click();await page.screenshot({path:info.outputPath('touring-coach-yard.png')});
+ await page.reload();await boot(page);await openWorkshopJob(page,'open-own-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});await expect(root).toHaveAttribute('data-items','3');
+ expect(errors).toEqual([]);
+});

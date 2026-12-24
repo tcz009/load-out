@@ -1,6 +1,6 @@
 import {expect,test} from 'vitest';
 import {bill,CREATIVE_ASSETS,CREATIVE_BY_ID,newDraft,normalDraft,partsFor,placementIssue,showIssues,type CreativeItem} from '../src/venues/creative-plan';
-import {creativeCareer,careerVenueAllowed,CORE_DEPARTMENTS,DEPARTMENTS,trained} from '../src/venues/creative-career';
+import {creativeCareer,careerVenueAllowed,careerPathText,CORE_DEPARTMENTS,DEPARTMENTS,trained} from '../src/venues/creative-career';
 const item=(key:number,assetId:string,x=0,z=0,angle=0):CreativeItem=>({key,assetId,x,z,angle,height:0});
 test('all registered pieces and build sets use individually billed stock',()=>{expect(CREATIVE_ASSETS.length).toBeGreaterThan(275);const a=CREATIVE_BY_ID['set-lounge'];expect(a.parts.length).toBeGreaterThan(20);expect(bill([item(1,'set-lounge')]).count).toBe(a.parts.length);expect(bill([item(1,'set-lounge'),item(2,'set-lounge')]).total).toBe(a.price*2);expect(partsFor(item(1,'set-lounge',6,4,90))[0].p[0]).toBeCloseTo(6+a.parts[0].p[2]);});
 test('starter park career unlocks early while all venues still require full training',()=>{const starter=creativeCareer(3,CORE_DEPARTMENTS);expect(starter.unlocked).toBe(true);expect(starter.advanced).toBe(false);expect(careerVenueAllowed(starter,'park')).toBe(true);expect(careerVenueAllowed(starter,'stadium')).toBe(false);expect(creativeCareer(2,DEPARTMENTS).unlocked).toBe(false);expect(creativeCareer(8,DEPARTMENTS).advanced).toBe(true);expect(creativeCareer(7,DEPARTMENTS).advanced).toBe(false);expect(creativeCareer(200,DEPARTMENTS.slice(1)).advanced).toBe(false);expect(trained(['LED','LED','fake'])).toEqual(['LED']);});
@@ -23,4 +23,13 @@ test('legacy running v2.9.1 project survives reload but new invalid power layout
  const moved={...migrated,items:migrated.items.map(i=>i.key===3?{...i,x:16}:i)};
  expect(normalDraft(moved).running).toBe(false);
  expect(normalDraft({...old,items:old.items.map(i=>i.key===2?{...i,z:-25}:i)}).running).toBe(false);
+});
+
+test('career path copy follows paid park and multi-venue progression',()=>{
+ const first=creativeCareer(3,CORE_DEPARTMENTS);
+ expect(careerPathText(first)).toContain('Finish a park show');
+ const park=creativeCareer(3,CORE_DEPARTMENTS,500,['park']);
+ expect(careerPathText(park)).toContain('field, arena and expo');expect(careerVenueAllowed(park,'stadium')).toBe(false);
+ const second=creativeCareer(3,CORE_DEPARTMENTS,900,['park','field']);
+ expect(careerPathText(second)).toBe('All event career venues unlocked.');expect(careerVenueAllowed(second,'stadium')).toBe(true);
 });

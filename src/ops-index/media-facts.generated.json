@@ -1,0 +1,3037 @@
+{
+  "baseCommit": "7c627b0971aae798e95e64d469eeef838781b532",
+  "files": {
+    "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
+      "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
+      "seconds": 0.23
+    },
+    "public/assets/blueprint-kit/audio/hazer-puff.wav": {
+      "blob": "17ddbe0fc1a2fade9e86ece76e58f1851032e42f",
+      "seconds": 1.9
+    },
+    "public/assets/blueprint-kit/audio/led-panel-snap.wav": {
+      "blob": "dee1d45d4f5e215b200bbfd6e31559031bde474d",
+      "seconds": 0.19
+    },
+    "public/assets/blueprint-kit/audio/rig-power-on.wav": {
+      "blob": "22cbb9e9e5c5e7e5bd2abdf867fc9a293080cdaa",
+      "seconds": 2.0
+    },
+    "public/assets/blueprint-kit/audio/truss-snap.wav": {
+      "blob": "c55d100c966f0c512619ab57fe294d80e4fe9603",
+      "seconds": 0.22
+    },
+    "public/assets/characters/cinematics/gaffer-dispatch.mp4": {
+      "blob": "66e348fdabbe3314a243fdd3713ac69ddf8dd510",
+      "seconds": 3.625,
+      "hasAudio": false
+    },
+    "public/assets/characters/cinematics/gaffer-dispatch.webm": {
+      "blob": "9239703e32234a79bc5875863889c2e593ac2a31",
+      "seconds": 3.625,
+      "hasAudio": false
+    },
+    "public/assets/characters/cinematics/gaffer-intro.mp4": {
+      "blob": "e99661dfb4a9cff637948af9a578257185df1afd",
+      "seconds": 5.0,
+      "hasAudio": false
+    },
+    "public/assets/characters/cinematics/gaffer-intro.webm": {
+      "blob": "a7558af0311c4da213c7bc39879f849114331643",
+      "seconds": 5.0,
+      "hasAudio": false
+    },
+    "public/assets/characters/fullframe/approval.mp4": {
+      "blob": "f16c4d6bb47238087d2477050325797a0e3e41f2",
+      "seconds": 2.75,
+      "hasAudio": false
+    },
+    "public/assets/characters/fullframe/approval.webm": {
+      "blob": "f1400f8b5ecec87f0cf0d7231f475dcc7d2f016e",
+      "seconds": 2.75,
+      "hasAudio": false
+    },
+    "public/assets/characters/fullframe/depart.mp4": {
+      "blob": "199b918a7a6cb38e3cae905cc8c48af8c9c81987",
+      "seconds": 2.208,
+      "hasAudio": false
+    },
+    "public/assets/characters/fullframe/depart.webm": {
+      "blob": "6ae648f542825c509de608d285484b60a4ff3e96",
+      "seconds": 2.209,
+      "hasAudio": false
+    },
+    "public/assets/characters/fullframe/intro.mp4": {
+      "blob": "344b518d0c4788fce447604354c2fc271f851d43",
+      "seconds": 3.417,
+      "hasAudio": false
+    },
+    "public/assets/characters/fullframe/intro.webm": {
+      "blob": "c6b7de247edaa03cfc00f42e52314bbcd50da060",
+      "seconds": 3.417,
+      "hasAudio": false
+    },
+    "public/assets/characters/fullframe/overtime.mp4": {
+      "blob": "11a3df7f03e3c23f74448e6effa6118cef151562",
+      "seconds": 2.208,
+      "hasAudio": false
+    },
+    "public/assets/characters/fullframe/overtime.webm": {
+      "blob": "44bb3cc25af2e3426bcf22ae51a67f1697d96d9c",
+      "seconds": 2.209,
+      "hasAudio": false
+    },
+    "public/audio/followspot/gaffer.followspot.briefing.mp3": {
+      "blob": "485609b5c755611461e8e30e931cef5ab6106e34",
+      "seconds": 3.683
+    },
+    "public/audio/followspot/gaffer.followspot.chorus_up.mp3": {
+      "blob": "f8dbab3ec89bf72a5c4188a0d7062cee961836fd",
+      "seconds": 3.03
+    },
+    "public/audio/followspot/gaffer.followspot.fade_out.mp3": {
+      "blob": "811d253a5be1c6db6633391e8ecd85fa893827ff",
+      "seconds": 1.829
+    },
+    "public/audio/followspot/gaffer.followspot.go.mp3": {
+      "blob": "92f6b888b47af963fcac82ea3f79fdb04cb7d278",
+      "seconds": 1.567
+    },
+    "public/audio/followspot/gaffer.followspot.half_up.mp3": {
+      "blob": "a1b522b0e3526df87db8ec275f6ba60e16faacb0",
+      "seconds": 1.802
+    },
+    "public/audio/followspot/gaffer.followspot.out.mp3": {
+      "blob": "bb1be6e614ea7d38f3f6723ce12e330dc49e48a0",
+      "seconds": 1.045
+    },
+    "public/audio/followspot/gaffer.followspot.recover.mp3": {
+      "blob": "4a8ebbcc5e00d26004e68e49ef5f8db5230cbcf4",
+      "seconds": 2.011
+    },
+    "public/audio/followspot/gaffer.followspot.standby.mp3": {
+      "blob": "b6fe56226d2b384c53df1c8dd0555b49a2b11461",
+      "seconds": 3.892
+    },
+    "public/audio/music/doors-horn-lovely-loading-mix.m4a": {
+      "blob": "d06cea6d654443fcd0006a3550b34fa302a58d66"
+    },
+    "public/audio/music/doors-horn-lovely.mp3": {
+      "blob": "a8c04391787addc32cfd3d7daf1d9eeadac99ddf"
+    },
+    "public/audio/music/saturday-morning-swagger.m4a": {
+      "blob": "c200ff43878dcac714d065042fcf2d1a20927660"
+    },
+    "public/audio/packs/gaffer/A/banter.cable.mp3": {
+      "blob": "8d735682e3b0f05e3f79950f47d1eb7486f8eb91"
+    },
+    "public/audio/packs/gaffer/A/banter.curry.mp3": {
+      "blob": "22b59d1c2d18ab6e103b94f412cd5b7c13218277"
+    },
+    "public/audio/packs/gaffer/A/banter.lunch.mp3": {
+      "blob": "d50995e82b3dca843343f8b1c698cc61ce136772"
+    },
+    "public/audio/packs/gaffer/A/banter.pen.mp3": {
+      "blob": "73e881e0deb586a45ee9fca8b432e9f93eedacd3"
+    },
+    "public/audio/packs/gaffer/A/banter.radio.mp3": {
+      "blob": "2a2dd9eaef4cba1a1531c435ac166a68b8c57733"
+    },
+    "public/audio/packs/gaffer/A/banter.tape.mp3": {
+      "blob": "79b26d64d2a071653d8cdc38fdab874f2830ba83"
+    },
+    "public/audio/packs/gaffer/A/banter.tea.mp3": {
+      "blob": "c25bd36ac1dcdec901204f9ca0c61b88baec9f4c"
+    },
+    "public/audio/packs/gaffer/A/banter.van.mp3": {
+      "blob": "0f28e014597ac07b46b19b912407b2c0c48ed284"
+    },
+    "public/audio/packs/gaffer/A/banter.weather.mp3": {
+      "blob": "001945aee590d8a6d1161aa2296a9f5f3427d696"
+    },
+    "public/audio/packs/gaffer/A/forklift.align.mp3": {
+      "blob": "6ef7cb8ddcf938e31e4c5f1734ba8a6d3e3c21cc"
+    },
+    "public/audio/packs/gaffer/A/forklift.centre.mp3": {
+      "blob": "9b08c56c506c7e0309f3f2969e0f69a5ce15824b"
+    },
+    "public/audio/packs/gaffer/A/forklift.clean.mp3": {
+      "blob": "f62e7875388cbf2651e68b3a7a846df3bde88827"
+    },
+    "public/audio/packs/gaffer/A/forklift.delivery.mp3": {
+      "blob": "2d37a20807ad2c5ea0231f8b895db61eab4570ef"
+    },
+    "public/audio/packs/gaffer/A/forklift.drop.mp3": {
+      "blob": "d90e86fa0231dcbaae37e6e1f46ced1d01fc59bb"
+    },
+    "public/audio/packs/gaffer/A/forklift.flatbed.mp3": {
+      "blob": "87f39d0d85ef5605f2ccb26a46446b7d77120cd5"
+    },
+    "public/audio/packs/gaffer/A/forklift.gap.mp3": {
+      "blob": "50698d47226c809f69ef9ed1114a7c5167883086"
+    },
+    "public/audio/packs/gaffer/A/forklift.miss.mp3": {
+      "blob": "a19352d0abfe2e2b45469e3b6b8cf30ea26e29e7"
+    },
+    "public/audio/packs/gaffer/A/forklift.pickup.mp3": {
+      "blob": "60085a62506a1a2d8860744dc99440762cd029d9"
+    },
+    "public/audio/packs/gaffer/A/forklift.start.mp3": {
+      "blob": "4056aa0875db545ebdf9bee70744b17ccd618827",
+      "duplicateOf": [
+        "public/audio/packs/gaffer/B/forklift.start.mp3"
+      ]
+    },
+    "public/audio/packs/gaffer/A/forklift.straight.mp3": {
+      "blob": "df6b9429baeb7991a54b7a703c1055d2af5f3d45"
+    },
+    "public/audio/packs/gaffer/A/level.retry.mp3": {
+      "blob": "2e84c8329f558506737a0bc23c3ff416b6d4e35d"
+    },
+    "public/audio/packs/gaffer/A/level.threeStars.mp3": {
+      "blob": "a86c5185fc5a5076fa57d3d3516bebcf4690dd4a"
+    },
+    "public/audio/packs/gaffer/A/mistake.blocked.mp3": {
+      "blob": "597688423430e1163509e3786be241bc6b1c12d9"
+    },
+    "public/audio/packs/gaffer/A/mistake.bump.mp3": {
+      "blob": "8ed778511dada9ebf19733a233b85daa2bf3d126"
+    },
+    "public/audio/packs/gaffer/A/mistake.close.mp3": {
+      "blob": "f36ad3b922419e9392893ee2ccbfc2a622d06e0c"
+    },
+    "public/audio/packs/gaffer/A/mistake.floor.mp3": {
+      "blob": "62760473b2d6ffecea154f9bb982a23aa6e97086"
+    },
+    "public/audio/packs/gaffer/A/mistake.full.mp3": {
+      "blob": "33891465df03b4b5608fb86aba45d68b072d56c1"
+    },
+    "public/audio/packs/gaffer/A/mistake.overhang.mp3": {
+      "blob": "fa4b717092670e69a464c51c41ec00abb0f1d5c6"
+    },
+    "public/audio/packs/gaffer/A/mistake.overweight.mp3": {
+      "blob": "1b40898f2cd74d30591ce4945a15823232b58574"
+    },
+    "public/audio/packs/gaffer/A/mistake.retry.mp3": {
+      "blob": "f6c5091e26d43aff0f62acc6709530308c77160b"
+    },
+    "public/audio/packs/gaffer/A/mistake.stack.mp3": {
+      "blob": "597f76ade46479b21ba6e5890fed07c3f96cc977"
+    },
+    "public/audio/packs/gaffer/A/mistake.timeout.mp3": {
+      "blob": "dea012e884d1e38d6ab7597208b31fcc847ea63d"
+    },
+    "public/audio/packs/gaffer/A/mistake.turn.mp3": {
+      "blob": "355d133b38930ec002772aa3df9405a0daff3d2b"
+    },
+    "public/audio/packs/gaffer/A/mistake.undo.mp3": {
+      "blob": "bbf2cecd162b82a6d5ae55135afd31d7f104f0d9"
+    },
+    "public/audio/packs/gaffer/A/mistake.wrong.mp3": {
+      "blob": "018e8ac056d10591921b8788fc7f9d104d223f59"
+    },
+    "public/audio/packs/gaffer/A/pause.open.mp3": {
+      "blob": "30b29dd35761f19cbe6eb09c873ece0e940343f4"
+    },
+    "public/audio/packs/gaffer/A/piece.incompatible.mp3": {
+      "blob": "ee67b6e58ef24e00cbdd4ecd7b85c483c1bb82d3"
+    },
+    "public/audio/packs/gaffer/A/placement.perfect.mp3": {
+      "blob": "8b1cb079092dee68f7ef64c9a15a15b2d062d963"
+    },
+    "public/audio/packs/gaffer/A/placement.rotate.mp3": {
+      "blob": "ffcf718d5fb9fd98a8f5714e50154e4abf5b3332"
+    },
+    "public/audio/packs/gaffer/A/reward.best.mp3": {
+      "blob": "3576e023ec36673200a5d689d71144d35865fcf1"
+    },
+    "public/audio/packs/gaffer/A/reward.clean.mp3": {
+      "blob": "fc9d6a5bf2611c46e4ef535585028e83a38e4360"
+    },
+    "public/audio/packs/gaffer/A/reward.finish.mp3": {
+      "blob": "ee86f9d007f2d39591e1700e88c7dc43c6a6a6dd"
+    },
+    "public/audio/packs/gaffer/A/reward.first.mp3": {
+      "blob": "7718e45c3ff38ccad3c15b09c30e3f59aff98f8b"
+    },
+    "public/audio/packs/gaffer/A/reward.perfect.mp3": {
+      "blob": "c7f557b92e709f3ed2787916d0c1d46353935563"
+    },
+    "public/audio/packs/gaffer/A/reward.promotion.mp3": {
+      "blob": "0bb49599b6bd24418fffc208b0f9f3b57ce9ab77"
+    },
+    "public/audio/packs/gaffer/A/reward.speed.mp3": {
+      "blob": "2f4338e5ce6dc7fac007e87f670cb0eec4a00ed2"
+    },
+    "public/audio/packs/gaffer/A/reward.streak.mp3": {
+      "blob": "a7f9d0ad179ee6fdcdddbe6cb27685bd0caf8ac2"
+    },
+    "public/audio/packs/gaffer/A/reward.unlock.mp3": {
+      "blob": "e7a94dabfe08a68f699a33ad21b96494b93c9c79"
+    },
+    "public/audio/packs/gaffer/A/secret.gaffer.mp3": {
+      "blob": "4769cb4c1c9507a976d98fbdaeef639f61bfad0e"
+    },
+    "public/audio/packs/gaffer/A/secret.midnight.mp3": {
+      "blob": "da7b19f440fe7d6d6e4707185a062707eb739f38"
+    },
+    "public/audio/packs/gaffer/A/secret.spurs.mp3": {
+      "blob": "66dd2044da8ee0b07d9d9bd52e79922b86f3c4dc"
+    },
+    "public/audio/packs/gaffer/A/secret.tea.mp3": {
+      "blob": "64bdbf191f9a7e4f0059bca19ce3dcf112c956e3"
+    },
+    "public/audio/packs/gaffer/A/secret.vince.mp3": {
+      "blob": "d45df7440618be754bc1d16d3d56df887041c204"
+    },
+    "public/audio/packs/gaffer/A/shift.lastCase.mp3": {
+      "blob": "4a7ce82c1894f2c784d6a0db0c390bc9508c9167"
+    },
+    "public/audio/packs/gaffer/A/shift.start.mp3": {
+      "blob": "927107e12ff4a2b04b6a80d806cdcfecfb3cdfeb"
+    },
+    "public/audio/packs/gaffer/A/shift.straps.mp3": {
+      "blob": "039fb5a970c7d2a4c35a9005912f1fdc7894fe9c"
+    },
+    "public/audio/packs/gaffer/A/telehandler.reach.mp3": {
+      "blob": "93a888408521e1f4b544225f9a8f9c6637d479d7"
+    },
+    "public/audio/packs/gaffer/A/telehandler.return.mp3": {
+      "blob": "d114e85f974fab1c4fd9f597a2b62cf93a8ef559"
+    },
+    "public/audio/packs/gaffer/A/telehandler.start.mp3": {
+      "blob": "fb2ec016056d1019ebf947d7ac5d086fc9f79c6d"
+    },
+    "public/audio/packs/gaffer/A/telehandler.target.mp3": {
+      "blob": "fd367ad755eb51b103266ec9197304e5cb6dd181"
+    },
+    "public/audio/packs/gaffer/A/truck.artic.mp3": {
+      "blob": "814788a93ae87175b03bb63d4ffc06f952bb1254"
+    },
+    "public/audio/packs/gaffer/A/truck.balance.mp3": {
+      "blob": "2f476769c3fb7161f976981b754fb8106e6ab083"
+    },
+    "public/audio/packs/gaffer/A/truck.curtain.mp3": {
+      "blob": "0f3354cb45d1707c7649a02472404d5673e62a89"
+    },
+    "public/audio/packs/gaffer/A/truck.dispatch.mp3": {
+      "blob": "7e74a8edeb2e4cc182983c8865656526fa0e7b26",
+      "duplicateOf": [
+        "public/audio/packs/gaffer/B/truck.dispatch.mp3"
+      ]
+    },
+    "public/audio/packs/gaffer/A/truck.door.mp3": {
+      "blob": "7af93b7187fdd4368bf26430985e6c2db600e2aa"
+    },
+    "public/audio/packs/gaffer/A/truck.gap.mp3": {
+      "blob": "c4329c104a559168ebe4de293b58aaea54440e71"
+    },
+    "public/audio/packs/gaffer/A/truck.long.mp3": {
+      "blob": "104e30c9b67c6eaf8f6e82bc0a832c14de32ff2c"
+    },
+    "public/audio/packs/gaffer/A/truck.luton.mp3": {
+      "blob": "08cbadb554762602a77b40bf7eb4ba29ef9b5101"
+    },
+    "public/audio/packs/gaffer/A/truck.row.mp3": {
+      "blob": "b3f9ecefbcad0988584e2a43ac1948aa72880d5d"
+    },
+    "public/audio/packs/gaffer/A/truck.space.mp3": {
+      "blob": "05b22a9db3867b1a98796f49f3d3d9d999bb11c7"
+    },
+    "public/audio/packs/gaffer/A/truck.start.mp3": {
+      "blob": "cfed791f5f5780704462be1b6b152c8e1d26a0fa"
+    },
+    "public/audio/packs/gaffer/A/truck.wheels.mp3": {
+      "blob": "3124231a9eb401019e3f888ea2d154b3b85b192d"
+    },
+    "public/audio/packs/gaffer/A/truss.arch.mp3": {
+      "blob": "68c18283fe261f796d2fb319d55b62085ab28816"
+    },
+    "public/audio/packs/gaffer/A/truss.complete.mp3": {
+      "blob": "61012f96c7acf6272ffd27dc6e6ebddd86071715"
+    },
+    "public/audio/packs/gaffer/A/truss.cross.mp3": {
+      "blob": "fbb9244f26491ee953018deb3956ffef92c3ddfe"
+    },
+    "public/audio/packs/gaffer/A/truss.done.mp3": {
+      "blob": "d698478631899a9ff715c873412c07e7d4a5edc1"
+    },
+    "public/audio/packs/gaffer/A/truss.half.mp3": {
+      "blob": "f8476f9f27d55c558b6270289efd56ea9b6886ef"
+    },
+    "public/audio/packs/gaffer/A/truss.hint.mp3": {
+      "blob": "0061f3e71a2c5bcbf7ecdfbfbfdf415000707165"
+    },
+    "public/audio/packs/gaffer/A/truss.join.mp3": {
+      "blob": "0cf7b3fb78914464edc11631da7714421349cf21"
+    },
+    "public/audio/packs/gaffer/A/truss.long.mp3": {
+      "blob": "7699cbe20056234343d51dda66800182008eae21"
+    },
+    "public/audio/packs/gaffer/A/truss.match.mp3": {
+      "blob": "a9a1ff233bb23b551b101f3aedbe83a6bcf07c0d"
+    },
+    "public/audio/packs/gaffer/A/truss.mirror.mp3": {
+      "blob": "be754a7cb63ab2bf07232c420e3459eefffcbae4"
+    },
+    "public/audio/packs/gaffer/A/truss.missing.mp3": {
+      "blob": "dd40079c7f1e001a5b80d21352cb8559b73d9846"
+    },
+    "public/audio/packs/gaffer/A/truss.short.mp3": {
+      "blob": "f2a46063d19eef9312095470479be4dbec151a18"
+    },
+    "public/audio/packs/gaffer/A/truss.square.mp3": {
+      "blob": "d6799ab203e1d3febe838eedd574481d8e3948fb"
+    },
+    "public/audio/packs/gaffer/A/truss.start.mp3": {
+      "blob": "5f90c0f5fca90b21e75d604c998dccb7e7cd1b03"
+    },
+    "public/audio/packs/gaffer/A/truss.turn.mp3": {
+      "blob": "eed9a626d1ab665aa7b84a2e2639f8ee158edc8f"
+    },
+    "public/audio/packs/gaffer/A/tutorial.balance.mp3": {
+      "blob": "68a34f3037938f0c170c1e762c7bde61b9b2ae3e"
+    },
+    "public/audio/packs/gaffer/A/tutorial.drag.mp3": {
+      "blob": "cf1f7e44a6455cc665db43f4414ac5b0ae91d2b4"
+    },
+    "public/audio/packs/gaffer/A/tutorial.finish.mp3": {
+      "blob": "74fb7b392eb11a3a64e1ecd35087ec7088c700e6"
+    },
+    "public/audio/packs/gaffer/A/tutorial.firstFit.mp3": {
+      "blob": "7313f44e73968c5137118c2e637327919e6e8140"
+    },
+    "public/audio/packs/gaffer/A/tutorial.hint.mp3": {
+      "blob": "58c9474ff405f3d4b6b128ee2a9606a98f58dec5"
+    },
+    "public/audio/packs/gaffer/A/tutorial.open.mp3": {
+      "blob": "947cdb9610242758227f2dbcc21ecc7a43e0c3d9"
+    },
+    "public/audio/packs/gaffer/A/tutorial.plan.mp3": {
+      "blob": "475c89ff49c73dd40d25b54a970cfe20c9e1ad8f"
+    },
+    "public/audio/packs/gaffer/A/tutorial.rotate.mp3": {
+      "blob": "79398b648fe69af92ab0648588221732e55406bf"
+    },
+    "public/audio/packs/gaffer/A/tutorial.select.mp3": {
+      "blob": "68f5036d5dc284c35306ef319308e7a55c109059"
+    },
+    "public/audio/packs/gaffer/A/tutorial.snap.mp3": {
+      "blob": "f0ae8744352cdd3e4a565663bdf000858e3a0691"
+    },
+    "public/audio/packs/gaffer/A/tutorial.undo.mp3": {
+      "blob": "44a02f1427cd73938aceb94989438db1721a8305"
+    },
+    "public/audio/packs/gaffer/A/tutorial.weight.mp3": {
+      "blob": "0138595516d1f9881fa45a6024aa6a62347b4da6"
+    },
+    "public/audio/packs/gaffer/A/tutorial.zoom.mp3": {
+      "blob": "3c9aecc2eb70b142d77aa70588ba95b007ff44d6"
+    },
+    "public/audio/packs/gaffer/B/banter.cable.mp3": {
+      "blob": "a19078f036eb10e59cf3c4df7cbc2f80d2d52188"
+    },
+    "public/audio/packs/gaffer/B/banter.curry.mp3": {
+      "blob": "ddecf29c7e566abfae0c51fc202f51baed1a8006"
+    },
+    "public/audio/packs/gaffer/B/banter.lunch.mp3": {
+      "blob": "16b679abb17846bf65b431768c9a536930af26ee"
+    },
+    "public/audio/packs/gaffer/B/banter.pen.mp3": {
+      "blob": "bc62119bc1b5b2c26bbb193f2996f8be568e12e1"
+    },
+    "public/audio/packs/gaffer/B/banter.radio.mp3": {
+      "blob": "ef089bc03dc69630ac5cf909d33f7152c2bac38b"
+    },
+    "public/audio/packs/gaffer/B/banter.tape.mp3": {
+      "blob": "fb65ef7c9a7cb176a2f243fe09ef929fedc20fc0"
+    },
+    "public/audio/packs/gaffer/B/banter.tea.mp3": {
+      "blob": "2a07f031654e0c4a4760d3c0e70dd17c2b471020"
+    },
+    "public/audio/packs/gaffer/B/banter.van.mp3": {
+      "blob": "a29bb02bf62b30e49287f91abefcd4b87b761cfd"
+    },
+    "public/audio/packs/gaffer/B/banter.weather.mp3": {
+      "blob": "c108ae6d1632c14eb01ae2cae01ca2ad2251251f"
+    },
+    "public/audio/packs/gaffer/B/forklift.align.mp3": {
+      "blob": "534858a4a9fa1faabdc2e6115f9c5ec1bbf4703f"
+    },
+    "public/audio/packs/gaffer/B/forklift.centre.mp3": {
+      "blob": "3765687bc9a4abf346970f3d68afa6afdd99f1ce"
+    },
+    "public/audio/packs/gaffer/B/forklift.clean.mp3": {
+      "blob": "c02d5ec4d4d170a4fec30dd4a403f7a5371b2329"
+    },
+    "public/audio/packs/gaffer/B/forklift.delivery.mp3": {
+      "blob": "d567e2199b2e809ca9a43edf00f4d47232e95b30"
+    },
+    "public/audio/packs/gaffer/B/forklift.drop.mp3": {
+      "blob": "96b109337ec1c459dfd62bdcbcbd34b68b0d2483"
+    },
+    "public/audio/packs/gaffer/B/forklift.flatbed.mp3": {
+      "blob": "aaa1dc6b1b220d2ea1ac64d80d594df71a770d89"
+    },
+    "public/audio/packs/gaffer/B/forklift.gap.mp3": {
+      "blob": "9a0c2dc0217524bea4b9606bb396724162c86a58"
+    },
+    "public/audio/packs/gaffer/B/forklift.miss.mp3": {
+      "blob": "726f9235bb41843761788d6620e7bad3e0344446"
+    },
+    "public/audio/packs/gaffer/B/forklift.pickup.mp3": {
+      "blob": "2f05001910c71b2ec129bd399928b698dfc017bf"
+    },
+    "public/audio/packs/gaffer/B/forklift.start.mp3": {
+      "blob": "4056aa0875db545ebdf9bee70744b17ccd618827",
+      "duplicateOf": [
+        "public/audio/packs/gaffer/A/forklift.start.mp3"
+      ]
+    },
+    "public/audio/packs/gaffer/B/forklift.straight.mp3": {
+      "blob": "9ce0bdb8c8d6680b98e5e68ee0cdce55459cd87a"
+    },
+    "public/audio/packs/gaffer/B/level.retry.mp3": {
+      "blob": "2dc5a5f05282191d1be6fbe161f6fbc251288378"
+    },
+    "public/audio/packs/gaffer/B/level.threeStars.mp3": {
+      "blob": "7524f52a5dcca058fbedf9c10aaf90906230919c"
+    },
+    "public/audio/packs/gaffer/B/mistake.blocked.mp3": {
+      "blob": "3441182969b322536d8c3b8dec6dc6f28405ef0c"
+    },
+    "public/audio/packs/gaffer/B/mistake.bump.mp3": {
+      "blob": "0ed4c40b0456b8fcf8360f72e80129f7ba671c1e"
+    },
+    "public/audio/packs/gaffer/B/mistake.close.mp3": {
+      "blob": "3b97802bb3891e7ec01894cf4c4532f960725351"
+    },
+    "public/audio/packs/gaffer/B/mistake.floor.mp3": {
+      "blob": "9a66ba65539377775ec95c7d5a2c1d0e4cb9f5c4"
+    },
+    "public/audio/packs/gaffer/B/mistake.full.mp3": {
+      "blob": "fa2201eab295d829fd7ff420c495e530a6744b3e"
+    },
+    "public/audio/packs/gaffer/B/mistake.overhang.mp3": {
+      "blob": "12332e48928d06e3f362e4b804604dd654897f8b"
+    },
+    "public/audio/packs/gaffer/B/mistake.overweight.mp3": {
+      "blob": "6f7756a281cafdd7bbf0a40128cb1bab35393974"
+    },
+    "public/audio/packs/gaffer/B/mistake.retry.mp3": {
+      "blob": "86639f491b04c97515d8cf705e396c90a5e96522"
+    },
+    "public/audio/packs/gaffer/B/mistake.stack.mp3": {
+      "blob": "2166fdb1d8711da16b8e432f9e2b4ab5a0b0c191"
+    },
+    "public/audio/packs/gaffer/B/mistake.timeout.mp3": {
+      "blob": "d649344040404ff97d35d9a0fc3652a66e67e71a"
+    },
+    "public/audio/packs/gaffer/B/mistake.turn.mp3": {
+      "blob": "0025f40a53d261884dedb02b82413eee86e6f5b5"
+    },
+    "public/audio/packs/gaffer/B/mistake.undo.mp3": {
+      "blob": "9a62c3c95e2a17b4d6445685da1cb4f8ea672b6c"
+    },
+    "public/audio/packs/gaffer/B/mistake.wrong.mp3": {
+      "blob": "4edfcb895cb02e51579e73ac605376b42f93c6a8"
+    },
+    "public/audio/packs/gaffer/B/pause.open.mp3": {
+      "blob": "556a21128db0dadc435b7b6612522c1112125cf6"
+    },
+    "public/audio/packs/gaffer/B/piece.incompatible.mp3": {
+      "blob": "dadb958f3769bab2228ed6ef9d54377eee6101b2"
+    },
+    "public/audio/packs/gaffer/B/placement.perfect.mp3": {
+      "blob": "d75e9a9c72256c5e9fe3a362e61774b9cf305025"
+    },
+    "public/audio/packs/gaffer/B/placement.rotate.mp3": {
+      "blob": "76ee8d2139931b330b6f978d1ffb1b681da5d2b9"
+    },
+    "public/audio/packs/gaffer/B/reward.best.mp3": {
+      "blob": "7de83964dbd3b0710b10c4134cca76c74faf080c"
+    },
+    "public/audio/packs/gaffer/B/reward.clean.mp3": {
+      "blob": "9662a00b717c786acde6a3a0faf99052abcc4a92"
+    },
+    "public/audio/packs/gaffer/B/reward.finish.mp3": {
+      "blob": "11301389a44a208ded53d1d8f56d0b763b0187fd"
+    },
+    "public/audio/packs/gaffer/B/reward.first.mp3": {
+      "blob": "042caeee9b97d09fcf9a8c0f845d3beb256ad954"
+    },
+    "public/audio/packs/gaffer/B/reward.perfect.mp3": {
+      "blob": "f94325380f0a766dd4357273a7b520bf9a9a5c4a"
+    },
+    "public/audio/packs/gaffer/B/reward.promotion.mp3": {
+      "blob": "862c347f3685cf6821195227d48d5d9222ce9e90"
+    },
+    "public/audio/packs/gaffer/B/reward.speed.mp3": {
+      "blob": "ffedec9c01d0ad12e4904028d1a2c692ccbe4faa"
+    },
+    "public/audio/packs/gaffer/B/reward.streak.mp3": {
+      "blob": "83f4f78106e1ac7b3785fd26c988329c24ff57be"
+    },
+    "public/audio/packs/gaffer/B/reward.unlock.mp3": {
+      "blob": "f91dc83cd3589d893a11d4b5d645d48a37a3c59c"
+    },
+    "public/audio/packs/gaffer/B/secret.gaffer.mp3": {
+      "blob": "b1b7a294e37f1a1d0e4d8cdc49472903623cad11"
+    },
+    "public/audio/packs/gaffer/B/secret.midnight.mp3": {
+      "blob": "2a2f7d242ce6c42a1129a6ea6208481b0bc7c966"
+    },
+    "public/audio/packs/gaffer/B/secret.spurs.mp3": {
+      "blob": "82ff5a6be47cdbf9952c4f4b78174e94ec79f4bc"
+    },
+    "public/audio/packs/gaffer/B/secret.tea.mp3": {
+      "blob": "c5e878df25da34b16354df0fac907367778dcd0f"
+    },
+    "public/audio/packs/gaffer/B/secret.vince.mp3": {
+      "blob": "f58c84fbe2b2e53b7345e09d0435fefc164cf670"
+    },
+    "public/audio/packs/gaffer/B/shift.lastCase.mp3": {
+      "blob": "dcb598816e4df7425683caee36a68b570f385e6c"
+    },
+    "public/audio/packs/gaffer/B/shift.start.mp3": {
+      "blob": "aca5c8fdcb2d9279ba7399ed5b6833cb7904e2a6"
+    },
+    "public/audio/packs/gaffer/B/shift.straps.mp3": {
+      "blob": "c2fd2251a38cca1a41f043bfffc95853f7744d79"
+    },
+    "public/audio/packs/gaffer/B/telehandler.reach.mp3": {
+      "blob": "648556f948ce3354d6ddf08e87346aeca571f1fd"
+    },
+    "public/audio/packs/gaffer/B/telehandler.return.mp3": {
+      "blob": "be2e9d1b7b88c222e4886ba43c6c4afed3a686fe"
+    },
+    "public/audio/packs/gaffer/B/telehandler.start.mp3": {
+      "blob": "c8c3976dc13749383bd65f2e115674b21418de10"
+    },
+    "public/audio/packs/gaffer/B/telehandler.target.mp3": {
+      "blob": "9eb74cefa03febde668b71780bef279c3f515318"
+    },
+    "public/audio/packs/gaffer/B/truck.artic.mp3": {
+      "blob": "149cf27b5d25dce87fbdc63beb343c053b9a9a88"
+    },
+    "public/audio/packs/gaffer/B/truck.balance.mp3": {
+      "blob": "a63c48ac215ffedcbd45920532c800ebfd903dfa"
+    },
+    "public/audio/packs/gaffer/B/truck.curtain.mp3": {
+      "blob": "63ef0b5a70fa6d0f832128af861bc968ddb7cecf"
+    },
+    "public/audio/packs/gaffer/B/truck.dispatch.mp3": {
+      "blob": "7e74a8edeb2e4cc182983c8865656526fa0e7b26",
+      "duplicateOf": [
+        "public/audio/packs/gaffer/A/truck.dispatch.mp3"
+      ]
+    },
+    "public/audio/packs/gaffer/B/truck.door.mp3": {
+      "blob": "3e15b2008bed5f1483bdb02fa8a972975c1e25b4"
+    },
+    "public/audio/packs/gaffer/B/truck.gap.mp3": {
+      "blob": "e68b7c966afb21b2b389020bcf65216f29f9c1c3"
+    },
+    "public/audio/packs/gaffer/B/truck.long.mp3": {
+      "blob": "b26d5a4b601fc82dfe3abb3eca1929a3ffa3c4a8"
+    },
+    "public/audio/packs/gaffer/B/truck.luton.mp3": {
+      "blob": "837570ab8d6dd9a9579a82e69823da242fa0f29f"
+    },
+    "public/audio/packs/gaffer/B/truck.row.mp3": {
+      "blob": "c818440447f6f961f9f3a53bd9872472df8047e3"
+    },
+    "public/audio/packs/gaffer/B/truck.space.mp3": {
+      "blob": "62a8223af08c01561f205b34e1eac7b3b7ca8eec"
+    },
+    "public/audio/packs/gaffer/B/truck.start.mp3": {
+      "blob": "f67c25fb966ba2178f3aeb76fb4f14e6301e7600"
+    },
+    "public/audio/packs/gaffer/B/truck.wheels.mp3": {
+      "blob": "fc2b185bd61cc545b9e5f62bbcbd455e94032bb2"
+    },
+    "public/audio/packs/gaffer/B/truss.arch.mp3": {
+      "blob": "40179ae3792eb27bd46db8a61d9bb51d7131d2a7"
+    },
+    "public/audio/packs/gaffer/B/truss.complete.mp3": {
+      "blob": "812eda29f37dcf6fc24e2ee6e96db20a6232c1c5"
+    },
+    "public/audio/packs/gaffer/B/truss.cross.mp3": {
+      "blob": "33d58afc52c8af590cca6a8dd5fa0a0b879845c1"
+    },
+    "public/audio/packs/gaffer/B/truss.done.mp3": {
+      "blob": "70bfe43690cf9f110577e07d7b163000324a8f55"
+    },
+    "public/audio/packs/gaffer/B/truss.half.mp3": {
+      "blob": "7ac3247b9011d25b0fa60a16d7e7d16dbfa0c267"
+    },
+    "public/audio/packs/gaffer/B/truss.hint.mp3": {
+      "blob": "8962c7125d54d547b821836e0a88691cdcd22a7b"
+    },
+    "public/audio/packs/gaffer/B/truss.join.mp3": {
+      "blob": "2bdf89b9a452343e4278d3642d23dcaec4fd3610"
+    },
+    "public/audio/packs/gaffer/B/truss.long.mp3": {
+      "blob": "bea86b5485fd992f95d7ffa78796156be85738d6"
+    },
+    "public/audio/packs/gaffer/B/truss.match.mp3": {
+      "blob": "5fbd8f5f4661afc6d6cd5720da0ab4e51feb4835"
+    },
+    "public/audio/packs/gaffer/B/truss.mirror.mp3": {
+      "blob": "51802adf61c70e9df04450c5f1b964d0f32d29bf"
+    },
+    "public/audio/packs/gaffer/B/truss.missing.mp3": {
+      "blob": "52b0543ea35e0356bb47e69cc932e7f163864eaf"
+    },
+    "public/audio/packs/gaffer/B/truss.short.mp3": {
+      "blob": "c0f4609cdce354eb02c9695d09e1b9cfe6619dc7"
+    },
+    "public/audio/packs/gaffer/B/truss.square.mp3": {
+      "blob": "7964a2321ce6a6de9605ba7421d8d64f2240129f"
+    },
+    "public/audio/packs/gaffer/B/truss.start.mp3": {
+      "blob": "7d72f68913741fb20ed20f680fbb893fbd828b70"
+    },
+    "public/audio/packs/gaffer/B/truss.turn.mp3": {
+      "blob": "8b1ded7ac775ac3ee6ee0b6760c0b89ac5f9c4fc"
+    },
+    "public/audio/packs/gaffer/B/tutorial.balance.mp3": {
+      "blob": "53258958662a3da4cd556c5344bcd6b04384d3ae"
+    },
+    "public/audio/packs/gaffer/B/tutorial.drag.mp3": {
+      "blob": "5b35acf1b2203222d290819799f0544cbe02f685"
+    },
+    "public/audio/packs/gaffer/B/tutorial.finish.mp3": {
+      "blob": "ea6cc224a6d7a9bfe595cdb9bbda8aca37c0d84a"
+    },
+    "public/audio/packs/gaffer/B/tutorial.firstFit.mp3": {
+      "blob": "425d4a97d2a5cc04adecf38a062785dacd9eb749"
+    },
+    "public/audio/packs/gaffer/B/tutorial.hint.mp3": {
+      "blob": "e5c5a6f886802a1d756e60c12d1e1f9cdee75b54"
+    },
+    "public/audio/packs/gaffer/B/tutorial.open.mp3": {
+      "blob": "fe9a169016edc2bb96deed86364506995a2815ac"
+    },
+    "public/audio/packs/gaffer/B/tutorial.plan.mp3": {
+      "blob": "bf720713bd7c73eafb4ba3b178298f4894bf495d"
+    },
+    "public/audio/packs/gaffer/B/tutorial.rotate.mp3": {
+      "blob": "dc7f1711e47d1284cf9d9cd901c8e84aa78faa7d"
+    },
+    "public/audio/packs/gaffer/B/tutorial.select.mp3": {
+      "blob": "6e94c8c25fe5b1d5bfe8a1db66434992076b902e"
+    },
+    "public/audio/packs/gaffer/B/tutorial.snap.mp3": {
+      "blob": "ce94f079b784df444cced3805ef4b01f9e0e224b"
+    },
+    "public/audio/packs/gaffer/B/tutorial.undo.mp3": {
+      "blob": "830e822d728b62dfeb5047aefa0b30deacdbe93d"
+    },
+    "public/audio/packs/gaffer/B/tutorial.weight.mp3": {
+      "blob": "3176d5a3b7fe1187357cdc715aeba8310fbaa984"
+    },
+    "public/audio/packs/gaffer/B/tutorial.zoom.mp3": {
+      "blob": "53032c537622df36b8f9f366dac4f10949e1dbd5"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.barrier.chapter_done.mp3": {
+      "blob": "8d349e7f6f69b8f2ce76384c7bbc02f0a39895c7"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.barrier.chapter_intro.mp3": {
+      "blob": "183b1034cc886022762699b33514e4e5cc54f182"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.barrier.heras_done.mp3": {
+      "blob": "540495192bbdb00af7ba5e57ce75b21226f055fd"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.barrier.heras_intro.mp3": {
+      "blob": "b04ce78ad7967e09f324f5c71dc46fddb98a2685"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.barrier.met_done.mp3": {
+      "blob": "463f969e4678bf6f5a176fa5abe0ba691e3d5764"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.barrier.met_intro.mp3": {
+      "blob": "dd7425e9442549c999884ae283c65543679b801e"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.barrier.mojo_done.mp3": {
+      "blob": "05dc100c77e0df4d84d55061b789203a613754b0"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.barrier.mojo_intro.mp3": {
+      "blob": "fb1a19e7379d09522aece964822b32221ac7f182"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.barrier.ped_done.mp3": {
+      "blob": "84c769f8ae33c1f22092c79e9f4a0db7823b38fa"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.barrier.ped_intro.mp3": {
+      "blob": "0a71b2ad3906af0fe6d9713059009c054732f6ff"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.cable.done.mp3": {
+      "blob": "589bf100c1966867e3278f346406ea404f487201"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.cable.early.mp3": {
+      "blob": "269e979add23c29db5a6067192cfffc2255beb15"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.cable.intro.mp3": {
+      "blob": "3a133eb36cff7d10971f3eb429d747601d3e5809"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.cable.ramps.mp3": {
+      "blob": "2da892e4bd3b583be482ce4ae61c4d5be6e39543"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.cable.shortcut.mp3": {
+      "blob": "39aafd11886825df9eb2eb97eeab4d7fc0279b8a"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.backline.mp3": {
+      "blob": "e7d4d973a06cdbd09971ae7ceb796d4a1d468bf1"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.banter.mp3": {
+      "blob": "8cb656aefccf7f0787e69c15ae38563a020733d5"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.briefing.mp3": {
+      "blob": "08e59daa9e443d6ccd4df0a42283738af1599ad0"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.complete.mp3": {
+      "blob": "284de99568ec477a7fa6073ddfa3ee1f11b07c95"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.festoon.mp3": {
+      "blob": "eb4627a43ab656ff13ac808cd24caa658bd66476"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.food.mp3": {
+      "blob": "79ee32759f66f07f4712d94f074256c94ee76f8f"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.ground.mp3": {
+      "blob": "73980253f76b5d28fd5951579410ee0d08f828da"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.invalid.mp3": {
+      "blob": "273a9821f267f59d4af3502c90ca6b41b6471741"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.lounge.mp3": {
+      "blob": "52a6d138821670ec0c7325b57cda20a1b478a3c2"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.marquees.mp3": {
+      "blob": "cab7dbfb6650b248f413a9a9a0e3f3821f7a1b0a"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.mojo.mp3": {
+      "blob": "3885251f0daaf654627844cf1fc532c5ef710579"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.mojo_complete.mp3": {
+      "blob": "5218042d10ccd32927c49863fc10c2cfee6b4568"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.perimeter.mp3": {
+      "blob": "bdfe73c7f1a12f99461af891dfc65c278ca3eb02"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.plan.mp3": {
+      "blob": "13e069002b27ef32896d7f1ac42943e0899962a5"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.power.mp3": {
+      "blob": "3be220b0c8b3b4e015e4016ba91ef0f82ddb36af"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.production.mp3": {
+      "blob": "b18a0ccd386a412ed2338ab59a982c367015e3c1"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.resume.mp3": {
+      "blob": "f376592c66f0f886f54f9347474d9b68cb88a617"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.show.mp3": {
+      "blob": "bd5360d8935c4580d49fb9cf0f68f9788df9b47a"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.stage.mp3": {
+      "blob": "f60b7d9c2c074f97abdcc2104473087618a63829"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.unload.mp3": {
+      "blob": "9ab64df0f18a35a7f54c37ba50321dca0f30dc64"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.festival.welfare.mp3": {
+      "blob": "bee4b2de778643550698a33873b7876b8f7d8b20"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.flooring.road_complete.mp3": {
+      "blob": "fcc4901d7b08cf501d6f4dd76d87ff2058c3bd92"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.flooring.road_start.mp3": {
+      "blob": "bd1091cfe9e71579379460a0a060c1d95659cfbc"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.flooring.rotate.mp3": {
+      "blob": "aa941b2b3f523e320f0fd99e4bef6f33a4054cda"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.flooring.walkway_complete.mp3": {
+      "blob": "83a661ab97bd11214b0f1afbb277ed07e649aec1"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.flooring.walkway_start.mp3": {
+      "blob": "34d539b217d991f6f5a9b1787f1bb76c391188a5"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.led.build_intro.mp3": {
+      "blob": "fce0bb99d3c9c35ba2299d37c6f522fbcecf51c5"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.led.build_wrong.mp3": {
+      "blob": "a6d3130b9e9b054e81d53d4e0912655d3491fd69"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.led.done.mp3": {
+      "blob": "0ff48b1bf76710cf06c409027f2ea0eb982131cc"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.led.fault_done.mp3": {
+      "blob": "0a8f6a4632e8358b32af46c838363a32e031c858"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.led.fault_intro.mp3": {
+      "blob": "47cb7186947b384feae659de0eea8a41855f0237"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.led.fault_isolate.mp3": {
+      "blob": "9149045129d31dbf14721e7908ea5394d6e72ea5"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.led.fault_wrong.mp3": {
+      "blob": "2b2d0cc471151c047b70d24980a6b39a5f088b9b"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.led.link_wrong.mp3": {
+      "blob": "952e445d1891764a2770798a114bac516718ee5b"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.led.power.mp3": {
+      "blob": "53e9da9602998f965a5d7aea5e0f831fb6be6576"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.led.rear.mp3": {
+      "blob": "8b4e5ba9d1bb155f11feb803c06043dda319905f"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.power.briefing.mp3": {
+      "blob": "efc3678953410a2c3c079a7cda09d6e6ed33f1de"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.power.check.mp3": {
+      "blob": "ee9f0ffd009a8a697f95607486441584ccb81a97"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.power.complete.mp3": {
+      "blob": "41712f3e8d439ae202c31fc70844a80a3a7f3dce"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.power.invalid.mp3": {
+      "blob": "0145effce2c4af22716536893487aaf7fac6632c"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.power.routes.mp3": {
+      "blob": "37329235374d18f69056746e32aff0c5a5c6f25f"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.seating.conference_complete.mp3": {
+      "blob": "78afe5fffcc3da28662e5200a8d1a5bee4b57c9b"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.seating.conference_start.mp3": {
+      "blob": "6346de6bb9628ec7f3f58e80020e2b39586df56d"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.seating.grandstand_complete.mp3": {
+      "blob": "689260879dc8e7f392e1fa9ec8868378466ef244"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.seating.grandstand_start.mp3": {
+      "blob": "f2284a5ca69425b67148dfe5f582780e2572131b"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.seating.vip_complete.mp3": {
+      "blob": "aa84ff869cdf8665a0b8684de5f261036c07d314"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.seating.vip_start.mp3": {
+      "blob": "68c34f6e981e3ab445754ecc210e5054c44c4282"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.seating.wrong_bay.mp3": {
+      "blob": "dd6c69ac936cc16d10245c8025952db7474fd79e"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.v3.shift.early.mp3": {
+      "blob": "f98f338324c53404dad0375d232aa6036fd558ab"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.v3.shift.extra_hour.mp3": {
+      "blob": "ffa1cf6d799dfc8e68f09d3280eb1d939c7c0c7b"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.v3.shift.overtime.mp3": {
+      "blob": "456a5225c741047e1bd4a1d920db75f2c6110a59"
+    },
+    "public/audio/packs/gaffer/crew/gaffer.v3.shift.staying_back.mp3": {
+      "blob": "730777e83ce8f0bf522cf986a371786f83a4a6d0"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.banter.phone.mp3": {
+      "blob": "604d03a83b14c96035fae690018c55172904c7f8"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.event.build_it.mp3": {
+      "blob": "7bb85762a6b9543520b2eaa22cd19072b877ce4e"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.festival.changeover.mp3": {
+      "blob": "d233180e25c98684b191a2380e23838cc7c097cb"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.festival.dispatch.mp3": {
+      "blob": "4fbf6e50d22be1588a0afba417d21fb2778c3c7a"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.festival.power.mp3": {
+      "blob": "690ee605227fcb0a37dee47508ab478a529f9680"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.festival.speaker.mp3": {
+      "blob": "7dcd9156a36c23c7f0e7cfa9d30e784a2916fd14"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.foh.brief.mp3": {
+      "blob": "399d34492e6a9cf0c14cac12e5e77292c08c25ce"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.foh.complete.mp3": {
+      "blob": "912b2dc7ace90c035710174933ad49783dfd6a02"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.hire.rush.mp3": {
+      "blob": "2e76cc3823804b215325adcfff7806d4657b9a3f"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.hire.short.mp3": {
+      "blob": "44c54edafd31614f2cf01ed5bdf0a8b10422d3c4"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.bolts.mp3": {
+      "blob": "e04185493af9e81837e551140c8bee7a737cb656"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.brief.mp3": {
+      "blob": "c124edc2d8b4e5b6566cdd71de15cf35d9476cb1"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.delivery.mp3": {
+      "blob": "6c0a60f8d272b025dcf1b63302715050cbd41d06"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.empty.mp3": {
+      "blob": "08bd213e343c1ceb2bee4ae38e9dcdecbcc654c0"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.handover.mp3": {
+      "blob": "ed56b4187c01c07657cd25ceee6cd5b072884f77"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.strike.mp3": {
+      "blob": "6fb0a7b4d20322b6b88aa8979fa714f945047e2f"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.shield.brief.mp3": {
+      "blob": "548435c78c3c4852cb79d11acd1d049f809fa69f"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.shield.delivery.mp3": {
+      "blob": "5e995bc755cad8e4d5a5ea8560c1ace7955e49ec"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.shield.handover.mp3": {
+      "blob": "b195016a058570e32589522a12499a573dfea50b"
+    },
+    "public/audio/packs/gaffer/ops/gaffer.v3.ops.shield.strike.mp3": {
+      "blob": "507b0c417f78b14d950c15430a5703c3dc9691d9"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.blocked.mp3": {
+      "blob": "b813481adec0837c982ca24b9f76fdad61287a37"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.build.mp3": {
+      "blob": "2ac2a29508d00947e99e16def6dae005272883ab"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.crew.mp3": {
+      "blob": "f2067cb202e176a1c5d9c7ec98b6f6c1f7bce7bf"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.delivery.mp3": {
+      "blob": "de5df6f12a92335962efa3c46f0d8de9f9cf529e"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.drag.mp3": {
+      "blob": "a32e0071e5d8cc399dab2580df0a21d2b414ff00"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.go.mp3": {
+      "blob": "449429eb60bbf8773298cf5516aba5e4b5c69a9a"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.intro.mp3": {
+      "blob": "adec20107e824d6109119834bf5ccf297812edd8"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.order.mp3": {
+      "blob": "b4fea6551936429331494d27ebad888749b8fdea"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.pit_missing.mp3": {
+      "blob": "afdb2f91776897436f4b9ce3bf3efb717c7b9120"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.power_missing.mp3": {
+      "blob": "991981db4337a40ded04a0cb0531804acf90d64b"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.club.modern_reveal.mp3": {
+      "blob": "cc4df5958608624fd487f0348bf0239d696e5695"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.contract.rave.mp3": {
+      "blob": "d9dbb1a24b0b15e2f649940dd995c33b8b543f19"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.contract.rave_reveal.mp3": {
+      "blob": "8de63032ac0586cb43f2d293611698bd8f6d2057"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.contract.soundclub.mp3": {
+      "blob": "8fd4777d09a3c5c86866a3ec7e7d9ee1edf793a0"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.director.cancel.mp3": {
+      "blob": "2a20d2dea2373d545fa0c9a51d90e136c69a2683"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.director.ready.mp3": {
+      "blob": "a36f648434940e805f3e030aeb7662fd19174949"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.director.saved.mp3": {
+      "blob": "7b3abf9982e7d75c314b1f89106aef6afc5a50c8"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.budget.mp3": {
+      "blob": "7da36f17c029652d56214da09152097711f1ccf6"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.cancel_order.mp3": {
+      "blob": "9775d847249ddc994d049e5f1434e0e2c17adc95"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.changeover.mp3": {
+      "blob": "09d475e9d4ddadb2aed5fb515a6bfc84ebb32294"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.final_cue.mp3": {
+      "blob": "1949ddf55728dacd41283a6bcf28c16117a673a9"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.orders_done.mp3": {
+      "blob": "5b1ccd02626339f75625213feecf4e3d62c7bfc8"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.pa_fault.mp3": {
+      "blob": "47c34a82274ca61c300be37463bfe9595e421f8d"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.payout_even.mp3": {
+      "blob": "7b5f8ba6d036862829066c14c812817ab822f75a"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.payout_profit.mp3": {
+      "blob": "cd58952d43220a6d0222a131e79b612b0a4ac006"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.pending_go.mp3": {
+      "blob": "632b74c14180dee65a7fd989ae941c50453d5dcf"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.screen_fault.mp3": {
+      "blob": "d781aa99903444dbbfc954bf3231ae9be5806f3c"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.stand_fault.mp3": {
+      "blob": "62a71c83b5518e8bf98c846fe76bb8be491d78ae"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.strike_done.mp3": {
+      "blob": "21b86c00426c82d079d67c50a6add41c1dfab3c8"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.strike_ground.mp3": {
+      "blob": "bfdb6ae9d81841d3bb45b66ca91463a07c1f2694"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.strike_no_staff.mp3": {
+      "blob": "5d754c99bc8d9d3a1fdfe064d06f28de8a7869f2"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.strike_production.mp3": {
+      "blob": "ce9fe67deaa554762fad47ba3c5afad68d2f7425"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.event.strike_structure.mp3": {
+      "blob": "ea40240d4ef6b69a73c170c6415801db72efdcfd"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.quote.loss.mp3": {
+      "blob": "ff6e99d265c3723f4e92c27d245745d353c706e4"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.room.conference.mp3": {
+      "blob": "5b56afe9fc6fd75c599e89639019f7b92c87247c"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.room.free.mp3": {
+      "blob": "4aed57f0dc08668f7c702a69f34f036083446653"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.room.gala.mp3": {
+      "blob": "f2a32aae41aef3da4728d81887644ef8122d1ab7"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.room.preview.mp3": {
+      "blob": "b0c73218505c17465491891b54fa9a4c4764fc6f"
+    },
+    "public/audio/packs/gaffer/v3/gaffer.v3.room.save.mp3": {
+      "blob": "23d0879cc19ed9a76f4d26d23489159ba289eb74"
+    },
+    "public/audio/packs/music/loading.m4a": {
+      "blob": "0f11a18d92d2a09186bf3e47d4da8a7b11f88e94"
+    },
+    "public/audio/packs/music/menu.m4a": {
+      "blob": "8a31925469ba48a9dd884f94159ef6c594e7f25e"
+    },
+    "public/audio/packs/music/timed.m4a": {
+      "blob": "e7d049cddb14b651594c6aba90864fb2ce2e3260"
+    },
+    "public/audio/packs/yard/kit/barn_doors.mp3": {
+      "blob": "849025fd1298b1baa3f2d00d65e01b4a6c563db3"
+    },
+    "public/audio/packs/yard/kit/barrier_1.mp3": {
+      "blob": "c4a38b778429aee7f27e277ef005754597d1d21d"
+    },
+    "public/audio/packs/yard/kit/barrier_2.mp3": {
+      "blob": "0e430aa518f50cb644c4eff954ef30ea05985f23"
+    },
+    "public/audio/packs/yard/kit/butterfly_latch.mp3": {
+      "blob": "858dcc5fca3a0d21acae822f22356652798e14ee"
+    },
+    "public/audio/packs/yard/kit/cable_reel.wav": {
+      "blob": "5c1b7214ceff1a4da12c79d15b9b1f69f894e4bd"
+    },
+    "public/audio/packs/yard/kit/cable_trunk_1.mp3": {
+      "blob": "ae950e96b9da44106bc4ade4b32d6b7334ef7836"
+    },
+    "public/audio/packs/yard/kit/cable_trunk_2.mp3": {
+      "blob": "e793168f2fdc7b0927f923ab25b45e502fd7f700"
+    },
+    "public/audio/packs/yard/kit/castors_rough.wav": {
+      "blob": "35c64bba9ac0badab50adf34bf035300a5fe889d"
+    },
+    "public/audio/packs/yard/kit/castors_smooth.wav": {
+      "blob": "e3d9fe5b66b918bdf066418bf90908ec925f4c20"
+    },
+    "public/audio/packs/yard/kit/chain_run.wav": {
+      "blob": "38746365d7c72522c795e4c6be99908614226e46"
+    },
+    "public/audio/packs/yard/kit/curtain_slide.mp3": {
+      "blob": "951bafb827323eafeb7a6ba2f5e14f37bfc4a385"
+    },
+    "public/audio/packs/yard/kit/drape_drop.mp3": {
+      "blob": "34930fcc2a2f4e7bcef1b35a8cb245340a3defb5"
+    },
+    "public/audio/packs/yard/kit/flight_case_1.mp3": {
+      "blob": "6bef89b708d4c8758a6182574c568ea99fc5f50c"
+    },
+    "public/audio/packs/yard/kit/flight_case_2.mp3": {
+      "blob": "f1f33625ec41c5fb425e9b036b57f10ce33a2d51"
+    },
+    "public/audio/packs/yard/kit/pallet_1.mp3": {
+      "blob": "f7a1336681c7b3426903136235538ad5c7dc55db"
+    },
+    "public/audio/packs/yard/kit/pallet_2.mp3": {
+      "blob": "a4356922f59ec12d1a82644704eeed368d60a497"
+    },
+    "public/audio/packs/yard/kit/pallet_jack.wav": {
+      "blob": "c589ad3e294651f36ae2660155fa8e6431e50b7f"
+    },
+    "public/audio/packs/yard/kit/ratchet.mp3": {
+      "blob": "80a2b21a2f0eac4b1227bfc32d0b7bd7eef11f11"
+    },
+    "public/audio/packs/yard/kit/roller_shutter.wav": {
+      "blob": "b9de103b62784bb19fff4fcfb476d380621b2f80"
+    },
+    "public/audio/packs/yard/kit/rubber_ramp_1.mp3": {
+      "blob": "dc601572235bb1320f9b27fa2a469d2f4eda24db"
+    },
+    "public/audio/packs/yard/kit/rubber_ramp_2.mp3": {
+      "blob": "8227241bd81bfcff7a3b6abc2086f7ad0beb7dc1"
+    },
+    "public/audio/packs/yard/kit/sliding_door.mp3": {
+      "blob": "d78fec6aa2c7b102e59a7e9fb55cece82229cabe"
+    },
+    "public/audio/packs/yard/kit/speaker_1.mp3": {
+      "blob": "b7828009bc9ccf1b300321f2e7468616eadc32c1"
+    },
+    "public/audio/packs/yard/kit/speaker_2.mp3": {
+      "blob": "ebc01a721acedbfd39fde6e6b83d33dc68000c4f"
+    },
+    "public/audio/packs/yard/kit/spigot_seat.mp3": {
+      "blob": "1cbc7e125a81b132f08179f9d9cbeebeb4d38fc4"
+    },
+    "public/audio/packs/yard/kit/steeldeck_1.mp3": {
+      "blob": "58d15cb2468413326753eb96d184b0c95c5fcec0"
+    },
+    "public/audio/packs/yard/kit/steeldeck_2.mp3": {
+      "blob": "4af6a3e8a47352567fd02aa3a493738e26786487"
+    },
+    "public/audio/packs/yard/kit/strap_pull.mp3": {
+      "blob": "977d944f4f771854f3489c1dbb630da0826e33ec"
+    },
+    "public/audio/packs/yard/kit/tape_rip.mp3": {
+      "blob": "eb14abc237867b80696ad4782c20aeac40ebfa74"
+    },
+    "public/audio/packs/yard/kit/truss_1.mp3": {
+      "blob": "a219014dab6edd4e37651e850c751af36d76d109"
+    },
+    "public/audio/packs/yard/kit/truss_2.mp3": {
+      "blob": "0c2ae009d79498fa7c95c0ab36eb7c068cf0c0a1"
+    },
+    "public/audio/packs/yard/kit/truss_pin_clack.mp3": {
+      "blob": "315c4e3343895a7ddbfc0754476150611d2fe82c"
+    },
+    "public/audio/packs/yard/kit/velcro.mp3": {
+      "blob": "992400b38d0e9744b21f52ea313bede3a4b3a291"
+    },
+    "public/audio/packs/yard/machine/air_brake.mp3": {
+      "blob": "ea909b93ead1d403c792c88277e4d5fe3ab51d71"
+    },
+    "public/audio/packs/yard/machine/artic_horn.mp3": {
+      "blob": "d63744e54cb231f22b7c3cce5fdc923b4e7f0009"
+    },
+    "public/audio/packs/yard/machine/artic_idle.wav": {
+      "blob": "4f269c08ea877da0af2647a38c2b3a9288d42694"
+    },
+    "public/audio/packs/yard/machine/artic_pull.wav": {
+      "blob": "ab557cf9e48ae125b20008e0b509fd83b6e4b1da"
+    },
+    "public/audio/packs/yard/machine/boom_extend.wav": {
+      "blob": "e04ce2baac825c022a53e0add1a9fadf208d109f"
+    },
+    "public/audio/packs/yard/machine/boom_retract.mp3": {
+      "blob": "ed7efe7f7da92e32e118b2128d825fc496d42942"
+    },
+    "public/audio/packs/yard/machine/crane_slew.wav": {
+      "blob": "4964853735a2f1d8ced327fb71c604fbafe966c4"
+    },
+    "public/audio/packs/yard/machine/diesel_idle.wav": {
+      "blob": "65669357c993e3cd57c8391bec8fc3a3232bddf7"
+    },
+    "public/audio/packs/yard/machine/diesel_pull.wav": {
+      "blob": "acc1a98cc7eb91c165ca7b5a548f9aa7730f354f"
+    },
+    "public/audio/packs/yard/machine/electric_drive.wav": {
+      "blob": "c1e6d57166ae185e63721fe5622e470ccc1dce07"
+    },
+    "public/audio/packs/yard/machine/engine_stop.mp3": {
+      "blob": "7ea0dc368f6546b623c3580ff913da087331f769"
+    },
+    "public/audio/packs/yard/machine/forks_in.mp3": {
+      "blob": "decf103d71aed95cc95f0589b97a18cc1bcaab45"
+    },
+    "public/audio/packs/yard/machine/forks_out.mp3": {
+      "blob": "aa5163dbc6e6226cafb4335a1336019ec6ff7feb"
+    },
+    "public/audio/packs/yard/machine/hydraulic_release.mp3": {
+      "blob": "30fa11f94f8b02b5b70231728e3b3bced3faf606"
+    },
+    "public/audio/packs/yard/machine/ignition.mp3": {
+      "blob": "ba2a41a87b921e5e73b1be73b686344582455452"
+    },
+    "public/audio/packs/yard/machine/lift_stop.mp3": {
+      "blob": "82b70e5349515cde1251652d73bd9acf5ed02d1f"
+    },
+    "public/audio/packs/yard/machine/mast_down.mp3": {
+      "blob": "9d7d8d89b3ea47c41cdd3a3b47841e3c9b2d2f68"
+    },
+    "public/audio/packs/yard/machine/mast_up.wav": {
+      "blob": "7b17544342539dc1ad2ae95a9adc137bb85ed4ab"
+    },
+    "public/audio/packs/yard/machine/reverse_beep.mp3": {
+      "blob": "b96f0da14003371f30b56ef9929011e61efd0225"
+    },
+    "public/audio/packs/yard/machine/stabiliser.mp3": {
+      "blob": "4e1df4b08b189b9f66fd9ad931fd2d6422a262b6"
+    },
+    "public/audio/packs/yard/machine/tail_lift.wav": {
+      "blob": "0657360babcaf6802da48a62f2611bcf93582e99"
+    },
+    "public/audio/packs/yard/machine/tyre_squeak.mp3": {
+      "blob": "429122549650111b1b50a25a3481400e9977f306"
+    },
+    "public/audio/packs/yard/machine/van_horn.mp3": {
+      "blob": "da2855cb953849fd542afd5297a79f82f58a8deb"
+    },
+    "public/audio/packs/yard/machine/winch.wav": {
+      "blob": "cc213c670e96368ed648e1a094170f56461d0f75"
+    },
+    "public/audio/packs/yard/venue/arena.wav": {
+      "blob": "776bb58279451af466164081e4b1633fbb13bd2d"
+    },
+    "public/audio/packs/yard/venue/backstage.wav": {
+      "blob": "b599b399a228d4a8fab95dde1d521e1ef54a44b1"
+    },
+    "public/audio/packs/yard/venue/festival.wav": {
+      "blob": "327a40fd5159ed4be42655be5a64c9ee0484aa7e"
+    },
+    "public/audio/packs/yard/venue/loading_bay_room.wav": {
+      "blob": "cc39e28e39dde4ac72d8b47423244f9c0f22a2a4"
+    },
+    "public/audio/packs/yard/venue/london_street.wav": {
+      "blob": "81a9536dd44462d04808f61479875d34bfd98b16"
+    },
+    "public/audio/packs/yard/venue/night_yard.wav": {
+      "blob": "c1b982c9b6f42e5ccc47720d9d5bf699518c34bb"
+    },
+    "public/audio/packs/yard/venue/nye-crowd-cheer.wav": {
+      "blob": "1521bfe9a181da7f471c4f55edc9e82d5787979e"
+    },
+    "public/audio/packs/yard/venue/nye-fireworks-12s.wav": {
+      "blob": "1a1050f6e824e5694caddb19fc730d988feaa7a4"
+    },
+    "public/audio/packs/yard/venue/rain_on_roof.wav": {
+      "blob": "c2942a8377ee50d24539dccb52d6870b7f3fc4b4"
+    },
+    "public/audio/packs/yard/venue/warehouse.wav": {
+      "blob": "c65270105234cde07fc5d93b0a76be49c8319371"
+    },
+    "public/audio/voice/0053fc6355e8.m4a": {
+      "blob": "44b739291857f73489affe1b71ac2be32c604e2c",
+      "seconds": 3.738
+    },
+    "public/audio/voice/0248387e443f.m4a": {
+      "blob": "3795bdc038df6eb47a15fab5b14f707154c99541",
+      "seconds": 3.251
+    },
+    "public/audio/voice/024a5821a15a.m4a": {
+      "blob": "f468740c3f0ad5e6b560fe6553295a7652afd81f",
+      "seconds": 3.506
+    },
+    "public/audio/voice/0287b5800ceb.m4a": {
+      "blob": "a93171d1fef6e12c556a47bb49a25527a44f5847",
+      "seconds": 3.529
+    },
+    "public/audio/voice/0600fe65e786.m4a": {
+      "blob": "9ce9419ddd12e0eb331db5f259548b7ece2d6fc3",
+      "seconds": 3.669
+    },
+    "public/audio/voice/06c73d9b05de.m4a": {
+      "blob": "3eba0b5622fb8156464233de20672c41b93a991f",
+      "seconds": 3.158
+    },
+    "public/audio/voice/06d8f1ecf235.m4a": {
+      "blob": "392f11b4627bb4e74e6532a1d5ac5f4537c0b1c5",
+      "seconds": 2.601
+    },
+    "public/audio/voice/0f719b5c0fdb.m4a": {
+      "blob": "b17d1d1685e25615317f4bfac83d0396162bb4f3",
+      "seconds": 2.694
+    },
+    "public/audio/voice/10a4dcc019ed.m4a": {
+      "blob": "07549d1a69c921d265a8e5b8efd5e8c125f58924",
+      "seconds": 3.878
+    },
+    "public/audio/voice/133dc4c4d29b.m4a": {
+      "blob": "7f7de7f7760be668a0f53303930ffbf5b5479e66",
+      "seconds": 4.389
+    },
+    "public/audio/voice/143bc665dc26.m4a": {
+      "blob": "1672df486d8a20a3388c412051e62262c6da1290",
+      "seconds": 3.622
+    },
+    "public/audio/voice/15c01d651970.m4a": {
+      "blob": "7504798341a1ba8a49e5c75a15ba7bb5d20245da",
+      "seconds": 2.694
+    },
+    "public/audio/voice/163467f7fed6.m4a": {
+      "blob": "94e62ed0b9b047cd17a73bc4d635fa051be928d3",
+      "seconds": 2.368
+    },
+    "public/audio/voice/168bd3f86073.m4a": {
+      "blob": "c018d30d9ae39c6fe9d60d61e789eb47c7b66929",
+      "seconds": 2.461
+    },
+    "public/audio/voice/1747bacbb3ec.m4a": {
+      "blob": "ee3afc77cd1597b5f74614b3829ba238f6674141",
+      "seconds": 1.486
+    },
+    "public/audio/voice/19463072940b.m4a": {
+      "blob": "37b5b24a44d72364ee344516e16a8eb307c9703f",
+      "seconds": 2.438
+    },
+    "public/audio/voice/19480d5a4c96.m4a": {
+      "blob": "c59bdf73584a631372ff45d7fca57e0cbd26703f",
+      "seconds": 2.485
+    },
+    "public/audio/voice/19cf47d8528f.m4a": {
+      "blob": "1b6620c997530815f019cbdba786551a81d89b05",
+      "seconds": 3.692
+    },
+    "public/audio/voice/1c990f2b288e.m4a": {
+      "blob": "44c1a7e6d6d0143010935211df7e81fae3197f4e",
+      "seconds": 3.413
+    },
+    "public/audio/voice/204ce698cc5f.m4a": {
+      "blob": "2fe18b0adfec882e3cf1b3d46e975fb48c4ecfaa",
+      "seconds": 3.111
+    },
+    "public/audio/voice/212d65445d1e.m4a": {
+      "blob": "35f426bd324714be018e90580d3fb9fee43d9a7a",
+      "seconds": 2.438
+    },
+    "public/audio/voice/258a0d0fdc54.m4a": {
+      "blob": "52acdbc68deae83c37a166e0983fe6117164f1a4",
+      "seconds": 1.997
+    },
+    "public/audio/voice/25bf2c0f0ba0.m4a": {
+      "blob": "9c47ec1ea67244460cc760af85ad496f25552546",
+      "seconds": 1.649
+    },
+    "public/audio/voice/29053b646818.m4a": {
+      "blob": "fb370cfe34543482b4cbf5569cedcc02a4306f08",
+      "seconds": 2.902
+    },
+    "public/audio/voice/2978959f8dee.m4a": {
+      "blob": "cc4588b265977fbb8c2b4533900e1df1de7e5043",
+      "seconds": 3.715
+    },
+    "public/audio/voice/2a5447c13500.m4a": {
+      "blob": "c6709c3745251285d0559a573810f74821c8fd9f",
+      "seconds": 3.878
+    },
+    "public/audio/voice/2a9a710409c9.m4a": {
+      "blob": "9deb934d91e2ebc4e6783ce36d66c6c017b0cc6c",
+      "seconds": 3.692
+    },
+    "public/audio/voice/2c1360362abb.m4a": {
+      "blob": "6c8915ec48740f778a0dce5eac0b04cfabadd591",
+      "seconds": 3.019
+    },
+    "public/audio/voice/2c61095ba876.m4a": {
+      "blob": "016db66861c0f1310b420c3036a1ab2e46b09746",
+      "seconds": 2.856
+    },
+    "public/audio/voice/2f1cb281d4e7.m4a": {
+      "blob": "6c154dc7cc5271c29f60c577710531f5931235ee",
+      "seconds": 2.647
+    },
+    "public/audio/voice/32b94bfa96ff.m4a": {
+      "blob": "5f23cf070f6615f2da065e611512651ca51f9745",
+      "seconds": 3.297
+    },
+    "public/audio/voice/32c7445d7c73.m4a": {
+      "blob": "2fdb848d8914d8f9a844cd90df1d74c3d90adced",
+      "seconds": 3.46
+    },
+    "public/audio/voice/347976ae4e58.m4a": {
+      "blob": "851ad82c6214132aeca58cc69e74eca309d15ca0",
+      "seconds": 1.44
+    },
+    "public/audio/voice/3959d820a0e5.m4a": {
+      "blob": "61b138a0c7969f041548b4e7d031f00f14578360",
+      "seconds": 3.344
+    },
+    "public/audio/voice/3a27a2fb7327.m4a": {
+      "blob": "7ef1535dcf7691789d7c394f7a1e1ac533b9d831",
+      "seconds": 2.717
+    },
+    "public/audio/voice/3af3068fcef4.m4a": {
+      "blob": "442eab9f80fd145a1cca3131c24fc0b1bf61b4ac",
+      "seconds": 3.878
+    },
+    "public/audio/voice/3cd546e41b24.m4a": {
+      "blob": "efde9b59182886da72ddeab30a3d21a6ac393960",
+      "seconds": 1.625
+    },
+    "public/audio/voice/3e43be5cc17d.m4a": {
+      "blob": "05e69796f18fabf4707c632ae661ef63c1a84438",
+      "seconds": 2.531
+    },
+    "public/audio/voice/3fcef6bf4a67.m4a": {
+      "blob": "222291702ff5594101b1f4b58fa76d3f33995d33",
+      "seconds": 2.67
+    },
+    "public/audio/voice/40b74ea373f4.m4a": {
+      "blob": "800325d89b4833e2d9ab828196d3f7f4a201a57e",
+      "seconds": 2.624
+    },
+    "public/audio/voice/418ff7994a87.m4a": {
+      "blob": "bf097a5153de0812abc72e61571299a710e1c57e",
+      "seconds": 3.135
+    },
+    "public/audio/voice/4210751a39fa.m4a": {
+      "blob": "f81ae5c4c861b54224fe74ccc233c5868e9611ca",
+      "seconds": 3.32
+    },
+    "public/audio/voice/44c1fd135239.m4a": {
+      "blob": "48f92c1023b9ecd4164cd5e5a75c7b02949114eb",
+      "seconds": 2.577
+    },
+    "public/audio/voice/44ca9518124c.m4a": {
+      "blob": "9f2b312edf95f60d7556ff4c269903c4a62a9ec6",
+      "seconds": 1.997
+    },
+    "public/audio/voice/4555ad91d2c6.m4a": {
+      "blob": "91649eb0521951c0c11e96bd06905376a0199a95",
+      "seconds": 2.856
+    },
+    "public/audio/voice/45d7a2b33821.m4a": {
+      "blob": "1c5cfd3a0070c79ec450e8f929b6c254123f49e5",
+      "seconds": 3.344
+    },
+    "public/audio/voice/469820a0e080.m4a": {
+      "blob": "8db57e8d670728e2eb81e4778070df6476ca657a",
+      "seconds": 4.83
+    },
+    "public/audio/voice/4874848a7662.m4a": {
+      "blob": "1adc916eec7bf8e964a8fe8b2e1620edf63668d2",
+      "seconds": 3.344
+    },
+    "public/audio/voice/4b558feb0aeb.m4a": {
+      "blob": "34f802aa220f702d5faba3ebb0e400ef1953c1cf",
+      "seconds": 2.81
+    },
+    "public/audio/voice/4bff353b3563.m4a": {
+      "blob": "5ab132c5962ddf5167faba5453d2a11142f6e52f",
+      "seconds": 3.088
+    },
+    "public/audio/voice/4c0874676c69.m4a": {
+      "blob": "099560f0779301abba8373488750115b8c7dd595",
+      "seconds": 1.695
+    },
+    "public/audio/voice/504b3fbde4b9.m4a": {
+      "blob": "9901349aa9da556df0aa3d5ef8abeb6b8140938f",
+      "seconds": 1.184
+    },
+    "public/audio/voice/51f30d66a955.m4a": {
+      "blob": "dcea0a34603ad7c22f1b2895580b8bed8e77dfc9",
+      "seconds": 1.556
+    },
+    "public/audio/voice/57f4b4087a8e.m4a": {
+      "blob": "b8454c0e830081469238b195179b810eeb3cf22f",
+      "seconds": 2.229
+    },
+    "public/audio/voice/5e052ee2dcc3.m4a": {
+      "blob": "651f50223535ad6a1963f7cc91ce52bb3d5b8e5b",
+      "seconds": 3.367
+    },
+    "public/audio/voice/5f51f96f7df3.m4a": {
+      "blob": "58851ca5cb7daae501a4ae92b76daf8622f596a5",
+      "seconds": 3.971
+    },
+    "public/audio/voice/5ffeaaaa98f5.m4a": {
+      "blob": "effe1619320a106407b383d80dc51a7111094378",
+      "seconds": 1.788
+    },
+    "public/audio/voice/62428e718949.m4a": {
+      "blob": "78198b99de89b1caaa63d5dcb094c95a1a8d05a9",
+      "seconds": 1.556
+    },
+    "public/audio/voice/6506ddf2bb66.m4a": {
+      "blob": "f08d96ac51e520d606404fc42731a4b868d28660",
+      "seconds": 3.646
+    },
+    "public/audio/voice/69933a6aa670.m4a": {
+      "blob": "772b69683524317cd53ec0cd88dd384335fd19f3",
+      "seconds": 2.624
+    },
+    "public/audio/voice/69c5bac75fbe.m4a": {
+      "blob": "96e0bb4b1f982d74f8b23e5e3d9b324b6398a0bf",
+      "seconds": 3.576
+    },
+    "public/audio/voice/6b1592381284.m4a": {
+      "blob": "d6fe8ad8814ce69f0abf6f6306750ff0631bc2fd",
+      "seconds": 3.947
+    },
+    "public/audio/voice/6ba62948cd5e.m4a": {
+      "blob": "6f3d61430b4c770d6b21b8e5369e1b6fee656d84",
+      "seconds": 2.856
+    },
+    "public/audio/voice/6c7c9d9798e0.m4a": {
+      "blob": "5f96710469f90b0298834310db0d34dd7043b6f9",
+      "seconds": 2.647
+    },
+    "public/audio/voice/6c97dfc4f3fe.m4a": {
+      "blob": "3d5643ed1f7af25d17a5e1dcd27442a5cb27c802",
+      "seconds": 1.486
+    },
+    "public/audio/voice/6d66e879bfe1.m4a": {
+      "blob": "c2bfc4fc28ad54114797a915ee53a42b2a141ed1",
+      "seconds": 1.95
+    },
+    "public/audio/voice/726f759f6a19.m4a": {
+      "blob": "e278c09a3931bff7dae4bed1b016cc6b02ace45b",
+      "seconds": 2.717
+    },
+    "public/audio/voice/72c1b6bc4734.m4a": {
+      "blob": "42fea16a691de0616ba56cb9391851ee1416b9a8",
+      "seconds": 2.159
+    },
+    "public/audio/voice/7569eb2758e3.m4a": {
+      "blob": "2093456f96ee5575a80d0d971f40f8ca01a72188",
+      "seconds": 2.601
+    },
+    "public/audio/voice/7663f7a541bd.m4a": {
+      "blob": "39c2654492768ba51f7bb01b17687860c39467af",
+      "seconds": 3.785
+    },
+    "public/audio/voice/781d526b1736.m4a": {
+      "blob": "5c5838ae54038e1b98cf2c4937041b4284ff2d84",
+      "seconds": 2.786
+    },
+    "public/audio/voice/7967c94b24c1.m4a": {
+      "blob": "683de6b1d500f59a0c434cfa790326543768f583",
+      "seconds": 3.297
+    },
+    "public/audio/voice/7b12417012c4.m4a": {
+      "blob": "10015e8204dd4e2e8ef785fd997614f85912e81c",
+      "seconds": 3.437
+    },
+    "public/audio/voice/7b4155ac09ef.m4a": {
+      "blob": "1ca54559eeb892777c63b666677766e83695ec34",
+      "seconds": 3.855
+    },
+    "public/audio/voice/7d736880a8c8.m4a": {
+      "blob": "813196e0d7131424648b30398a5be4d4ff7099c0",
+      "seconds": 2.113
+    },
+    "public/audio/voice/7d81978c38db.m4a": {
+      "blob": "b08c878be4d69ff4233f4ed2bbd7eb431399d265",
+      "seconds": 3.274
+    },
+    "public/audio/voice/7e7404d15ffd.m4a": {
+      "blob": "5eda0add6d907aee5aed936055cb10d104b8e40a",
+      "seconds": 2.81
+    },
+    "public/audio/voice/7ee337ad6d15.m4a": {
+      "blob": "459d13bb79212f78f7201ee01c1ab08fc3499100",
+      "seconds": 3.158
+    },
+    "public/audio/voice/82058d2b3d9e.m4a": {
+      "blob": "ad5e3a79712b3e2f082fa251ea7f9b9664df5a7d",
+      "seconds": 2.694
+    },
+    "public/audio/voice/829d5e8e8164.m4a": {
+      "blob": "a7244014f7657ddd10e2f6527913e29531d57813",
+      "seconds": 2.415
+    },
+    "public/audio/voice/88b7bac0efa3.m4a": {
+      "blob": "f49f683be550db4a60031d6cf9caa3414c79e6a4",
+      "seconds": 3.228
+    },
+    "public/audio/voice/88de934aa390.m4a": {
+      "blob": "aada726f751c36e12bb2615ee91cf03916148152",
+      "seconds": 3.228
+    },
+    "public/audio/voice/896798cfc1c3.m4a": {
+      "blob": "58128a2b600788790e7f4405c6a273436e179a06",
+      "seconds": 2.879
+    },
+    "public/audio/voice/8b2a01c286b8.m4a": {
+      "blob": "ce50c5ead035004feaeb975009320cc478018e45",
+      "seconds": 1.556
+    },
+    "public/audio/voice/8c6472fd4edb.m4a": {
+      "blob": "064877d179c300de511cc0945e5cec1c7b276c37",
+      "seconds": 2.67
+    },
+    "public/audio/voice/8e87b6e9f9db.m4a": {
+      "blob": "971a22a188b7f3e031d1c686668ef5cb15982c2e",
+      "seconds": 1.277
+    },
+    "public/audio/voice/8ea5d5ba6670.m4a": {
+      "blob": "3d4459fabde1d3e9c798a5e97176fbb77b133b4f",
+      "seconds": 3.669
+    },
+    "public/audio/voice/9332386a4326.m4a": {
+      "blob": "37cb5de25ed8ad8e9f9cc86bd669ec23b11b96d3",
+      "seconds": 4.203
+    },
+    "public/audio/voice/978cb9133ac8.m4a": {
+      "blob": "5830005f3f0839cf1fae5ea129744c2105afc008",
+      "seconds": 1.881
+    },
+    "public/audio/voice/9803400c3652.m4a": {
+      "blob": "8c1f706a3f9526225bd1674ad3b53bf50170e8fe",
+      "seconds": 3.878
+    },
+    "public/audio/voice/9a82149d05fd.m4a": {
+      "blob": "eeda023fca25c81258af35f441b204624b691712",
+      "seconds": 2.461
+    },
+    "public/audio/voice/9c8da9a23eed.m4a": {
+      "blob": "903e69484d276ffc00e76796747165d7ba1429d8",
+      "seconds": 3.483
+    },
+    "public/audio/voice/9dddd591954c.m4a": {
+      "blob": "219df7359230b5e860e347994a58a0879e610f7b",
+      "seconds": 1.974
+    },
+    "public/audio/voice/9dfd1d9ce088.m4a": {
+      "blob": "04195d85aa5bfd5f3fcd3ec99117f08640c3195b",
+      "seconds": 2.833
+    },
+    "public/audio/voice/9ede990a8982.m4a": {
+      "blob": "754a8fa6d051c2b28d8a9ac1c69f4ef7bb188e43",
+      "seconds": 2.113
+    },
+    "public/audio/voice/a10dac5af74c.m4a": {
+      "blob": "1dac4ba97d3ad389a47a66732d7071f996c72764",
+      "seconds": 3.32
+    },
+    "public/audio/voice/a2aafec38c00.m4a": {
+      "blob": "fd507d7848ff7d4fe1226207a9124bcabf5702e7",
+      "seconds": 2.368
+    },
+    "public/audio/voice/a4ce3309445a.m4a": {
+      "blob": "df92ff07b8df7092a4d3cd4e481730f5d42a9227",
+      "seconds": 2.322
+    },
+    "public/audio/voice/abc75a81ff01.m4a": {
+      "blob": "2fe5d8962f121f0aafcd0c87dac5f5ee7d503a3c",
+      "seconds": 3.506
+    },
+    "public/audio/voice/aecca3e62ddc.m4a": {
+      "blob": "9c46af6407d92e6f2651aad0877ff4fe0451723f",
+      "seconds": 2.508
+    },
+    "public/audio/voice/aedc9205ae5f.m4a": {
+      "blob": "25ab71e1e691c133099aea644d8bba95c9e6f13b",
+      "seconds": 0.906
+    },
+    "public/audio/voice/b1694a5e4b7e.m4a": {
+      "blob": "4b75ff726b16b4950bea84dcd9a154ae9ba14400",
+      "seconds": 2.577
+    },
+    "public/audio/voice/b6834a8ba719.m4a": {
+      "blob": "4d5df6d83ec7f5126ea5e0493df861b3a6a2cbd0",
+      "seconds": 2.856
+    },
+    "public/audio/voice/c01808f9e30c.m4a": {
+      "blob": "c79b4c843422ed4cbd66cb6ff8739349d6c25944",
+      "seconds": 2.74
+    },
+    "public/audio/voice/c1a7df33b108.m4a": {
+      "blob": "8589a15fb0b247e159b9328d8ee09d9c37304676",
+      "seconds": 4.946
+    },
+    "public/audio/voice/c1dcf85db34a.m4a": {
+      "blob": "335463ec2b66c14e981250f747b108a8d9e2fff1",
+      "seconds": 1.579
+    },
+    "public/audio/voice/c2fc0325ef02.m4a": {
+      "blob": "ec1382e7bc66daa30290b8a876fe8174031594d6",
+      "seconds": 4.11
+    },
+    "public/audio/voice/c32f54253637.m4a": {
+      "blob": "1fc7c69ceda8c8ea136aa7595b4d66a5d0a8deaf",
+      "seconds": 3.692
+    },
+    "public/audio/voice/c33ea54471e1.m4a": {
+      "blob": "f639ce03137c26f6dc5c1101f48b2671428600d5",
+      "seconds": 4.133
+    },
+    "public/audio/voice/c347d371b310.m4a": {
+      "blob": "794cf05cca5a9308ed2dd5591e335bc85be87a9c",
+      "seconds": 2.531
+    },
+    "public/audio/voice/c582b129f1d8.m4a": {
+      "blob": "34b56ba830203f0e23f990a8b1ccd358e94fb1df",
+      "seconds": 4.458
+    },
+    "public/audio/voice/cafca841d62e.m4a": {
+      "blob": "ad5d5e25a4eaea06d76f7a67480572230afceb7d",
+      "seconds": 3.692
+    },
+    "public/audio/voice/cc3adcfd2b86.m4a": {
+      "blob": "ef42340bd2e8faea761c4c2dc02cda43c5a5b759",
+      "seconds": 3.32
+    },
+    "public/audio/voice/ccda30eeff4a.m4a": {
+      "blob": "232c340e3da5284d00b4f7c27a4a19c47e3687b8",
+      "seconds": 3.924
+    },
+    "public/audio/voice/cda68fb4d80b.m4a": {
+      "blob": "48f614e96d6b4adb83e657fd916658d3778585ab",
+      "seconds": 1.858
+    },
+    "public/audio/voice/ce74ef1e22c5.m4a": {
+      "blob": "ae4020f5970be35cd8df1fd608c2344eb63a476b",
+      "seconds": 3.785
+    },
+    "public/audio/voice/d06fb6003a75.m4a": {
+      "blob": "f4f6b228aa5dac65c6794132abb7e7c51a3779c1",
+      "seconds": 2.902
+    },
+    "public/audio/voice/d2f09d621410.m4a": {
+      "blob": "9ffe086632bb1ccee826244d00ecd7fde9b02571",
+      "seconds": 5.085
+    },
+    "public/audio/voice/d3f98956cee4.m4a": {
+      "blob": "57903c563eec253d68c5facab1899f6486085079",
+      "seconds": 2.159
+    },
+    "public/audio/voice/d4cbbf3a70fc.m4a": {
+      "blob": "a02641299a3fff2d1bb60abb663607c629956fd4",
+      "seconds": 1.695
+    },
+    "public/audio/voice/d68d023b6931.m4a": {
+      "blob": "1f9f0e40029ff17bf4a546b8d148fc8a9d1db71e",
+      "seconds": 3.855
+    },
+    "public/audio/voice/d900f2a60b75.m4a": {
+      "blob": "5b9e4f158bc0b255b4b37ca915eb3ef7f548b6a8",
+      "seconds": 2.276
+    },
+    "public/audio/voice/da738cad2477.m4a": {
+      "blob": "fcfd4b4466575c9c4b2ba7a46452e34787eea92c",
+      "seconds": 2.113
+    },
+    "public/audio/voice/dd26fec9142b.m4a": {
+      "blob": "c863796ce8290d653d70993477fdb58080e5bce1",
+      "seconds": 3.228
+    },
+    "public/audio/voice/dfc9ef626735.m4a": {
+      "blob": "63fc816a8b7714837c7afa7fedfb117e28103d55",
+      "seconds": 3.831
+    },
+    "public/audio/voice/e0cbbb749112.m4a": {
+      "blob": "3d5941d737c863542aadb150c0161cf82d1fc355",
+      "seconds": 3.437
+    },
+    "public/audio/voice/e37ee2224f0c.m4a": {
+      "blob": "d7bfd8930b2d799dc7ab9dd3d659b9aa96e74f85",
+      "seconds": 3.042
+    },
+    "public/audio/voice/e604657e3505.m4a": {
+      "blob": "760cad6cd121069003660345238e8f33b1c9e8d4",
+      "seconds": 3.692
+    },
+    "public/audio/voice/e829d466a8af.m4a": {
+      "blob": "f700733c6835f204361c2f6966713ff84354d743",
+      "seconds": 4.899
+    },
+    "public/audio/voice/ea4f7fe81c44.m4a": {
+      "blob": "1a444997388f4791be1618fc910fddbc19356320",
+      "seconds": 1.858
+    },
+    "public/audio/voice/ef5c0219373e.m4a": {
+      "blob": "d8aec384a582640456104ba3b29f87c3990a612f",
+      "seconds": 3.274
+    },
+    "public/audio/voice/ef6ebf4bacfa.m4a": {
+      "blob": "56c377c059722cc9d4b8fe45be393b7ee6fb4bbf",
+      "seconds": 2.949
+    },
+    "public/audio/voice/f000a466fa0c.m4a": {
+      "blob": "30fca6c669526342b049557be6450c941b3beaad",
+      "seconds": 2.183
+    },
+    "public/audio/voice/f5af174b85df.m4a": {
+      "blob": "d3bf07e39c71341037f15184406a358a834278ea",
+      "seconds": 3.228
+    },
+    "public/audio/voice/f7f0f40f0420.m4a": {
+      "blob": "1775a13cd68146ce788604d2b538672c85122234",
+      "seconds": 3.297
+    },
+    "public/audio/voice/f9fe284a722d.m4a": {
+      "blob": "8d4b4693fdada1b111d3aeb73e5ce04b221ffa7e",
+      "seconds": 2.624
+    },
+    "public/audio/voice/fb7c7db5dd32.m4a": {
+      "blob": "c3b20f3a702bd5e55b42ed8c0716348c50fbe93c",
+      "seconds": 2.461
+    },
+    "public/audio/voice/fdb47cd378a0.m4a": {
+      "blob": "d74dae41991f1a30429643901a975985ef0ec2db",
+      "seconds": 3.622
+    },
+    "public/audio/voice/ff8b14e3309f.m4a": {
+      "blob": "dba5329ff534ca901deb9878335c5902e54c576c",
+      "seconds": 4.481
+    },
+    "public/help-videos/blueprint-drawing-school.mp4": {
+      "blob": "7f72bfdd2c929d5424d927091f2c6a85481d88f1",
+      "seconds": 92.48,
+      "hasAudio": false
+    },
+    "public/help-videos/brockwell.mp4": {
+      "blob": "ca8afc874424442fad303f06acf9a9f3c5ef26d1",
+      "seconds": 48.019,
+      "hasAudio": true
+    },
+    "public/help-videos/build-an-exhibition.mp4": {
+      "blob": "58bd295c132a895ac82d5c9d451486eacbc6abfa",
+      "seconds": 49.95,
+      "hasAudio": true
+    },
+    "public/help-videos/build-your-own-festival.mp4": {
+      "blob": "e0f2a9abc7f56989ed0fa2a99240fad7dad54ede",
+      "seconds": 79.96,
+      "hasAudio": true
+    },
+    "public/help-videos/field-to-festival.mp4": {
+      "blob": "89d86cd433bbaa7af19636d7345b9b4275d13d51",
+      "seconds": 75.08,
+      "hasAudio": true
+    },
+    "public/help-videos/full-festival.mp4": {
+      "blob": "ed4800104dee17651193433bb5c0825798d1209f",
+      "seconds": 64.0,
+      "hasAudio": true
+    },
+    "public/help-videos/future-myth.mp4": {
+      "blob": "17f9104423f277dc2f61fd4430fa99accd7d6104",
+      "seconds": 14.0,
+      "hasAudio": true
+    },
+    "public/help-videos/led-technician.mp4": {
+      "blob": "e2e3d59eb2f4dc515cc2aa4de443e2fe85478947",
+      "seconds": 45.4,
+      "hasAudio": true
+    },
+    "public/help-videos/next-shift.mp4": {
+      "blob": "3de0ad26fab2d0f00585745da2c69628f6a27fca",
+      "seconds": 21.12,
+      "hasAudio": true
+    },
+    "public/help-videos/stadium.mp4": {
+      "blob": "661312429a5288c787165d36f6af741c2707c025",
+      "seconds": 44.002,
+      "hasAudio": true
+    },
+    "public/help-videos/vehicle-controls.mp4": {
+      "blob": "304bb897aebff8de394297417ce1965b31ccc7dd",
+      "seconds": 68.15,
+      "hasAudio": true
+    },
+    "public/help-videos/weekender.mp4": {
+      "blob": "ac16982f1adcf02847449da5f2675ae4f156c97d",
+      "seconds": 58.003,
+      "hasAudio": true
+    }
+  },
+  "voiceHooks": {
+    "tutorial.open": [
+      "src/ui/app.ts:2226",
+      "src/ui/audio-mapping.ts:488",
+      "src/ui/audio-mapping.ts:538"
+    ],
+    "shift.start": [
+      "src/ui/app.ts:2232",
+      "src/ui/app.ts:2294",
+      "src/ui/audio-mapping.ts:500",
+      "src/ui/audio-mapping.ts:745"
+    ],
+    "placement.rotate": [
+      "src/ui/app.ts:3860"
+    ],
+    "placement.perfect": [
+      "src/game/chapter-voice.ts:15",
+      "src/game/chapter-voice.ts:25",
+      "src/ui/app.ts:3839",
+      "src/ui/audio-mapping.ts:739",
+      "src/ui/audio-mapping.ts:774"
+    ],
+    "piece.incompatible": [
+      "src/ui/app.ts:3861",
+      "src/ui/audio-mapping.ts:760"
+    ],
+    "forklift.pickup": [
+      "src/forklift/forklift-frenzy.ts:1394",
+      "src/ui/audio-mapping.ts:772"
+    ],
+    "forklift.drop": [
+      "src/forklift/forklift-frenzy.ts:1222",
+      "src/ui/audio-mapping.ts:763"
+    ],
+    "truss.hint": [
+      "src/truss/truss-master.ts:2364"
+    ],
+    "truss.complete": [
+      "src/truss/truss-master.ts:1840",
+      "src/ui/audio-mapping.ts:525",
+      "src/ui/audio-mapping.ts:736"
+    ],
+    "shift.lastCase": [
+      "src/forklift/forklift-frenzy.ts:1445",
+      "src/ui/app.ts:3842",
+      "src/ui/audio-mapping.ts:501"
+    ],
+    "shift.straps": [
+      "src/forklift/forklift-frenzy.ts:1446",
+      "src/ui/app.ts:3143",
+      "src/ui/audio-mapping.ts:502"
+    ],
+    "pause.open": [
+      "src/ui/app.ts:827",
+      "src/ui/audio-mapping.ts:548",
+      "src/ui/audio-mapping.ts:715"
+    ],
+    "level.retry": [
+      "src/truss/truss-master.ts:2021",
+      "src/ui/app.ts:4200",
+      "src/ui/audio-mapping.ts:504",
+      "src/ui/audio-mapping.ts:748"
+    ],
+    "level.threeStars": [
+      "src/ui/app.ts:4014",
+      "src/ui/audio-mapping.ts:503",
+      "src/ui/audio-mapping.ts:725"
+    ],
+    "tutorial.select": [
+      "src/game/chapter-voice.ts:12",
+      "src/game/chapter-voice.ts:22",
+      "src/ui/app.ts:4712",
+      "src/ui/audio-mapping.ts:489"
+    ],
+    "tutorial.drag": [
+      "src/ui/app.ts:3118",
+      "src/ui/app.ts:4713",
+      "src/ui/audio-mapping.ts:490"
+    ],
+    "tutorial.rotate": [
+      "src/ui/app.ts:3647",
+      "src/ui/audio-mapping.ts:491"
+    ],
+    "tutorial.undo": [
+      "src/ui/app.ts:3686",
+      "src/ui/audio-mapping.ts:492",
+      "src/ui/audio-mapping.ts:761"
+    ],
+    "tutorial.zoom": [
+      "src/game/chapter-voice.ts:13",
+      "src/ui/app.ts:4414",
+      "src/ui/app.ts:4511",
+      "src/ui/audio-mapping.ts:493"
+    ],
+    "tutorial.balance": [
+      "src/ui/app.ts:4716",
+      "src/ui/audio-mapping.ts:494"
+    ],
+    "tutorial.weight": [],
+    "tutorial.plan": [
+      "src/game/chapter-voice.ts:32",
+      "src/ui/app.ts:1902",
+      "src/ui/audio-mapping.ts:495"
+    ],
+    "tutorial.hint": [
+      "src/ui/app.ts:3753",
+      "src/ui/app.ts:4715",
+      "src/ui/audio-mapping.ts:496"
+    ],
+    "tutorial.snap": [
+      "src/ui/app.ts:3118",
+      "src/ui/app.ts:4713",
+      "src/ui/audio-mapping.ts:497",
+      "src/ui/audio-mapping.ts:773"
+    ],
+    "tutorial.firstFit": [
+      "src/ui/app.ts:3122",
+      "src/ui/audio-mapping.ts:498",
+      "src/ui/audio-mapping.ts:740"
+    ],
+    "tutorial.finish": [
+      "src/game/chapter-voice.ts:18",
+      "src/game/chapter-voice.ts:27",
+      "src/ui/app.ts:3142",
+      "src/ui/audio-mapping.ts:499"
+    ],
+    "forklift.start": [
+      "src/forklift/forklift-frenzy.ts:784",
+      "src/ui/audio-mapping.ts:523",
+      "src/ui/audio-mapping.ts:745"
+    ],
+    "forklift.align": [
+      "src/forklift/forklift-frenzy.ts:1370"
+    ],
+    "forklift.centre": [
+      "src/forklift/forklift-frenzy.ts:1443"
+    ],
+    "forklift.clean": [
+      "src/ui/audio-mapping.ts:741",
+      "src/ui/audio-mapping.ts:878"
+    ],
+    "forklift.miss": [
+      "src/forklift/forklift-frenzy.ts:1360",
+      "src/ui/audio-mapping.ts:762"
+    ],
+    "forklift.straight": [
+      "src/forklift/forklift-frenzy.ts:1838",
+      "src/ui/audio-mapping.ts:771"
+    ],
+    "forklift.flatbed": [
+      "src/forklift/forklift-frenzy.ts:1404"
+    ],
+    "forklift.gap": [
+      "src/forklift/forklift-frenzy.ts:1415"
+    ],
+    "forklift.delivery": [
+      "src/forklift/forklift-frenzy.ts:1444",
+      "src/ui/audio-mapping.ts:742"
+    ],
+    "telehandler.start": [
+      "src/ui/app.ts:2411"
+    ],
+    "telehandler.reach": [
+      "src/ui/app.ts:2412"
+    ],
+    "telehandler.target": [
+      "src/ui/app.ts:2413"
+    ],
+    "telehandler.return": [
+      "src/ui/app.ts:2414"
+    ],
+    "truck.start": [
+      "src/ui/app.ts:2233",
+      "src/ui/audio-mapping.ts:505",
+      "src/ui/audio-mapping.ts:745"
+    ],
+    "truck.luton": [
+      "src/ui/app.ts:2235",
+      "src/ui/audio-mapping.ts:506",
+      "src/ui/audio-mapping.ts:745"
+    ],
+    "truck.artic": [
+      "src/ui/app.ts:2235",
+      "src/ui/audio-mapping.ts:507",
+      "src/ui/audio-mapping.ts:745"
+    ],
+    "truck.curtain": [],
+    "truck.wheels": [],
+    "truck.balance": [
+      "src/ui/app.ts:3150",
+      "src/ui/app.ts:3871"
+    ],
+    "truck.gap": [
+      "src/ui/app.ts:3841"
+    ],
+    "truck.long": [
+      "src/ui/app.ts:3860",
+      "src/ui/audio-mapping.ts:508"
+    ],
+    "truck.row": [
+      "src/ui/app.ts:3151",
+      "src/ui/audio-mapping.ts:509",
+      "src/ui/audio-mapping.ts:770"
+    ],
+    "truck.door": [
+      "src/ui/app.ts:3143",
+      "src/ui/audio-mapping.ts:510"
+    ],
+    "truck.space": [
+      "src/ui/app.ts:3146",
+      "src/ui/audio-mapping.ts:511"
+    ],
+    "truck.dispatch": [
+      "src/ui/app.ts:3909",
+      "src/ui/audio-mapping.ts:512"
+    ],
+    "truss.start": [
+      "src/game/chapter-voice.ts:31",
+      "src/truss/truss-master.ts:1503",
+      "src/ui/audio-mapping.ts:524",
+      "src/ui/audio-mapping.ts:745"
+    ],
+    "truss.short": [
+      "src/truss/truss-master.ts:807",
+      "src/ui/audio-mapping.ts:526"
+    ],
+    "truss.long": [
+      "src/truss/truss-master.ts:801",
+      "src/truss/truss-master.ts:809",
+      "src/ui/audio-mapping.ts:527",
+      "src/ui/audio-mapping.ts:768"
+    ],
+    "truss.turn": [
+      "src/truss/truss-master.ts:803",
+      "src/ui/audio-mapping.ts:528"
+    ],
+    "truss.mirror": [
+      "src/truss/truss-master.ts:805",
+      "src/ui/audio-mapping.ts:529"
+    ],
+    "truss.match": [
+      "src/game/chapter-voice.ts:14",
+      "src/game/chapter-voice.ts:24",
+      "src/truss/truss-master.ts:800",
+      "src/ui/audio-mapping.ts:530",
+      "src/ui/audio-mapping.ts:767"
+    ],
+    "truss.square": [
+      "src/ui/audio-mapping.ts:531",
+      "src/ui/audio-mapping.ts:738"
+    ],
+    "truss.arch": [
+      "src/ui/audio-mapping.ts:532",
+      "src/ui/audio-mapping.ts:737"
+    ],
+    "truss.cross": [
+      "src/truss/truss-master.ts:813",
+      "src/ui/audio-mapping.ts:533"
+    ],
+    "truss.missing": [
+      "src/truss/truss-master.ts:815",
+      "src/ui/audio-mapping.ts:534"
+    ],
+    "truss.join": [
+      "src/truss/truss-master.ts:2310",
+      "src/ui/audio-mapping.ts:535"
+    ],
+    "truss.half": [
+      "src/truss/truss-master.ts:814",
+      "src/ui/audio-mapping.ts:536",
+      "src/ui/audio-mapping.ts:769"
+    ],
+    "truss.done": [
+      "src/game/chapter-voice.ts:34",
+      "src/ui/app.ts:1393",
+      "src/ui/audio-mapping.ts:537",
+      "src/ui/audio-mapping.ts:735"
+    ],
+    "mistake.retry": [
+      "src/ui/audio-mapping.ts:749",
+      "src/ui/audio-mapping.ts:888"
+    ],
+    "mistake.bump": [
+      "src/forklift/forklift-frenzy.ts:1222",
+      "src/ui/audio-mapping.ts:750"
+    ],
+    "mistake.overhang": [],
+    "mistake.wrong": [
+      "src/ui/app.ts:3864",
+      "src/ui/app.ts:3866",
+      "src/ui/audio-mapping.ts:751"
+    ],
+    "mistake.stack": [
+      "src/ui/app.ts:3840",
+      "src/ui/audio-mapping.ts:752"
+    ],
+    "mistake.full": [
+      "src/ui/app.ts:3865",
+      "src/ui/audio-mapping.ts:753"
+    ],
+    "mistake.turn": [
+      "src/ui/app.ts:3650",
+      "src/ui/audio-mapping.ts:754"
+    ],
+    "mistake.timeout": [
+      "src/forklift/forklift-frenzy.ts:1590",
+      "src/truss/truss-master.ts:2021",
+      "src/ui/app.ts:4830",
+      "src/ui/audio-mapping.ts:513",
+      "src/ui/audio-mapping.ts:755"
+    ],
+    "mistake.overweight": [],
+    "mistake.blocked": [
+      "src/ui/app.ts:3863",
+      "src/ui/app.ts:3873",
+      "src/ui/audio-mapping.ts:756"
+    ],
+    "mistake.undo": [
+      "src/ui/app.ts:3687",
+      "src/ui/audio-mapping.ts:757"
+    ],
+    "mistake.close": [
+      "src/ui/app.ts:3871",
+      "src/ui/audio-mapping.ts:758"
+    ],
+    "mistake.floor": [
+      "src/ui/app.ts:4484",
+      "src/ui/audio-mapping.ts:759"
+    ],
+    "reward.first": [
+      "src/ui/app.ts:4016",
+      "src/ui/audio-mapping.ts:514",
+      "src/ui/audio-mapping.ts:726"
+    ],
+    "reward.clean": [
+      "src/ui/app.ts:4017",
+      "src/ui/audio-mapping.ts:515",
+      "src/ui/audio-mapping.ts:727"
+    ],
+    "reward.speed": [
+      "src/ui/app.ts:4018",
+      "src/ui/audio-mapping.ts:516",
+      "src/ui/audio-mapping.ts:728"
+    ],
+    "reward.streak": [
+      "src/ui/app.ts:4019",
+      "src/ui/audio-mapping.ts:517",
+      "src/ui/audio-mapping.ts:729"
+    ],
+    "reward.unlock": [
+      "src/ui/app.ts:4020",
+      "src/ui/audio-mapping.ts:518",
+      "src/ui/audio-mapping.ts:730"
+    ],
+    "reward.perfect": [
+      "src/ui/app.ts:4021",
+      "src/ui/audio-mapping.ts:519",
+      "src/ui/audio-mapping.ts:731"
+    ],
+    "reward.best": [
+      "src/ui/app.ts:4022",
+      "src/ui/app.ts:4053",
+      "src/ui/audio-mapping.ts:520",
+      "src/ui/audio-mapping.ts:732"
+    ],
+    "reward.finish": [
+      "src/game/chapter-voice.ts:19",
+      "src/game/chapter-voice.ts:28",
+      "src/ui/app.ts:4015",
+      "src/ui/app.ts:4054",
+      "src/ui/audio-mapping.ts:521",
+      "src/ui/audio-mapping.ts:733"
+    ],
+    "reward.promotion": [
+      "src/ui/app.ts:4023",
+      "src/ui/audio-mapping.ts:522",
+      "src/ui/audio-mapping.ts:734"
+    ],
+    "banter.tea": [
+      "src/ui/audio-mapping.ts:549",
+      "src/ui/audio-mapping.ts:575"
+    ],
+    "banter.tape": [
+      "src/ui/audio-mapping.ts:575"
+    ],
+    "banter.radio": [
+      "src/ui/audio-mapping.ts:575"
+    ],
+    "banter.lunch": [
+      "src/ui/audio-mapping.ts:580",
+      "src/ui/audio-mapping.ts:668"
+    ],
+    "banter.weather": [
+      "src/ui/audio-mapping.ts:581",
+      "src/ui/audio-mapping.ts:670"
+    ],
+    "banter.pen": [
+      "src/ui/audio-mapping.ts:575"
+    ],
+    "banter.cable": [
+      "src/ui/audio-mapping.ts:582",
+      "src/ui/audio-mapping.ts:672"
+    ],
+    "banter.curry": [
+      "src/ui/audio-mapping.ts:583",
+      "src/ui/audio-mapping.ts:673"
+    ],
+    "banter.van": [
+      "src/ui/audio-mapping.ts:575"
+    ],
+    "secret.vince": [],
+    "secret.spurs": [
+      "src/ui/audio-mapping.ts:853"
+    ],
+    "secret.tea": [
+      "src/ui/audio-mapping.ts:550",
+      "src/ui/audio-mapping.ts:567"
+    ],
+    "secret.midnight": [
+      "src/ui/app.ts:2251",
+      "src/ui/audio-mapping.ts:566"
+    ],
+    "secret.gaffer": [
+      "src/ui/app.ts:1283",
+      "src/ui/audio-mapping.ts:565",
+      "src/ui/audio-mapping.ts:775"
+    ],
+    "gaffer.barrier.ped_intro": [
+      "src/barrier/barrier-shift.ts · job.id intro/done (five original short shifts)"
+    ],
+    "gaffer.barrier.ped_done": [
+      "src/barrier/barrier-shift.ts · job.id intro/done (five original short shifts)"
+    ],
+    "gaffer.barrier.mojo_intro": [
+      "src/barrier/barrier-shift.ts · job.id intro/done (five original short shifts)"
+    ],
+    "gaffer.barrier.mojo_done": [
+      "src/barrier/barrier-shift.ts · job.id intro/done (five original short shifts)"
+    ],
+    "gaffer.barrier.chapter_intro": [
+      "src/barrier/barrier-shift.ts · job.id intro/done (five original short shifts)"
+    ],
+    "gaffer.barrier.chapter_done": [
+      "src/barrier/barrier-shift.ts · job.id intro/done (five original short shifts)"
+    ],
+    "gaffer.barrier.met_intro": [
+      "src/barrier/barrier-shift.ts · job.id intro/done (five original short shifts)"
+    ],
+    "gaffer.barrier.met_done": [
+      "src/barrier/barrier-shift.ts · job.id intro/done (five original short shifts)"
+    ],
+    "gaffer.barrier.heras_intro": [
+      "src/barrier/barrier-shift.ts · job.id intro/done (five original short shifts)"
+    ],
+    "gaffer.barrier.heras_done": [
+      "src/barrier/barrier-shift.ts · job.id intro/done (five original short shifts)"
+    ],
+    "gaffer.cable.intro": [
+      "src/cable/cable-crew.ts:129",
+      "src/cable/cable-crew.ts:156"
+    ],
+    "gaffer.cable.shortcut": [
+      "src/cable/cable-crew.ts:121"
+    ],
+    "gaffer.cable.ramps": [
+      "src/cable/cable-crew.ts:146"
+    ],
+    "gaffer.cable.early": [
+      "src/cable/cable-crew.ts:120"
+    ],
+    "gaffer.cable.done": [
+      "src/cable/cable-crew.ts:152"
+    ],
+    "gaffer.led.build_intro": [
+      "src/led/led-technician.ts:168",
+      "src/led/led-technician.ts:234"
+    ],
+    "gaffer.led.build_wrong": [
+      "src/led/led-technician.ts:197"
+    ],
+    "gaffer.led.rear": [
+      "src/led/led-technician.ts:204"
+    ],
+    "gaffer.led.link_wrong": [
+      "src/led/led-technician.ts:248"
+    ],
+    "gaffer.led.power": [
+      "src/led/led-technician.ts:259"
+    ],
+    "gaffer.led.done": [
+      "src/led/led-technician.ts:157"
+    ],
+    "gaffer.led.fault_intro": [
+      "src/led/led-technician.ts:153",
+      "src/led/led-technician.ts:412"
+    ],
+    "gaffer.led.fault_wrong": [
+      "src/led/led-technician.ts:269"
+    ],
+    "gaffer.led.fault_isolate": [
+      "src/led/led-technician.ts:270"
+    ],
+    "gaffer.led.fault_done": [
+      "src/led/led-technician.ts:163",
+      "src/led/led-technician.ts:377"
+    ],
+    "gaffer.festival.briefing": [
+      "src/festival/field-to-festival.ts:70"
+    ],
+    "gaffer.festival.plan": [
+      "src/festival/field-to-festival.ts:70",
+      "src/festival/field-to-festival.ts:181"
+    ],
+    "gaffer.festival.ground": [
+      "src/venues/venue-job.ts:20",
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.perimeter": [
+      "src/venues/venue-job.ts:20"
+    ],
+    "gaffer.festival.unload": [
+      "src/venues/venue-job.ts:20",
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.stage": [
+      "src/venues/venue-job.ts:20",
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.lounge": [
+      "src/venues/venue-job.ts:20",
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.production": [
+      "src/venues/venue-job.ts:20",
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.backline": [
+      "src/venues/venue-job.ts:20",
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.festoon": [
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.marquees": [
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.welfare": [
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.food": [
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.power": [
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.mojo": [
+      "src/venues/venue-job.ts:20",
+      "src/festival/field-to-festival.ts · cueFor(group) at first department checkpoint"
+    ],
+    "gaffer.festival.mojo_complete": [],
+    "gaffer.festival.show": [
+      "src/festival/field-to-festival.ts:142",
+      "src/festival/field-to-festival.ts:184"
+    ],
+    "gaffer.festival.complete": [
+      "src/festival/field-to-festival.ts:146",
+      "src/festival/field-to-festival.ts:147"
+    ],
+    "gaffer.festival.resume": [
+      "src/festival/field-to-festival.ts:71"
+    ],
+    "gaffer.festival.invalid": [],
+    "gaffer.festival.banter": [],
+    "gaffer.seating.conference_start": [
+      "src/seating/seating-crew.ts · job start and finish"
+    ],
+    "gaffer.seating.conference_complete": [
+      "src/seating/seating-crew.ts · job start and finish"
+    ],
+    "gaffer.seating.grandstand_start": [
+      "src/seating/seating-crew.ts · job start and finish"
+    ],
+    "gaffer.seating.grandstand_complete": [
+      "src/seating/seating-crew.ts · job start and finish"
+    ],
+    "gaffer.seating.vip_start": [
+      "src/seating/seating-crew.ts · job start and finish"
+    ],
+    "gaffer.seating.vip_complete": [
+      "src/seating/seating-crew.ts · job start and finish"
+    ],
+    "gaffer.seating.wrong_bay": [
+      "src/seating/seating-crew.ts:108"
+    ],
+    "gaffer.flooring.walkway_start": [
+      "src/flooring/flooring-crew.ts · job start and openRoute"
+    ],
+    "gaffer.flooring.walkway_complete": [
+      "src/flooring/flooring-crew.ts · job start and openRoute"
+    ],
+    "gaffer.flooring.road_start": [
+      "src/flooring/flooring-crew.ts · job start and openRoute"
+    ],
+    "gaffer.flooring.road_complete": [
+      "src/flooring/flooring-crew.ts · job start and openRoute"
+    ],
+    "gaffer.flooring.rotate": [
+      "src/flooring/flooring-crew.ts:87"
+    ],
+    "gaffer.power.briefing": [
+      "src/power/power-crew.ts:53",
+      "src/power/power-crew.ts:66"
+    ],
+    "gaffer.power.routes": [
+      "src/patch-crew/patch-crew.ts:95",
+      "src/power/power-crew.ts:58",
+      "src/venues/venue-job.ts:20"
+    ],
+    "gaffer.power.check": [
+      "src/power/power-crew.ts:60",
+      "src/soundcheck/soundcheck.ts:73",
+      "src/venues/venue-job.ts:20"
+    ],
+    "gaffer.power.complete": [
+      "src/power/power-crew.ts:65"
+    ],
+    "gaffer.power.invalid": [
+      "src/power/power-crew.ts:58",
+      "src/power/power-crew.ts:59"
+    ],
+    "gaffer.v3.shift.early": [
+      "src/touring/tour-day-job.ts:111",
+      "src/touring/tour-day-voice.ts · requestShiftForecast",
+      "src/touring/tour-day-job.ts · shift forecast"
+    ],
+    "gaffer.v3.shift.staying_back": [
+      "src/touring/tour-day-voice.ts · requestShiftForecast",
+      "src/touring/tour-day-job.ts · shift forecast"
+    ],
+    "gaffer.v3.shift.overtime": [
+      "src/touring/tour-day-voice.ts · requestShiftForecast",
+      "src/touring/tour-day-job.ts · shift forecast"
+    ],
+    "gaffer.v3.shift.extra_hour": [
+      "src/touring/tour-day-voice.ts · requestShiftForecast",
+      "src/touring/tour-day-job.ts · shift forecast"
+    ],
+    "gaffer.v3.blueprint.intro": [
+      "src/venues/creative-event.ts:121",
+      "src/venues/creative-event.ts:313"
+    ],
+    "gaffer.v3.blueprint.order": [
+      "src/venues/creative-event.ts:272"
+    ],
+    "gaffer.v3.blueprint.delivery": [
+      "src/venues/creative-event.ts:392"
+    ],
+    "gaffer.v3.blueprint.go": [
+      "src/venues/creative-event.ts:280"
+    ],
+    "gaffer.v3.event.screen_fault": [
+      "src/venues/creative-event.ts:296"
+    ],
+    "gaffer.v3.event.pa_fault": [
+      "src/venues/creative-event.ts:296"
+    ],
+    "gaffer.v3.event.stand_fault": [
+      "src/venues/creative-event.ts:296"
+    ],
+    "gaffer.v3.event.changeover": [
+      "src/venues/creative-event.ts:297"
+    ],
+    "gaffer.v3.event.final_cue": [
+      "src/venues/creative-event.ts:298"
+    ],
+    "gaffer.v3.event.strike_done": [
+      "src/venues/creative-event.ts:226"
+    ],
+    "gaffer.v3.event.payout_profit": [
+      "src/venues/creative-event.ts:226"
+    ],
+    "gaffer.v3.quote.loss": [
+      "src/venues/creative-event.ts:226"
+    ],
+    "gaffer.v3.room.conference": [
+      "src/truss/truss-master.ts:3104"
+    ],
+    "gaffer.v3.room.gala": [
+      "src/truss/truss-master.ts:3104"
+    ],
+    "gaffer.v3.room.free": [
+      "src/truss/truss-master.ts:3104"
+    ],
+    "gaffer.v3.room.preview": [
+      "src/truss/truss-master.ts:3723"
+    ],
+    "gaffer.v3.room.save": [
+      "src/truss/truss-master.ts:3029"
+    ],
+    "gaffer.v3.contract.rave": [
+      "src/truss/truss-master.ts:3104"
+    ],
+    "gaffer.v3.contract.soundclub": [
+      "src/truss/truss-master.ts:3104"
+    ],
+    "gaffer.v3.director.saved": [
+      "src/truss/truss-master.ts:3077",
+      "src/venues/creative-event.ts:220"
+    ],
+    "gaffer.v3.blueprint.drag": [
+      "src/venues/creative-event.ts:77"
+    ],
+    "gaffer.v3.blueprint.blocked": [
+      "src/venues/creative-event.ts:272"
+    ],
+    "gaffer.v3.event.budget": [
+      "src/venues/creative-event.ts:260",
+      "src/venues/creative-event.ts:272"
+    ],
+    "gaffer.v3.blueprint.build": [
+      "src/venues/creative-event.ts:392"
+    ],
+    "gaffer.v3.blueprint.crew": [
+      "src/venues/creative-event.ts:256"
+    ],
+    "gaffer.v3.event.orders_done": [
+      "src/venues/creative-event.ts:255",
+      "src/venues/creative-event.ts:392"
+    ],
+    "gaffer.v3.event.pending_go": [
+      "src/venues/creative-event.ts:275"
+    ],
+    "gaffer.v3.blueprint.power_missing": [
+      "src/venues/creative-event.ts:276"
+    ],
+    "gaffer.v3.blueprint.pit_missing": [
+      "src/venues/creative-event.ts:276"
+    ],
+    "gaffer.v3.event.strike_production": [
+      "src/venues/creative-event.ts:153"
+    ],
+    "gaffer.v3.event.strike_structure": [
+      "src/venues/creative-event.ts:153"
+    ],
+    "gaffer.v3.event.strike_ground": [
+      "src/venues/creative-event.ts:153"
+    ],
+    "gaffer.v3.event.strike_no_staff": [
+      "src/venues/creative-event.ts:302"
+    ],
+    "gaffer.v3.contract.rave_reveal": [
+      "src/truss/truss-master.ts:3723"
+    ],
+    "gaffer.v3.club.modern_reveal": [
+      "src/truss/truss-master.ts:3723"
+    ],
+    "gaffer.v3.event.cancel_order": [
+      "src/venues/creative-event.ts:263"
+    ],
+    "gaffer.v3.event.payout_even": [
+      "src/venues/creative-event.ts:226"
+    ],
+    "gaffer.v3.director.ready": [
+      "src/venues/creative-event.ts:53"
+    ],
+    "gaffer.v3.director.cancel": [
+      "src/truss/truss-master.ts:3071",
+      "src/venues/creative-event.ts:220"
+    ],
+    "gaffer.v3.ops.banter.phone": [
+      "src/game/written-banter.ts · optional phone joke gate",
+      "src/ui/app.ts · requestCues(PHONE_BANTER_EVENT)"
+    ],
+    "gaffer.v3.ops.mojo.brief": [
+      "src/game/operations-voice.ts · barrierOperationsCue",
+      "src/barrier/logistics-shift.ts · voice.enter"
+    ],
+    "gaffer.v3.ops.mojo.delivery": [
+      "src/game/operations-voice.ts · barrierOperationsCue",
+      "src/barrier/logistics-shift.ts · voice.enter"
+    ],
+    "gaffer.v3.ops.mojo.bolts": [
+      "src/game/operations-voice.ts · barrierOperationsCue",
+      "src/barrier/logistics-shift.ts · voice.enter"
+    ],
+    "gaffer.v3.ops.mojo.empty": [
+      "src/game/operations-voice.ts · barrierOperationsCue",
+      "src/barrier/logistics-shift.ts · voice.enter"
+    ],
+    "gaffer.v3.ops.mojo.handover": [
+      "src/game/operations-voice.ts · barrierOperationsCue",
+      "src/barrier/logistics-shift.ts · voice.enter"
+    ],
+    "gaffer.v3.ops.mojo.strike": [
+      "src/game/operations-voice.ts · barrierOperationsCue",
+      "src/barrier/logistics-shift.ts · voice.enter"
+    ],
+    "gaffer.v3.ops.shield.brief": [
+      "src/game/operations-voice.ts · barrierOperationsCue",
+      "src/barrier/logistics-shift.ts · voice.enter"
+    ],
+    "gaffer.v3.ops.shield.delivery": [
+      "src/game/operations-voice.ts · barrierOperationsCue",
+      "src/barrier/logistics-shift.ts · voice.enter"
+    ],
+    "gaffer.v3.ops.shield.handover": [
+      "src/game/operations-voice.ts · barrierOperationsCue",
+      "src/barrier/logistics-shift.ts · voice.enter"
+    ],
+    "gaffer.v3.ops.shield.strike": [
+      "src/game/operations-voice.ts · barrierOperationsCue",
+      "src/barrier/logistics-shift.ts · voice.enter"
+    ],
+    "gaffer.v3.ops.festival.changeover": [
+      "src/game/operations-voice.ts · tourOperationsCue",
+      "src/touring/tour-day-job.ts · phase/fault transitions"
+    ],
+    "gaffer.v3.ops.festival.speaker": [
+      "src/game/operations-voice.ts · tourOperationsCue",
+      "src/touring/tour-day-job.ts · phase/fault transitions"
+    ],
+    "gaffer.v3.ops.festival.power": [
+      "src/game/operations-voice.ts · tourOperationsCue",
+      "src/touring/tour-day-job.ts · phase/fault transitions"
+    ],
+    "gaffer.v3.ops.festival.dispatch": [
+      "src/game/operations-voice.ts · tourOperationsCue",
+      "src/touring/tour-day-job.ts · phase/fault transitions"
+    ],
+    "gaffer.v3.ops.hire.short": [
+      "src/venues/creative-event.ts:276"
+    ],
+    "gaffer.v3.ops.hire.rush": [
+      "src/venues/creative-event.ts:261",
+      "src/venues/creative-event.ts:272"
+    ],
+    "gaffer.v3.ops.foh.brief": [
+      "src/ui/app.ts:2415"
+    ],
+    "gaffer.v3.ops.foh.complete": [
+      "src/ui/app.ts:2416"
+    ],
+    "gaffer.v3.ops.event.build_it": [
+      "src/venues/creative-event.ts:280"
+    ]
+  },
+  "yardHooks": {
+    "machine.diesel_idle": [
+      "src/forklift/forklift-frenzy.ts:1769",
+      "src/forklift/forklift-frenzy.ts:1776",
+      "src/ui/audio-mapping.ts:284"
+    ],
+    "machine.diesel_pull": [
+      "src/forklift/forklift-frenzy.ts:1769",
+      "src/forklift/forklift-frenzy.ts:1777",
+      "src/ui/audio-mapping.ts:289"
+    ],
+    "machine.artic_idle": [
+      "src/ui/audio-mapping.ts:284"
+    ],
+    "machine.artic_pull": [
+      "src/ui/audio-mapping.ts:289"
+    ],
+    "machine.ignition": [
+      "src/forklift/forklift-frenzy.ts:1767",
+      "src/forklift/forklift-frenzy.ts:1771",
+      "src/ui/audio-mapping.ts:372"
+    ],
+    "machine.engine_stop": [
+      "src/forklift/forklift-frenzy.ts:1791",
+      "src/ui/audio-mapping.ts:370"
+    ],
+    "machine.electric_drive": [
+      "src/forklift/forklift-frenzy.ts:1768",
+      "src/forklift/forklift-frenzy.ts:1773"
+    ],
+    "machine.mast_up": [
+      "src/forklift/forklift-frenzy.ts:1850",
+      "src/ui/audio-mapping.ts:364"
+    ],
+    "machine.boom_extend": [],
+    "machine.crane_slew": [],
+    "machine.tail_lift": [
+      "src/game/audio.ts:114",
+      "src/ui/app.ts:1082",
+      "src/ui/audio-mapping.ts:361"
+    ],
+    "machine.winch": [],
+    "machine.mast_down": [
+      "src/forklift/forklift-frenzy.ts:1858",
+      "src/ui/audio-mapping.ts:363"
+    ],
+    "machine.boom_retract": [],
+    "machine.air_brake": [
+      "src/ui/app.ts:1095",
+      "src/ui/audio-mapping.ts:371"
+    ],
+    "machine.hydraulic_release": [
+      "src/forklift/forklift-frenzy.ts:1861",
+      "src/forklift/forklift-frenzy.ts:1863",
+      "src/ui/audio-mapping.ts:365"
+    ],
+    "machine.reverse_beep": [
+      "src/forklift/forklift-frenzy.ts:1767",
+      "src/forklift/forklift-frenzy.ts:1828",
+      "src/ui/audio-mapping.ts:366"
+    ],
+    "machine.van_horn": [
+      "src/game/audio.ts:112",
+      "src/ui/audio-mapping.ts:294",
+      "src/ui/audio-mapping.ts:341"
+    ],
+    "machine.artic_horn": [
+      "src/ui/audio-mapping.ts:294",
+      "src/ui/audio-mapping.ts:341"
+    ],
+    "machine.tyre_squeak": [
+      "src/forklift/forklift-frenzy.ts:1219",
+      "src/ui/audio-mapping.ts:367"
+    ],
+    "machine.forks_in": [
+      "src/forklift/forklift-frenzy.ts:1391",
+      "src/forklift/forklift-frenzy.ts:1767",
+      "src/ui/audio-mapping.ts:368"
+    ],
+    "machine.forks_out": [
+      "src/forklift/forklift-frenzy.ts:1435",
+      "src/forklift/forklift-frenzy.ts:1767",
+      "src/ui/audio-mapping.ts:369"
+    ],
+    "machine.stabiliser": [],
+    "machine.lift_stop": [
+      "src/forklift/forklift-frenzy.ts:1859",
+      "src/ui/app.ts:1088",
+      "src/ui/audio-mapping.ts:362"
+    ],
+    "kit.castors_smooth": [
+      "src/game/audio.ts:115",
+      "src/ui/app.ts:1033",
+      "src/ui/app.ts:1038",
+      "src/ui/audio-mapping.ts:382"
+    ],
+    "kit.castors_rough": [],
+    "kit.roller_shutter": [
+      "src/ui/app.ts:1074",
+      "src/ui/app.ts:1146",
+      "src/ui/audio-mapping.ts:377"
+    ],
+    "kit.cable_reel": [
+      "src/cable/cable-crew.ts:145"
+    ],
+    "kit.pallet_jack": [],
+    "kit.chain_run": [],
+    "kit.flight_case_1": [
+      "src/game/audio.ts:109",
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.flight_case_2": [
+      "src/game/audio.ts:109",
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.steeldeck_1": [
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.steeldeck_2": [
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.truss_1": [
+      "src/truss/truss-master.ts:746",
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.truss_2": [
+      "src/truss/truss-master.ts:746",
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.barrier_1": [
+      "src/barrier/barrier-shift.ts:367",
+      "src/barrier/logistics-shift.ts:212",
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.barrier_2": [
+      "src/barrier/barrier-shift.ts:367",
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.pallet_1": [
+      "src/game/audio.ts:110",
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.pallet_2": [
+      "src/game/audio.ts:110",
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.rubber_ramp_1": [
+      "src/cable/cable-crew.ts:150",
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.rubber_ramp_2": [
+      "src/cable/cable-crew.ts:150",
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.speaker_1": [
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.speaker_2": [
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.cable_trunk_1": [
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.cable_trunk_2": [
+      "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
+    ],
+    "kit.ratchet": [
+      "src/game/audio.ts:111",
+      "src/ui/app.ts:1075",
+      "src/ui/app.ts:3906"
+    ],
+    "kit.strap_pull": [],
+    "kit.butterfly_latch": [
+      "src/ui/app.ts:1075",
+      "src/ui/app.ts:1152",
+      "src/ui/audio-mapping.ts:373"
+    ],
+    "kit.truss_pin": [
+      "src/truss/truss-master.ts:746",
+      "src/truss/truss-master.ts:791",
+      "src/ui/audio-mapping.ts:376"
+    ],
+    "kit.spigot": [
+      "src/truss/truss-master.ts:746",
+      "src/truss/truss-master.ts:788",
+      "src/ui/audio-mapping.ts:375"
+    ],
+    "kit.tape_rip": [],
+    "kit.drape_drop": [
+      "src/truss/truss-master.ts:746",
+      "src/truss/truss-master.ts:776",
+      "src/ui/audio-mapping.ts:199",
+      "src/ui/audio-mapping.ts:380"
+    ],
+    "kit.curtain_slide": [
+      "src/ui/audio-mapping.ts:333",
+      "src/ui/audio-mapping.ts:381"
+    ],
+    "kit.barn_doors": [
+      "src/game/audio.ts:113",
+      "src/ui/audio-mapping.ts:329",
+      "src/ui/audio-mapping.ts:378"
+    ],
+    "kit.sliding_door": [
+      "src/ui/audio-mapping.ts:331",
+      "src/ui/audio-mapping.ts:379"
+    ],
+    "kit.velcro": [
+      "src/ui/app.ts:1075",
+      "src/ui/app.ts:1162",
+      "src/ui/audio-mapping.ts:374"
+    ],
+    "venue.warehouse": [
+      "src/ui/audio-mapping.ts:60",
+      "src/ui/audio-mapping.ts:74"
+    ],
+    "venue.loading_bay": [
+      "src/ui/audio-mapping.ts:62",
+      "src/ui/audio-mapping.ts:89"
+    ],
+    "venue.arena": [
+      "src/ui/audio-mapping.ts:63",
+      "src/ui/audio-mapping.ts:64"
+    ],
+    "venue.festival": [
+      "src/ui/audio-mapping.ts:65",
+      "src/ui/audio-mapping.ts:68"
+    ],
+    "venue.london_street": [
+      "src/ui/audio-mapping.ts:61"
+    ],
+    "venue.backstage": [
+      "src/ui/audio-mapping.ts:66",
+      "src/ui/audio-mapping.ts:69"
+    ],
+    "venue.rain_on_roof": [
+      "src/ui/app.ts:1010"
+    ],
+    "venue.night_yard": [
+      "src/ui/audio-mapping.ts:67",
+      "src/ui/audio-mapping.ts:83"
+    ],
+    "venue.nye_fireworks": [
+      "src/nye/nye-finale-audio.ts:2"
+    ],
+    "venue.nye_crowd_cheer": [
+      "src/nye/nye-finale-audio.ts:2"
+    ]
+  }
+}

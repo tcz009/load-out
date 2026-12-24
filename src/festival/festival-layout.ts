@@ -64,10 +64,10 @@ put(p3,'entry-lineup-gate',-7.1,0,33.15);
 put(p3,'entry-lineup-gate',-5.85,0,33.15);
 put(p3,'entry-turnstile',-4.6,0,33.15);
 put(p3,'room-trestle-table',-12.1,0,29.8);
-const unload=job('unload','Deliver scaffold stillage',DELIVERY_TARGET,[39,1,6],[53,11,18]);
+const unload=job('unload','Deliver system scaffold stillage',DELIVERY_TARGET,[39,1,6],[53,11,18]);
 put(unload,'festival-stillage',40,.10,5.7);
 const s1=job('stage','Stage hardware tin, foundations and ballast',[M.x-10,.03,M.z+6],mainFocus,mainCam);
-const s2=job('stage','Standards, ledgers and bracing',[M.x-8,.03,M.z+4],mainFocus,mainCam);
+const s2=job('stage','System scaffold: standards, ledgers and bracing',[M.x-8,.03,M.z+4],mainFocus,mainCam);
 const s3=job('stage','Lay stage decking and stairs',[M.x,2.0,M.z],mainFocus,mainCam);
 const s4=job('stage','Raise square-junction truss and tower heads',[M.x-9.6,0,M.z+5.6],mainFocus,[36,20,1]);
 const s5=job('stage','Canopy, rear scrim and fascia',[M.x,10.45,M.z],mainFocus,mainCam);
@@ -180,11 +180,17 @@ for(let c=0;c<2;c++)put(t3,'festival-camping-tunnel',-40+c*4.1,0,10);
 // Two separate outdoor funfair models share the old camping checkpoint.
 put(t3,'fair-ferris-wheel',-36,0,-24.5,undefined,yRot(Math.PI/2));
 put(t3,'fair-dodgems',-35.5,0,-9.25);
-const w1=job('welfare','Place crew cabins',[34,0,13],[32,1.2,15],[46,13,35]);
+const w1=job('welfare','Crew cabins, artist coaches and loading bay',[34,0,13],wideFocus,wideCam);
 const w2=job('welfare','Install portable toilets',[-34,0,31],[-27,1,30],[-12,13,43]);
 const w3=job('welfare','Shower and changing facilities',[34,0,25],[34,1.2,23],[46,13,39]);
 const w4=job('welfare','Accessible welfare and medical point',[-22,0,32],[-19,1.2,28],[-2,19,46]);
 put(w1,'crew-office-cabin',33.5,0,7);put(w1,'crew-welfare-cabin',33.5,0,13.8);
+// Two independently parked artists' coaches and a separate equipment apron.
+// The original stage loading docks, truck road and all 45 checkpoints remain.
+put(w1,'touring-sleeper-coach',-1.5,0,-20);
+put(w1,'touring-sleeper-double-deck',-12.5,0,-20);
+put(w1,'touring-loading-bay',16,0,-32.7,undefined,yRot(Math.PI/2));
+
 for(let i=0;i<8;i++)put(w2,'welfare-portable-wc',-34+i*1.23,0,31);
 put(w3,'crew-shower-cabin',33.5,0,20.6);put(w3,'crew-changing-cabin',33.5,0,27.4);
 put(w4,'welfare-access-wc',-23.3,0,31);put(w4,'welfare-handwash-station',-21.2,0,31);put(w4,'welfare-water-ibc',-20,0,33);
@@ -218,5 +224,6 @@ job('show','Power on and open the show',[M.x,1.6,1],SITE_FOCUS,SITE_CAMERA);
 export const FIELD_LAYOUT=layout;
 export const FAIR_FIELD_CHECKPOINT=Object.values(FIELD_LAYOUT).flat().findIndex(t=>t.parts.some(p=>p.id==='fair-ferris-wheel'))+1;
 export const SECURITY_FIELD_CHECKPOINT=Object.values(FIELD_LAYOUT).flat().findIndex(t=>t.parts.some(p=>p.id==='security-crew'))+1;
+export const TOURING_FIELD_CHECKPOINT=Object.values(FIELD_LAYOUT).flat().findIndex(t=>t.parts.some(p=>p.id==='touring-sleeper-coach'))+1;
 export const MEDICAL_FIELD_CHECKPOINT=Object.values(FIELD_LAYOUT).flat().findIndex(t=>t.parts.some(p=>p.id==='medical-tent'))+1;
 export const ALL_FIELD_PARTS=Object.values(layout).flatMap(tasks=>tasks.flatMap(t=>t.parts));

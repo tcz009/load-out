@@ -1,11 +1,260 @@
 {
   "schemaVersion": 1,
-  "manifestVersion": "3.3.7",
+  "manifestVersion": "3.3.8",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-24T05:58:00Z",
+  "updated": "2026-12-24T06:14:00Z",
   "assets": [
+    {
+      "id": "equipment.thumb.touring-sleeper-coach",
+      "displayName": "Artist sleeper tour coach",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival",
+        "tour-day"
+      ],
+      "purpose": "Original fictional artist transport and separate equipment loading yard.",
+      "replacement": "Preserve native game dimensions, materials and matching thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender mesh and product render from native geometry, no manufacturer artwork.",
+      "tags": [
+        "touring-sleeper-coach",
+        "touring-transport"
+      ],
+      "notes": "Game-only scenic hire stock; no real operating or loading guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/touring-transport/images/touring-sleeper-coach.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.touring-sleeper-coach",
+      "displayName": "Artist sleeper tour coach",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival",
+        "tour-day"
+      ],
+      "purpose": "Original fictional artist transport and separate equipment loading yard.",
+      "replacement": "Preserve native game dimensions, materials and matching thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender mesh and product render from native geometry, no manufacturer artwork.",
+      "tags": [
+        "touring-sleeper-coach",
+        "touring-transport"
+      ],
+      "notes": "Game-only scenic hire stock; no real operating or loading guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/touring-transport/models/touring-sleeper-coach.glb",
+      "maxBytes": 1258291,
+      "model": {
+        "physicalDimensions": "Conservative game envelope: 3.07 × 3.87 × 13.35 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; coach nose faces +Z.",
+        "animations": "None; scenic parked prop.",
+        "bones": "None.",
+        "nodes": "One compact mesh; 14 material-based mesh primitives maximum.",
+        "materials": "Original compact PBR material palette.",
+        "collision": "Separate approximate native rectangular game footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None; artist coach is not the playable cargo vehicle.",
+        "connectionPoints": "None; decorative marked apron.",
+        "budget": "20,000 triangles, 14 material primitives; 1.2 MiB maximum.",
+        "runtime": "On-demand native game inventory; matching original product artwork."
+      }
+    },
+    {
+      "id": "equipment.thumb.touring-sleeper-double-deck",
+      "displayName": "Double-deck sleeper tour coach",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival",
+        "tour-day"
+      ],
+      "purpose": "Original fictional artist transport and separate equipment loading yard.",
+      "replacement": "Preserve native game dimensions, materials and matching thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender mesh and product render from native geometry, no manufacturer artwork.",
+      "tags": [
+        "touring-sleeper-double-deck",
+        "touring-transport"
+      ],
+      "notes": "Game-only scenic hire stock; no real operating or loading guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/touring-transport/images/touring-sleeper-double-deck.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.touring-sleeper-double-deck",
+      "displayName": "Double-deck sleeper tour coach",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival",
+        "tour-day"
+      ],
+      "purpose": "Original fictional artist transport and separate equipment loading yard.",
+      "replacement": "Preserve native game dimensions, materials and matching thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender mesh and product render from native geometry, no manufacturer artwork.",
+      "tags": [
+        "touring-sleeper-double-deck",
+        "touring-transport"
+      ],
+      "notes": "Game-only scenic hire stock; no real operating or loading guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/touring-transport/models/touring-sleeper-double-deck.glb",
+      "maxBytes": 1258291,
+      "model": {
+        "physicalDimensions": "Conservative game envelope: 3.07 × 4.23 × 13.35 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; coach nose faces +Z.",
+        "animations": "None; scenic parked prop.",
+        "bones": "None.",
+        "nodes": "One compact mesh; 14 material-based mesh primitives maximum.",
+        "materials": "Original compact PBR material palette.",
+        "collision": "Separate approximate native rectangular game footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None; artist coach is not the playable cargo vehicle.",
+        "connectionPoints": "None; decorative marked apron.",
+        "budget": "24,000 triangles, 14 material primitives; 1.2 MiB maximum.",
+        "runtime": "On-demand native game inventory; matching original product artwork."
+      }
+    },
+    {
+      "id": "equipment.thumb.touring-loading-bay",
+      "displayName": "Marked equipment loading bay",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival",
+        "tour-day"
+      ],
+      "purpose": "Original fictional artist transport and separate equipment loading yard.",
+      "replacement": "Preserve native game dimensions, materials and matching thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender mesh and product render from native geometry, no manufacturer artwork.",
+      "tags": [
+        "touring-loading-bay",
+        "touring-transport"
+      ],
+      "notes": "Game-only scenic hire stock; no real operating or loading guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/touring-transport/images/touring-loading-bay.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.touring-loading-bay",
+      "displayName": "Marked equipment loading bay",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival",
+        "tour-day"
+      ],
+      "purpose": "Original fictional artist transport and separate equipment loading yard.",
+      "replacement": "Preserve native game dimensions, materials and matching thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender mesh and product render from native geometry, no manufacturer artwork.",
+      "tags": [
+        "touring-loading-bay",
+        "touring-transport"
+      ],
+      "notes": "Game-only scenic hire stock; no real operating or loading guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/touring-transport/models/touring-loading-bay.glb",
+      "maxBytes": 1258291,
+      "model": {
+        "physicalDimensions": "Conservative game envelope: 3.8 × 0.1 × 15.8 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; coach nose faces +Z.",
+        "animations": "None; scenic parked prop.",
+        "bones": "None.",
+        "nodes": "One compact mesh; 3 material-based mesh primitives maximum.",
+        "materials": "Original compact PBR material palette.",
+        "collision": "Separate approximate native rectangular game footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None; artist coach is not the playable cargo vehicle.",
+        "connectionPoints": "None; decorative marked apron.",
+        "budget": "4,000 triangles, 3 material primitives; 1.2 MiB maximum.",
+        "runtime": "On-demand native game inventory; matching original product artwork."
+      }
+    },
     {
       "id": "equipment.thumb.entry-lineup-gate",
       "displayName": "Festival line-up gate",

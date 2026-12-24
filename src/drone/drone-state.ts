@@ -1,4 +1,6 @@
+import { hasPreviewCompletion, retainPreviewCompletion } from '../game/preview-completion';
 export const DRONE_KEY='loadout-drone-show-v1';
+const ACTIVE_DRONE_KEY='loadout-drone-active-variant-v1';
 export const CUES=['Starburst','Heart','LOAD OUT'] as const;
 export const CASES=['Show lights A','Show lights B','Show lights C','Media case','Comms case','Tool case'] as const;
 export const BAYS=['A','B','C','Media','Comms','Tools'] as const;
@@ -44,5 +46,10 @@ export function validDrone(x:unknown):x is DroneState{
  }
 }
 export function loadDrone(variant:DroneVariant='original'){try{const s=JSON.parse(localStorage.getItem(droneKey(variant))??'null');return validDrone(s)&&(s.variant??'original')===variant?s:initialDrone(variant);}catch{return initialDrone(variant);}}
+/** The menu resumes the last selected contract; loadDrone() retains its
+ * original API and v1 classic save semantics for callers and migration. */
+export function loadActiveDrone():DroneState{try{const active=localStorage.getItem(ACTIVE_DRONE_KEY);return loadDrone(active&&Object.hasOwn(DRONE_CONTRACTS,active)?active as DroneVariant:'original');}catch{return initialDrone();}}
 export function bestDrone(variant:DroneVariant){try{const n=Number(localStorage.getItem(droneKey(variant)+'-best'));return Number.isSafeInteger(n)&&n>=0&&n<=100?n:0;}catch{return 0;}}
-export function saveDrone(s:DroneState){try{const v=s.variant??'original';localStorage.setItem(droneKey(v),JSON.stringify(s));if(s.phase==='complete')localStorage.setItem(droneKey(v)+'-best',String(Math.max(bestDrone(v),scoreDrone(s))));}catch{/* private browsing */}}
+export function saveDrone(s:DroneState){try{const v=s.variant??'original';retainPreviewCompletion(localStorage,droneKey(v),s.phase==='complete',x=>validDrone(x)&&(x.variant??'original')===v&&x.phase==='complete');localStorage.setItem(droneKey(v),JSON.stringify(s));localStorage.setItem(ACTIVE_DRONE_KEY,v);if(s.phase==='complete')localStorage.setItem(droneKey(v)+'-best',String(Math.max(bestDrone(v),scoreDrone(s))));}catch{/* private browsing */}}
+
+export function isDroneCompleted(v:DroneVariant, storage?:Pick<Storage,'getItem'>):boolean{try{return hasPreviewCompletion(storage??localStorage,droneKey(v),s=>validDrone(s)&&(s.variant??'original')===v&&s.phase==='complete');}catch{return false;}}

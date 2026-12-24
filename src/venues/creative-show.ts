@@ -62,7 +62,7 @@ function cleanRating(r:unknown,contractId:CreativeDraft['contractId']):ContractR
  return {contractId:x.contractId,score:x.score,metBrief:x.metBrief,seconds:x.seconds,cost:x.cost,reasons:x.reasons.filter((a):a is string=>typeof a==='string').slice(0,4).map(a=>a.slice(0,180)),next:x.next.slice(0,240)};
 }
 export function startShow(d:CreativeDraft,committedCost:number,eligibleCareer:boolean,rating?:ContractRating):ShowState|null{
- if(!d.logistics||d.logistics.jobs.length||showIssues(d).length||!integer(committedCost)||committedCost<bill(d.items).total+d.logistics.rushFeesPaid)return null;
+ if(!d.logistics||d.logistics.jobs.length||showIssues(d).length||!integer(committedCost,0,d.practice?1000000:200000)||committedCost<bill(d.items).total+d.logistics.rushFeesPaid)return null;
  const kit=batches(d),counts=Object.fromEntries(d.items.map(i=>[i.key,itemPartCount(i)]));
  const steps=sequence(d,kit),clean=cleanRating(rating,d.contractId);
  if(d.contractId&&!clean)return null;
@@ -117,7 +117,7 @@ export function showItemRemaining(s:ShowState,key:number):number|undefined{
 export function normalizeShow(raw:unknown,d:CreativeDraft):ShowState|undefined{
  if(!raw||typeof raw!=='object')return undefined;
  const x=raw as Partial<ShowState>;
- if(x.version!==1||x.lockedLayout!==signature(d)||!integer(x.committedCost)||!Array.isArray(x.log)||typeof x.career!=='boolean')return undefined;
+ if(x.version!==1||x.lockedLayout!==signature(d)||!integer(x.committedCost,0,d.practice?1000000:200000)||!Array.isArray(x.log)||typeof x.career!=='boolean')return undefined;
  let state=startShow(d,x.committedCost,x.career,x.rating);
  if(!state||x.log.length>state.steps.length)return undefined;
  for(const l of x.log){

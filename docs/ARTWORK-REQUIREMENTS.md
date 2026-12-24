@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.3.7` · 290 assets (40 planned slots + 250 shipped assets that can be upgraded).
+Manifest version `3.3.8` · 296 assets (40 planned slots + 256 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `3.3.7` · 290 assets (40 planned slots + 250 shipped assets th
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 25 | 11 | 14 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 247 | 22 | 225 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 253 | 22 | 231 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 213 | 0 | 0 | 213 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 219 | 0 | 0 | 219 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -325,7 +325,61 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*247 assets · 22 planned slots · 225 optional upgrades of shipped assets.*
+*253 assets · 22 planned slots · 231 optional upgrades of shipped assets.*
+
+#### `equipment.thumb.touring-sleeper-coach` — Artist sleeper tour coach
+
+- **Today:** production shipped — optional upgrade (`public/assets/touring-transport/images/touring-sleeper-coach.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/touring-transport/images/touring-sleeper-coach.png` or add the new file at the path in the register
+- **Why:** Original fictional artist transport and separate equipment loading yard.
+- **Art brief:** Original fictional artist transport and separate equipment loading yard.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
+
+#### `model.equipment.touring-sleeper-coach` — Artist sleeper tour coach
+
+- **Today:** production shipped — optional upgrade (`public/assets/touring-transport/models/touring-sleeper-coach.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.20 MB
+- **Goes to:** replace `public/assets/touring-transport/models/touring-sleeper-coach.glb` or add the new file at the path in the register
+- **Why:** Original fictional artist transport and separate equipment loading yard.
+- **Art brief:** Original fictional artist transport and separate equipment loading yard.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
+
+#### `equipment.thumb.touring-sleeper-double-deck` — Double-deck sleeper tour coach
+
+- **Today:** production shipped — optional upgrade (`public/assets/touring-transport/images/touring-sleeper-double-deck.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/touring-transport/images/touring-sleeper-double-deck.png` or add the new file at the path in the register
+- **Why:** Original fictional artist transport and separate equipment loading yard.
+- **Art brief:** Original fictional artist transport and separate equipment loading yard.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
+
+#### `model.equipment.touring-sleeper-double-deck` — Double-deck sleeper tour coach
+
+- **Today:** production shipped — optional upgrade (`public/assets/touring-transport/models/touring-sleeper-double-deck.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.20 MB
+- **Goes to:** replace `public/assets/touring-transport/models/touring-sleeper-double-deck.glb` or add the new file at the path in the register
+- **Why:** Original fictional artist transport and separate equipment loading yard.
+- **Art brief:** Original fictional artist transport and separate equipment loading yard.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
+
+#### `equipment.thumb.touring-loading-bay` — Marked equipment loading bay
+
+- **Today:** production shipped — optional upgrade (`public/assets/touring-transport/images/touring-loading-bay.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/touring-transport/images/touring-loading-bay.png` or add the new file at the path in the register
+- **Why:** Original fictional artist transport and separate equipment loading yard.
+- **Art brief:** Original fictional artist transport and separate equipment loading yard.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
+
+#### `model.equipment.touring-loading-bay` — Marked equipment loading bay
+
+- **Today:** production shipped — optional upgrade (`public/assets/touring-transport/models/touring-loading-bay.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`, `tour-day`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.20 MB
+- **Goes to:** replace `public/assets/touring-transport/models/touring-loading-bay.glb` or add the new file at the path in the register
+- **Why:** Original fictional artist transport and separate equipment loading yard.
+- **Art brief:** Original fictional artist transport and separate equipment loading yard.
+- **Notes:** Game-only scenic hire stock; no real operating or loading guidance.
 
 #### `equipment.thumb.entry-lineup-gate` — Festival line-up gate
 

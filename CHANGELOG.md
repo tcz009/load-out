@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.8 — Operations Manual, touring coaches and stadium changeover beta
+
+- Searchable Operations Manual in Crew Workshop and Help: real kit registry, jobs and progression, audio/media catalogue, play/inspect links, credits/rules, explicit previews and JSON/CSV exports. Existing media only; show guides and concept films distinguished.
+- Three original touring scene props: sleeper coach, double-deck coach and marked loading apron, matching transparent renders, individually hireable and placeable in outdoor Blueprint/Own Your Event; native Field/Full Shift scenery.
+- Layher-style system scaffold family groups ten existing assets and adds a standalone scenic system-scaffold platform from the existing stage stock, priced per actual virtual part. No duplicate GLBs or real engineering plans.
+- Stadium Summer Changeover: five linked venue transformations with 15 tagged game batches, changeover reveals, local grade, persisted active state and full return to football. Public visual references; no copied venue video.
+- Fixed career ledger unlock display, final rating/receipt consistency, practice budget mismatch, active Drone variant resume, Exhibition qualification after complete strike, and preserved completed NYE/Drone/Pontoon history through replays.
+- Corrected precise Barrier menu count and specific lengthy test timeout while retaining every gameplay and cold-reopen assertion. Private beta, existing saves preserved; no public release or new audio/media generation.
+
 ## 3.3.7 — Empties: backstage storage beta
 
 - Three progressively harder backstage flightcase puzzles in Crew Workshop: little back room (10 cases), stage wings (13), arena midnight strike (18).

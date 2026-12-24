@@ -22,7 +22,7 @@ test('starter contract: guided orders, fault, changeover, reload during strike a
  await action('go').click();
  await expect(root).toHaveAttribute('data-running','true');
  await expect(root).toHaveAttribute('data-show-phase','live');
- await expect(field('rating-score')).toContainText('/100');
+ await expect(field('rating-score')).toContainText('BUILD RATING');
  await expect(field('rating-reasons')).toContainText('4/4');
  expect(await ledgerState(page)).toEqual(earlier);
  await page.screenshot({path:info.outputPath('contract-rating.png')});
@@ -45,6 +45,7 @@ test('starter contract: guided orders, fault, changeover, reload during strike a
  expect(paid.settlements).toHaveLength(1);
  const receipt=paid.settlements[0].receipt;
  expect(receipt).toMatchObject({career:true,metBrief:true,pieces:result.pieces,cost:result.cost});
+ expect(result.rating.score).toBe(receipt.score);await expect(field('rating-score')).toContainText('FINAL CLIENT RATING · '+receipt.score+'/100');
  expect(receipt.net).toBe(receipt.gross-receipt.cost);expect(receipt.net).toBeGreaterThan(0);
  await page.screenshot({path:info.outputPath('contract-strike-complete.png')});
  await page.reload();await openWorkshopJob(page,'open-own-event');
@@ -53,5 +54,5 @@ test('starter contract: guided orders, fault, changeover, reload during strike a
  expect(await ledgerState(page)).toEqual(paid);
  await expect(root).toHaveAttribute('data-contract','community');
  await expect(field('rating-score')).toContainText('/100');
- await action('stop').click();await expect(root).toHaveAttribute('data-running','false');
+ await action('stop').click();await expect(root).toHaveAttribute('data-running','false');await expect(field('training')).toContainText('field, arena and expo');
 });

@@ -4,8 +4,9 @@ import {newDraft,normalDraft,bill,partsFor,placementIssue,expoUnpoweredBays,show
 import {expoBays,expoPowerPoints} from '../src/venues/venue-plan';
 import {CREW_DEPARTMENTS,setCrew,queueOrder,advanceLogistics,completeOrder,jobEta,deliveryCost} from '../src/venues/creative-logistics';
 import {startShow,advanceShow} from '../src/venues/creative-show';
-import {recordShow,normalEventLedger} from '../src/venues/creative-results';
+import {recordShow,normalEventLedger,saveEventLedger,credits} from '../src/venues/creative-results';
 const jobs=(n:number)=>{const c=EXHIBITION_CONTRACTS[n],d=newDraft('expo',c.expo!.seed),items=c.orders.map((o,i):CreativeItem=>({...o,key:i+1,angle:0,height:0}));d.contractId=c.id;return {c,d,items};};
+import {readTraining} from '../src/venues/creative-career';
 const work=(n:number,staff:number,express=false)=>{
  const {c,d,items}=jobs(n),s=d.logistics!;
  for(const dept of CREW_DEPARTMENTS)setCrew(s,dept,staff);
@@ -65,4 +66,24 @@ test('scenario identity, numbered hall, and progress survive save/resume; comple
   if(n<2)expect(exhibitionContractUnlocked(EXHIBITION_CONTRACTS[n+1].id,ledger.exhibitionProgress!)).toBe(true);
  }
  expect(normalEventLedger({version:1,results:[],rewarded:[],exhibitionProgress:['expo-tenants']}).exhibitionProgress).toEqual([]);
+});
+
+test('qualification follows successful full Exhibition strike; practice earns no credits, career settles exactly once',()=>{
+ const map=new Map<string,string>(),store={getItem:(k:string)=>map.get(k)??null,setItem:(k:string,v:string)=>{map.set(k,v);}};
+ let ledger=normalEventLedger(null);
+ store.setItem('loadout.event-builder.training.v1','["Barriers"]');
+ for(const paid of [false,true]){
+  const {d,rating,cost}=work(0,2);d.practice=!paid;
+  let s=startShow(d,cost,paid,rating)!;
+  expect(recordShow(ledger,d,s).ledger).toBe(ledger);
+  for(const a of ['open','hold','changeover','close'] as const)s=advanceShow(s,a,d.logistics!.crew).state;
+  expect(recordShow(ledger,d,s).ledger).toBe(ledger);
+  if(!paid)expect(readTraining(store)).toEqual(['Barriers']);
+  while(s.phase==='strike')s=advanceShow(s,'return-kit',d.logistics!.crew).state;
+  const result=recordShow(ledger,d,s);ledger=result.ledger;saveEventLedger(ledger,store);
+  expect(result.receipt!.metBrief).toBe(true);
+  expect(readTraining(store)).toEqual(['Barriers','Exhibition']);
+  if(!paid){expect(result.reward).toBe(0);expect(credits(ledger)).toBe(0);expect(ledger.settlements).toBeUndefined();}
+  else{expect(result.reward).toBeGreaterThan(0);expect(credits(ledger)).toBe(result.reward);const again=recordShow(ledger,d,s);expect(again.ledger).toBe(ledger);expect(again.reward).toBe(0);expect(again.alreadySettled).toBe(true);}
+ }
 });

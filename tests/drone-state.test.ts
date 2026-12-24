@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {initialDrone,eligible,moveCase,startShow,nextCue,strike,send,validDrone,CASES,CUES,contractFor,bayFor,visualCue,scoreDrone,loadDrone,saveDrone,bestDrone,DRONE_KEY} from '../src/drone/drone-state';
+import {initialDrone,eligible,moveCase,startShow,nextCue,strike,send,validDrone,CASES,CUES,contractFor,bayFor,visualCue,scoreDrone,loadDrone,loadActiveDrone,saveDrone,bestDrone,DRONE_KEY} from '../src/drone/drone-state';
 function moveAll(s:ReturnType<typeof initialDrone>){for(const id of eligible(s))s=moveCase(s,id,id);return s;}
 describe('Drone Show Crew fictional shift',()=>{
  it('accounts for all six cases, three ordered cues, strike and dispatch',()=>{
@@ -26,7 +26,8 @@ describe('alternate entertainment contracts',()=>{
   const storage=new Map<string,string>();const store={getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>storage.set(k,v)};
   const original=moveCase(initialDrone(),0,0);Object.defineProperty(globalThis,'localStorage',{value:store,configurable:true});
   try{storage.set(DRONE_KEY,JSON.stringify(original));const festival=moveCase(initialDrone('festival'),2,2);saveDrone(festival);
-  expect(loadDrone()).toEqual(original);expect(loadDrone('festival')).toEqual(festival);expect(loadDrone('celebration')).toEqual(initialDrone('celebration'));expect(bestDrone('festival')).toBe(0);
+  expect(loadDrone()).toEqual(original);expect(loadDrone('festival')).toEqual(festival);expect(loadActiveDrone()).toEqual(festival);
+  saveDrone(original);expect(loadActiveDrone()).toEqual(original);expect(loadDrone('celebration')).toEqual(initialDrone('celebration'));expect(bestDrone('festival')).toBe(0);
   expect(validDrone({...festival,variant:'invalid'})).toBe(false);}finally{Reflect.deleteProperty(globalThis,'localStorage');}
  });
 });

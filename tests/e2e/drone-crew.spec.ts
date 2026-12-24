@@ -33,8 +33,13 @@ test('alternate virtual entertainment contracts preserve original progress and s
  await action('send').click();await expect(root.locator('[data-drone="controls"]')).toContainText('Shift score: 95/100');await page.screenshot({path:info.outputPath('festival-score.png')});
  await choose(2);await expect(root).toHaveAttribute('data-variant','celebration');await action('select').first().click();await action('place').click();
  await choose(0);await expect(root).toHaveAttribute('data-variant','original');await expect(action('select')).toHaveCount(5);
- await action('exit').click();await page.reload();await boot(page);await openWorkshopJob(page,'open-drone-crew');await expect(view).toHaveAttribute('data-kit','glb',{timeout:30000});
- await choose(1);await expect(root).toHaveAttribute('data-phase','complete');await expect(root.locator('[data-drone="controls"]')).toContainText('Best 95/100');
  await choose(2);await expect(root).toHaveAttribute('data-phase','unload');await expect(action('select')).toHaveCount(5);
+ await action('exit').click();await page.reload();await boot(page);await openWorkshopJob(page,'open-drone-crew');await expect(view).toHaveAttribute('data-kit','glb',{timeout:30000});
+ // Resume the exact saved alternate contract, without selecting it again.
+ await expect(root).toHaveAttribute('data-variant','celebration');await expect(root).toHaveAttribute('data-phase','unload');await expect(action('select')).toHaveCount(5);
+ await action('select').first().click();await action('place').click();await expect(action('select')).toHaveCount(4);
+ await choose(1);await expect(root).toHaveAttribute('data-phase','complete');await expect(root.locator('[data-drone="controls"]')).toContainText('Best 95/100');
+ await choose(2);await expect(root).toHaveAttribute('data-phase','unload');await expect(action('select')).toHaveCount(4);
+ await choose(0);await expect(action('select')).toHaveCount(5);
  expect(await root.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
 });
