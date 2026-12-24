@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.3.6 — Festival entrance and funfair beta
+
+- Original event security steward pair, check-in desk and radio/pass case join the existing gatehouse as separate hire items and actual field scenery.
+- Original Mojo-style line-up gate, Gatekeeper-inspired turnstile, big wheel and dodgems with matching rendered inventory thumbnails. Existing six-foot folding trestle table is reusable in outdoor events and hire, without a duplicate model.
+- Field to Festival adds entrance and fairground scenery to its existing checkpoints; 45-task progress and prior saved positions are retained. New inspection views frame each area.
+- New 32 × 28m outdoor Blueprint drawing preset with native independent placement, dimensions, rotation, overlap validation, save/reopen and game credits. Game-only scenic props, not real construction, security, crowd or amusement ride operating plans.
+- The finished Field to Festival show now turns the actual big wheel with upright cabins and gently moves the individual dodgems. Reduced-motion stays static; the independent hire/drawing props remain decorative.
+- New visual stock is fetched on demand; no paid media or public release.
+
 ## 3.3.5 — Heritage venues and medical welfare (beta)
 
 - Reference-led editable theatre room and original high-detail exterior, based on Historic England's listing, KOKO's 2025 venue brochure and the architect's restoration portfolio. Existing compact practice room remains.

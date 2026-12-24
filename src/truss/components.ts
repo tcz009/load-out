@@ -29,6 +29,8 @@ import type {
 import { vAdd, vCross, vDot, vEq, vKey, vScale } from './types';
 import { LED_RIG_PARTS } from '../led/led-rigging-kit';
 import { TOURING_LIGHTS, ACCESS_COMPONENTS } from '../touring/touring-kit';
+import {ENTRANCE_KIT} from '../festival/entrance-kit';
+import {SECURITY_KIT,SECURITY_CABIN} from '../festival/security-kit';
 import {MEDICAL_KIT} from '../festival/medical-kit';
 import { FESTIVAL_BLUEPRINTS } from '../festival/festival-kit';
 
@@ -761,13 +763,23 @@ const JUNCTION_SPECS: JunctionSpec[] = [
     COMPONENT_LIST.push({
       id: item.id, name: item.name, short: item.name.slice(0, 24), category: 'dressing', shape: 'handover-display', variant: 'festival-kit',
       description: item.notes + ' Catalogue-only festival/backline display piece. No structural rule or stock claim is implied.',
-      paletteGroup: 'festival', paletteOrder: order++, weightKg: 1.5,
+      paletteGroup: item.id===SECURITY_CABIN.id?'sitekit':'festival', paletteOrder: order++, weightKg: 1.5,
       orientationMode: 'yaw', ports: [], occupancy: { kind: 'fixture' },
       cosmetic: true, tags: ['festival-band-handover', 'festival-kit', 'catalogue-only', 'review'],
     });
   }
 }
 
+for(const [i,p] of ENTRANCE_KIT.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.name.slice(0,24),category:'dressing',shape:'handover-display',variant:'entrance-funfair',description:p.notes,
+ paletteGroup:'sitekit',paletteOrder:1270+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,
+ tags:['event-scenery','site-access','catalogue-only']
+});
+for(const [i,p] of SECURITY_KIT.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.name.slice(0,24),category:'dressing',shape:'handover-display',variant:'security-scenery',description:p.notes,
+ paletteGroup:'sitekit',paletteOrder:1260+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,
+ tags:['security-scenery','site-access','catalogue-only']
+});
 for(const [i,p] of MEDICAL_KIT.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.name.slice(0,24),category:'dressing',shape:'handover-display',variant:'medical-welfare',description:p.notes,
  paletteGroup:'sitekit',paletteOrder:1250+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,

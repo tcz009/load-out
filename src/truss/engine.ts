@@ -1,4 +1,4 @@
-import {medicalKitItem} from '../festival/medical-kit';
+import {siteSceneryKitItem} from '../festival/security-kit';
 /**
  * Truss Master — stateful construction engine: inventory, magnetic snap
  * candidates, placement, removal, undo/redo, hints and goal evaluation.
@@ -309,8 +309,8 @@ export class ConstructionEngine {
       }
     }
 
-    // Medical welfare pieces are independent floor scenery in the fantasy event editor.
-    if(medicalKitItem(comp.id)){
+    // Welfare and security pieces are independent floor scenery in the fantasy event editor.
+    if(siteSceneryKitItem(comp.id)){
       for(let x=0;x<this.grid.width;x++)for(let z=0;z<this.grid.depth;z++)for(let o=0;o<orientationCount(comp.orientationMode);o++)addRaw({componentId:comp.id,anchor:[x,0,z],orientation:o},'ground');
     }
 

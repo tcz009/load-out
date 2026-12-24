@@ -2,8 +2,8 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
-- **Manifest version:** `3.3.5` · schema v1 · target game version `2.2.0` · updated 2026-12-24T05:33:00Z
-- **Assets:** 276 total — 234 production, 1 fallback, 1 placeholder, 40 planned
+- **Manifest version:** `3.3.6` · schema v1 · target game version `2.2.0` · updated 2026-12-24T05:45:00Z
+- **Assets:** 290 total — 248 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -32,7 +32,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 ### Paths and cache busting
 
 - **Registry path** (`path` in the manifest) is relative to the public root: `assets/...` or `icons/...` are files under `public/`; `bundled: true` entries live under `src/` and are hashed by Vite (equipment thumbnails and the Gaffer GLB).
-- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`3.3.5`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
+- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`3.3.6`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
 - **Fallbacks:** resolution order is runtime override → primary file → `fallback` chain → generated labelled placeholder (images) / `available: false` (models). A URL that fails to load is remembered and skipped on the next call.
 - **Per-asset `version`:** content revision of that entry (`0.0.0` while planned). Bump it with `manifestVersion` when the bytes change.
 - **Offline / PWA:** `public/assets/**` is copied as-is and precached through Workbox `globPatterns`. `vite.config.ts` sets `ignoreURLParametersMatching: [/.*/]`, so the `?v=` query still matches the precached URL. When the first **WebP** artwork ships, add `webp` to `workbox.globPatterns` (PNG, SVG and GLB are covered today). The manifest JSON is not fetched at runtime — it is compiled into the JS bundle from `src/assets/asset-manifest.generated.ts`.
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 199 | 199 | 0 | 0 | 0 | P0:0 P1:0 P2:199 P3:0 |
+| Equipment thumbnails (`equipment`) | 213 | 213 | 0 | 0 | 0 | P0:0 P1:0 P2:213 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **276** | **234** | **1** | **1** | **40** | P0:6 P1:25 P2:233 P3:12 |
+| **Total** | **290** | **248** | **1** | **1** | **40** | P0:6 P1:25 P2:247 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -63,6 +63,13 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | File / target | Format | Budget |
 |---|---|---|---|---|---|---|
+| `model.equipment.entry-lineup-gate` | Festival line-up gate | `production` | P2 | `public/assets/festival-entrance-kit/models/entry-lineup-gate.glb` | GLB | 3,500 triangles, 4 draw primitives; 1 MiB maximum. |
+| `model.equipment.entry-turnstile` | Festival turnstile gate | `production` | P2 | `public/assets/festival-entrance-kit/models/entry-turnstile.glb` | GLB | 4,014 triangles, 6 draw primitives; 1 MiB maximum. |
+| `model.equipment.fair-ferris-wheel` | Fairground big wheel | `production` | P2 | `public/assets/festival-entrance-kit/models/fair-ferris-wheel.glb` | GLB | 19,288 triangles, 29 draw primitives; 1 MiB maximum. |
+| `model.equipment.fair-dodgems` | Fairground dodgems | `production` | P2 | `public/assets/festival-entrance-kit/models/fair-dodgems.glb` | GLB | 19,206 triangles, 18 draw primitives; 1 MiB maximum. |
+| `model.equipment.security-crew` | Festival security crew pair | `production` | P2 | `public/assets/security-kit/models/security-crew.glb` | GLB | 11,280 triangles, 14 draw primitives; 512 KiB maximum. |
+| `model.equipment.security-checkin-desk` | Security check-in desk | `production` | P2 | `public/assets/security-kit/models/security-checkin-desk.glb` | GLB | 2,972 triangles, 13 draw primitives; 512 KiB maximum. |
+| `model.equipment.security-radio-case` | Security pass and radio case | `production` | P2 | `public/assets/security-kit/models/security-radio-case.glb` | GLB | 4,144 triangles, 11 draw primitives; 512 KiB maximum. |
 | `model.equipment.medical-tent` | Medical welfare tent | `production` | P2 | `public/assets/medical-kit/models/medical-tent.glb` | GLB | 2,958 triangles, 11 draw primitives; 512 KiB maximum. |
 | `model.equipment.medical-crew` | Medical crew pair | `production` | P2 | `public/assets/medical-kit/models/medical-crew.glb` | GLB | 6,544 triangles, 11 draw primitives; 512 KiB maximum. |
 | `model.equipment.medical-ambulance` | Medical support ambulance | `production` | P2 | `public/assets/medical-kit/models/medical-ambulance.glb` | GLB | 6,168 triangles, 16 draw primitives; 512 KiB maximum. |
@@ -658,6 +665,20 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
 |---|---|---|---|---|---|---|
+| `equipment.thumb.entry-lineup-gate` | Festival line-up gate | `production` | P2 | 1.0.0 | PNG | `public/assets/festival-entrance-kit/images/entry-lineup-gate.png` |
+| `model.equipment.entry-lineup-gate` | Festival line-up gate | `production` | P2 | 1.0.0 | GLB | `public/assets/festival-entrance-kit/models/entry-lineup-gate.glb` |
+| `equipment.thumb.entry-turnstile` | Festival turnstile gate | `production` | P2 | 1.0.0 | PNG | `public/assets/festival-entrance-kit/images/entry-turnstile.png` |
+| `model.equipment.entry-turnstile` | Festival turnstile gate | `production` | P2 | 1.0.0 | GLB | `public/assets/festival-entrance-kit/models/entry-turnstile.glb` |
+| `equipment.thumb.fair-ferris-wheel` | Fairground big wheel | `production` | P2 | 1.0.0 | PNG | `public/assets/festival-entrance-kit/images/fair-ferris-wheel.png` |
+| `model.equipment.fair-ferris-wheel` | Fairground big wheel | `production` | P2 | 1.0.0 | GLB | `public/assets/festival-entrance-kit/models/fair-ferris-wheel.glb` |
+| `equipment.thumb.fair-dodgems` | Fairground dodgems | `production` | P2 | 1.0.0 | PNG | `public/assets/festival-entrance-kit/images/fair-dodgems.png` |
+| `model.equipment.fair-dodgems` | Fairground dodgems | `production` | P2 | 1.0.0 | GLB | `public/assets/festival-entrance-kit/models/fair-dodgems.glb` |
+| `equipment.thumb.security-crew` | Festival security crew pair | `production` | P2 | 1.0.0 | PNG | `public/assets/security-kit/images/security-crew.png` |
+| `model.equipment.security-crew` | Festival security crew pair | `production` | P2 | 1.0.0 | GLB | `public/assets/security-kit/models/security-crew.glb` |
+| `equipment.thumb.security-checkin-desk` | Security check-in desk | `production` | P2 | 1.0.0 | PNG | `public/assets/security-kit/images/security-checkin-desk.png` |
+| `model.equipment.security-checkin-desk` | Security check-in desk | `production` | P2 | 1.0.0 | GLB | `public/assets/security-kit/models/security-checkin-desk.glb` |
+| `equipment.thumb.security-radio-case` | Security pass and radio case | `production` | P2 | 1.0.0 | PNG | `public/assets/security-kit/images/security-radio-case.png` |
+| `model.equipment.security-radio-case` | Security pass and radio case | `production` | P2 | 1.0.0 | GLB | `public/assets/security-kit/models/security-radio-case.glb` |
 | `equipment.thumb.medical-tent` | Medical welfare tent | `production` | P2 | 1.0.0 | PNG | `public/assets/medical-kit/images/medical-tent.png` |
 | `model.equipment.medical-tent` | Medical welfare tent | `production` | P2 | 1.0.0 | GLB | `public/assets/medical-kit/models/medical-tent.glb` |
 | `equipment.thumb.medical-crew` | Medical crew pair | `production` | P2 | 1.0.0 | PNG | `public/assets/medical-kit/images/medical-crew.png` |
@@ -857,6 +878,342 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `equipment.thumb.room-horn-sub` | Old-school horn-loaded bass bin | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-horn-sub.svg` |
 | `equipment.thumb.room-horn-top` | Old-school mid/high cabinet | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-horn-top.svg` |
 | `equipment.thumb.room-laser-fixture` | Show laser fixture | `production` | P2 | 1.0.0 | SVG | `public/assets/blueprint-kit/images/room-laser-fixture.svg` |
+
+### `equipment.thumb.entry-lineup-gate` — Festival line-up gate
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-entrance-kit/images/entry-lineup-gate.png` (registry path `assets/festival-entrance-kit/images/entry-lineup-gate.png`; served from the public root, 316.3 KB)
+- **Purpose:** Fictional festival entrance and fairground scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 316.3 KB)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+- **Tags:** `entry-lineup-gate`, `festival-entrance-kit`
+
+### `model.equipment.entry-lineup-gate` — Festival line-up gate
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-entrance-kit/models/entry-lineup-gate.glb` (registry path `assets/festival-entrance-kit/models/entry-lineup-gate.glb`; served from the public root, 177.7 KB)
+- **Purpose:** Fictional festival entrance and fairground scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Format / max size:** GLB · max 1.00 MB · shipped 177.7 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+- **Tags:** `entry-lineup-gate`, `festival-entrance-kit`
+
+**3D contract — `model.equipment.entry-lineup-gate`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Approximate game visual envelope: 1.132 × 1.205 × 2.282 m. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | Original approximate 1 unit to 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Floor centre; facade faces +Z. |
+| Animations | None; scenic prop. |
+| Bones | None. |
+| Bones / nodes | 4 material-based mesh primitives. |
+| Materials | Original compact material palette. |
+| Collision | Game-only approximate decorative footprint. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None; decorative prop. |
+| Budget | 3,500 triangles, 4 draw primitives; 1 MiB maximum. |
+| Runtime / consumer | Original on-demand game inventory; model matching art, no operational simulation. |
+
+### `equipment.thumb.entry-turnstile` — Festival turnstile gate
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-entrance-kit/images/entry-turnstile.png` (registry path `assets/festival-entrance-kit/images/entry-turnstile.png`; served from the public root, 312.5 KB)
+- **Purpose:** Fictional festival entrance and fairground scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 312.5 KB)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+- **Tags:** `entry-turnstile`, `festival-entrance-kit`
+
+### `model.equipment.entry-turnstile` — Festival turnstile gate
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-entrance-kit/models/entry-turnstile.glb` (registry path `assets/festival-entrance-kit/models/entry-turnstile.glb`; served from the public root, 203.6 KB)
+- **Purpose:** Fictional festival entrance and fairground scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Format / max size:** GLB · max 1.00 MB · shipped 203.6 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+- **Tags:** `entry-turnstile`, `festival-entrance-kit`
+
+**3D contract — `model.equipment.entry-turnstile`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Approximate game visual envelope: 1.132 × 1.328 × 2.282 m. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | Original approximate 1 unit to 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Floor centre; facade faces +Z. |
+| Animations | None; scenic prop. |
+| Bones | None. |
+| Bones / nodes | 6 material-based mesh primitives. |
+| Materials | Original compact material palette. |
+| Collision | Game-only approximate decorative footprint. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None; decorative prop. |
+| Budget | 4,014 triangles, 6 draw primitives; 1 MiB maximum. |
+| Runtime / consumer | Original on-demand game inventory; model matching art, no operational simulation. |
+
+### `equipment.thumb.fair-ferris-wheel` — Fairground big wheel
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-entrance-kit/images/fair-ferris-wheel.png` (registry path `assets/festival-entrance-kit/images/fair-ferris-wheel.png`; served from the public root, 335.8 KB)
+- **Purpose:** Fictional festival entrance and fairground scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 335.8 KB)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+- **Tags:** `fair-ferris-wheel`, `festival-entrance-kit`
+
+### `model.equipment.fair-ferris-wheel` — Fairground big wheel
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-entrance-kit/models/fair-ferris-wheel.glb` (registry path `assets/festival-entrance-kit/models/fair-ferris-wheel.glb`; served from the public root, 815.7 KB)
+- **Purpose:** Fictional festival entrance and fairground scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Format / max size:** GLB · max 1.00 MB · shipped 815.7 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+- **Tags:** `fair-ferris-wheel`, `festival-entrance-kit`
+
+**3D contract — `model.equipment.fair-ferris-wheel`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Approximate game visual envelope: 17.17 × 17.375 × 7.15 m. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | Original approximate 1 unit to 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Floor centre; facade faces +Z. |
+| Animations | Named visual pivots for scenic animation. |
+| Bones | None. |
+| Bones / nodes | 29 material-based mesh primitives. |
+| Materials | Original compact material palette. |
+| Collision | Game-only approximate decorative footprint. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None; decorative prop. |
+| Budget | 19,288 triangles, 29 draw primitives; 1 MiB maximum. |
+| Runtime / consumer | Original on-demand game inventory; model matching art, no operational simulation. |
+
+### `equipment.thumb.fair-dodgems` — Fairground dodgems
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-entrance-kit/images/fair-dodgems.png` (registry path `assets/festival-entrance-kit/images/fair-dodgems.png`; served from the public root, 274.6 KB)
+- **Purpose:** Fictional festival entrance and fairground scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 274.6 KB)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+- **Tags:** `fair-dodgems`, `festival-entrance-kit`
+
+### `model.equipment.fair-dodgems` — Fairground dodgems
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-entrance-kit/models/fair-dodgems.glb` (registry path `assets/festival-entrance-kit/models/fair-dodgems.glb`; served from the public root, 778.0 KB)
+- **Purpose:** Fictional festival entrance and fairground scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Format / max size:** GLB · max 1.00 MB · shipped 778.0 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+- **Tags:** `fair-dodgems`, `festival-entrance-kit`
+
+**3D contract — `model.equipment.fair-dodgems`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Approximate game visual envelope: 13.897 × 5.294 × 10.323 m. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | Original approximate 1 unit to 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Floor centre; facade faces +Z. |
+| Animations | Named visual pivots for scenic animation. |
+| Bones | None. |
+| Bones / nodes | 18 material-based mesh primitives. |
+| Materials | Original compact material palette. |
+| Collision | Game-only approximate decorative footprint. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None; decorative prop. |
+| Budget | 19,206 triangles, 18 draw primitives; 1 MiB maximum. |
+| Runtime / consumer | Original on-demand game inventory; model matching art, no operational simulation. |
+
+### `equipment.thumb.security-crew` — Festival security crew pair
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/security-kit/images/security-crew.png` (registry path `assets/security-kit/images/security-crew.png`; served from the public root, 252.4 KB)
+- **Purpose:** Fictional festival gatehouse scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 252.4 KB)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork; generic event staff and props.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
+- **Tags:** `security-crew`, `security-scenery`
+
+### `model.equipment.security-crew` — Festival security crew pair
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/security-kit/models/security-crew.glb` (registry path `assets/security-kit/models/security-crew.glb`; served from the public root, 306.7 KB)
+- **Purpose:** Fictional festival gatehouse scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Format / max size:** GLB · max 512.0 KB · shipped 306.7 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork; generic event staff and props.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
+- **Tags:** `security-crew`, `security-scenery`
+
+**3D contract — `model.equipment.security-crew`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Approximate game visual envelope: 1.593 × 1.792 × .384 m. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | Original approximate 1 unit to 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Floor centre; facade faces +Z. |
+| Animations | None; scenic prop. |
+| Bones | None. |
+| Bones / nodes | 14 material-based mesh primitives. |
+| Materials | Original compact material palette. |
+| Collision | Game-only approximate decorative footprint. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None; decorative prop. |
+| Budget | 11,280 triangles, 14 draw primitives; 512 KiB maximum. |
+| Runtime / consumer | Original on-demand game inventory; model matching art, no operational simulation. |
+
+### `equipment.thumb.security-checkin-desk` — Security check-in desk
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/security-kit/images/security-checkin-desk.png` (registry path `assets/security-kit/images/security-checkin-desk.png`; served from the public root, 245.2 KB)
+- **Purpose:** Fictional festival gatehouse scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 245.2 KB)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork; generic event staff and props.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
+- **Tags:** `security-checkin-desk`, `security-scenery`
+
+### `model.equipment.security-checkin-desk` — Security check-in desk
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/security-kit/models/security-checkin-desk.glb` (registry path `assets/security-kit/models/security-checkin-desk.glb`; served from the public root, 138.6 KB)
+- **Purpose:** Fictional festival gatehouse scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Format / max size:** GLB · max 512.0 KB · shipped 138.6 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork; generic event staff and props.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
+- **Tags:** `security-checkin-desk`, `security-scenery`
+
+**3D contract — `model.equipment.security-checkin-desk`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Approximate game visual envelope: 1.56 × 1.115 × .724 m. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | Original approximate 1 unit to 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Floor centre; facade faces +Z. |
+| Animations | None; scenic prop. |
+| Bones | None. |
+| Bones / nodes | 13 material-based mesh primitives. |
+| Materials | Original compact material palette. |
+| Collision | Game-only approximate decorative footprint. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None; decorative prop. |
+| Budget | 2,972 triangles, 13 draw primitives; 512 KiB maximum. |
+| Runtime / consumer | Original on-demand game inventory; model matching art, no operational simulation. |
+
+### `equipment.thumb.security-radio-case` — Security pass and radio case
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/security-kit/images/security-radio-case.png` (registry path `assets/security-kit/images/security-radio-case.png`; served from the public root, 317.7 KB)
+- **Purpose:** Fictional festival gatehouse scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Dimensions / aspect:** 512 × 512 px · 1:1
+- **Recommended resolution:** 512 × 512 px
+- **Format / transparency / max size:** PNG · transparency required · 512.0 KB max (shipped 317.7 KB)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork; generic event staff and props.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
+- **Tags:** `security-radio-case`, `security-scenery`
+
+### `model.equipment.security-radio-case` — Security pass and radio case
+
+- **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/security-kit/models/security-radio-case.glb` (registry path `assets/security-kit/models/security-radio-case.glb`; served from the public root, 154.8 KB)
+- **Purpose:** Fictional festival gatehouse scenery.
+- **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Format / max size:** GLB · max 512.0 KB · shipped 154.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions and matching original image.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original Blender game artwork; generic event staff and props.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
+- **Tags:** `security-radio-case`, `security-scenery`
+
+**3D contract — `model.equipment.security-radio-case`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Approximate game visual envelope: .72 × .711 × .5625 m. |
+| Coordinate system | glTF 2.0 +Y up. |
+| Scale | Original approximate 1 unit to 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Floor centre; facade faces +Z. |
+| Animations | None; scenic prop. |
+| Bones | None. |
+| Bones / nodes | 11 material-based mesh primitives. |
+| Materials | Original compact material palette. |
+| Collision | Game-only approximate decorative footprint. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None; decorative prop. |
+| Budget | 4,144 triangles, 11 draw primitives; 512 KiB maximum. |
+| Runtime / consumer | Original on-demand game inventory; model matching art, no operational simulation. |
 
 ### `equipment.thumb.medical-tent` — Medical welfare tent
 

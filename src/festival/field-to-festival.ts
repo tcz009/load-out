@@ -5,7 +5,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { AudioEngine } from '../game/audio';
 import {blueprintPlacementSound} from '../ui/audio-mapping';
 import { loadFleetGlb, type FleetGlb } from '../render/fleet-glb';
-import { FIELD_LAYOUT, SITE_CAMERA, SITE_FOCUS, DELIVERY_START, DELIVERY_TARGET, MAIN, LOUNGE, FIELD_HARDWARE_STEP,STAGE_HARDWARE_TIN,MEDICAL_FIELD_CHECKPOINT,type FieldTaskLayout } from './festival-layout';
+import { FIELD_LAYOUT, SITE_CAMERA, SITE_FOCUS, DELIVERY_START, DELIVERY_TARGET, MAIN, LOUNGE, FIELD_HARDWARE_STEP,STAGE_HARDWARE_TIN,MEDICAL_FIELD_CHECKPOINT,SECURITY_FIELD_CHECKPOINT,FAIR_FIELD_CHECKPOINT,type FieldTaskLayout } from './festival-layout';
 import { FestivalVisuals } from './festival-visuals';
 import {normaliseFieldProgress} from './festival-progress';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
@@ -15,14 +15,14 @@ type Group = { id: string; label: string; count: number; icon: string; note: str
 const GROUPS: Group[] = [
   { id: 'plan', label: 'Site plan', count: 1, icon: '▦', note: 'Mark the field boundary and load-in lane.' },
   { id: 'ground', label: 'Trackway & flooring', count: 3, icon: '▬', note: 'Lay the heavy trackway and pedestrian crossing.' },
-  { id: 'perimeter', label: 'SteelShield perimeter', count: 3, icon: '▥', note: 'Build the tall solid panel runs, with distinct pedestrian and service gates in the game drawing.' },
+  { id: 'perimeter', label: 'SteelShield perimeter', count: 3, icon: '▥', note: 'Build the tall solid panel runs, with distinct pedestrian and service gates plus the scenic security point.' },
   { id: 'unload', label: 'Telehandler delivery', count: 1, icon: '↗', note: 'Carry the heavy scaffold stillage to the build zone.' },
   { id: 'stage', label: 'Headline stage', count: 5, icon: '△', note: 'Jacks, towers, roof and main PA for the headline stage.' },
   { id: 'lounge', label: 'Seated lounge', count: 4, icon: '▤', note: 'Build the smaller stage and its seated banks.' },
   { id: 'production', label: 'LED, lights & PA', count: 4, icon: '✦', note: 'Fit the screen, side wings, flown arrays and lights.' },
   { id: 'backline', label: 'Band backline', count: 4, icon: '♬', note: 'Place the drumkit, amps, keys and front mics.' },
   { id: 'festoon', label: 'Festoon', count: 3, icon: '✺', note: 'Weighted bases, poles and the festoon runs.' },
-  { id: 'marquees', label: 'Camping & marquees', count: 3, icon: '⌂', note: 'Camping tents, the big top and pagodas.' },
+  { id: 'marquees', label: 'Camping & marquees', count: 3, icon: '⌂', note: 'Camping tents, the big top, pagodas and the scenic funfair.' },
   { id: 'welfare', label: 'Crew & welfare', count: 4, icon: '＋', note: 'Cabins, accessible welfare, showers and the fictional medical point.' },
   { id: 'food', label: 'Food & bars', count: 3, icon: '◒', note: 'Food stalls, burger van and the festival bar.' },
   { id: 'power', label: 'Power feeds', count: 2, icon: 'ϟ', note: 'Separate main and lounge stage feeds. Check before enable.' },
@@ -47,7 +47,7 @@ export class FieldToFestivalJob {
     this.root=document.createElement('section');this.root.className='f2f-job';this.root.setAttribute('data-testid','field-to-festival');
     this.root.innerHTML=`<header class="f2f-head"><div><small>LOAD OUT / FIELD TO FESTIVAL</small><h2>One field. One show.</h2></div><button type="button" data-f2f="exit">Back to Home</button></header>
       <main class="f2f-body"><div class="f2f-view" data-testid="field-to-festival-view" aria-label="3D festival site build"><div class="f2f-drive" data-testid="f2f-drive" hidden><b>Drive the T9 to the landing ring</b><div class="f2f-pad"><button type="button" data-f2f="drive" data-dir="up" aria-label="Drive telehandler forward">▲</button><div><button type="button" data-f2f="drive" data-dir="left" aria-label="Drive telehandler left">◀</button><button type="button" data-f2f="drive" data-dir="down" aria-label="Drive telehandler back">▼</button><button type="button" data-f2f="drive" data-dir="right" aria-label="Drive telehandler right">▶</button></div></div></div></div>
-      <aside class="f2f-panel"><small data-testid="f2f-group"></small><h3 data-testid="f2f-task"></h3><p data-testid="f2f-note"></p><div class="f2f-bar"><i data-testid="f2f-progress"></i></div><div class="f2f-count" data-testid="f2f-count"></div><div class="f2f-parts" data-testid="f2f-parts"></div><p class="f2f-medical" data-testid="f2f-medical" hidden></p><button type="button" class="f2f-hardware" data-f2f="hardware" data-testid="f2f-hardware" hidden><img src="${KIT_COMPONENT_THUMBNAILS['stage-hardware-tin']}" alt=""><span></span></button>
+      <aside class="f2f-panel"><small data-testid="f2f-group"></small><h3 data-testid="f2f-task"></h3><p data-testid="f2f-note"></p><div class="f2f-bar"><i data-testid="f2f-progress"></i></div><div class="f2f-count" data-testid="f2f-count"></div><div class="f2f-parts" data-testid="f2f-parts"></div><p class="f2f-medical" data-testid="f2f-medical" hidden></p><button type="button" class="f2f-security" data-f2f="security" data-testid="f2f-security" hidden></button><button type="button" class="f2f-security" data-f2f="entrance" data-testid="f2f-entrance" hidden></button><button type="button" class="f2f-security" data-f2f="fairground" data-testid="f2f-fairground" hidden></button><button type="button" class="f2f-hardware" data-f2f="hardware" data-testid="f2f-hardware" hidden><img src="${KIT_COMPONENT_THUMBNAILS['stage-hardware-tin']}" alt=""><span></span></button>
       <div class="f2f-cameras"><button type="button" data-f2f="site">Site view</button><button type="button" data-f2f="stage">Main stage</button><button type="button" data-f2f="lounge">Lounge</button><button type="button" data-f2f="task">Current task</button></div><div class="f2f-machine-camera" data-testid="f2f-machine-camera" hidden><button type="button" data-f2f="free">Chase view</button><button type="button" data-f2f="forks">Fork view</button><button type="button" data-f2f="zoom-in" aria-label="Zoom camera in">＋</button><button type="button" data-f2f="zoom-out" aria-label="Zoom camera out">−</button></div>
       <p class="f2f-comms" data-testid="f2f-gaffer" aria-live="polite"></p><button class="f2f-next" type="button" data-f2f="next" data-testid="f2f-next">Pick up next kit</button>
       <button class="f2f-assist" type="button" data-f2f="assist" data-testid="f2f-assist" hidden>Build this department with crew</button><button class="f2f-place" type="button" data-f2f="place" data-testid="f2f-place-control" hidden>Place held kit</button><div class="f2f-row"><button type="button" data-f2f="restart">Restart</button><button type="button" data-f2f="exit">Leave (saved)</button></div><p class="f2f-hint">Drag to orbit · pinch or wheel to zoom · right-drag or two-finger drag to pan.</p><details><summary>Site brief</summary><p>Game-scale build only. Not real structural, rigging, sanitation or electrical guidance. Keep the pit between the front-of-stage barrier line and main stage clear; the crowd stays outside the barriers.</p></details></aside></main>`;
@@ -60,7 +60,7 @@ export class FieldToFestivalJob {
         case 'exit': options.onExit();break;
         case 'restart':this.restart();break;case 'hardware':this.checkHardware(true);break;
         case 'place':this.placeHeld();break;
-        case 'site':case 'stage':case 'lounge':case 'task':this.finaleAt=0;this.selectView(b.dataset.f2f);break;case 'free':this.machineCamera('free');break;case 'forks':this.machineCamera('forks');break;case 'zoom-in':this.zoomMachine(.78);break;case 'zoom-out':this.zoomMachine(1.28);break;
+        case 'site':case 'stage':case 'lounge':case 'task':case 'security':case 'entrance':case 'fairground':this.finaleAt=0;this.selectView(b.dataset.f2f);break;case 'free':this.machineCamera('free');break;case 'forks':this.machineCamera('forks');break;case 'zoom-in':this.zoomMachine(.78);break;case 'zoom-out':this.zoomMachine(1.28);break;
         case 'next':this.pickup();break;case 'assist':this.startAssist();break;
       }
     },{signal:this.ac.signal});
@@ -91,13 +91,16 @@ export class FieldToFestivalJob {
     }catch(e){console.error('Unable to load the festival scene',e);this.loadError='Unable to load 3D kit. Exit and reopen to retry.';this.render();}
   }
   private resize(){if(!this.renderer)return;const w=Math.max(1,this.viewEl.clientWidth),h=Math.max(1,this.viewEl.clientHeight);this.renderer.setPixelRatio(Math.min(devicePixelRatio,1));this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.dirty=true;}
-  private selectView(mode:'task'|'site'|'stage'|'lounge',instant=false){
+  private selectView(mode:'task'|'site'|'stage'|'lounge'|'security'|'entrance'|'fairground',instant=false){
     if(!this.controls)return;if(mode==='task'&&this.holding?.group.id==='unload'){this.machineCamera('free');return;}this.machineView='none';this.controls.minDistance=3;const task=this.current()?.layout,group=this.current()?.group.id;
     let position=mode==='stage'?(this.finished?[MAIN.x+4.8,9.1,MAIN.z+32] as const:[MAIN.x+15,13,MAIN.z+25] as const):mode==='lounge'?(this.finished?[LOUNGE.x+3.6,6.2,LOUNGE.z+16] as const:[LOUNGE.x+10,9,LOUNGE.z+18] as const):mode==='task'&&task?task.camera:SITE_CAMERA;
     let focus=mode==='stage'?(this.finished?[MAIN.x,5.3,MAIN.z+3.2] as const:[MAIN.x,4,MAIN.z+2] as const):mode==='lounge'?(this.finished?[LOUNGE.x,2.7,LOUNGE.z+2.8] as const:[LOUNGE.x,2.7,LOUNGE.z+2] as const):mode==='task'&&task?task.focus:SITE_FOCUS;
     // The site button remains the full overview. Groundworks and perimeter
     // tasks get an actionable close shot of their target rather than an empty aerial.
-    if(mode==='task'&&this.step===FIELD_HARDWARE_STEP&&!this.hardwareChecked&&!this.holding){
+    if(mode==='entrance'){position=[2,9.5,35.25];focus=[-7,1,32.4];}
+    else if(mode==='fairground'){position=[-12,19,8];focus=[-35.5,5,-15];}
+    else if(mode==='security'){position=[-2.5,8,35.4];focus=[-10.7,1.15,32.7];}
+    else if(mode==='task'&&this.step===FIELD_HARDWARE_STEP&&!this.hardwareChecked&&!this.holding){
       const [x,,z]=STAGE_HARDWARE_TIN;focus=[x,.22,z];position=[x+1.2,1.25,z+1.48];this.controls.minDistance=1.7;
     }else if(mode==='task'&&task&&['ground','perimeter','backline','power','mojo'].includes(group??'')){
       const [x,y,z]=task.target;focus=[x,Math.max(y,.7),z];
@@ -191,6 +194,9 @@ export class FieldToFestivalJob {
     const h=this.root.querySelector<HTMLElement>('[data-testid="f2f-task"]');if(h)h.textContent=task?`${task.group.icon} ${task.layout.label} · ${task.index}/${task.group.count}`:'★ The field is alive';
     const note=this.root.querySelector<HTMLElement>('[data-testid="f2f-note"]');if(note)note.textContent=task?task.group.note:'All sites built, barriers set, feed live and the night show is running.';
     const count=this.root.querySelector<HTMLElement>('[data-testid="f2f-count"]');if(count)count.textContent=`${this.step} / ${MAX} build tasks`+(this.finished?' · SHIFT COMPLETE':'');
+    const security=this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-security"]')!;security.hidden=this.step!==SECURITY_FIELD_CHECKPOINT-1&&this.step!==SECURITY_FIELD_CHECKPOINT;security.disabled=!this.ready;security.textContent=this.step>=SECURITY_FIELD_CHECKPOINT?'Security scene: 4/4 items placed · inspect':'Security scene: hut, crew pair, desk and radio case · inspect';
+    const entrance=this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-entrance"]')!;entrance.hidden=this.step!==SECURITY_FIELD_CHECKPOINT-1&&this.step!==SECURITY_FIELD_CHECKPOINT;entrance.disabled=!this.ready;entrance.textContent=this.step>=SECURITY_FIELD_CHECKPOINT?'Entrance lanes: 3/3 props · inspect':'Entrance lanes: two line-up gates and turnstile · inspect';
+    const fair=this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-fairground"]')!;fair.hidden=this.step!==FAIR_FIELD_CHECKPOINT-1&&this.step!==FAIR_FIELD_CHECKPOINT&&!this.finished;fair.disabled=!this.ready;fair.textContent=this.step>=FAIR_FIELD_CHECKPOINT?'Funfair: 2/2 scenic rides · inspect':'Funfair: Ferris wheel and dodgems · inspect';
     const medical=this.root.querySelector<HTMLElement>('[data-testid="f2f-medical"]')!;medical.hidden=this.step!==MEDICAL_FIELD_CHECKPOINT-1&&this.step!==MEDICAL_FIELD_CHECKPOINT;medical.textContent=this.step>=MEDICAL_FIELD_CHECKPOINT?'Medical scene: 3/3 props placed · game inventory only.':'Medical scene: tent, crew pair and ambulance · included in this welfare build.';
     const parts=this.root.querySelector<HTMLElement>('[data-testid="f2f-parts"]');if(parts)parts.textContent=task?(task.layout.parts.length?task.layout.parts.length+(task.layout.parts.length===1?' piece':' pieces')+' installed in sequence':task.layout.label):'All kit positions complete';
     const hw=this.root.querySelector<HTMLButtonElement>('[data-testid="f2f-hardware"]');if(hw){hw.hidden=task?.group.id!=='stage';hw.disabled=!this.ready||this.hardwareChecked||!!this.holding||!!this.assistGroup;const label=hw.querySelector('span');if(label)label.textContent=this.hardwareChecked?'Hardware tin checked · 1/1 game token':'Check hardware tin · 0/1 game token';}

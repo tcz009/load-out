@@ -17,7 +17,7 @@ describe('Field to Festival approved 3D layout',()=>{
   });
   it('uses only existing registered or approved scene-reference files',()=>{
     for(const id of new Set(ALL_FIELD_PARTS.map(p=>p.id))){
-      if(['heras_fence','fence_foot'].includes(id))continue;
+      if(['heras_fence','fence_foot','room-trestle-table'].includes(id))continue;
       const url=FESTIVAL_MODEL_URLS[id]??(KIT_MODEL_URLS as Record<string,string>)[id]??'/assets/festival-kit/models/'+id+'.glb';
       expect(existsSync('public/'+url.replace(/^\.?(\/)?/,'')),id).toBe(true);
     }

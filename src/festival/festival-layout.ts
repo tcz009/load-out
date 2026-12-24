@@ -38,7 +38,7 @@ const g3=job('ground','Cross-site access mat',[-7,.05,8],wideFocus,wideCam);
 for(let x=-36;x<=32;x+=3.35)put(g3,'flooring-pedestrian-sheet',x,.02,7.6,[3.3,.055,2.55]);
 const p1=job('perimeter','SteelShield north perimeter',[-6,.08,FIELD_BOUNDS.north],wideFocus,wideCam);
 const p2=job('perimeter','Build SteelShield side runs',[FIELD_BOUNDS.west,.08,1],wideFocus,wideCam);
-const p3=job('perimeter','Complete south perimeter and gates',[FIELD_ENTRY_X,.08,FIELD_BOUNDS.south],wideFocus,wideCam);
+const p3=job('perimeter','Complete south perimeter, entry lanes and security point',[FIELD_ENTRY_X,.08,FIELD_BOUNDS.south],wideFocus,wideCam);
 // Native 2.4m tall green game panels, no stretched mesh or duplicate loose feet.
 // Repeated real-sized assets are instanced. The 1.2m and 3.6m gate art fills
 // their corresponding nominal visual slots in the south line.
@@ -57,6 +57,13 @@ southRun('steelshield-panel-high',2.4,19);
 southRun('steelshield-vehicle-gate',3.6,1);
 southRun('steelshield-panel-high',2.4,1);
 put(p3,'crew-security-cabin',-13,0,32,undefined,yRot(Math.PI/2));
+// The same legacy gate checkpoint now includes three separate scenic props.
+// They are simply game inventory placements, not a real security plan.
+put(p3,'security-crew',-10.35,0,32.2);put(p3,'security-checkin-desk',-10.35,0,33.4);put(p3,'security-radio-case',-9.05,0,33.4);
+put(p3,'entry-lineup-gate',-7.1,0,33.15);
+put(p3,'entry-lineup-gate',-5.85,0,33.15);
+put(p3,'entry-turnstile',-4.6,0,33.15);
+put(p3,'room-trestle-table',-12.1,0,29.8);
 const unload=job('unload','Deliver scaffold stillage',DELIVERY_TARGET,[39,1,6],[53,11,18]);
 put(unload,'festival-stillage',40,.10,5.7);
 const s1=job('stage','Stage hardware tin, foundations and ballast',[M.x-10,.03,M.z+6],mainFocus,mainCam);
@@ -158,7 +165,7 @@ for(const side of [-1,1])for(let i=0;i<6;i++)put(f3,'festoon-string-5m',-7+side*
 for(let i=0;i<7;i++)put(f3,'festoon-string-3m',-7,2.23,-3+i*5,[3.2,.624,.136]);
 const t1=job('marquees','Assemble clearspan marquee',[-27,0,18],[-26,2,17],[-6,27,46]);
 const t2=job('marquees','Big top and pagodas',[11,0,23],[10,2,23],[34,27,48]);
-const t3=job('marquees','Camping field',[-40,0,2],[-37,1,13],[-11,25,39]);
+const t3=job('marquees','Camping field and funfair',[-40,0,2],[-36,5,-10],[-12,23,17]);
 for(const z of [-10,-5,0,5,10])for(const x of [-7.5,7.5]){put(t1,'marquee-base',-27+x,0,18+z);put(t1,'marquee-upright',-27+x,.1,18+z);}
 for(const z of [-10,-5,0,5,10]){for(const side of [-1,1])put(t1,'marquee-rafter',-27+side*3.75,4.52,18+z,undefined,[0,0,side<0?.341:-.341]);put(t1,'marquee-apex',-27,5.82,18+z);}
 for(const z of [-7.5,-2.5,2.5,7.5]){
@@ -168,8 +175,11 @@ for(const z of [-7.5,-2.5,2.5,7.5]){
 for(const x of [-5,0,5]){put(t1,'marquee-solid-wall',-27+x,0,8);put(t1,x===0?'marquee-entrance':'marquee-window-wall',-27+x,0,28);}
 for(const z of [8,28])put(t1,'marquee-gable',-27,3.13,z);
 put(t2,'festival-big-top',11,0,23,[15.5,8.8,15.5]);put(t2,'festival-pagoda',-16,0,17,[6.0,4.1,6.0]);
-for(let r=0;r<3;r++)for(let c=0;c<2;c++)put(t3,'festival-camping-dome',-40+c*3.4,0,-5+r*3.8,undefined,yRot((r+c)*.22));
+for(let r=0;r<3;r++)for(let c=0;c<2;c++)put(t3,'festival-camping-dome',-40+c*3.4,0,[-1.2,2.6,5.5][r],undefined,yRot((r+c)*.22));
 for(let c=0;c<2;c++)put(t3,'festival-camping-tunnel',-40+c*4.1,0,10);
+// Two separate outdoor funfair models share the old camping checkpoint.
+put(t3,'fair-ferris-wheel',-36,0,-24.5,undefined,yRot(Math.PI/2));
+put(t3,'fair-dodgems',-35.5,0,-9.25);
 const w1=job('welfare','Place crew cabins',[34,0,13],[32,1.2,15],[46,13,35]);
 const w2=job('welfare','Install portable toilets',[-34,0,31],[-27,1,30],[-12,13,43]);
 const w3=job('welfare','Shower and changing facilities',[34,0,25],[34,1.2,23],[46,13,39]);
@@ -206,5 +216,7 @@ for(let i=0;i<4;i++){
 }
 job('show','Power on and open the show',[M.x,1.6,1],SITE_FOCUS,SITE_CAMERA);
 export const FIELD_LAYOUT=layout;
+export const FAIR_FIELD_CHECKPOINT=Object.values(FIELD_LAYOUT).flat().findIndex(t=>t.parts.some(p=>p.id==='fair-ferris-wheel'))+1;
+export const SECURITY_FIELD_CHECKPOINT=Object.values(FIELD_LAYOUT).flat().findIndex(t=>t.parts.some(p=>p.id==='security-crew'))+1;
 export const MEDICAL_FIELD_CHECKPOINT=Object.values(FIELD_LAYOUT).flat().findIndex(t=>t.parts.some(p=>p.id==='medical-tent'))+1;
 export const ALL_FIELD_PARTS=Object.values(layout).flatMap(tasks=>tasks.flatMap(t=>t.parts));

@@ -1,5 +1,13 @@
 # QA report — LOAD OUT
 
+## v3.3.6 — Festival entrance and funfair beta (24 December 2026)
+
+- 854/854 integrated local unit tests (96 files), TypeScript and production PWA build passed. Version consistency, 100 career replays (2,635 required placements), 396 existing audio files and 290 registered assets passed.
+- Actual phone-sized Chromium: existing 45-checkpoint field game builds and inspects the security gatehouse, two line-up gates, turnstile, folding trestle and both rides; separately confirmed new outdoor 32 × 28m Blueprint drawing with actual placement, validation and saved kit schedule. Security hire stock saved and reopened with distinct credits. Combined Bagley's regression passed separately.
+- Actual phone-sized show-motion proof confirms the native wheel rotates and cabins remain upright; reduced motion remains static. Own Your Event scenery remains static.
+- Four native GLB models with original transparent 512px renders; reuse the existing six-foot table, not duplicate stock. Security and funfair art is on-demand. Fictional scenery only; no real operational or engineering guidance.
+- Full exact-SHA GitHub release gate and physical iPhone sign-off remain pending.
+
 ## v3.3.5 — Heritage venues and medical welfare beta (24 December 2026)
 
 - 847/847 integrated local tests (93 files); TypeScript, version consistency, 100 career-level replays with 2,635 required placements, 396 audio files and 276 registered assets passed. Production PWA build passed.

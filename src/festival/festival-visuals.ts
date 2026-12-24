@@ -5,9 +5,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {grassTexture,woodland,nightSky,audienceMesh} from '../render/event-scenery';
 import {showCue,SHOW_COLORS,DAYLIGHT,NIGHTLIGHT,makeBeamTexture,makeGlowTexture,showBeamMaterial,makeLightPool} from '../render/show-presentation';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {buildBlueprintInspectionModel} from '../truss/scene';
 import { equipmentSnapshotGroup } from '../render/equipment-models';
 import { KIT_MODEL_URLS } from '../truss/kit-bench';
 import { FESTIVAL_MODEL_URLS } from './festival-kit';
+import {fairgroundMotion} from './fairground-motion';
 import { ALL_FIELD_PARTS, FIELD_LAYOUT, MAIN, LOUNGE, LOUNGE_SEATS, PIT_Z, FIELD_BOUNDS,FIELD_ENTRY_X,FIELD_SERVICE_GATE_X,FIELD_HARDWARE_STEP,STAGE_HARDWARE_TIN,type Placement } from './festival-layout';
 
 /** Approved reel scene translated into efficient, checkpoint-driven 3D. Nothing
@@ -17,7 +19,7 @@ const referenceIds = ['festival-big-top','festival-foh-tower','festival-delay-to
 const byMaterial = new Map<string,T.MeshStandardMaterial>();
 const material=(c:string)=>{let m=byMaterial.get(c);if(!m){m=new T.MeshStandardMaterial({color:c,roughness:.83});byMaterial.set(c,m);}return m;};
 type GeoMesh={geo:T.BufferGeometry;mat:T.Material};
-type Template={mesh:GeoMesh[];dims:T.Vector3;items:TimedPart[]};
+type Template={mesh:GeoMesh[];dims:T.Vector3;items:TimedPart[];native?:T.Group};
 type TimedPart=Placement & { step:number; order:number; count:number; };
 type Inst={template:Template;instances:T.InstancedMesh[]};
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -50,6 +52,7 @@ async function loadTemplates(){
   for(let i=0;i<ids.length;i+=8)await Promise.all(ids.slice(i,i+8).map(async id=>{
     let root:T.Group;
     if(id==='heras_fence'||id==='fence_foot')root=equipmentSnapshotGroup(id);
+    else if(id==='room-trestle-table')root=buildBlueprintInspectionModel(id);
     else {
       const kit=(KIT_MODEL_URLS as Record<string,string>)[id];
       const url=FESTIVAL_MODEL_URLS[id]??kit??(referenceIds.includes(id)?ROOT+'assets/festival-kit/models/'+id+'.glb':undefined);
@@ -58,6 +61,11 @@ async function loadTemplates(){
     }
     const item=flatten(root,id);
     if(!item.mesh.length||item.dims.x<=0||item.dims.y<=0||item.dims.z<=0)throw new Error('Empty Field model: '+id);
+    if(id.startsWith('fair-')){
+      const bounds=new T.Box3().setFromObject(root),center=bounds.getCenter(V());const normalized=new T.Group();
+      normalized.position.set(-center.x,-bounds.min.y,-center.z);normalized.add(root);const native=new T.Group();native.add(normalized);
+      item.native=native;
+    }
     item.items=timed.filter(p=>p.id===id);map.set(id,item);
   }));
   return map;
@@ -67,7 +75,7 @@ type Sign={o:T.Mesh;step:number};
 type Beam={mesh:T.Mesh;from:T.Vector3;to:T.Vector3;phase:number};
 export class FestivalVisuals{
  readonly group=new T.Group();readonly crowd=new T.Group();
- private templates?:Map<string,Template>;private hardwarePreview?:T.Group;private instances:Inst[]=[];private signage:Sign[]=[];private screens:T.Mesh[]=[];
+ private templates?:Map<string,Template>;private hardwarePreview?:T.Group;private instances:Inst[]=[];private fairRides:{object:T.Group;part:TimedPart;template:Template;motion:ReturnType<typeof fairgroundMotion>}[]=[];private signage:Sign[]=[];private screens:T.Mesh[]=[];
  private beams:Beam[]=[];private pools:T.Mesh[]=[];private glows:T.Sprite[]=[];private bulbs:T.Mesh[]=[];private haze:T.Sprite[]=[];private crowdHead?:T.InstancedMesh;private crowdBody?:T.InstancedMesh;
  private people:{x:number;y:number;z:number;seated:boolean;phase:number;color:T.Color;skin:T.Color}[]=[];
  private stagePeople:T.Group[]=[];private achieved=0;private age=5;private animating=false;private dummy=new T.Object3D();private lights:T.PointLight[]=[];
@@ -87,6 +95,10 @@ export class FestivalVisuals{
   const pm=new T.PMREMGenerator(renderer),room=new RoomEnvironment();this.env=pm.fromScene(room,.04,.1,100,{size:64}).texture;room.dispose();pm.dispose();scene.environment=this.env;scene.environmentIntensity=DAYLIGHT.environment;
   this.terrain();
   for(const template of templates.values()){
+    if(template.native){
+      for(const part of template.items){const object=template.native.clone(true);const motion=fairgroundMotion(object);object.visible=false;this.group.add(object);this.fairRides.push({object,part,template,motion});}
+      continue;
+    }
     const instances=template.mesh.map(({geo,mat})=>{
       const m=new T.InstancedMesh(geo,mat,template.items.length);m.count=0;m.visible=false;m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);
       // Dense fence mesh/chair batches use contact lighting; structural pieces cast.
@@ -187,6 +199,14 @@ export class FestivalVisuals{
   for(const s of this.signage)s.o.visible=step>=s.step;for(const p of this.powerRoutes)p.mesh.visible=step>=p.step;
  }
  private updateInstances(){
+  for(const {object,part:p,template,motion} of this.fairRides){
+   const interval=Math.min(.040,1.1/Math.max(1,p.count)),ago=this.age-p.order*interval;
+   object.visible=p.step<=this.achieved&&(p.step<this.achieved||ago>=0);
+   if(!object.visible){motion.update(0);continue;}
+   const phase=p.step<this.achieved?1:ease(ago/.30);
+   object.position.set(...p.p);object.position.y+=(1-phase)*Math.min(.9,template.dims.y*.6+.15);
+   object.rotation.set(...(p.rotation??[0,0,0]));object.scale.setScalar(1);
+  }
   for(const {template,instances} of this.instances){
    let n=0;
    for(const p of template.items){
@@ -206,7 +226,7 @@ export class FestivalVisuals{
   let changed=false;
   if(this.animating){this.age+=dt;this.updateInstances();changed=true;if(this.age>1.44)this.animating=false;}
   if(finished!==this.live){
-   this.live=finished;this.showAge=0;changed=true;
+   this.live=finished;this.showAge=0;changed=true;for(const ride of this.fairRides)ride.motion.update(0);
    scene.background=finished?this.twilight.copy(this.day).lerp(this.night,.76):this.day;scene.fog=finished?this.fogNight:this.fogDay;
    this.crowd.visible=finished;for(const o of this.screens)o.visible=finished;for(const x of this.bulbs)x.visible=finished;for(const x of this.stagePeople)x.visible=finished;for(const x of this.haze)x.visible=finished;
    if(this.sky)this.sky.points.visible=finished;for(const p of this.pools)p.visible=finished;for(const g of this.glows)g.visible=finished;
@@ -216,7 +236,7 @@ export class FestivalVisuals{
    if(this.reduced&&this.showAge>0&&!changed)return false;
    // The audience arrives, dusk settles, LED wall powers up then the
    // festival lights sweep. The winning layout remains unchanged.
-   this.showAge+=dt;const age=this.showAge,{dusk,power,beam:beams,audience,screen}=showCue(age,this.reduced),motion=this.reduced?0:t;
+   this.showAge+=dt;if(!this.reduced)for(const ride of this.fairRides)if(ride.object.visible&&ride.motion.active)ride.motion.update(this.showAge);const age=this.showAge,{dusk,power,beam:beams,audience,screen}=showCue(age,this.reduced),motion=this.reduced?0:t;
    this.twilight.copy(this.day).lerp(this.night,dusk);this.fogNight.color.copy(this.twilight);
    if(this.hemi)this.hemi.intensity=T.MathUtils.lerp(DAYLIGHT.hemi,NIGHTLIGHT.hemi,dusk);if(this.sun)this.sun.intensity=T.MathUtils.lerp(DAYLIGHT.sun,NIGHTLIGHT.sun,dusk);if(this.rim)this.rim.intensity=T.MathUtils.lerp(DAYLIGHT.rim,NIGHTLIGHT.rim,dusk);
    scene.environmentIntensity=T.MathUtils.lerp(DAYLIGHT.environment,NIGHTLIGHT.environment,dusk);this.audience?.reveal(audience);
@@ -232,5 +252,5 @@ export class FestivalVisuals{
   }else for(const b of this.beams)b.mesh.visible=false;
   return changed;
  }
- dispose(){for(const i of this.instances)for(const m of i.instances)m.dispose();for(const d of this.disposables)d.dispose();this.env?.dispose();this.group.removeFromParent();this.crowd.removeFromParent();}
+ dispose(){for(const ride of this.fairRides)ride.object.removeFromParent();this.fairRides=[];for(const i of this.instances)for(const m of i.instances)m.dispose();for(const d of this.disposables)d.dispose();this.env?.dispose();this.group.removeFromParent();this.crowd.removeFromParent();}
 }

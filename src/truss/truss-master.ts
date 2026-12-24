@@ -1,3 +1,4 @@
+import {FESTIVAL_SITE_GRID,FESTIVAL_SITE_TAG} from '../festival/entrance-kit';
 import { DrawingSchool } from './drawing-school';
 import {KokoExteriorView,KOKO_EXTERIOR_ART,isKokoRoom} from './koko-exterior';
 import {requestCreativeVoice,type CreativeVoiceHook} from '../game/creative-voice';
@@ -1349,7 +1350,7 @@ export class TrussMaster {
             <h3>Design your own rig. Then make it a challenge.</h3>
             <p>Place, move and rotate parts on the grid with real connection rules. Save locally, preview in 3D and 2D drawings, generate an equipment list with weights, export or import JSON, and play your design as a Build It challenge.</p>
           </div>
-          <button class="tm-btn tm-btn-primary tm-btn-big" data-action="open-studio" data-testid="truss-open-studio">Open Blueprint Studio ✏️</button><button class="tm-btn tm-btn-big" data-action="open-drawing-school" data-testid="truss-open-drawing-school">📐 Drawing School</button>
+          <button class="tm-btn tm-btn-primary tm-btn-big" data-action="open-studio" data-testid="truss-open-studio">Open Blueprint Studio ✏️</button><button class="tm-btn tm-btn-big" data-action="open-drawing-school" data-testid="truss-open-drawing-school">📐 Drawing School</button><button class="tm-btn tm-btn-big" data-action="studio-festival-site" data-testid="truss-festival-site">Festival site Blueprint · 32 × 28 m</button>
         </div>
 
         <div class="tm-studio-cta tm-room-cta">
@@ -3103,6 +3104,12 @@ export class TrussMaster {
     const hook:CreativeVoiceHook=['retro','bagleys-main','bagleys-gold'].includes(clubProfile(preset)??'')?'gaffer.v3.contract.rave':isClubRoom(preset)?'gaffer.v3.contract.soundclub':preset.id==='conference'?'gaffer.v3.room.conference':preset.id==='gala'?'gaffer.v3.room.gala':'gaffer.v3.room.free';
     this.roomBrief(hook);
   }
+  private openFestivalSiteStudio():void{
+    if(this.screen!=='studio')this.openStudio();
+    const design=createDesign({existingIds:this.studioDesigns.map(d=>d.id),name:'Festival site drawing',description:'Creative outdoor game plan; no real construction or operating guidance.',grid:{...FESTIVAL_SITE_GRID},theme:'outdoor',tags:[FESTIVAL_SITE_TAG],now:this.nowFn().getTime()});
+    this.studioDirty=true;this.studioLibraryOpen=false;this.roomPickerOpen=false;this.studioCollapsed=false;this.paletteOpen=true;
+    this.loadStudioDesign(design);this.paletteGroup='sitekit';this.renderPalette();this.renderToolbar();this.renderStudio();this.updateStudioTitle();
+  }
   private newStudioDesign(): void {
     if (this.screen !== 'studio') return;
     const design = createDesign({
@@ -3110,6 +3117,7 @@ export class TrussMaster {
       name: 'Untitled rig',
       grid: { ...this.studioDesign?.grid ?? { width: 30, depth: 24, height: 16 } },
       theme: this.studioDesign?.theme ?? 'warehouse',
+      tags: this.studioDesign?.tags.includes(FESTIVAL_SITE_TAG)?[FESTIVAL_SITE_TAG]:[],
       now: this.nowFn().getTime(),
     });
     this.studioDirty = true;
@@ -3491,6 +3499,8 @@ export class TrussMaster {
       case 'start-free':
         this.startFreeBuild();
         return;
+      case 'studio-festival-site':
+        this.openFestivalSiteStudio();return;
       case 'open-studio':
         this.openStudio();
         return;

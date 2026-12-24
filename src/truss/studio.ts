@@ -1,3 +1,4 @@
+import {FESTIVAL_SITE_GRID,FESTIVAL_SITE_TAG} from '../festival/entrance-kit';
 /**
  * Blueprint Studio — the reusable structure editor data model.
  *
@@ -81,6 +82,7 @@ export function createDesign(init: Partial<DesignDef> & { existingIds?: string[]
 function validGrid(grid: unknown, tags?: readonly string[]): grid is GridSize {
   if (typeof grid !== 'object' || grid === null) return false;
   const g = grid as Record<string, unknown>;
+  if(tags?.includes(FESTIVAL_SITE_TAG))return g.width===FESTIVAL_SITE_GRID.width&&g.depth===FESTIVAL_SITE_GRID.depth&&g.height===FESTIVAL_SITE_GRID.height;
   const room=roomPreset(tags);
   if((historicalPrintworks(room)||isDrumsheds(room))&&room)return g.width===room.grid.width&&g.depth===room.grid.depth&&g.height===room.grid.height;
   return (
@@ -168,6 +170,7 @@ export interface DesignValidation {
 export function validateDesign(design: DesignDef): DesignValidation {
   const errors: string[] = [];
   const warnings: string[] = [];
+  const site=design.tags.includes(FESTIVAL_SITE_TAG);
   const name = typeof design.name === 'string' ? design.name.trim() : '';
   if (!name) errors.push('Give the design a name.');
   if (name.length > 60) errors.push('Keep the design name under 60 characters.');
@@ -179,24 +182,25 @@ export function validateDesign(design: DesignDef): DesignValidation {
   const grid = validGrid(design.grid,design.tags) ? design.grid : DEFAULT_STUDIO_GRID;
   if (pieces.length > 0 && pieceErrors.length === 0) {
     const room=roomPreset(design.tags);
-    const structural=room?pieces.filter(p=>!getComponent(p.componentId)?.cosmetic):pieces;
+    const structural=room||site?pieces.filter(p=>!getComponent(p.componentId)?.cosmetic):pieces;
     if(room)for(let i=0;i<pieces.length;i++){
       const error=roomPlacementError(pieces[i],pieces.filter((_,j)=>j!==i),grid,room);
       if(error&&!errors.includes(error))errors.push(error);
     }
-    const structure = validateStructure(structural, grid);
-    for (const issue of structure.issues) {
+    // A site drawing of independent scenery needs no imaginary structural mast.
+    const structure = site&&structural.length===0?undefined:validateStructure(structural, grid);
+    for (const issue of structure?.issues??[]) {
       if (issue.severity === 'error') errors.push(issue.message);
     }
-    const ordered = orderTargetPieces(structural, grid);
+    const ordered = orderTargetPieces(site?pieces:structural, grid);
     if (!ordered.ok) {
       errors.push('Some pieces cannot be assembled in a legal order — check that every part reaches a grounded support.');
     }
-    if (!structure.report.ok) warnings.push('Stability warning.');
+    if (structure&&!structure.report.ok) warnings.push('Stability warning.');
   } else if (pieces.length === 0) {
-    errors.push(roomPreset(design.tags)?'Add room kit to the plan.':'Add at least a base plate and a truss before playing.');
+    errors.push(site?'Add festival kit to the game drawing.':roomPreset(design.tags)?'Add room kit to the plan.':'Add at least a base plate and a truss before playing.');
   }
-  if (!roomPreset(design.tags)&&pieces.length > 0 && pieces.length < 2) errors.push('A playable rig needs at least two pieces.');
+  if (!site&&!roomPreset(design.tags)&&pieces.length > 0 && pieces.length < 2) errors.push('A playable rig needs at least two pieces.');
   const summary = equipmentSummary(pieces);
   const dims = dimensionsOf(pieces);
   const ok = errors.length === 0;
@@ -205,7 +209,7 @@ export function validateDesign(design: DesignDef): DesignValidation {
     errors,
     warnings,
     pieceCount: pieces.length,
-    canPlay: ok && !roomPreset(design.tags) && pieces.length >= 2,
+    canPlay: ok && !site && !roomPreset(design.tags) && pieces.length >= 2,
     summary: {
       widthM: dims.widthM,
       depthM: dims.depthM,

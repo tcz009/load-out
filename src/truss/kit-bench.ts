@@ -13,6 +13,8 @@ import {PUBLIC_BASE_URL} from '../assets/public-base';
 
 /** Public-relative URL for one handover asset. */
 import { HANDOVER_EQUIPMENT_THUMBNAILS, HANDOVER_NEW_BLUEPRINT_IDS, HANDOVER_NEW_CARGO_IDS } from './equipment-handover';
+import {ENTRANCE_KIT} from '../festival/entrance-kit';
+import {SECURITY_KIT} from '../festival/security-kit';
 import {MEDICAL_KIT} from '../festival/medical-kit';
 import { FESTIVAL_BLUEPRINTS, FESTIVAL_MODEL_URLS, FESTIVAL_THUMBNAILS, FESTIVAL_TRANSPORT } from '../festival/festival-kit';
 
@@ -534,7 +536,7 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'dj-cdj-player': 'dj-cdj-player',
   'dj-mixer': 'dj-mixer',
 };
-Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...MEDICAL_KIT,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...LOGISTICS_KIT,...PIT_VARIANT_KIT,...PROLIGHT_KIT].map((a) => [a.id, a.id])));
+Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...MEDICAL_KIT,...SECURITY_KIT,...ENTRANCE_KIT,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...LOGISTICS_KIT,...PIT_VARIANT_KIT,...PROLIGHT_KIT].map((a) => [a.id, a.id])));
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [

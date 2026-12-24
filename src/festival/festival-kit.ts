@@ -1,3 +1,5 @@
+import {ENTRANCE_MODEL_URLS,ENTRANCE_THUMBNAILS} from './entrance-kit';
+import {SECURITY_MODEL_URLS,SECURITY_THUMBNAILS} from './security-kit';
 import {MEDICAL_MODEL_URLS,MEDICAL_THUMBNAILS} from './medical-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 export const FESTIVAL_BLUEPRINTS = [
@@ -140,5 +142,5 @@ const base = (p: string): string => `${PUBLIC_BASE_URL}assets/festival-kit/${p}`
 export const FESTIVAL_MODEL_URLS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`models/${a.id}.glb`)]));
 export const FESTIVAL_THUMBNAILS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`images/${a.id}.png`)]));
 
-Object.assign(FESTIVAL_MODEL_URLS,MEDICAL_MODEL_URLS);
-Object.assign(FESTIVAL_THUMBNAILS,MEDICAL_THUMBNAILS);
+Object.assign(FESTIVAL_MODEL_URLS,MEDICAL_MODEL_URLS,SECURITY_MODEL_URLS,ENTRANCE_MODEL_URLS);
+Object.assign(FESTIVAL_THUMBNAILS,MEDICAL_THUMBNAILS,SECURITY_THUMBNAILS,ENTRANCE_THUMBNAILS);

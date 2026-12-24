@@ -1,11 +1,578 @@
 {
   "schemaVersion": 1,
-  "manifestVersion": "3.3.5",
+  "manifestVersion": "3.3.6",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-24T05:33:00Z",
+  "updated": "2026-12-24T05:45:00Z",
   "assets": [
+    {
+      "id": "equipment.thumb.entry-lineup-gate",
+      "displayName": "Festival line-up gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival entrance and fairground scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
+      "tags": [
+        "entry-lineup-gate",
+        "festival-entrance-kit"
+      ],
+      "notes": "Game-only scenery and inventory; not real access-control or ride operating guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/festival-entrance-kit/images/entry-lineup-gate.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.entry-lineup-gate",
+      "displayName": "Festival line-up gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival entrance and fairground scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
+      "tags": [
+        "entry-lineup-gate",
+        "festival-entrance-kit"
+      ],
+      "notes": "Game-only scenery and inventory; not real access-control or ride operating guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/festival-entrance-kit/models/entry-lineup-gate.glb",
+      "maxBytes": 1048576,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 1.132 × 1.205 × 2.282 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; scenic prop.",
+        "bones": "None.",
+        "nodes": "4 material-based mesh primitives.",
+        "materials": "Original compact material palette.",
+        "collision": "Game-only approximate decorative footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative prop.",
+        "budget": "3,500 triangles, 4 draw primitives; 1 MiB maximum.",
+        "runtime": "Original on-demand game inventory; model matching art, no operational simulation."
+      }
+    },
+    {
+      "id": "equipment.thumb.entry-turnstile",
+      "displayName": "Festival turnstile gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival entrance and fairground scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
+      "tags": [
+        "entry-turnstile",
+        "festival-entrance-kit"
+      ],
+      "notes": "Game-only scenery and inventory; not real access-control or ride operating guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/festival-entrance-kit/images/entry-turnstile.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.entry-turnstile",
+      "displayName": "Festival turnstile gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival entrance and fairground scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
+      "tags": [
+        "entry-turnstile",
+        "festival-entrance-kit"
+      ],
+      "notes": "Game-only scenery and inventory; not real access-control or ride operating guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/festival-entrance-kit/models/entry-turnstile.glb",
+      "maxBytes": 1048576,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 1.132 × 1.328 × 2.282 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; scenic prop.",
+        "bones": "None.",
+        "nodes": "6 material-based mesh primitives.",
+        "materials": "Original compact material palette.",
+        "collision": "Game-only approximate decorative footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative prop.",
+        "budget": "4,014 triangles, 6 draw primitives; 1 MiB maximum.",
+        "runtime": "Original on-demand game inventory; model matching art, no operational simulation."
+      }
+    },
+    {
+      "id": "equipment.thumb.fair-ferris-wheel",
+      "displayName": "Fairground big wheel",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival entrance and fairground scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
+      "tags": [
+        "fair-ferris-wheel",
+        "festival-entrance-kit"
+      ],
+      "notes": "Game-only scenery and inventory; not real access-control or ride operating guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/festival-entrance-kit/images/fair-ferris-wheel.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.fair-ferris-wheel",
+      "displayName": "Fairground big wheel",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival entrance and fairground scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
+      "tags": [
+        "fair-ferris-wheel",
+        "festival-entrance-kit"
+      ],
+      "notes": "Game-only scenery and inventory; not real access-control or ride operating guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/festival-entrance-kit/models/fair-ferris-wheel.glb",
+      "maxBytes": 1048576,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 17.17 × 17.375 × 7.15 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "Named visual pivots for scenic animation.",
+        "bones": "None.",
+        "nodes": "29 material-based mesh primitives.",
+        "materials": "Original compact material palette.",
+        "collision": "Game-only approximate decorative footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative prop.",
+        "budget": "19,288 triangles, 29 draw primitives; 1 MiB maximum.",
+        "runtime": "Original on-demand game inventory; model matching art, no operational simulation."
+      }
+    },
+    {
+      "id": "equipment.thumb.fair-dodgems",
+      "displayName": "Fairground dodgems",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival entrance and fairground scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
+      "tags": [
+        "fair-dodgems",
+        "festival-entrance-kit"
+      ],
+      "notes": "Game-only scenery and inventory; not real access-control or ride operating guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/festival-entrance-kit/images/fair-dodgems.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.fair-dodgems",
+      "displayName": "Fairground dodgems",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival entrance and fairground scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
+      "tags": [
+        "fair-dodgems",
+        "festival-entrance-kit"
+      ],
+      "notes": "Game-only scenery and inventory; not real access-control or ride operating guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/festival-entrance-kit/models/fair-dodgems.glb",
+      "maxBytes": 1048576,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 13.897 × 5.294 × 10.323 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "Named visual pivots for scenic animation.",
+        "bones": "None.",
+        "nodes": "18 material-based mesh primitives.",
+        "materials": "Original compact material palette.",
+        "collision": "Game-only approximate decorative footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative prop.",
+        "budget": "19,206 triangles, 18 draw primitives; 1 MiB maximum.",
+        "runtime": "Original on-demand game inventory; model matching art, no operational simulation."
+      }
+    },
+    {
+      "id": "equipment.thumb.security-crew",
+      "displayName": "Festival security crew pair",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival gatehouse scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork; generic event staff and props.",
+      "tags": [
+        "security-crew",
+        "security-scenery"
+      ],
+      "notes": "Game-only scenery and inventory; not operational security advice.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/security-kit/images/security-crew.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.security-crew",
+      "displayName": "Festival security crew pair",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival gatehouse scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork; generic event staff and props.",
+      "tags": [
+        "security-crew",
+        "security-scenery"
+      ],
+      "notes": "Game-only scenery and inventory; not operational security advice.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/security-kit/models/security-crew.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 1.593 × 1.792 × .384 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; scenic prop.",
+        "bones": "None.",
+        "nodes": "14 material-based mesh primitives.",
+        "materials": "Original compact material palette.",
+        "collision": "Game-only approximate decorative footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative prop.",
+        "budget": "11,280 triangles, 14 draw primitives; 512 KiB maximum.",
+        "runtime": "Original on-demand game inventory; model matching art, no operational simulation."
+      }
+    },
+    {
+      "id": "equipment.thumb.security-checkin-desk",
+      "displayName": "Security check-in desk",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival gatehouse scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork; generic event staff and props.",
+      "tags": [
+        "security-checkin-desk",
+        "security-scenery"
+      ],
+      "notes": "Game-only scenery and inventory; not operational security advice.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/security-kit/images/security-checkin-desk.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.security-checkin-desk",
+      "displayName": "Security check-in desk",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival gatehouse scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork; generic event staff and props.",
+      "tags": [
+        "security-checkin-desk",
+        "security-scenery"
+      ],
+      "notes": "Game-only scenery and inventory; not operational security advice.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/security-kit/models/security-checkin-desk.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 1.56 × 1.115 × .724 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; scenic prop.",
+        "bones": "None.",
+        "nodes": "13 material-based mesh primitives.",
+        "materials": "Original compact material palette.",
+        "collision": "Game-only approximate decorative footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative prop.",
+        "budget": "2,972 triangles, 13 draw primitives; 512 KiB maximum.",
+        "runtime": "Original on-demand game inventory; model matching art, no operational simulation."
+      }
+    },
+    {
+      "id": "equipment.thumb.security-radio-case",
+      "displayName": "Security pass and radio case",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival gatehouse scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork; generic event staff and props.",
+      "tags": [
+        "security-radio-case",
+        "security-scenery"
+      ],
+      "notes": "Game-only scenery and inventory; not operational security advice.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/security-kit/images/security-radio-case.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.security-radio-case",
+      "displayName": "Security pass and radio case",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event",
+        "field-to-festival"
+      ],
+      "purpose": "Fictional festival gatehouse scenery.",
+      "replacement": "Preserve game dimensions and matching original image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game artwork; generic event staff and props.",
+      "tags": [
+        "security-radio-case",
+        "security-scenery"
+      ],
+      "notes": "Game-only scenery and inventory; not operational security advice.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/security-kit/models/security-radio-case.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: .72 × .711 × .5625 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; scenic prop.",
+        "bones": "None.",
+        "nodes": "11 material-based mesh primitives.",
+        "materials": "Original compact material palette.",
+        "collision": "Game-only approximate decorative footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative prop.",
+        "budget": "4,144 triangles, 11 draw primitives; 512 KiB maximum.",
+        "runtime": "Original on-demand game inventory; model matching art, no operational simulation."
+      }
+    },
     {
       "id": "equipment.thumb.medical-tent",
       "displayName": "Medical welfare tent",

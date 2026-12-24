@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+import {SECURITY_FIELD_CHECKPOINT} from '../../src/festival/festival-layout';
+test.use({serviceWorkers:'block'});
+test('security scene uses legacy perimeter checkpoint, crew assist and independent game hire stock',async({page},info)=>{
+ test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(step=>{if(!localStorage.getItem('loadout.field-to-festival.v1'))localStorage.setItem('loadout.field-to-festival.v1',JSON.stringify({step,hardwareChecked:false}));},SECURITY_FIELD_CHECKPOINT-1);
+ const loaded=new Set<string>();page.on('response',r=>{if(r.ok()&&r.url().includes('/security-kit/models/'))loaded.add(r.url().split('/').at(-1)!);});
+ await boot(page);await openWorkshopJob(page,'open-field-to-festival');const field=page.getByTestId('field-to-festival');
+ await expect(field).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});await expect(page.getByTestId('f2f-count')).toContainText('6 / 45');
+ await expect(page.getByTestId('f2f-security')).toContainText('hut, crew pair, desk and radio case');
+ await page.getByTestId('f2f-assist').click();
+ await expect(field).toHaveAttribute('data-step',String(SECURITY_FIELD_CHECKPOINT));await expect(page.getByTestId('f2f-security')).toContainText('4/4 items placed');
+ expect([...loaded].sort()).toEqual(['security-checkin-desk.glb','security-crew.glb','security-radio-case.glb']);
+ await page.getByTestId('f2f-security').click();await page.waitForTimeout(300);await page.screenshot({path:info.outputPath('security-gatehouse-scene.png')});
+ await field.locator('.f2f-head [data-f2f=exit]').click();
+ await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});
+ if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
+ await root.locator('[data-ce-action=instant]').click();
+ const place=async(id:string,name:string,x:number,z:number)=>{await root.locator('[data-ce=search]').fill(name);await root.locator('[data-ce-action=pick][data-id='+id+']').click();await root.locator('[data-ce=x]').fill(String(x));await root.locator('[data-ce=x]').press('Tab');await root.locator('[data-ce=z]').fill(String(z));await root.locator('[data-ce=z]').press('Tab');await root.locator('[data-ce-action=place]').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});};
+ await place('crew-security-cabin','Security gatehouse',-5,0);await expect(root).toHaveAttribute('data-items','1');
+ await place('security-crew','Festival security crew pair',-2,1);await expect(root).toHaveAttribute('data-items','2');
+ await place('security-checkin-desk','Security check-in desk',-2,2);await expect(root).toHaveAttribute('data-items','3');
+ await place('security-radio-case','Security pass and radio case',0,2);await expect(root).toHaveAttribute('data-items','4');
+ await root.locator('[data-ce-action=perspective]').click();await page.waitForTimeout(250);await root.locator('[data-ce=search]').fill('security');await page.screenshot({path:info.outputPath('security-creative-event.png')});
+ await page.reload();await boot(page);await openWorkshopJob(page,'open-own-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});await expect(root).toHaveAttribute('data-items','4');
+ expect(await root.evaluate(e=>e.scrollWidth-e.clientWidth)).toBeLessThanOrEqual(1);
+});

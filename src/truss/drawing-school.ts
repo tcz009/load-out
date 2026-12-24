@@ -67,7 +67,7 @@ export class DrawingSchool {
   const allowed=room?new Set(roomKitFor(room)):null;
   const kit=this.el.querySelector<HTMLSelectElement>('[data-ds-input=kit]')!;
   for(const group of PALETTE_GROUPS){
-   const parts=COMPONENTS.filter(c=>allowed?allowed.has(c.id):c.paletteGroup===group.id&&!['festival','showkit','dressing','room'].includes(c.paletteGroup));
+   const parts=COMPONENTS.filter(c=>allowed?allowed.has(c.id):c.paletteGroup===group.id&&(!['festival','showkit','dressing','room'].includes(c.paletteGroup)||c.id==='room-trestle-table'));
    const filtered=allowed?parts.filter(c=>c.paletteGroup===group.id):parts;
    if(!filtered.length)continue;
    const opt=document.createElement('optgroup');opt.label=group.label;

@@ -1,0 +1,21 @@
+import {test,expect} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+import {SECURITY_FIELD_CHECKPOINT,FAIR_FIELD_CHECKPOINT} from '../../src/festival/festival-layout';
+test.use({serviceWorkers:'block'});
+test('festival entrance lanes and funfair build in the existing checkpoints, and outdoor Blueprint placement works',async({page},info)=>{
+ test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});
+ await page.addInitScript(step=>{if(!localStorage.getItem('loadout.field-to-festival.v1'))localStorage.setItem('loadout.field-to-festival.v1',JSON.stringify({step,hardwareChecked:false}));},SECURITY_FIELD_CHECKPOINT-1);
+ const loaded=new Set<string>();page.on('response',r=>{if(r.ok()&&r.url().includes('/festival-entrance-kit/models/'))loaded.add(r.url().split('/').at(-1)!);});
+ await boot(page);await openWorkshopJob(page,'open-field-to-festival');const field=page.getByTestId('field-to-festival');
+ await expect(field).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});await page.getByTestId('f2f-assist').click();await expect(field).toHaveAttribute('data-step',String(SECURITY_FIELD_CHECKPOINT));
+ await expect(page.getByTestId('f2f-entrance')).toContainText('3/3 props');await page.getByTestId('f2f-entrance').click();await page.waitForTimeout(250);await page.screenshot({path:info.outputPath('festival-entrance-lanes.png')});
+ expect([...loaded].sort()).toEqual(['entry-lineup-gate.glb','entry-turnstile.glb','fair-dodgems.glb','fair-ferris-wheel.glb']);
+ await field.locator('.f2f-head [data-f2f=exit]').click();await page.evaluate(step=>localStorage.setItem('loadout.field-to-festival.v1',JSON.stringify({step,hardwareChecked:true})),FAIR_FIELD_CHECKPOINT-1);
+ await openWorkshopJob(page,'open-field-to-festival');await expect(field).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});
+ await page.getByTestId('f2f-next').click();await page.getByTestId('f2f-place-control').click();await expect(field).toHaveAttribute('data-step',String(FAIR_FIELD_CHECKPOINT));await expect(page.getByTestId('f2f-fairground')).toContainText('2/2 scenic rides');await page.getByTestId('f2f-fairground').click();await page.waitForTimeout(250);await page.screenshot({path:info.outputPath('festival-funfair.png')});
+ await field.locator('.f2f-head [data-f2f=exit]').click();await openWorkshopJob(page,'open-truss-master');await page.getByTestId('truss-festival-site').click();await page.getByTestId('truss-studio-drawing').click();
+ const desk=page.getByTestId('truss-drawing-school');await expect(desk).toBeVisible();await expect(desk.locator('.ds-sheet-head')).toContainText('32 × 28');
+ const place=async(id:string,x:number,z:number)=>{await page.getByTestId('drawing-kit').selectOption(id);await page.getByTestId('drawing-x').fill(String(x));await page.getByTestId('drawing-z').fill(String(z));await page.getByTestId('drawing-place').click();await expect(desk.locator('.ds-caption')).toContainText('Placed');};
+ await place('fair-ferris-wheel',9,8);await place('fair-dodgems',25,8);await place('room-trestle-table',8,20);
+ await page.getByTestId('drawing-save').click();await expect(desk.locator('.ds-quantity')).toContainText('3 parts');await page.screenshot({path:info.outputPath('festival-outdoor-blueprint.png')});await page.getByTestId('drawing-close').click();await expect(page.getByTestId('truss-studio-validation')).toHaveAttribute('data-valid','true');
+});

@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.3.5` · 276 assets (40 planned slots + 236 shipped assets that can be upgraded).
+Manifest version `3.3.6` · 290 assets (40 planned slots + 250 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -18,7 +18,7 @@ Manifest version `3.3.5` · 276 assets (40 planned slots + 236 shipped assets th
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
 | **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 25 | 11 | 14 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 233 | 22 | 211 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 247 | 22 | 225 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 199 | 0 | 0 | 199 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 213 | 0 | 0 | 213 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -325,7 +325,133 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*233 assets · 22 planned slots · 211 optional upgrades of shipped assets.*
+*247 assets · 22 planned slots · 225 optional upgrades of shipped assets.*
+
+#### `equipment.thumb.entry-lineup-gate` — Festival line-up gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/images/entry-lineup-gate.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-entrance-kit/images/entry-lineup-gate.png` or add the new file at the path in the register
+- **Why:** Fictional festival entrance and fairground scenery.
+- **Art brief:** Fictional festival entrance and fairground scenery.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+
+#### `model.equipment.entry-lineup-gate` — Festival line-up gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/models/entry-lineup-gate.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.00 MB
+- **Goes to:** replace `public/assets/festival-entrance-kit/models/entry-lineup-gate.glb` or add the new file at the path in the register
+- **Why:** Fictional festival entrance and fairground scenery.
+- **Art brief:** Fictional festival entrance and fairground scenery.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+
+#### `equipment.thumb.entry-turnstile` — Festival turnstile gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/images/entry-turnstile.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-entrance-kit/images/entry-turnstile.png` or add the new file at the path in the register
+- **Why:** Fictional festival entrance and fairground scenery.
+- **Art brief:** Fictional festival entrance and fairground scenery.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+
+#### `model.equipment.entry-turnstile` — Festival turnstile gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/models/entry-turnstile.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.00 MB
+- **Goes to:** replace `public/assets/festival-entrance-kit/models/entry-turnstile.glb` or add the new file at the path in the register
+- **Why:** Fictional festival entrance and fairground scenery.
+- **Art brief:** Fictional festival entrance and fairground scenery.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+
+#### `equipment.thumb.fair-ferris-wheel` — Fairground big wheel
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/images/fair-ferris-wheel.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-entrance-kit/images/fair-ferris-wheel.png` or add the new file at the path in the register
+- **Why:** Fictional festival entrance and fairground scenery.
+- **Art brief:** Fictional festival entrance and fairground scenery.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+
+#### `model.equipment.fair-ferris-wheel` — Fairground big wheel
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/models/fair-ferris-wheel.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.00 MB
+- **Goes to:** replace `public/assets/festival-entrance-kit/models/fair-ferris-wheel.glb` or add the new file at the path in the register
+- **Why:** Fictional festival entrance and fairground scenery.
+- **Art brief:** Fictional festival entrance and fairground scenery.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+
+#### `equipment.thumb.fair-dodgems` — Fairground dodgems
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/images/fair-dodgems.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-entrance-kit/images/fair-dodgems.png` or add the new file at the path in the register
+- **Why:** Fictional festival entrance and fairground scenery.
+- **Art brief:** Fictional festival entrance and fairground scenery.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+
+#### `model.equipment.fair-dodgems` — Fairground dodgems
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/models/fair-dodgems.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.00 MB
+- **Goes to:** replace `public/assets/festival-entrance-kit/models/fair-dodgems.glb` or add the new file at the path in the register
+- **Why:** Fictional festival entrance and fairground scenery.
+- **Art brief:** Fictional festival entrance and fairground scenery.
+- **Notes:** Game-only scenery and inventory; not real access-control or ride operating guidance.
+
+#### `equipment.thumb.security-crew` — Festival security crew pair
+
+- **Today:** production shipped — optional upgrade (`public/assets/security-kit/images/security-crew.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/security-kit/images/security-crew.png` or add the new file at the path in the register
+- **Why:** Fictional festival gatehouse scenery.
+- **Art brief:** Fictional festival gatehouse scenery.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
+
+#### `model.equipment.security-crew` — Festival security crew pair
+
+- **Today:** production shipped — optional upgrade (`public/assets/security-kit/models/security-crew.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/security-kit/models/security-crew.glb` or add the new file at the path in the register
+- **Why:** Fictional festival gatehouse scenery.
+- **Art brief:** Fictional festival gatehouse scenery.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
+
+#### `equipment.thumb.security-checkin-desk` — Security check-in desk
+
+- **Today:** production shipped — optional upgrade (`public/assets/security-kit/images/security-checkin-desk.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/security-kit/images/security-checkin-desk.png` or add the new file at the path in the register
+- **Why:** Fictional festival gatehouse scenery.
+- **Art brief:** Fictional festival gatehouse scenery.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
+
+#### `model.equipment.security-checkin-desk` — Security check-in desk
+
+- **Today:** production shipped — optional upgrade (`public/assets/security-kit/models/security-checkin-desk.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/security-kit/models/security-checkin-desk.glb` or add the new file at the path in the register
+- **Why:** Fictional festival gatehouse scenery.
+- **Art brief:** Fictional festival gatehouse scenery.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
+
+#### `equipment.thumb.security-radio-case` — Security pass and radio case
+
+- **Today:** production shipped — optional upgrade (`public/assets/security-kit/images/security-radio-case.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/security-kit/images/security-radio-case.png` or add the new file at the path in the register
+- **Why:** Fictional festival gatehouse scenery.
+- **Art brief:** Fictional festival gatehouse scenery.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
+
+#### `model.equipment.security-radio-case` — Security pass and radio case
+
+- **Today:** production shipped — optional upgrade (`public/assets/security-kit/models/security-radio-case.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/security-kit/models/security-radio-case.glb` or add the new file at the path in the register
+- **Why:** Fictional festival gatehouse scenery.
+- **Art brief:** Fictional festival gatehouse scenery.
+- **Notes:** Game-only scenery and inventory; not operational security advice.
 
 #### `equipment.thumb.medical-tent` — Medical welfare tent
 

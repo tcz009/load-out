@@ -467,11 +467,11 @@ describe('asset registry resolution and cache busting', () => {
     expect(listAssets({ status: 'planned' })).toHaveLength(plannedEntries.length);
     expect(listAssets({ kind: 'model' })).toHaveLength(modelEntries.length);
     expect(listAssets({ status: 'production' })).toHaveLength(manifestOnDisk.assets.filter((entry) => entry.status === 'production').length);
-    expect(listAssets({ status: 'production' })).toHaveLength(234);
-    expect(listAssets({ category: 'equipment' })).toHaveLength(199);
+    expect(listAssets({ status: 'production' })).toHaveLength(248);
+    expect(listAssets({ category: 'equipment' })).toHaveLength(213);
     expect(listAssets({ category: 'equipment' }).map(entry => entry.id)).toEqual(expect.arrayContaining(['equipment.thumb.room-banquet-table','equipment.thumb.room-dancefloor-panel','equipment.thumb.room-trestle-table','equipment.thumb.room-poseur-table','equipment.thumb.room-buffet-table','equipment.thumb.room-dj-console','equipment.thumb.room-horn-sub','equipment.thumb.room-horn-top','equipment.thumb.room-laser-fixture','equipment.thumb.room-stage-riser','equipment.thumb.room-laser-stand','equipment.thumb.steelshield-panel-high','equipment.thumb.steelshield-panel-low','equipment.thumb.steelshield-pedestrian-gate','equipment.thumb.steelshield-vehicle-gate','equipment.thumb.steelshield-transport-stillage','equipment.thumb.mojo-transport-stillage','equipment.thumb.stage-hardware-tin','equipment.thumb.pit-straight-1m','equipment.thumb.pit-dolly-loaded','equipment.thumb.queue-belt-chrome-red','equipment.thumb.prolight-mirror-ball','equipment.thumb.prolight-gobo-projector','equipment.thumb.prolight-co2-plume']));
     expect(listAssets({ priority: 'P0' }).every((entry) => entry.priority === 'P0')).toBe(true);
-    expect(listAssets({ category: 'equipment', status: 'production' })).toHaveLength(199);
+    expect(listAssets({ category: 'equipment', status: 'production' })).toHaveLength(213);
   });
 });
 
