@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test';
 import { boot } from './helpers';
-import { PHONE_BANTER } from '../../src/game/written-banter';
+import { PHONE_BANTER, PHONE_BANTER_EVENT } from '../../src/game/written-banter';
 
-test('rare written phone joke uses compact comms without a second voice', async ({ page }) => {
+test('rare spoken phone joke uses compact comms without a second voice', async ({ page }) => {
+  const requested = new Set<string>();
+  page.on('response', res => {if(res.ok())requested.add(res.url());});
   await boot(page);
   // Open an ordinary career shift beyond the tutorial by using the existing
   // QA progress hook. The actual shift enters through its normal UI.
@@ -32,12 +34,14 @@ test('rare written phone joke uses compact comms without a second voice', async 
       app.banterSchedule = schedule;
     }
   });
-  expect(result.busy).toBe(false);
-  expect(result.visible).toBe(false);
-  expect(result.event).toMatchObject({kind:'written-banter',id:'banter.phone'});
-  await expect(page.locator('#gaffer-bubble')).toBeVisible();
-  await expect(page.locator('#gaffer-text')).toHaveText(PHONE_BANTER);
-  const fits = await page.locator('#gaffer-bubble').evaluate(el => {
+  expect(result.busy).toBe(true);
+  expect(result.visible).toBe(true);
+  expect(result.event).toMatchObject({kind:'voice',id:PHONE_BANTER_EVENT});
+  await expect(page.locator('#gaffer-bubble')).toBeHidden();
+  await expect(page.locator('#gaffer-subtitle')).toHaveAttribute('data-event', PHONE_BANTER_EVENT);
+  await expect(page.locator('.audio-subtitle-text')).toHaveText(PHONE_BANTER);
+  await expect.poll(()=>[...requested].some(url=>url.includes('/ops/'+PHONE_BANTER_EVENT+'.mp3')),{timeout:15000}).toBe(true);
+  const fits = await page.locator('#gaffer-subtitle').evaluate(el => {
     const rect = el.getBoundingClientRect();
     return rect.left >= 0 && rect.right <= innerWidth && rect.top >= 0 && rect.bottom <= innerHeight;
   });

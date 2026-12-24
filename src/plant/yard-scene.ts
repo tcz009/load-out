@@ -179,7 +179,7 @@ export class PlantYardScene {
  private markerLine=new T.LineBasicMaterial({color:0xffd756});
  private render(){if(!this.disposed){this.renderer.render(this.scene,this.camera);this.renderer.domElement.dataset.drawCalls=String(this.renderer.info.render.calls);}}
  destroy(){
-  this.disposed=true;cancelAnimationFrame(this.anim);this.observer.disconnect();this.clearStatic();for(const g of this.geom.values())g.dispose();for(const m of Object.values(this.materials))m.dispose();this.targetMat.dispose();this.markerLine.dispose();this.renderer.dispose();this.renderer.domElement.remove();
+  this.disposed=true;cancelAnimationFrame(this.anim);this.observer.disconnect();this.clearStatic();for(const g of this.geom.values())g.dispose();for(const m of Object.values(this.materials))m.dispose();this.targetMat.dispose();this.markerLine.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();
  }
 }
 const TICKER=0,ARM=1;

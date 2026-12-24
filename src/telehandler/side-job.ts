@@ -9,7 +9,7 @@ import { loadFleetGlb, type FleetGlb } from '../render/fleet-glb';
 import { BARRIER_HALF,PALLET_BELOW_SOCKET,TELE_SCENARIOS,TELE_CHALLENGES,FOH_LOADS,FOH_PARK_Z,teleScenario,readTeleProgress,recordTeleProgress,initialJob,move,drive,handlePallet,socket,atLanding, type Pose, type Job } from './job';
 import './telehandler.css';
 
-type Options={onExit:()=>void;voice:(cue:'start'|'reach'|'target'|'return')=>void;stopVoice:()=>void};
+type Options={onExit:()=>void;voice:(cue:'start'|'reach'|'target'|'return'|'foh-brief'|'foh-complete')=>void;stopVoice:()=>void};
 const titles={collect:'01 · Pick up',carry:'02 · Reach and land',retract:'03 · Retract',return:'04 · Return to yard',complete:'✓ Shift complete'};
 const hints={collect:'Steer around the yard and line the low forks up with the pallet. Press Pick up.',carry:'Steer into the yellow approach lane with the boom retracted. Raise above the barrier, extend over it, then lower onto the landing bay.',retract:'Take the forks out of the pallet. As the empty forks approach the barrier, raise them, then retract all the way.',return:'Return the empty machine to the painted bay.',complete:'Load landed and boom retracted. Nice one.'};
 const keys:Record<string,string>={KeyW:'forward',ArrowUp:'forward',KeyS:'reverse',ArrowDown:'reverse',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyR:'raise',KeyF:'lower',KeyE:'extend',KeyQ:'retract'};
@@ -139,15 +139,15 @@ export class TelehandlerSideJob {
   }
   private field(sel:string){return this.root.querySelector<HTMLElement>(sel)!;}
   private setMessage(text:string){if(text)this.message=text;}
-  private cue(c:'start'|'reach'|'target'|'return'){
+  private cue(c:'start'|'reach'|'target'|'return'|'foh-brief'|'foh-complete'){
     if(this.cuePlayed.has(c))return;
-    this.cuePlayed.add(c);this.options.voice(c);
+    this.cuePlayed.add(c);this.options.voice(c==='start'&&this.scenario.surface==='foh'?'foh-brief':c);
   }
   private setJob(next:Job) {
     const old=this.replay;
     this.replay=next;
     if(next.message&&next.message!==old.message)this.setMessage(next.message);
-    if(next.phase==='complete'&&old.phase!=='complete'){if(this.scenario.surface==='foh')this.options.stopVoice();markCrew('Telehandler');recordTeleProgress(this.scenario.id,this.elapsed);this.progress=readTeleProgress();this.updateChooser();}if(next.phase!==old.phase){this.held.clear();this.drawPending=true;}
+    if(next.phase==='complete'&&old.phase!=='complete'){if(this.scenario.surface==='foh'){this.options.stopVoice();this.cue('foh-complete');}markCrew('Telehandler');recordTeleProgress(this.scenario.id,this.elapsed);this.progress=readTeleProgress();this.updateChooser();}if(next.phase!==old.phase){this.held.clear();this.drawPending=true;}
     if(next.cue&&next.cue!==old.cue)this.cue(next.cue);
     if(next.pose!==old.pose){
       const dz=next.pose.z-old.pose.z,dx=(next.pose.x??0)-(old.pose.x??0);this.wheel-=Math.hypot(dx,dz)*Math.sign(dx*Math.sin(next.pose.heading??0)+dz*Math.cos(next.pose.heading??0))/.53;

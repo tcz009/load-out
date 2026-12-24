@@ -8,6 +8,7 @@ export const HELP_VIDEOS: readonly HelpVideo[] = [
   { id: 'led-technician', title: 'LED technician: build a wall', description: 'Follow the plan, place the cabinets, connect the rear cables and power on.', kind: 'guide' },
   { id: 'field-to-festival', title: 'Field to Festival', description: 'Follow the guided crew shift from the empty site to the live show.', kind: 'guide' },
   { id: 'build-your-own-festival', title: 'Build your own festival', description: 'Order kit, allocate crew and watch the stage and site come together.', kind: 'guide' },
+  { id: 'blueprint-drawing-school', title: 'Blueprint: draw and build your event', description: 'Choose a room, draw, rotate and measure kit, save the plan and preview it in 3D.', kind: 'guide' },
   { id: 'build-an-exhibition', title: 'Build an exhibition', description: 'Plan the hall, construct stands and open the event.', kind: 'guide' },
   { id: 'next-shift', title: 'The Next Shift', description: 'The original LOAD OUT expansion showcase.', kind: 'preview' },
   { id: 'full-festival', title: 'The full festival build', description: 'A cinematic two-stage festival construction concept.', kind: 'preview' },
@@ -31,7 +32,7 @@ export function helpVideoLibraryHtml(): string {
     <section class="help-video-library" data-help-videos hidden aria-label="Video guides">
       <p class="modal-brief">Choose a film and press play. Videos stream on demand and need a connection. Your shift stays paused.</p>
       <div data-help-video-player class="help-video-player" hidden></div>
-      <h3>Gameplay walkthroughs <span>5</span></h3>
+      <h3>Gameplay walkthroughs <span>${HELP_VIDEOS.filter(video => video.kind === 'guide').length}</span></h3>
       <div class="help-video-list">${list('guide')}</div>
       <h3>Showcase &amp; future concepts <span>6</span></h3>
       <p class="card-note">These cinematic previews illustrate ideas and earlier builds; they are not gameplay instructions or promises of playable content.</p>

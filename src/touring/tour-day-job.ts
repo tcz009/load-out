@@ -15,6 +15,7 @@ import {instantiateEquipment} from '../render/equipment-models';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {FESTIVAL_THUMBNAILS} from '../festival/festival-kit';
 import type {AudioEngine} from '../game/audio';
+import {tourOperationsCue} from '../game/operations-voice';
 import {ACTIVE_CUE,PHASE_CAPTION,requestShiftForecast} from './tour-day-voice';
 import {ACTS,HEADLINER,MINOR_ACTS,RIG_ITEMS,VENUES,activeAct,activeFault,repairStatus,advanceLabel,applyTourMove,availableMoves,canAdvance,caseContents,counts,createTour,crewBatch,loadTour,packingPlan,phaseLabel,rigManifest,saveTour,shiftForecast,type Move,type TourState} from './tour-day';
 import '../venues/venue-job.css';
@@ -115,7 +116,7 @@ export class TourDayJob {
      }
      return;
     }
-    const cue=ACTIVE_CUE[phase];
+    const cue=tourOperationsCue(this.state)??ACTIVE_CUE[phase];
     if(this.audio.hasVoiceCue(cue)){
      const delivery=this.audio.requestVoice([cue]);
      if(delivery&&prefs.subtitles)this.get('gaffer').textContent='GAFFER · '+delivery.caption;

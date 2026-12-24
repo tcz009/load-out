@@ -1,0 +1,401 @@
+[
+  {
+    "event": "banter.phone",
+    "caption": "Oi! Don’t let me catch you with your phone out! Unless you're playing Load Out, obviously.",
+    "chosenTake": 1,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "boy don't let me catch you with your phone out unless you're playing load out obviously",
+        "similarity": 0.938
+      },
+      {
+        "take": 2,
+        "transcript": "boy don't let me catch you with your phone out unless you're playing load out obviously",
+        "similarity": 0.938
+      }
+    ],
+    "seconds": 6.163,
+    "meanDbfs": -23.89,
+    "peakDbfs": -4.99,
+    "gainDb": 0
+  },
+  {
+    "event": "mojo.brief",
+    "caption": "Right, lads. Get that stillage over to the barrier crew. Check the drawing before you start.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "right lads get that still edge over to the barrier crew check the joined before you start",
+        "similarity": 0.848
+      },
+      {
+        "take": 2,
+        "transcript": "right lads get that still edge over to the barrier crew check the join before you start",
+        "similarity": 0.848
+      }
+    ],
+    "seconds": 6.319,
+    "meanDbfs": -23.95,
+    "peakDbfs": -4.21,
+    "gainDb": 2.04
+  },
+  {
+    "event": "mojo.delivery",
+    "caption": "That's the first stillage over. Get the pair of you together.",
+    "chosenTake": 1,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "that's the first image over get the pair of you together",
+        "similarity": 0.909
+      },
+      {
+        "take": 2,
+        "transcript": "that's the first still edge over get a pair of you together",
+        "similarity": 0.783
+      }
+    ],
+    "seconds": 3.721,
+    "meanDbfs": -23.95,
+    "peakDbfs": -5.06,
+    "gainDb": 1.08
+  },
+  {
+    "event": "mojo.bolts",
+    "caption": "Who's got the ammo tin? Keep your game fittings accounted for, lads.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "who's got the ammo tin cape your game fittings accounted for lads",
+        "similarity": 0.917
+      },
+      {
+        "take": 2,
+        "transcript": "who's got the ammo tin keep your game fittings accounted for lads",
+        "similarity": 1.0
+      }
+    ],
+    "seconds": 4.694,
+    "meanDbfs": -24.05,
+    "peakDbfs": -3.95,
+    "gainDb": 1.52
+  },
+  {
+    "event": "mojo.empty",
+    "caption": "Stillage is empty. Back to the loading bay with it.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "stages empty back to the loading by with it",
+        "similarity": 0.737
+      },
+      {
+        "take": 2,
+        "transcript": "still age is empty back to the loading bay with it",
+        "similarity": 0.857
+      }
+    ],
+    "seconds": 4.184,
+    "meanDbfs": -23.94,
+    "peakDbfs": -5.41,
+    "gainDb": 2.64
+  },
+  {
+    "event": "mojo.handover",
+    "caption": "Lovely. Check it against the drawing before we hand it over.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "lovely check it against the joined before we hand it over",
+        "similarity": 0.909
+      },
+      {
+        "take": 2,
+        "transcript": "lovely check it against the join before we hand it over",
+        "similarity": 0.909
+      }
+    ],
+    "seconds": 3.804,
+    "meanDbfs": -23.94,
+    "peakDbfs": -4.05,
+    "gainDb": 0.89
+  },
+  {
+    "event": "mojo.strike",
+    "caption": "Show's done. Get the fittings back in the tin, barriers in the stillage, then back on the wagon.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "shows done get the fittings back in the tin barriers in the still age them back on the wagon",
+        "similarity": 0.811
+      },
+      {
+        "take": 2,
+        "transcript": "shows done get the fittings back in the tin barriers in the still age then back on the wagon",
+        "similarity": 0.865
+      }
+    ],
+    "seconds": 6.892,
+    "meanDbfs": -23.95,
+    "peakDbfs": -4.77,
+    "gainDb": 1.31
+  },
+  {
+    "event": "shield.brief",
+    "caption": "Proper festival perimeter on this one, mate. Follow the site drawing and keep the marked gates clear.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "proper festival perimeter on this one might follow the site during and keep the marked gates clear",
+        "similarity": 0.882
+      },
+      {
+        "take": 2,
+        "transcript": "proper festival perimeter on this one might follow the site drawing and keep the mark gates clear",
+        "similarity": 0.882
+      }
+    ],
+    "seconds": 6.797,
+    "meanDbfs": -23.95,
+    "peakDbfs": -5.64,
+    "gainDb": 2.27
+  },
+  {
+    "event": "shield.delivery",
+    "caption": "Here comes the first load of solid panels. Check your game manifest.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "here comes the first load of solid panels check your game manifest",
+        "similarity": 1.0
+      },
+      {
+        "take": 2,
+        "transcript": "here comes the first load of solid panels check your game manifest",
+        "similarity": 1.0
+      }
+    ],
+    "seconds": 4.647,
+    "meanDbfs": -23.95,
+    "peakDbfs": -4.79,
+    "gainDb": 1.9
+  },
+  {
+    "event": "shield.handover",
+    "caption": "That's the perimeter in. Check your gate marks and the drawing.",
+    "chosenTake": 1,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "that's the perimeter in check your gate marks and a drawing",
+        "similarity": 0.909
+      },
+      {
+        "take": 2,
+        "transcript": "that's the perimeter of in check your gate marks and a joy",
+        "similarity": 0.783
+      }
+    ],
+    "seconds": 4.73,
+    "meanDbfs": -23.95,
+    "peakDbfs": -5.99,
+    "gainDb": 3.64
+  },
+  {
+    "event": "shield.strike",
+    "caption": "Right, festival's over. Let's get those panels back onto the racks.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "right festivals over let's get those panels back onto the racks",
+        "similarity": 0.909
+      },
+      {
+        "take": 2,
+        "transcript": "right festivals over let's get those panels back onto the racks",
+        "similarity": 0.909
+      }
+    ],
+    "seconds": 4.635,
+    "meanDbfs": -23.94,
+    "peakDbfs": -5.63,
+    "gainDb": 3.23
+  },
+  {
+    "event": "festival.changeover",
+    "caption": "Next act's waiting. Get their kit ready and the last lot back in their van.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "next tax waiting get their kit ready and the last lot back in their van",
+        "similarity": 0.933
+      },
+      {
+        "take": 2,
+        "transcript": "next tax waiting get their kit ready and the last lot back in their van",
+        "similarity": 0.933
+      }
+    ],
+    "seconds": 5.534,
+    "meanDbfs": -23.95,
+    "peakDbfs": -6.07,
+    "gainDb": 3.75
+  },
+  {
+    "event": "festival.speaker",
+    "caption": "One of the game speakers has packed up. Check the show board and find the marked spare.",
+    "chosenTake": 1,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "one of the game speakers is packed up check the show board and find the marked spare",
+        "similarity": 0.941
+      },
+      {
+        "take": 2,
+        "transcript": "one of the game speakers is packed up check the show board and find the mark spare",
+        "similarity": 0.882
+      }
+    ],
+    "seconds": 5.412,
+    "meanDbfs": -23.95,
+    "peakDbfs": -4.43,
+    "gainDb": 4.14
+  },
+  {
+    "event": "festival.power",
+    "caption": "We've lost the simulated feed, mate. Hold that cue and check your game options.",
+    "chosenTake": 1,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "we've lost the simulated feed my whole that q and check your game options",
+        "similarity": 0.786
+      },
+      {
+        "take": 2,
+        "transcript": "we've lost the simulated fade might how that q and check your game options",
+        "similarity": 0.714
+      }
+    ],
+    "seconds": 5.365,
+    "meanDbfs": -23.95,
+    "peakDbfs": -6.07,
+    "gainDb": 3.92
+  },
+  {
+    "event": "festival.dispatch",
+    "caption": "Last truck away. See you at the next venue, lads.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "last truck away say you at the next venue lads",
+        "similarity": 0.9
+      },
+      {
+        "take": 2,
+        "transcript": "last truck away see you at the next venue lads",
+        "similarity": 1.0
+      }
+    ],
+    "seconds": 4.0,
+    "meanDbfs": -23.94,
+    "peakDbfs": -6.54,
+    "gainDb": 3.04
+  },
+  {
+    "event": "hire.short",
+    "caption": "Hang about, we're short on kit. Check the order before we pay for a rush delivery.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "hang about where show on kit check the order before we pay for a rush delivery",
+        "similarity": 0.875
+      },
+      {
+        "take": 2,
+        "transcript": "hang about were show on kit check the order before we pay for a rush delivery",
+        "similarity": 0.875
+      }
+    ],
+    "seconds": 5.385,
+    "meanDbfs": -23.95,
+    "peakDbfs": -5.04,
+    "gainDb": 2.25
+  },
+  {
+    "event": "hire.rush",
+    "caption": "It's gonna cost us extra, that one. Get it here as quick as you can.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "it's gonna cost us extra that one get it here as quick as you can",
+        "similarity": 1.0
+      },
+      {
+        "take": 2,
+        "transcript": "it's gonna cost us extra that one get it here as quick as you can",
+        "similarity": 1.0
+      }
+    ],
+    "seconds": 5.047,
+    "meanDbfs": -25.06,
+    "peakDbfs": -3.95,
+    "gainDb": 3.56
+  },
+  {
+    "event": "foh.brief",
+    "caption": "This one's a two-storey front of house, mate. Check the game delivery list.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "this one's a two storey front of house my check the game delivery list",
+        "similarity": 0.929
+      },
+      {
+        "take": 2,
+        "transcript": "this one's a two storey front of house my check the game delivery list",
+        "similarity": 0.929
+      }
+    ],
+    "seconds": 5.205,
+    "meanDbfs": -24.37,
+    "peakDbfs": -3.96,
+    "gainDb": 3.87
+  },
+  {
+    "event": "foh.complete",
+    "caption": "Sound and lighting upstairs. Lovely job.",
+    "chosenTake": 2,
+    "takes": [
+      {
+        "take": 1,
+        "transcript": "sound and lighting upstairs lovely job",
+        "similarity": 1.0
+      },
+      {
+        "take": 2,
+        "transcript": "sound and lighting upstairs lovely job",
+        "similarity": 1.0
+      }
+    ],
+    "seconds": 3.859,
+    "meanDbfs": -23.95,
+    "peakDbfs": -6.57,
+    "gainDb": 4.86
+  }
+]

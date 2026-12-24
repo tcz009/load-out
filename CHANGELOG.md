@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.3.1 — Beta, Blueprint guide, Jim operations voice and release gate correction
+
+- Game explicitly remains in beta pending better 3D art; home and Settings display the beta label without altering the diagnostic version number.
+- Sixth real gameplay guide: Blueprint Drawing School, through room placement, measurement, save, 3D validation and actual local aftermovie. Captions and genuine mobile browser screencast; no paid media.
+- Nineteen new owner-authorized ElevenLabs Jim Cockney London lines, isolated and level-matched, for rare phone banter, paired barrier logistics, live show incidents and changeover, rush hire and upper FOH. Reuses the existing four shift forecast recordings; no duplicate generation.
+- Existing audio locks and settings preserve one dialogue stream, exact captions, phase gating and occasional phone joke cooldown. No new music or sound effects generated.
+- Corrected stale catalogue-count expectations from 433 to the actual 442 items (nine newly registered barrier/club stock entries); retains the existing test assertions and verifies the new actual models.
+
 ## 3.3.0 — Festival Operations and Advanced Crew (private review candidate)
 
 - Three new 3D Barrier logistics jobs: paired Mojo pit and surge runs, SteelShield solid perimeter with individual gates, simulated stillage transport, hardware tins, drawing-based fit, checked handover and full reverse return. Seven game-ready GLBs with matching rendered inventory thumbnails. Original fifteen shifts remain.

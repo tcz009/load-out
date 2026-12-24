@@ -4352,3 +4352,8 @@ html:has(.app.is-menu) body {
   .app[data-screen="home"] .home-scene-gap { height: clamp(76px, 15svh, 100px); }
 }
 .level-history{display:block!important;color:#b8d9ef!important;font-size:10px!important;white-space:normal;line-height:1.25}.event-ledger-line{display:grid;gap:3px;padding:8px 0;border-bottom:1px solid #ffffff18}.event-ledger-line small{font-size:11px;color:#9db9d5}.event-ledger-line strong{font-size:13px}
+
+/* Keep beta status visible without changing the diagnostic version string. */
+.build-status{display:inline-flex;flex-direction:column;align-items:center;gap:2px;flex:none}
+.beta-tag{font-size:9px;font-weight:850;letter-spacing:.09em;color:#ffe08b;line-height:1.1;white-space:nowrap}
+.settings-card .beta-tag{color:#674b08;background:#ffefb0;border:1px solid #e8cb6a;padding:2px 5px;border-radius:6px}

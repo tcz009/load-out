@@ -36,6 +36,14 @@ test('Height assessment unlocks access platform tickets; mobile advanced course 
  await boot(page);await openWorkshopJob(page,'open-plant-yard');
  const root=page.locator('.plant-yard');
  await expect(root).toHaveAttribute('data-mode','hub');
+ // The hidden Home renderer must not compete with the training yard for GPU.
+ const hiddenFrames=await page.evaluate(async()=>{
+   const app=(window as any).__loadout,render=app.scene.render;
+   let frames=0;app.scene.render=function(){frames++;return render.apply(this,arguments);};
+   try{await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return frames;}
+   finally{app.scene.render=render;}
+ });
+ expect(hiddenFrames).toBe(0);
  await expect(root.locator('[data-plant-ticket]')).toHaveCount(6);
  await expect(root.locator('[data-ticket=scissor][data-plant-stage=practice]')).toBeDisabled();
  await expect(root.locator('[data-ticket=cherry][data-plant-stage=practice]')).toBeDisabled();

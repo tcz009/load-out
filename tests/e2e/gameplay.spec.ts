@@ -10,6 +10,7 @@ test.describe('real mobile gameplay', () => {
     await expect(page).toHaveTitle(/LOAD OUT/);
     await expect(page.locator('.mode-card')).toHaveCount(8);
     await expect(page.locator('#version-pill')).toContainText(/^v\d/);
+    await expect(page.locator('.menu-header-actions .beta-tag')).toHaveText('BETA');
     const state = await debugState(page);
     expect(await page.evaluate(() => Object.keys((window as any).__loadout.debugGetThumbnails()).sort())).toEqual(EQUIPMENT.map(({ id }) => id).sort());
     expect(state.screen).toBe('home');

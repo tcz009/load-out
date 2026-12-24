@@ -38,7 +38,8 @@ it('every resolved audio ID and exact caption exists in the approved cue catalog
  const shift=(await import('../src/game/audio-data/shift-voice-cues.json')).default;
  const priority=(await import('../src/game/audio-data/priority-voice-cues.json')).default;
  expect(priority).toHaveLength(39);
- const cues=new Map([...base,...crew,...shift,...priority].map(c=>[c.event,c]));
+ const ops=(await import('../src/game/audio-data/operations-voice-cues.json')).default;
+ const cues=new Map([...base,...crew,...shift,...priority,...ops].map(c=>[c.event,c]));
  for(const row of Object.values(CREATIVE_VOICE_PLAN)){
   if(row.event!==null){expect(cues.get(row.event)?.caption).toBe(row.brief);}
  }

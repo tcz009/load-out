@@ -8,11 +8,11 @@ import type { AssetManifest } from './types';
 
 export const ASSET_MANIFEST: AssetManifest = {
   "schemaVersion": 1,
-  "manifestVersion": "3.3.0",
+  "manifestVersion": "3.3.1",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-24T03:37:00Z",
+  "updated": "2026-12-24T04:02:00Z",
   "assets": [
     {
       "id": "equipment.thumb.steelshield-panel-high",

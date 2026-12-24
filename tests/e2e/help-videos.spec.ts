@@ -44,6 +44,14 @@ test('Help streams one chosen guide, does not preload media, and preserves writt
   const bounds = await video.boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(0);
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
+  await page.locator('[data-video="blueprint-drawing-school"]').click();
+  await expect(video).toHaveCount(1);
+  await expect(video).toHaveAttribute('src', /blueprint-drawing-school\.mp4$/);
+  const blueprintUrl=await video.evaluate(v => (v as HTMLVideoElement).src);
+  const blueprintHeader=await page.request.get(blueprintUrl,{headers:{Range:'bytes=0-4095'}});
+  expect([200,206]).toContain(blueprintHeader.status());
+  expect(blueprintHeader.headers()['content-type']).toContain('video/mp4');
+  expect((await blueprintHeader.body()).subarray(4,8).toString()).toBe('ftyp');
   await page.locator('[data-help-mode="written"]').click();
   await expect(video).toHaveCount(0);
   await expect(page.locator('.crew-notes')).toBeVisible();

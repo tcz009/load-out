@@ -309,6 +309,14 @@ export const CREATIVE_VOICE_PLAN = {
     "brief": "There you go, mate. Your film's ready to download.",
     "event": null
   },
+  "gaffer.v3.ops.hire.short": {
+    "brief": "Hang about, we're short on kit. Check the order before we pay for a rush delivery.",
+    "event": "gaffer.v3.ops.hire.short"
+  },
+  "gaffer.v3.ops.hire.rush": {
+    "brief": "It's gonna cost us extra, that one. Get it here as quick as you can.",
+    "event": "gaffer.v3.ops.hire.rush"
+  },
   "gaffer.v3.director.cancel": {
     "brief": "No worries, mate. Your layout's still here.",
     "event": "gaffer.v3.director.cancel"

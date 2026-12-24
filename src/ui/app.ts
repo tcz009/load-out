@@ -23,6 +23,7 @@ import type { PowerCrew } from '../power/power-crew';
 import type { FieldToFestivalJob } from '../festival/field-to-festival';
 import type { FlooringCrew } from '../flooring/flooring-crew';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
+import type { PlantYard } from '../plant/plant-yard';
 import type { SeatingCrew } from '../seating/seating-crew';
 import type { RigPrep } from '../rig-prep/rig-prep';
 import type { PatchCrew } from '../patch-crew/patch-crew';
@@ -72,7 +73,7 @@ import {
   type OptionalHistoryEntry,
 } from './audio-mapping';
 import { SubtitleLayer } from './subtitles';
-import { PHONE_BANTER, PHONE_BANTER_DURATION_MS, shouldShowPhoneBanter } from '../game/written-banter';
+import { PHONE_BANTER, PHONE_BANTER_EVENT, PHONE_BANTER_DURATION_MS, shouldShowPhoneBanter } from '../game/written-banter';
 import { pieceAtCursor } from '../game/board';
 import { pieceDims } from '../game/orientation';
 import { gafferLine, type GafferKey } from '../game/dialogue';
@@ -443,6 +444,7 @@ export class LoadOutApp {
   private pontoonJob: PontoonJob | null = null;
   private followspot: FollowspotJob | null = null;
   private crewContracts: CrewContracts | null = null;
+  private plantYard: PlantYard | null = null;
   private overlayOpening: 'advanced-contracts' | 'plant-yard' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
@@ -573,7 +575,7 @@ export class LoadOutApp {
         <div class="menu-chrome">
           <header class="menu-top">
             <div class="menu-brand"><img class="studio-mark" src="${assetUrl('brand.studio.cockney-lockup')}" alt="" width="44" height="39" decoding="async"><span>COCKNEY ENTERTAINMENT</span></div>
-            <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">? Help</button><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)}</span></div>
+            <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">? Help</button><span class="build-status"><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)}</span><span class="beta-tag" aria-label="Beta release">BETA</span></span></div>
           </header>
           <nav class="menu-nav" aria-label="Main navigation">
             <button type="button" class="nav-item" data-action="nav-home" data-nav="home">${menuIcon('home')}<span>Home</span></button>
@@ -1625,7 +1627,8 @@ export class LoadOutApp {
       </section>
       <section class="settings-card">
         <h2>About</h2>
-        <p><strong>LOAD OUT – Event Crew Simulator</strong> <span class="version-pill">v${esc(__APP_VERSION__)}</span></p>
+        <p><strong>LOAD OUT – Event Crew Simulator</strong> <span class="version-pill">v${esc(__APP_VERSION__)}</span> <span class="beta-tag">BETA</span></p>
+        <p class="tiny-note">Beta build: game mechanics and 3D presentation are still being developed. Expect further visual improvements.</p>
         <p>A Cockney Entertainment Game. LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
         <p class="safety-note">Weight, stacking and load-securing are simplified puzzle rules for fun. They are not professional load-planning or safety guidance.</p>
         <p class="tiny-note">Artwork and models are procedural or supplied studio assets. The LOAD OUT theme “Doors, Horn, Lovely” and the Night Shift score were made for the game with Suno. The Gaffer 100 voice pack and Yard effects library are original recordings made for LOAD OUT. No adverts. No pay-to-win.</p>
@@ -2355,8 +2358,9 @@ export class LoadOutApp {
     this.closeModalInternal();this.overlayOpening='plant-yard';this.audio.stopVoice();
     try{
       const {PlantYard}=await import('../plant/plant-yard');
-      const close=()=>{yard.destroy();this.deactivateOverlay();};
+      const close=()=>{yard.destroy();this.plantYard=null;this.deactivateOverlay();};
       const yard=new PlantYard(this.appEl,{reducedMotion:this.save.settings.reducedMotion,onExit:close,onPractice:id=>{close();if(id==='forklift')this.openForkliftFrenzy();else void this.openTelehandler();}});
+      this.plantYard=yard;
       this.activateOverlay(yard.root,'Plant Training Yard','open-plant-yard');
     }catch(error){console.error('Plant Training Yard could not open',error);this.toast('Plant Training Yard could not open. Try again.');}finally{this.overlayOpening=null;}
   }
@@ -2375,6 +2379,8 @@ export class LoadOutApp {
             reach: 'telehandler.reach',
             target: 'telehandler.target',
             return: 'telehandler.return',
+            'foh-brief': 'gaffer.v3.ops.foh.brief',
+            'foh-complete': 'gaffer.v3.ops.foh.complete',
           } as const;
           this.requestCues([event[cue]], { force: true });
         },
@@ -4574,7 +4580,7 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.crewContracts || this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
+      if (this.plantYard || this.crewContracts || this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
         this.telehandler?.update(dt);
         this.followspot?.update(dt);
         this.barrierShift?.update(dt);
@@ -4707,20 +4713,27 @@ export class LoadOutApp {
       if (due > this.nextBanterAt) this.nextBanterAt = due;
       return;
     }
-    // This rare, written-only joke shares the optional slot with the
+    // This rare joke shares the optional slot with the
     // existing recordings. Gameplay, instructions and dialogue take priority.
     if (shouldShowPhoneBanter({
-      mode, subtitles: this.save.settings.subtitles,
+      mode, subtitles: this.save.settings.subtitles, voiceEnabled: this.save.settings.voiceEnabled,
       idle: !this.play.selected && !this.gesture && this.activePointers.size === 0 && !this.bubbleHideAt,
       hasSpeech: !!this.pendingCues || !!this.voiceDelivery || Boolean(this.audio.getAudioDebugState().voice.busy),
       timed: this.playMode === 'getout', ready: this.readyAnnounced,
       nowMs: now, lastShownAtMs: this.lastPhoneBanterAt, previousOptionalCues: this.optionalHistory.length, roll: Math.random(),
     })) {
-      this.lastPhoneBanterAt = now;
-      this.showBubble(PHONE_BANTER, PHONE_BANTER_DURATION_MS);
-      this.logAudio('written-banter', 'banter.phone');
-      this.nextBanterAt = banterAttemptAt(now + PHONE_BANTER_DURATION_MS, mode);
-      return;
+      const recordingAvailable=this.knowsCue(PHONE_BANTER_EVENT);
+      const spoken=recordingAvailable?this.requestCues([PHONE_BANTER_EVENT]):null;
+      if (spoken) {this.lastPhoneBanterAt=now;return;}
+      if (!recordingAvailable && this.save.settings.subtitles) {
+        this.lastPhoneBanterAt=now;
+        this.showBubble(PHONE_BANTER, PHONE_BANTER_DURATION_MS);
+        this.logAudio('written-banter', 'banter.phone');
+        this.nextBanterAt = banterAttemptAt(now + PHONE_BANTER_DURATION_MS, mode);
+        return;
+      }
+      // Director refusal is not a second caption or a forced retry.
+
     }
     const recent = recentOptionalEvents(this.optionalHistory, Date.now());
     const loc = locationDef(level.location);

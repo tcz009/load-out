@@ -4,6 +4,8 @@ import {FORKLIFTS} from '../forklift/forklift-data';
 import {kitModel,loadKitModels} from '../truss/kit-models';
 import {KIT_COMPONENT_THUMBNAILS,type KitModelId} from '../truss/kit-bench';
 import type {AudioEngine} from '../game/audio';
+import {ChapterVoice} from '../game/chapter-voice';
+import {barrierOperationsCue} from '../game/operations-voice';
 import {markCrew} from '../venues/creative-career';
 import {human,pose} from './barrier-shift';
 import {LOGISTICS_KIT} from './logistics-kit';
@@ -50,6 +52,7 @@ export class LogisticsShift {
  private view:HTMLElement;
  private hud:HTMLElement;
  private brief:HTMLElement;
+ private voice:ChapterVoice;
  private controls:HTMLElement;
  private plan:HTMLElement;
  private observer:ResizeObserver;
@@ -70,8 +73,8 @@ export class LogisticsShift {
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private job:LogisticsJob){
   this.state=readLogistics(job);
   this.root=document.createElement('section');this.root.className='bc-shift bl-shift';this.root.dataset.logistics=job.id;
-  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / BARRIER LOGISTICS</small><h2>'+job.title+'</h2></div><button type="button" data-bl="exit">Shifts</button></header><div class="bl-hud" aria-live="polite"></div><div class="bc-view bl-view"><div class="bl-plan" aria-label="Fictional drawing"></div></div><div class="bl-console"><p class="bl-brief" aria-live="polite"></p><div class="bl-controls"></div><small>Game drawing only · not real site or equipment instructions.</small></div>';
-  this.view=this.root.querySelector('.bl-view')!;this.hud=this.root.querySelector('.bl-hud')!;this.brief=this.root.querySelector('.bl-brief')!;this.controls=this.root.querySelector('.bl-controls')!;this.plan=this.root.querySelector('.bl-plan')!;
+  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / BARRIER LOGISTICS</small><h2>'+job.title+'</h2></div><button type="button" data-bl="exit">Shifts</button></header><div class="bl-hud" aria-live="polite"></div><div class="bc-view bl-view"><div class="bl-plan" aria-label="Fictional drawing"></div></div><div class="bl-console"><p class="bl-brief" aria-live="polite"></p><p class="bl-voice" aria-live="polite" hidden></p><div class="bl-controls"></div><small>Game drawing only · not real site or equipment instructions.</small></div>';
+  this.view=this.root.querySelector('.bl-view')!;this.hud=this.root.querySelector('.bl-hud')!;this.brief=this.root.querySelector('.bl-brief')!;this.controls=this.root.querySelector('.bl-controls')!;this.plan=this.root.querySelector('.bl-plan')!;this.voice=new ChapterVoice(this.audio,this.root.querySelector<HTMLElement>('.bl-voice')!);
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.34;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D delivery and build area');this.view.prepend(this.renderer.domElement);host.append(this.root);
   this.scene.background=new T.Color('#78926f');this.scene.add(new T.HemisphereLight(0xd9ebff,0xb5aa7e,2.2));
   const sun=new T.DirectionalLight(0xfff3dc,2.4);sun.position.set(-5,12,9);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.1,far:40});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.025;this.scene.add(sun);
@@ -105,7 +108,7 @@ export class LogisticsShift {
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-bl]');if(!b||b.disabled)return;
    const k=b.dataset.bl;
    if(k==='exit'){this.exit();return;}
-   if(k==='reset'){this.state=newLogisticsState();this.motion=null;this.issue='';writeLogistics(this.job,this.state);this.sync();return;}
+   if(k==='reset'){this.voice.reset();this.state=newLogisticsState();this.motion=null;this.issue='';writeLogistics(this.job,this.state);this.sync();return;}
    if(this.motion)return;
    let action:LogisticsAction|null=null;
    if(k==='delivery')action={type:'delivery',truck:b.dataset.value as 'Rigid'|'Artic'};
@@ -202,6 +205,7 @@ export class LogisticsShift {
  }
  private sync(){
   const s=this.state,total=this.job.slots.length;
+  this.voice.enter(s.phase,barrierOperationsCue(this.job.id,s.phase));
   this.root.dataset.phase=s.phase;this.root.dataset.busy=String(!!this.motion);this.root.dataset.installed=String(s.installed.length);this.root.dataset.placed=String(s.placed.length);
   this.hud.textContent='Fitted '+s.installed.length+' / '+total+' · Hardware tin '+s.bolts+' / '+(s.phase==='delivery'?0:total)+' · Crew '+(s.crew?'2/2':'0/2');
   this.brief.textContent=this.issue||(s.phase==='build'&&this.job.id==='shield-stillage'?'Plan: H high panel · L low panel · P pedestrian gate · V vehicle gate. Match the numbered bay and arrow.':phaseText[s.phase]);
@@ -274,7 +278,7 @@ export class LogisticsShift {
   this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  destroy(){
-  this.dead=true;this.abort.abort();this.observer.disconnect();this.fork.dispose();
+  this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.fork.dispose();
   // Kit and shared forklift materials belong to their caches; only dispose locally
   // authored geometry that was not cloned from one of those templates.
   this.scene.remove(this.rack);for(const p of this.pieces.values())this.scene.remove(p);

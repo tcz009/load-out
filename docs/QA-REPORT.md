@@ -1,5 +1,13 @@
 # QA report — LOAD OUT
 
+## v3.3.1 — Beta, Blueprint tutorial, Jim operations voice and release checks (24 December 2026)
+
+- Owner-authorized 19 ElevenLabs Jim lines from two generated takes; both aligned to the 252 intended normalized tokens; individually cut and gain-leveled with exact measured durations and independent ASR review. New audio manifest 395 audio files; no prior audio overwritten, original forecasts retained. No music generated. See [recording evidence](review/jim-operations19.md).
+- 772/772 unit tests in 82 files, TypeScript, version consistency, 100 career level replays, 395 audio/216 asset checks, production PWA build and combined mobile Chromium 9/9 targeted application regression passed. Phone joke used actual registered MP3 response, compact subtitle, hidden duplicate bubble. Barrier, FOH, hire, touring and catalogue flows remained playable.
+- Prior exact 3.3.0 candidate GitHub run 51502604163 shards 3/9 failed stale Showroom count assertions (actual 442, previously 433). The new 442 expanded count is asserted and actual SteelShield/high panel and hardware-tin models are inspected through the Showroom. Existing touring and model assertions remain. Corrected local Chromium runs passed both affected tests. Shard 9 also exhausted the 300s aggregate Plant Yard test after reaching the scissor advanced practical. The hidden Home renderer now pauses while Plant Yard owns the overlay; each disposed course releases its WebGL context. The existing course, draw-call cap, success and persistence assertions remain intact.
+- The revised Plant Yard two-course acceptance passed actual Chromium: Height/scissor plus advanced checks and persisted tickets 21.8s, crane 9.8s. All five final Help/Plant/home mobile browser checks passed in 40.1s, including new guide byte retrieval on 320px and offline poster checks; no video precache. The new 92.48-second H.264 720×1280 guide uses genuine recorded mobile gameplay and captioned stops. Beta is visible on Home and Settings.
+- Full exact-SHA CI remains required before promotion; physical iPhone untested.
+
 ## v3.3.0 — Festival Operations and Advanced Crew private candidate (24 December 2026)
 
 - Combined source version consistency, TypeScript, 768/768 unit tests in 81 files, all 100 career levels (2,635 required and 98 bonus placements), 376 existing audio files, 216 registered assets (31 models; seven new original GLBs) and production PWA build passed. All 408 tests discovered exactly once across 14 mixed-browser release shards. The new asset assertions name all seven prop models and nine new thumbnails.

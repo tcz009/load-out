@@ -22,13 +22,17 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
   const stage = root.locator('.ks-stage');
   await expect(root).toHaveAttribute('aria-modal', 'true');
   await expect(stage).toHaveAttribute('data-kit-state', 'ready', { timeout: 60_000 });
-  await expect(root.locator('[data-kind="all"]')).toHaveText('All kit 433');
+  await expect(root.locator('[data-kind="all"]')).toHaveText('All kit 442');
   const select = async (kind:string,query:string,key:string) => {
     await root.locator(`[data-kind="${kind}"]`).click();
     await root.locator('input').fill(query);
     await root.locator(`[data-key="${key}"]`).click();
     await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60_000});
   };
+  await select('blueprint','steelshield-panel-high','blueprint:steelshield-panel-high');
+  await expect(root.locator('.ks-detail')).toContainText('Actual registered 3D asset');
+  await select('blueprint','stage-hardware-tin','blueprint:stage-hardware-tin');
+  await expect(root.locator('.ks-detail')).toContainText('Actual registered 3D asset');
   await select('blueprint','band-kick','blueprint:band-kick');
   await expect(root.locator('.ks-detail')).toContainText('Actual registered 3D asset');
   await select('cargo','led_dolly','cargo:led_dolly');

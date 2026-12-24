@@ -23,3 +23,5 @@
 
 .bl-plan[hidden]{display:none}
 .bl-plan .bl-slot{font-size:.61rem;padding:2px 3px;min-height:23px;min-width:29px}
+
+.bl-voice{margin:2px 0 6px;color:#ffe0a1;font-size:.78rem;line-height:1.2}.bl-voice[hidden]{display:none}

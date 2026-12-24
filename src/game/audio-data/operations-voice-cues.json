@@ -1,0 +1,268 @@
+[
+  {
+    "event": "gaffer.v3.ops.banter.phone",
+    "category": "banter",
+    "caption": "Oi! Don’t let me catch you with your phone out! Unless you're playing LOAD OUT, obviously.",
+    "optional": true,
+    "cooldownSec": 300,
+    "priority": 1,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.banter.phone.mp3",
+        "seconds": 6.163
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.mojo.brief",
+    "category": "crew",
+    "caption": "Right, lads. Get that stillage over to the barrier crew. Check the drawing before you start.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.mojo.brief.mp3",
+        "seconds": 6.319
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.mojo.delivery",
+    "category": "crew",
+    "caption": "That's the first stillage over. Get the pair of you together.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.mojo.delivery.mp3",
+        "seconds": 3.721
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.mojo.bolts",
+    "category": "crew",
+    "caption": "Who's got the ammo tin? Keep your game fittings accounted for, lads.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.mojo.bolts.mp3",
+        "seconds": 4.694
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.mojo.empty",
+    "category": "crew",
+    "caption": "Stillage is empty. Back to the loading bay with it.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.mojo.empty.mp3",
+        "seconds": 4.184
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.mojo.handover",
+    "category": "crew",
+    "caption": "Lovely. Check it against the drawing before we hand it over.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.mojo.handover.mp3",
+        "seconds": 3.804
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.mojo.strike",
+    "category": "crew",
+    "caption": "Show's done. Get the fittings back in the tin, barriers in the stillage, then back on the wagon.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.mojo.strike.mp3",
+        "seconds": 6.892
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.shield.brief",
+    "category": "crew",
+    "caption": "Proper festival perimeter on this one, mate. Follow the site drawing and keep the marked gates clear.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.shield.brief.mp3",
+        "seconds": 6.797
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.shield.delivery",
+    "category": "crew",
+    "caption": "Here comes the first load of solid panels. Check your game manifest.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.shield.delivery.mp3",
+        "seconds": 4.647
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.shield.handover",
+    "category": "crew",
+    "caption": "That's the perimeter in. Check your gate marks and the drawing.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.shield.handover.mp3",
+        "seconds": 4.73
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.shield.strike",
+    "category": "crew",
+    "caption": "Right, festival's over. Let's get those panels back onto the racks.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.shield.strike.mp3",
+        "seconds": 4.635
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.festival.changeover",
+    "category": "crew",
+    "caption": "Next act's waiting. Get their kit ready and the last lot back in their van.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.festival.changeover.mp3",
+        "seconds": 5.534
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.festival.speaker",
+    "category": "crew",
+    "caption": "One of the game speakers has packed up. Check the show board and find the marked spare.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.festival.speaker.mp3",
+        "seconds": 5.412
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.festival.power",
+    "category": "crew",
+    "caption": "We've lost the simulated feed, mate. Hold that cue and check your game options.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.festival.power.mp3",
+        "seconds": 5.365
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.festival.dispatch",
+    "category": "crew",
+    "caption": "Last truck away. See you at the next venue, lads.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.festival.dispatch.mp3",
+        "seconds": 4.0
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.hire.short",
+    "category": "crew",
+    "caption": "Hang about, we're short on kit. Check the order before we pay for a rush delivery.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.hire.short.mp3",
+        "seconds": 5.385
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.hire.rush",
+    "category": "crew",
+    "caption": "It's gonna cost us extra, that one. Get it here as quick as you can.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.hire.rush.mp3",
+        "seconds": 5.047
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.foh.brief",
+    "category": "crew",
+    "caption": "This one's a two-storey front of house, mate. Check the game delivery list.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.foh.brief.mp3",
+        "seconds": 5.205
+      }
+    ]
+  },
+  {
+    "event": "gaffer.v3.ops.foh.complete",
+    "category": "crew",
+    "caption": "Sound and lighting upstairs. Lovely job.",
+    "optional": false,
+    "cooldownSec": 12,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "ops/gaffer.v3.ops.foh.complete.mp3",
+        "seconds": 3.859
+      }
+    ]
+  }
+]
