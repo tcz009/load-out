@@ -6,6 +6,8 @@
 - New Stadium Exterior Site Crew shift: ten tagged fictional flatbed/stillage runs, forklift following the transporter, a visible banksman readiness check before manual lifts, fan and delivery-bike crossing markers, two drawing-matching phases and complete return of 40 virtual pedestrian barrier panels. Optional crew assistance after two manual runs.
 - Both jobs preserve progress and grade completion. Uses existing original models; fictional game logic only, not a real stadium route, lifting procedure or crowd plan.
 
+- Corrected the outdated career-lock regression assertion (unchanged game behaviour) and recorded the living festival research roadmap; no claim that the new simulation is implemented.
+
 ## 3.3.8 — Operations Manual, touring coaches and stadium changeover beta
 
 - Searchable Operations Manual in Crew Workshop and Help: real kit registry, jobs and progression, audio/media catalogue, play/inspect links, credits/rules, explicit previews and JSON/CSV exports. Existing media only; show guides and concept films distinguished.
