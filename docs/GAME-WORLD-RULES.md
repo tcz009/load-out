@@ -36,3 +36,5 @@ This is a shared rule and a reusable implementation, not a claim that every unre
 ### Event handover contract
 
 When a player sees a crew install equipment, the visible installed state must follow its animated delivery and fitting, not a scenery toggle. Reuse `src/barrier/event-handover-rules.ts` and the ordered handover in [LIVE-EVENT-SIM-RULES.md](LIVE-EVENT-SIM-RULES.md); other departments and Big Field Day are adoption targets, not automatically implemented. Regression tests must reject missing delivery, unfinished runs, moving or unparked plant, an unfinished rigid exit, and premature strike.
+
+In Main Mojo and Big Job, outer Ped sections can start in parallel; stage-side sections that overlap the original game forklift drop zones remain open until carrier work is complete. Site crews tow and enclose light towers during load-in and keep the buggies in their local pockets until both plant vehicles are physically parked and idle. The buggies then traverse their checked routes to the backstage bays before the final crossing is fitted. Their reverse recovery retains the same exact mesh and actor collision checks.
