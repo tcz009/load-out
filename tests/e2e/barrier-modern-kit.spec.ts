@@ -13,6 +13,7 @@ test('all Barrier Crew training jobs use the right articulated crew and detailed
   await expect(shift).toHaveAttribute('data-crew-in-frame',count);
   await expect(shift).toHaveAttribute('data-kit-art',art);
   await expect(shift.locator('canvas')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>{const root=document.querySelector('.bc-shift[data-kit-art]')!,footer=root.querySelector('.bc-footer')!,challenge=root.querySelector('.bc-challenge')!,caption=document.querySelector('#gaffer-subtitle')!;return Number.parseFloat(getComputedStyle(caption).bottom)>=footer.getBoundingClientRect().height+challenge.getBoundingClientRect().height+6;})).toBe(true);
   const action=shift.locator('[data-bc=pick]'),a=await action.boundingBox(),v=await shift.locator('.bc-view').boundingBox();expect(a!.y).toBeGreaterThanOrEqual(v!.y+v!.height-1);expect(a!.height).toBeGreaterThanOrEqual(44);
   await page.waitForTimeout(200);
   await page.screenshot({path:info.outputPath(family+'-initial.png')});
