@@ -6,7 +6,7 @@ import {BARRIER_FAMILIES,barrierKey} from '../../src/barrier/barrier-progression
 import {LOGISTICS_JOBS} from '../../src/barrier/logistics-plan';
 import {ARTIC_JOBS} from '../../src/barrier/artic-unload-state';
 import {CAPSTONE_FAMILIES,CAPSTONE_KEY,CAPSTONE_SITE_KEY,FINAL_MOJO_KEY} from '../../src/barrier/capstone-plan';
-import {FESTIVAL_ADMISSION_SECS,CROWD_CLEAR_SECS,SWEEP_SECS} from '../../src/barrier/working-site-visuals';
+import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,CROWD_CLEAR_SECS,SWEEP_SECS} from '../../src/barrier/working-site-visuals';
 test('Main Mojo cannot handover before real stock delivery, backstage park and actual final Ped fitting',async({page},info)=>{
  test.setTimeout(420000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:844,height:390});
  const state=initialSite();state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);state.loads=SITE_LOADS.map(()=> 'yard');state.yardOrder=SITE_LOADS.map((_,i)=>i);state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);state.position={x:-28,z:29.5};state.helper.position={x:-26,z:18};
@@ -44,11 +44,15 @@ test('saved post-cleaning get-out resumes solo Ped recovery before moving plant 
  const history=await page.evaluate(()=>(window as any).pedReverseHistory);expect(history.some((r:any)=>r.phase==='show'&&r.count!=='36'&&r.parked==='true')).toBe(true);expect(history.find((r:any)=>r.phase==='strike')?.count).toBe('0');expect(history.some((r:any)=>r.stack==='return-forks')).toBe(true);await page.screenshot({path:info.outputPath('recovered-rack-before-continued-strike.png')});
 });
 test('fresh Main Mojo Full Auto builds the entire real site before public admission with all carts and plant parked',async({page},info)=>{
- test.setTimeout(900000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:844,height:390});
+ test.setTimeout(1800000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:844,height:390});
  await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();const s=page.locator('.ws-shift');
  await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await expect(s).toHaveAttribute('data-fitted','0');await expect(s).toHaveAttribute('data-public-count','0');
  await page.evaluate(()=>{const timer=setInterval(()=>{const r=document.querySelector('.ws-shift');if(!r){clearInterval(timer);return;}console.log('FULL-SITE',JSON.stringify(Object.fromEntries(['phase','fitted','stagePedInstalled','stagePedStack','buggiesParked','buggyBlockedBy','truckState','showPlantParked','handoverStep','auto','x','z','helperX','helperZ'].map(k=>[k,(r as HTMLElement).dataset[k]]))));},10000);});page.on('console',m=>{if(m.text().startsWith('FULL-SITE'))console.log(m.text());});
+ await s.evaluate(root=>{const observer=new MutationObserver(()=>{if(root.getAttribute('data-phase')==='show'&&root.getAttribute('data-auto')==='true'){(root.querySelector('[data-ws=auto]') as HTMLButtonElement).click();observer.disconnect();}});observer.observe(root,{attributes:true,attributeFilter:['data-phase']});});
  await s.locator('[data-ws=auto]').click();await s.locator('[data-ws=pace]').click();await expect(s).toHaveAttribute('data-phase','show',{timeout:720000});
  await expect(s).toHaveAttribute('data-fitted',String(SITE_SLOTS.length));await expect(s).toHaveAttribute('data-stage-ped-installed',String(STAGE_PED_SECTIONS.length));await expect(s).toHaveAttribute('data-buggies-parked','4');await expect(s).toHaveAttribute('data-show-plant-parked','true');await expect(s).toHaveAttribute('data-truck-state','away');await expect(s).toHaveAttribute('data-vehicle-gate-state','closed');
  await s.locator('[data-ws=camera]').click();await page.screenshot({path:info.outputPath('fresh-entire-site-ready-for-show.png')});
+ await expect(s).toHaveAttribute('data-auto','false');await expect(s).toHaveAttribute('data-public-count',String(FESTIVAL_GUESTS),{timeout:180000});await page.screenshot({path:info.outputPath('fresh-show-admitted-guests.png')});
+ await s.locator('[data-ws=strike]').click();await expect(s).toHaveAttribute('data-phase','strike',{timeout:300000});await expect(s).toHaveAttribute('data-public-count','0');await expect(s).toHaveAttribute('data-stage-ped-installed','0');
+ await s.locator('[data-ws=auto]').click();await s.locator('[data-ws=pace]').click();await expect(s).toHaveAttribute('data-stage-ped-stack','returned',{timeout:180000});await expect(s).toHaveAttribute('data-phase','complete',{timeout:480000});await expect(s).toHaveAttribute('data-tower-crew-phase','returned',{timeout:240000});await expect(s).toHaveAttribute('data-auto','false',{timeout:60000});await expect(s).toHaveAttribute('data-truck-state','away');await expect(s).toHaveAttribute('data-vehicle-gate-state','closed');await expect(s).toHaveAttribute('data-buggies-parked','0');await expect(s).toHaveAttribute('data-fitted','0');await page.screenshot({path:info.outputPath('fresh-entire-shift-returned.png')});
 });
