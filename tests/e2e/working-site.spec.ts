@@ -1,7 +1,7 @@
 import {test,expect,type Page} from '@playwright/test';
 import {openWorkshopJob} from './helpers';
 import {FESTIVAL_GUESTS} from '../../src/barrier/working-site-visuals';
-import {TRUCK_ORDER,SITE_LOADS,SITE_SLOTS} from '../../src/barrier/working-site-plan';
+import {TRUCK_ORDER,SITE_LOADS,SITE_SLOTS,SITE_KEY,initialSite} from '../../src/barrier/working-site-plan';
 async function start(page:Page){await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');await page.locator('[data-bch=working-site]').click();const shift=page.locator('.ws-shift');await expect(shift).toHaveAttribute('data-machine-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-helper-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-truck-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-rendered','true');await expect(shift).toHaveAttribute('data-production','soundcheck');return shift;}
 const button=(page:Page,key:string)=>page.locator(`.ws-shift [data-ws="${key}"]`);
 async function go(page:Page,to:'pickup'|'drop'){const shift=page.locator('.ws-shift');if(!await button(page,to).isEnabled()){await button(page,'route').click();await expect(button(page,to)).toBeEnabled({timeout:60000});}await expect(shift).toHaveAttribute('data-driving','false');}
@@ -21,6 +21,8 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
  await page.emulateMedia({reducedMotion:'reduce'});
  const s=await start(page);
  await expect(s).toHaveAttribute('data-site-staff','4');
+ await expect(s).toHaveAttribute('data-site-towers','4');
+ await expect(s).toHaveAttribute('data-site-lighting','stowed');
  await expect(s).toHaveAttribute('data-site-scenery','11');
  await expect(s).toHaveAttribute('data-site-signs','8');
  await expect.poll(async()=>Number(await s.getAttribute('data-perimeter-panels'))).toBeGreaterThan(80);
@@ -72,8 +74,12 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
  await button(page,'auto').click();
  await button(page,'pace').click();
  await expect(s).toHaveAttribute('data-egress-state','clearing',{timeout:120000});
+ await expect(s).toHaveAttribute('data-site-lighting','lit',{timeout:12000});
  await expect(s).toHaveAttribute('data-fitted','93');
  await expect(s).toHaveAttribute('data-egress-state','sweeping',{timeout:90000});
+ await expect(s).toHaveAttribute('data-site-lighting','lit');
+ await expect(s).toHaveAttribute('data-site-lighting-mast','1.000');
+ await expect(s).toHaveAttribute('data-site-lighting-powered','true');
  await expect(s).toHaveAttribute('data-public-count','0');
  await expect(s).toHaveAttribute('data-cleaners-sweeping','10');
  await expect(s).toHaveAttribute('data-fitted','93');
@@ -82,6 +88,7 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
  await expect(s).toHaveAttribute('data-public-count','0');
  await expect(s).toHaveAttribute('data-pace','4');
  await expect(s).toHaveAttribute('data-phase','complete',{timeout:300000});
+ await expect(s).toHaveAttribute('data-site-lighting-powered','false');
  await expect(s).toHaveAttribute('data-auto','false');
  await expect(s).toHaveAttribute('data-fitted','0');
  await expect(s).toHaveAttribute('data-loads',SITE_LOADS.map(()=> 'returned').join(','));
@@ -121,6 +128,9 @@ test('normal-motion full build two drivers complete closed drawing and live reve
  await expect(s).toHaveAttribute('data-egress-state','clearing',{timeout:90000});
  await expect(s).toHaveAttribute('data-fitted','93');
  await expect(s).toHaveAttribute('data-egress-state','sweeping',{timeout:90000});
+ await expect(s).toHaveAttribute('data-site-lighting','lit');
+ await expect(s).toHaveAttribute('data-site-lighting-mast','1.000');
+ await expect(s).toHaveAttribute('data-site-lighting-powered','true');
  await expect(s).toHaveAttribute('data-public-count','0');
  await expect(s).toHaveAttribute('data-cleaners-sweeping','10');
  await expect(s).toHaveAttribute('data-fitted','93');
@@ -144,4 +154,17 @@ test('Home directly opens the main stage build without searching workshops',asyn
  const site=page.locator('.ws-shift');await expect(site).toHaveAttribute('data-rendered','true',{timeout:120000});
  await expect(site).toHaveAttribute('data-public-count','0');
  await button(page,'exit').click();await expect(page.locator('[data-bch=working-site]')).toBeVisible();
+});
+
+
+test('night strike resumes with diesel towers already extended and powered',async({page},info)=>{
+ const state=initialSite();state.phase='strike';state.handover=true;state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);
+ state.loads=SITE_LOADS.map(()=> 'yard');state.yardOrder=SITE_LOADS.map((_,i)=>i);
+ state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);
+ await page.addInitScript(({key,state})=>{if(!sessionStorage.getItem('lighting-fixture')){localStorage.setItem(key,JSON.stringify(state));sessionStorage.setItem('lighting-fixture','1');}},{key:SITE_KEY,state});
+ await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
+ const shift=page.locator('.ws-shift');await expect(shift).toHaveAttribute('data-rendered','true',{timeout:60000});
+ await expect(shift).toHaveAttribute('data-phase','strike');await expect(shift).toHaveAttribute('data-site-towers','4');await expect(shift).toHaveAttribute('data-site-lighting','lit');await expect(shift).toHaveAttribute('data-site-lighting-powered','true');
+ await button(page,'fly').click();await page.setViewportSize({width:1280,height:720});await page.waitForTimeout(500);
+ await page.screenshot({path:info.outputPath('night-towers-resumed.png')});
 });
