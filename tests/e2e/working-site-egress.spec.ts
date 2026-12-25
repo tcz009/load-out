@@ -4,7 +4,7 @@ import {SITE_KEY,SITE_LOADS,SITE_SLOTS,TRUCK_DOCK,initialSite} from '../../src/b
 import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,FESTIVAL_PIT_GUESTS,FESTIVAL_GENERAL_GUESTS,FESTIVAL_OUT,FESTIVAL_RIGID_ROUTE} from '../../src/barrier/working-site-visuals';
 
 test('Main Mojo guests use signed OUT and walk beyond the outer field before cleaning and plant',async({page},info)=>{
- test.setTimeout(360000);await page.setViewportSize({width:844,height:390});await page.emulateMedia({reducedMotion:'no-preference'});
+ test.setTimeout(900000);await page.setViewportSize({width:844,height:390});await page.emulateMedia({reducedMotion:'no-preference'});
  const state=initialSite();state.phase='show';state.handover=true;state.position=SHOW_PRIMARY_PARK.center;state.heading=SHOW_PRIMARY_PARK.heading;state.helper.position=SHOW_HELPER_PARK.center;state.helper.heading=SHOW_HELPER_PARK.heading;state.stagePedStack='site';state.stagePedInstalled=STAGE_PED_SECTIONS.map(p=>p.id);state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);
  state.loads=SITE_LOADS.map(()=> 'yard');state.yardOrder=SITE_LOADS.map((_,i)=>i);state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);
  await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));},{key:SITE_KEY,state});
@@ -34,7 +34,11 @@ test('Main Mojo guests use signed OUT and walk beyond the outer field before cle
   (window as EgressWindow).egressProof={samples,observer};
  });
  const started=Date.now();await action('strike').click();
- await expect(s).toHaveAttribute('data-phase','strike',{timeout:180000});
+ // In the actual slow Chromium trace, 180.016 wall seconds reached only
+ // 28.33 simulated seconds: public=0, cleaners=10, all 36 Peds still
+ // installed, lamps lit, both plant parked. Reserve the complete normal-
+ // motion sweep plus the new physical Ped recovery without skipping checks.
+ await expect(s).toHaveAttribute('data-phase','strike',{timeout:600000});
  await expect(s).toHaveAttribute('data-public-count','0');await expect(s).toHaveAttribute('data-egress-state','clear');
  const samples=await page.evaluate(()=>{const proof=(window as EgressWindow).egressProof!;proof.observer.disconnect();return proof.samples;});
  await info.attach('observed-egress-frames.json',{body:JSON.stringify(samples,null,2),contentType:'application/json'});
