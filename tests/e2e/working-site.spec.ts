@@ -1,3 +1,4 @@
+import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,STAGE_PED_SECTIONS} from '../../src/barrier/stage-ped-plan';
 import {test,expect,type Page} from '@playwright/test';
 import {openWorkshopJob} from './helpers';
 import {FESTIVAL_GUESTS} from '../../src/barrier/working-site-visuals';
@@ -23,7 +24,7 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
  await expect(s).toHaveAttribute('data-site-staff','4');
  await expect(s).toHaveAttribute('data-site-towers','4');
  await expect(s).toHaveAttribute('data-site-lighting','stowed');
- await expect(s).toHaveAttribute('data-site-scenery','11');
+ await expect(s).toHaveAttribute('data-site-scenery','13');
  await expect(s).toHaveAttribute('data-site-signs','8');
  await expect.poll(async()=>Number(await s.getAttribute('data-perimeter-panels'))).toBeGreaterThan(80);
  await button(page,'auto').tap();
@@ -87,7 +88,8 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
  await expect(s).toHaveAttribute('data-pace','4');
  await expect(s).toHaveAttribute('data-phase','complete',{timeout:300000});
  await expect(s).toHaveAttribute('data-site-lighting-powered','false');
- await expect(s).toHaveAttribute('data-auto','false');
+ await expect(s).toHaveAttribute('data-tower-crew-phase','returned',{timeout:180000});
+ await expect(s).toHaveAttribute('data-auto','false',{timeout:60000});
  await expect(s).toHaveAttribute('data-fitted','0');
  await expect(s).toHaveAttribute('data-loads',SITE_LOADS.map(()=> 'returned').join(','));
  await expect.poll(()=>s.evaluate(e=>Number((e as HTMLElement).dataset.primaryStrikeJobs)+Number((e as HTMLElement).dataset.helperStrikeJobs)),{timeout:30000}).toBe(SITE_LOADS.length*2);
@@ -187,7 +189,7 @@ test('night strike resumes with diesel towers already extended and powered',asyn
 
 test('manual night egress cranks the towers up before the lamps switch on',async({page},info)=>{
  test.setTimeout(180000);
- const state=initialSite();state.phase='show';state.handover=true;state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);
+ const state=initialSite();state.phase='show';state.handover=true;state.position=SHOW_PRIMARY_PARK.center;state.heading=SHOW_PRIMARY_PARK.heading;state.helper.position=SHOW_HELPER_PARK.center;state.helper.heading=SHOW_HELPER_PARK.heading;state.stagePedStack='site';state.stagePedInstalled=STAGE_PED_SECTIONS.map(p=>p.id);state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);
  state.loads=SITE_LOADS.map(()=> 'yard');state.yardOrder=SITE_LOADS.map((_,i)=>i);
  state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);
  await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));},{key:SITE_KEY,state});
