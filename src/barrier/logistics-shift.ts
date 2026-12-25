@@ -106,6 +106,8 @@ export class LogisticsShift {
  private issue='';
  private time=0;
  private dead=false;
+ private redraw=true;
+ private renderClock=0;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private job:LogisticsJob){
   this.state=readLogistics(job);
   this.root=document.createElement('section');this.root.className='bc-shift bl-shift';this.root.dataset.logistics=job.id;this.root.dataset.family=job.mode??'legacy';
@@ -152,7 +154,7 @@ export class LogisticsShift {
   this.fork.root.rotation.y=Math.PI;this.fork.root.position.set(-4.5,0,this.gateRack?6.1:4.5);this.scene.add(this.fork.root);
   if(job.survey){
    const rig=new VehicleRig(vehicleDef('artic44'),{primary:'#263c75',stripe:'#ffce49'});this.nativeTruck=rig;this.truck=rig.root;rig.root.scale.set(.55,.5,.5);rig.root.position.set(DOCK.x-1.375,.55,-4.95);rig.setCameraSide(1);rig.setDoorOpenness(1,true);this.scene.add(rig.root);
-   void rig.loadFleetModel().then(()=>{if(!this.dead){this.root.dataset.truckArt=rig.getFleetState().status;rig.setCameraSide(1);rig.setDoorOpenness(1,true);}});
+   void rig.loadFleetModel().then(()=>{if(!this.dead){this.root.dataset.truckArt=rig.getFleetState().status;rig.setCameraSide(1);rig.setDoorOpenness(1,true);this.redraw=true;}});
    void this.fork.loadFleetModel().then(()=>{if(!this.dead){this.root.dataset.machineArt=this.fork.fleet.status;this.sceneSync();}});
   }else{this.truck=this.truckArt(job.truck);if(job.mode==='arena')this.truck.scale.x=1.25;this.truck.position.set(DOCK.x,0,3.55);this.truck.rotation.y=0;this.scene.add(this.truck);}
 
@@ -269,7 +271,7 @@ export class LogisticsShift {
   this.baseCameraTarget.set(centerX,.55,centerZ);this.baseHalfWidth=hw;
   Object.assign(this.camera,{left:-hw,right:hw,top:hh,bottom:-hh});
   this.camera.position.set(centerX+(a<.9?2.8:7.0),13.5,centerZ+16);this.camera.lookAt(centerX,.55,centerZ);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
-  this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(w,h,false);this.align();
+  this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(w,h,false);this.align();this.redraw=true;
  }
  private align(){
   for(const b of this.plan.querySelectorAll<HTMLElement>('[data-slot]')){
@@ -324,6 +326,7 @@ export class LogisticsShift {
   this.resize();this.sceneSync();
  }
  private sceneSync(){
+  this.redraw=true;
   const s=this.state,phase=s.phase,returning=this.motion?.kind==='crew'&&this.motion.reverse?this.motion.slot?.id:null;
   if(this.carryFolded)this.carryFolded.visible=false;if(this.carryQueue)this.carryQueue.visible=false;if(this.folding)this.folding.root.visible=false;
   const dock=gateCargo(this.job).length?ARENA_DOCK:DOCK;const rackAt=['gate-delivery','pair','build','collect','gate-return','strike','dispatch'].includes(phase)?RACK:dock;
@@ -383,8 +386,13 @@ export class LogisticsShift {
   // Keep the plan readable at rest. During an action, follow the kit with a closer shot.
   if(!reduced){const mix=smooth(u/.13)*(1-smooth((u-.85)/.15)),a=this.view.clientWidth/Math.max(1,this.view.clientHeight);const center=this.baseCameraTarget.clone().lerp(subject,mix),hw=T.MathUtils.lerp(this.baseHalfWidth,Math.max(m.kind==='forklift'?3.4:2.15,2.0*a),mix);this.camera.left=-hw;this.camera.right=hw;this.camera.top=hw/a;this.camera.bottom=-hw/a;this.camera.position.set(center.x+T.MathUtils.lerp(a<.9?2.8:7,3.7,mix),center.y+T.MathUtils.lerp(12.95,5.7,mix),center.z+T.MathUtils.lerp(16,8.9,mix));this.camera.lookAt(center);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();}
  }
- update(dt:number){
+ update(dt:number,rawDt=dt){
+  if(this.dead||document.hidden||!Number.isFinite(rawDt)||rawDt>2)return;
+  dt=Math.min(.12,Math.max(0,rawDt));
+  this.renderClock+=dt;
   this.time+=dt;
+  const motionActive=!!this.motion;
+  const gateMoving=!!this.megaRig?.root.visible&&this.megaRig.doors.some((d,i)=>Math.abs(d.rotation.y-(i===0?-1:1)*(this.state.megaOpen?Math.PI/2:0))>.0005);
   if(this.megaRig?.root.visible){const a=this.state.megaOpen?Math.PI/2:0;for(const [i,d] of this.megaRig.doors.entries())d.rotation.y=T.MathUtils.lerp(d.rotation.y,(i===0?-1:1)*a,Math.min(1,dt*9));this.root.dataset.gateAngle=String(Math.abs(this.megaRig.doors[0].rotation.y));}
   if(this.motion){
    const m=this.motion,u=clamp((m.time+=dt)/m.duration),walk=ease(u),p=m.from.clone().lerp(m.to,walk);
@@ -419,7 +427,7 @@ export class LogisticsShift {
    this.root.dataset.publicCount=String(audience);
    this.bulbs.forEach((b,i)=>{const m=b.material as T.MeshStandardMaterial;m.emissive.set(i%2?'#bd478a':'#28a6ff');m.emissiveIntensity=1.6+.6*Math.sin(this.time*3+i);});
   }else{this.showElapsed=0;this.root.dataset.publicCount='0';this.spectators.forEach(p=>p.root.visible=false);this.bulbs.forEach(b=>{(b.material as T.MeshStandardMaterial).emissiveIntensity=0;});}
-  this.nativeTruck?.update(dt);this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+  this.nativeTruck?.update(dt);if(this.redraw||((motionActive||gateMoving||publicOpen)&&this.renderClock>=1/30)){this.renderClock=0;this.redraw=false;this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';}
  }
  destroy(){
   this.mojoCrew?.dispose();this.folding?.dispose();this.megaRig?.dispose();this.nativeTruck?.dispose();this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.fork.dispose();

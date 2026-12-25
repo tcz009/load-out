@@ -1,3 +1,17 @@
+## v3.4.32 — Responsive site simulation and touch reliability
+
+- Bounded simulation catch-up for scripted site activity; direct steering retains stable short steps and hidden tabs do not advance.
+- Static logistics views render on change instead of continuously, preserving visible motion and real placement, show and strike.
+- Short-phone event-builder controls remain scrollable, and the film cancel button stays in the header.
+
+## v3.4.31 — Compact phone controls and regression repairs
+
+- Compact forklift controls, event builder scrolling, multiword showroom search, and current gameplay assertions.
+
+## v3.4.30 — Night get-out lighting
+
+- Four towable diesel floodlights wind up before power, stay lit through cleaning and strike, then turn off before lowering.
+
 ## v3.4.29 — Festival visual polish
 
 - Richer trackway, grass, broadleaf trees, rigged lighting, monitor wedges and animated LED display.

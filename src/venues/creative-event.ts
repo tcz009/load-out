@@ -204,7 +204,7 @@ export class CreativeEvent{
   // Reconstruct the exact saved layout for a film of a finished show, without
   // editing the draft, creating orders, replaying receipts, or modifying stock.
   for(const item of draft.items)this.models.setInstalled(item.key,itemPartCount(item));this.models.show(draft);this.models.operationLook('normal');this.living.setFilmMode(true);
-  this.render();el(this.root,'.ce-afterfilm').scrollIntoView({block:'nearest'});this.marker.visible=false;if(this.grid)this.grid.visible=false;const overlay=el(this.root,'.ce-film-title');overlay.hidden=false;el(overlay,'[data-ce=film-title-overlay]').textContent=eventName;el(overlay,'[data-ce=film-venue-overlay]').textContent=venueName;
+  this.render();this.root.scrollTop=0;this.marker.visible=false;if(this.grid)this.grid.visible=false;const overlay=el(this.root,'.ce-film-title');overlay.hidden=false;el(overlay,'[data-ce=film-title-overlay]').textContent=eventName;el(overlay,'[data-ce=film-venue-overlay]').textContent=venueName;
   const stages=this.showStages(),scale=Math.max(spec.width,spec.length),aspect=Math.max(.68,Math.min(1,this.camera.aspect)),wideTarget=new T.Vector3();
   const wide={position:new T.Vector3(scale*.36/aspect,scale*.43/aspect,scale*.48/aspect),target:wideTarget};
   const pose=(stage:CreativeItem,side:number)=>{

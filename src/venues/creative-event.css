@@ -293,3 +293,23 @@
 }
 
 .ce-job .vt-head>[data-ce-action=cancel-film]:not([hidden]){display:block;flex:0 0 auto;min-height:40px;max-width:104px;background:#813e38;color:white;font-size:11px;padding:4px 8px;white-space:normal}
+
+/* A film's cancel action belongs to the visible header, independent of which
+   live or build panel was last scrolled. Keep it above the canvas and avoid
+   accidental programmatic scrolling of the outer fixed game screen. */
+.ce-job .vt-head{flex-shrink:0;min-width:0;position:relative;z-index:5}
+.ce-job .vt-head>div{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+.ce-job .vt-head>button{flex-shrink:0}
+.ce-job .vt-head>[data-ce-action=cancel-film]:not([hidden]){position:relative;z-index:1;pointer-events:auto}
+@media(max-width:760px){.ce-job,.ce-job .ce-body{overflow:clip}}
+/* On short screens the build scroll viewport must include the entire next-kit
+   button, with no sticky nav masking the same touch target. */
+@media(max-width:360px) and (max-height:680px) and (orientation:portrait){
+ .ce-job .ce-work-nav{position:static}
+ .ce-job .ce-build{scroll-padding:4px 0}
+ .ce-job .ce-build button{scroll-margin:4px 0}
+ .ce-job .ce-view{flex-basis:min(28svh,176px);min-height:148px;max-height:28svh}
+ .ce-job .ce-panel{gap:3px;padding:4px}
+ .ce-job .ce-status{max-height:27px}
+ .ce-job .ce-checklist span{padding:2px 2px}
+}

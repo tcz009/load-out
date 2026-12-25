@@ -441,7 +441,7 @@ export class BarrierShift {
  }
  private start(job:Job){if(this.active)return;this.audio.play('click');this.menu.hidden=true;this.active=new BarrierJob(this.root,this.audio,()=>this.menuBack(),job);}
  private menuBack(){this.active?.destroy();this.active=null;this.menu.hidden=false;this.renderMenu();this.menu.querySelector<HTMLButtonElement>('button[data-job]')?.focus();}
- update(dt:number){this.active?.update(dt);}
+ update(dt:number,rawDt=dt){if(this.active instanceof WorkingSiteShift||this.active instanceof LogisticsShift)this.active.update(dt,rawDt);else this.active?.update(dt);}
  destroy(){this.abort.abort();this.active?.destroy();this.root.remove();}
 }
 export async function openBarrierShift(host:HTMLElement,audio:AudioEngine,onExit:()=>void):Promise<BarrierShift>{

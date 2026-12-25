@@ -4679,7 +4679,7 @@ export class LoadOutApp {
       if (this.exteriorJob || this.stadiumJob || this.emptiesJob || this.plantYard || this.crewContracts || this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
         this.telehandler?.update(dt);
         this.followspot?.update(dt);
-        this.barrierShift?.update(dt);
+        this.barrierShift?.update(dt, rawDt);
         this.cableCrew?.update(dt);
         this.receivingJob?.update(dt);
         this.siteAccessJob?.update(dt);
