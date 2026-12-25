@@ -1,86 +1,141 @@
 import * as T from 'three';
-import {human,pose} from '../barrier/barrier-shift';
 import {kitModel,loadKitModels} from '../truss/kit-models';
 import {buildForklift,buildFlatbed} from '../forklift/forklift-rigs';
 import {FORKLIFTS,FLATBEDS} from '../forklift/forklift-data';
-import {BATCHES,SEGMENTS,panelsAvailable,crossingFor,type ExteriorState,type Batch,type Action} from './exterior-plan';
+import {BATCHES,SEGMENTS,type Action,type ExteriorState} from './exterior-plan';
+import {ARENA,ARENA_GAP,CREW,CROSSING_HALF,CROSSING_X,FENCES,GATE,GUESTS,LANE,PANEL_WIDTH,PORTICO_SOLIDS,SHELTER,SITES,STATION,padCentre,rackSlot,type Site} from './exterior-layout';
+import {ExteriorSim} from './exterior-sim';
+import {PeopleBatch} from './exterior-people';
 
-export const preloadExterior=()=>loadKitModels(['review-ped-barrier','pedestrian-barrier-stillage']);
+export const preloadExterior=()=>loadKitModels(['review-ped-barrier']);
 const colours=[0x5bb5f6,0xffba51,0xc6d8e2];
-const pads:Record<string,[number,number]>={'a-short':[-3.1,-1.4],'a-long':[.2,-2.0],'a-mid':[-2.6,.1],'a-six':[-4.3,-.6],'b-short':[-1.6,2.8],'b-long':[4.0,1.9],'b-mid':[2.1,.9],'b-six':[-1.1,3.6],'a-out':[.4,-.2],'b-out':[1.15,4.8]};
-const bayPos=(b:Batch)=>new T.Vector3(-5.1+(BATCHES.indexOf(b)%2)*.6,0,-.6+Math.floor(BATCHES.indexOf(b)/2)*.8);
-const yardPos=(b:Batch)=>new T.Vector3(-8.0+(BATCHES.indexOf(b)%2)*.9,0,.4+Math.floor(BATCHES.indexOf(b)/2)*.85);
-const truckPos=(stadium=false)=>new T.Vector3(stadium?-6.15:-7.1,.65,stadium?1.4:-2.5);
-const fitUnit=(id:'review-ped-barrier'|'pedestrian-barrier-stillage',width:number)=>{
- const src=kitModel(id);if(!src)throw new Error('Exterior native artwork unavailable: '+id);
- const copy=src.clone(true),bounds=new T.Box3().setFromObject(copy),size=bounds.getSize(new T.Vector3()),c=bounds.getCenter(new T.Vector3());
- const inner=new T.Group();copy.position.sub(new T.Vector3(c.x,bounds.min.y,c.z));inner.add(copy);
- if(size.z>size.x)inner.rotation.y=Math.PI/2;
- const root=new T.Group();root.add(inner);root.scale.setScalar(width/Math.max(size.x,size.z,.01));return root;
-};
-/** Deliberately fictional diorama with labelled game pads, no real geography. */
+type Part=[number,number,number,number,number,number];
+/** Open stillage frame: skids leave a real pocket for the forks. */
+const FRAME:Part[]=[[0,.155,0,2.34,.05,.95],[-.98,.07,0,.12,.14,.95],[.98,.07,0,.12,.14,.95],...[-1,1].flatMap(x=>[-1,1].map((z):Part=>[x*1.19,.62,z*.44,.06,.98,.06])),[-1.19,1.09,0,.06,.06,.9],[1.19,1.09,0,.06,.06,.9]];
+const VIEW=new T.Vector3(9,19,21).normalize(),TILT=VIEW.y;
+/** Fictional diorama that only draws ExteriorSim; nothing here moves by itself. */
 export class ExteriorScene{
- readonly root=document.createElement('div');
- private scene=new T.Scene();private camera=new T.OrthographicCamera(-1,1,1,-1,.1,80);
+ readonly root=document.createElement('div');readonly sim:ExteriorSim;pace=1;whole=false;
+ private scene=new T.Scene();private camera=new T.OrthographicCamera(-1,1,1,-1,.1,260);
  private renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});
- private room=new T.Group();private segmentObjects=new Map<string,T.Group>();private markers=new Map<string,T.Mesh>();
- private racks=new Map<Batch,T.Group>();private fork=buildForklift(FORKLIFTS[0]);private truck=buildFlatbed(FLATBEDS.dropside35);
- private walkers:T.InstancedMesh;private crossing=new T.Group();private bike=new T.Group();private crewPerson=human('#ff9d27','#d8b08a',true);private banksman=this.crewPerson.root;private spotMotion:number|null=null;private ownedGeo=new Set<T.BufferGeometry>();private ownedMat=new Set<T.Material>();
- private observer:ResizeObserver;private frame=0;private destroyed=false;private state:ExteriorState|null=null;private travel:{start:number;from:T.Vector3;to:T.Vector3}|null=null;private motion:{from:T.Vector3;to:T.Vector3;start:number;batch:Batch;returning:boolean}|null=null;
- constructor(){
+ private room=new T.Group();private markers=new Map<string,T.Mesh>();private panels:{local:T.Matrix4;batch:T.InstancedMesh}[]=[];private frames:T.InstancedMesh;
+ private truck=buildFlatbed(FLATBEDS.dropside35);private door=new T.Group();private forks:Record<Site,ReturnType<typeof buildForklift>>={yard:buildForklift(FORKLIFTS[0]),bay:buildForklift(FORKLIFTS[0])};private carriage=0;
+ private crew=new PeopleBatch(CREW+1,true);private public=new PeopleBatch(GUESTS+2,false);private bike=new T.Group();
+ private ownedGeo=new Set<T.BufferGeometry>();private ownedMat=new Set<T.Material>();
+ private observer:ResizeObserver;private frame=0;private resizing=0;private last=0;private destroyed=false;private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;private view={x:-24,z:0,w:25,d:21};private snap=true;private assist=1;private held=false;private wasBusy=false;private label='';private published=0;
+ constructor(state:ExteriorState,private changed:()=>void){
+  this.sim=new ExteriorSim(state);
   this.root.className='sx-scene';this.root.dataset.testid='stadium-exterior-scene';
   this.renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));this.renderer.setClearColor(0x253e55);this.renderer.outputColorSpace=T.SRGBColorSpace;this.root.append(this.renderer.domElement);
   this.renderer.domElement.setAttribute('aria-label','Fictional stadium and station game board');
-  this.scene.add(this.room,new T.HemisphereLight(0xf1f5ff,0x526779,2.2));const sun=new T.DirectionalLight(0xffefc8,2.1);sun.position.set(-5,11,6);this.scene.add(sun);
-  this.box(0,-.2,0,18,.38,13,0x6c8a77);this.box(-.9,.01,0,12.7,.07,9.2,0x858e96);
-  this.box(-6.7,.04,-.5,2.7,.08,9.7,0x5e6773);for(let i=0;i<10;i++)this.box(-6.65,.095,-4.7+i*.86,.08,.02,.43,0xf1d685);this.box(-5.15,.085,.1,2.15,.06,8.8,0xa0a5a4);
-  // Abstract arena shell: curved tiers and contrasting roof ring.
-  const shell=this.cylinder(4.2,2.35,0x7f91a0);shell.position.set(4.4,1.18,-3.7);shell.scale.set(1,.95,.64);this.room.add(shell);
-  const top=this.cylinder(4.32,.17,0xcbd6da);top.position.set(4.4,2.36,-3.7);top.scale.z=.64;this.room.add(top);
-  const inset=this.cylinder(3.35,.12,0x31475c);inset.position.set(4.4,2.46,-3.7);inset.scale.z=.64;this.room.add(inset);
-  for(let i=0;i<18;i++){const angle=i*Math.PI*2/18;const pillar=this.box(4.4+4.12*Math.cos(angle),1.12,-3.7+2.63*Math.sin(angle),.15,2.15,.15,0xd2d7dd);pillar.rotation.y=-angle;}
-  this.box(3.45,.55,-1.08,2.2,1.05,.10,0x203444);this.sign(3.45,1.4,-1.01,2.55,.58,'ARENA',0x284358);
-  // Fictional station entrance; original signage, no real location.
-  this.box(-3.1,.75,4.3,2.8,1.5,1.2,0x7c6550);this.box(-3.1,1.56,4.3,3.1,.18,1.45,0xd4b795);
-  this.box(-3.1,.63,4.94,1.6,1.18,.07,0x313b46);this.sign(-3.1,1.36,4.97,2.88,.45,'STATION',0x344960);
-  this.truck.root.scale.setScalar(.64);this.truck.root.position.set(-7.1,0,-2.5);this.scene.add(this.truck.root);
-  this.fork.root.scale.setScalar(.58);this.fork.root.position.set(-6.2,0,.2);this.fork.root.rotation.y=.2;this.scene.add(this.fork.root);
-  for(const [i,b] of BATCHES.entries()){
-   const p=bayPos(b);this.box(p.x,.08,p.z,0.56,.075,.70,colours[i%3]);const rack=fitUnit('pedestrian-barrier-stillage',.95);rack.position.copy(yardPos(b));this.racks.set(b,rack);this.scene.add(rack);
-  }
-  for(const p of SEGMENTS){
-   const [x,z]=pads[p.id],colour=p.zone==='blue'?0x55b6f5:0xf5c054;
-   const width=p.count*.52;const base=this.box(x,.065,z,p.turn==='across'?width:.46,.035,p.turn==='across'?.46:width,colour);this.markers.set(p.id,base);
-   const g=new T.Group();g.position.set(x,.09,z);g.rotation.y=p.turn==='along'?Math.PI/2:0;
-   for(let i=0;i<p.count;i++){const unit=fitUnit('review-ped-barrier',.50);unit.position.x=(i-(p.count-1)/2)*.52;g.add(unit);}
-   g.visible=false;this.segmentObjects.set(p.id,g);this.scene.add(g);
-  }
-  // Moving game tokens, not a simulation of actual human distribution.
-  const geo=new T.CapsuleGeometry(.12,.22,3,7),mat=new T.MeshStandardMaterial({color:0xbee7f8,roughness:.8});this.ownedGeo.add(geo);this.ownedMat.add(mat);this.walkers=new T.InstancedMesh(geo,mat,18);this.walkers.visible=false;this.scene.add(this.walkers);
-  const fanGeo=new T.CapsuleGeometry(.12,.30,4,8),fanMat=new T.MeshStandardMaterial({color:0xffbf57});this.ownedGeo.add(fanGeo);this.ownedMat.add(fanMat);const fan=new T.Mesh(fanGeo,fanMat);fan.position.y=.39;this.crossing.add(fan);
-  const wheelGeo=new T.TorusGeometry(.18,.027,5,16),wheelMat=new T.MeshStandardMaterial({color:0x111926});this.ownedGeo.add(wheelGeo);this.ownedMat.add(wheelMat);for(const x of [-.23,.23]){const wheel=new T.Mesh(wheelGeo,wheelMat);wheel.position.set(x,.18,0);this.bike.add(wheel);}const cartGeo=new T.BoxGeometry(.29,.23,.2),cartMat=new T.MeshStandardMaterial({color:0x8ae0b3});this.ownedGeo.add(cartGeo);this.ownedMat.add(cartMat);const cargo=new T.Mesh(cartGeo,cartMat);cargo.position.set(-.17,.47,0);this.bike.add(cargo);this.bike.add(fan.clone());this.crossing.position.set(-6.2,0,.3);this.bike.position.set(-6.2,0,.3);this.scene.add(this.crossing,this.bike);this.crossing.visible=this.bike.visible=false;this.banksman.scale.setScalar(.72);this.banksman.traverse(o=>{if(o instanceof T.Mesh){this.ownedGeo.add(o.geometry);if(o.geometry.type!=='BoxGeometry'&&o.material instanceof T.Material)this.ownedMat.add(o.material);}});this.banksman.visible=false;this.scene.add(this.banksman);
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.root);
+  this.scene.add(this.room,new T.HemisphereLight(0xf1f5ff,0x526779,2.2));const sun=new T.DirectionalLight(0xffefc8,2.1);sun.position.set(-20,44,24);this.scene.add(sun);
+  this.buildGround();this.buildBuildings();this.buildFences();
+  this.scene.add(this.truck.root,this.forks.yard.root,this.forks.bay.root,this.crew.group,this.public.group,this.bike);this.carriage=this.forks.yard.carriage.position.y;
+  // Hinged nearside cab door over a dark opening, so the banksman visibly climbs out.
+  const opening=this.box(-1.075,1.72,3.86,.03,1.56,.94,0x15202b);this.truck.root.add(opening);this.door.position.set(-1.11,0,4.34);this.truck.root.add(this.door);
+  for(const [y,h,c] of [[1.36,.84,0xffb81c],[2.14,.70,0x1b3557]] as const)this.door.add(this.box(0,y,-.48,.055,h,.95,c));this.door.add(this.box(-.04,1.62,-.82,.04,.05,.16,0xe8eef3));
+  this.room.remove(opening);
+  this.frames=new T.InstancedMesh(this.geo(new T.BoxGeometry(1,1,1)),this.mat(0x49657a),BATCHES.length*FRAME.length);this.frames.frustumCulled=false;this.scene.add(this.frames);
+  const source=kitModel('review-ped-barrier');if(!source)throw new Error('Exterior native artwork unavailable: review-ped-barrier');
+  const art=source.clone(true),bounds=new T.Box3().setFromObject(art),c=bounds.getCenter(new T.Vector3());const shift=new T.Matrix4().makeTranslation(-c.x,-bounds.min.y,-c.z);
+  art.updateMatrixWorld(true);art.traverse(o=>{if(!(o instanceof T.Mesh))return;const batch=new T.InstancedMesh(o.geometry,o.material,this.sim.panels.length);batch.frustumCulled=false;this.panels.push({local:shift.clone().multiply(o.matrixWorld),batch});this.scene.add(batch);});
+  const wheel=this.geo(new T.TorusGeometry(.31,.035,6,20)),dark=this.mat(0x111926);for(const z of [-.55,.6]){const m=new T.Mesh(wheel,dark);m.position.set(0,.33,z);m.rotation.y=Math.PI/2;this.bike.add(m);}
+  for(const [x,y,z,w,h,d,col] of [[0,.62,0,.05,.06,1.15,0x2f9e78],[0,.8,-.3,.05,.4,.05,0x2f9e78],[0,.98,-.32,.16,.06,.26,0x1b242c],[0,.86,.5,.05,.5,.05,0x2f9e78],[0,1.1,.5,.5,.05,.05,0x1b242c],[0,.92,-.72,.46,.42,.46,0x8ae0b3]] as const)this.bike.add(this.box(x,y,z,w,h,d,col));
+  this.observer=new ResizeObserver(()=>{this.resizing||=requestAnimationFrame(()=>{this.resizing=0;this.resize();});});this.observer.observe(this.root);
+  this.sync(state);
  }
- private box(x:number,y:number,z:number,w:number,h:number,d:number,color:number){const g=new T.BoxGeometry(w,h,d),m=new T.MeshStandardMaterial({color,roughness:.84});this.ownedGeo.add(g);this.ownedMat.add(m);const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);this.room.add(mesh);return mesh;}
- private cylinder(r:number,h:number,color:number){const g=new T.CylinderGeometry(r,r,h,40),m=new T.MeshStandardMaterial({color,roughness:.7});this.ownedGeo.add(g);this.ownedMat.add(m);return new T.Mesh(g,m);}
- private sign(x:number,y:number,z:number,w:number,h:number,label:string,color:number){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');if(!ctx)return;ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.fillRect(0,0,512,128);ctx.fillStyle='#f7f8eb';ctx.font='bold 58px sans-serif';ctx.textAlign='center';ctx.fillText(label,256,85);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const g=new T.PlaneGeometry(w,h),m=new T.MeshBasicMaterial({map});this.ownedGeo.add(g);this.ownedMat.add(m);const sign=new T.Mesh(g,m);sign.position.set(x,y,z);this.room.add(sign);}
- private resize(){if(this.destroyed)return;const w=Math.max(1,this.root.clientWidth),h=Math.max(1,this.root.clientHeight),aspect=w/h;this.renderer.setSize(w,h,false);const transport=this.state?.phase==='delivery'||this.state?.phase==='return';const half=transport?6.8:8.9,cx=transport?-3.4:0;this.camera.left=-half*Math.max(1,aspect);this.camera.right=-this.camera.left;this.camera.top=half/Math.min(1,aspect);this.camera.bottom=-this.camera.top;this.camera.position.set(cx+9,13,21);this.camera.lookAt(cx,0,0);this.camera.updateProjectionMatrix();this.render();}
- update(s:ExteriorState,action?:Action){this.state=s;this.banksman.visible=s.banksmanReady||action?.type==='load'||action?.type==='deliver'||action?.type==='return'||action?.type==='assist'||action?.type==='assist-return';if(this.banksman.visible){this.banksman.position.set(-5.65,0,s.transport==='stadium'?1.9:-.2);if(action?.type==='spot'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)this.spotMotion=performance.now();}if(action){this.motion=null;this.travel=null;}
-  for(const p of SEGMENTS){this.segmentObjects.get(p.id)!.visible=s.installed.includes(p.id);this.markers.get(p.id)!.visible=(s.phase==='arrival-build'||s.phase==='arrival')?!p.replacement:s.phase==='change'||s.phase==='egress'||s.phase==='clear';}
-  for(const b of BATCHES){const r=this.racks.get(b)!;const inYard=!s.delivered.includes(b)||s.returned.includes(b),carried=s.active===b&&s.transport!=='yard';r.position.copy(carried?truckPos(s.transport==='stadium'):inYard?yardPos(b):bayPos(b));r.visible=carried||inYard||s.phase==='delivery'||s.phase==='return'||panelsAvailable(s)>0;}
-  if(action&&(action.type==='load'||action.type==='deliver'||action.type==='return')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const from=action.type==='load'?yardPos(action.batch):action.type==='deliver'?truckPos(true):bayPos(action.batch),to=action.type==='deliver'?bayPos(action.batch):action.type==='return'?yardPos(action.batch):truckPos();this.motion={from,to,start:performance.now(),batch:action.batch,returning:action.type==='return'};}
-  this.crossing.visible=s.transport==='crossing'&&crossingFor(s.active)==='Fan marker';this.bike.visible=s.transport==='crossing'&&crossingFor(s.active)==='Delivery bike marker';this.truck.root.position.set(s.transport==='stadium'?-6.15:-7.1,0,s.transport==='stadium'?1.4:s.transport==='crossing'?-1:-2.5);if(action?.type==='travel'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){this.travel={start:performance.now(),from:new T.Vector3(-7.1,0,-2.5),to:new T.Vector3(-6.15,0,s.transport==='crossing'?-1:1.4)};}this.walkers.visible=s.phase==='arrival'||s.phase==='egress';
-  this.resize();this.animate(performance.now());
+ get busy(){return this.sim.busy&&!this.held;}
+ get activity(){return this.sim.activity;}
+ private geo<G extends T.BufferGeometry>(g:G){this.ownedGeo.add(g);return g;}
+ private mat(color:number,extra:T.MeshStandardMaterialParameters={}){const m=new T.MeshStandardMaterial({color,roughness:.84,...extra});this.ownedMat.add(m);return m;}
+ private box(x:number,y:number,z:number,w:number,h:number,d:number,color:number){const mesh=new T.Mesh(this.geo(new T.BoxGeometry(w,h,d)),this.mat(color));mesh.position.set(x,y,z);this.room.add(mesh);return mesh;}
+ private decal(x:number,z:number,w:number,d:number,label:string,ink='#f7f8eb',fill='rgba(0,0,0,0)',upright=0){const c=document.createElement('canvas');c.width=512;c.height=Math.max(32,Math.round(512*d/w));const ctx=c.getContext('2d');if(!ctx)return;ctx.fillStyle=fill;ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle=ink;ctx.font='bold '+Math.round(Math.min(c.height*.72,820/label.length))+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,256,c.height*.54);
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const m=new T.MeshBasicMaterial({map,transparent:true});this.ownedMat.add(m);const mesh=new T.Mesh(this.geo(new T.PlaneGeometry(w,d)),m);if(upright)mesh.position.set(x,upright,z);else{mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.075,z);}this.room.add(mesh);}
+ private buildGround(){
+  this.box(-1,-.45,3,88,.8,72,0x6c8a77);const road=0x4d5760,length=LANE.east-LANE.west,mid=(LANE.south+LANE.north)/2,w=4.4;
+  for(const z of [LANE.south,LANE.north])this.box((LANE.east+LANE.west)/2,.0,z,length,.06,w,road);
+  for(const side of [-1,1]){const ring=new T.Mesh(this.geo(new T.RingGeometry(LANE.r-w/2,LANE.r+w/2+.9,36,1,side>0?-Math.PI/2:Math.PI/2,Math.PI)),this.mat(road));ring.rotation.x=-Math.PI/2;ring.position.set(side>0?LANE.east:LANE.west,.031,mid);this.room.add(ring);}
+  for(let x=LANE.west+2;x<LANE.east;x+=4)if(Math.abs(x-CROSSING_X)>3.4)for(const z of [LANE.south-w/2+.25,LANE.south+w/2-.25,LANE.north-w/2+.25,LANE.north+w/2-.25])this.box(x,.035,z,2,.012,.09,0xe9dfb4);
+  // Compounds sit flush with the lane: no kerb between the forklift and the deck.
+  this.box(-26.4,.0,1.75,20.4,.06,17.1,0x7d868c);this.box(-.6,.0,1.75,20.4,.06,17.1,0x7d868c);
+  this.box(CROSSING_X,.0,-7.6,5.4,.05,36,0xaeb0a6);for(const z of [LANE.south,LANE.north])for(let i=0;i<5;i++)this.box(CROSSING_X-CROSSING_HALF+.5+i*.95,.04,z,.5,.014,w,0xf3f2e8);
+  this.box(CROSSING_X-CROSSING_HALF-1.1,.04,LANE.south,.28,.014,w,0xf3f2e8);this.box(8.5,.0,23.4,59,.06,26.2,0x9a9f9f);this.box(CROSSING_X,.0,11.5,5.4,.05,3,0xaeb0a6);
+  for(const site of ['yard','bay'] as const){for(const [i,b] of BATCHES.entries()){const p=rackSlot(site,b);this.box(p.x,.035,p.z,2.5,.014,1.1,colours[i%3]);this.decal(p.x,p.z+(p.row===0?-1.9:1.1),1.5,.9,b);}
+   this.decal(SITES[site].cx,-4.8,8,1.5,site==='yard'?'YARD PICK-UP':'ARENA BAY');}
+  for(const p of SEGMENTS){const {x,z}=padCentre(p),l=p.count*PANEL_WIDTH;this.markers.set(p.id,this.box(x,.04,z,p.turn==='across'?l:.7,.014,p.turn==='across'?.7:l,p.zone==='blue'?0x55b6f5:0xf5c054));}
  }
- private animate=(now:number)=>{if(this.destroyed)return;cancelAnimationFrame(this.frame);this.frame=0;let active=false;
-  if(this.spotMotion!==null){const t=Math.min(1,(now-this.spotMotion)/450);this.banksman.position.x=-7.0+t*1.35;pose(this.crewPerson,t*14);if(t>=1){this.spotMotion=null;pose(this.crewPerson,0);}else active=true;}
-  if(this.travel){const t=Math.min(1,(now-this.travel.start)/1450),p=this.travel.from.clone().lerp(this.travel.to,t);this.truck.root.position.copy(p);if(this.state?.active)this.racks.get(this.state.active)!.position.set(p.x,.65,p.z);this.fork.root.position.set(p.x-.30,0,p.z-1.6);this.fork.root.rotation.y=0;if(t>=1)this.travel=null;else active=true;}
-  if(this.motion){const m=this.motion,t=Math.min(1,(now-m.start)/850),f=t*t*(3-2*t),p=m.from.clone().lerp(m.to,f);this.racks.get(m.batch)!.position.copy(p);this.racks.get(m.batch)!.visible=true;
-   this.fork.root.position.set(p.x-.55,0,p.z+.65);this.fork.root.rotation.y=Math.atan2(m.to.x-m.from.x,m.to.z-m.from.z);if(t>=1){this.motion=null;this.fork.root.position.set(-6.2,0,.2);if(!this.state?.banksmanReady)this.banksman.visible=false;}else active=true;
+ private walls(b:{x:number;z:number;w:number;d:number;h:number;door:number},color:number,roof:number,label:string){
+  const l=b.x-b.w/2,r=b.x+b.w/2,s=b.z+b.d/2,n=b.z-b.d/2,side=(b.w-b.door)/2;
+  this.box(b.x,.02,b.z,b.w,.05,b.d,0x222b33);this.box(b.x,b.h/2,n,b.w,b.h,.15,color);this.box(l,b.h/2,b.z,.15,b.h,b.d,color);this.box(r,b.h/2,b.z,.15,b.h,b.d,color);
+  this.box(l+side/2,b.h/2,s,side,b.h,.15,color);this.box(r-side/2,b.h/2,s,side,b.h,.15,color);this.box(b.x,b.h-.3,s,b.door,.6,.15,color);this.box(b.x,b.h+.1,b.z,b.w+.6,.2,b.d+.6,roof);
+  this.decal(b.x,s+.1,Math.min(b.w-.4,5),.62,label,'#f7f8eb','#344960',b.h-.28);
+ }
+ private buildBuildings(){
+  this.walls(STATION,0x7c6550,0xd4b795,'STATION');this.walls(SHELTER,0x57707c,0xc9d6d8,'TRAM STOP');
+  const {x,z,r,h}=ARENA,arc=Math.PI*2-2*ARENA_GAP,skin=this.mat(0x7f91a0,{side:T.DoubleSide}),shell=new T.Mesh(this.geo(new T.CylinderGeometry(r,r,h,72,1,true,ARENA_GAP,arc)),skin);shell.position.set(x,h/2,z);this.room.add(shell);
+  const over=new T.Mesh(this.geo(new T.CylinderGeometry(r,r,h-3.2,12,1,true,-ARENA_GAP,ARENA_GAP*2)),skin);over.position.set(x,3.2+(h-3.2)/2,z);this.room.add(over);
+  for(const [radius,y,thick,col] of [[r+.35,h,.45,0xcbd6da],[r-2.4,h+.26,.12,0x31475c]] as const){const m=new T.Mesh(this.geo(new T.CylinderGeometry(radius,radius,thick,72)),this.mat(col));m.position.set(x,y,z);this.room.add(m);}
+  for(let i=1;i<24;i++){const a=ARENA_GAP+arc*i/24,m=this.box(x+Math.sin(a)*(r+.08),h/2,z+Math.cos(a)*(r+.08),.35,h-.4,.3,0xd2d7dd);m.rotation.y=a;}
+  this.box(x,.02,z+r-3,ARENA.door,.05,6,0x222b33);for(const p of PORTICO_SOLIDS)this.box(p.x,1.6,p.z,p.halfX*2,3.2,p.halfZ*2,0x4b6273);
+  const depth=ARENA.portico+.5;this.box(x,3.3,z+r+ARENA.portico/2-.15,ARENA.door+1.4,.25,depth,0xcbd6da);this.decal(x,z+r+ARENA.portico+.14,5.6,.95,'ARENA','#f7f8eb','#284358',3.95);
+ }
+ private buildFences(){
+  const post=this.geo(new T.BoxGeometry(1,1,1)),steel=this.mat(0xc3ced4),parts:Part[]=[],yaws:number[]=[];
+  for(const [,x1,z1,x2,z2] of FENCES){const l=Math.hypot(x2-x1,z2-z1),yaw=-Math.atan2(z2-z1,x2-x1),n=Math.max(1,Math.round(l/2));for(const y of [.35,1.65]){parts.push([(x1+x2)/2,y,(z1+z2)/2,l,.05,.05]);yaws.push(yaw);}
+   for(let i=0;i<=n;i++){parts.push([x1+(x2-x1)*i/n,.88,z1+(z2-z1)*i/n,.07,1.76,.07]);yaws.push(yaw);}
+   const mesh=new T.Mesh(this.geo(new T.PlaneGeometry(l,1.3)),this.mat(0xb8c7ce,{transparent:true,opacity:.2,side:T.DoubleSide,depthWrite:false}));mesh.position.set((x1+x2)/2,1,(z1+z2)/2);mesh.rotation.y=yaw;this.room.add(mesh);}
+  for(const s of [-1,1]){parts.push([GATE.x+s*GATE.half,1.05,GATE.z,.14,2.1,.14]);yaws.push(0);}
+  const batch=new T.InstancedMesh(post,steel,parts.length),d=new T.Object3D();parts.forEach((p,i)=>{d.position.set(p[0],p[1],p[2]);d.rotation.y=yaws[i];d.scale.set(p[3],p[4],p[5]);d.updateMatrix();batch.setMatrixAt(i,d.matrix);});this.room.add(batch);
+  this.decal(GATE.x,GATE.z+1,2.6,.7,'CREW GATE');
+ }
+ private resize(){if(this.destroyed)return;this.renderer.setSize(Math.max(1,this.root.clientWidth),Math.max(1,this.root.clientHeight),false);this.wake();}
+ /** New or replayed shift: stand everything where that save left it. */
+ reset(s:ExteriorState){this.held=false;this.sim.settle(s);this.snap=true;this.sync(s);}
+ update(s:ExteriorState,action?:Action){
+  if(action){if(this.held||this.reduced)this.sim.finish();this.held=false;this.assist=action.type==='assist'||action.type==='assist-return'?2:1;this.sim.apply(action,s);}
+  this.sync(s);
+ }
+ private sync(s:ExteriorState){
+  for(const p of SEGMENTS)this.markers.get(p.id)!.visible=s.phase==='arrival-build'||s.phase==='arrival'?!p.replacement:s.phase==='change'||s.phase==='egress'||s.phase==='clear';
+  if(this.reduced){
+   // Reduced motion cuts to the same collision-checked result; a crowd phase
+   // holds one still frame of guests on their routes until the next action.
+   if(s.phase==='arrival'||s.phase==='egress'){for(let i=0;i<60*400&&this.sim.guestsWalking!==GUESTS;i++)this.sim.tick();while(this.sim.guestsWalking===GUESTS)this.sim.tick();this.held=true;}else this.sim.finish();
+   this.snap=true;
   }
-  if(this.walkers.visible){const matrix=new T.Matrix4(),reverse=this.state?.phase==='egress';for(let i=0;i<18;i++){const t=matchMedia('(prefers-reduced-motion: reduce)').matches?i/18:((now*.00024+i/18)%1);const k=reverse?1-t:t;matrix.makeTranslation(-2.0+k*5.6+(i%3)*.18,.42,3.0-k*4.0+((i*7)%5)*.14);this.walkers.setMatrixAt(i,matrix);}this.walkers.instanceMatrix.needsUpdate=true;active=active||!matchMedia('(prefers-reduced-motion: reduce)').matches;}
-  this.render();if(active)this.frame=requestAnimationFrame(this.animate);
+  this.wasBusy=this.busy;this.wake();
+ }
+ wake(){if(!this.frame&&!this.destroyed){this.last=performance.now();this.frame=requestAnimationFrame(this.animate);}}
+ private animate=(now:number)=>{
+  this.frame=0;if(this.destroyed)return;const dt=Math.min(.1,Math.max(0,(now-this.last)/1000)),scene=dt*this.pace*this.assist;this.last=now;
+  if(!this.reduced&&this.sim.active)this.sim.step(scene);
+  this.truck.setDropsideOpen(this.sim.truck.board);this.truck.updateDropside(this.reduced?1:scene);
+  const moving=this.draw(dt);this.publish(now);
+  if(this.wasBusy!==this.busy){this.wasBusy=this.busy;this.changed();}
+  if(this.label!==this.activity){this.label=this.activity;const el=document.querySelector('.stadium-exterior .sx-activity');if(el&&this.label)el.textContent=this.label;}
+  if(moving||!this.reduced&&this.sim.active)this.frame=requestAnimationFrame(this.animate);
  };
- private render(){if(!this.destroyed)this.renderer.render(this.scene,this.camera);}
- destroy(){this.destroyed=true;cancelAnimationFrame(this.frame);this.observer.disconnect();this.fork.dispose();this.truck.dispose();for(const g of this.ownedGeo)g.dispose();for(const m of this.ownedMat){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}this.walkers.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ private draw(dt:number){
+  const s=this.sim,t=s.truck;this.truck.root.position.set(t.x,0,t.z);this.truck.root.rotation.y=t.yaw;this.truck.setWheelRoll(t.roll);this.door.rotation.y=t.door*1.25;
+  for(const k of ['yard','bay'] as const){const f=s.forks[k],rig=this.forks[k];rig.root.position.set(f.x,0,f.z);rig.root.rotation.y=f.yaw;rig.carriage.position.y=this.carriage+f.lift-.2;for(const w of rig.wheels)w.spin.rotation.x=f.roll;}
+  const m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1),part=new T.Matrix4(),none=new T.Quaternion();
+  [...s.racks.values()].forEach((r,i)=>{m.compose(new T.Vector3(r.x,r.y,r.z),q.setFromAxisAngle(up,r.yaw),one);FRAME.forEach((p,k)=>{part.compose(new T.Vector3(p[0],p[1],p[2]),none,new T.Vector3(p[3],p[4],p[5]));this.frames.setMatrixAt(i*FRAME.length+k,part.premultiply(m));});});this.frames.instanceMatrix.needsUpdate=true;
+  s.panels.forEach((p,i)=>{m.compose(new T.Vector3(p.x,p.y+.04,p.z),q.setFromAxisAngle(up,p.yaw),one);for(const a of this.panels)a.batch.setMatrixAt(i,part.multiplyMatrices(m,a.local));});for(const a of this.panels)a.batch.instanceMatrix.needsUpdate=true;
+  this.crew.sync([...s.crew,s.banksman]);this.public.sync([...s.guests,s.fan,s.courier]);
+  this.bike.visible=s.courier.visible;this.bike.position.set(s.courier.x-Math.cos(s.courier.yaw)*.55,0,s.courier.z+Math.sin(s.courier.yaw)*.55);this.bike.rotation.y=s.courier.yaw;
+  return this.aim(dt);
+ }
+ private aim(dt:number){
+  const w=Math.max(1,this.root.clientWidth),h=Math.max(1,this.root.clientHeight),aspect=w/h,f=this.whole?{x:-1,z:3,w:84,d:62}:{...this.sim.focus,d:this.sim.focus.w>40?32:this.sim.focus.w===28?17:26},v=this.view,k=this.snap||this.reduced?1:1-Math.exp(-dt*3.2);
+  let left=0;for(const key of ['x','z','w','d'] as const){v[key]+=(f[key]-v[key])*k;left=Math.max(left,Math.abs(f[key]-v[key]));}this.snap=false;
+  const half=Math.max(v.w/2/aspect,v.d/2*TILT);this.camera.top=half;this.camera.bottom=-half;this.camera.right=half*aspect;this.camera.left=-half*aspect;
+  this.camera.position.set(v.x,0,v.z).addScaledVector(VIEW,110);this.camera.lookAt(v.x,0,v.z);this.camera.updateProjectionMatrix();this.renderer.render(this.scene,this.camera);return left>.02;
+ }
+ /** Read-only truth about the drawn frame for diagnostics and browser proof. */
+ private publish(now:number){
+  const s=this.sim,d=this.root.dataset;d.busy=String(this.busy);d.guests=String(s.guestsWalking);d.pedestrianRule='solid-surfaces';d.pedestrianViolations=String(s.violations);d.pedestrianStalls=String(s.stalls);
+  if(now-this.published<90&&this.busy)return;this.published=now;const n=(v:number)=>Math.round(v*100)/100,p=(o:{x:number;z:number})=>[n(o.x),n(o.z)];
+  d.motion=JSON.stringify({truck:p(s.truck),yard:p(s.forks.yard),bay:p(s.forks.bay),banksman:s.banksman.visible?p(s.banksman):null,racks:Object.fromEntries([...s.racks].map(([b,r])=>[b,[...p(r),r.at]])),guests:s.guests.filter(g=>g.visible).map(p),activity:s.activity});
+ }
+ destroy(){this.destroyed=true;cancelAnimationFrame(this.frame);cancelAnimationFrame(this.resizing);this.observer.disconnect();this.forks.yard.dispose();this.forks.bay.dispose();this.truck.dispose();this.crew.dispose();this.public.dispose();for(const p of this.panels)p.batch.dispose();this.frames.dispose();for(const g of this.ownedGeo)g.dispose();for(const m of this.ownedMat){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }

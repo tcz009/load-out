@@ -4,3 +4,10 @@ All 15 stock batches and tags are invented. This is not a real engineering plan,
 
 ## Pitch protection revision
 Tommy’s firsthand crew account inspired four additional game-only pitch checkpoints: Terram underlay and white flooring before summer work, collect both ahead of athletics, protect again for football restoration, uncover once the original stock returns. Two distinct protection batches and forklift/crew turns are simulated through twenty game actions; layer visibility and carrier locations follow the saved state. Existing v1 summer saves retain completed grades and infer protection state at their current stage; other modules are unaffected. No actual dimensions or operational installation method are represented.
+
+## Physical changeover revision
+A tapped order saves at once, then the site works it through: the forklift takes the tagged pallet from its yard bay, through the plant gap in the service kerb, to the pitch; twelve crew use a separate gate and carry, place, unroll or tip every piece; the empty pallet goes home. Stripping plays the same rules in reverse, so each piece returns to the pallet it came from. Orders can be queued, crew speed is 1×, 2×, 4× or 8×, and handover opens only once the floor is clear. Restart, reload and reduced motion stand everything directly at the saved layout.
+
+The save format, scoring and return manifest are unchanged. Two new order rules stop kit floating: stage before PA, and dirt before course markers, reversed on the way out. A tap in the wrong order explains why and costs nothing. Older saves in another order still load.
+
+The pitch cover stops short of the red track's kerb, football markings are painted on the permanent grass, and athletics leaves the track completely clear. `stadium-sim.ts` has no renderer, so `tests/stadium-changeover-*.test.ts` step the same motion the player sees. Kit sizes, piece counts and methods are invented for the game.

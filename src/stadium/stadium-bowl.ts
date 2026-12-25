@@ -1,4 +1,9 @@
 import * as T from 'three';
+/** Yard entrances: plant and crew never share a gap in the service kerb. */
+export const PLANT_GATE=[-11.5,-1.5] as const,CREW_GATE=[2.6,9.6] as const,YARD_Z=[-21,37] as const,KERB_X=42.05;
+export const YARD_KERBS:readonly [number,number][]=[[YARD_Z[0],PLANT_GATE[0]],[PLANT_GATE[1],CREW_GATE[0]],[CREW_GATE[1],YARD_Z[1]]];
+/** Tagged pallet bays along the yard's outer edge. */
+export const slotPose=(slot:number)=>({x:54.5,z:-16+slot*3.15,yaw:Math.PI/2});
 
 /** Original architectural cutaway at the job's existing fictional scale. The
  * fixed bowl is deliberately separate from the movable tagged stock. */
@@ -114,10 +119,14 @@ export function buildStadiumBowl(g:T.Group){
  tread.build(g,'stepped-seating-terraces');risers.build(g,'individual-tier-risers');facade.build(g,'stadium-concourse-and-fascia');roof.build(g,'segmented-roof-membrane');
  batch(g,'individual-seat-bases',seatBases,material(0xffffff));batch(g,'individual-seat-backs',seatBacks,material(0xffffff));batch(g,'entrance-portals',entrances,dark);batch(g,'concourse-glazing',glazing,glass);batch(g,'roof-floodlights',lights,new T.MeshStandardMaterial({color:0xf5f1de,emissive:0xffeacb,emissiveIntensity:.55}));beamBatch(g,'roof-structural-trusses',supports,steel);beamBatch(g,'aisle-handrails',rails,steel);
  // Event service apron, kerbs, marked truck bays and storage strip; existing stock coordinates unchanged.
- box(g,50,.078,8,15,.13,58,asphalt,'logistics-apron');box(g,50,.152,27,13.8,.025,20,material(0x75736a),'tagged-stock-zone');
- for(const x of [42.6,57.4]){box(g,x,.165,8,.10,.015,58,yellow,'yard-perimeter');box(g,x+(x<50?-.55:.55),.09,8,.42,.32,58,concrete,'service-kerb');}
- for(const z of [-18,-10,-3,4,11,18,24,30,36])box(g,50,.172,z,14.7,.018,.095,yellow,'numbered-bay-marking');
- for(let i=0;i<9;i++)box(g,40.7,.06,-11+i*1.15,2.2,.04,.4,white,'pedestrian-crossing');
+ box(g,50,.078,8,15,.13,58,asphalt,'logistics-apron');box(g,54.5,.152,9.2,5.8,.025,53.6,material(0x75736a),'tagged-stock-zone');
+ for(const x of [42.6,57.4])box(g,x,.165,8,.10,.015,58,yellow,'yard-perimeter');box(g,57.95,.09,8,.42,.32,58,concrete,'service-kerb');
+ // The inner kerb really stops at the two gates: one for plant, one for crew.
+ for(const [a,b] of YARD_KERBS)box(g,KERB_X,.09,(a+b)/2,.42,.32,b-a,concrete,'service-kerb');
+ for(const [a,b,c] of [[...PLANT_GATE,0xe0b857],[...CREW_GATE,0x4f9a73]] as const)for(const z of [a,b]){box(g,KERB_X,.62,z,.2,1.24,.2,material(c),'gate-post');}
+ box(g,41.6,.052,(PLANT_GATE[0]+PLANT_GATE[1])/2,2.4,.018,PLANT_GATE[1]-PLANT_GATE[0],asphalt,'plant-gate-threshold');for(const z of PLANT_GATE)box(g,41.6,.066,z,2.4,.012,.12,yellow,'plant-gate-edge');
+ for(let slot=0;slot<=17;slot++)box(g,54.5,.172,slotPose(slot).z-1.575,5.8,.018,.095,yellow,'numbered-bay-marking');
+ for(let z=CREW_GATE[0]+.5;z<CREW_GATE[1];z+=.95)box(g,41,.066,z,1.6,.02,.46,white,'pedestrian-crossing');
  const bollards:Placement[]=[];for(let j=0;j<14;j++)bollards.push({x:40.8,y:.5,z:15+j*1.65,yaw:0,w:.16,h:1,d:.16,c:j%2?0xe2b341:0x29343a});batch(g,'yard-bollards',bollards,material(0xffffff));
  // Distinct layered setting beyond the stadium, no fake city assets or new textures.
  box(g,0,-.012,-43,111,.10,5.5,asphalt,'north-service-road');box(g,0,.051,-40.3,110,.05,.12,white,'north-road-edge');

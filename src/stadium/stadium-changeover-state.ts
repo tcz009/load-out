@@ -80,11 +80,19 @@ export function movePitch(s:StadiumState,id:PitchAction):StadiumState{
  const expected=pitchAction(s);if(!expected||!PITCH_ACTIONS.some(a=>a.id===id))return s;
  return expected.id!==id?{...s,errors:Math.min(999,s.errors+1)}:{...s,pitchCursor:s.pitchCursor+1};
 }
-export function availableMoves(s:StadiumState):Move[]{return pitchAction(s)?[]:stockMoves(s);}
+/** Kit that physically stands on other kit: [upper, lower]. Older saves may hold
+ * any order, so only new moves are gated and replay stays as it was. */
+const STACKED=[['C2','C1'],['M2','M1']] as const;
+export function blockedBy(s:StadiumState,id:StockId):StockId|undefined{
+ const target=STADIUM_STAGES[s.stage].target;if(s.stock[id]===target[id])return undefined;
+ for(const [upper,lower] of STACKED){if(id===upper&&target[id]==='field'&&s.stock[lower]!=='field')return lower;if(id===lower&&target[id]!=='field'&&s.stock[upper]==='field')return upper;}
+ return undefined;
+}
+export function availableMoves(s:StadiumState):Move[]{return pitchAction(s)?[]:stockMoves(s).filter(m=>!blockedBy(s,m.id));}
 export function stageReady(s:StadiumState){return s.mode==='build'&&!pitchAction(s)&&stockMoves(s).length===0&&s.pitchCursor===finalPitch[s.stage];}
 
 export function moveStock(s:StadiumState,id:StockId,to:Location,assist=false):StadiumState{
- if(s.mode!=='build'||!STADIUM_STOCK.some(k=>k.id===id)||!Object.hasOwn(LOCATIONS,to))return s;
+ if(s.mode!=='build'||!STADIUM_STOCK.some(k=>k.id===id)||!Object.hasOwn(LOCATIONS,to)||blockedBy(s,id))return s;
  if(!availableMoves(s).some(m=>m.id===id&&m.to===to))return {...s,errors:Math.min(999,s.errors+1)};
  return {...s,stock:{...s.stock,[id]:to},moves:[...s.moves,{id,to}],assists:s.assists+(assist?1:0)};
 }

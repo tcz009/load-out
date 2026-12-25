@@ -25,3 +25,7 @@
 
 /* Intrinsic canvas dimensions must not feed back into the responsive venue grid. */
 .stadium-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+.stadium-work{padding:9px 10px;border:1px solid #4d7f92;border-radius:8px;background:#1f4152;color:#e8f4f8;font-size:13px;font-weight:750;line-height:1.3}.stadium-work:empty{display:none}
+.stadium-pace{display:flex;align-items:center;gap:5px}.stadium-pace small{margin-right:auto;font-size:10px;font-weight:850;letter-spacing:.05em;color:#c1d4e6}.stadium-pace button{min-width:44px;min-height:44px;padding:0 8px}.stadium-pace button[aria-pressed=true]{border:2px solid #ffd36c;color:#ffe39f}
+@media(max-width:760px){.stadium-body{grid-template-rows:minmax(250px,44vh) auto}}
