@@ -196,9 +196,31 @@ test('manual night egress cranks the towers up before the lamps switch on',async
  await page.emulateMedia({reducedMotion:'no-preference'});
  await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
  const shift=page.locator('.ws-shift');await expect(shift).toHaveAttribute('data-rendered','true',{timeout:60000});await expect(shift).toHaveAttribute('data-phase','show');
- await expect(shift).toHaveAttribute('data-site-lighting','stowed');await button(page,'crewcam').click();await button(page,'strike').click();
- await expect(shift).toHaveAttribute('data-site-lighting','raising');await expect(shift).toHaveAttribute('data-site-lighting-powered','false');
- await page.waitForTimeout(450);await page.screenshot({path:info.outputPath('crew-winding-light-tower.png')});
+ await expect(shift).toHaveAttribute('data-site-lighting','stowed');await button(page,'crewcam').click();
+ // Observe the three values together before closing the show. A remote
+ // locator can return after the brief, already-correct raising phase ends.
+ type LightingSample={mode:string;powered:boolean;mast:number};
+ type LightingTraceRoot=HTMLElement&{__nightLightingSamples:LightingSample[]};
+ await shift.evaluate(element=>{
+  const root=element as LightingTraceRoot,samples:LightingSample[]=[];
+  root.__nightLightingSamples=samples;
+  const record=()=>{const d=root.dataset,next={mode:d.siteLighting??'',powered:d.siteLightingPowered==='true',mast:Number(d.siteLightingMast)};const previous=samples[samples.length-1];if(!previous||next.mode!==previous.mode||next.powered!==previous.powered||next.mast!==previous.mast)samples.push(next);return next;};
+  record();
+  const observer=new MutationObserver(()=>{if(record().mode==='lit')observer.disconnect();});
+  observer.observe(root,{attributes:true,attributeFilter:['data-site-lighting','data-site-lighting-powered','data-site-lighting-mast']});
+ });
+ await button(page,'strike').click();
+ await page.screenshot({path:info.outputPath('night-egress-after-click.png')});
  await expect(shift).toHaveAttribute('data-site-lighting','lit',{timeout:60000});await expect(shift).toHaveAttribute('data-site-lighting-mast','1.000');await expect(shift).toHaveAttribute('data-site-lighting-powered','true');
+ const samples=await shift.evaluate(root=>(root as LightingTraceRoot).__nightLightingSamples);
+ await info.attach('night-lighting-ordered-samples',{body:JSON.stringify(samples,null,2),contentType:'application/json'});
+ expect(samples[0]).toEqual({mode:'stowed',powered:false,mast:0});
+ const raising=samples.findIndex(s=>s.mode==='raising');
+ const lit=samples.findIndex(s=>s.mode==='lit');
+ expect(raising).toBeGreaterThan(0);expect(lit).toBeGreaterThan(raising);
+ expect(samples.filter(s=>s.mode==='raising').every(s=>!s.powered&&s.mast>0&&s.mast<1)).toBe(true);
+ expect(samples.slice(0,lit).every(s=>!s.powered&&s.mast<1)).toBe(true);
+ expect(samples.every((s,i)=>i===0||s.mast>=samples[i-1].mast)).toBe(true);
+ expect(samples[lit]).toEqual({mode:'lit',powered:true,mast:1});
  await button(page,'fly').click();await page.setViewportSize({width:1280,height:720});await page.waitForTimeout(500);await page.screenshot({path:info.outputPath('lit-night-field.png')});
 });
