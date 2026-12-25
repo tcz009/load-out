@@ -23,8 +23,7 @@ test('all Barrier Crew training jobs use the right articulated crew and detailed
   await shift.locator('[data-bc=fit]').click();
   await expect(shift).toHaveAttribute('data-phase','carry');
   if(family==='ped'||family==='mojo')await shift.locator('[data-bc=camera]').click();
-  await expect(shift).toHaveAttribute('data-crew-action',/Carry together/,{timeout:25000});
-  await expect.poll(async()=>Number(await shift.getAttribute('data-crew-travel')),{timeout:25000}).toBeGreaterThan(20);
+  await page.waitForFunction(({stage,crew})=>{const el=document.querySelector<HTMLElement>('.bc-shift'),travel=Number(el?.dataset.crewTravel);return el?.dataset.phase==='carry'&&el.dataset.crewAction===stage&&travel>20&&travel<85&&el.dataset.crewInFrame===crew;},{stage:count==='1'?'Carry piece':'Carry together',crew:count},{timeout:25000});
   await expect(shift).toHaveAttribute('data-crew-in-frame',count);
   await page.screenshot({path:info.outputPath(family+'-paired-carry.png')});
   await expect(shift).toHaveAttribute('data-placed','1',{timeout:25000});

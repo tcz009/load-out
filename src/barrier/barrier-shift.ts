@@ -344,7 +344,8 @@ class BarrierJob {
   const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;
   const aspect=w/h,portrait=aspect<.95;
   if(this.closeView){
-   const active=this.move?.panel.position??(this.selected?this.job.slots[Math.min(this.fitted.length,this.job.slots.length-1)].pos:this.open?new T.Vector3(-.55,0,-3.7):RACK);
+   const returning=this.walkBack?this.crew.actors.reduce((v,a)=>v.add(a.root.position),new T.Vector3()).multiplyScalar(1/this.crew.actors.length):null;
+   const active=this.move?.panel.position??returning??(this.selected?this.job.slots[Math.min(this.fitted.length,this.job.slots.length-1)].pos:this.open?new T.Vector3(-.55,0,-3.7):RACK);
    const focus=active.clone().setY(.65);
    this.camera.position.copy(focus).add(new T.Vector3(2,5.2,7));this.camera.lookAt(focus);this.camera.updateMatrixWorld();
    const hh=Math.max(2.65,2.30/aspect),hw=hh*aspect;Object.assign(this.camera,{left:-hw,right:hw,top:hh,bottom:-hh});
@@ -470,7 +471,7 @@ class BarrierJob {
     p.root.rotation.y=Math.PI;pose(p,q*13);
    }
   }
-  if(this.closeView&&this.move)this.frameCamera();
+  if(this.closeView&&(this.move||this.walkBack))this.frameCamera();
   const inFrame=this.crew.actors.filter(a=>[0,1.7].every(y=>{const point=a.root.position.clone().add(new T.Vector3(0,y,0)).project(this.camera);return Math.abs(point.x)<.98&&Math.abs(point.y)<.98;})).length;
   if(this.root.dataset.crewInFrame!==String(inFrame))this.root.dataset.crewInFrame=String(inFrame);
   this.renderer.render(this.scene,this.camera);
