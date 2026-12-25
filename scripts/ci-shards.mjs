@@ -35,9 +35,10 @@ const fallbackWeight=entry=>{
  const chrome=entry.startsWith('[iphone-chromium]');
  if(entry.includes('normal-motion full build two drivers'))return chrome?1400:420;
  if(entry.includes('Big Job uses one continuous site'))return chrome?1000:420;
- if(entry.includes('fresh Main Mojo Full Auto'))return chrome?720:300;
+ if(entry.includes('fresh Main Mojo Full Auto'))return chrome?1300:500;
  if(entry.includes('stage-ped-handover.spec.ts'))return chrome?240:110;
  if(entry.includes('ped-entry-specialist.spec.ts'))return chrome?90:45;
+ if(entry.includes('site crew tow lights into place'))return chrome?720:300;
  if(entry.includes('working-site-towers.spec.ts'))return chrome?240:100;
  if(entry.includes('Full Auto flies camera'))return chrome?420:140;
  if(entry.includes('progressively unlocked shifts')||entry.includes('Mojo progresses from training')||entry.includes('all Barrier Crew training jobs')||entry.includes('all fifteen compact'))return chrome?160:60;
