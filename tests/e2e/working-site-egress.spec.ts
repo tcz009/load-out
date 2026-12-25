@@ -1,10 +1,11 @@
+import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,STAGE_PED_SECTIONS} from '../../src/barrier/stage-ped-plan';
 import {test,expect} from '@playwright/test';
 import {SITE_KEY,SITE_LOADS,SITE_SLOTS,TRUCK_DOCK,initialSite} from '../../src/barrier/working-site-plan';
 import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,FESTIVAL_PIT_GUESTS,FESTIVAL_GENERAL_GUESTS,FESTIVAL_OUT,FESTIVAL_RIGID_ROUTE} from '../../src/barrier/working-site-visuals';
 
 test('Main Mojo guests use signed OUT and walk beyond the outer field before cleaning and plant',async({page},info)=>{
  test.setTimeout(360000);await page.setViewportSize({width:844,height:390});await page.emulateMedia({reducedMotion:'no-preference'});
- const state=initialSite();state.phase='show';state.handover=true;state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);
+ const state=initialSite();state.phase='show';state.handover=true;state.position=SHOW_PRIMARY_PARK.center;state.heading=SHOW_PRIMARY_PARK.heading;state.helper.position=SHOW_HELPER_PARK.center;state.helper.heading=SHOW_HELPER_PARK.heading;state.stagePedStack='site';state.stagePedInstalled=STAGE_PED_SECTIONS.map(p=>p.id);state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);
  state.loads=SITE_LOADS.map(()=> 'yard');state.yardOrder=SITE_LOADS.map((_,i)=>i);state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);
  await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));},{key:SITE_KEY,state});
  await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
