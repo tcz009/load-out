@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 584c0e2fa04bdaab848b8b6ad0f47f6d8c1ab8b9",
+  "baseCommit": "working-tree based on 30f585a6cdd4cb8530c662c23e17e1e340541047",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2951,13 +2951,13 @@
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.barrier_1": [
-      "src/barrier/barrier-shift.ts:371",
+      "src/barrier/barrier-shift.ts:441",
       "src/barrier/logistics-shift.ts:260",
       "src/barrier/working-site-shift.ts:313",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.barrier_2": [
-      "src/barrier/barrier-shift.ts:371",
+      "src/barrier/barrier-shift.ts:441",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.pallet_1": [

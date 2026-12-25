@@ -1,7 +1,10 @@
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {markCrew} from '../venues/creative-career';
 import * as T from 'three';
-import { instantiateEquipment } from '../render/equipment-models';
+import {makeMojoCrew} from './mojo-crew-actor';
+import {buildMojoFoldMotion} from './pit-variant-art';
+import {crewBeat} from './mojo-motion';
+import {trainingKitArt} from './training-kit-art';
 import { addBox, addCylinder } from '../forklift/forklift-rigs';
 import { kitModel, loadKitModels } from '../truss/kit-models';
 import type { AudioEngine } from '../game/audio';
@@ -38,8 +41,9 @@ const ADVANCED:Record<JobId,{titles:[string,string];descriptions:[string,string]
 };
 const ALL_JOBS=JOBS.flatMap(base=>[base,...([2,3] as const).map((level):Job=>{const a=ADVANCED[base.id];return {...base,level,title:a.titles[level-2],description:a.descriptions[level-2],cue:'Read the plan, select the build bay and align the piece. Keep access clear.',slots:a.slots,inspection:a.inspection,wrongInspection:a.wrongInspection};})]);
 const KIND:Record<Kind,string>={ped:'barrier',mojo:'Pit barrier',met:'Met',chapter:'Chapter 8',heras:'Heras panel',foot:'Heras foot'};
-const THUMB={ped:'review-ped-barrier',mojo:'mojo-front-barrier',chapter:'review-chapter-8',met:'review-met-barrier',heras:'heras_fence'} as const;
-const MODEL={ped:'review-ped-barrier',mojo:'mojo-front-barrier',chapter:'review-chapter-8',met:'review-met-barrier'} as const;
+const THUMB={ped:'review-ped-barrier',mojo:'pit-straight-1m',chapter:'review-chapter-8',met:'review-met-barrier',heras:'heras_fence'} as const;
+const MODEL={chapter:'review-chapter-8',met:'review-met-barrier'} as const;
+const STAGE_MODELS=['pa-flown-array-box','pa-ground-sub','led-cabinet-500','light-moving-profile'] as const;
 
 const GATE_Z=-5.05, LANE=-.48, TAU=Math.PI*2;
 const ease=(n:number)=>n*n*(3-2*n);
@@ -47,7 +51,7 @@ const up=new T.Vector3(0,1,0);
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const white='#c9d5d6', blue='#1f3050', yellow='#ffcc48';
 type Person={root:T.Group;legs:T.Group[];arms:T.Group[]};
-type Move={index:number;t:number; panel:T.Group; from:T.Vector3; to:T.Vector3; reverse:boolean; length:number};
+type Move={index:number;t:number; panel:T.Group; from:T.Vector3; to:T.Vector3; reverse:boolean; length:number; crewStart:T.Vector3[]};
 
 export function human(top:string, skin:string, crew=false):Person {
  const root=new T.Group(), legs:T.Group[]=[], arms:T.Group[]=[];
@@ -78,13 +82,14 @@ export function pose(p:Person,t:number,carry=false){
  p.arms.forEach((g,i)=>{g.rotation.x=carry?-1.05:-Math.sin(t+(i?Math.PI:0))*.24;});
 }
 function panelArt(piece:Slot):T.Group {
- const g=piece.kind==='heras'||piece.kind==='foot'?instantiateEquipment(piece.kind==='heras'?'heras_fence':'fence_foot',true):kitModel(MODEL[piece.kind])!.clone(true);
+ if(piece.kind==='ped'||piece.kind==='heras'||piece.kind==='foot')return trainingKitArt(piece.kind,piece.width);
+ if(piece.kind==='mojo')throw new Error('Mojo uses its articulated fold art');
+ const g=kitModel(MODEL[piece.kind])!.clone(true);
  const b=new T.Box3().setFromObject(g),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());
- const width=Math.max(size.x,size.z);
  g.position.sub(new T.Vector3(center.x,b.min.y,center.z));
  const p=new T.Group();p.add(g);
  if(size.z>size.x)p.rotation.y=Math.PI/2;
- const wrap=new T.Group();wrap.add(p);wrap.scale.setScalar(piece.width/Math.max(width,.01));
+ const wrap=new T.Group();wrap.add(p);wrap.scale.setScalar(piece.width/Math.max(size.x,size.z,.01));
  return wrap;
 }
 class BarrierJob {
@@ -100,7 +105,10 @@ class BarrierJob {
  private restart:HTMLButtonElement;
  private progress:HTMLElement;
  private comms:HTMLElement;
- private crew=human('#d8e241','#b87d55',true);
+ private crew:ReturnType<typeof makeMojoCrew>;
+ private folds=new Map<T.Group,ReturnType<typeof buildMojoFoldMotion>>();
+ private stageKit:T.Group[]=[];
+ private closeView=false;
  private visitors:Person[]=[];
  private stack:T.Group[]=[];
  private fitted:T.Group[]=[];
@@ -110,7 +118,7 @@ class BarrierJob {
  private stageLights:T.Mesh[]=[];
  private delivery?:T.Group;
  private move?:Move;
- private walkBack?:{from:T.Vector3;t:number;duration:number};
+ private walkBack?:{from:T.Vector3[];t:number;duration:number};
  private selected=false;
  private bay:BayChoice|null=null;
  private orientation:'along'|'cross'='along';
@@ -129,8 +137,9 @@ class BarrierJob {
  private abort=new AbortController();
  private observer:ResizeObserver;
  constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void,private job:Job){
-  this.root=document.createElement('section');this.root.className='bc-shift';this.root.dataset.job=barrierKey(job.id,job.level??1);
-  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / BARRIER CREW</small><h2>'+job.title+'</h2></div><button data-bc="exit" aria-label="Back to shifts">Shifts</button></header><div class="bc-view" data-testid="barrier-view"><div class="bc-pins"><button class="bc-pin" data-bc="pick">Pick up barrier</button><button class="bc-pin bc-fit" data-bc="fit" hidden>Hook it on</button></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="barrier-count" aria-live="polite"></small><p data-testid="barrier-comms" aria-live="polite"></p></div><button data-bc="undo" hidden>Undo</button><button data-bc="replay" hidden>Play again</button></footer><div class="bc-challenge" hidden><div class="bc-challenge-actions"></div><p class="bc-challenge-message" aria-live="polite"></p></div>';
+  this.crew=makeMojoCrew('crew',job.id==='ped'||job.id==='chapter'?1:2);
+  this.root=document.createElement('section');this.root.className='bc-shift';this.root.dataset.job=barrierKey(job.id,job.level??1);this.root.dataset.crewCount=String(this.crew.actors.length);this.root.dataset.kitArt=job.id==='mojo'?'articulated-pit':job.id==='ped'||job.id==='heras'?'detailed-native':'review-glb';
+  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / BARRIER CREW</small><h2>'+job.title+'</h2></div><button data-bc="exit" aria-label="Back to shifts">Shifts</button></header><div class="bc-view" data-testid="barrier-view"><div class="bc-hud"><span>'+(this.crew.actors.length===1?'1 CREW · SOLO JOB':'2 CREW · WORKING TOGETHER')+'</span><button type="button" data-bc="camera" aria-pressed="false">Crew view</button></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="barrier-count" aria-live="polite"></small><p data-testid="barrier-comms" aria-live="polite"></p></div><div class="bc-action-row"><button class="bc-primary" data-bc="pick">Pick up barrier</button><button class="bc-primary" data-bc="fit" hidden>Hook it on</button><button data-bc="undo" hidden>Undo</button><button data-bc="replay" hidden>Play again</button></div></footer><div class="bc-challenge" hidden><div class="bc-challenge-actions"></div><p class="bc-challenge-message" aria-live="polite"></p></div>';
   this.view=this.root.querySelector('.bc-view')!;
   if(job.level)this.root.insertBefore(this.root.querySelector('.bc-challenge')!,this.root.querySelector('.bc-footer'));
   this.pick=this.root.querySelector('[data-bc="pick"]')!;
@@ -148,15 +157,15 @@ class BarrierJob {
   this.renderer.domElement.setAttribute('aria-label','3D '+job.kit+' · '+job.title);
   this.view.prepend(this.renderer.domElement);host.append(this.root);
   this.camera.position.set(6.4,9.8,12.4);this.camera.up.copy(up);this.camera.lookAt(-.45,.46,-.72);this.camera.updateMatrixWorld();
-  this.scene.background=new T.Color('#6e885b');this.scene.fog=new T.Fog('#6e885b',30,50);
+  this.scene.background=new T.Color('#8da4ae');this.scene.fog=new T.Fog('#8da4ae',30,50);
   this.scene.add(new T.HemisphereLight(0xe4f2ff,0xc2a678,2.1));
   const light=new T.DirectionalLight(0xfff2db,2.6);light.position.set(-5,9,5);light.castShadow=true;
   Object.assign(light.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:.3,far:36});light.shadow.mapSize.set(1024,1024);
   light.shadow.normalBias=.024;light.shadow.intensity=.63;this.scene.add(light);
   const base=(size:[number,number,number],pos:[number,number,number],col:string)=>addBox(this.scene,size,pos,col,{shadow:false});
-  base([84,.10,84],[0,-.08,0],job.id==='chapter'?'#717879':job.id==='met'?'#7a817e':job.id==='mojo'?'#606c75':'#809562');
-  base([3.65,.025,17],[-.52,-.015,-.1],job.id==='chapter'?'#454e55':'#b7b69b');
-  base([3.10,.024,16.9],[-.52,-.001,-.1],job.id==='chapter'?'#566067':'#c3c3ac');
+  base([84,.10,84],[0,-.08,0],job.id==='chapter'?'#717879':job.id==='mojo'?'#606c75':'#737e7c');
+  base([3.65,.025,17],[-.52,-.015,-.1],job.id==='chapter'?'#454e55':'#99a09b');
+  base([3.10,.024,16.9],[-.52,-.001,-.1],job.id==='chapter'?'#566067':'#aeb6b0');
   base([3.05,.024,3.35],[-3.58,-.002,2.9],'#626f71');
   for(const x of [-2.08,1.04])base([.038,.016,11.35],[x,.022,.78],'#dad5ae');
   for(let i=0;i<5;i++)base([.34,.017,.075],[-1.35+i*.43,.028,4.87],'#e2dbc4');
@@ -190,18 +199,28 @@ class BarrierJob {
   }
   if(job.id==='mojo'){
    gateStructure.visible=false;
-   addBox(this.scene,[6.8,.46,2.5],[0,.23,-3.48],blue);
-   addBox(this.scene,[5.4,1.65,.14],[0,1.29,-4.65],'#17233d');
+   const stageKit=(id:typeof STAGE_MODELS[number],x:number,y:number,z:number,w:number,h:number,d:number)=>{
+    const model=kitModel(id)!.clone(true),b=new T.Box3().setFromObject(model),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());model.position.sub(new T.Vector3(center.x,b.min.y,center.z));
+    const group=new T.Group();group.add(model);group.scale.setScalar(Math.min(w/Math.max(.001,size.x),h/Math.max(.001,size.y),d/Math.max(.001,size.z)));group.position.set(x,y,z);this.scene.add(group);this.stageKit.push(group);
+   };
+   const tube=(a:T.Vector3,b:T.Vector3,r=.035)=>{const delta=b.clone().sub(a);const m=addCylinder(this.scene,r,delta.length(),a.clone().add(b).multiplyScalar(.5).toArray() as [number,number,number],'#acb7bc',{seg:7});m.quaternion.setFromUnitVectors(up,delta.normalize());};
+
+   addBox(this.scene,[6.8,.46,2.55],[0,.23,-3.48],'#20282e');
+   for(let i=0;i<7;i++)addBox(this.scene,[.94,.06,2.48],[-2.88+i*.96,.475,-3.48],'#39444d');
    for(const x of [-3,3]){
-    addBox(this.scene,[.13,2.75,.14],[x,1.7,-4.55],white,{metal:.55});
-    addBox(this.scene,[.62,.85,.55],[x,.92,-3.55],'#162235');
+    for(const dx of [-.15,.15])for(const dz of [-.15,.15])tube(new T.Vector3(x+dx,.45,-4.55+dz),new T.Vector3(x+dx,3.30,-4.55+dz));
+    for(let y=.52;y<3.25;y+=.38)for(const z of [-4.70,-4.40])tube(new T.Vector3(x-.15,y,z),new T.Vector3(x+.15,y+.37,z),.026);
+    for(let i=0;i<3;i++)stageKit('pa-flown-array-box',x,1.12+i*.44,-3.7,.61,.44,.58);
+    stageKit('pa-ground-sub',x,.48,-3.2,.72,.58,.67);
    }
-   addBox(this.scene,[6.15,.12,.14],[0,3.02,-4.55],white,{metal:.55});
+   for(const y of [3.12,3.42])for(const z of [-4.70,-4.40])tube(new T.Vector3(-3.15,y,z),new T.Vector3(3.15,y,z));
+   for(let x=-3.15;x<3.05;x+=.45)for(const z of [-4.70,-4.40])tube(new T.Vector3(x,3.12,z),new T.Vector3(x+.45,3.42,z),.025);
    for(const x of [-2,-.66,.66,2]){
-    addBox(this.scene,[.31,.34,.29],[x,2.73,-4.49],blue);
-    this.stageLights.push(addBox(this.scene,[.23,.23,.055],[x,2.71,-4.32],'#40516b'));
+    stageKit('light-moving-profile',x,2.71,-4.25,.39,.44,.4);
+    this.stageLights.push(addBox(this.scene,[.19,.19,.035],[x,2.85,-3.99],'#40516b'));
    }
-   const scr=new T.Mesh(new T.PlaneGeometry(4.9,1.25),new T.MeshBasicMaterial({map:tex}));scr.position.set(0,1.47,-4.565);this.scene.add(scr);
+   for(let row=0;row<2;row++)for(let col=0;col<10;col++)stageKit('led-cabinet-500',-2.25+col*.5,.65+row*.50,-4.5,.50,.50,.14);
+   const scr=new T.Mesh(new T.PlaneGeometry(4.9,.94),new T.MeshBasicMaterial({map:tex}));scr.position.set(0,1.13,-4.30);this.scene.add(scr);
   }
   if(job.id==='chapter'){
    for(let x=-1.9;x<1.0;x+=.52)base([.28,.018,3.95],[x,.035,-.2],'#dedad1');
@@ -215,9 +234,26 @@ class BarrierJob {
     for(const x of [-.38,.38])for(const z of [-.43,.43])addCylinder(this.delivery,.15,.12,[x,.15,z],'#222a30',{rot:[0,0,Math.PI/2]});this.delivery.position.set(-.5,0,6.7);this.scene.add(this.delivery);
    }
   }
-  // Real game kit; each job has only its own pieces.
+  // Only the job's counted stock is on the carrier. Modern pit sections
+  // fold and unfold independently, using the same artwork as the flagship.
   for(const piece of [...job.slots].reverse()){
-   const m=panelArt(piece);this.stack.push(m);this.scene.add(m);
+   let m:T.Group;
+   if(piece.kind==='mojo'){const fold=buildMojoFoldMotion();m=fold.root;m.scale.x=piece.width;this.folds.set(m,fold);}
+   else m=panelArt(piece);
+   this.stack.push(m);this.scene.add(m);
+  }
+  const rack=new T.Group();rack.position.copy(RACK);this.scene.add(rack);
+  const rw=job.id==='heras'?3.25:job.id==='mojo'?1.72:2.58,rd=job.id==='mojo'?1.42:2.50;
+  const rackColor=job.id==='mojo'?'#283238':'#366586';
+  for(const x of [-rw/2+.055,rw/2-.055]){
+   addBox(rack,[.09,.11,rd],[x,.075,.54],rackColor,{metal:.55});
+   for(const z of [-rd/2+.54,rd/2+.54]){addBox(rack,[.095,.78,.095],[x,.39,z],rackColor,{metal:.55});addBox(rack,[.14,.065,.14],[x,.79,z],'#a6b6bb',{metal:.55});}
+  }
+  for(const z of [-rd/2+.54,rd/2+.54])addBox(rack,[rw,.09,.09],[0,.075,z],rackColor,{metal:.55});
+  if(job.id==='mojo'){
+   for(const x of [-rw/2+.08,rw/2-.08])for(const z of [-rd/2+.54,rd/2+.54])addCylinder(rack,.10,.09,[x,.09,z],'#23292c',{rot:[0,0,Math.PI/2]});
+   addBox(this.scene,[.45,.24,.27],[RACK.x+1.17,.12,RACK.z+.98],'#526443',{metal:.35});
+   addBox(this.scene,[.46,.045,.29],[RACK.x+1.17,.252,RACK.z+.98],'#394b36',{metal:.4});
   }
   for(const x of [-4.58,-2.22]){
    addBox(this.scene,[.06,.10,1.20],[x,.065,2.98],yellow);
@@ -228,7 +264,7 @@ class BarrierJob {
    addCylinder(this.scene,.05,2.35,[flagX,1.175,z],white,{seg:8});
    addBox(this.scene,[.57,.38,.025],[flagX+.29,2.11,z],z===.7?'#edaa40':'#275d7a');
   }
-  this.scene.add(this.crew.root,this.guide,this.ghost);this.ghost.visible=false;this.restock();
+  this.crew.actors.forEach(a=>this.scene.add(a.root));this.scene.add(this.guide,this.ghost);this.ghost.visible=false;this.restock();
   for(const s of job.slots)for(const q of [-.32,0,.32]){
    const mark=addBox(this.scene,[s.width*.15,.018,.052],[s.pos.x+Math.cos(s.yaw)*s.width*q,.021,s.pos.z-Math.sin(s.yaw)*s.width*q],'#e6bb57',{shadow:false});mark.rotation.y=s.yaw;
   }
@@ -236,11 +272,12 @@ class BarrierJob {
   for(const z of [-1.06,1.06])addBox(this.guide,[.64,.028,.10],[0,.042,z],'#fff1a3',{shadow:false});
   for(const x of [-.29,.29])addBox(this.guide,[.052,.027,2.16],[x,.041,0],'#fff1a3',{shadow:false});
   for(let i=0;i<6;i++){const v=human(['#ae5260','#3d83a1','#e09946','#5c638f','#2d7570','#aa6644'][i],['#955936','#e2b78a','#a97049'][i%3]);v.root.visible=false;this.visitors.push(v);this.scene.add(v.root);}
-  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.resize();
+  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);this.observer.observe(this.root.querySelector('.bc-footer')!);this.observer.observe(this.root.querySelector('.bc-challenge')!);this.resize();
   this.root.addEventListener('click',e=>{
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-bc]');if(!b||b.disabled)return;
    if(b===this.exit){this.onExit();return;}
    if(b===this.restart){this.reset();return;}
+   if(b.dataset.bc==='camera'){this.closeView=!this.closeView;b.textContent=this.closeView?'Site view':'Crew view';b.setAttribute('aria-pressed',String(this.closeView));this.frameCamera();return;}
    if(this.move)return;
    const challenge=b.dataset.challenge;
    if(challenge){
@@ -284,31 +321,53 @@ class BarrierJob {
  }
  private rackPosition(i:number):T.Vector3{
  const kind=this.job.slots[this.stack.length-1-i].kind;
+ if(kind==='mojo')return RACK.clone().add(new T.Vector3(0,.12+i*.13,.52));
  if(kind==='foot')return RACK.clone().add(new T.Vector3((i%2?-.42:.42),0,1.05+Math.floor((i-this.job.slots.filter(x=>x.kind==='heras').length)/2)*.47));
  return RACK.clone().add(new T.Vector3(0,0,-.3+i*.29));
  }
  private restock(){
-  for(const [i,m] of this.stack.entries())if(!this.fitted.includes(m)&&m!==this.move?.panel){m.position.copy(this.rackPosition(i));m.rotation.y=0;}
-  this.crew.root.position.set(RACK.x-.2,0,RACK.z+.72);this.crew.root.rotation.y=.30;pose(this.crew,0);
+  for(const [i,m] of this.stack.entries())if(!this.fitted.includes(m)&&m!==this.move?.panel){m.position.copy(this.rackPosition(i));m.rotation.y=0;this.folds.get(m)?.setOpen(0);}
+  this.crew.actors.forEach((a,i)=>{a.root.position.copy(this.crewRest(i));a.root.rotation.y=Math.PI;a.pose(0,false,0,0);});
  }
+ private crewRest(i:number){return RACK.clone().add(new T.Vector3(this.crew.actors.length===1?0:i?1.02:-1.02,0,1.78));}
  private reset(){
   this.fitted=[];this.move=undefined;this.walkBack=undefined;this.selected=false;this.open=false;this.inspection=false;this.striking=false;this.finished=false;this.bay=null;this.orientation='along';this.correction='';this.time=0;
   this.gate.forEach(g=>g.rotation.y=0);if(this.delivery)this.delivery.position.z=6.7;for(const l of this.stageLights){const m=l.material as T.MeshStandardMaterial;m.emissive.set('#000000');m.emissiveIntensity=0;}this.visitors.forEach(v=>v.root.visible=false);this.restock();this.sync();this.audio.requestVoice(['gaffer.barrier.'+this.job.id+'_intro'],{force:true});this.pick.focus({preventScroll:true});
  }
  private resize(){
   const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;
-  const a=w/h;
-  const portrait=a<.95;
-  this.camera.position.set(portrait?4.0:6.4,9.8,12.4);
-  this.camera.lookAt(portrait?-.95:-.45,.46,-.72);this.camera.updateMatrixWorld();
-  const hh=Math.max(this.job.id==='mojo'?5.6:5.1,(portrait?(this.job.id==='ped'?4.95:5.5):4.65)/a),hw=hh*a;
-  Object.assign(this.camera,{left:-hw,right:hw,top:hh,bottom:-hh});this.camera.updateProjectionMatrix();
-  this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));this.renderer.setSize(w,h,false);this.align();
+  this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));this.renderer.setSize(w,h,false);this.frameCamera();
+  const foot=this.root.querySelector('.bc-footer')!.getBoundingClientRect().height,challenge=this.root.querySelector('.bc-challenge')!.getBoundingClientRect().height;
+  document.documentElement.style.setProperty('--bc-caption-offset',String(Math.round(foot+challenge))+'px');
  }
- private pin(b:HTMLElement,v:T.Vector3){const p=v.clone().project(this.camera);b.style.left=Math.max(20,Math.min(80,(p.x*.5+.5)*100))+'%';b.style.top=Math.max(8,Math.min(89,(.5-p.y*.5)*100))+'%';}
+ private frameCamera(){
+  const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;
+  const aspect=w/h,portrait=aspect<.95;
+  if(this.closeView){
+   const active=this.move?.panel.position??(this.selected?this.job.slots[Math.min(this.fitted.length,this.job.slots.length-1)].pos:this.open?new T.Vector3(-.55,0,-3.7):RACK);
+   const focus=active.clone().setY(.65);
+   this.camera.position.copy(focus).add(new T.Vector3(2,5.2,7));this.camera.lookAt(focus);this.camera.updateMatrixWorld();
+   const hh=Math.max(2.65,2.30/aspect),hw=hh*aspect;Object.assign(this.camera,{left:-hw,right:hw,top:hh,bottom:-hh});
+  }else{
+   const focus=new T.Vector3(-.4,.65,-.1);
+   this.camera.position.copy(focus).add(portrait?new T.Vector3(.80,12.6,6.35):new T.Vector3(6.4,9.8,12.4));
+   this.camera.lookAt(focus);this.camera.updateMatrixWorld();
+   // Fit the usable board rather than the empty scenery. Includes the
+   // rack, both workers, gates/stage and every advanced drawing slot.
+   const points:T.Vector3[]=[];
+   const box=(x0:number,x1:number,z0:number,z1:number,y:number)=>{for(const x of [x0,x1])for(const z of [z0,z1])for(const v of [0,y])points.push(new T.Vector3(x,v,z));};
+   box(-5.18,-1.55,1.9,4.95,2.1);
+   if(this.job.id==='mojo')box(-3.55,3.55,-4.8,-2.1,3.45);else box(-2.45,1.45,-5.4,-4.6,2.5);
+   if(this.job.id==='met'||this.job.id==='heras')box(2.0,4.9,-2,2.8,.8);
+   for(const slot of this.job.slots){const dx=Math.abs(Math.cos(slot.yaw))*slot.width/2+.23,dz=Math.abs(Math.sin(slot.yaw))*slot.width/2+.23;box(slot.pos.x-dx,slot.pos.x+dx,slot.pos.z-dz,slot.pos.z+dz,slot.kind==='heras'?2.1:1.3);}
+   const bounds=new T.Box2();for(const point of points){const p=point.applyMatrix4(this.camera.matrixWorldInverse);bounds.expandByPoint(new T.Vector2(p.x,p.y));}
+   const c=bounds.getCenter(new T.Vector2()),size=bounds.getSize(new T.Vector2()),hh=Math.max(size.y*.58,size.x*.58/aspect),hw=hh*aspect;
+   Object.assign(this.camera,{left:c.x-hw,right:c.x+hw,top:c.y+hh,bottom:c.y-hh});
+  }
+  this.camera.updateProjectionMatrix();this.align();
+ }
  private align(){
-  this.pin(this.pick,RACK.clone().add(new T.Vector3(-.04,1.61,-.18)));
-  const s=this.job.slots[Math.min(this.fitted.length,this.job.slots.length-1)];this.pin(this.target,s.pos.clone().add(new T.Vector3(.37,.64,0)));
+  const s=this.job.slots[Math.min(this.fitted.length,this.job.slots.length-1)];
   const p=s.pos.clone().setY(0).project(this.camera);this.view.dataset.targetX=String((p.x*.5+.5)*this.view.clientWidth);this.view.dataset.targetY=String((.5-p.y*.5)*this.view.clientHeight);this.root.dataset.planOrientation=barrierOrientation(s.yaw);
  }
  private keyboardAfterMove=false;
@@ -317,7 +376,8 @@ class BarrierJob {
   if(!panel)return;
   this.keyboardAfterMove=keyboard;
   this.walkBack=undefined;
-  this.move={index,t:0,panel,from:panel.position.clone(),to:reverse?this.rackPosition(this.stack.length-1-index):this.job.slots[index].pos,reverse,length:reduce()?.07:Math.min(1.62,1.05+index*.17)};
+  this.root.dataset.crewTravel='0';
+  this.move={index,t:0,panel,from:panel.position.clone(),to:reverse?this.rackPosition(this.stack.length-1-index):this.job.slots[index].pos,reverse,length:reduce()?.10:Math.min(3.75,2.5+index*.14),crewStart:this.crew.actors.map(a=>a.root.position.clone())};
   this.selected=false;this.ghost.visible=false;this.sync();
  }
  private sync(){
@@ -327,10 +387,11 @@ class BarrierJob {
   this.progress.textContent=this.open?this.job.done:count+' / '+this.job.slots.length+' PIECES';
   if(this.job.id==='ped'&&!this.job.level&&!this.open)this.progress.textContent=count+' / 4 BARRIERS';
   this.pick.textContent='Pick up '+label;this.target.textContent=next.kind==='foot'?'Place foot':next.kind==='heras'?'Fit panel':'Hook it on';
-  this.comms.textContent=this.open?this.job.finish:this.move?(this.move.reverse?'Returning the piece…':'Carrying the piece…'):this.selected?(this.job.level?'Drag to the marked bay and match its orientation.':'Tap the marked spot to fit it.'):count?'Pick up the next '+label+'.':'Gaffer: '+this.job.cue;
+  this.comms.textContent=this.open?this.job.finish:this.move?(this.move.reverse?'Crew returning the piece…':this.crew.actors.length===1?'Carrying the piece…':'Two crew working together…'):this.selected?(this.job.level?'Drag to the marked bay and match its orientation.':'Tap the marked spot to fit it.'):count?'Pick up the next '+label+'.':'Gaffer: '+this.job.cue;
   this.pick.hidden=this.finished||this.inspection||this.striking||this.open||!!this.move||this.selected;this.target.hidden=this.finished||this.inspection||this.striking||this.open||!!this.move||!this.selected;
   this.undo.hidden=this.finished||this.inspection||this.striking||this.open||!!this.move||(!this.selected&&!count);
   this.restart.hidden=!(this.finished||(this.open&&this.job.level!==3));
+  if(this.closeView)this.frameCamera();
   this.guide.visible=!this.open&&this.selected&&!this.striking&&!this.inspection;
   if(count<this.job.slots.length){this.guide.position.copy(next.pos).setY(.025);this.guide.rotation.y=next.yaw-Math.PI/2;this.guide.scale.set(1,1,next.width/2.26);}
   (this.gateLamp.material as T.MeshStandardMaterial).color.set(this.open?'#50ee91':'#f3ae43');
@@ -356,14 +417,23 @@ class BarrierJob {
  }
  update(dt:number){
   if(this.move){
-   const m=this.move;m.t+=dt;const u=Math.min(1,m.t/m.length),walk=ease(T.MathUtils.clamp((u-.11)/.76,0,1));
-   m.panel.position.lerpVectors(m.from,m.to,walk);m.panel.position.y+=.31*Math.sin(Math.PI*T.MathUtils.clamp(u,0,1))**.72;
-   m.panel.rotation.y=(m.reverse?1-walk:walk)*this.job.slots[m.index].yaw;
-   const yaw=Math.atan2(m.to.x-m.from.x,m.to.z-m.from.z);
-   this.crew.root.rotation.y=yaw;
-   this.crew.root.position.copy(m.panel.position).setY(Math.abs(Math.sin(walk*7*TAU))*.035);
-   this.crew.root.position.x-=Math.sin(yaw)*.45;this.crew.root.position.z-=Math.cos(yaw)*.45;
-   pose(this.crew,u*7*TAU,true);
+   const m=this.move;m.t+=dt;const u=Math.min(1,m.t/m.length),piece=this.job.slots[m.index],fold=this.folds.get(m.panel);
+   const beat=crewBeat(u,m.reverse,!!fold);
+   m.panel.position.lerpVectors(m.from,m.to,beat.travel);
+   m.panel.position.y+=.31*beat.lift;
+   const yaw=(m.reverse?1-beat.travel:beat.travel)*piece.yaw;
+   m.panel.rotation.y=yaw;fold?.setOpen(beat.open);
+   const across=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),front=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+   const foot=piece.kind==='foot';
+   this.crew.actors.forEach((actor,i)=>{
+    const side=this.crew.actors.length===1?0:i?1:-1,offset=foot?.54:fold?piece.width*.5+.32:Math.max(.35,piece.width*.34);
+    const grip=m.panel.position.clone().addScaledVector(across,side*offset).addScaledVector(front,foot?.53:.40);grip.y=0;
+    const retreat=grip.clone().addScaledVector(front,.48);
+    actor.root.position.copy(u<.16?m.crewStart[i].clone().lerp(grip,beat.approach):u>=.88?grip.clone().lerp(retreat,beat.retreat):grip);
+    actor.root.rotation.y=Math.atan2(m.panel.position.x-actor.root.position.x,m.panel.position.z-actor.root.position.z);
+    actor.pose(u*8*TAU+i*Math.PI,beat.walk&&!reduce(),beat.grip?(foot?.72:fold?1-beat.open*.7:0):0,beat.grip&&(!foot||i===0)?1:0,foot?.25:fold?T.MathUtils.clamp(m.panel.position.y+.16+.45*beat.open,.25,1.26):.78+.31*beat.lift);
+   });
+   this.root.dataset.crewAction=this.crew.actors.length===1?beat.stage.replace(' together',' piece'):beat.stage;this.root.dataset.crewTravel=String(Math.round(beat.travel*100));
    if(u===1){
     m.panel.position.copy(m.to);this.move=undefined;
     if(m.reverse){this.fitted.pop();this.audio.play('undo');if(this.striking&&!this.fitted.length){this.striking=false;this.finished=true;recordBarrierProgress(this.job.id,this.job.level??1);this.audio.play('complete');}}
@@ -371,20 +441,18 @@ class BarrierJob {
      this.fitted.push(m.panel);void this.audio.playYard(this.fitted.length%2?'kit.barrier_1':'kit.barrier_2');
      if(this.fitted.length===this.job.slots.length){if(this.job.level)this.inspection=true;else this.completeBuild();}
     }
-    const here=this.crew.root.position.clone().setY(0);
+    const here=this.crew.actors.map(a=>a.root.position.clone().setY(0));
     if(!this.open&&!this.inspection&&!m.reverse)this.walkBack={from:here,t:0,duration:reduce()?.06:.68};
     else if(m.reverse)this.restock();
-    if(this.open){this.crew.root.position.copy(here);this.crew.root.rotation.y=-.32;pose(this.crew,0);}
+    if(this.open)this.crew.actors.forEach((a,i)=>{a.root.position.copy(here[i]);a.root.rotation.y=-.32;a.pose(0,false,0,0);});
     this.sync();
     if(this.keyboardAfterMove){const next=this.finished?this.restart:this.inspection||this.striking||this.open&&this.job.level===3?this.challengeControls.querySelector<HTMLButtonElement>('button'):this.open?this.restart:this.pick;next?.focus({preventScroll:true});}
    }
   }
   if(this.walkBack&&!this.move){
-   const w=this.walkBack, to=RACK.clone().add(new T.Vector3(-.2,0,.72));
-   const u=Math.min(1,(w.t+=dt)/w.duration);
-   this.crew.root.position.lerpVectors(w.from,to,ease(u));
-   this.crew.root.rotation.y=Math.atan2(to.x-w.from.x,to.z-w.from.z);pose(this.crew,u*5*TAU);
-   if(u===1){this.walkBack=undefined;this.crew.root.rotation.y=.30;pose(this.crew,0);}
+   const w=this.walkBack,u=Math.min(1,(w.t+=dt)/w.duration);
+   this.crew.actors.forEach((a,i)=>{const to=this.crewRest(i),from=w.from[i];a.root.position.lerpVectors(from,to,ease(u));a.root.rotation.y=Math.atan2(to.x-from.x,to.z-from.z);a.pose(u*5*TAU+i*Math.PI,!reduce(),0,0);if(u===1){a.root.rotation.y=Math.PI;a.pose(0,false,0,0);}});
+   if(u===1)this.walkBack=undefined;
   }
   if(this.open){
    this.time+=dt;const t=this.time;
@@ -402,11 +470,15 @@ class BarrierJob {
     p.root.rotation.y=Math.PI;pose(p,q*13);
    }
   }
+  if(this.closeView&&this.move)this.frameCamera();
+  const inFrame=this.crew.actors.filter(a=>[0,1.7].every(y=>{const point=a.root.position.clone().add(new T.Vector3(0,y,0)).project(this.camera);return Math.abs(point.x)<.98&&Math.abs(point.y)<.98;})).length;
+  if(this.root.dataset.crewInFrame!==String(inFrame))this.root.dataset.crewInFrame=String(inFrame);
   this.renderer.render(this.scene,this.camera);
  }
  destroy(){
   this.abort.abort();this.observer.disconnect();
-  for(const m of this.stack)this.scene.remove(m); // Shared model resources belong to the game kit cache.
+  for(const m of this.stack){if(this.folds.has(m))this.folds.get(m)!.dispose();else if(!m.userData.ownedTrainingArt)this.scene.remove(m);} // Shared model resources belong to the game kit cache.
+  this.crew.dispose();this.stageKit.forEach(g=>this.scene.remove(g));document.documentElement.style.removeProperty('--bc-caption-offset');
   const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>();
   this.scene.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});
   for(const g of geos)g.dispose();
@@ -429,7 +501,7 @@ export class BarrierShift {
  private renderMenu(){
   const progress=readBarrierProgress();
   const articCards='<h3 class="bl-menu-title">Artic Unloading</h3><p>Roll, stage and collect loaded stage barrier dollies; then return the empties.</p><div class="bc-hub-grid">'+ARTIC_JOBS.map(j=>'<button type="button" data-artic-job="'+j.id+'"><img src="'+KIT_COMPONENT_THUMBNAILS['pit-dolly-loaded']+'" alt=""/><div class="bc-job-copy"><small>ARTIC GET-IN &amp; RETURN'+(articDone(j)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.brief+'</span></div></button>').join('')+'</div>';
-  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Barrier Crew</h2></div><button type="button" data-bch="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Working Site</h3><p>Drive yourself or choose Full Auto and fly around a working festival. Eight barrier teams, two working forklifts, two rigids, 93 connected sections and full strike. The original compact jobs remain drawing practice.</p><div class="bc-hub-grid"><button type="button" data-bch="working-site"><img src="'+KIT_COMPONENT_THUMBNAILS['pit-dolly-loaded']+'" alt=""><div class="bc-job-copy"><small>LIVE SITE BETA'+(readSite().phase==='complete'?' · ✓ COMPLETE':'')+'</small><strong>Festival · Main Stage Full Build</strong><span>Manual or Full Auto · eight teams · 93 sections · two drivers</span></div></button></div><h3 class="bl-menu-title">Pick your shift</h3><p>'+progress.length+' / '+ALL_JOBS.length+' shifts complete · Learn, plan, then run and strike. Complete each level to open the next.</p><div class="bc-hub-grid">'+ALL_JOBS.map(j=>{const level=j.level??1,id=barrierKey(j.id,level),unlocked=barrierUnlocked(j.id,level,progress);return '<button type="button" data-job="'+id+'" '+(!unlocked?'disabled aria-disabled="true"':'')+'><img src="'+PUBLIC_BASE_URL+'assets/blueprint-kit/images/'+THUMB[j.id]+'.png" alt=""/><div class="bc-job-copy"><small>'+['','01 · Training','02 · Plan & fit','03 · Full shift'][level]+' · '+j.kit+(progress.includes(id)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.description+(!unlocked?' · Complete previous shift to unlock':'')+'</span></div></button>';}).join('')+'</div><h3 class="bl-menu-title">Barrier Logistics</h3><p>'+logisticsDone().length+' / '+LOGISTICS_JOBS.length+' complete · Truck, stillage, paired crew and drawing.</p><div class="bc-hub-grid">'+LOGISTICS_JOBS.map(j=>'<button type="button" data-logistics-job="'+j.id+'" '+(!logisticsUnlocked(j)?'disabled':'')+'><img src="'+KIT_COMPONENT_THUMBNAILS[j.thumbnail]+'" alt=""/><div class="bc-job-copy"><small>TRANSPORT &amp; BUILD'+(logisticsDone().includes(j.id)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.description+(!logisticsUnlocked(j)?' · Complete '+(LOGISTICS_JOBS.find(p=>p.id===j.prerequisite)?.title??'previous shift')+' to unlock':'')+'</span></div></button>').join('')+'</div>'+articCards+'</div>';
+  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Barrier Crew</h2></div><button type="button" data-bch="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Working Site</h3><p>Drive yourself or choose Full Auto and fly around a working festival. Eight barrier teams, two working forklifts, two rigids, 93 connected sections and full strike. Start with hands-on training, then build to a drawing and complete the full shift.</p><div class="bc-hub-grid"><button type="button" data-bch="working-site"><img src="'+KIT_COMPONENT_THUMBNAILS['pit-dolly-loaded']+'" alt=""><div class="bc-job-copy"><small>LIVE SITE BETA'+(readSite().phase==='complete'?' · ✓ COMPLETE':'')+'</small><strong>Festival · Main Stage Full Build</strong><span>Manual or Full Auto · eight teams · 93 sections · two drivers</span></div></button></div><h3 class="bl-menu-title">Pick your shift</h3><p>'+progress.length+' / '+ALL_JOBS.length+' shifts complete · Modern kit and the right crew for each job. Learn, plan, then run and strike. Complete each level to open the next.</p><div class="bc-hub-grid">'+ALL_JOBS.map(j=>{const level=j.level??1,id=barrierKey(j.id,level),unlocked=barrierUnlocked(j.id,level,progress);return '<button type="button" data-job="'+id+'" '+(!unlocked?'disabled aria-disabled="true"':'')+'><img src="'+PUBLIC_BASE_URL+'assets/blueprint-kit/images/'+THUMB[j.id]+'.png" alt=""/><div class="bc-job-copy"><small>'+['','01 · Training','02 · Plan & fit','03 · Full shift'][level]+' · '+j.kit+(progress.includes(id)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.description+(!unlocked?' · Complete previous shift to unlock':'')+'</span></div></button>';}).join('')+'</div><h3 class="bl-menu-title">Barrier Logistics</h3><p>'+logisticsDone().length+' / '+LOGISTICS_JOBS.length+' complete · Truck, stillage, paired crew and drawing.</p><div class="bc-hub-grid">'+LOGISTICS_JOBS.map(j=>'<button type="button" data-logistics-job="'+j.id+'" '+(!logisticsUnlocked(j)?'disabled':'')+'><img src="'+KIT_COMPONENT_THUMBNAILS[j.thumbnail]+'" alt=""/><div class="bc-job-copy"><small>TRANSPORT &amp; BUILD'+(logisticsDone().includes(j.id)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.description+(!logisticsUnlocked(j)?' · Complete '+(LOGISTICS_JOBS.find(p=>p.id===j.prerequisite)?.title??'previous shift')+' to unlock':'')+'</span></div></button>').join('')+'</div>'+articCards+'</div>';
  }
  private loadingLogistics=false;
  async startWorkingSite(){if(this.active||this.loadingLogistics)return;this.loadingLogistics=true;const button=this.menu.querySelector<HTMLButtonElement>('[data-bch=working-site]'),previous=this.menu.querySelector('[data-ws-load-status]');previous?.remove();const status=document.createElement('p');status.dataset.wsLoadStatus='loading';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent='Loading the festival and both vehicles…';button?.insertAdjacentElement('beforebegin',status);if(button){button.disabled=true;button.setAttribute('aria-busy','true');}try{await preloadWorkingSite();if(this.abort.signal.aborted)return;this.active=new WorkingSiteShift(this.root,this.audio,()=>this.menuBack());this.menu.hidden=true;status.remove();}catch(error){console.warn('Working site unavailable',error);status.dataset.wsLoadStatus='error';status.setAttribute('role','alert');status.textContent='Could not load the festival artwork. Tap the shift to retry; your saved progress is safe.';}finally{this.loadingLogistics=false;if(button){button.disabled=false;button.removeAttribute('aria-busy');}}}
@@ -445,7 +517,7 @@ export class BarrierShift {
  destroy(){this.abort.abort();this.active?.destroy();this.root.remove();}
 }
 export async function openBarrierShift(host:HTMLElement,audio:AudioEngine,onExit:()=>void):Promise<BarrierShift>{
- await loadKitModels(Object.values(MODEL));
- if(!Object.values(MODEL).every(id=>kitModel(id)))throw new Error('Barrier art unavailable.');
+ const ids=[...Object.values(MODEL),...STAGE_MODELS];await loadKitModels(ids);
+ if(!ids.every(id=>kitModel(id)))throw new Error('Barrier art unavailable.');
  return new BarrierShift(host,audio,onExit);
 }

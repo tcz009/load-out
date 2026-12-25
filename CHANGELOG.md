@@ -3,6 +3,11 @@
 - Resolve a virtual service-lane crossing by having the autonomous helper retreat along a checked road segment, wait briefly, and resume its assigned work without releasing its cargo or skipping collision checks.
 - Balance the long normal-motion festival case into a lighter regression shard; retain all real gameplay checkpoints and both engines.
 
+## 3.4.35 — Barrier Crew training scene
+
+- Modernised all fifteen training, drawing and strike shifts with job-specific articulated crew (solo peds/Chapter 8, paired Mojo/Met/Heras), detailed pedestrian and Heras visuals, folding Mojo stock and proper carriers. Existing progression and saves unchanged.
+- Fitted the scene to the phone, added an optional following crew camera, moved compact controls below the scene, and kept Gaffer captions clear of the action controls. The compact pit stage reuses registered LED, PA and lighting art.
+
 ## v3.4.33 — Responsive site camera and reliable preview controls
 
 - Reduce pixel sampling and shadow refresh only on sustained slow displays; preserve all zone geometry and collision logic. Bound scripted catch-up in small substeps and avoid redundant carrier and map rendering.

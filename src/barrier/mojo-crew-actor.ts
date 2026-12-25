@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {actorGeometries,actorLimbPose,type ActorGeometryName} from '../living-festival/actor-geometry';
 /** A reusable articulated pair, based on the already-shipped festival people. */
-export function makeMojoCrew(role:'crew'|'steward'|'performer'='crew'){
+export function makeMojoCrew(role:'crew'|'steward'|'performer'='crew',count:1|2=2){
  const geometries=actorGeometries(),materials=new Set<T.Material>();const axes=new T.Vector3(0,1,0);
- const actors=[0,1].map(i=>{
+ const actors=Array.from({length:count},(_,i)=>{
   const root=new T.Group(),torso=new T.Group();root.add(torso);const skin=i?0x915c3e:0xc68e65,shirt=role==='performer'?0x473568:role==='steward'?0xe5df38:i?0xeabf38:0xef842b;
   function mesh(name:ActorGeometryName,col:number,where:T.Group){const mat=new T.MeshStandardMaterial({color:col,roughness:.77});materials.add(mat);const m=new T.Mesh(geometries[name],mat);m.castShadow=true;where.add(m);return m;}
   for(const [name,col] of [['head',skin],['eyeWhites',0xd3d3ca],['eyes',0x272724],['brows',0x33241e],['mouth',0x814d42],['hardhat',role==='steward'?0x243349:i?0xe2c13b:0xf4f3eb],['torso',shirt],['hips',0x283949],['bands',0xd1dcd5],['vestDetail',0x394951],['radio',0x232932]] as [ActorGeometryName,number][])if(role!=='performer'||!['hardhat','bands','vestDetail','radio'].includes(name))mesh(name,col,torso);
