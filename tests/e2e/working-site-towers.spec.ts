@@ -9,7 +9,8 @@ test('site crew tow lights into place and paired crews assemble four mesh enclos
  await page.screenshot({path:info.outputPath('site-crew-towing-light.png')});
  await expect.poll(async()=>Number(await shift.getAttribute('data-tower-fence-teams')),{timeout:90000}).toBeGreaterThan(0);
  await page.screenshot({path:info.outputPath('fence-crew-fitting-light-enclosure.png')});
- await shift.locator('[data-ws=auto]').click();await shift.locator('[data-ws=pace]').click();await expect.poll(async()=>Number(await shift.getAttribute('data-buggies-moving')),{timeout:600000}).toBeGreaterThan(0);await expect(shift).toHaveAttribute('data-show-plant-parked','true');
+ await shift.evaluate(root=>{const observer=new MutationObserver(()=>{if(root.getAttribute('data-tower-crew-phase')==='ready'&&root.getAttribute('data-auto')==='true'){(root.querySelector('[data-ws=auto]') as HTMLButtonElement).click();observer.disconnect();}});observer.observe(root,{attributes:true,attributeFilter:['data-tower-crew-phase']});});
+ await page.emulateMedia({reducedMotion:'reduce'});await shift.locator('[data-ws=auto]').click();await shift.locator('[data-ws=pace]').click();await expect.poll(async()=>Number(await shift.getAttribute('data-buggies-moving')),{timeout:600000}).toBeGreaterThan(0);await expect(shift).toHaveAttribute('data-show-plant-parked','true');
  await page.screenshot({path:info.outputPath('site-crew-buggy-drives-to-backstage.png')});
  await expect(shift).toHaveAttribute('data-tower-crew-phase','ready',{timeout:240000});await expect(shift).toHaveAttribute('data-buggies-parked','4');await expect(shift).toContainText('Buggies 4/4 parked',{timeout:12000});await page.screenshot({path:info.outputPath('four-buggies-parked-by-backstage.png')});
  await expect(shift).toHaveAttribute('data-tower-placed','4');await expect(shift).toHaveAttribute('data-tower-fence-panels','24');
