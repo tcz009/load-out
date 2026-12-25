@@ -17,6 +17,7 @@ import {makeMojoCrew} from './mojo-crew-actor';
 import {crewBeat,forkliftBeat,crowdReleased,smooth} from './mojo-motion';
 import {LOGISTICS_MODELS,LOGISTICS_NAMES,newLogisticsState,logisticsStep,remainingStock,logisticsWidth,slotYaw,logisticsTurnLabel,totalHardware,logisticsHardware,gateCargo,foldedCargo,isSeparateGate,surveyKinds,readLogistics,writeLogistics,type LogisticsAction,type LogisticsJob,type LogisticsKind,type LogisticsState,type LogisticsSlot} from './logistics-plan';
 import './logistics-shift.css';
+import {logisticsBarrierVenue,buildBarrierVenue} from './barrier-venues';
 
 export const preloadLogistics=(job?:LogisticsJob)=>loadKitModels(job?.mode?[...new Set(job.slots.map(s=>LOGISTICS_MODELS[s.kind])),'stage-hardware-tin',...(job.mode==='arena'?['pit-dolly-empty','pit-folded']:[])]:[...LOGISTICS_KIT.map(p=>p.id),'mojo-front-barrier']);
 const RACK=new T.Vector3(-3.8,0,1.6),DOCK=new T.Vector3(-7.4,0,1.6);
@@ -65,6 +66,7 @@ export class LogisticsShift {
  readonly root:HTMLElement;
  private state:LogisticsState;
  private scene=new T.Scene();
+ private venueSet:T.Group;
  private renderer:T.WebGLRenderer;
  private camera=new T.OrthographicCamera(-8,8,8,-8,.1,90);
  private view:HTMLElement;
@@ -109,19 +111,21 @@ export class LogisticsShift {
  private redraw=true;
  private renderClock=0;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private job:LogisticsJob){
+  const venue=logisticsBarrierVenue(job.id);
   this.state=readLogistics(job);
-  this.root=document.createElement('section');this.root.className='bc-shift bl-shift';this.root.dataset.logistics=job.id;this.root.dataset.family=job.mode??'legacy';
-  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / BARRIER LOGISTICS</small><h2>'+job.title+'</h2></div><button type="button" data-bl="exit">Shifts</button></header><div class="bl-hud" aria-live="polite"></div><div class="bc-view bl-view"><div class="bl-plan" aria-label="Fictional drawing"></div></div><div class="bl-console"><p class="bl-brief" aria-live="polite"></p><p class="bl-voice" aria-live="polite" hidden></p><div class="bl-controls"></div><small>Game drawing only · not real site or equipment instructions.</small></div>';
+  this.root=document.createElement('section');this.root.className='bc-shift bl-shift';this.root.dataset.logistics=job.id;this.root.dataset.family=job.mode??'legacy';this.root.dataset.venue=venue.id;this.root.dataset.venueScale=String(venue.scale);this.root.dataset.venueProfile=venue.profile;
+  this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / '+venue.name+'</small><h2>'+job.title+'</h2></div><button type="button" data-bl="exit">Shifts</button></header><div class="bl-hud" aria-live="polite"></div><div class="bc-view bl-view"><div class="bl-plan" aria-label="Fictional drawing"></div></div><div class="bl-console"><p class="bl-brief" aria-live="polite"></p><p class="bl-voice" aria-live="polite" hidden></p><div class="bl-controls"></div><small>Game drawing only · not real site or equipment instructions.</small></div>';
   this.view=this.root.querySelector('.bl-view')!;this.hud=this.root.querySelector('.bl-hud')!;this.brief=this.root.querySelector('.bl-brief')!;this.controls=this.root.querySelector('.bl-controls')!;this.plan=this.root.querySelector('.bl-plan')!;this.voice=new ChapterVoice(this.audio,this.root.querySelector<HTMLElement>('.bl-voice')!);
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.34;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D delivery and build area');this.view.prepend(this.renderer.domElement);host.append(this.root);
-  this.scene.background=new T.Color(job.mode==='queue'?'#5a6370':'#78926f');this.scene.add(new T.HemisphereLight(0xd9ebff,0xb5aa7e,2.2));
+  this.scene.background=new T.Color(venue.sky);this.scene.add(new T.HemisphereLight(0xd9ebff,0xb5aa7e,2.2));
   const sun=new T.DirectionalLight(0xfff3dc,2.4);sun.position.set(-5,12,9);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:.1,far:40});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.025;this.scene.add(sun);
-  addBox(this.scene,[34,.12,28],[0,-.085,0],job.mode==='queue'?'#7c8188':'#78895b');
-  addBox(this.scene,[4.1,.025,14],[-3.9,-.004,.2],'#c2b99d');
+  addBox(this.scene,[34,.12,28],[0,-.085,0],venue.ground);
+  addBox(this.scene,[4.1,.025,14],[-3.9,-.004,.2],venue.lane);
   addBox(this.scene,[12,.025,6],[1,-.001,-.45],'#a7a99f');
   for(const z of [-4.1,3.1])addBox(this.scene,[11,.018,.05],[1,.027,z],'#fff0a8');
   for(const x of [-5.9,-1.85])addBox(this.scene,[.05,.018,14],[x,.029,.2],'#e9e4ce');
   for(let n=0;n<10;n++)addBox(this.scene,[.055,.024,.38],[-5.92,.035,n*1.1-4.8],'#e6c06b');
+  this.venueSet=buildBarrierVenue(venue,'logistics');this.scene.add(this.venueSet);this.root.dataset.venueArt=String(this.venueSet.userData.venuePieces);
   const shield=job.id==='shield-stillage';
   this.stage(shield);
   this.rack=job.mode==='arena'?unit('pit-dolly-empty',true):job.mode==='queue'?this.queueCart():unit(shield?'steelshield-transport-stillage':'mojo-transport-stillage');this.scene.add(this.rack);
@@ -436,6 +440,7 @@ export class LogisticsShift {
   this.scene.remove(this.rack);if(this.gateRack)this.scene.remove(this.gateRack);if(this.carryFolded)this.scene.remove(this.carryFolded);if(this.tin)this.scene.remove(this.tin);this.scene.remove(this.fork.root);for(const p of this.pieces.values())this.scene.remove(p);
   for(const c of this.carryQueueCaps)(c.material as T.MeshStandardMaterial).dispose();
   this.scene.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();const materials=Array.isArray(o.material)?o.material:[o.material];for(const m of materials)if(m instanceof T.MeshBasicMaterial&&m.map){m.map.dispose();m.dispose();}}});
+  const venueMaterials=new Set<T.Material>();this.venueSet.traverse(o=>{if(o instanceof T.Mesh){for(const m of Array.isArray(o.material)?o.material:[o.material])if(m instanceof T.MeshStandardMaterial)venueMaterials.add(m);}});for(const m of venueMaterials)m.dispose();
   this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }

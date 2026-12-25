@@ -1385,7 +1385,7 @@ export class LoadOutApp {
         ${this.parked?feature:''}
         ${this.rankStripHtml()}
         <button type="button" class="next-job home-loading-secondary" data-action="open-main-stage-build" aria-label="Open Main Stage Full Barrier Build">
-          <span class="next-job-copy"><span class="eyebrow">WORKING FESTIVAL · FULL SHIFT</span><strong>Main Stage Full Barrier Build</strong><small>Drive or Full Auto · 93 barriers · two forklifts</small></span><span class="next-job-go">Start →</span>
+          <span class="next-job-copy"><span class="eyebrow">FINAL MOJO · WORKING FESTIVAL</span><strong>Main Stage Full Barrier Build</strong><small>Drive or Full Auto · 93 barriers · two forklifts</small></span><span class="next-job-go">Start →</span>
         </button>
         ${readDelivery()?'<button type="button" class="next-job home-resume delivery-resume" data-action="resume-delivery"><span class="next-job-copy"><span class="eyebrow">VENUE RECEIVING</span><strong>Resume delivery</strong><small>Continue checking your delivered kit</small></span><span class="next-job-go">Continue →</span></button>':''}
         <div class="section-heading home-more-heading"><div><span class="eyebrow">EXPLORE THE GAME</span><h2>Crew departments</h2></div><span class="tiny-note">Six departments</span></div>

@@ -38,19 +38,24 @@ for(const entries of groups.values()){
 const weight=entry=>{
  const chrome=entry.startsWith('[iphone-chromium]');
  if(entry.includes('normal-motion full build two drivers'))return chrome?900:360;
+ if(entry.includes('Big Job uses one continuous site'))return chrome?720:300;
  if(entry.includes('Full Auto flies camera'))return chrome?420:140;
+ if(entry.includes('progressively unlocked shifts')||entry.includes('Mojo progresses from training')||entry.includes('all Barrier Crew training jobs')||entry.includes('all fifteen compact'))return chrome?115:50;
  if(/festival-field-to-festival|festival-guided|festival-late-resume|printworks-history|master-plan-split|job001-polish|venue-takeover|club-venues/.test(entry))return chrome?150:65;
  if(entry.includes('Festival Chaos chains')||entry.includes('Daily Shift is the seeded'))return chrome?200:75;
  return chrome?42:18;
 };
-const longTest=bins.flat().find(entry=>entry.startsWith('[iphone-chromium]')&&entry.includes('normal-motion full build two drivers'));
-if(longTest){
- const from=bins.findIndex(items=>items.includes(longTest)),cost=items=>items.reduce((sum,entry)=>sum+weight(entry),0);
+const cost=items=>items.reduce((sum,entry)=>sum+weight(entry),0);
+// Spread the complete final-site and specialist playthroughs without changing
+// test count, project mix, retries, or per-test timeouts. Swap only if the
+// higher-loaded shard actually benefits and the recipient remains lighter.
+const heavy=bins.flat().filter(entry=>weight(entry)>=300).sort((a,b)=>weight(b)-weight(a));
+for(const test of heavy){
+ const from=bins.findIndex(items=>items.includes(test)),project=test.split(']')[0];
  const to=bins.map((items,i)=>({i,cost:cost(items)})).filter(b=>b.i!==from).sort((a,b)=>a.cost-b.cost||a.i-b.i)[0].i;
- const swap=bins[to].filter(e=>e.startsWith('[iphone-chromium]')).sort((a,b)=>weight(a)-weight(b))[0];
- if(swap&&cost(bins[to])+weight(longTest)-weight(swap)<cost(bins[from])){
-  bins[from][bins[from].indexOf(longTest)]=swap;
-  bins[to][bins[to].indexOf(swap)]=longTest;
+ const swap=bins[to].filter(e=>e.startsWith(project+']')&&weight(e)<weight(test)/2).sort((a,b)=>weight(a)-weight(b))[0];
+ if(swap&&cost(bins[to])+weight(test)-weight(swap)<cost(bins[from])){
+  bins[from][bins[from].indexOf(test)]=swap;bins[to][bins[to].indexOf(swap)]=test;
  }
 }
 mkdirSync(output,{recursive:true});

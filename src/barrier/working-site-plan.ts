@@ -150,10 +150,10 @@ export function helperRoute(from:Point,to:SitePad):Point[]{
  else{push(p(startRoad?start.x:startLane,27));push(p(targetRoad?to.center.x:targetLane,27));if(!targetRoad)push(p(targetLane,to.center.z));}
  push(to.center);return path;
 }
-export function readSite():WorkingState {try{const s=JSON.parse(localStorage.getItem(SITE_KEY)??'null') as WorkingState;
+export function readSite(key=SITE_KEY):WorkingState {try{const s=JSON.parse(localStorage.getItem(key)??'null') as WorkingState;
  const validVehicle=(v:SiteVehicle|undefined)=>!!v&&!!v.position&&Number.isFinite(v.position.x)&&Number.isFinite(v.position.z)&&siteDriveAllowed(v.position)&&Number.isFinite(v.heading)&&(v.carried===null||Number.isInteger(v.carried)&&v.carried>=0&&v.carried<SITE_LOADS.length);
  if(!s||!['load-in','show','strike','complete'].includes(s.phase)||!Array.isArray(s.loads)||s.loads.length!==SITE_LOADS.length||s.loads.some(x=>!states.includes(x))||!Number.isFinite(s.cableProgress)||s.cableProgress<0||s.cableProgress>1||!Array.isArray(s.yardOrder)||new Set(s.yardOrder).size!==s.yardOrder.length||s.yardOrder.some(i=>!Number.isInteger(i)||i<0||i>=SITE_LOADS.length)||!Array.isArray(s.fitted)||new Set(s.fitted).size!==s.fitted.length||s.fitted.some(id=>!SITE_SLOTS.some(t=>t.id===id))||!validVehicle(s)||!validVehicle(s.helper)||!Number.isInteger(s.corrections)||s.corrections<0||typeof s.handover!=='boolean')return initialSite();
  if(!Array.isArray(s.stagedEmpties)||new Set(s.stagedEmpties).size!==s.stagedEmpties.length||s.stagedEmpties.some(i=>!Number.isInteger(i)||!SITE_LOADS[i]||SITE_LOADS[i].gate))return initialSite();
  const carried=s.loads.flatMap((x,i)=>x.endsWith('forks')?[i]:[]),holders=[s.carried,s.helper.carried].filter((i):i is number=>i!==null);
  if(carried.length!==holders.length||new Set(holders).size!==holders.length||carried.some(i=>!holders.includes(i))||s.loads.some((x,i)=>(x==='yard'||x==='empty-forks')&&!s.yardOrder.includes(i))||s.phase==='show'&&!sitePublic(s)||s.phase==='complete'&&(s.fitted.length!==0||s.loads.some(x=>x!=='returned')||holders.length))return initialSite();return s;}catch{return initialSite();}}
-export function saveSite(s:WorkingState){try{localStorage.setItem(SITE_KEY,JSON.stringify(s));}catch{}}
+export function saveSite(s:WorkingState,key=SITE_KEY){try{localStorage.setItem(key,JSON.stringify(s));}catch{}}

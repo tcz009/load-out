@@ -1,3 +1,9 @@
+## 3.4.36 — Barrier Crew career and full festival finale
+
+- Order 30 lead-in missions by local venues, halls/arenas, stadiums and festival; each compact family has distinct venue art and larger stadium stock counts. Keep the former main-stage full build as Final Mojo.
+- Add the 31st mission, The Big Job: one persistent fictional festival, outer SteelShield, Heras, Chapter 8, Met and pedestrian runs, delivery/crew/inspection choices, then the existing 93-section Mojo shift and full reverse get-out. Separate saves, mastery and replay stars; existing specialist saves preserved.
+- Add full browser coverage for previously unit-only arena corner and Vario/Flex missions, venue and progression tests, and capstone lifecycle tests. Game-only simulation, not real-world site training.
+
 ## v3.4.34 — Dual-driver lane yielding
 
 - Resolve a virtual service-lane crossing by having the autonomous helper retreat along a checked road segment, wait briefly, and resume its assigned work without releasing its cargo or skipping collision checks.
