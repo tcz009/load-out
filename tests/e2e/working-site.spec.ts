@@ -124,7 +124,8 @@ test('normal-motion full build two drivers complete closed drawing and live reve
  await expect(s).toHaveAttribute('data-public-count','0');
  await expect(s).toHaveAttribute('data-cleaners-sweeping','10');
  await expect(s).toHaveAttribute('data-fitted','93');
- await button(page,'camera').click();await page.waitForTimeout(350);await page.screenshot({path:info.outputPath('actual-cleaning-line.png')});
+ await expect(s).toHaveAttribute('data-build-markers','false');
+ await button(page,'crewcam').click();await page.waitForTimeout(350);await page.screenshot({path:info.outputPath('actual-cleaning-line.png')});
  await expect(s).toHaveAttribute('data-phase','strike',{timeout:90000});
  await expect(s).toHaveAttribute('data-public-count','0');
  await expect.poll(async()=>Number(await s.getAttribute('data-av-get-out')),{timeout:90000}).toBeGreaterThanOrEqual(4);
