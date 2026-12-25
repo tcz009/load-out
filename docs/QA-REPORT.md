@@ -3,7 +3,8 @@
 ## v3.4.37 — Festival access and backstage logistics (private beta candidate)
 
 - Fresh recovered candidate: TypeScript, 1,089 unit tests across 156 files, 100 existing career replays / 2,635 required placements, version, 367 registered assets, 396 existing audio files, 576 runtime media facts and production PWA build have passed. No new paid assets or recording generation. The restored source is independently reconstructed; previous build evidence is not substituted for this candidate.
-- All three .36 test-only timing/ordered-state corrections retained alongside new gate, Ped, buggy and site-handover assertions. Browser gameplay validation and full CI are pending. Physical iPhone not tested.
+- All three .36 test-only timing/ordered-state corrections retained alongside new gate, Ped, buggy and site-handover assertions. Fresh recovery browser testing identified and repaired two specific virtual traffic deadlocks: a Ped rack overlapped the cart departure and fixed Ped sections overlapped active stage work pads; then concurrent cart/plant movement held both. The candidate now reserves the work pads until their carrier jobs finish and dispatches site carts after both plant vehicles have parked, with no solid checks disabled.
+- Actual normal-entry fresh Main Mojo browser run passed end to end in 10.2 minutes in locally installed headless Chromium with software rendering. No game save fixture: 93/93 Mojo, 36/36 Ped, four parked buggies, both physically parked plant, actual final rigid away and gate closed before 216 guests visible. After closing, all Peds recovered with plant held until clearance; rack returned by the blue vehicle, 0/93 fitted and all original carriers returned, final rigid away, gate closed, all buggies/towers returned and Full Auto stopped. Exact screenshot and trace log preserved. Full CI and physical iPhone remain pending.
 
 ## v3.4.25 — Main Stage Working Site (Mac-only beta)
 
