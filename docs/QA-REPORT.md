@@ -1,5 +1,10 @@
 # QA report — LOAD OUT
 
+## v3.4.37 — Festival access and backstage logistics (private beta candidate)
+
+- Fresh recovered candidate: TypeScript, 1,089 unit tests across 156 files, 100 existing career replays / 2,635 required placements, version, 367 registered assets, 396 existing audio files, 576 runtime media facts and production PWA build have passed. No new paid assets or recording generation. The restored source is independently reconstructed; previous build evidence is not substituted for this candidate.
+- All three .36 test-only timing/ordered-state corrections retained alongside new gate, Ped, buggy and site-handover assertions. Browser gameplay validation and full CI are pending. Physical iPhone not tested.
+
 ## v3.4.25 — Main Stage Working Site (Mac-only beta)
 
 - New original fictional 39-slot working site with native rigid truck, four folded dollies stacked two by two, three gate carriers, three physical hardware tins, separate backstage empty stacks, native telehandler and independent paired build teams. Manual proportional driving, optional continuous route assist, distinct vehicle routes and crew wait zones, upper-stack reach/retract/lower animation and saved full strike. Curved stage roof and decorative truss, original display, soundcheck staff and independently laid/removable visual cable route. No real-world operating plan or safety approval.
