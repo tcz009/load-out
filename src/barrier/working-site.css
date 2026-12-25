@@ -30,3 +30,9 @@
 body:has(.ws-shift) #gaffer-subtitle{bottom:calc(var(--app-safe-bottom,0px) + var(--ws-footer-h,100px) + 8px);top:auto}
 
 .ws-shift .ws-head-actions [data-ws=helper]{font-size:.58rem!important;max-width:66px;padding:4px 5px!important;line-height:1.05}.ws-shift .ws-head-actions [data-ws=helper][aria-pressed=true]{background:#2d7784;color:#e1fbff}.ws-shift .ws-stats [data-ws-crew]{font-size:.61rem}
+
+/* Keep pace where the thumb expects it, including during manual takeover. */
+.ws-shift .ws-head-actions [data-ws=pace]:disabled{opacity:.55}
+.ws-shift .bc-head>div:first-child{min-width:0}
+.ws-shift .ws-head-actions [data-ws=auto]{min-width:72px}
+@media(max-width:360px){.ws-shift .ws-head-actions{gap:3px}.ws-shift .ws-head-actions button{padding-inline:5px!important}.ws-shift .ws-head-actions [data-ws=auto]{min-width:66px}}

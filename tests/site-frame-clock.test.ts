@@ -5,7 +5,7 @@ describe('working site simulation frame clock',()=>{
   expect(siteFramePlan(1/60,1/60,4,true)).toEqual({steps:4,step:1/60});
  });
  it('recovers bounded elapsed time in stable substeps on slower displays',()=>{
-  const p=siteFramePlan(.05,.22,4,true);expect(p.steps).toBe(12);expect(p.step).toBeCloseTo(.04);expect(p.steps*p.step).toBeCloseTo(.48);
+  const p=siteFramePlan(.05,.22,4,true);expect(p.steps).toBe(20);expect(p.step).toBeCloseTo(.044);expect(p.steps*p.step).toBeCloseTo(.88);
  });
  it('lets visual-only show timing catch up without larger physics steps',()=>{
   const p=siteFramePlan(.05,.35,1,true,false,true);expect(p.steps).toBe(5);expect(p.step).toBeCloseTo(.05);expect(p.steps*p.step).toBeCloseTo(.25);

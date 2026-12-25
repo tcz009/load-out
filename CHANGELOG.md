@@ -1,3 +1,9 @@
+## v3.4.33 — Responsive site camera and reliable preview controls
+
+- Reduce pixel sampling and shadow refresh only on sustained slow displays; preserve all zone geometry and collision logic. Bound scripted catch-up in small substeps and avoid redundant carrier and map rendering.
+- Keep the speed control in a stable position; crowd egress and the full cleaning line run at normal speed before strike.
+- Keep the film cancel button in a stable header and render previews at lightweight resolution with bounded visual time. Export resolution is unchanged.
+
 ## v3.4.32 — Responsive site simulation and touch reliability
 
 - Bounded simulation catch-up for scripted site activity; direct steering retains stable short steps and hidden tabs do not advance. Show admission and egress retain their checkpoints while crowd matrices update once per rendered frame.

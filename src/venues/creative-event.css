@@ -317,3 +317,7 @@
    optional contract picker. The next-kit action precedes the client details. */
 .ce-job .ce-build>.ce-contract-brief:not([hidden]){margin:3px 0 7px;padding:6px;border:1px solid #967848;border-radius:8px;background:#12293d}
 .ce-job .ce-build>.ce-contract-brief [data-ce-action=next-kit]{max-width:100%;white-space:normal}
+
+/* A stable, dedicated header control replaces Back during an active camera route. */
+.ce-job[data-film-active=true] .vt-head>[data-ce-action=exit]{display:none}
+.ce-job .vt-head>[data-ce-action=cancel-film]:not([hidden]){min-width:96px;min-height:44px;z-index:10;touch-action:manipulation}

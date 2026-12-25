@@ -28,7 +28,7 @@ test('living festival on the actual park, pause, inspect, resume and finish with
  expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
  // Film director must not duplicate the live avatars or advance the paused preview.
  await action('preview-film').click();await expect(panel).toHaveJSProperty('inert',true);
- await action('cancel-film').click();await expect(panel).toHaveJSProperty('inert',false);
+ await expect(action('cancel-film')).toBeVisible();await expect.poll(()=>action('cancel-film').evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})).toBe(true);await action('cancel-film').click();await expect(panel).toHaveJSProperty('inert',false);
  await expect(panel).toHaveAttribute('data-ticks',ticks!);
  await page.setViewportSize({width:320,height:568});
  expect(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);
