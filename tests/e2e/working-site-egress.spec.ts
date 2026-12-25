@@ -13,7 +13,9 @@ test('Main Mojo guests use signed OUT and walk beyond the outer field before cle
  await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});
  await expect(s).toHaveAttribute('data-public-entrances','IN,OUT');
  await expect(s).toHaveAttribute('data-phase','show');
- await expect.poll(async()=>Number(await s.getAttribute('data-show-elapsed')),{timeout:180000}).toBeGreaterThanOrEqual(FESTIVAL_ADMISSION_SECS);
+ // Confirmed slow-renderer admission envelope: 180s reached 31.72/33.2513s,
+ // with all 216 visible, 144 pit and 66/72 outer settled. Wait for every guest.
+ await expect.poll(async()=>Number(await s.getAttribute('data-show-elapsed')),{timeout:300000}).toBeGreaterThanOrEqual(FESTIVAL_ADMISSION_SECS);
  await expect(s).toHaveAttribute('data-public-count',String(FESTIVAL_GUESTS));
  await expect(s).toHaveAttribute('data-public-pit',String(FESTIVAL_PIT_GUESTS));await expect(s).toHaveAttribute('data-public-general',String(FESTIVAL_GENERAL_GUESTS));
  await action('crewcam').click();await page.waitForTimeout(900);await page.screenshot({path:info.outputPath('pit-and-outer-general-viewing.png')});

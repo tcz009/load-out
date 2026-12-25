@@ -18,7 +18,8 @@ test('full working site preserves independent vehicle and stock progress across 
  test('final stage artwork, 2x2 high pickup reach and cable crew smoke',async({page},info)=>{test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});const s=await start(page);await expect(s).toHaveAttribute('data-hardware-tins','3');await expect.poll(()=>page.evaluate(()=>{const footer=document.querySelector('.ws-floor')!,caption=document.querySelector('#gaffer-subtitle')!;return Number.parseFloat(getComputedStyle(caption).bottom)>=footer.getBoundingClientRect().height+6;})).toBe(true);await page.screenshot({path:info.outputPath('final-rigid-stack.png')});await button(page,'crewcam').click();await page.waitForTimeout(500);await page.screenshot({path:info.outputPath('final-stage-soundcheck.png')});await button(page,'crewcam').click();await go(page,'pickup');await button(page,'side').click();await page.emulateMedia({reducedMotion:'no-preference'});await button(page,'pickup').click();await expect(s).toHaveAttribute('data-lifting','true');await page.waitForTimeout(900);await page.screenshot({path:info.outputPath('final-upper-rack-reach.png')});await expect(s).toHaveAttribute('data-carried','0',{timeout:60000});await page.screenshot({path:info.outputPath('final-rack-clear.png')});await page.emulateMedia({reducedMotion:'reduce'});await go(page,'drop');await button(page,'drop').click();await expect(s).toHaveAttribute('data-carried','-1',{timeout:60000});await expect(s).toHaveAttribute('data-public-count','0');await expect(s).toHaveAttribute('data-cable-progress','100',{timeout:15000});await page.screenshot({path:info.outputPath('final-stage-drop.png')});});
 
 test('Full Auto flies camera, permits manual takeover and finishes the actual shift',async({page},info)=>{
- test.setTimeout(720000);
+ // Fresh complete .37 on software Chromium: 224s to show, 612s whole shift.
+ test.setTimeout(1200000);
  await page.emulateMedia({reducedMotion:'reduce'});
  const s=await start(page);
  await expect(s).toHaveAttribute('data-site-staff','4');
@@ -51,7 +52,7 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
  await page.evaluate(()=>{const timer=setInterval(()=>{const r=document.querySelector('.ws-shift');if(r)console.log('SHIP',r.getAttribute('data-phase'),r.getAttribute('data-fitted'),r.getAttribute('data-loads'),r.getAttribute('data-x'),r.getAttribute('data-z'),r.getAttribute('data-helper-x'),r.getAttribute('data-helper-z'),r.getAttribute('data-truck-state'),r.getAttribute('data-helper-carried'),r.getAttribute('data-auto'));else clearInterval(timer);},5000);});page.on('console',m=>{if(m.text().startsWith('SHIP '))console.log(m.text());});
  await s.evaluate(root=>{const observer=new MutationObserver(()=>{if(root.getAttribute('data-phase')==='show'&&root.getAttribute('data-auto')==='true'){(root.querySelector('[data-ws=auto]') as HTMLButtonElement).click();observer.disconnect();}});observer.observe(root,{attributes:true,attributeFilter:['data-phase']});});
  await button(page,'pace').tap();await expect(s).toHaveAttribute('data-pace','4');
- await expect(s).toHaveAttribute('data-phase','show',{timeout:240000});
+ await expect(s).toHaveAttribute('data-phase','show',{timeout:480000});
  await expect(s).toHaveAttribute('data-auto','false');
  await expect(s).toHaveAttribute('data-pace','1');
  await expect(s).toHaveAttribute('data-fitted',String(SITE_SLOTS.length));
@@ -83,10 +84,10 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
  await expect(s).toHaveAttribute('data-egress-state','sweeping',{timeout:90000});
  await expect.poll(()=>s.evaluate(e=>Object.fromEntries(['siteLighting','siteLightingMast','siteLightingPowered','publicCount','cleanersSweeping','fitted'].map(k=>[k,(e as HTMLElement).dataset[k]]))),{timeout:15000}).toEqual({siteLighting:'lit',siteLightingMast:'1.000',siteLightingPowered:'true',publicCount:'0',cleanersSweeping:'10',fitted:'93'});
  await page.screenshot({path:info.outputPath('cleaning-line.png')});
- await expect(s).toHaveAttribute('data-phase','strike',{timeout:120000});
+ await expect(s).toHaveAttribute('data-phase','strike',{timeout:360000});
  await expect(s).toHaveAttribute('data-public-count','0');
  await expect(s).toHaveAttribute('data-pace','4');
- await expect(s).toHaveAttribute('data-phase','complete',{timeout:300000});
+ await expect(s).toHaveAttribute('data-phase','complete',{timeout:480000});
  await expect(s).toHaveAttribute('data-site-lighting-powered','false');
  await expect(s).toHaveAttribute('data-tower-crew-phase','returned',{timeout:180000});
  await expect(s).toHaveAttribute('data-auto','false',{timeout:60000});
@@ -97,7 +98,8 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
 });
 
 test('normal-motion full build two drivers complete closed drawing and live reveal',async({page},info)=>{
- test.setTimeout(1800000);
+ // Normal motion keeps all 36 Ped recoveries after clearance before strike.
+ test.setTimeout(2400000);
  await page.setViewportSize({width:844,height:390});
  await page.emulateMedia({reducedMotion:'no-preference'});
  const t=Date.now(),s=await start(page);
@@ -134,7 +136,7 @@ test('normal-motion full build two drivers complete closed drawing and live reve
  await expect.poll(()=>s.evaluate(e=>Object.fromEntries(['siteLighting','siteLightingMast','siteLightingPowered','publicCount','cleanersSweeping','fitted'].map(k=>[k,(e as HTMLElement).dataset[k]]))),{timeout:15000}).toEqual({siteLighting:'lit',siteLightingMast:'1.000',siteLightingPowered:'true',publicCount:'0',cleanersSweeping:'10',fitted:'93'});
  await expect(s).toHaveAttribute('data-build-markers','false');
  await button(page,'crewcam').click();await page.waitForTimeout(350);await page.screenshot({path:info.outputPath('actual-cleaning-line.png')});
- await expect(s).toHaveAttribute('data-phase','strike',{timeout:90000});
+ await expect(s).toHaveAttribute('data-phase','strike',{timeout:600000});
  await expect(s).toHaveAttribute('data-public-count','0');
  // AV work begins only after a front gap is made. CI's full physical
  // retrieval/crew approach took over three minutes to create that gap.
