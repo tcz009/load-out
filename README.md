@@ -10,7 +10,7 @@ LOAD OUT is a bright, original, mobile-first 3D truck-loading puzzle game. You a
 Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then take on **Let There Be Bass** in the Luton. Play in your browser without an account or a download. Demo progress stays on this device.
 
 - **Source:** <https://github.com/tcz009/load-out>
-- **Current beta candidate:** v3.4.22 (verified private Mac beta; physical iPhone pending) — see [CHANGELOG.md](CHANGELOG.md)
+- **Current beta candidate:** v3.4.37 (private beta candidate; release/device acceptance pending) — see [CHANGELOG.md](CHANGELOG.md)
 - **Featured Field to Festival:** direct Home guided route, checkpoint-staged real kit loading, crew batches plus manual signature tasks, saved completion and next Full Shift. Full manual still available. Local beta.
 - **Crew career dispatch:** choose the next load, core qualification, game ticket assessment or graded department shift; completed eligible shifts add one-time hire-budget bonuses. Practice remains open and event profits are separate. Local beta.
 - **Festival manager shift:** choose crew for six timed virtual radio calls, plus two optional cleaning calls if waste kit is installed, watch their actual travel and completion, and earn a practice score without changing the career ledger. Local beta.
