@@ -2,7 +2,7 @@
 // discovered exact test list round-robin across both engines instead. Verify
 // Playwright itself selects precisely each expected test before uploading lists.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { FULL_SHARDS } from './ci-candidate-proof.mjs';
@@ -26,38 +26,50 @@ for(const entry of all){
   groups.get(project).push(entry);
 }
 assert.equal(groups.size,2,'both browser projects must be present');
-let offset=0;
-for(const entries of groups.values()){
-  assert(entries.length>=FULL_SHARDS,'every shard needs both browser engines');
-  entries.forEach((entry,i)=>bins[(i+offset)%FULL_SHARDS].push(entry));
-  offset=(offset+entries.length)%FULL_SHARDS;
-}
-// The full normal-motion festival can take many minutes on software-rendered
-// Chromium. Keep that exact case, but move it to the least-loaded mixed shard
-// instead of stacking it behind the longest round-robin morning of tests.
-const weight=entry=>{
+// Observed per-case wall times from CI run 51775734833, keyed by project,
+// file and title (line numbers stripped so edits keep the same estimate).
+// Only scheduling uses this data. Every discovered test is still mandatory.
+const measured=JSON.parse(readFileSync(new URL('./ci-duration-baseline.json',import.meta.url),'utf8'));
+const stableID=entry=>entry.replace(/\.spec\.ts:\d+:\d+ ›/,".spec.ts ›");
+const fallbackWeight=entry=>{
  const chrome=entry.startsWith('[iphone-chromium]');
- if(entry.includes('normal-motion full build two drivers'))return chrome?900:360;
+ if(entry.includes('normal-motion full build two drivers'))return chrome?1400:420;
  if(entry.includes('Big Job uses one continuous site'))return chrome?720:300;
  if(entry.includes('Full Auto flies camera'))return chrome?420:140;
- if(entry.includes('progressively unlocked shifts')||entry.includes('Mojo progresses from training')||entry.includes('all Barrier Crew training jobs')||entry.includes('all fifteen compact'))return chrome?115:50;
+ if(entry.includes('progressively unlocked shifts')||entry.includes('Mojo progresses from training')||entry.includes('all Barrier Crew training jobs')||entry.includes('all fifteen compact'))return chrome?160:60;
  if(/festival-field-to-festival|festival-guided|festival-late-resume|printworks-history|master-plan-split|job001-polish|venue-takeover|club-venues/.test(entry))return chrome?150:65;
  if(entry.includes('Festival Chaos chains')||entry.includes('Daily Shift is the seeded'))return chrome?200:75;
  return chrome?42:18;
 };
-const cost=items=>items.reduce((sum,entry)=>sum+weight(entry),0);
-// Spread the complete final-site and specialist playthroughs without changing
-// test count, project mix, retries, or per-test timeouts. Swap only if the
-// higher-loaded shard actually benefits and the recipient remains lighter.
-const heavy=bins.flat().filter(entry=>weight(entry)>=300).sort((a,b)=>weight(b)-weight(a));
-for(const test of heavy){
- const from=bins.findIndex(items=>items.includes(test)),project=test.split(']')[0];
- const to=bins.map((items,i)=>({i,cost:cost(items)})).filter(b=>b.i!==from).sort((a,b)=>a.cost-b.cost||a.i-b.i)[0].i;
- const swap=bins[to].filter(e=>e.startsWith(project+']')&&weight(e)<weight(test)/2).sort((a,b)=>weight(a)-weight(b))[0];
- if(swap&&cost(bins[to])+weight(test)-weight(swap)<cost(bins[from])){
-  bins[from][bins[from].indexOf(test)]=swap;bins[to][bins[to].indexOf(swap)]=test;
+const weight=entry=>{
+ const observed=measured[stableID(entry)];
+ const fallback=fallbackWeight(entry);
+ // The full normal-motion Chromium case was still working when CI cancelled.
+ // Reserve the measured incomplete duration plus the remaining strike.
+ if(entry.includes('normal-motion full build two drivers')||entry.includes('Big Job uses one continuous site'))return Math.max(fallback,observed||0);
+ return Number.isFinite(observed)&&observed>0?Math.max(5,observed):fallback;
+};
+const costs=bins.map(()=>0);
+const projectKey=entry=>entry.split(']')[0];
+// Ensure both browser engines are represented in every shard. Seed them with
+// their most expensive cases, then greedily assign every remaining case by
+// longest estimated duration to the least-loaded total. No retries or worker
+// changes, and final exact Playwright test selection is checked below.
+const remaining=[];
+for(const entries of groups.values()){
+ assert(entries.length>=FULL_SHARDS,'every shard needs both browser engines');
+ const sorted=[...entries].sort((a,b)=>weight(b)-weight(a)||a.localeCompare(b));
+ for(const entry of sorted.slice(0,FULL_SHARDS)){
+  const i=costs.map((cost,i)=>({i,cost})).filter(({i})=>!bins[i].some(e=>projectKey(e)===projectKey(entry))).sort((a,b)=>a.cost-b.cost||a.i-b.i)[0].i;
+  bins[i].push(entry);costs[i]+=weight(entry);
  }
+ remaining.push(...sorted.slice(FULL_SHARDS));
 }
+for(const entry of remaining.sort((a,b)=>weight(b)-weight(a)||a.localeCompare(b))){
+ const i=costs.map((cost,i)=>({i,cost})).sort((a,b)=>a.cost-b.cost||a.i-b.i)[0].i;
+ bins[i].push(entry);costs[i]+=weight(entry);
+}
+console.log('Estimated wall seconds by shard: '+costs.join(', '));
 mkdirSync(output,{recursive:true});
 const seen=[];
 for(const [i,items] of bins.entries()){

@@ -56,7 +56,10 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
  await expect(s).toHaveAttribute('data-fitted',String(SITE_SLOTS.length));
  await expect(s).toHaveAttribute('data-staged-empties','10');
  await expect(s).toHaveAttribute('data-barrier-teams','8');
- await expect.poll(()=>s.evaluate(e=>Number((e as HTMLElement).dataset.primaryEmptyJobs)+Number((e as HTMLElement).dataset.helperEmptyJobs))).toBe(SITE_LOADS.length);
+ // Both actors' recorded jobs must account for every actual yard carrier. A
+ // renderer-busy CI browser took 11s to return an already-correct DOM snapshot.
+ await expect(s).toHaveAttribute('data-loads',SITE_LOADS.map(()=> 'yard').join(','),{timeout:30000});
+ await expect.poll(()=>s.evaluate(e=>{const d=(e as HTMLElement).dataset,p=Number(d.primaryEmptyJobs),h=Number(d.helperEmptyJobs);return {total:p+h,bothDrivers:p>0&&h>0};}),{timeout:30000}).toEqual({total:SITE_LOADS.length,bothDrivers:true});
  await expect.poll(async()=>Number(await s.getAttribute('data-concurrent-ticks'))).toBeGreaterThan(0);
  await expect(s).toHaveAttribute('data-truck-batch','2');
  await expect(s).toHaveAttribute('data-public-count',String(FESTIVAL_GUESTS),{timeout:120000});
@@ -87,19 +90,19 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
  await expect(s).toHaveAttribute('data-auto','false');
  await expect(s).toHaveAttribute('data-fitted','0');
  await expect(s).toHaveAttribute('data-loads',SITE_LOADS.map(()=> 'returned').join(','));
- await expect.poll(()=>s.evaluate(e=>Number((e as HTMLElement).dataset.primaryStrikeJobs)+Number((e as HTMLElement).dataset.helperStrikeJobs))).toBe(SITE_LOADS.length*2);
+ await expect.poll(()=>s.evaluate(e=>Number((e as HTMLElement).dataset.primaryStrikeJobs)+Number((e as HTMLElement).dataset.helperStrikeJobs)),{timeout:30000}).toBe(SITE_LOADS.length*2);
  await page.screenshot({path:info.outputPath('auto-fly-complete.png')});
 });
 
 test('normal-motion full build two drivers complete closed drawing and live reveal',async({page},info)=>{
- test.setTimeout(1500000);
+ test.setTimeout(1800000);
  await page.setViewportSize({width:844,height:390});
  await page.emulateMedia({reducedMotion:'no-preference'});
  const t=Date.now(),s=await start(page);
  await expect(s).toHaveAttribute('data-barrier-teams','8');
  await expect(s).toHaveAttribute('data-stage-technicians','2');
  await s.evaluate(root=>{const observer=new MutationObserver(()=>{if(root.getAttribute('data-phase')==='show'&&root.getAttribute('data-auto')==='true'){(root.querySelector('[data-ws=auto]') as HTMLButtonElement).click();observer.disconnect();}});observer.observe(root,{attributes:true,attributeFilter:['data-phase']});});
- await page.evaluate(()=>{const timer=setInterval(()=>{const r=document.querySelector('.ws-shift');if(r)console.log('NORMAL',r.getAttribute('data-phase'),r.getAttribute('data-fitted'),r.getAttribute('data-x'),r.getAttribute('data-z'),r.getAttribute('data-helper-x'),r.getAttribute('data-helper-z'),r.getAttribute('data-helper-jobs'),r.getAttribute('data-auto'),r.getAttribute('data-loads'));else clearInterval(timer);},10000);});page.on('console',m=>{if(m.text().startsWith('NORMAL '))console.log(m.text());});
+ await page.evaluate(()=>{const timer=setInterval(()=>{const r=document.querySelector('.ws-shift');if(r)console.log('NORMAL',r.getAttribute('data-phase'),r.getAttribute('data-fitted'),r.getAttribute('data-x'),r.getAttribute('data-z'),r.getAttribute('data-helper-x'),r.getAttribute('data-helper-z'),r.getAttribute('data-helper-jobs'),r.getAttribute('data-auto'),r.getAttribute('data-loads'),'AV',r.getAttribute('data-av-get-out'),'PACE',r.getAttribute('data-pace'),'EGRESS',r.getAttribute('data-egress-state'));else clearInterval(timer);},10000);});page.on('console',m=>{if(m.text().startsWith('NORMAL '))console.log(m.text());});
  await button(page,'auto').tap();await expect(s).toHaveAttribute('data-auto','true');await expect(button(page,'pace')).toBeEnabled();await button(page,'pace').tap();await expect(s).toHaveAttribute('data-pace','4');
  await expect.poll(async()=>Number(await s.getAttribute('data-fitted')),{timeout:120000}).toBeGreaterThanOrEqual(9);
  await expect(s).toHaveAttribute('data-public-count','0');
@@ -119,6 +122,9 @@ test('normal-motion full build two drivers complete closed drawing and live reve
  await page.setViewportSize({width:1280,height:720});await page.waitForTimeout(700);await page.screenshot({path:info.outputPath('completed-closed-drawing.png')});
  await button(page,'stagecam').click();await page.waitForTimeout(700);await page.screenshot({path:info.outputPath('live-headline-stage.png')});
  console.log('NORMAL BUILT IN',Math.round((Date.now()-t)/1000),'wall sec');
+ // The two large screenshots above are deliberate; return to the phone
+ // viewport for the rest of the actual normal-motion shift.
+ await page.setViewportSize({width:844,height:390});
  await button(page,'fly').click();await button(page,'auto').tap();await expect(s).toHaveAttribute('data-auto','true');await expect(button(page,'pace')).toBeEnabled();await button(page,'pace').tap();
  await expect(s).toHaveAttribute('data-egress-state','clearing',{timeout:90000});
  await expect(s).toHaveAttribute('data-fitted','93');
@@ -128,11 +134,13 @@ test('normal-motion full build two drivers complete closed drawing and live reve
  await button(page,'crewcam').click();await page.waitForTimeout(350);await page.screenshot({path:info.outputPath('actual-cleaning-line.png')});
  await expect(s).toHaveAttribute('data-phase','strike',{timeout:90000});
  await expect(s).toHaveAttribute('data-public-count','0');
- await expect.poll(async()=>Number(await s.getAttribute('data-av-get-out')),{timeout:180000}).toBeGreaterThanOrEqual(4);
+ // AV work begins only after a front gap is made. CI's full physical
+ // retrieval/crew approach took over three minutes to create that gap.
+ await expect.poll(async()=>Number(await s.getAttribute('data-av-get-out')),{timeout:420000}).toBeGreaterThanOrEqual(4);
  await expect(s).toHaveAttribute('data-phase','complete',{timeout:720000});
  await expect(s).toHaveAttribute('data-fitted','0');
  await expect(s).toHaveAttribute('data-loads',SITE_LOADS.map(()=> 'returned').join(','));
- await expect.poll(()=>s.evaluate(e=>Number((e as HTMLElement).dataset.primaryStrikeJobs)+Number((e as HTMLElement).dataset.helperStrikeJobs))).toBe(SITE_LOADS.length*2);
+ await expect.poll(()=>s.evaluate(e=>Number((e as HTMLElement).dataset.primaryStrikeJobs)+Number((e as HTMLElement).dataset.helperStrikeJobs)),{timeout:30000}).toBe(SITE_LOADS.length*2);
  console.log('NORMAL COMPLETE IN',Math.round((Date.now()-t)/1000),'wall sec');
  await page.screenshot({path:info.outputPath('every-carrier-returned.png')});
 });

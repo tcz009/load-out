@@ -161,7 +161,7 @@ jobs:
       options: --ipc=host
     # Runner package mirrors can consume much of the setup time. Do not
     # cancel a passing browser suite before its report and final job finish.
-    timeout-minutes: 45
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

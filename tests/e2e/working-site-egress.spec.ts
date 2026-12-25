@@ -15,25 +15,49 @@ test('Main Mojo guests use signed OUT and walk beyond the outer field before cle
  await expect.poll(async()=>Number(await s.getAttribute('data-show-elapsed')),{timeout:180000}).toBeGreaterThanOrEqual(FESTIVAL_ADMISSION_SECS);
  await expect(s).toHaveAttribute('data-public-count',String(FESTIVAL_GUESTS));
  await expect(s).toHaveAttribute('data-public-pit',String(FESTIVAL_PIT_GUESTS));await expect(s).toHaveAttribute('data-public-general',String(FESTIVAL_GENERAL_GUESTS));
- await action('crewcam').click();await page.waitForTimeout(900);await page.screenshot({path:info.outputPath('pit-and-outer-general-viewing.png')});await action('strike').click();
- const started=Date.now();await expect(s).toHaveAttribute('data-egress-state','clearing');
- await expect(s).toHaveAttribute('data-fitted','93');
- await expect.poll(async()=>Number(await s.getAttribute('data-public-furthest-x')),{timeout:120000}).toBeGreaterThan(24);
- await expect(s).toHaveAttribute('data-phase','show');await expect(s).toHaveAttribute('data-cleaners-sweeping','0');
- await expect(s).toHaveAttribute('data-driving','false');await expect(s).toHaveAttribute('data-helper-driving','false');
- await page.screenshot({path:info.outputPath('walking-across-full-field.png')});
- await expect.poll(async()=>Number(await s.getAttribute('data-public-outside')),{timeout:120000}).toBeGreaterThan(8);
- await expect.poll(async()=>Number(await s.getAttribute('data-public-furthest-x')),{timeout:120000}).toBeGreaterThan(FESTIVAL_OUT.x+8);
- await expect(s).toHaveAttribute('data-egress-state','clearing');
- await expect(s).toHaveAttribute('data-cleaners-sweeping','0');
- await page.screenshot({path:info.outputPath('out-entrance-outside-walkway.png')});
- await expect(s).toHaveAttribute('data-egress-state','sweeping',{timeout:120000});
- await expect(s).toHaveAttribute('data-public-count','0');await expect(s).toHaveAttribute('data-fitted','93');
- await expect.poll(async()=>Number(await s.getAttribute('data-cleaners-sweeping'))).toBe(10);
- console.log('Actual crowd cleared',await s.getAttribute('data-egress-elapsed'),'sim seconds,',Math.round((Date.now()-started)/1000),'wall seconds');
- await page.screenshot({path:info.outputPath('cleaning-only-after-everyone-left.png')});
- await expect(s).toHaveAttribute('data-phase','strike',{timeout:120000});
+ await action('crewcam').click();await page.waitForTimeout(900);await page.screenshot({path:info.outputPath('pit-and-outer-general-viewing.png')});
+ // Capture actual frame telemetry in the page, before starting egress.
+ // Remote polling and screenshots can take many seconds in software-rendered
+ // CI; these short-lived positions legitimately vanish after everyone leaves.
+ type Sample={phase:string;state:string;elapsed:number;count:number;outside:number;furthest:number;cleaners:number;fitted:number;driving:string;helperDriving:string};
+ type EgressWindow=Window&{egressProof?:{samples:Sample[];observer:MutationObserver}};
+ await s.evaluate(root=>{
+  const samples:Sample[]=[];
+  const capture=()=>{
+   const d=(root as HTMLElement).dataset;if(!d.egressState||d.egressState==='idle')return;
+   const sample:Sample={phase:d.phase??'',state:d.egressState,elapsed:Number(d.egressElapsed??0),count:Number(d.publicCount),outside:Number(d.publicOutside),furthest:Number(d.publicFurthestX),cleaners:Number(d.cleanersSweeping??0),fitted:Number(d.fitted),driving:d.driving??'',helperDriving:d.helperDriving??''};
+   const last=samples.at(-1);
+   if(!last||Object.keys(sample).some(k=>sample[k as keyof Sample]!==last[k as keyof Sample]))samples.push(sample);
+  };
+  const observer=new MutationObserver(capture);observer.observe(root,{attributes:true,attributeFilter:['data-phase','data-egress-state','data-egress-elapsed','data-public-count','data-public-outside','data-public-furthest-x','data-cleaners-sweeping','data-fitted','data-driving','data-helper-driving']});
+  (window as EgressWindow).egressProof={samples,observer};
+ });
+ const started=Date.now();await action('strike').click();
+ await expect(s).toHaveAttribute('data-phase','strike',{timeout:180000});
  await expect(s).toHaveAttribute('data-public-count','0');await expect(s).toHaveAttribute('data-egress-state','clear');
+ const samples=await page.evaluate(()=>{const proof=(window as EgressWindow).egressProof!;proof.observer.disconnect();return proof.samples;});
+ await info.attach('observed-egress-frames.json',{body:JSON.stringify(samples,null,2),contentType:'application/json'});
+ const clearing=samples.filter(f=>f.state==='clearing'),sweeping=samples.filter(f=>f.state==='sweeping');
+ const field=clearing.find(f=>f.furthest>24&&f.count>0);
+ const outside=clearing.find(f=>f.outside>8&&f.furthest>FESTIVAL_OUT.x+8&&f.count>0);
+ expect(field,'actual audience crossing the full field').toBeDefined();
+ expect(outside,'actual rendered audience beyond the OUT entrance and exterior walkway').toBeDefined();
+ expect(clearing[0]?.count).toBe(FESTIVAL_GUESTS);
+ expect(clearing.length).toBeGreaterThan(1);
+ for(const f of clearing){expect(f.phase).toBe('show');expect(f.cleaners).toBe(0);expect(f.fitted).toBe(93);expect(f.driving).toBe('false');expect(f.helperDriving).toBe('false');}
+ const clean=sweeping.find(f=>f.count===0&&f.cleaners===10);
+ expect(clean,'ten actual cleaners sweep only once the audience is gone').toBeDefined();
+ // Allow only the DOM's within-frame bookkeeping boundary; every sample
+ // that shows cleaners actually active must have no public and no plant.
+ for(const f of sweeping){if(f.cleaners!==0){expect(f.cleaners).toBe(10);expect(f.count).toBe(0);}expect(f.phase).toBe('show');expect(f.fitted).toBe(93);expect(f.driving).toBe('false');expect(f.helperDriving).toBe('false');}
+ const clear=samples.find(f=>f.state==='clear'&&f.phase==='strike');
+ expect(clear,'strike is released only after clearing and sweeping').toBeDefined();
+ expect(clear!.count).toBe(0);expect(clear!.cleaners).toBe(0);
+ expect(samples.indexOf(field!)).toBeLessThanOrEqual(samples.indexOf(outside!));
+ expect(samples.indexOf(outside!)).toBeLessThan(samples.indexOf(clean!));
+ expect(samples.indexOf(clean!)).toBeLessThan(samples.indexOf(clear!));
+ console.log('Actual crowd crossed OUT',outside,'then cleared',clean!.elapsed,'sim seconds,',Math.round((Date.now()-started)/1000),'wall seconds');
+ await page.screenshot({path:info.outputPath('post-clear-strike.png')});
 });
 
 test('Main Mojo final rigid travels on the clear north road beyond perimeter',async({page},info)=>{
