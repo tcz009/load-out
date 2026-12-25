@@ -19,8 +19,16 @@ const list=(args=[])=>{
 const all=list();
 assert(all.length>0);
 const bins=Array.from({length:FULL_SHARDS},()=>[]);
+// #132 reached show and started real strike on both attempts, but this
+// single normal Chromium shift exhausted the 60-minute mixed shard. Keep
+// it mandatory, isolated in shard 1, with its separately bounded job budget.
+const longNormal=all.filter(e=>e.startsWith('[iphone-chromium]')&&e.includes('working-site.spec.ts:')&&e.includes('normal-motion full build two drivers complete closed drawing and live reveal'));
+assert.equal(longNormal.length,1,'the dedicated Chromium normal-motion case must exist exactly once');
+bins[0].push(longNormal[0]);
+const mixedShards=FULL_SHARDS-1;
 const groups=new Map();
 for(const entry of all){
+  if(entry===longNormal[0])continue;
   const project=entry.split(']')[0];
   if(!groups.has(project))groups.set(project,[]);
   groups.get(project).push(entry);
@@ -33,7 +41,7 @@ const measured=JSON.parse(readFileSync(new URL('./ci-duration-baseline.json',imp
 const stableID=entry=>entry.replace(/\.spec\.ts:\d+:\d+ ›/,".spec.ts ›");
 const fallbackWeight=entry=>{
  const chrome=entry.startsWith('[iphone-chromium]');
- if(entry.includes('normal-motion full build two drivers'))return chrome?1900:700;
+ if(entry.includes('normal-motion full build two drivers'))return chrome?3000:700;
  if(entry.includes('Big Job uses one continuous site'))return chrome?1300:600;
  if(entry.includes('fresh Main Mojo Full Auto'))return chrome?1300:500;
  if(entry.includes('stage-ped-handover.spec.ts'))return chrome?240:110;
@@ -58,26 +66,28 @@ const weight=entry=>{
  if(entry.includes('normal-motion full build two drivers')||entry.includes('Big Job uses one continuous site')||entry.includes('site crew tow lights into place')||entry.includes('fresh Main Mojo Full Auto')||entry.includes('Full Auto flies camera')||entry.includes('guests use signed OUT'))return Math.max(fallback,observed||0);
  return Number.isFinite(observed)&&observed>0?Math.max(5,observed):fallback;
 };
-const costs=bins.map(()=>0);
+const costs=bins.map((entries,i)=>i===0?weight(entries[0]):0);
 const projectKey=entry=>entry.split(']')[0];
-// Ensure both browser engines are represented in every shard. Seed them with
+// Ensure both browser engines are represented in every remaining mixed shard. Seed them with
 // their most expensive cases, then greedily assign every remaining case by
 // longest estimated duration to the least-loaded total. No retries or worker
 // changes, and final exact Playwright test selection is checked below.
 const remaining=[];
 for(const entries of groups.values()){
- assert(entries.length>=FULL_SHARDS,'every shard needs both browser engines');
+ assert(entries.length>=mixedShards,'every mixed shard needs both browser engines');
  const sorted=[...entries].sort((a,b)=>weight(b)-weight(a)||a.localeCompare(b));
- for(const entry of sorted.slice(0,FULL_SHARDS)){
-  const i=costs.map((cost,i)=>({i,cost})).filter(({i})=>!bins[i].some(e=>projectKey(e)===projectKey(entry))).sort((a,b)=>a.cost-b.cost||a.i-b.i)[0].i;
+ for(const entry of sorted.slice(0,mixedShards)){
+  const i=costs.map((cost,i)=>({i,cost})).filter(({i})=>i>0&&!bins[i].some(e=>projectKey(e)===projectKey(entry))).sort((a,b)=>a.cost-b.cost||a.i-b.i)[0].i;
   bins[i].push(entry);costs[i]+=weight(entry);
  }
- remaining.push(...sorted.slice(FULL_SHARDS));
+ remaining.push(...sorted.slice(mixedShards));
 }
 for(const entry of remaining.sort((a,b)=>weight(b)-weight(a)||a.localeCompare(b))){
- const i=costs.map((cost,i)=>({i,cost})).sort((a,b)=>a.cost-b.cost||a.i-b.i)[0].i;
+ const i=costs.map((cost,i)=>({i,cost})).filter(({i})=>i>0).sort((a,b)=>a.cost-b.cost||a.i-b.i)[0].i;
  bins[i].push(entry);costs[i]+=weight(entry);
 }
+assert.equal(bins[0].length,1,'dedicated normal Chromium shard must remain exclusive');
+assert(bins.slice(1).every(b=>new Set(b.map(projectKey)).size===2),'every mixed shard must contain both engines');
 console.log('Estimated wall seconds by shard: '+costs.join(', '));
 mkdirSync(output,{recursive:true});
 const seen=[];
@@ -89,4 +99,4 @@ for(const [i,items] of bins.entries()){
   seen.push(...actual);
 }
 assert.deepEqual(seen.toSorted(),all.toSorted(),'coverage mismatch');
-console.log(`Verified all ${all.length} tests selected exactly once across ${FULL_SHARDS} mixed-browser shards: ${bins.map(b=>b.length).join(', ')}.`);
+console.log(`Verified all ${all.length} tests selected exactly once across ${FULL_SHARDS} shards (one dedicated Chromium normal-motion job; remaining mixed-browser): ${bins.map(b=>b.length).join(', ')}.`);

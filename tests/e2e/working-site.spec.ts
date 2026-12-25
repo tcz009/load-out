@@ -98,8 +98,12 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
 });
 
 test('normal-motion full build two drivers complete closed drawing and live reveal',async({page},info)=>{
- // Normal motion keeps all 36 Ped recoveries after clearance before strike.
- test.setTimeout(2400000);
+ // Keep the complete real normal-motion shift and all original checks.
+ // CI #131 completed in 1565s; #132 took 993s just to finish build/show
+ // and was still removing the first real carriers when its 420s AV wait
+ // expired. Give the slow software renderer headroom for all 36 Peds and
+ // all 26 carrier return movements without skipping or speeding game time.
+ test.setTimeout(3600000);
  await page.setViewportSize({width:844,height:390});
  await page.emulateMedia({reducedMotion:'no-preference'});
  const t=Date.now(),s=await start(page);
@@ -113,7 +117,7 @@ test('normal-motion full build two drivers complete closed drawing and live reve
  await page.waitForTimeout(800);await page.screenshot({path:info.outputPath('two-driver-build-in-motion.png')});
  await button(page,'crewcam').click();await page.waitForTimeout(1000);await page.screenshot({path:info.outputPath('actual-crew-motion.png')});
  await button(page,'fly').click();
- await expect(s).toHaveAttribute('data-phase','show',{timeout:720000});
+ await expect(s).toHaveAttribute('data-phase','show',{timeout:1200000});
  await expect(s).toHaveAttribute('data-auto','false');
  await expect(s).toHaveAttribute('data-fitted','93');
  await expect(s).toHaveAttribute('data-staged-empties','10');
@@ -140,8 +144,8 @@ test('normal-motion full build two drivers complete closed drawing and live reve
  await expect(s).toHaveAttribute('data-public-count','0');
  // AV work begins only after a front gap is made. CI's full physical
  // retrieval/crew approach took over three minutes to create that gap.
- await expect.poll(async()=>Number(await s.getAttribute('data-av-get-out')),{timeout:420000}).toBeGreaterThanOrEqual(4);
- await expect(s).toHaveAttribute('data-phase','complete',{timeout:720000});
+ await expect.poll(async()=>Number(await s.getAttribute('data-av-get-out')),{timeout:900000}).toBeGreaterThanOrEqual(4);
+ await expect(s).toHaveAttribute('data-phase','complete',{timeout:1200000});
  await expect(s).toHaveAttribute('data-fitted','0');
  await expect(s).toHaveAttribute('data-loads',SITE_LOADS.map(()=> 'returned').join(','));
  await expect.poll(()=>s.evaluate(e=>Number((e as HTMLElement).dataset.primaryStrikeJobs)+Number((e as HTMLElement).dataset.helperStrikeJobs)),{timeout:30000}).toBe(SITE_LOADS.length*2);
