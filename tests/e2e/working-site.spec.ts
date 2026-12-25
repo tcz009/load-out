@@ -56,7 +56,7 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
  await expect(s).toHaveAttribute('data-fitted',String(SITE_SLOTS.length));
  await expect(s).toHaveAttribute('data-staged-empties','10');
  await expect(s).toHaveAttribute('data-barrier-teams','8');
- await expect.poll(async()=>Number(await s.getAttribute('data-helper-jobs'))).toBeGreaterThanOrEqual(10);
+ await expect.poll(()=>s.evaluate(e=>Number((e as HTMLElement).dataset.primaryEmptyJobs)+Number((e as HTMLElement).dataset.helperEmptyJobs))).toBe(SITE_LOADS.length);
  await expect.poll(async()=>Number(await s.getAttribute('data-concurrent-ticks'))).toBeGreaterThan(0);
  await expect(s).toHaveAttribute('data-truck-batch','2');
  await expect(s).toHaveAttribute('data-public-count',String(FESTIVAL_GUESTS),{timeout:120000});
@@ -87,7 +87,7 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
  await expect(s).toHaveAttribute('data-auto','false');
  await expect(s).toHaveAttribute('data-fitted','0');
  await expect(s).toHaveAttribute('data-loads',SITE_LOADS.map(()=> 'returned').join(','));
- await expect.poll(async()=>Number(await s.getAttribute('data-helper-jobs'))).toBeGreaterThanOrEqual(20);
+ await expect.poll(()=>s.evaluate(e=>Number((e as HTMLElement).dataset.primaryStrikeJobs)+Number((e as HTMLElement).dataset.helperStrikeJobs))).toBe(SITE_LOADS.length*2);
  await page.screenshot({path:info.outputPath('auto-fly-complete.png')});
 });
 
@@ -132,7 +132,7 @@ test('normal-motion full build two drivers complete closed drawing and live reve
  await expect(s).toHaveAttribute('data-phase','complete',{timeout:720000});
  await expect(s).toHaveAttribute('data-fitted','0');
  await expect(s).toHaveAttribute('data-loads',SITE_LOADS.map(()=> 'returned').join(','));
- await expect.poll(async()=>Number(await s.getAttribute('data-helper-jobs'))).toBeGreaterThanOrEqual(20);
+ await expect.poll(()=>s.evaluate(e=>Number((e as HTMLElement).dataset.primaryStrikeJobs)+Number((e as HTMLElement).dataset.helperStrikeJobs))).toBe(SITE_LOADS.length*2);
  console.log('NORMAL COMPLETE IN',Math.round((Date.now()-t)/1000),'wall sec');
  await page.screenshot({path:info.outputPath('every-carrier-returned.png')});
 });

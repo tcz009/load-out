@@ -8,7 +8,9 @@ describe('working site simulation frame clock',()=>{
   const p=siteFramePlan(.05,.22,4,true);expect(p.steps).toBe(20);expect(p.step).toBeCloseTo(.044);expect(p.steps*p.step).toBeCloseTo(.88);
  });
  it('lets visual-only show timing catch up without larger physics steps',()=>{
-  const p=siteFramePlan(.05,.35,1,true,false,true);expect(p.steps).toBe(5);expect(p.step).toBeCloseTo(.05);expect(p.steps*p.step).toBeCloseTo(.25);
+  const p=siteFramePlan(.05,.35,1,true,false,true);expect(p.steps).toBe(7);expect(p.step).toBeCloseTo(.05);expect(p.steps*p.step).toBeCloseTo(.35);
+  const slow=siteFramePlan(.05,.8,1,true,false,true);expect(slow.steps).toBe(13);expect(slow.step).toBeCloseTo(.05);expect(slow.steps*slow.step).toBeCloseTo(.65);
+  const work=siteFramePlan(.05,.8,1,true);expect(work.steps*work.step).toBeCloseTo(.25);
  });
  it('keeps direct manual steering at the original maximum',()=>{
   expect(siteFramePlan(.05,.22,1,false)).toEqual({steps:1,step:.05});

@@ -65,6 +65,35 @@ export function siteJobs(s:WorkingState):SiteJob[]{return SITE_LOADS.flatMap<Sit
  if(st==='yard'&&yardAccessible(s,i))return [{i,action:'bring' as const,pad:yardPadFor(s,i)!,label:'Bring back '+load.name}];
  if(st==='full'&&truckBatchFor(i)===outgoingTruckBatch(s)&&(!TOP_STACKS.includes(i)||TRUCK_BATCHES[truckBatchFor(i)].slice(2,4).every(b=>s.loads[b]==='returned')))return [{i,action:'out' as const,pad:load.pad,label:'Collect loaded '+load.name}];
  }return []});}
+/** Full Auto keeps the truck supplied first, then shares independent empty returns.
+ * The helper's current assignment is excluded until that vehicle releases it.
+ * This only ranks legal game jobs; pickup still atomically reserves the yard bay. */
+export function primaryAutoSiteJob(s:WorkingState,helperJob:number|null,deliveryReady:(i:number)=>boolean):SiteJob|null{
+ const jobs=siteJobs(s).filter(j=>j.i!==helperJob&&j.i!==s.helper.carried&&(j.action!=='load'||deliveryReady(j.i)));
+ const priority=jobs.find(j=>j.action==='load'||j.action==='out');
+ if(priority)return priority;
+ const fallback=jobs.filter(j=>j.action==='empty'||j.action==='bring');
+ return fallback.sort((a,b)=>siteDistance(s.position,a.pad.center)-siteDistance(s.position,b.pad.center)||a.i-b.i)[0]??null;
+}
+/** One virtual rigid loading point, two independent vehicles.
+ * Keep the token until its driver has dropped and cleared the bay. A second
+ * driver may collect another full carrier but must wait outside this bay. */
+export const RETURN_DOCK_CLEARANCE=6.5;
+// Off-lane pullouts: game road edges, not either marked through-lane.
+export const PRIMARY_IDLE_POINT:Point={x:-28,z:29.5};
+export const HELPER_IDLE_POINT:Point={x:4,z:-26};
+export function nextReturnDockOwner(s:WorkingState,owner:VehicleRole|null,activeBatch:number,parked:boolean):VehicleRole|null{
+ if(s.phase!=='strike')return null;
+ const holds=(role:VehicleRole)=>{const n=vehicle(s,role).carried;return n!==null&&s.loads[n]==='out-forks';};
+ if(owner&&(holds(owner)||siteDistance(vehicle(s,owner).position,TRUCK_DOCK.center)<RETURN_DOCK_CLEARANCE))return owner;
+ if(!parked)return null;
+ const roles:VehicleRole[]=['primary','helper'];
+ const candidates=roles.filter(role=>{
+  const v=vehicle(s,role),other=vehicle(s,role==='primary'?'helper':'primary');
+  return holds(role)&&truckBatchFor(v.carried!)===activeBatch&&siteDistance(other.position,TRUCK_DOCK.center)>=RETURN_DOCK_CLEARANCE;
+ });
+ return candidates.sort((a,b)=>siteDistance(vehicle(s,a).position,TRUCK_DOCK.center)-siteDistance(vehicle(s,b).position,TRUCK_DOCK.center))[0]??null;
+}
 export function siteDestination(s:WorkingState,role:VehicleRole='primary'):SitePad|null {const i=vehicle(s,role).carried;if(i===null)return null;switch(s.loads[i]){case'in-forks':case'return-forks':return SITE_LOADS[i].pad;case'empty-forks':return nextYardPad(s,i);case'out-forks':return TOP_STACKS.includes(i)?truckPickupPad(i):TRUCK_DOCK;default:return null;}}
 export const siteDistance=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const angleDelta=(a:number,b:number)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));

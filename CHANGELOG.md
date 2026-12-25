@@ -3,6 +3,9 @@
 - Order 30 lead-in missions by local venues, halls/arenas, stadiums and festival; each compact family has distinct venue art and larger stadium stock counts. Keep the former main-stage full build as Final Mojo.
 - Add the 31st mission, The Big Job: one persistent fictional festival, outer SteelShield, Heras, Chapter 8, Met and pedestrian runs, delivery/crew/inspection choices, then the existing 93-section Mojo shift and full reverse get-out. Separate saves, mastery and replay stars; existing specialist saves preserved.
 - Add full browser coverage for previously unit-only arena corner and Vario/Flex missions, venue and progression tests, and capstone lifecycle tests. Game-only simulation, not real-world site training.
+- Recover the original Jim voice throughout: 20 operation/show cues re-recorded with v4, gain-only level matching for 105 other newer cues, original 100 A/B cues unchanged. Separate PWA cache prevents stale recordings.
+- Share independent carrier work across both forklifts for load-in and get-out, reserve the shared rigid bay and park clear of traffic. Open distinct audience IN/OUT routes, pit and outer viewing areas, move food vehicles away from viewing, and clear the rigid departure through the treeline.
+- Add staged diesel-tower tow-in, protective fencing and get-out; establish reusable pedestrian solid-object navigation and the shared [live-event simulation rules](docs/LIVE-EVENT-SIM-RULES.md).
 
 ## v3.4.34 — Dual-driver lane yielding
 

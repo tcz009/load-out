@@ -2,6 +2,8 @@ import * as T from 'three';
 import {trainingKitArt} from './training-kit-art';
 import {makeMojoCrew} from './mojo-crew-actor';
 import {kitModel} from '../truss/kit-models';
+import {PedestrianActors} from '../render/pedestrian-actors';
+import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {CAPSTONE_FAMILIES,capstoneCurrent,type CapstoneState} from './capstone-plan';
 /** Original game-only zones, deliberately away from the existing plant routes. */
 type Piece=T.Group;
@@ -10,7 +12,7 @@ export type CapstoneMotion={family:number;batch:number;reverse:boolean;elapsed:n
 export const CAPSTONE_ART=['review-chapter-8','review-met-barrier','steelshield-panel-high','pedestrian-barrier-stillage','heras-stillage','review-met-stillage'] as const;
 function cloneKit(id:typeof CAPSTONE_ART[number],w:number){const m=kitModel(id);if(!m)throw Error('Missing capstone game model '+id);const clone=m.clone(true),bounds=new T.Box3().setFromObject(clone),size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());clone.position.sub(new T.Vector3(center.x,bounds.min.y,center.z));const root=new T.Group();root.add(clone);root.scale.setScalar(w/Math.max(.01,size.x));root.userData.sharedWorkingKit=true;return root;}
 export class CapstonePeriphery{
- private groups:Batch[][]=CAPSTONE_FAMILIES.map(()=>[]);private crew=makeMojoCrew();private matrix=new T.Matrix4();private readonly totalShield:number;private stocks:T.Group[]=[];private carried:T.Group[]=[];private instances:T.InstancedMesh[][]=CAPSTONE_FAMILIES.map(()=>[]);private visiblePieces=CAPSTONE_FAMILIES.map(()=>0);private ownedTraining:T.Group[]=[];
+ private walkers=new PedestrianActors();private lastTime=0;private groups:Batch[][]=CAPSTONE_FAMILIES.map(()=>[]);private crew=makeMojoCrew();private matrix=new T.Matrix4();private readonly totalShield:number;private stocks:T.Group[]=[];private carried:T.Group[]=[];private instances:T.InstancedMesh[][]=CAPSTONE_FAMILIES.map(()=>[]);private visiblePieces=CAPSTONE_FAMILIES.map(()=>0);private ownedTraining:T.Group[]=[];
  constructor(private scene:T.Scene,private steel:T.InstancedMesh[]){this.totalShield=steel[0]?.count??0;
   for(let b=0;b<4;b++)this.groups[0].push({pieces:[],focus:this.steelPoint(b,0)});
   const ped=trainingKitArt('ped',2.25),heras=trainingKitArt('heras',3),foot=trainingKitArt('foot',.74),chapter=cloneKit('review-chapter-8',2.25),met=cloneKit('review-met-barrier',2.25);
@@ -25,10 +27,17 @@ export class CapstonePeriphery{
  }
  private steelPoint(batch:number,progress:number){const mesh=this.steel[0];if(!mesh||!this.totalShield)return new T.Vector3(-40,0,36);const start=Math.floor(batch*this.totalShield/4),end=Math.max(start,Math.ceil((batch+1)*this.totalShield/4)-1);mesh.getMatrixAt(Math.min(this.totalShield-1,Math.floor(start+(end-start)*progress)),this.matrix);const v=new T.Vector3().setFromMatrixPosition(this.matrix);v.y=0;return v;}
  focus(family:number,batch:number,progress=.5){if(family===0)return this.steelPoint(batch,progress);const g=this.groups[family]?.[batch];if(!g)return new T.Vector3(0,0,25);return g.pieces[0].position.clone().lerp(g.pieces[g.pieces.length-1].position,progress);}
- update(s:CapstoneState,motion:CapstoneMotion|null,time:number){const steps=[...s.installed],active=capstoneCurrent(s);this.stocks.forEach((g,i)=>{g.visible=i===active&&(s.phase==='getout'||s.step==='crew'||s.step==='fit'||s.step==='inspect');if(g.visible){const batch=Math.min(CAPSTONE_FAMILIES[i].batches-1,Math.max(0,s.phase==='getout'||s.step==='inspect'?s.installed[i]-1:s.installed[i]));g.position.copy(this.focus(i,batch,.5)).add(new T.Vector3(0,0,2.8));}});this.carried.forEach(g=>g.visible=false);
-  if(motion){const u=Math.max(0,Math.min(1,motion.elapsed/motion.duration));steps[motion.family]+=motion.reverse?-u:u;const lane=this.focus(motion.family,motion.batch,motion.reverse?1-u:u),stock=lane.clone().add(new T.Vector3(0,0,2.8)),travel=motion.reverse?u:1-u,pos=lane.clone().lerp(stock,travel);const moving=this.carried[motion.family];moving.visible=true;moving.position.copy(pos);moving.position.y=.18+.3*Math.sin(Math.PI*u);moving.rotation.y=0;this.crew.actors.forEach((a,i)=>{a.root.visible=i<CAPSTONE_FAMILIES[motion.family].crew;a.root.position.copy(pos).add(new T.Vector3(i?.8:-.8,0,1.0));a.root.rotation.y=Math.PI;a.pose(time*5,true,.1,.8,.85);});}else this.crew.actors.forEach(a=>a.root.visible=false);
+ update(s:CapstoneState,motion:CapstoneMotion|null,time:number){const dt=Math.max(.01,Math.min(.12,time-this.lastTime));this.lastTime=time;const steps=[...s.installed],active=capstoneCurrent(s);this.stocks.forEach((g,i)=>{g.visible=i===active&&(s.phase==='getout'||s.step==='crew'||s.step==='fit'||s.step==='inspect');if(g.visible){const batch=Math.min(CAPSTONE_FAMILIES[i].batches-1,Math.max(0,s.phase==='getout'||s.step==='inspect'?s.installed[i]-1:s.installed[i]));g.position.copy(this.focus(i,batch,.5)).add(new T.Vector3(0,0,2.8));}});this.carried.forEach(g=>g.visible=false);
+  if(motion){const u=Math.max(0,Math.min(1,motion.elapsed/motion.duration));steps[motion.family]+=motion.reverse?-u:u;const lane=this.focus(motion.family,motion.batch,motion.reverse?1-u:u),stock=lane.clone().add(new T.Vector3(0,0,2.8)),travel=motion.reverse?u:1-u,pos=lane.clone().lerp(stock,travel);const moving=this.carried[motion.family];moving.visible=true;moving.position.copy(pos);moving.position.y=.18+.3*Math.sin(Math.PI*u);moving.rotation.y=0;this.crew.actors.forEach((a,i)=>{const visible=i<CAPSTONE_FAMILIES[motion.family].crew;if(visible)this.walkers.move(a.root,pos.clone().add(new T.Vector3(i?.8:-.8,0,1.0)),this.getPedestrianSolids(motion.family,motion.batch),dt*12,!a.root.visible);a.root.visible=visible;a.root.rotation.y=Math.PI;a.pose(time*5,true,.1,.8,.85);});}else this.crew.actors.forEach(a=>a.root.visible=false);
   for(const mesh of this.steel)mesh.count=Math.max(0,Math.min(this.totalShield,Math.round(this.totalShield*steps[0]/CAPSTONE_FAMILIES[0].batches)));
   for(let f=1;f<this.groups.length;f++){const count=this.groups[f].reduce((n,b,i)=>n+Math.round(T.MathUtils.clamp(steps[f]-i,0,1)*b.pieces.length),0);this.visiblePieces[f]=count;for(const inst of this.instances[f])inst.count=count;}
+ }
+ getPedestrianSolids(skipFamily?:number,skipBatch?:number):PedestrianSolid[]{
+  // SteelShield is registered by the owning site from its actual transforms.
+  const boxes:PedestrianSolid[]=[];
+  for(let family=1;family<this.groups.length;family++){let remaining=this.visiblePieces[family];
+   for(const [batch,b] of this.groups[family].entries())for(const [i,p] of b.pieces.entries()){if(remaining--<=0)break;if(family===skipFamily&&batch===skipBatch)continue;boxes.push({id:'outer-'+family+'-'+batch+'-'+i,x:p.position.x,z:p.position.z,halfX:family===1?1.5:1.125,halfZ:.12,yaw:p.rotation.y});}}
+  return boxes;
  }
  visible(family:number){return family===0?(this.steel[0]?.count??0):this.visiblePieces[family];}
  dispose(){this.crew.dispose();for(const inst of this.instances.flat())inst.dispose();const geometries=new Set<T.BufferGeometry>(),materials=new Set<T.Material>();for(const root of this.ownedTraining)root.traverse(o=>{if(o instanceof T.Mesh){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m);}});for(const g of geometries)g.dispose();for(const m of materials)m.dispose();}

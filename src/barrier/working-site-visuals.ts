@@ -1,37 +1,111 @@
 import * as T from 'three';
 import {makeMojoCrew} from './mojo-crew-actor';
 
-export const FESTIVAL_GUESTS = 180;
+export const FESTIVAL_PIT_GUESTS=144;
+export const FESTIVAL_GENERAL_GUESTS=72;
+export const FESTIVAL_GUESTS=FESTIVAL_PIT_GUESTS+FESTIVAL_GENERAL_GUESTS;
+export const festivalAdmissionStart=(i:number)=>i*.075;
+// Decorative vendor plaza outside the central public viewing field.
+export const FESTIVAL_VENDORS=[['festival-burger-van',36.5,22.5],['festival-chips-trailer',40,16],['festival-bar-trailer',34,16],['medical-tent',34,-16],['medical-ambulance',39,-24],['crew-security-cabin',35,31],['power-generator-trailer',16,-29]] as const;
 const hash = (n:number) => {const x=Math.sin(n*127.1+311.7)*43758.5453123;return x-Math.floor(x);};
 const ease = (x:number) => {x=T.MathUtils.clamp(x,0,1);return x*x*(3-2*x);};
-/** Original visual-only guest positions; the physical gameplay drawing is unchanged. */
-export function guestPosition(i:number,showTime:number,reduced=false) {
- const col=i%15,row=Math.floor(i/15),x=-8.85+col*1.26+(hash(i+2)-.5)*.30,z=-10.8+row*1.30+(hash(i+7)-.5)*.33;
- const elapsed=showTime-i*.085,open=elapsed>0;
- // East gate to a central lane, then spread into the individual standing rows.
- const t=reduced?1:ease(elapsed/4.4),u=ease(t/.38),v=ease((t-.38)/.62);
- const gateZ=-.79+(i%3-1)*.52;
- const px=T.MathUtils.lerp(T.MathUtils.lerp(12.35,8.85,u),x,v);
- const pz=T.MathUtils.lerp(T.MathUtils.lerp(gateZ,z,u),z,v);
- const facing=t<.99?Math.atan2(x-px,z-pz):Math.PI;
- return {visible:open,x:px,z:pz,y:reduced?0: .035*Math.abs(Math.sin(showTime*4+i*.86)),yaw:facing+(reduced?0:.10*Math.sin(showTime*2+i)),walking:t<.99,t};
+/** The outer signs and actual fence openings share these fictional art coordinates.
+ * This is animation choreography, not a capacity, crowd-flow or safety model. */
+export const FESTIVAL_IN={x:44,z:-1.2};
+export const FESTIVAL_OUT={x:44,z:-8.4};
+export const FESTIVAL_EDGE_X=62;
+// Truck world origin is the left bed edge; centreX is the actual scaled body centre.
+// This authored swept envelope only keeps decorative game art out of the animation.
+export const FESTIVAL_RIGID_ROUTE={rootX:-35.875,centerX:-34,nearZ:8,farZ:-69,halfWidth:3.1,groundNorthZ:-60};
+export const FESTIVAL_TREE_CANOPY_RADIUS=3.6;
+export function festivalRigidFenceOpening(x:number){return Math.abs(x-FESTIVAL_RIGID_ROUTE.centerX)<FESTIVAL_RIGID_ROUTE.halfWidth+1.2;}
+const PIT_GATE={x:11.707106781186546,z:-.7928932188134539};
+const CONNECTOR={x:31,z:-13.0};
+export const FESTIVAL_PUBLIC_WALKWAYS=[
+ [PIT_GATE,{x:17,z:PIT_GATE.z},{x:27.5,z:-13},CONNECTOR],
+ [CONNECTOR,{x:32.5,z:-4.5},{x:36,z:FESTIVAL_IN.z},FESTIVAL_IN,{x:FESTIVAL_EDGE_X,z:FESTIVAL_IN.z}],
+ [CONNECTOR,{x:38,z:FESTIVAL_OUT.z},FESTIVAL_OUT,{x:FESTIVAL_EDGE_X,z:FESTIVAL_OUT.z}],
+ [{x:17,z:PIT_GATE.z},{x:14.4,z:13.3},{x:-14.4,z:13.3}],
+] as const;
+const EXIT_SPEED=5.8,ENTRY_SPEED=7.2;
+export function festivalFenceOpening(z:number){return Math.abs(z-FESTIVAL_IN.z)<2.35||Math.abs(z-FESTIVAL_OUT.z)<2.35;}
+type Point={x:number;z:number};
+type Route={points:Point[];lengths:number[];total:number};
+const point=(x:number,z:number):Point=>({x,z});
+function route(points:Point[]):Route{
+ const lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths[i-1]+Math.hypot(points[i].x-points[i-1].x,points[i].z-points[i-1].z));
+ return {points,lengths,total:lengths.at(-1)!};
 }
-export const CROWD_CLEAR_SECS=13;
+function along(r:Route,distance:number){
+ const d=T.MathUtils.clamp(distance,0,r.total);let segment=0;
+ while(segment<r.points.length-2&&d>r.lengths[segment+1])segment++;
+ const a=r.points[segment],b=r.points[segment+1],t=(d-r.lengths[segment])/Math.max(1e-8,r.lengths[segment+1]-r.lengths[segment]);
+ return {x:T.MathUtils.lerp(a.x,b.x,t),z:T.MathUtils.lerp(a.z,b.z,t),yaw:Math.atan2(b.x-a.x,b.z-a.z),segment};
+}
+/** General viewers have their own standing area beyond the closed Mojo
+ * drawing. They use a separate branch around its rear, not across it. */
+export function festivalGuestStanding(i:number):Point&{zone:'pit'|'general'}{
+ if(i<FESTIVAL_PIT_GUESTS){const col=i%12,row=Math.floor(i/12);return {x:-8.65+col*1.57+(hash(i+2)-.5)*.23,z:-10.8+row*1.30+(hash(i+7)-.5)*.27,zone:'pit'};}
+ const j=i-FESTIVAL_PIT_GUESTS;
+ if(j<48){const col=j%12,row=Math.floor(j/12);return {x:-9.8+col*1.78+(hash(i+2)-.5)*.20,z:14.1+row*1.15+(hash(i+7)-.5)*.18,zone:'general'};}
+ const k=j-48,side=k<12?1:-1,row=Math.floor((k%12)/2),column=k%2;
+ return {x:side*(13.85+column*1.45)+(hash(i+2)-.5)*.18,z:[-10,-7,-4.4,3,6,9][row]+(hash(i+7)-.5)*.18,zone:'general'};
+}
+function guestRoutes(i:number){
+ const standing=festivalGuestStanding(i),zone=standing.zone,col=i%12,row=Math.floor(i/12);
+ const gateLane=(i%3-1)*.48,outerLane=(i%5-2)*.48,narrowLane=(i%3-1)*.27;
+ const connector=point(CONNECTOR.x,CONNECTOR.z+narrowLane),fork=point(17,PIT_GATE.z+gateLane);
+ // Both areas share the signed crossing to the outer portals, but general
+ // viewers go around the rear of the closed drawing instead of through Mojo.
+ const common=[connector,point(27.5,-13+narrowLane),fork];
+ const branch=zone==='pit'?[point(PIT_GATE.x,PIT_GATE.z+gateLane),point(10.35,PIT_GATE.z+gateLane)]
+   :standing.x>12?[point(16.75,standing.z)]
+   :standing.x< -12?[point(14.4,13.3+gateLane*.35),point(-14.4,13.3+gateLane*.35)]
+   :[point(14.4,13.3+gateLane*.35),point(standing.x,13.3+gateLane*.35)];
+ const inside=[...common,...branch];
+ const entrance=[point(FESTIVAL_EDGE_X+.65,FESTIVAL_IN.z+outerLane),point(FESTIVAL_IN.x,FESTIVAL_IN.z+outerLane),point(36,FESTIVAL_IN.z+outerLane),point(32.5,-4.5+narrowLane)];
+ const exit=[point(38,FESTIVAL_OUT.z+outerLane),point(FESTIVAL_OUT.x,FESTIVAL_OUT.z+outerLane),point(FESTIVAL_EDGE_X+.65,FESTIVAL_OUT.z+outerLane)];
+ const inbound=route([...entrance,...inside,standing]);
+ const outbound=route([standing,...inside.slice().reverse(),...exit]);
+ const delay=zone==='pit'?((11-col)*12+row)*.039:((i-FESTIVAL_PIT_GUESTS)%12)*.12+(standing.x>0?.7:0);
+ return {inbound,outbound,exit,delay,zone};
+}
+
+const routes=Array.from({length:FESTIVAL_GUESTS},(_,i)=>guestRoutes(i));
+/** Keep the original audience standing layout, but show it entering from
+ * the outer IN arch and traversing the actual installed pit access gate. */
+export function guestPosition(i:number,showTime:number,reduced=false) {
+ const r=routes[i].inbound,elapsed=showTime-festivalAdmissionStart(i);
+ const d=reduced?r.total:T.MathUtils.clamp(elapsed*ENTRY_SPEED,0,r.total),p=along(r,d),t=d/r.total;
+ return {...p,zone:routes[i].zone,visible:elapsed>0,y:reduced?0:.035*Math.abs(Math.sin(showTime*4+i*.86)),yaw:t<1?p.yaw:Math.PI,walking:t<1,t};
+}
+export const FESTIVAL_ADMISSION_SECS=Math.max(...routes.map((r,i)=>festivalAdmissionStart(i)+r.inbound.total/ENTRY_SPEED))+.5;
+export const FESTIVAL_AUTO_SHOW_SECS=Math.ceil(Math.max(35,FESTIVAL_ADMISSION_SECS+8));
+function departureRoute(i:number,start:ReturnType<typeof guestPosition>){
+ const r=routes[i];if(start.t>=1)return r.outbound;
+ // An early close may catch a guest on the way in. Follow the remaining
+ // inbound branch to the shared connector, or reverse from the common path.
+ // Nobody who is inside the venue leaves through the separate IN arch.
+ const connectorIndex=4,points=start.segment<connectorIndex
+  ?r.inbound.points.slice(start.segment+1,connectorIndex+1)
+  :r.inbound.points.slice(connectorIndex,start.segment+1).reverse();
+ return route([point(start.x,start.z),...points,...r.exit]);
+}
+const routeLimit=Math.max(...routes.map(r=>r.delay+(r.inbound.total+r.exit.reduce((n,p,j)=>n+Math.hypot(p.x-(j?r.exit[j-1].x:CONNECTOR.x),p.z-(j?r.exit[j-1].z:CONNECTOR.z)),0))/EXIT_SPEED));
+// The usual fully admitted audience clears faster. Budget a little extra so
+// even an early close can finish and the cleaning beat never races a guest.
+export const CROWD_CLEAR_SECS=Math.ceil(routeLimit);
 export const SWEEP_SECS=9;
 export function departingGuest(i:number,admissionTime:number,elapsed:number,reduced=false) {
- const start=guestPosition(i,admissionTime,reduced),col=i%15,row=Math.floor(i/15);
- // The fictional exit is a visual route inside the closed drawing; no real-world crowd calculation.
- const delay=(14-col)*.34+Math.abs(row-8)*.29+(i%3)*.19;
- const f=ease((elapsed-delay)/4.6),gateZ=-.79+(i%3-1)*.45;
- const x=T.MathUtils.lerp(start.x,12.35,f),z=T.MathUtils.lerp(start.z,gateZ,f);
- return {...start,visible:start.visible&&f<1,x,z,y:reduced?0:.035*Math.abs(Math.sin(elapsed*5+i)),yaw:Math.atan2(12.35-start.x,gateZ-start.z),walking:f>0&&f<1,t:f};
+ const start=guestPosition(i,admissionTime,reduced),r=departureRoute(i,start),delta=elapsed-routes[i].delay;
+ const d=T.MathUtils.clamp(delta*EXIT_SPEED,0,r.total),p=along(r,d),t=d/r.total;
+ return {...p,zone:start.zone,visible:start.visible&&t<1,y:reduced?0:.035*Math.abs(Math.sin(elapsed*5+i)),walking:delta>0&&t<1,t};
 }
-/** Cheap phase-count query for intermediate simulation steps; only the final
- * render step needs to rebuild the actual instanced guest matrices. */
-export function visibleFestivalGuestCount(open:boolean,time:number,egress?:{start:number;elapsed:number}):number{
+/** The same route and same admission policy drive both draw and phase count. */
+export function visibleFestivalGuestCount(open:boolean,time:number,egress?:{start:number;elapsed:number},reduced=false):number{
  if(!open)return 0;let count=0;
  for(let i=0;i<FESTIVAL_GUESTS;i++){
-  if(egress ? departingGuest(i,egress.start,egress.elapsed,true).visible : time-i*.085>0)count++;
+  if(egress ? departingGuest(i,egress.start,egress.elapsed,reduced).visible : time-festivalAdmissionStart(i)>0)count++;
  }
  return count;
 }
@@ -64,9 +138,13 @@ export function makeFestivalCrowd(scene:T.Scene) {
  for(const m of parts)if(m.instanceColor)m.instanceColor.needsUpdate=true;
  const place=(mesh:number,index:number,x:number,y:number,z:number,rx=0,rz=0,sx=1,sy=1,sz=1)=>{local.makeTranslation(x,y,z);rot.makeRotationFromEuler(new T.Euler(rx,0,rz));local.multiply(rot);local.multiply(scale.makeScale(sx,sy,sz));parts[mesh].setMatrixAt(index,trans.multiplyMatrices(base,local));};
  return {
+  outside:0,
+  pit:0,
+  general:0,
+  furthestX:0,
   update(open:boolean,time:number,reduced:boolean,egress?:{start:number;elapsed:number}) {
-   root.visible=open;let n=0;if(!open){for(const m of parts)m.count=0;return 0;}
-   for(let i=0;i<FESTIVAL_GUESTS;i++){const p=egress?departingGuest(i,egress.start,egress.elapsed,reduced):guestPosition(i,time,reduced);if(!p.visible){if(!egress)break;dummy.position.set(0,-10,0);dummy.scale.setScalar(0);dummy.updateMatrix();for(let j=0;j<parts.length;j++){parts[j].setMatrixAt(j>=3?i*2:i,dummy.matrix);if(j>=3)parts[j].setMatrixAt(i*2+1,dummy.matrix);}continue;}n++;const h=.88+hash(i+50)*.19,beat=time*(p.walking?6.5:3.6)+i*.86;dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.set(h,h,h);dummy.updateMatrix();base.copy(dummy.matrix);
+   root.visible=open;let n=0;this.outside=0;this.pit=0;this.general=0;this.furthestX=0;if(!open){for(const m of parts)m.count=0;return 0;}
+   for(let i=0;i<FESTIVAL_GUESTS;i++){const p=egress?departingGuest(i,egress.start,egress.elapsed,reduced):guestPosition(i,time,reduced);if(!p.visible){if(!egress)break;dummy.position.set(0,-10,0);dummy.scale.setScalar(0);dummy.updateMatrix();for(let j=0;j<parts.length;j++){parts[j].setMatrixAt(j>=3?i*2:i,dummy.matrix);if(j>=3)parts[j].setMatrixAt(i*2+1,dummy.matrix);}continue;}n++;if(!egress&&!p.walking){if(p.zone==='pit')this.pit++;else this.general++;}if(egress){if(p.x>FESTIVAL_OUT.x&&Math.abs(p.z-FESTIVAL_OUT.z)<2.2)this.outside++;this.furthestX=Math.max(this.furthestX,p.x);}const h=.88+hash(i+50)*.19,beat=time*(p.walking?6.5:3.6)+i*.86;dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.yaw,0);dummy.scale.set(h,h,h);dummy.updateMatrix();base.copy(dummy.matrix);
     place(0,i,0,1.05,0,0,0,1.12,1,.82);place(1,i,0,1.52,0);place(2,i,0,1.59,-.027,0,0,1,.66,1.02);
     for(let j=0;j<2;j++){const side=j?1:-1,k=i*2+j,walk=reduced?0:Math.sin(beat+j*Math.PI)*(p.walking?.48:.09),wave=!p.walking&&i%5===0&&!reduced;place(3,k,side*.20,wave?1.48:1.04,wave?.11:.03,-walk,wave?side*2.35:side*.23);place(4,k,side*.075,.40,0,walk);place(5,k,side*.075,.075,Math.sin(walk)*.14+.045);}
    }
@@ -89,8 +167,11 @@ export function dressSurface(mesh:T.Mesh,kind:'grass'|'track'|'deck',repeatX:num
  mat.color.set(0xffffff);mat.map=t;mat.roughness=kind==='deck'?.83:.98;mat.needsUpdate=true;
 }
 /** Broadleaf trees along the outer perimeter, with layered foliage and actual trunks. */
+export function festivalTreelinePositions():Array<[number,number,number]>{
+ const trees:Array<[number,number,number]>=[];for(let i=0;i<20;i++){let x=-44+(i%10)*8.9;const z=i<10?-37:37;if(z>=FESTIVAL_RIGID_ROUTE.farZ&&z<=FESTIVAL_RIGID_ROUTE.nearZ&&Math.abs(x-FESTIVAL_RIGID_ROUTE.centerX)<=FESTIVAL_RIGID_ROUTE.halfWidth+FESTIVAL_TREE_CANOPY_RADIUS)x=45.2;trees.push([x,z,i]);}return trees;
+}
 export function addFestivalTreeline(scene:T.Scene) {
- const trees:Array<[number,number,number]>=[];for(let i=0;i<20;i++){const x=-44+(i%10)*8.9,z=i<10?-37:37;trees.push([x,z,i]);}
+ const trees=festivalTreelinePositions();
  const trunk=new T.InstancedMesh(new T.CylinderGeometry(.13,.25,1,7),new T.MeshStandardMaterial({color:'#685b45',roughness:1}),trees.length);
  const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(1,2),new T.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true}),trees.length*7);
  const m=new T.Object3D(),color=new T.Color();

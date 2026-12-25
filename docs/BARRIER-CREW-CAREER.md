@@ -2,6 +2,8 @@
 
 The 30 existing lead-in jobs remain playable and keep their saved completion IDs. The former Main Stage Full Build is the final **Mojo specialist** job, not the all-department finale. The new **Big Job · Complete Festival** is mission 31, unlocked after all 30 lead-ins have been completed. The Home shortcut still opens the original Mojo shift so returning players can test it directly.
 
+Open **Barrier Crew → Pick your shift**; the Career section groups the 31 missions by venue scale.
+
 ## Career path
 
 | Tier | Venue | Progression |
@@ -19,3 +21,5 @@ Compact stock counts: Ped 4→5→7; Mojo 4→6→9; Chapter 8 4→6→8; Met 4�
 A separate, persistent game-only site begins with an empty outer barrier layout. The virtual player chooses each delivery zone and the correct crew, dispatches visibly fitted runs, and checks the drawing. SteelShield, Heras, Chapter 8, Met and Ped tasks unlock the original 93-section Mojo build within the same scene. After the existing show and get-out, the outer crews return all their runs in reverse. Stars reflect game corrections. Manual/Full Auto are supported; saved specialist progress is never overwritten.
 
 The earlier 30-job review confirmed reachable game completion; venue diversity and increased layout sizes address repetitive play, not a claim of subjective fun. All plans, dimensions and crew flows are arcade simulation only, not real-world event safety or machinery instruction. Physical iPhone testing is still separate from browser regression.
+
+Shared site behaviour and future live-event foundations are tracked in [Common simulation rules](LIVE-EVENT-SIM-RULES.md). The original specialist and all-department festival share these game-only working-site updates: coordinated drivers, real IN/OUT routes, crowd-clear before cleaning/strike, site tower crew, and solid-object movement rules.

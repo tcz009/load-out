@@ -1,0 +1,53 @@
+import {test,expect} from '@playwright/test';
+import {SITE_KEY,SITE_LOADS,SITE_SLOTS,TRUCK_DOCK,initialSite} from '../../src/barrier/working-site-plan';
+import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,FESTIVAL_PIT_GUESTS,FESTIVAL_GENERAL_GUESTS,FESTIVAL_OUT,FESTIVAL_RIGID_ROUTE} from '../../src/barrier/working-site-visuals';
+
+test('Main Mojo guests use signed OUT and walk beyond the outer field before cleaning and plant',async({page},info)=>{
+ test.setTimeout(360000);await page.setViewportSize({width:844,height:390});await page.emulateMedia({reducedMotion:'no-preference'});
+ const state=initialSite();state.phase='show';state.handover=true;state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);
+ state.loads=SITE_LOADS.map(()=> 'yard');state.yardOrder=SITE_LOADS.map((_,i)=>i);state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);
+ await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));},{key:SITE_KEY,state});
+ await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
+ const s=page.locator('.ws-shift'),action=(name:string)=>s.locator(`[data-ws="${name}"]`);
+ await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});
+ await expect(s).toHaveAttribute('data-public-entrances','IN,OUT');
+ await expect(s).toHaveAttribute('data-phase','show');
+ await expect.poll(async()=>Number(await s.getAttribute('data-show-elapsed')),{timeout:180000}).toBeGreaterThanOrEqual(FESTIVAL_ADMISSION_SECS);
+ await expect(s).toHaveAttribute('data-public-count',String(FESTIVAL_GUESTS));
+ await expect(s).toHaveAttribute('data-public-pit',String(FESTIVAL_PIT_GUESTS));await expect(s).toHaveAttribute('data-public-general',String(FESTIVAL_GENERAL_GUESTS));
+ await action('crewcam').click();await page.waitForTimeout(900);await page.screenshot({path:info.outputPath('pit-and-outer-general-viewing.png')});await action('strike').click();
+ const started=Date.now();await expect(s).toHaveAttribute('data-egress-state','clearing');
+ await expect(s).toHaveAttribute('data-fitted','93');
+ await expect.poll(async()=>Number(await s.getAttribute('data-public-furthest-x')),{timeout:120000}).toBeGreaterThan(24);
+ await expect(s).toHaveAttribute('data-phase','show');await expect(s).toHaveAttribute('data-cleaners-sweeping','0');
+ await expect(s).toHaveAttribute('data-driving','false');await expect(s).toHaveAttribute('data-helper-driving','false');
+ await page.screenshot({path:info.outputPath('walking-across-full-field.png')});
+ await expect.poll(async()=>Number(await s.getAttribute('data-public-outside')),{timeout:120000}).toBeGreaterThan(8);
+ await expect.poll(async()=>Number(await s.getAttribute('data-public-furthest-x')),{timeout:120000}).toBeGreaterThan(FESTIVAL_OUT.x+8);
+ await expect(s).toHaveAttribute('data-egress-state','clearing');
+ await expect(s).toHaveAttribute('data-cleaners-sweeping','0');
+ await page.screenshot({path:info.outputPath('out-entrance-outside-walkway.png')});
+ await expect(s).toHaveAttribute('data-egress-state','sweeping',{timeout:120000});
+ await expect(s).toHaveAttribute('data-public-count','0');await expect(s).toHaveAttribute('data-fitted','93');
+ await expect.poll(async()=>Number(await s.getAttribute('data-cleaners-sweeping'))).toBe(10);
+ console.log('Actual crowd cleared',await s.getAttribute('data-egress-elapsed'),'sim seconds,',Math.round((Date.now()-started)/1000),'wall seconds');
+ await page.screenshot({path:info.outputPath('cleaning-only-after-everyone-left.png')});
+ await expect(s).toHaveAttribute('data-phase','strike',{timeout:120000});
+ await expect(s).toHaveAttribute('data-public-count','0');await expect(s).toHaveAttribute('data-egress-state','clear');
+});
+
+test('Main Mojo final rigid travels on the clear north road beyond perimeter',async({page},info)=>{
+ test.setTimeout(180000);await page.setViewportSize({width:844,height:390});await page.emulateMedia({reducedMotion:'no-preference'});
+ const state=initialSite();state.phase='strike';state.handover=true;state.cableProgress=.06;state.fitted=[];
+ state.loads=SITE_LOADS.map(()=> 'returned');state.yardOrder=SITE_LOADS.map((_,i)=>i);state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);state.position={...TRUCK_DOCK.center};state.heading=TRUCK_DOCK.heading;state.carried=SITE_LOADS.length-1;state.loads[state.carried]='out-forks';
+ await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));},{key:SITE_KEY,state});
+ await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
+ const s=page.locator('.ws-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});
+ await expect(s.locator('[data-ws=drop]')).toBeEnabled({timeout:60000});await s.locator('[data-ws=crewcam]').click();await s.locator('[data-ws=drop]').click();
+ await expect(s).toHaveAttribute('data-truck-state','leaving',{timeout:60000});
+ await expect.poll(async()=>Number(await s.getAttribute('data-truck-world-z')),{timeout:60000}).toBeLessThan(-36);
+ await page.screenshot({path:info.outputPath('rigid-clear-north-treeline.png')});
+ await expect(s).toHaveAttribute('data-truck-state','away',{timeout:60000});
+ await expect.poll(async()=>Number(await s.getAttribute('data-truck-world-z'))).toBe(FESTIVAL_RIGID_ROUTE.farZ);
+ await expect(s).toHaveAttribute('data-phase','complete');
+});

@@ -11,4 +11,4 @@ These are shared game-design contracts for every event/department and the future
 7. Reuse source assets and code first. Discuss and lock the design, use original assets or existing game assets, measure gameplay, then request specific approval before credit-spending new media. Keep exact versions, honest proof and no extraneous duplicate installs.
 8. Release gate: new rules must have modular reusable logic, deterministic tests, actual entry-point/browser proof and same-version integration. Do not claim all departments obey a contract until the tracked coverage is verified.
 
-Current implementation is staged across the working-site/capstone fixes. Other job modes need explicit coverage verification, not a blanket assumption.
+Current implementation is staged across the working-site/capstone fixes. Other job modes need explicit coverage verification, not a blanket assumption. See [the reusable pedestrian rule and department coverage map](GAME-WORLD-RULES.md).
