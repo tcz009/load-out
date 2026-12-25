@@ -53,3 +53,5 @@ describe('night-time working site lighting',()=>{
   }
  });
 });
+
+it('holds parked local tugs until plant work is complete, then dispatches all four without skipping travel',()=>{const rig=buildWorkingSiteLighting(new T.Scene(),{phase:'load-in'});rig.update(false,TOWER_SETUP_SECS+100,'load-in',{solids:[],dispatch:false});expect(rig.layout).toMatchObject({phase:'parking',ready:false,buggiesMoving:0,buggiesParked:0});expect(rig.workProgress.parking.every(d=>d===0)).toBe(true);for(let n=0;n<1000&&!rig.layout.ready;n++)rig.update(false,.25,'load-in',{solids:[],dispatch:true});expect(rig.layout).toMatchObject({ready:true,buggiesParked:4});rig.dispose();});
