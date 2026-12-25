@@ -34,7 +34,8 @@ test('Mojo progresses from training through real drag/build, inspection and full
 });
 for(const [family,base,medium,stadium] of [['ped',4,5,7],['chapter',4,6,8],['met',4,5,7],['heras',5,7,11]] as const){
  test(family+' has three progressively unlocked shifts, including full return',async({page},info)=>{
-  test.setTimeout(210000);await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');
+  // CI software WebGL needed 210s just to reach the 11-piece Heras strike; preserve every real return and assertion.
+  test.setTimeout(360000);await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');
   const hub=page.locator('.bc-hub'),shift=hub.locator('.bc-shift');
   for(const level of [1,2,3]){
    const card=hub.locator('[data-job='+family+(level===1?'':'-'+level)+']');await expect(card).toBeEnabled();await card.click();
