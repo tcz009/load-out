@@ -32,3 +32,7 @@ These rules apply to new jobs and should be used when updating other game depart
 | Followspot/stage show / native plant / other cinematics | `followspot/followspot-stage.ts`, `barrier/working-site-stage-motion.ts`, `plant/native-plant.ts` | Elevated/deck/platform and moving equipment choreography identified, separate scene-space checks needed. |
 
 This is a shared rule and a reusable implementation, not a claim that every unrelated scene has already been converted. Each later implementation should add exact scene collider/path tests and real gameplay verification before marking the row covered.
+
+### Event handover contract
+
+When a player sees a crew install equipment, the visible installed state must follow its animated delivery and fitting, not a scenery toggle. Reuse `src/barrier/event-handover-rules.ts` and the ordered handover in [LIVE-EVENT-SIM-RULES.md](LIVE-EVENT-SIM-RULES.md); other departments and Big Field Day are adoption targets, not automatically implemented. Regression tests must reject missing delivery, unfinished runs, moving or unparked plant, an unfinished rigid exit, and premature strike.
