@@ -1,8 +1,9 @@
 ## v3.4.32 — Responsive site simulation and touch reliability
 
-- Bounded simulation catch-up for scripted site activity; direct steering retains stable short steps and hidden tabs do not advance.
+- Bounded simulation catch-up for scripted site activity; direct steering retains stable short steps and hidden tabs do not advance. Show admission and egress retain their checkpoints while crowd matrices update once per rendered frame.
 - Static logistics views render on change instead of continuously, preserving visible motion and real placement, show and strike.
-- Short-phone event-builder controls remain scrollable, and the film cancel button stays in the header.
+- Phone event-builder guides and active contract next-kit controls stay reachable when resizing; film cancel stays in the header.
+- Dispatch cargo models load only when a relevant shift starts or resumes, preventing unrelated background downloads on Home.
 
 ## v3.4.31 — Compact phone controls and regression repairs
 

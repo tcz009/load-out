@@ -7,6 +7,9 @@ describe('working site simulation frame clock',()=>{
  it('recovers bounded elapsed time in stable substeps on slower displays',()=>{
   const p=siteFramePlan(.05,.22,4,true);expect(p.steps).toBe(12);expect(p.step).toBeCloseTo(.04);expect(p.steps*p.step).toBeCloseTo(.48);
  });
+ it('lets visual-only show timing catch up without larger physics steps',()=>{
+  const p=siteFramePlan(.05,.35,1,true,false,true);expect(p.steps).toBe(5);expect(p.step).toBeCloseTo(.05);expect(p.steps*p.step).toBeCloseTo(.25);
+ });
  it('keeps direct manual steering at the original maximum',()=>{
   expect(siteFramePlan(.05,.22,1,false)).toEqual({steps:1,step:.05});
  });

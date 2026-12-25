@@ -14,9 +14,9 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
     if (/\/assets\/(blueprint-kit|festival-kit)\/models\/.*\.glb$/i.test(url.pathname)) warmKit.add(url.pathname.split('/').pop()!);
   });
   await boot(page);
-  await expect.poll(() => warmKit.size, { timeout: 15000 }).toBe(3);
-  await page.waitForFunction(() => (globalThis as any).__loadoutKitModels?.size === 3, undefined, { timeout: 15000 });
-  expect([...warmKit].sort()).toEqual(['cargo-pipe-drape-bag.glb','cargo-pipe-drape-base-trolley.glb','cargo-pipe-drape-pole-case.glb']);
+  await page.waitForTimeout(1200);
+  expect([...warmKit]).toEqual([]);
+  expect(await page.evaluate(()=>((globalThis as any).__loadoutKitModels?.size??0))).toBe(0);
   await openWorkshopJob(page,'open-kit-showroom');
   const root = page.locator('.ks-root');
   const stage = root.locator('.ks-stage');

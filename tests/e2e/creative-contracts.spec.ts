@@ -13,7 +13,7 @@ test('starter contract: guided orders, fault, changeover, reload during strike a
  await expect(root).toHaveAttribute('data-contract','community');await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});await page.setViewportSize({width:390,height:844});
  // Wait for the responsive layout to settle after rotating/resizing; the
  // original visibility constraint remains unchanged.
- await expect.poll(async()=>{const cta=await action('next-kit').boundingBox(),scroll=await root.locator('.ce-build').boundingBox();return !!cta&&!!scroll&&cta.y>=scroll.y-1&&cta.y+cta.height<=scroll.y+scroll.height+1;},{timeout:10000}).toBe(true);
+ await expect.poll(async()=>{const cta=await action('next-kit').boundingBox(),scroll=await root.locator('.ce-build').boundingBox();return !!cta&&!!scroll&&cta.y>=scroll.y-1&&cta.y+cta.height<=scroll.y+scroll.height+1&&await action('next-kit').evaluate(e=>{const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});},{timeout:10000}).toBe(true);
  await page.setViewportSize({width:320,height:568});
  await action('career').click();await expect(field('budget')).toContainText('4,400');await expect(action('instant')).toBeDisabled();
  for(let i=0;i<4;i++){await action('next-kit').click();await expect(action('confirm-target')).toBeVisible();await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});}

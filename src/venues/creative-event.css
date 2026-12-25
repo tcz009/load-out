@@ -313,3 +313,7 @@
  .ce-job .ce-status{max-height:27px}
  .ce-job .ce-checklist span{padding:2px 2px}
 }
+/* Contract guidance stays with the active builder, not at the bottom of the
+   optional contract picker. The next-kit action precedes the client details. */
+.ce-job .ce-build>.ce-contract-brief:not([hidden]){margin:3px 0 7px;padding:6px;border:1px solid #967848;border-radius:8px;background:#12293d}
+.ce-job .ce-build>.ce-contract-brief [data-ce-action=next-kit]{max-width:100%;white-space:normal}

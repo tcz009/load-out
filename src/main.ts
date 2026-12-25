@@ -102,9 +102,7 @@ if (typeof document !== 'undefined') {
 try {
   if (!appRoot) throw new Error('Missing #app root');
   const app = new LoadOutApp(appRoot);
-  // Warm the shared handover kit templates after first paint so the three cargo
-  // carriers can draw their supplied GLBs without pulling GLTFLoader into the entry chunk.
-  void import('./truss/kit-models').then((m) => m.loadKitModels(['cargo-pipe-drape-pole-case', 'cargo-pipe-drape-bag', 'cargo-pipe-drape-base-trolley'])).catch(() => undefined);
+  // Dispatch jobs load their actual manifest models before entering or resuming. Home does not start unrelated GLB requests.
   window.__loadout = app;
   window.__loadoutReady = true;
   try { sessionStorage.removeItem(GL_START_RETRY); } catch { /* storage unavailable */ }

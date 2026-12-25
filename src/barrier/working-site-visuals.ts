@@ -26,6 +26,15 @@ export function departingGuest(i:number,admissionTime:number,elapsed:number,redu
  const x=T.MathUtils.lerp(start.x,12.35,f),z=T.MathUtils.lerp(start.z,gateZ,f);
  return {...start,visible:start.visible&&f<1,x,z,y:reduced?0:.035*Math.abs(Math.sin(elapsed*5+i)),yaw:Math.atan2(12.35-start.x,gateZ-start.z),walking:f>0&&f<1,t:f};
 }
+/** Cheap phase-count query for intermediate simulation steps; only the final
+ * render step needs to rebuild the actual instanced guest matrices. */
+export function visibleFestivalGuestCount(open:boolean,time:number,egress?:{start:number;elapsed:number}):number{
+ if(!open)return 0;let count=0;
+ for(let i=0;i<FESTIVAL_GUESTS;i++){
+  if(egress ? departingGuest(i,egress.start,egress.elapsed,true).visible : time-i*.085>0)count++;
+ }
+ return count;
+}
 /** A line of ten actual articulated workers, broom heads move through virtual litter. */
 export function makeSweepLine(scene:T.Scene){
  const crews=Array.from({length:5},()=>makeMojoCrew('steward')),actors=crews.flatMap(c=>c.actors),root=new T.Group();root.name='working-site-cleaners';scene.add(root);
