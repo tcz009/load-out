@@ -168,3 +168,19 @@ test('night strike resumes with diesel towers already extended and powered',asyn
  await button(page,'fly').click();await page.setViewportSize({width:1280,height:720});await page.waitForTimeout(500);
  await page.screenshot({path:info.outputPath('night-towers-resumed.png')});
 });
+
+
+test('manual night egress cranks the towers up before the lamps switch on',async({page},info)=>{
+ const state=initialSite();state.phase='show';state.handover=true;state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);
+ state.loads=SITE_LOADS.map(()=> 'yard');state.yardOrder=SITE_LOADS.map((_,i)=>i);
+ state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);
+ await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));},{key:SITE_KEY,state});
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
+ const shift=page.locator('.ws-shift');await expect(shift).toHaveAttribute('data-rendered','true',{timeout:60000});await expect(shift).toHaveAttribute('data-phase','show');
+ await expect(shift).toHaveAttribute('data-site-lighting','stowed');await button(page,'crewcam').click();await button(page,'strike').click();
+ await expect(shift).toHaveAttribute('data-site-lighting','raising');await expect(shift).toHaveAttribute('data-site-lighting-powered','false');
+ await page.waitForTimeout(450);await page.screenshot({path:info.outputPath('crew-winding-light-tower.png')});
+ await expect(shift).toHaveAttribute('data-site-lighting','lit',{timeout:12000});await expect(shift).toHaveAttribute('data-site-lighting-mast','1.000');await expect(shift).toHaveAttribute('data-site-lighting-powered','true');
+ await button(page,'fly').click();await page.setViewportSize({width:1280,height:720});await page.waitForTimeout(500);await page.screenshot({path:info.outputPath('lit-night-field.png')});
+});

@@ -53,7 +53,7 @@ export function buildWorkingSiteLighting(scene:T.Scene) {
  });
  let current=initialLighting();
  return {get state(){return current;},update(request:boolean,dt:number){current=stepLighting(current,request,dt);const f=smooth(current.mast);reflector.emissiveIntensity=current.powered?3.2:0;
-  for(const t of towers){t.mast1.position.y=2.10+f*.86;t.mast2.position.y=2.45+f*1.88;t.head.position.y=2.35+f*2.74;t.crank.rotation.x=current.mast*14*Math.PI;t.worker.root.visible=current.mode==='raising'||current.mode==='lowering';if(t.worker.root.visible)t.worker.pose(current.mast*26,false,.32,.74,.77+.12*Math.sin(current.mast*26));t.head.getWorldPosition(t.point);t.light.position.copy(t.point);t.light.intensity=current.powered?280:0;}
+  for(const t of towers){t.mast1.position.y=2.10+f*.86;t.mast2.position.y=2.45+f*1.88;t.head.position.y=2.35+f*2.74;t.crank.rotation.x=current.mast*14*Math.PI;t.worker.root.visible=current.mode==='raising'||current.mode==='lowering';if(t.worker.root.visible)t.worker.pose(current.mast*26,false,.32,.74,.77+.12*Math.sin(current.mast*26));t.head.getWorldPosition(t.point);t.light.position.copy(t.point);t.light.intensity=current.powered?110:0;}
   return current;
  },dispose(){for(const t of towers){t.crew.dispose();t.light.removeFromParent();t.target.removeFromParent();}}};
 }
