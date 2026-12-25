@@ -1,4 +1,4 @@
-import {STAGE_PED_SECTIONS,stagePedSolids} from '../src/barrier/stage-ped-plan';
+import {STAGE_PED_SECTIONS,stagePedSolids,PED_STACK_DROP,PED_STACK_PICKUP} from '../src/barrier/stage-ped-plan';
 import {describe,it,expect} from 'vitest';
 import * as T from 'three';
 import {buildWorkingSiteLighting,initialLighting,stepLighting,towerWorkFrame,TOWER_SETUP_SECS,TOWER_PANEL_LAYOUT,TOWER_POCKETS,BUGGY_PARK_BAYS,BUGGY_PARK_WAYPOINTS,BUGGY_ROUTE_LENGTHS,buggySweepClear,buggyBodiesOverlap,validTowerWorkProgress} from '../src/barrier/working-site-lighting';
@@ -38,7 +38,7 @@ describe('night-time working site lighting',()=>{
   for(const p of TOWER_POCKETS){if(p.z<0){expect(Math.abs(p.x)-1.72-.31).toBeGreaterThan(15.75);expect(Math.abs(p.x)+1.72+.31).toBeLessThan(20);}else{expect(p.z+1.72+.31).toBeLessThan(20);expect(p.z-1.72-.31).toBeGreaterThan(15.8);}}
  });
  it('keeps four continuous parking paths outside the authored cabin, medical and fence footprints',()=>{
-  const solids=[{id:'production-cabin',x:23.2,z:-32,halfX:1.263,halfZ:1.335},{id:'crew-cabin',x:30.5,z:-32,halfX:1.263,halfZ:1.335},{id:'ambulance',x:39,z:-24,halfX:1.6,halfZ:2.96},{id:'medical',x:34,z:-16,halfX:3.1,halfZ:3.1},{id:'generator',x:16,z:-29,halfX:1.5,halfZ:1.4},{id:'initial-helper',x:-26,z:18,halfX:1.15,halfZ:2.15},{id:'north-fence',x:0,z:-39,halfX:44,halfZ:.17},{id:'east-fence',x:44,z:-10,halfX:.17,halfZ:29},...[-10,-2,6].map(z=>({id:'met-'+z,x:29.5,z,halfX:.17,halfZ:3.9})),...[-18,-5,5,16,34,41].map(x=>({id:'fixed-ped-'+x,x,z:-13,halfX:2,halfZ:.15}))];
+  const solids=[{id:'ped-delivered-rack',...PED_STACK_DROP.cargo,halfX:1.15,halfZ:.8},{id:'ped-stock-yard',...PED_STACK_PICKUP.cargo,halfX:1.15,halfZ:.8},{id:'production-cabin',x:23.2,z:-32,halfX:1.263,halfZ:1.335},{id:'crew-cabin',x:30.5,z:-32,halfX:1.263,halfZ:1.335},{id:'ambulance',x:39,z:-24,halfX:1.6,halfZ:2.96},{id:'medical',x:34,z:-16,halfX:3.1,halfZ:3.1},{id:'generator',x:16,z:-29,halfX:1.5,halfZ:1.4},{id:'initial-helper',x:-26,z:18,halfX:1.15,halfZ:2.15},{id:'north-fence',x:0,z:-39,halfX:44,halfZ:.17},{id:'east-fence',x:44,z:-10,halfX:.17,halfZ:29},...[-10,-2,6].map(z=>({id:'met-'+z,x:29.5,z,halfX:.17,halfZ:3.9})),...[-18,-5,5,16,34,41].map(x=>({id:'fixed-ped-'+x,x,z:-13,halfX:2,halfZ:.15}))];
   for(let i=0;i<4;i++){expect(BUGGY_PARK_WAYPOINTS[i].at(-1)).toEqual(BUGGY_PARK_BAYS[i]);expect(BUGGY_ROUTE_LENGTHS[i]).toBeGreaterThan(10);expect(buggySweepClear(i,0,BUGGY_ROUTE_LENGTHS[i],solids)).toBe(true);expect(buggySweepClear(i,BUGGY_ROUTE_LENGTHS[i],0,solids)).toBe(true);}
   const p=BUGGY_PARK_BAYS[0];expect(buggyBodiesOverlap({id:'a',...p,halfX:.78,halfZ:1.62},{id:'b',...p,halfX:.78,halfZ:1.62})).toBe(true);expect(buggyBodiesOverlap({id:'a',...p,halfX:.78,halfZ:1.62},{id:'b',...BUGGY_PARK_BAYS[1],halfX:.78,halfZ:1.62})).toBe(false);
  });
