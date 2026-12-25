@@ -1,5 +1,5 @@
 import {expect,it,vi} from 'vitest';
-import {STAGE_PED_SECTIONS,SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,PED_STACK_PICKUP,PED_STACK_DROP,stagePedSolids,stagePedCrossingsOpen,allStagePedsComplete,stagePedImpliesRigidAway} from '../src/barrier/stage-ped-plan';
+import {STAGE_PED_SECTIONS,SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,PED_STACK_PICKUP,PED_STACK_DROP,stagePedSolids,stagePedCrossingsOpen,allStagePedsComplete,stagePedImpliesRigidAway,fixedPedCanFit} from '../src/barrier/stage-ped-plan';
 import {siteRoute,helperRoute,primaryInnerRoute,siteDriveAllowed,initialSite,saveSite,readSite,SITE_LOADS,SITE_SLOTS} from '../src/barrier/working-site-plan';
 import {pedestrianClear,pedestrianSegmentClear} from '../src/render/pedestrian-nav';
 import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,CROWD_CLEAR_SECS,guestPosition,departingGuest,festivalAdmissionStart} from '../src/barrier/working-site-visuals';
@@ -31,3 +31,5 @@ it('persists fitted crossings and a closing-show clock without replaying the rig
  s.phase='show';s.handover=true;s.stageEgress={start:25,elapsed:31,clearAt:22};saveSite(s);expect(readSite().stageEgress).toEqual(s.stageEgress);expect(stagePedImpliesRigidAway(readSite())).toBe(false);
  }finally{vi.unstubAllGlobals();}
 });
+
+it('reserves active stage-side forklift drops while allowing early outer Ped work',()=>{const fixed=STAGE_PED_SECTIONS.filter(p=>!p.final);const early=fixed.filter(p=>fixedPedCanFit(p,false));expect(early.length).toBeGreaterThan(0);expect(early.length).toBeLessThan(fixed.length);for(const x of [-19.6,19.6])expect(pedestrianClear({x,z:-13},stagePedSolids(early.map(p=>p.id)),2.8)).toBe(true);expect(fixed.every(p=>fixedPedCanFit(p,true))).toBe(true);expect(STAGE_PED_SECTIONS.filter(p=>p.final).every(p=>!fixedPedCanFit(p,true))).toBe(true);});
