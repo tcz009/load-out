@@ -88,6 +88,28 @@ export function sitePublic(s:WorkingState){return s.phase==='show'&&s.handover&&
 const between=(n:number,a:number,b:number)=>n>=Math.min(a,b)&&n<=Math.max(a,b);
 /** Vehicle game boundary. Crew work areas are deliberately outside this union. */
 export function siteDriveAllowed(v:Point){const {x,z}=v;if(between(x,-37,28)&&between(z,20,29.5))return true;if(between(x,-37,-31)&&between(z,17.95,25))return true;if(between(x,-28,-20)&&between(z,-29.5,26))return true;if(between(x,20,28)&&between(z,-18,26))return true;if(between(x,-28,5)&&between(z,-29.5,-24))return true;return SITE_LOADS.some(l=>Math.abs(z-l.pad.center.z)<=2.8&&between(x,l.pad.center.x,l.pad.waypoint.x+(l.pad.center.x<0?-2:2)));}
+/** Game-only traffic yielding. A blocked autonomous helper selects a short
+ * straight retreat inside the marked roads, never teleports or crosses the
+ * primary vehicle. Prefer clearance perpendicular to its intended heading. */
+export function helperYieldPoint(helper:Point,primary:Point,primaryHeading:number,clear:(point:Point,heading:number)=>boolean=()=>true):Point|null{
+ const initial=siteDistance(helper,primary),forward={x:Math.sin(primaryHeading),z:Math.cos(primaryHeading)};
+ let best:Point|null=null,score=-Infinity;
+ for(const radius of [4,5,6,7])for(let i=0;i<32;i++){
+  const heading=i*Math.PI/16,dx=Math.sin(heading)*radius,dz=Math.cos(heading)*radius;
+  const point={x:helper.x+dx,z:helper.z+dz},distance=siteDistance(point,primary);
+  if(distance<Math.max(5,initial+1.5))continue;
+  const segments=Math.ceil(radius/.15);let valid=true;
+  for(let j=1;j<=segments;j++){
+   const q={x:helper.x+dx*j/segments,z:helper.z+dz*j/segments};
+   if(!siteDriveAllowed(q)||siteDistance(q,primary)<=2.35||!clear(q,heading)){valid=false;break;}
+  }
+  if(!valid)continue;
+  const lateral=Math.abs((point.x-primary.x)*forward.z-(point.z-primary.z)*forward.x);
+  const rank=lateral*2+distance*.25-radius*.75;
+  if(rank>score){score=rank;best=point;}
+ }
+ return best;
+}
 /** Wide lanes connect the truck and yards to every marked drop. The route uses
  * the game roads, never the build field or the crew's working areas. */
 export function siteRoute(from:Point,to:SitePad):Point[]{

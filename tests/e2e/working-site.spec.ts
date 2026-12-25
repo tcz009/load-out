@@ -92,7 +92,7 @@ test('Full Auto flies camera, permits manual takeover and finishes the actual sh
 });
 
 test('normal-motion full build two drivers complete closed drawing and live reveal',async({page},info)=>{
- test.setTimeout(1200000);
+ test.setTimeout(1500000);
  await page.setViewportSize({width:844,height:390});
  await page.emulateMedia({reducedMotion:'no-preference'});
  const t=Date.now(),s=await start(page);
@@ -106,7 +106,7 @@ test('normal-motion full build two drivers complete closed drawing and live reve
  await page.waitForTimeout(800);await page.screenshot({path:info.outputPath('two-driver-build-in-motion.png')});
  await button(page,'crewcam').click();await page.waitForTimeout(1000);await page.screenshot({path:info.outputPath('actual-crew-motion.png')});
  await button(page,'fly').click();
- await expect(s).toHaveAttribute('data-phase','show',{timeout:480000});
+ await expect(s).toHaveAttribute('data-phase','show',{timeout:720000});
  await expect(s).toHaveAttribute('data-auto','false');
  await expect(s).toHaveAttribute('data-fitted','93');
  await expect(s).toHaveAttribute('data-staged-empties','10');
@@ -128,14 +128,31 @@ test('normal-motion full build two drivers complete closed drawing and live reve
  await button(page,'crewcam').click();await page.waitForTimeout(350);await page.screenshot({path:info.outputPath('actual-cleaning-line.png')});
  await expect(s).toHaveAttribute('data-phase','strike',{timeout:90000});
  await expect(s).toHaveAttribute('data-public-count','0');
- await expect.poll(async()=>Number(await s.getAttribute('data-av-get-out')),{timeout:90000}).toBeGreaterThanOrEqual(4);
- await expect(s).toHaveAttribute('data-phase','complete',{timeout:480000});
+ await expect.poll(async()=>Number(await s.getAttribute('data-av-get-out')),{timeout:180000}).toBeGreaterThanOrEqual(4);
+ await expect(s).toHaveAttribute('data-phase','complete',{timeout:720000});
  await expect(s).toHaveAttribute('data-fitted','0');
  await expect(s).toHaveAttribute('data-loads',SITE_LOADS.map(()=> 'returned').join(','));
  await expect.poll(async()=>Number(await s.getAttribute('data-helper-jobs'))).toBeGreaterThanOrEqual(20);
  console.log('NORMAL COMPLETE IN',Math.round((Date.now()-t)/1000),'wall sec');
  await page.screenshot({path:info.outputPath('every-carrier-returned.png')});
 });
+
+test('dual driver truck-lane crossing resumes without losing the loaded carrier',async({page},info)=>{
+ test.setTimeout(180000);await page.emulateMedia({reducedMotion:'no-preference'});
+ const state=initialSite();state.position={x:-28.329,z:22.5};state.heading=Math.PI/2;state.carried=2;
+ state.helper={position:{x:-26,z:21.92},heading:0,carried:null};state.loads[2]='in-forks';
+ for(const i of [0,1,3,4]){state.loads[i]=i===0||i===3?'yard':'empty';state.fitted.push(...SITE_LOADS[i].slots.map(slot=>slot.id));state.stagedEmpties.push(i);}
+ state.yardOrder=[0,3];state.cableProgress=1;
+ await page.addInitScript(({key,state})=>{if(!sessionStorage.getItem('crossing-fixture')){localStorage.setItem(key,JSON.stringify(state));sessionStorage.setItem('crossing-fixture','1');}},{key:SITE_KEY,state});
+ const s=await start(page);await expect(s).toHaveAttribute('data-carried','2');await expect(s).toHaveAttribute('data-fitted','36');
+ await button(page,'auto').tap();await expect(s).toHaveAttribute('data-auto','true');await button(page,'pace').tap();
+ await expect.poll(async()=>Number(await s.getAttribute('data-helper-yields')),{timeout:60000}).toBeGreaterThan(0);
+ await expect.poll(()=>s.evaluate(e=>{const d=(e as HTMLElement).dataset;return Math.hypot(Number(d.x)+28.329,Number(d.z)-22.5);}),{timeout:60000}).toBeGreaterThan(5);
+ await expect.poll(()=>s.getAttribute('data-loads'),{timeout:120000}).toMatch(/^(?:[^,]+,){2}(?:delivered|empty|empty-forks|yard),/);
+ await expect(s).toHaveAttribute('data-auto','true');await expect(s).toHaveAttribute('data-corrections','0');
+ await page.screenshot({path:info.outputPath('truck-lane-yield-recovered.png')});
+});
+
 
 test('Home directly opens the main stage build without searching workshops',async({page})=>{
  await page.goto('/');

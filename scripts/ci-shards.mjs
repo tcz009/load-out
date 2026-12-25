@@ -32,6 +32,27 @@ for(const entries of groups.values()){
   entries.forEach((entry,i)=>bins[(i+offset)%FULL_SHARDS].push(entry));
   offset=(offset+entries.length)%FULL_SHARDS;
 }
+// The full normal-motion festival can take many minutes on software-rendered
+// Chromium. Keep that exact case, but move it to the least-loaded mixed shard
+// instead of stacking it behind the longest round-robin morning of tests.
+const weight=entry=>{
+ const chrome=entry.startsWith('[iphone-chromium]');
+ if(entry.includes('normal-motion full build two drivers'))return chrome?900:360;
+ if(entry.includes('Full Auto flies camera'))return chrome?420:140;
+ if(/festival-field-to-festival|festival-guided|festival-late-resume|printworks-history|master-plan-split|job001-polish|venue-takeover|club-venues/.test(entry))return chrome?150:65;
+ if(entry.includes('Festival Chaos chains')||entry.includes('Daily Shift is the seeded'))return chrome?200:75;
+ return chrome?42:18;
+};
+const longTest=bins.flat().find(entry=>entry.startsWith('[iphone-chromium]')&&entry.includes('normal-motion full build two drivers'));
+if(longTest){
+ const from=bins.findIndex(items=>items.includes(longTest)),cost=items=>items.reduce((sum,entry)=>sum+weight(entry),0);
+ const to=bins.map((items,i)=>({i,cost:cost(items)})).filter(b=>b.i!==from).sort((a,b)=>a.cost-b.cost||a.i-b.i)[0].i;
+ const swap=bins[to].filter(e=>e.startsWith('[iphone-chromium]')).sort((a,b)=>weight(a)-weight(b))[0];
+ if(swap&&cost(bins[to])+weight(longTest)-weight(swap)<cost(bins[from])){
+  bins[from][bins[from].indexOf(longTest)]=swap;
+  bins[to][bins[to].indexOf(swap)]=longTest;
+ }
+}
 mkdirSync(output,{recursive:true});
 const seen=[];
 for(const [i,items] of bins.entries()){

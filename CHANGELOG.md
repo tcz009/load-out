@@ -1,3 +1,8 @@
+## v3.4.34 — Dual-driver lane yielding
+
+- Resolve a virtual service-lane crossing by having the autonomous helper retreat along a checked road segment, wait briefly, and resume its assigned work without releasing its cargo or skipping collision checks.
+- Balance the long normal-motion festival case into a lighter regression shard; retain all real gameplay checkpoints and both engines.
+
 ## v3.4.33 — Responsive site camera and reliable preview controls
 
 - Reduce pixel sampling and shadow refresh only on sustained slow displays; preserve all zone geometry and collision logic. Bound scripted catch-up in small substeps and avoid redundant carrier and map rendering.
