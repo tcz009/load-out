@@ -52,6 +52,24 @@ describe('game-wide pedestrian solid navigation contract',()=>{
   const end=pedestrianRecovery(start,[solid],2)!;
   expect(pedestrianClear(end,[solid])).toBe(true);
  });
+ it('bounds unreachable whole-field searches despite a distant vehicle moving every fast step',()=>{
+  const closed=[pedestrianWall('a',p(-2,-2),p(2,-2)),pedestrianWall('b',p(2,-2),p(2,2)),pedestrianWall('c',p(2,2),p(-2,2)),pedestrianWall('d',p(-2,2),p(-2,-2))];
+  const walker=new PedestrianWalker();let here=p(-5,0);
+  for(let n=0;n<120;n++){
+   const moving={id:'plant-helper',x:20+n*.2,z:20,halfX:1,halfZ:2};
+   const from=here;here=walker.step(here,p(0,.1*Math.sin(n)),[...closed,moving],6);
+   expect(pedestrianSegmentClear(from,here,[...closed,moving])).toBe(true);
+  }
+  expect(here).toEqual(p(-5,0));expect(walker.routeSearches).toBeGreaterThan(1);expect(walker.routeSearches).toBeLessThanOrEqual(10);
+ });
+ it('a moving obstruction with the same ID can reopen a failed route without continuous searches',()=>{
+  const wall=[pedestrianWall('a',p(-2,-2),p(2,-2)),pedestrianWall('b',p(2,-2),p(2,2)),pedestrianWall('c',p(2,2),p(-2,2)),pedestrianWall('moving',p(-2,2),p(-2,-2))];
+  const walker=new PedestrianWalker();let here=p(-5,0);const goal=p(0,0);
+  for(let i=0;i<8;i++)here=walker.step(here,goal,wall,.4);expect(here).toEqual(p(-5,0));
+  const opened=wall.map(q=>q.id==='moving'?{...q,z:8}:q);
+  for(let i=0;i<20;i++){const previous=here;here=walker.step(here,goal,opened,.4);expect(pedestrianSegmentClear(previous,here,opened)).toBe(true);}
+  expect(here).toEqual(goal);
+ });
  it('a scripted contact goal on a hard object resolves outside rather than inside',()=>{
   const outside=pedestrianOutside(p(0,0),[solid])!;
   expect(pedestrianClear(outside,[solid])).toBe(true);

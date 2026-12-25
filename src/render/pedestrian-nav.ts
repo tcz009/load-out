@@ -159,9 +159,10 @@ export function pedestrianRecovery(from:PedestrianPoint,solids:readonly Pedestri
  * the route at a bounded rate. Never jump to a goal when the direct sweep
  * is obstructed. A route is reused until the target or path changes. */
 export class PedestrianWalker {
-  private route:PedestrianPoint[]|null=null;private target:PedestrianPoint|null=null;private failedAt:PedestrianPoint|null=null;private topology='';
+  private route:PedestrianPoint[]|null=null;private target:PedestrianPoint|null=null;private failedAt:PedestrianPoint|null=null;private topology='';private routeRetrySteps=0;private searches=0;
   constructor(private readonly radius=PEDESTRIAN_RADIUS){}
-  reset(){this.route=null;this.target=null;this.failedAt=null;this.topology='';}
+  get routeSearches(){return this.searches;}
+  reset(){this.route=null;this.target=null;this.failedAt=null;this.topology='';this.routeRetrySteps=0;}
   step(from:PedestrianPoint,desired:PedestrianPoint,solids:readonly PedestrianSolid[],distanceBudget:number,resolved?:{direct:boolean}):PedestrianPoint {
     if(!resolved&&!pedestrianClear(from,solids,this.radius))return {...from};
     const goal=resolved?desired:pedestrianOutside(desired,solids,this.radius);
@@ -169,12 +170,17 @@ export class PedestrianWalker {
     if(resolved?resolved.direct:pedestrianSegmentClear(from,goal,solids,this.radius)){
       this.reset();return toward(from,goal,distanceBudget);
     }
-    const topology=solids.map(b=>b.id+(/plant-|carried-|rigid-body|tower|utility-cart/.test(b.id)?':'+Math.round(b.x*2)+','+Math.round(b.z*2):'')).join('|');
-    const wait=this.failedAt&&this.target&&dist(goal,this.target)<.45&&dist(from,this.failedAt)<.10&&topology===this.topology;
-    if(wait)return {...from};
+    // An unreachable target must not launch a whole-field visibility
+    // search on every physics tick just because a distant forklift moved.
+    // Direct visibility was checked above on this exact tick; structural
+    // additions/removals replan immediately. Otherwise, retry the alternate
+    // route periodically so a moving obstruction can still open a path.
+    const topology=solids.map(b=>b.id).join('|');
+    const wait=this.failedAt&&this.target&&dist(goal,this.target)<3&&dist(from,this.failedAt)<.10&&topology===this.topology;
+    if(wait&&this.routeRetrySteps>0){this.routeRetrySteps--;return {...from};}
     if(!this.target||dist(goal,this.target)>.45||!this.route?.length||!pedestrianSegmentClear(from,this.route[0],solids,this.radius)){
-      this.target=goal;this.route=pedestrianRoute(from,goal,solids,this.radius)?.slice(1)??null;
-      this.failedAt=this.route?null:{...from};this.topology=topology;
+      this.target=goal;this.searches++;this.route=pedestrianRoute(from,goal,solids,this.radius)?.slice(1)??null;
+      this.failedAt=this.route?null:{...from};this.topology=topology;this.routeRetrySteps=this.route?0:12;
     }
     // One visible substep has exactly one swept segment. Consuming a second
     // corner in the same rendered step could draw a chord through a wall
