@@ -2,7 +2,7 @@ import * as T from 'three';
 import {trainingKitArt} from './training-kit-art';
 import {makeMojoCrew} from './mojo-crew-actor';
 import {kitModel} from '../truss/kit-models';
-import {STAGE_PED_SECTIONS,PED_STACK_PICKUP,PED_STACK_DROP,stagePedSolids} from './stage-ped-plan';
+import {STAGE_PED_SECTIONS,fixedPedCanFit,PED_STACK_PICKUP,PED_STACK_DROP,stagePedSolids} from './stage-ped-plan';
 import type {WorkingState} from './working-site-plan';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 type Actor=ReturnType<typeof makeMojoCrew>['actors'][number];
@@ -34,7 +34,7 @@ export class StagePedScene{
  get diagnostics(){return this.active.map((w,i)=>w?{id:w.id,reverse:w.reverse,gripped:w.gripped,x:Number(this.crew[i].root.position.x.toFixed(2)),z:Number(this.crew[i].root.position.z.toFixed(2))}:null);}
  get clearForStrike(){return this.active.every(w=>!w);}
  get focus(){const actor=this.crew.find(a=>a.root.visible);return actor?.root.position.clone().add(new T.Vector3(0,.6,0));}
- update(s:WorkingState,dt:number,time:number,allowFinal:boolean,reverse:boolean,walk:Walk,solids:readonly PedestrianSolid[],fork?:T.Vector3,liftPose?:T.Vector3){
+ update(s:WorkingState,dt:number,time:number,allowFinal:boolean,regularKitReady:boolean,reverse:boolean,walk:Walk,solids:readonly PedestrianSolid[],fork?:T.Vector3,liftPose?:T.Vector3){
   const installed=s.stagePedInstalled??(s.stagePedInstalled=[]),stock=s.stagePedStack??'stock';
   this.stack.visible=stock!=='returned'||s.phase==='strike'||s.phase==='complete';
   const at=stock==='stock'||stock==='returned'?PED_STACK_PICKUP.cargo:PED_STACK_DROP.cargo;
@@ -45,7 +45,7 @@ export class StagePedScene{
   if(stock!=='site'){this.crew.forEach((a,i)=>{a.root.visible=false;this.carried[i].visible=false;this.active[i]=null;});return;}
   this.crew.forEach((a,i)=>{
    if(s.phase==='load-in'&&!reverse||reverse){
-    let w=this.active[i];if(!w||w.reverse!==reverse){const p=STAGE_PED_SECTIONS.find(p=>p.side===i&&(reverse?installed.includes(p.id):!installed.includes(p.id)&&(!p.final||allowFinal)));w=p?{id:p.id,reverse,gripped:false}:null;this.active[i]=w;}
+    let w=this.active[i];if(!w||w.reverse!==reverse){const p=STAGE_PED_SECTIONS.find(p=>p.side===i&&(reverse?installed.includes(p.id):!installed.includes(p.id)&&(p.final?allowFinal:fixedPedCanFit(p,regularKitReady))));w=p?{id:p.id,reverse,gripped:false}:null;this.active[i]=w;}
     if(!w||(!reverse&&STAGE_PED_SECTIONS[w.id].final&&!allowFinal)){a.root.visible=false;this.carried[i].visible=false;return;}
     const p=STAGE_PED_SECTIONS[w.id],stockPoint=new T.Vector3(PED_STACK_DROP.cargo.x+(i?.9:-.9),0,PED_STACK_DROP.cargo.z+1.65),fitPoint=new T.Vector3(p.x,0,p.z-.9);
     const target=w.gripped?(reverse?stockPoint:fitPoint):(reverse?fitPoint:stockPoint);
