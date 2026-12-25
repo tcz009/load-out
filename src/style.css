@@ -4360,3 +4360,65 @@ html:has(.app.is-menu) body {
 
 /* Operations Manual entry is styled before its lazy overlay chunk is loaded. */
 .ops-index-entry{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;background:#152c48;color:#eaf4ff;border:1px solid #f0c35c;border-radius:12px;padding:12px;margin:8px 0 14px;min-height:60px}.ops-index-entry strong{display:block;font-size:16px;color:#ffd269}.ops-index-entry small{display:block;font-size:12px;color:#c8daed;line-height:1.35;margin-top:3px}.ops-index-entry>span:last-child{font-size:18px;color:#ffd269}
+
+/* Career dispatch keeps the next playable shifts above the existing chapter list. */
+.career-dispatch{margin:12px 0 16px;padding:13px;border:1px solid #2d5074;background:#112341;border-radius:17px;color:#e9f2ff;box-shadow:0 5px 0 #0c1b31}
+.career-dispatch-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.career-dispatch h2{font-size:1.24rem;margin:3px 0;color:#fff}.career-dispatch .eyebrow{color:#ffcf54}.career-earned{font-size:.75rem;font-weight:900;padding:7px 9px;border-radius:9px;color:#92ebba;background:#193e3e;white-space:nowrap}
+.career-dispatch>p{font-size:.78rem;color:#bed1e7;margin:8px 0}.career-route-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.career-dispatch-card{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left;min-height:115px;padding:9px 20px 9px 9px;background:#1c3554;color:#eff6ff;border:1px solid #48678b;border-radius:11px;cursor:pointer;font:inherit}
+.career-dispatch-card span{font-size:.6rem;font-weight:900;letter-spacing:.06em;color:#a8d9fc}.career-dispatch-card strong{font-size:.95rem;line-height:1.15}.career-dispatch-card small{font-size:.72rem;color:#bdd0e5;line-height:1.2}.career-dispatch-card em{font-style:normal;font-size:.71rem;font-weight:800;color:#ffcf54;margin-top:auto}.career-dispatch-card b{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:24px;color:#ffcf54}
+.career-venue-card{margin-top:8px;display:flex;flex-direction:column;gap:5px;background:#142c40;border:1px solid #3f6b78;border-radius:11px;padding:10px}.career-venue-card strong{font-size:.98rem;color:white}.career-venue-card small{font-size:.75rem;color:#bcd8de}.career-venues{display:flex;flex-wrap:wrap;gap:4px}.career-venues span{background:#243d50;border-radius:5px;padding:4px 6px;font-size:.69rem;color:#c5d5df;text-transform:capitalize}.career-venues .is-ready{color:#9cf3bd;background:#224d45}.career-venue-card button{min-height:44px;border:1px solid #4d897b;background:#254d4c;color:#e8fff4;border-radius:8px;font-weight:900;font:inherit;font-size:.82rem}
+.career-all-shifts{margin-top:8px;font-size:.76rem;color:#d0deee}.career-all-shifts summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:800}.career-all-shifts div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.career-all-shifts button{min-height:44px;text-align:left;padding:5px 8px;background:#223d5a;border:1px solid #48678b;color:white;border-radius:8px;font:inherit}.career-all-shifts button span{float:right;color:#ffcf54}
+.career-dispatch .career-zero{font-size:.68rem;color:#abc2d9;margin-bottom:0}.cc-reward,.plant-reward{font-weight:900;color:#91e6b2;background:#203e47;border-radius:8px;padding:8px}
+@media(max-width:650px){.career-route-grid{grid-template-columns:1fr}.career-dispatch-card{min-height:72px;padding:8px 27px 8px 10px}.career-dispatch-card span{font-size:.65rem}.career-dispatch-card strong{font-size:.90rem}.career-dispatch-card small{font-size:.72rem}.career-dispatch-card em{font-size:.71rem;margin-top:0}.career-dispatch-head{align-items:flex-start}.career-dispatch{padding:10px}}
+.plant-objective .plant-reward:not([hidden]){display:block;margin:5px 0;padding:6px;background:#204b42;color:#b4ffcd;font-weight:900}
+.plant-objective [data-plant-ui=next]:not([hidden]){width:100%;min-height:44px;background:#f2cc65;color:#19253a;font-weight:900;margin-top:4px}
+
+/* Feature the actual guided festival, while a parked loading shift always wins. */
+.home-flagship{display:grid;width:100%;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:90px;padding:10px;border:1px solid #f3cd6c;border-radius:16px;margin:0 0 9px;background:linear-gradient(132deg,#143b58 0%,#152f4a 48%,#0d233d);box-shadow:0 3px 0 #806c36;text-align:left;color:#f2f8ff;cursor:pointer;font:inherit;position:relative;overflow:hidden}
+.home-flagship:active{transform:translateY(2px);box-shadow:0 1px 0 #806c36}.home-flagship-art{height:58px;display:grid;place-items:center;border-radius:9px;color:#ffd570;background:#18324c;border:1px solid #50779a;overflow:hidden}.home-flagship-art svg{width:30px;height:30px}.home-flagship-copy{min-width:0;display:grid;gap:3px}.home-flagship-copy>small{color:#ffdd91;font-size:10px;letter-spacing:.07em;font-weight:900;line-height:1.15}.home-flagship-copy>strong{font-size:1.2rem;font-weight:900;line-height:1.15;color:#fff}.home-flagship-copy>span{font-size:.73rem;color:#d4e5f5;line-height:1.25}.home-flagship-go{font-size:.72rem;font-weight:900;color:#10223d;background:#ffcf59;border-radius:10px;padding:7px 8px;text-align:center;display:flex;align-items:center;gap:5px;max-width:85px;line-height:1.2}.home-flagship-go b{font-size:22px;line-height:1}.home-flagship-progress{height:4px;background:#314a64;border-radius:5px;overflow:hidden}.home-flagship-progress i{display:block;height:100%;background:#9de5ad;border-radius:5px}
+.home-loading-secondary{border-color:#597ba7!important;background:#182e50!important;color:#f3f6ff!important;box-shadow:0 3px 0 #09142d!important}.home-loading-secondary :is(.eyebrow,small){color:#c9d9ed!important}.home-loading-secondary .next-job-go{background:#29466b!important;color:#fff!important}
+@media(max-width:365px){.home-flagship{grid-template-columns:36px minmax(0,1fr) 66px;gap:7px;padding:8px;min-height:82px}.home-flagship-art{height:45px}.home-flagship-art svg{width:24px;height:24px}.home-flagship-copy>strong{font-size:1rem}.home-flagship-copy>small{font-size:9px}.home-flagship-copy>span{font-size:.68rem}.home-flagship-go{padding:6px;font-size:.65rem}}
+
+.home-flagship-art img{width:100%;height:100%;object-fit:cover;display:block;object-position:50% 55%}
+@media(min-width:366px){.home-flagship{grid-template-columns:80px minmax(0,1fr) auto}.home-flagship-art{height:65px}}
+
+/* Short landscape forklift cockpit. Reserve distinct left and right thumb
+   zones, and keep the scene centered between them rather than under HUD. */
+@media(orientation:landscape) and (max-height:500px) and (min-width:568px){
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) {
+   --ff-radio-top:calc(max(5px,env(safe-area-inset-top)) + 48px);
+   --ff-radio-height:30px;
+   --ff-footer:calc(78px + env(safe-area-inset-bottom));
+   --ff-prompt-bottom:calc(62px + env(safe-area-inset-bottom));
+   --ff-side:clamp(122px,18vw,158px);
+ }
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-gamebar {padding-block:max(4px,env(safe-area-inset-top)) 2px;}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-caption,
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .audio-subtitle-layer {min-height:28px;max-height:30px;padding:2px 8px;}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .audio-subtitle-layer .audio-subtitle-text {font-size:11px;line-height:1.05}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-canvas {left:calc(var(--ff-side) + env(safe-area-inset-left));right:calc(var(--ff-side) + env(safe-area-inset-right));width:calc(100% - 2 * var(--ff-side) - env(safe-area-inset-left) - env(safe-area-inset-right));top:calc(var(--ff-radio-top) + var(--ff-radio-height) + 45px);height:calc(100% - var(--ff-radio-top) - var(--ff-radio-height) - 45px - var(--ff-footer));}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective {left:max(5px,env(safe-area-inset-left));width:calc(var(--ff-side) - 10px);top:calc(var(--ff-radio-top) + var(--ff-radio-height) + 4px);max-height:max(30px,calc(100dvh - var(--ff-radio-top) - var(--ff-radio-height) - 238px - env(safe-area-inset-bottom)));font-size:9px;padding:5px;}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-controls {left:max(5px,env(safe-area-inset-left));right:max(5px,env(safe-area-inset-right));bottom:calc(79px + env(safe-area-inset-bottom));}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone {width:calc(var(--ff-side) - 10px);flex:0 0 calc(var(--ff-side) - 10px);}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone .ff-stick,
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-direction-buttons {width:85px;height:85px;flex:none}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone .ff-knob {width:48px;height:48px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hydraulics {width:calc(var(--ff-side) - 10px);padding:4px;gap:3px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row {justify-content:space-between;gap:2px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row span {width:auto;flex:1;min-width:0}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row button {width:38px;height:40px;min-width:38px;min-height:40px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-secondary {left:calc(var(--ff-side) + env(safe-area-inset-left));right:calc(var(--ff-side) + env(safe-area-inset-right));top:calc(var(--ff-radio-top) + var(--ff-radio-height));display:flex;flex-direction:row;justify-content:center;gap:3px;background:transparent;}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-secondary button {min-width:0;flex:1;min-height:44px;padding:4px;font-size:9px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-camera-zoom {display:flex}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-camera-zoom[hidden] {display:none}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-pause-btn {left:auto;right:calc(max(5px,env(safe-area-inset-right)) + 138px);top:max(5px,env(safe-area-inset-top));min-height:44px;transform:none;}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-game-title {padding-right:100px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-primary,
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-send {min-height:44px;}
+}
+@media(orientation:landscape) and (max-height:500px) and (min-width:568px){
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective {max-height:max(30px,calc(100dvh - var(--ff-radio-top) - var(--ff-radio-height) - 225px - env(safe-area-inset-bottom)));}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row button {width:44px;height:44px;min-width:44px;min-height:44px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row span {font-size:7px;letter-spacing:0}
+}

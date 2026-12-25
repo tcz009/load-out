@@ -68,3 +68,80 @@
 @media(max-width:650px) and (orientation:portrait){.tele-camera-controls{left:7px;right:7px;justify-content:center;gap:4px}.tele-camera-controls label{min-width:0;flex:1}.tele-camera-controls select{width:100%;font-size:11px}.tele-camera-controls button{min-height:42px}.tele-camera-controls button[data-tel-action^=zoom]{min-width:35px}}
 
 .tele-foh-manifest{font-size:.72rem;font-weight:800;color:#b9ddf7;background:#0d2037;padding:5px 7px;border-radius:7px;line-height:1.2}.tele-foh-manifest[hidden]{display:none}
+
+.tele-camera-controls .tele-cab-shortcut[aria-pressed=true]{background:#ffcf54;color:#192445;border-color:#ffe486}
+@media(max-width:650px) and (orientation:portrait){.tele-camera-controls .tele-cab-shortcut{padding-inline:8px}.tele-camera-controls{gap:3px}.tele-camera-controls .tele-camera{padding-inline:6px}}
+.tele-camera-controls .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* One thumb steers and drives; the other can operate the existing boom buttons. */
+.tele-cockpit{display:grid;grid-template-columns:1fr 1fr;gap:7px;min-width:0}
+.tele-driver,.tele-boom-panel{min-width:0;background:#101f36;border:1px solid #38506d;border-radius:10px;padding:6px}
+.tele-control-heading{display:flex;align-items:center;justify-content:space-between;gap:3px;min-height:30px;color:#c5d9ec;font-size:.66rem;font-weight:900}
+.tele-control-heading strong{letter-spacing:.09em}
+.tele-control-heading [data-tel-motion]{font-size:.59rem;white-space:nowrap;color:#bdcce1}
+.tele-control-heading [data-tel-motion][data-state=forward]{color:#80f2b4}
+.tele-control-heading [data-tel-motion][data-state=reverse]{color:#ffcf54}
+.tele-control-heading [data-tel-motion][data-state=blocked]{color:#ffb2a2}
+.tele-control-heading [data-tel-action=precision]{min-height:36px;padding:3px 8px;font-size:.75rem}
+.tele-control-heading [data-tel-action=precision][aria-pressed=true]{background:#ffcf54;color:#16233d;border-color:#ffe486}
+.tele-stick{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;height:100px;max-width:132px;margin:3px auto 0;width:100%;border-radius:50%;background:radial-gradient(circle,#233957 0 30%,#182942 31% 64%,#36516e 66%,#0d1c31 70%);border:1px solid #657b94;overflow:hidden;cursor:grab;isolation:isolate}
+.tele-stick[aria-disabled=true]{opacity:.45;cursor:default}
+.tele-stick span{position:absolute;color:#c4d9ed;font-size:10px;font-weight:900;pointer-events:none}
+.tele-stick-n{top:3px;left:50%;transform:translateX(-50%)}
+.tele-stick-s{bottom:3px;left:50%;transform:translateX(-50%)}
+.tele-stick-w{left:6px;top:50%;transform:translateY(-50%)}
+.tele-stick-e{right:6px;top:50%;transform:translateY(-50%)}
+.tele-stick-knob{top:50%;left:50%;transform:translate(-50%,-50%);width:42px;height:42px;border-radius:50%;border:2px solid #ffdb7a;background:radial-gradient(circle at 35% 25%,#fce19b,#c99636);box-shadow:0 4px 9px #081424;z-index:1}
+.tele-boom-controls{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:3px}
+.tele-boom-controls button{touch-action:none;min-width:0;min-height:44px;padding-inline:4px;text-wrap:nowrap;background:#28445d}
+.tele-boom-controls button:active{background:#527492}
+.tele-controls{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tele-controls [data-tel-action=pallet],.tele-controls [data-tel-action=restart]{grid-column:span 2}
+.tele-controls [data-tel-action=next]{grid-column:1/-1}
+.tele-controls [data-tel-hold]{background:#172e48;font-size:.72rem;padding-inline:3px}
+@media(max-width:650px) and (orientation:portrait){.tele-desk{max-height:52dvh;gap:4px}.tele-cockpit{gap:4px}.tele-driver,.tele-boom-panel{padding:4px}.tele-stick{height:100px}.tele-job .tele-control-heading [data-tel-action=precision]{min-height:40px}.tele-control-heading{min-height:40px}.tele-boom-controls button{min-height:47px}}
+@media(max-width:350px) and (orientation:portrait){.tele-desk{max-height:53dvh}.tele-stick{height:88px}.tele-stick-knob{width:36px;height:36px}.tele-control-heading [data-tel-motion]{font-size:9px}.tele-boom-controls button{font-size:10px}.tele-controls [data-tel-hold]{font-size:10px}}
+@media(max-height:520px) and (orientation:landscape){.tele-stick{height:86px}.tele-stick-knob{width:36px;height:36px}}
+@media(max-width:350px) and (orientation:portrait){
+ .tele-top small{font-size:.52rem;letter-spacing:.06em}.tele-top h2{font-size:1.03rem;line-height:1.05}.tele-top>div{min-width:0}.tele-top>button{white-space:nowrap;padding-inline:6px;font-size:10px}
+ .tele-body{grid-template-rows:minmax(125px,1fr) auto}.tele-desk{max-height:59dvh}
+ /* Prioritise actual thumb controls in a very short phone, leaving all the
+    directions, feedback and pause control available by scrolling. */
+ .tele-cockpit{order:-3}.tele-controls{order:-2}.tele-status{order:-1}
+ .tele-driver,.tele-boom-panel{padding:3px}.tele-control-heading{min-height:36px}
+}
+
+/* Landscape: drive, boom and pickup stay in the first screen of the control
+   desk. Optional directional buttons, readout and longer notes scroll below. */
+@media(orientation:landscape) and (max-height:550px) and (min-width:568px){
+ .tele-job {gap:4px;padding-top:max(4px,env(safe-area-inset-top));}
+ .tele-job .tele-top {padding:0}
+ .tele-job .tele-chooser select {min-height:32px}
+ .tele-job .tele-body {grid-template-columns:minmax(0,1fr) minmax(270px,42%);gap:5px}
+ .tele-job .tele-desk {padding:5px;gap:4px;overflow:auto}
+ .tele-job .tele-desk>* {flex-shrink:0}
+ .tele-job .tele-status {order:-5}
+ .tele-job .tele-status strong {font-size:11px;line-height:1.13;margin:1px 0}
+ .tele-job .tele-status p {font-size:10px;line-height:1.1;margin:3px 0;min-height:0}
+ .tele-job .tele-cockpit {order:-4;gap:4px}
+ .tele-job .tele-driver,.tele-job .tele-boom-panel {padding:4px}
+ .tele-job .tele-control-heading {min-height:35px}
+ .tele-job .tele-stick {height:89px;width:89px;margin:3px auto}
+ .tele-job .tele-boom-controls {gap:3px}
+ .tele-job .tele-boom-controls button {min-height:44px;font-size:11px}
+ .tele-job .tele-controls {order:-3;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .tele-job .tele-controls [data-tel-action=pallet] {order:-2;grid-column:span 3;}
+ .tele-job .tele-controls [data-tel-action=restart] {order:-1;grid-column:span 1}
+ .tele-job .tele-controls [data-tel-hold] {order:1}
+ .tele-job .tele-time {order:-2}
+ .tele-job .tele-readout {order:-1}
+ .tele-job .tele-camera-controls {left:5px;right:5px;justify-content:center;}
+ .tele-job .tele-camera-controls label {flex:1;min-width:0}
+ .tele-job .tele-camera-controls select {width:100%;min-width:0}
+}
+@media(orientation:landscape) and (max-height:550px) and (min-width:568px){
+ .tele-job .tele-time {position:absolute;right:calc(max(10px,env(safe-area-inset-right)) + 111px);top:max(4px,env(safe-area-inset-top));z-index:3;gap:6px;}
+ .tele-job .tele-time button {min-height:44px}
+ .tele-job .tele-top>div {padding-right:155px}
+ .tele-job .tele-top>div small {font-size:9px}
+}

@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.3.9` · 296 assets (40 planned slots + 256 shipped assets that can be upgraded).
+Manifest version `3.4.29` · 367 assets (40 planned slots + 327 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,8 +17,8 @@ Manifest version `3.3.9` · 296 assets (40 planned slots + 256 shipped assets th
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 25 | 11 | 14 |
-| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 253 | 22 | 231 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 26 | 11 | 15 |
+| **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
 ## Coverage check
@@ -30,11 +30,11 @@ Every artwork family the game can show has at least one registry entry:
 | Brand & logos | `brand.*` | 3 | 1 | 2 | 0 | 0 |
 | App & UI icons | `icon.*` | 7 | 0 | 2 | 4 | 1 |
 | Menu & mode cards | `menu.*` | 9 | 0 | 9 | 0 | 0 |
-| Backgrounds | `background.*` | 3 | 1 | 0 | 2 | 0 |
+| Backgrounds | `background.*` | 4 | 1 | 1 | 2 | 0 |
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 219 | 0 | 0 | 219 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 289 | 0 | 0 | 289 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*25 assets · 11 planned slots · 14 optional upgrades of shipped assets.*
+*26 assets · 11 planned slots · 15 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -323,9 +323,89 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** A bright warehouse loading bay at golden hour: open roller door, loaded truck silhouette with crates, warm yellow bay lights against an electric-blue sky. Keep the upper-left/centre dark-ish and calm for the cream wordmark and loading text; no text, no logos, no characters. Must crop safely to 9:16 centre for phones.
 - **Notes:** Mobile crop: keep the focal truck and sky inside the central 56% width.
 
+#### `ui.home.flagship-preview` — Field to Festival featured preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/ui/field-to-festival-preview.png`) · **Version:** 1.0.0 · **Screens:** `home`
+- **Supply:** 480 × 303 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: opaque · max 256.0 KB
+- **Goes to:** replace `public/assets/ui/field-to-festival-preview.png` or add the new file at the path in the register
+- **Why:** Compact actual game scene preview for the direct guided Field to Festival launch card.
+- **Art brief:** Compact actual game scene preview for the direct guided Field to Festival launch card.
+
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
-*253 assets · 22 planned slots · 231 optional upgrades of shipped assets.*
+*323 assets · 22 planned slots · 301 optional upgrades of shipped assets.*
+
+#### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blms-kit/images/blms-sensor-barrier.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/blms-kit/images/blms-sensor-barrier.png` or add the new file at the path in the register
+- **Why:** Fictional original barrier monitoring inventory and scenery.
+- **Art brief:** Fictional original barrier monitoring inventory and scenery.
+- **Notes:** Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.
+
+#### `model.equipment.blms-sensor-barrier` — BLMS-style sensor pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blms-kit/models/blms-sensor-barrier.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blms-kit/models/blms-sensor-barrier.glb` or add the new file at the path in the register
+- **Why:** Fictional original barrier monitoring inventory and scenery.
+- **Art brief:** Fictional original barrier monitoring inventory and scenery.
+- **Notes:** Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.
+
+#### `equipment.thumb.blms-junction` — BLMS junction box
+
+- **Today:** production shipped — optional upgrade (`public/assets/blms-kit/images/blms-junction.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/blms-kit/images/blms-junction.png` or add the new file at the path in the register
+- **Why:** Fictional original barrier monitoring inventory and scenery.
+- **Art brief:** Fictional original barrier monitoring inventory and scenery.
+- **Notes:** Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.
+
+#### `model.equipment.blms-junction` — BLMS junction box
+
+- **Today:** production shipped — optional upgrade (`public/assets/blms-kit/models/blms-junction.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blms-kit/models/blms-junction.glb` or add the new file at the path in the register
+- **Why:** Fictional original barrier monitoring inventory and scenery.
+- **Art brief:** Fictional original barrier monitoring inventory and scenery.
+- **Notes:** Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.
+
+#### `equipment.thumb.blms-controller` — BLMS monitoring controller
+
+- **Today:** production shipped — optional upgrade (`public/assets/blms-kit/images/blms-controller.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/blms-kit/images/blms-controller.png` or add the new file at the path in the register
+- **Why:** Fictional original barrier monitoring inventory and scenery.
+- **Art brief:** Fictional original barrier monitoring inventory and scenery.
+- **Notes:** Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.
+
+#### `model.equipment.blms-controller` — BLMS monitoring controller
+
+- **Today:** production shipped — optional upgrade (`public/assets/blms-kit/models/blms-controller.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blms-kit/models/blms-controller.glb` or add the new file at the path in the register
+- **Why:** Fictional original barrier monitoring inventory and scenery.
+- **Art brief:** Fictional original barrier monitoring inventory and scenery.
+- **Notes:** Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.
+
+#### `equipment.thumb.blms-flightcase` — BLMS transport flightcase
+
+- **Today:** production shipped — optional upgrade (`public/assets/blms-kit/images/blms-flightcase.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/blms-kit/images/blms-flightcase.png` or add the new file at the path in the register
+- **Why:** Fictional original barrier monitoring inventory and scenery.
+- **Art brief:** Fictional original barrier monitoring inventory and scenery.
+- **Notes:** Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.
+
+#### `model.equipment.blms-flightcase` — BLMS transport flightcase
+
+- **Today:** production shipped — optional upgrade (`public/assets/blms-kit/models/blms-flightcase.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blms-kit/models/blms-flightcase.glb` or add the new file at the path in the register
+- **Why:** Fictional original barrier monitoring inventory and scenery.
+- **Art brief:** Fictional original barrier monitoring inventory and scenery.
+- **Notes:** Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.
 
 #### `equipment.thumb.touring-sleeper-coach` — Artist sleeper tour coach
 
@@ -383,7 +463,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `equipment.thumb.entry-lineup-gate` — Festival line-up gate
 
-- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/images/entry-lineup-gate.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/images/entry-lineup-gate.png`) · **Version:** 1.1.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
 - **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
 - **Goes to:** replace `public/assets/festival-entrance-kit/images/entry-lineup-gate.png` or add the new file at the path in the register
 - **Why:** Fictional festival entrance and fairground scenery.
@@ -392,7 +472,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.equipment.entry-lineup-gate` — Festival line-up gate
 
-- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/models/entry-lineup-gate.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/models/entry-lineup-gate.glb`) · **Version:** 1.1.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.00 MB
 - **Goes to:** replace `public/assets/festival-entrance-kit/models/entry-lineup-gate.glb` or add the new file at the path in the register
 - **Why:** Fictional festival entrance and fairground scenery.
@@ -401,7 +481,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `equipment.thumb.entry-turnstile` — Festival turnstile gate
 
-- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/images/entry-turnstile.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/images/entry-turnstile.png`) · **Version:** 1.1.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
 - **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
 - **Goes to:** replace `public/assets/festival-entrance-kit/images/entry-turnstile.png` or add the new file at the path in the register
 - **Why:** Fictional festival entrance and fairground scenery.
@@ -410,7 +490,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.equipment.entry-turnstile` — Festival turnstile gate
 
-- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/models/entry-turnstile.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
+- **Today:** production shipped — optional upgrade (`public/assets/festival-entrance-kit/models/entry-turnstile.glb`) · **Version:** 1.1.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`, `field-to-festival`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 1.00 MB
 - **Goes to:** replace `public/assets/festival-entrance-kit/models/entry-turnstile.glb` or add the new file at the path in the register
 - **Why:** Fictional festival entrance and fairground scenery.
@@ -506,6 +586,168 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Fictional festival gatehouse scenery.
 - **Art brief:** Fictional festival gatehouse scenery.
 - **Notes:** Game-only scenery and inventory; not operational security advice.
+
+#### `equipment.thumb.mojo-high-fence` — Clear high fence
+
+- **Today:** production shipped — optional upgrade (`public/assets/mojo-special/images/mojo-high-fence.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/mojo-special/images/mojo-high-fence.png` or add the new file at the path in the register
+- **Why:** Original event scenery or catering game kit.
+- **Art brief:** Original event scenery or catering game kit.
+- **Notes:** Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.
+
+#### `model.equipment.mojo-high-fence` — Clear high fence
+
+- **Today:** production shipped — optional upgrade (`public/assets/mojo-special/models/mojo-high-fence.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/mojo-special/models/mojo-high-fence.glb` or add the new file at the path in the register
+- **Why:** Original event scenery or catering game kit.
+- **Art brief:** Original event scenery or catering game kit.
+- **Notes:** Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.
+
+#### `equipment.thumb.mojo-sight-screen` — Barrier sight screen section
+
+- **Today:** production shipped — optional upgrade (`public/assets/mojo-special/images/mojo-sight-screen.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/mojo-special/images/mojo-sight-screen.png` or add the new file at the path in the register
+- **Why:** Original event scenery or catering game kit.
+- **Art brief:** Original event scenery or catering game kit.
+- **Notes:** Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.
+
+#### `model.equipment.mojo-sight-screen` — Barrier sight screen section
+
+- **Today:** production shipped — optional upgrade (`public/assets/mojo-special/models/mojo-sight-screen.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/mojo-special/models/mojo-sight-screen.glb` or add the new file at the path in the register
+- **Why:** Original event scenery or catering game kit.
+- **Art brief:** Original event scenery or catering game kit.
+- **Notes:** Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.
+
+#### `equipment.thumb.mojo-security-walkway` — Continuous security walkway
+
+- **Today:** production shipped — optional upgrade (`public/assets/mojo-special/images/mojo-security-walkway.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/mojo-special/images/mojo-security-walkway.png` or add the new file at the path in the register
+- **Why:** Original event scenery or catering game kit.
+- **Art brief:** Original event scenery or catering game kit.
+- **Notes:** Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.
+
+#### `model.equipment.mojo-security-walkway` — Continuous security walkway
+
+- **Today:** production shipped — optional upgrade (`public/assets/mojo-special/models/mojo-security-walkway.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/mojo-special/models/mojo-security-walkway.glb` or add the new file at the path in the register
+- **Why:** Original event scenery or catering game kit.
+- **Art brief:** Original event scenery or catering game kit.
+- **Notes:** Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.
+
+#### `equipment.thumb.mojo-serving-front` — Modular serving bar front
+
+- **Today:** production shipped — optional upgrade (`public/assets/mojo-special/images/mojo-serving-front.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/mojo-special/images/mojo-serving-front.png` or add the new file at the path in the register
+- **Why:** Original event scenery or catering game kit.
+- **Art brief:** Original event scenery or catering game kit.
+- **Notes:** Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.
+
+#### `model.equipment.mojo-serving-front` — Modular serving bar front
+
+- **Today:** production shipped — optional upgrade (`public/assets/mojo-special/models/mojo-serving-front.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/mojo-special/models/mojo-serving-front.glb` or add the new file at the path in the register
+- **Why:** Original event scenery or catering game kit.
+- **Art brief:** Original event scenery or catering game kit.
+- **Notes:** Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.
+
+#### `equipment.thumb.mojo-serving-corner` — Hinged serving corner
+
+- **Today:** production shipped — optional upgrade (`public/assets/mojo-special/images/mojo-serving-corner.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/mojo-special/images/mojo-serving-corner.png` or add the new file at the path in the register
+- **Why:** Original event scenery or catering game kit.
+- **Art brief:** Original event scenery or catering game kit.
+- **Notes:** Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.
+
+#### `model.equipment.mojo-serving-corner` — Hinged serving corner
+
+- **Today:** production shipped — optional upgrade (`public/assets/mojo-special/models/mojo-serving-corner.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/mojo-special/models/mojo-serving-corner.glb` or add the new file at the path in the register
+- **Why:** Original event scenery or catering game kit.
+- **Art brief:** Original event scenery or catering game kit.
+- **Notes:** Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.
+
+#### `equipment.thumb.cleaning-litter-bin` — Event litter bin
+
+- **Today:** production shipped — optional upgrade (`public/assets/cleaning-kit/images/cleaning-litter-bin.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/cleaning-kit/images/cleaning-litter-bin.png` or add the new file at the path in the register
+- **Why:** Original event cleaning and waste hire game kit.
+- **Art brief:** Original event cleaning and waste hire game kit.
+- **Notes:** Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.
+
+#### `model.equipment.cleaning-litter-bin` — Event litter bin
+
+- **Today:** production shipped — optional upgrade (`public/assets/cleaning-kit/models/cleaning-litter-bin.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/cleaning-kit/models/cleaning-litter-bin.glb` or add the new file at the path in the register
+- **Why:** Original event cleaning and waste hire game kit.
+- **Art brief:** Original event cleaning and waste hire game kit.
+- **Notes:** Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.
+
+#### `equipment.thumb.cleaning-wheelie-bin` — Wheelie bin
+
+- **Today:** production shipped — optional upgrade (`public/assets/cleaning-kit/images/cleaning-wheelie-bin.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/cleaning-kit/images/cleaning-wheelie-bin.png` or add the new file at the path in the register
+- **Why:** Original event cleaning and waste hire game kit.
+- **Art brief:** Original event cleaning and waste hire game kit.
+- **Notes:** Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.
+
+#### `model.equipment.cleaning-wheelie-bin` — Wheelie bin
+
+- **Today:** production shipped — optional upgrade (`public/assets/cleaning-kit/models/cleaning-wheelie-bin.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/cleaning-kit/models/cleaning-wheelie-bin.glb` or add the new file at the path in the register
+- **Why:** Original event cleaning and waste hire game kit.
+- **Art brief:** Original event cleaning and waste hire game kit.
+- **Notes:** Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.
+
+#### `equipment.thumb.cleaning-skip` — Open steel waste skip
+
+- **Today:** production shipped — optional upgrade (`public/assets/cleaning-kit/images/cleaning-skip.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/cleaning-kit/images/cleaning-skip.png` or add the new file at the path in the register
+- **Why:** Original event cleaning and waste hire game kit.
+- **Art brief:** Original event cleaning and waste hire game kit.
+- **Notes:** Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.
+
+#### `model.equipment.cleaning-skip` — Open steel waste skip
+
+- **Today:** production shipped — optional upgrade (`public/assets/cleaning-kit/models/cleaning-skip.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/cleaning-kit/models/cleaning-skip.glb` or add the new file at the path in the register
+- **Why:** Original event cleaning and waste hire game kit.
+- **Art brief:** Original event cleaning and waste hire game kit.
+- **Notes:** Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.
+
+#### `equipment.thumb.cleaning-cart` — Cleaning trolley and litter-picker kit
+
+- **Today:** production shipped — optional upgrade (`public/assets/cleaning-kit/images/cleaning-cart.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/cleaning-kit/images/cleaning-cart.png` or add the new file at the path in the register
+- **Why:** Original event cleaning and waste hire game kit.
+- **Art brief:** Original event cleaning and waste hire game kit.
+- **Notes:** Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.
+
+#### `model.equipment.cleaning-cart` — Cleaning trolley and litter-picker kit
+
+- **Today:** production shipped — optional upgrade (`public/assets/cleaning-kit/models/cleaning-cart.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/cleaning-kit/models/cleaning-cart.glb` or add the new file at the path in the register
+- **Why:** Original event cleaning and waste hire game kit.
+- **Art brief:** Original event cleaning and waste hire game kit.
+- **Notes:** Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.
 
 #### `equipment.thumb.medical-tent` — Medical welfare tent
 
@@ -876,6 +1118,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
 
+#### `equipment.thumb.pit-cable-gate` — Cable-entry pit gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-cable-gate.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-cable-gate.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Raised perforated leaf and visible lower opening; visual game asset only, not real crowd or cable safety instructions.
+
 #### `model.equipment.pit-gate-1m` — Single front-of-stage gate
 
 - **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-gate-1m.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
@@ -884,6 +1135,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-cable-gate` — Cable-entry pit gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-cable-gate.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-cable-gate.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Raised perforated leaf and visible lower opening; visual game asset only, not real crowd or cable safety instructions.
 
 #### `equipment.thumb.pit-snake-gate` — Snake gate pit section
 
@@ -959,7 +1219,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `equipment.thumb.pit-folded` — Folded aluminium pit barrier
 
-- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-folded.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-folded.png`) · **Version:** 1.1.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
 - **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
 - **Goes to:** replace `public/assets/blueprint-kit/images/pit-folded.png` or add the new file at the path in the register
 - **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
@@ -968,7 +1228,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.equipment.pit-folded` — Folded aluminium pit barrier
 
-- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-folded.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-folded.glb`) · **Version:** 1.1.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
 - **Goes to:** replace `public/assets/blueprint-kit/models/pit-folded.glb` or add the new file at the path in the register
 - **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
@@ -977,7 +1237,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `equipment.thumb.pit-dolly-empty` — Empty pit transport dolly
 
-- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-dolly-empty.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-dolly-empty.png`) · **Version:** 1.1.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
 - **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
 - **Goes to:** replace `public/assets/blueprint-kit/images/pit-dolly-empty.png` or add the new file at the path in the register
 - **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
@@ -986,7 +1246,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.equipment.pit-dolly-empty` — Empty pit transport dolly
 
-- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-dolly-empty.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-dolly-empty.glb`) · **Version:** 1.1.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
 - **Goes to:** replace `public/assets/blueprint-kit/models/pit-dolly-empty.glb` or add the new file at the path in the register
 - **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
@@ -995,7 +1255,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `equipment.thumb.pit-dolly-loaded` — Loaded dolly · nine folded pit barriers
 
-- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-dolly-loaded.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-dolly-loaded.png`) · **Version:** 1.1.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
 - **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
 - **Goes to:** replace `public/assets/blueprint-kit/images/pit-dolly-loaded.png` or add the new file at the path in the register
 - **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
@@ -1004,7 +1264,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 #### `model.equipment.pit-dolly-loaded` — Loaded dolly · nine folded pit barriers
 
-- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-dolly-loaded.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-dolly-loaded.glb`) · **Version:** 1.1.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
 - **Goes to:** replace `public/assets/blueprint-kit/models/pit-dolly-loaded.glb` or add the new file at the path in the register
 - **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
@@ -1119,7 +1379,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Notes:** Game art only; no structural specification, operating instruction or stock rating.
 
-#### `equipment.thumb.mojo-transport-stillage` — Mojo transport stillage
+#### `equipment.thumb.mojo-transport-stillage` — Stage barrier transport stillage
 
 - **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/mojo-transport-stillage.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
 - **Supply:** 360 × 280 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
@@ -1128,7 +1388,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Notes:** Game art only; no structural specification, operating instruction or stock rating.
 
-#### `model.equipment.mojo-transport-stillage` — Mojo transport stillage
+#### `model.equipment.mojo-transport-stillage` — Stage barrier transport stillage
 
 - **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/mojo-transport-stillage.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
 - **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
@@ -1408,14 +1668,14 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** Crisp isometric thumbnail of the Subwoofer matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
 - **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
 
-#### `equipment.thumb.pallet` — Timber Pallet thumbnail
+#### `equipment.thumb.pallet` — UK Timber Pallet
 
-- **Today:** production shipped — optional upgrade (`src/render/equipment-thumbs/pallet.png`) · **Version:** 1.0.0 · **Screens:** `game-manifest`, `game-dock`, `forklift-hud`, `job-brief`, `showroom-cargo`
-- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 200.0 KB
-- **Goes to:** replace `src/render/equipment-thumbs/pallet.png` or add the new file at the path in the register
-- **Why:** Manifest chip and cargo-picker thumbnail for the Timber Pallet.
-- **Art brief:** Crisp isometric thumbnail of the Timber Pallet matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
-- **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/pallet.png`) · **Version:** 2.0.0 · **Screens:** `kit-showroom`, `forklift-frenzy`, `truck-loading`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/pallet.png` or add the new file at the path in the register
+- **Why:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Art brief:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Notes:** Illustrative game visual, not actual load rating or engineering specification.
 
 #### `equipment.thumb.steeldeck_8x4` — Steeldeck 8 × 4 thumbnail
 
@@ -1470,6 +1730,69 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Manifest chip and cargo-picker thumbnail for the Cable Ramp.
 - **Art brief:** Crisp isometric thumbnail of the Cable Ramp matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.
 - **Notes:** Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production.
+
+#### `equipment.thumb.cable-ramp-pallet` — Pallet · 8 cable ramps
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/cable-ramp-pallet.png`) · **Version:** 1.0.0 · **Screens:** `kit-showroom`, `forklift-frenzy`, `truck-loading`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/cable-ramp-pallet.png` or add the new file at the path in the register
+- **Why:** Packed existing game cargo used in Ramp Round-Up forklift shift.
+- **Art brief:** Packed existing game cargo used in Ramp Round-Up forklift shift.
+- **Notes:** Eight cable_ramp items and one timber pallet, virtual game dimensions/mass; no actual load plan or load rating.
+
+#### `model.equipment.cable-ramp-pallet` — Pallet · 8 cable ramps
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/cable-ramp-pallet.glb`) · **Version:** 1.0.0 · **Screens:** `kit-showroom`, `forklift-frenzy`, `truck-loading`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/cable-ramp-pallet.glb` or add the new file at the path in the register
+- **Why:** Packed existing game cargo used in Ramp Round-Up forklift shift.
+- **Art brief:** Packed existing game cargo used in Ramp Round-Up forklift shift.
+- **Notes:** Eight cable_ramp items and one timber pallet, virtual game dimensions/mass; no actual load plan or load rating.
+
+#### `model.equipment.pallet-steel` — Steel Slatted Pallet
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/pallet-steel.glb`) · **Version:** 1.0.0 · **Screens:** `kit-showroom`, `forklift-frenzy`, `truck-loading`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/pallet-steel.glb` or add the new file at the path in the register
+- **Why:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Art brief:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Notes:** Illustrative game visual, not actual load rating or engineering specification.
+
+#### `equipment.thumb.pallet-steel` — Steel Slatted Pallet
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/pallet-steel.png`) · **Version:** 1.0.0 · **Screens:** `kit-showroom`, `forklift-frenzy`, `truck-loading`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/pallet-steel.png` or add the new file at the path in the register
+- **Why:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Art brief:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Notes:** Illustrative game visual, not actual load rating or engineering specification.
+
+#### `model.equipment.pallet-euro` — Euro Timber Pallet
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/pallet-euro.glb`) · **Version:** 1.0.0 · **Screens:** `kit-showroom`, `forklift-frenzy`, `truck-loading`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/pallet-euro.glb` or add the new file at the path in the register
+- **Why:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Art brief:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Notes:** Illustrative game visual, not actual load rating or engineering specification.
+
+#### `equipment.thumb.pallet-euro` — Euro Timber Pallet
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/images/pallet-euro.png`) · **Version:** 1.0.0 · **Screens:** `kit-showroom`, `forklift-frenzy`, `truck-loading`
+- **Supply:** 512 × 512 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/images/pallet-euro.png` or add the new file at the path in the register
+- **Why:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Art brief:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Notes:** Illustrative game visual, not actual load rating or engineering specification.
+
+#### `model.equipment.pallet` — UK Timber Pallet
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/pallet.glb`) · **Version:** 2.0.0 · **Screens:** `kit-showroom`, `forklift-frenzy`, `truck-loading`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/pallet.glb` or add the new file at the path in the register
+- **Why:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Art brief:** Original open-deck game pallet for catalogue inspection and cargo visuals.
+- **Notes:** Illustrative game visual, not actual load rating or engineering specification.
 
 #### `equipment.thumb.moving_head_case` — Moving-Head Case — Fragile thumbnail
 
@@ -2594,6 +2917,308 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Original fictional show-lighting game prop.
 - **Art brief:** Original 160px vector equipment illustration matching procedural room component.
 - **Notes:** Individual cosmetic kit in the room Blueprint, not additional truck cargo.
+
+#### `equipment.package.set-headline` — Outdoor headline stage assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-headline.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-headline.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-arena` — Indoor headline stage assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-arena.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-arena.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-scaffold-platform` — System scaffold stage platform assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-scaffold-platform.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-scaffold-platform.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-lounge` — Live lounge stage and AV assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-lounge.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-lounge.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-production` — Headline production system assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-production.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-production.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-backline` — Full band backline assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-backline.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-backline.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-seats` — Seating bank assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-seats.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-seats.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-expo` — Shell scheme stand assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-expo.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-expo.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-expo-drape` — Pipe and drape AV stand assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-expo-drape.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-expo-drape.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-expo-island` — Open island AV stand assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-expo-island.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-expo-island.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-indoor-power` — Indoor house distribution assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-indoor-power.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-indoor-power.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-power` — Generator and distribution assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-power.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-power.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.package.set-pit` — Front-of-stage barrier bank assembled preview
+
+- **Today:** production shipped — optional upgrade (`public/assets/creative-packages/set-pit.webp`) · **Version:** 1.0.0 · **Screens:** `own-your-event`
+- **Supply:** 384 × 256 px · WEBP recommended (PNG, WebP or SVG accepted) · transparency: required · max 64.0 KB
+- **Goes to:** replace `public/assets/creative-packages/set-pit.webp` or add the new file at the path in the register
+- **Why:** Preview the whole build set at its default quantity rather than a loose part.
+- **Art brief:** Preview the whole build set at its default quantity rather than a loose part.
+
+#### `equipment.thumb.pit-mega-exit` — Mega Exit emergency vehicle double gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-mega-exit.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-mega-exit.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Green paired doors, black perforated side panels and dark threshold. Fictional game art, not engineered access guidance.
+
+#### `model.equipment.pit-mega-exit` — Mega Exit emergency vehicle double gate
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-mega-exit.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-mega-exit.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Green paired doors, black perforated side panels and dark threshold. Fictional game art, not engineered access guidance.
+
+#### `equipment.thumb.pit-g3-black-1m` — G3-style black 1m pit section
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-g3-black-1m.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-g3-black-1m.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-g3-black-1m` — G3-style black 1m pit section
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-g3-black-1m.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-g3-black-1m.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-straight-half-silver` — Silver half-metre pit section
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-straight-half-silver.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-straight-half-silver.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-straight-half-silver` — Silver half-metre pit section
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-straight-half-silver.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-straight-half-silver.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-g3-black-half` — G3-style black half-metre pit section
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-g3-black-half.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-g3-black-half.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-g3-black-half` — G3-style black half-metre pit section
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-g3-black-half.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-g3-black-half.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-reverse-22p5` — Reverse 22.5° aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-reverse-22p5.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-reverse-22p5.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-reverse-22p5` — Reverse 22.5° aluminium pit barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-reverse-22p5.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-reverse-22p5.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-snake-runner` — Narrow Snake Runner
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-snake-runner.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-snake-runner.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-snake-runner` — Narrow Snake Runner
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-snake-runner.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-snake-runner.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-wedge-5p5` — Narrow 5.5° wedge
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-wedge-5p5.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-wedge-5p5.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `model.equipment.pit-wedge-5p5` — Narrow 5.5° wedge
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-wedge-5p5.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-wedge-5p5.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.
+
+#### `equipment.thumb.pit-vario-30` — Vario corner · +30° game preset
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-vario-30.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-vario-30.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Static selectable game angle preset, not a continuously articulated or engineered installation.
+
+#### `model.equipment.pit-vario-30` — Vario corner · +30° game preset
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-vario-30.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-vario-30.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Static selectable game angle preset, not a continuously articulated or engineered installation.
+
+#### `equipment.thumb.pit-vario-reverse-30` — Vario corner · −30° game preset
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-vario-reverse-30.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-vario-reverse-30.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Static selectable game angle preset, not a continuously articulated or engineered installation.
+
+#### `model.equipment.pit-vario-reverse-30` — Vario corner · −30° game preset
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-vario-reverse-30.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-vario-reverse-30.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Static selectable game angle preset, not a continuously articulated or engineered installation.
+
+#### `equipment.thumb.pit-flex-60` — Flex corner · +60° game preset
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-flex-60.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-flex-60.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Static selectable game angle preset, not a continuously articulated or engineered installation.
+
+#### `model.equipment.pit-flex-60` — Flex corner · +60° game preset
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-flex-60.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-flex-60.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Static selectable game angle preset, not a continuously articulated or engineered installation.
+
+#### `equipment.thumb.pit-flex-reverse-60` — Flex corner · −60° game preset
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/images/pit-flex-reverse-60.png`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** 360 × 320 px · PNG recommended (PNG, WebP or SVG accepted) · transparency: required · max 128.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/images/pit-flex-reverse-60.png` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Static selectable game angle preset, not a continuously articulated or engineered installation.
+
+#### `model.equipment.pit-flex-reverse-60` — Flex corner · −60° game preset
+
+- **Today:** production shipped — optional upgrade (`public/assets/blueprint-kit/models/pit-flex-reverse-60.glb`) · **Version:** 1.0.0 · **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`, `own-your-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/blueprint-kit/models/pit-flex-reverse-60.glb` or add the new file at the path in the register
+- **Why:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Art brief:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
+- **Notes:** Static selectable game angle preset, not a continuously articulated or engineered installation.
 
 ### P3 — Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites.
 

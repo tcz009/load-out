@@ -18,9 +18,9 @@ describe('Forklift Frenzy expansion', () => {
     expect(Object.values(FLATBEDS).map((truck) => truck.name).join(' ')).toMatch(/3\.5T.*7\.5T.*18T.*26T.*44T/);
   });
 
-  it('has fourteen sequentially unlocked forklift shifts', () => {
-    expect(FORKLIFT_LEVELS).toHaveLength(14);
-    expect(FORKLIFT_LEVELS.map((level) => level.number)).toEqual(Array.from({length:14},(_,i)=>i+1));
+  it('has fifteen sequentially unlocked forklift shifts', () => {
+    expect(FORKLIFT_LEVELS).toHaveLength(15);
+    expect(FORKLIFT_LEVELS.map((level) => level.number)).toEqual(Array.from({length:15},(_,i)=>i+1));
     expect(new Set(FORKLIFT_LEVELS.map((level) => level.environment)).size).toBe(7);
     expect(FORKLIFT_LEVELS[7].trucks).toHaveLength(2);
     expect(FORKLIFT_LEVELS[8].timeLimit).toBeGreaterThan(0);
@@ -31,7 +31,7 @@ describe('Forklift Frenzy expansion', () => {
     }
   });
 
-  it('replays all fourteen forklift loads through CargoState with balance and stack validation', () => {
+  it('replays all fifteen forklift loads through CargoState with balance and stack validation', () => {
     let placed = 0;
     for (const level of FORKLIFT_LEVELS) {
       for (const [truckIndex, truck] of level.trucks.entries()) {

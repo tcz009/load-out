@@ -1,0 +1,14 @@
+{
+  "character": "The Gaffer",
+  "displayVoice": "Jim - Cockney London",
+  "voiceId": "sQGQZsvZ9uPuxtTy1uNh",
+  "preferredRecordingModel": "eleven_v4",
+  "reference": "docs/handover-gaffer-followspot/cue-manifest.json",
+  "originalPack": "docs/audio-packs/gaffer-README.md",
+  "existingException": "Some already approved operations recordings use eleven_multilingual_v2 with the same named Jim voice. Keep them unchanged until the owner approves an identity-matched replacement after audition.",
+  "playbackPolicy": "Use the approved first take. Failed or absent recording is caption-only. Never substitute Pocket, browser speech, another character, or an unapproved voice model.",
+  "newDialogue": {
+    "pendingSafetyQuip": "Mind your fingers, lads. You wouldn't stick your little mate in there, would you?",
+    "status": "Script only; no new speech generated and no alternate voice installed. Match original approved character voice when recording is available and authorized."
+  }
+}

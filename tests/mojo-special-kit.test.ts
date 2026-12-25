@@ -1,0 +1,41 @@
+import {expect,test} from 'vitest';
+import {existsSync,readFileSync} from 'node:fs';
+import {MOJO_SPECIAL_KIT,MOJO_SPECIAL_MODEL_URLS,MOJO_SPECIAL_THUMBNAILS} from '../src/festival/mojo-special-kit';
+import {FESTIVAL_MODEL_URLS,FESTIVAL_THUMBNAILS} from '../src/festival/festival-kit';
+import {siteSceneryKitItem} from '../src/festival/security-kit';
+import {COMPONENTS} from '../src/truss/components';
+import {KIT_COMPONENT_MODELS,KIT_COMPONENT_THUMBNAILS} from '../src/truss/kit-bench';
+import {createKitCatalog} from '../src/showroom/kit-catalog';
+import {ConstructionEngine} from '../src/truss/engine';
+import {CREATIVE_BY_ID,bill,itemFootprint,newDraft,placementIssue,partsFor,showIssues,type CreativeItem} from '../src/venues/creative-plan';
+const item=(key:number,assetId:string,x=0,z=0):CreativeItem=>({key,assetId,x,z,angle:0,height:0});
+const jsonGlb=(id:string)=>{const file=readFileSync('public/'+MOJO_SPECIAL_MODEL_URLS[id].replace(/^\.?\//,''));expect(file.toString('ascii',0,4)).toBe('glTF');expect(file.length).toBeLessThan(128*1024);return JSON.parse(file.subarray(20,20+file.readUInt32LE(12)).toString('utf8'));};
+test.each(MOJO_SPECIAL_KIT)('$name uses distinct native art in all catalogue and build paths',m=>{
+ const {id}=m;
+ expect(siteSceneryKitItem(id)).toBe(m);
+ const comp=COMPONENTS.find(c=>c.id===id)!;expect(comp.paletteGroup).toBe('sitekit');expect(comp.cosmetic).toBe(true);
+ expect(KIT_COMPONENT_MODELS[id]).toBe(id);expect(KIT_COMPONENT_THUMBNAILS[id]).toBe(MOJO_SPECIAL_THUMBNAILS[id]);
+ expect(FESTIVAL_MODEL_URLS[id]).toBe(MOJO_SPECIAL_MODEL_URLS[id]);expect(FESTIVAL_THUMBNAILS[id]).toBe(MOJO_SPECIAL_THUMBNAILS[id]);
+ expect(existsSync('public/'+MOJO_SPECIAL_THUMBNAILS[id].replace(/^\.?\//,''))).toBe(true);
+ const catalog=createKitCatalog().find(c=>c.key==='blueprint:'+id)!;expect(catalog.source).toBe('glb');expect(catalog.modelUrl).toBe(MOJO_SPECIAL_MODEL_URLS[id]);
+ expect(CREATIVE_BY_ID[id].parts).toHaveLength(1);expect(itemFootprint(item(1,id))).toEqual([m.dims[0],m.dims[2]]);
+ expect(CREATIVE_BY_ID[id].price).toBe(m.hireCredits);expect(CREATIVE_BY_ID[id].tags).not.toContain('barrier');
+ const e=new ConstructionEngine({grid:{width:40,depth:32,height:12}});
+ expect(e.check({componentId:id,anchor:[12,0,12],orientation:1}).ok).toBe(true);
+ const d=newDraft('field',42);
+ expect(placementIssue(d,item(1,id),100000)).toBe('');
+ expect(placementIssue(d,{...item(1,id),height:1},100000)).toMatch(/floor/);
+ expect(jsonGlb(id).meshes.length).toBeGreaterThan(0);
+});
+test('clear upper panel really uses blend alpha; clear and opaque are separate native assets',()=>{
+ const clear=jsonGlb('mojo-high-fence').materials.find((m:any)=>m.name==='See-through polycarbonate');
+ expect(clear.alphaMode).toBe('BLEND');expect(clear.pbrMetallicRoughness.baseColorFactor[3]).toBeLessThan(.3);
+ expect(jsonGlb('mojo-sight-screen').materials.some((m:any)=>m.name==='Opaque black sight screen'&&!m.alphaMode)).toBe(true);
+});
+test('walkway segment repeats continuously, and serving props cannot satisfy pit validation',()=>{
+ const w={...item(1,'mojo-security-walkway'),quantity:3};
+ expect(partsFor(w).map(p=>p.p[0])).toEqual([-3,0,3]);
+ expect(bill([w]).count).toBe(3);
+ const d=newDraft('field',42);d.items=[item(2,'mojo-serving-front'),item(3,'mojo-serving-corner')];
+ expect(showIssues(d)).toContain('Add front-of-stage protection.');
+});

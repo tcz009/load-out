@@ -112,3 +112,23 @@ test('large practice layouts can start and resume within the displayed practice 
  expect(s).not.toBeNull();expect(normalizeShow(s,d)).toEqual(s);
  expect(startShow(d,1000001,false)).toBeNull();
 });
+
+test('festival host badge is earned on completed practice show without currency and survives reload or replay',()=>{
+ const d=showDraft(true);
+ d.items.push(
+  {key:5,assetId:'festival-burger-van',x:10,z:10,angle:0,height:0},
+  {key:6,assetId:'entry-lineup-gate',x:10,z:20,angle:0,height:0},
+  {key:7,assetId:'medical-tent',x:-16,z:-8,angle:0,height:0},
+ );
+ const s=startShow(d,bill(d.items).total,false)!;
+ expect(recordShow(normalEventLedger(null),d,s).ledger.results).toEqual([]);
+ const complete=finish(['open','hold','changeover','close'].reduce((state,a)=>act(state,a as ShowAction),s));
+ const achieved=recordShow(normalEventLedger(null),d,complete,10);
+ expect(achieved.ledger.results[0].festivalHost).toBe(true);
+ expect(achieved.reward).toBe(0);expect(credits(achieved.ledger)).toBe(0);
+ const saved=normalEventLedger(JSON.parse(JSON.stringify(achieved.ledger)));
+ expect(saved.results[0].festivalHost).toBe(true);
+ const next=recordEvent(saved,{...saved.results[0],festivalHost:undefined},15,false);
+ expect(next.ledger.results[0].festivalHost).toBe(true);
+ expect(normalEventLedger({...saved,results:[{...saved.results[0],festivalHost:'yes'}]}).results[0].festivalHost).toBeUndefined();
+});

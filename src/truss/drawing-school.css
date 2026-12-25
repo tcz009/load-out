@@ -10,3 +10,33 @@ body:has(.tm-root.ds-open) #gaffer-subtitle,body:has(.tm-root.ds-open) #gaffer-b
 .ds-controls,.ds-summary,.ds-paper,.ds-row,.ds-lesson{min-width:0}
 .ds-controls select,.ds-controls input{width:100%;min-width:0}
 @media(max-width:850px){.ds-controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ds-controls>.ds-row{grid-column:1/-1}.ds-controls>.ds-row:first-of-type{grid-column:auto}.ds-controls label{overflow-wrap:anywhere}.ds-controls .ds-row button{white-space:normal}.ds-sheet-head{min-width:0}.ds-scroll{max-width:100%}}
+
+.tm-drawing-school textarea{width:100%;min-height:64px;resize:vertical;background:#203d5b;border:1px solid #4a6a89;color:#f4f8ff;border-radius:8px;padding:8px;font:inherit;box-sizing:border-box}.ds-notes{flex-shrink:0}.ds-footer button[data-ds=pack]{background:#edc95d;color:#17253b;border-color:#edc95d}
+@media(max-width:850px){.ds-summary{max-height:none}.ds-equipment{max-height:160px}.ds-footer button{min-height:44px}}
+
+/* A short landscape phone is a drafting desk, not a long portrait page. Keep
+   the plan and the kit/measurement controls next to one another. Each column
+   can scroll without shifting the drawing or the save/print toolbar. */
+@media (orientation:landscape) and (max-height:550px) and (min-width:568px) {
+  .tm-drawing-school { overflow:hidden; gap:5px; padding:max(5px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left)); }
+  .tm-drawing-school .ds-header {position:static;flex-shrink:0;padding:0;gap:5px}
+  .tm-drawing-school .ds-header h2 {font-size:17px;margin:0}
+  .tm-drawing-school .ds-header small {font-size:10px}
+  .tm-drawing-school .ds-header button {min-height:44px}
+  .tm-drawing-school .ds-workspace {display:grid;grid-template-columns:minmax(148px,24%) minmax(0,1fr) minmax(120px,21%);gap:5px;flex:1 1 0;min-height:0;overflow:hidden;}
+  .tm-drawing-school .ds-controls {order:0;display:flex;flex-direction:column;gap:5px;padding:6px;overflow:auto;min-height:0;}
+  .tm-drawing-school .ds-controls>* {flex-shrink:0}
+  .tm-drawing-school .ds-lesson {order:8}
+  .tm-drawing-school .ds-controls label:has([data-ds-input=kit]) {order:-4}
+  .tm-drawing-school .ds-modes {order:-3}
+  .tm-drawing-school .ds-controls label:has([data-ds-input=name]) {order:5}
+  .tm-drawing-school .ds-paper {order:1;flex:1 1 0;min-height:0;padding:5px;gap:4px}
+  .tm-drawing-school .ds-scroll {height:auto;min-height:100px;max-height:none;flex:1 1 0;overflow:auto}
+  .tm-drawing-school .ds-caption {font-size:11px;min-height:28px;line-height:1.2}
+  .tm-drawing-school .ds-summary {order:2;max-height:none;min-height:0;overflow:auto;padding:6px;gap:5px}
+  .tm-drawing-school .ds-summary>.ds-equipment {min-height:44px;flex:1 0 auto;overflow:visible}
+  .tm-drawing-school .ds-footer {flex:0 0 auto;gap:3px;display:block}
+  .tm-drawing-school .ds-footer span {display:block;font-size:9px;margin-bottom:2px}
+  .tm-drawing-school .ds-footer>div {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .tm-drawing-school .ds-footer button,.tm-drawing-school .ds-controls button,.tm-drawing-school .ds-controls input,.tm-drawing-school .ds-controls select {min-height:44px;padding:4px;font-size:11px}
+}

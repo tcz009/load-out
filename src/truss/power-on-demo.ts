@@ -120,7 +120,7 @@ function labelFor(kind: string, n: number, total: number): string {
     case 'leg': return `SHORT LEG ${n}/${total}`;
     case 'deck': return 'LOW MIC DECK';
     case 'mic': return 'BOOM MIC';
-    case 'barrier': return `MOJO BARRIER ${n}/${total}`;
+    case 'barrier': return `STAGE BARRIER ${n}/${total}`;
     case 'hazer': return 'STAGE HAZER';
     default: return kind.toUpperCase();
   }

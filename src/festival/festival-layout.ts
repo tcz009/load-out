@@ -2,15 +2,26 @@
  * 45 saved checkpoints retained. Each checkpoint owns explicit, individually animated
  * kit placements; the original approved two-stage design is the reference.
  */
+import {FIELD_DELIVERY_START,FIELD_DELIVERY_TARGET} from './field-delivery';
 export type Vec = readonly [number, number, number];
 export type Placement = { id: string; p: Vec; size?: Vec; rotation?: Vec; screen?: { panel: number; cols: number; rows: number } };
 export type FieldTaskLayout = { label: string; target: Vec; focus: Vec; camera: Vec; parts: Placement[] };
 export const MAIN = { x: 16, z: -22, deck: 1.95, roof: 10.45 };
 export const LOUNGE = { x: -24, z: -22, deck: 1.05, roof: 5.6 };
+/** Scenic hero composition only; this does not move any equipment or audience.
+ * Frame the centre stage and both side towers at landscape/normal phone
+ * width, but prefer the central stage at narrow portrait aspect. */
+export function headlineHeroShot(aspect:number):{position:Vec;focus:Vec}{
+ const a=Math.max(.65,Math.min(2.6,Number.isFinite(aspect)?aspect:1.2));
+ const span=25.5+10*Math.max(0,Math.min(1,(a-.88)/.22)),dist=Math.max(24.5,span/(2*Math.tan(23*Math.PI/180)*a)*1.10);
+ const focus:Vec=[MAIN.x,5.8,MAIN.z+1.4];
+ const side=.18+.14*Math.max(0,Math.min(1,(1.50-a)/.35));
+ return {focus,position:[MAIN.x+Math.min(12,dist*side),5.0,focus[2]+dist]};
+}
 export const SITE_CAMERA: Vec = [65, 60, 78];
 export const SITE_FOCUS: Vec = [0, 1.5, 0];
-export const DELIVERY_START: Vec = [38, .09, 8.6];
-export const DELIVERY_TARGET: Vec = [40, .09, 5.7];
+export const DELIVERY_START: Vec = FIELD_DELIVERY_START;
+export const DELIVERY_TARGET: Vec = FIELD_DELIVERY_TARGET;
 /** Exact panel-length game drawing (not a real site plan). */
 export const FIELD_BOUNDS = {west:-43.2,east:45.6,north:-36,south:36} as const;
 export const FIELD_ENTRY_X=-6.6;
@@ -64,8 +75,8 @@ put(p3,'entry-lineup-gate',-7.1,0,33.15);
 put(p3,'entry-lineup-gate',-5.85,0,33.15);
 put(p3,'entry-turnstile',-4.6,0,33.15);
 put(p3,'room-trestle-table',-12.1,0,29.8);
-const unload=job('unload','Deliver system scaffold stillage',DELIVERY_TARGET,[39,1,6],[53,11,18]);
-put(unload,'festival-stillage',40,.10,5.7);
+const unload=job('unload','Drive the service road and deliver scaffold stillage',DELIVERY_TARGET,[41,1,-17],[50,11,-7]);
+put(unload,'festival-stillage',DELIVERY_TARGET[0],.10,DELIVERY_TARGET[2]);
 const s1=job('stage','Stage hardware tin, foundations and ballast',[M.x-10,.03,M.z+6],mainFocus,mainCam);
 const s2=job('stage','System scaffold: standards, ledgers and bracing',[M.x-8,.03,M.z+4],mainFocus,mainCam);
 const s3=job('stage','Lay stage decking and stairs',[M.x,2.0,M.z],mainFocus,mainCam);
@@ -183,7 +194,7 @@ put(t3,'fair-dodgems',-35.5,0,-9.25);
 const w1=job('welfare','Crew cabins, artist coaches and loading bay',[34,0,13],wideFocus,wideCam);
 const w2=job('welfare','Install portable toilets',[-34,0,31],[-27,1,30],[-12,13,43]);
 const w3=job('welfare','Shower and changing facilities',[34,0,25],[34,1.2,23],[46,13,39]);
-const w4=job('welfare','Accessible welfare and medical point',[-22,0,32],[-19,1.2,28],[-2,19,46]);
+const w4=job('welfare','Set up first aid and accessible welfare',[-14.5,0,25],[-14.5,1.3,26],[-3,9,37]);
 put(w1,'crew-office-cabin',33.5,0,7);put(w1,'crew-welfare-cabin',33.5,0,13.8);
 // Two independently parked artists' coaches and a separate equipment apron.
 // The original stage loading docks, truck road and all 45 checkpoints remain.
@@ -202,10 +213,12 @@ const v3=job('food','Food village',[25,0,27],[25,1.5,28],[37,16,45]);
 put(v1,'festival-burger-van',12,0,32.5,undefined,yRot(Math.PI/2));put(v1,'festival-coffee-van',19,0,32.5,undefined,yRot(Math.PI/2));
 put(v2,'festival-bar-marquee',29,0,15.2,[6.5,4.2,6.5],yRot(Math.PI/2));put(v2,'festival-bar-trailer',29,0,30,undefined,yRot(Math.PI/2));
 put(v3,'festival-street-food-stall',24,0,24);put(v3,'festival-chips-trailer',25,0,32.5,undefined,yRot(Math.PI/2));
-const e1=job('power','Main stage feed and generator',[-5,0,-30],[-5,1,-30],[7,13,-6]);
-const e2=job('power','Lounge feed and cable covers',[-15,0,-30],[-10,1,-30],[5,14,-6]);
+const e1=job('power','Place generator, site distro and main-stage feed',[-6,0,-30],[-6,1,-29.7],[1.5,5.8,-22]);
+const e2=job('power','Lay protected cable crossings and lounge feed',[-7,0,-28.9],[-7,0.7,-28.9],[-1.5,5.2,-23]);
 put(e1,'power-generator-trailer',-6,0,-31.5,[3.4,1.7,1.71]);put(e1,'power-site-distro',-6,0,-28.9);put(e1,'power-stage-distro',3.3,0,-28.9);
-put(e2,'power-stage-distro',-15.3,0,-28.9);put(e2,'power-cable-cover-closed',-7,.055,-28.9,[1.08,.15,.65]);
+put(e2,'power-stage-distro',-15.3,0,-28.9);put(e2,'power-site-distro',-14,0,8.9);
+// Six separate visible fictional game ramp sections on two path crossings.
+for(const z of [-28.9,8.9])for(const x of [-8.08,-7,-5.92])put(e2,'power-cable-cover-closed',x,.055,z,[1.08,.15,.65]);
 export const PIT_Z=M.z+10.1;
 // Four legacy saved checkpoints; each now owns five 1m physical game modules,
 // instead of stretching one GLB 4.9m. End pieces cap the visible line, gates

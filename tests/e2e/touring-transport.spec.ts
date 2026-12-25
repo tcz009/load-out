@@ -10,7 +10,7 @@ test('touring coach and loading pad are separate ordered props and persist after
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
  await root.locator('[data-ce-action=instant]').click();
  const pick=async(id:string,x:number,z:number)=>{await root.locator('[data-ce=search]').fill(id);await root.locator('[data-ce-action=pick][data-id='+id+']').click();await root.locator('[data-ce=x]').fill(String(x));await root.locator('[data-ce=x]').press('Tab');await root.locator('[data-ce=z]').fill(String(z));await root.locator('[data-ce=z]').press('Tab');};
- const place=async(id:string,x:number,z:number,n:number)=>{await pick(id,x,z);await root.locator('[data-ce-action=place]').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});await expect(root).toHaveAttribute('data-items',String(n));};
+ const place=async(id:string,x:number,z:number,n:number)=>{await pick(id,x,z);await root.locator('[data-ce-action=confirm-target]').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});await expect(root).toHaveAttribute('data-items',String(n));};
  await place('touring-sleeper-coach',-8,0,1);
  await place('touring-loading-bay',0,0,2);
  await place('touring-sleeper-double-deck',8,0,3);

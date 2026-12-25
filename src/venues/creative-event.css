@@ -184,3 +184,99 @@
 .ce-exhibition-contracts button[data-progress=locked]{opacity:.68}
 .ce-job .ce-expo-grid button{overflow-wrap:anywhere}
 .ce-exhibition-heading[hidden]{display:none!important}
+
+/* Optional living preview: no overlay over the actual playable scene. */
+.ce-living{background:#eef3f8;color:#172c47;border:1px solid #b9c8d9;border-radius:12px;padding:12px;display:grid;gap:8px;margin:10px 0}
+.ce-living[hidden],.ce-living [hidden]{display:none!important}
+.lf-heading{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.lf-heading small,.lf-heading strong{display:block}
+.lf-heading small{font-size:10px;letter-spacing:.08em;color:#49647d}
+.lf-heading strong{font-size:18px}
+.ce-living p{margin:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.ce-living button{min-height:42px;border-radius:8px;border:1px solid #647e9a;padding:8px 12px;background:#fff;color:#172c47;font:inherit;font-weight:700}
+.ce-living button[aria-pressed=true]{background:#173d65;color:white}
+.ce-living [data-lf=controls]{display:grid;gap:8px}
+.ce-living select{max-width:100%;width:100%;min-height:44px;font:inherit}
+.ce-living label{display:grid;gap:4px;font-size:13px;font-weight:700}
+.lf-speeds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.lf-speeds button{padding:6px 2px}
+
+.ce-live .ce-living p,.ce-live .ce-living small{color:#29435d;opacity:1}
+.ce-live .ce-living [data-lf=task]{font-weight:600;border-left:3px solid #6385a5;padding:4px 8px;background:#e0e9f2;border-radius:4px}
+.lf-manager{display:grid;gap:8px;padding:10px;background:#e1eaf3;border:1px solid #a8bbce;border-radius:10px}
+.lf-manager-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800}
+.lf-manager-head span{background:#173d65;color:#fff;border-radius:6px;padding:3px 8px}
+.lf-manager button[data-lf=dispatch]{background:#173d65;color:white}
+.lf-manager button[data-lf=dispatch]:disabled{background:#cbd5de;color:#415568}
+.lf-job-log summary{font-size:13px;font-weight:700}
+.lf-job-log ul{font-size:12px;padding-left:17px;margin:5px 0;color:#29435d}
+.lf-job-log li[data-status=complete]{color:#155c39;font-weight:700}
+.lf-job-log li[data-status=missed]{color:#9e3030;font-weight:700}
+
+/* Compact next-step strip: no additional modal or nested scroll. */
+.ce-job .ce-next{display:flex;align-items:center;gap:6px;flex-shrink:0;padding:5px 6px;border:1px solid #ad8840;border-radius:7px;background:#182d42}
+.ce-job .ce-next[hidden]{display:none}
+.ce-job .ce-next small{flex:1;min-width:0;color:#e6f1fb;font-weight:650;font-size:11px;line-height:1.25;overflow-wrap:anywhere}
+.ce-job .ce-next button{flex:0 0 auto;max-width:48%;min-height:44px;padding:5px 8px;background:#ffcf59;color:#102138;font-size:12px;white-space:normal}
+.ce-job .ce-next button:disabled{background:#34465b;color:#a9bbca}
+
+/* Designer-first park editor. The palette is the first scrolling panel;
+   the camera's contextual bar is the one primary placement action. */
+.ce-job .ce-checklist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex-shrink:0}
+.ce-job .ce-checklist[hidden],.ce-job .ce-next button[hidden],.ce-job .ce-milestones[hidden]{display:none!important}
+.ce-job .ce-checklist span{padding:4px 3px;border:1px solid #556d84;border-radius:5px;text-align:center;color:#bdcad8;font-size:10px;font-weight:800;white-space:normal}
+.ce-job .ce-checklist span[data-done=true]{color:#b7ffcf;border-color:#68a47d;background:#1a463a}
+.ce-job .ce-next small{font-size:12px}
+.ce-job .ce-footer button[data-ce-action=go][data-available=false]{background:#223c57;color:#b9cee0}
+.ce-job .ce-milestones{border:1px solid #567c83;background:#142a3e;padding:7px;border-radius:7px;margin:5px 0}
+.ce-job .ce-milestones summary{cursor:pointer;color:#ffde83;font-weight:800;font-size:12px}
+.ce-job .ce-milestones p{font-size:12px;color:#d6edfb}
+.ce-job .ce-build-mode{margin:2px 0 5px}
+.ce-job .ce-build-mode button{min-height:39px}
+.ce-job[data-simple=true] .ce-confirm{display:none}
+.ce-job[data-simple=true] .ce-transform button[data-ce-action=rotate]{display:none}
+.ce-job[data-simple=true] .ce-palette{max-height:240px}
+.ce-job[data-simple=true] .ce-palette button{min-height:96px}
+.ce-job[data-simple=true] .ce-palette button img{width:68px;height:52px}
+@media(max-width:760px) and (orientation:portrait){
+ .ce-job[data-simple=true][data-running=false] .ce-view{flex-basis:min(33svh,280px);max-height:33svh;min-height:175px}
+ .ce-job[data-simple=true] .ce-panel>.ce-mode button{min-height:32px;padding:3px;font-size:11px}
+ .ce-job[data-simple=true] .ce-panel .ce-stat span{padding:2px 5px}
+ .ce-job[data-simple=true] .ce-panel>.ce-status{font-size:10px;max-height:32px}
+ .ce-job[data-simple=true] .ce-palette{max-height:160px}
+ .ce-job[data-simple=true] .ce-palette button{min-height:76px}
+ .ce-job[data-simple=true] .ce-palette button img{height:38px;width:52px}
+ .ce-job[data-simple=true] .ce-build-mode button{min-height:35px}
+ .ce-job[data-simple=true] .ce-crew-brief{margin:1px 0;font-size:10px;padding:3px 5px}
+}
+
+.ce-job .ce-earned{padding:7px;background:#244e3e;border:1px solid #92cb8d;color:#e0ffd9;border-radius:7px;font-weight:800}
+.ce-job .ce-earned[hidden]{display:none}
+
+/* Builder navigation remains reachable on small screens; these shortcuts
+   scroll to the real build and operations controls, never change modes. */
+.ce-job .ce-work-nav{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 0 3px}
+.ce-job .ce-work-nav button{min-height:28px;padding:3px 5px;color:#d1e6f8;background:#172e45;border-color:#52718e;font-size:11px}
+.ce-job .ce-mode-explain{margin:0 3px 4px;color:#b9d0e4;font-size:10px;line-height:1.25}
+.ce-job .ce-repeat-last,.ce-job [data-ce-action=copy-selected]{width:100%;min-height:38px;text-align:left;padding:6px;color:#bdf5d2;border-color:#79bb98;background:#214539;white-space:normal;font-size:12px}
+.ce-job .ce-repeat-last[hidden],.ce-job [data-ce-action=copy-selected][hidden],.ce-job [data-ce-action=bonus-kit][hidden]{display:none!important}
+.ce-job .ce-panel>.ce-milestones{margin:0;flex-shrink:0;padding:5px}
+.ce-job .ce-panel>.ce-milestones[open]{max-height:155px;overflow:auto}
+.ce-job [data-ce-action=bonus-kit]{display:block;width:100%;min-height:34px;margin:4px 0;padding:4px 6px}
+.ce-job .ce-mode-explain+button:not([hidden]){margin-bottom:5px}
+.ce-job .ce-palette button img[data-package-thumb=true]{width:100%;object-fit:contain}
+@media(max-width:760px) and (orientation:portrait){
+ .ce-job[data-simple=true][data-running=false] .ce-view{flex-basis:min(29svh,250px);max-height:29svh;min-height:175px}
+ .ce-job .ce-mode-explain{font-size:10px}
+}
+.ce-job .ce-work-nav{position:sticky;top:0;z-index:2;background:#14263b;padding:2px 0}
+.ce-job .ce-management-help{font-size:11px;color:#b9d0e4;margin:4px 0}
+.ce-job .ce-build{scroll-padding-top:37px}
+.ce-job .ce-build button{scroll-margin-top:37px}
+.ce-job .ce-drag-tools [data-ce-action=copy-selected]{min-height:34px}
+
+/* Keep visitor summary lines distinct in the narrow live-event panel. */
+.ce-living [data-lf=experience-panel] summary{font-weight:750;color:#172c47;cursor:pointer}
+.ce-living [data-lf=experience-panel][open] summary{margin-bottom:6px}
+.ce-living [data-lf=experience-panel] small{display:block;margin-top:6px;line-height:1.35;overflow-wrap:anywhere}
+.ce-living [data-lf=experience-visits]{border-top:1px solid #b9c8d9;padding-top:5px}

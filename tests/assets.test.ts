@@ -304,7 +304,7 @@ describe('asset manifest integrity', () => {
 
   it('covers every equipment item, vehicle, location, forklift and flatbed by ID', () => {
     const ids = new Set(manifestOnDisk.assets.map((entry) => entry.id));
-    expect(EQUIPMENT).toHaveLength(116);
+    expect(EQUIPMENT).toHaveLength(119);
     for (const equipment of EQUIPMENT) expect(ids.has(`equipment.thumb.${equipment.id}`), equipment.id).toBe(true);
     for (const vehicle of VEHICLES) expect(ids.has(`model.vehicle.${vehicle.id}`), vehicle.id).toBe(true);
     for (const location of LOCATIONS) expect(ids.has(`env.backdrop.${location.id}`), location.id).toBe(true);
@@ -467,11 +467,12 @@ describe('asset registry resolution and cache busting', () => {
     expect(listAssets({ status: 'planned' })).toHaveLength(plannedEntries.length);
     expect(listAssets({ kind: 'model' })).toHaveLength(modelEntries.length);
     expect(listAssets({ status: 'production' })).toHaveLength(manifestOnDisk.assets.filter((entry) => entry.status === 'production').length);
-    expect(listAssets({ status: 'production' })).toHaveLength(254);
-    expect(listAssets({ category: 'equipment' })).toHaveLength(219);
-    expect(listAssets({ category: 'equipment' }).map(entry => entry.id)).toEqual(expect.arrayContaining(['equipment.thumb.room-banquet-table','equipment.thumb.room-dancefloor-panel','equipment.thumb.room-trestle-table','equipment.thumb.room-poseur-table','equipment.thumb.room-buffet-table','equipment.thumb.room-dj-console','equipment.thumb.room-horn-sub','equipment.thumb.room-horn-top','equipment.thumb.room-laser-fixture','equipment.thumb.room-stage-riser','equipment.thumb.room-laser-stand','equipment.thumb.steelshield-panel-high','equipment.thumb.steelshield-panel-low','equipment.thumb.steelshield-pedestrian-gate','equipment.thumb.steelshield-vehicle-gate','equipment.thumb.steelshield-transport-stillage','equipment.thumb.mojo-transport-stillage','equipment.thumb.stage-hardware-tin','equipment.thumb.pit-straight-1m','equipment.thumb.pit-dolly-loaded','equipment.thumb.queue-belt-chrome-red','equipment.thumb.prolight-mirror-ball','equipment.thumb.prolight-gobo-projector','equipment.thumb.prolight-co2-plume']));
+    expect(listAssets({ status: 'production' })).toHaveLength(325);
+    expect(listAssets({ category: 'background', status: 'production' }).map(entry=>entry.id)).toContain('ui.home.flagship-preview');
+    expect(listAssets({ category: 'equipment' })).toHaveLength(289);
+    expect(listAssets({ category: 'equipment' }).map(entry => entry.id)).toEqual(expect.arrayContaining(['equipment.thumb.room-banquet-table','equipment.thumb.room-dancefloor-panel','equipment.thumb.room-trestle-table','equipment.thumb.room-poseur-table','equipment.thumb.room-buffet-table','equipment.thumb.room-dj-console','equipment.thumb.room-horn-sub','equipment.thumb.room-horn-top','equipment.thumb.room-laser-fixture','equipment.thumb.room-stage-riser','equipment.thumb.room-laser-stand','equipment.thumb.steelshield-panel-high','equipment.thumb.steelshield-panel-low','equipment.thumb.steelshield-pedestrian-gate','equipment.thumb.steelshield-vehicle-gate','equipment.thumb.steelshield-transport-stillage','equipment.thumb.mojo-transport-stillage','equipment.thumb.stage-hardware-tin','equipment.thumb.pit-straight-1m','equipment.thumb.pit-dolly-loaded','equipment.thumb.queue-belt-chrome-red','equipment.thumb.prolight-mirror-ball','equipment.thumb.prolight-gobo-projector','equipment.thumb.prolight-co2-plume','equipment.thumb.cleaning-litter-bin','equipment.thumb.cleaning-wheelie-bin','equipment.thumb.cleaning-skip','equipment.thumb.cleaning-cart','equipment.package.set-lounge','equipment.package.set-pit','equipment.package.set-power','equipment.thumb.cable-ramp-pallet','equipment.thumb.pallet-euro','equipment.thumb.pallet-steel','equipment.thumb.pit-cable-gate','equipment.thumb.pit-mega-exit','equipment.thumb.pit-g3-black-1m','equipment.thumb.pit-straight-half-silver','equipment.thumb.pit-g3-black-half','equipment.thumb.mojo-high-fence','equipment.thumb.blms-controller']));
     expect(listAssets({ priority: 'P0' }).every((entry) => entry.priority === 'P0')).toBe(true);
-    expect(listAssets({ category: 'equipment', status: 'production' })).toHaveLength(219);
+    expect(listAssets({ category: 'equipment', status: 'production' })).toHaveLength(289);
   });
 });
 

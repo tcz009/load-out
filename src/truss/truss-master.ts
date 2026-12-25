@@ -1,5 +1,6 @@
 import {FESTIVAL_SITE_GRID,FESTIVAL_SITE_TAG} from '../festival/entrance-kit';
 import { DrawingSchool } from './drawing-school';
+import {RaisedStageJob} from './raised-stage-job';
 import {KokoExteriorView,KOKO_EXTERIOR_ART,isKokoRoom} from './koko-exterior';
 import {requestCreativeVoice,type CreativeVoiceHook} from '../game/creative-voice';
 import {afterfilmSupport,recordAfterfilm,saveAfterfilm,readAfterfilm,downloadAfterfilm,DEFAULT_AFTERFILM_SHOTS,sampleAfterfilmShot,type AfterfilmShot,type Afterfilm} from '../venues/afterfilm';
@@ -443,6 +444,7 @@ export class TrussMaster {
 
   // Studio state.
   private drawingSchool: DrawingSchool | null = null;
+  private raisedStage:RaisedStageJob|null=null;
   private kokoExterior:KokoExteriorView|null=null;
   private studioDesigns: DesignDef[] = [];
   private studioDesign: DesignDef | null = null;
@@ -600,6 +602,7 @@ export class TrussMaster {
 
   update(dt: number): void {
     if (this.destroyed) return;
+    if(this.raisedStage){this.raisedStage.update(dt);return;}
     if(this.kokoExterior){this.kokoExterior.update();return;}
     const step = Math.max(0, Math.min(0.05, Number.isFinite(dt) ? dt : 0));
     this.tickTimers(step);
@@ -610,6 +613,7 @@ export class TrussMaster {
   }
 
   destroy(): void {
+    this.raisedStage?.dispose();this.raisedStage=null;
     this.kokoExterior?.dispose();this.kokoExterior=null;
     this.drawingSchool?.dispose();this.drawingSchool=null;
     if (this.destroyed) return;
@@ -1374,6 +1378,10 @@ export class TrussMaster {
           <button class="tm-btn tm-btn-primary tm-btn-big" data-action="start-show-ready" data-testid="truss-show-ready">▶ Play Show Ready job</button>
         </div>
 
+        <div class="tm-studio-cta tm-demo-cta">
+          <div><span class="tm-eyebrow">STAGE CREW · RAISED PLATFORM</span><h3>Build a proper raised festival stage.</h3><p>Choose the right stock, build the open braced scaffold, install individual decks, raise the separate truss and chain-motor lighting assembly, then dress the stage and reveal the finished build. Your progress saves locally.</p></div>
+          <button class="tm-btn tm-btn-primary tm-btn-big" data-action="start-raised-stage" data-testid="truss-raised-stage">▶ Raised stage build</button>
+        </div>
         <div class="tm-section-head"><h2>Achievements</h2><span>${p.achievements.length} of ${ACHIEVEMENTS.length} earned</span></div>
         <div class="tm-achievements" data-testid="truss-achievements">${achHtml}</div>
 
@@ -2994,6 +3002,7 @@ export class TrussMaster {
       rotate: () => this.rotateStudioSelection(1), remove: () => this.deleteStudioSelection(),
       undo: () => this.doUndo(), redo: () => this.doRedo(), save: () => this.studioSave(),
       rename: name => { if(!this.studioDesign)return; if(this.roomFilmEvent===this.studioDesign.name)this.roomFilmEvent=name;this.studioDesign.name=name;this.studioDirty=true;this.renderStudio();this.updateStudioTitle(); },
+      annotate: notes => {if(!this.studioDesign)return;this.studioDesign.drawingNotes=notes.slice(0,1200);this.studioDirty=true;this.updateStudioTitle();},
       play: () => this.studioPlay(), download: (f,d,m) => this.downloadText(f,d,m),
       close: () => this.closeDrawingSchool(),
     });
@@ -3468,7 +3477,7 @@ export class TrussMaster {
   };
 
   private handleAction(action: string, el: HTMLElement, ev: Event): void {
-    if(this.kokoExterior)return;
+    if(this.raisedStage||this.kokoExterior)return;
     if(this.roomFilmAbort&&!['studio-room-film-cancel','exit'].includes(action))return;
     switch (action) {
       case 'exit': {
@@ -3506,6 +3515,9 @@ export class TrussMaster {
         return;
       case 'start-power-on-demo':
         this.startPowerOnDemo();
+        return;
+      case 'start-raised-stage':
+        this.raisedStage=new RaisedStageJob(this.root,this.scene.renderer,()=>this.closeRaisedStage(),this.storage,()=>this.sfx('click'));
         return;
       case 'start-show-ready':
         this.startPowerOnDemo(true);
@@ -3896,7 +3908,7 @@ export class TrussMaster {
   }
 
   private onPointerDown = (ev: PointerEvent): void => {
-    if(this.kokoExterior)return;
+    if(this.raisedStage||this.kokoExterior)return;
     if (this.destroyed||this.roomFilmAbort) return;
     this.unlockAudio();
     if (this.importEl.hidden === false) return;
@@ -3936,7 +3948,7 @@ export class TrussMaster {
   };
 
   private onPointerMove = (ev: PointerEvent): void => {
-    if(this.kokoExterior)return;
+    if(this.raisedStage||this.kokoExterior)return;
     if (this.destroyed) return;
     const p = this.canvasPoint(ev);
     const info = this.pointers.get(ev.pointerId);
@@ -4069,7 +4081,7 @@ export class TrussMaster {
   }
 
   private onPointerUp = (ev: PointerEvent): void => {
-    if(this.kokoExterior)return;
+    if(this.raisedStage||this.kokoExterior)return;
     if (this.destroyed) return;
     const info = this.pointers.get(ev.pointerId);
     if (!info) return;
@@ -4102,7 +4114,7 @@ export class TrussMaster {
   };
 
   private onPointerCancel = (ev: PointerEvent): void => {
-    if(this.kokoExterior)return;
+    if(this.raisedStage||this.kokoExterior)return;
     this.pointers.delete(ev.pointerId);
     if (this.pointers.size < 2) this.pinch = null;
     if (this.orbitPointerId === ev.pointerId) this.orbitPointerId = null;
@@ -4110,7 +4122,7 @@ export class TrussMaster {
   };
 
   private onWheel = (ev: WheelEvent): void => {
-    if(this.kokoExterior)return;
+    if(this.raisedStage||this.kokoExterior)return;
     if (this.destroyed||this.roomFilmAbort) return;
     if (this.importEl.hidden === false) return;
     ev.preventDefault();
@@ -4123,6 +4135,7 @@ export class TrussMaster {
     }
   };
 
+  private closeRaisedStage(){this.raisedStage?.dispose();this.raisedStage=null;this.root.querySelector<HTMLButtonElement>('[data-testid=truss-raised-stage]')?.focus();}
   private closeKokoExterior(){if(!this.kokoExterior)return;this.kokoExterior.dispose();this.kokoExterior=null;this.root.querySelector<HTMLButtonElement>('[data-testid=truss-koko-exterior]')?.focus();}
 
   private onContextMenu = (ev: Event): void => {
@@ -4150,7 +4163,7 @@ export class TrussMaster {
     const w = Math.max(1, this.root.clientWidth);
     const h = Math.max(1, this.root.clientHeight);
     this.scene.resize(w, h);
-    if(this.kokoExterior)return;
+    if(this.raisedStage||this.kokoExterior)return;
     if(this.roomFilmAbort)this.roomFilmAbort.abort();
     if(this.screen==='studio'&&this.studioDesign&&roomPreset(this.studioDesign.tags)&&!this.blueprintOpen&&!this.roomFilmAbort){if(this.roomShow&&hasClubStarter(roomPreset(this.studioDesign.tags)))this.scene.fitClubShow(this.studioDesign.grid);else this.scene.fitRoom(this.studioDesign.grid);}
     this.syncViewerFrame();
@@ -4199,6 +4212,7 @@ export class TrussMaster {
   }
 
   private onKeyDown = (ev: KeyboardEvent): void => {
+    if(this.raisedStage){if(ev.key==='Escape'){ev.preventDefault();this.closeRaisedStage();}return;}
     if(this.kokoExterior){if(ev.key==='Escape'){ev.preventDefault();this.closeKokoExterior();}return;}
     if(this.drawingSchool){if(ev.key==='Escape'){ev.preventDefault();this.closeDrawingSchool();}return;}
     if(this.roomFilmAbort){if(ev.key==='Escape'){ev.preventDefault();this.roomFilmAbort.abort();}return;}

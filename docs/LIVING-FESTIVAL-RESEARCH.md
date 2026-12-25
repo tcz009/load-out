@@ -1,6 +1,13 @@
 # LOAD OUT — Living Festival / Own Your Event
 **Research, design and acceptance plan** · 24 December 2026 · Cockney Entertainment · private beta
 
+## Implementation status (v3.4.1 local candidate)
+
+Manager shift adds six game-only calls to the initial park preview. Dispatch the appropriate named department and watch its actor travel to an installed stage, virtual entrance/welfare station or generic game waypoint. The actor completes the call only when it arrives and performs its assigned activity. The final score is calculated from completed and missed calls, with a local replayable action log. No payout or change to the existing career ledger. No new voices; full staffing, economy and story are future work.
+
+### v3.4.0 foundation (local candidate)
+The initial park-practice vertical slice now exists in `src/living-festival/`. Open a completed park show and select Start preview, inspect a person, Find person in 3D, and pause or accelerate time. This version does not implement full management/story mode, new recordings or a new settlement system. Full mobile review and release checks are required before rollout.
+
 ## The decision
 Make the existing Own Your Event mode into a living festival business, not a new engine or another separate minigame. Build and order the kit, see named crew arrive and work, open the doors, watch visitors make choices, manage the live show and faults, break down and settle the job. The player can follow a person, zoom out to a management view, or pause/time-accelerate. The story arc leads from a new starter doing jobs and earning game-only tickets to crew chief, touring production and festival owner.
 
@@ -70,4 +77,4 @@ Every role should have a recognizable original profile, compact portrait, name, 
 - A lightweight scene adapter shares the existing `CreativeScene` group and camera. Interpolate visible actors, instanced far avatars, pooled visuals; no second scene or renderer. If an installed kit changes, enable only valid virtual destinations; cancel or reassign affected simulation tasks safely. Avoid running per-person logic every frame; benchmark vs the exact existing scene before shipping.
 - Set clear invariants: no duplicate money/stock, all known actors have a valid role and task/idle state, unique assigned task, no negative virtual counts, correct completion once, no stale audio timers. Use seeded simulations, saved state round trips, malformed-save cases, missing/removed destination, paused/reopened tab, fast speed/slow frame, repeated resets and zero-wage/free practice. Existing 100 career replays and all workshop jobs must still pass.
 - Visual QA: screen at 320/390 px, no covered buttons, no overlap, no giant interrupt overlays, selected person's real position and state, meaningful start/mid/close screenshots and 15s actual recording when ready, no audio overlap. Reduced motion stays usable. Side-by-side measured input/render time and memory against current baseline; physical iPhone remains mandatory before calling AAA/public ready. Independent review of playability/visuals and exact verified GitHub release gate before private deploy.
-- Do not advance beyond one working vertical slice unless it is visibly fun and verified. The release candidate remains v3.3.9 private beta while this research is prepared; the living engine is **not implemented** by this document. Never confuse a research proposal or prototype with a finished feature.
+- Do not advance beyond one working vertical slice unless it is visibly fun and verified. The v3.4.0 private beta implements only the initial park-practice slice; this document remains the design for the remaining stages. Never confuse a research proposal or prototype with a finished feature.

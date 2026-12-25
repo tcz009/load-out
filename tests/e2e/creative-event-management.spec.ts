@@ -12,8 +12,8 @@ test('managed event orders reserve exact stock, resume and build with staffing c
  const action=(name:string,id?:string)=>root.locator('[data-ce-action="'+name+'"]'+(id?'[data-id="'+id+'"]':''));
  const field=(name:string)=>root.locator('[data-ce="'+name+'"]');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
- if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();await expect(action('managed')).toHaveAttribute('aria-pressed','true');
- await action('speed','0').click();
+ if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();await action('managed').click();await expect(action('managed')).toHaveAttribute('aria-pressed','true');
+ await action('managed').click();await action('speed','0').click();
  const select=async(id:string,x:number,z:number,quantity?:number)=>{
   await action('pick',id).click();
   if(quantity!==undefined){await field('quantity').fill(String(quantity));await field('quantity').press('Tab');}

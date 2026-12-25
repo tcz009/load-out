@@ -4,7 +4,7 @@ import { boot } from './helpers';
 test.use({ serviceWorkers: 'block' });
 
 test('Kit Showroom distinguishes actual models, case contents and references', async ({ page }) => {
-  test.setTimeout(180_000);
+  test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   // A cold Home screen must not fetch the full equipment catalogue.
@@ -22,13 +22,23 @@ test('Kit Showroom distinguishes actual models, case contents and references', a
   const stage = root.locator('.ks-stage');
   await expect(root).toHaveAttribute('aria-modal', 'true');
   await expect(stage).toHaveAttribute('data-kit-state', 'ready', { timeout: 60_000 });
-  await expect(root.locator('[data-kind="all"]')).toHaveText('All kit 481');
+  await expect(root.locator('[data-kind="all"]')).toHaveText('All kit 509');
   const select = async (kind:string,query:string,key:string) => {
     await root.locator(`[data-kind="${kind}"]`).click();
     await root.locator('input').fill(query);
     await root.locator(`[data-key="${key}"]`).click();
     await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60_000});
   };
+  for(const id of ['pallet','pallet-euro','pallet-steel']) {
+    await select('cargo',id,'cargo:'+id);
+    await expect(root.locator('.ks-detail')).toContainText('Actual registered 3D asset');
+    await page.screenshot({path:test.info().outputPath(id+'-showroom.png')});
+  }
+  for(const id of ['pit-dolly-loaded','pit-cable-gate','pit-mega-exit','pit-g3-black-1m','pit-straight-half-silver','pit-g3-black-half','pit-reverse-22p5','pit-snake-runner','pit-wedge-5p5','pit-vario-30','pit-vario-reverse-30','pit-flex-60','pit-flex-reverse-60','mojo-high-fence','mojo-sight-screen','mojo-security-walkway','mojo-serving-front','mojo-serving-corner','blms-sensor-barrier','blms-junction','blms-controller','blms-flightcase']) {
+    await select('blueprint',id,'blueprint:'+id);
+    await expect(root.locator('.ks-detail')).toContainText('Actual registered 3D asset');
+    await page.screenshot({path:test.info().outputPath(id+'-showroom.png')});
+  }
   await select('blueprint','steelshield-panel-high','blueprint:steelshield-panel-high');
   await expect(root.locator('.ks-detail')).toContainText('Actual registered 3D asset');
   await select('blueprint','stage-hardware-tin','blueprint:stage-hardware-tin');

@@ -1,3 +1,4 @@
+import {mojoSpecialKitItem} from '../festival/mojo-special-kit';
 import {TOURING_TRANSPORT_KIT,touringTransportItem} from '../touring/touring-transport-kit';
 import {exhibitionContractId,EXHIBITION_CHALLENGE_SEED,type ExhibitionContractId} from './exhibition-scenarios';
 import {PROLIGHT_KIT} from '../truss/prolight-kit';
@@ -6,8 +7,9 @@ import {barrierBounds,barrierJoint,fineBarrier,pitInstalled,pitVariant,queueBarr
 import {normalizeShow,type ShowState} from './creative-show';
 import {TOURING_LIGHTS,ACCESS_COMPONENTS} from '../touring/touring-kit';
 import {ENTRANCE_KIT,entranceKitItem,SITE_TRESTLE} from '../festival/entrance-kit';
-import {SECURITY_KIT,securityKitItem,siteSceneryKitItem} from '../festival/security-kit';
+import {SECURITY_SCENERY_KIT,securityKitItem,siteSceneryKitItem} from '../festival/security-kit';
 import {MEDICAL_KIT,medicalKitItem} from '../festival/medical-kit';
+import {CLEANING_KIT,cleaningKitItem} from '../festival/cleaning-kit';
 import {FESTIVAL_BLUEPRINTS,scaffoldKitItem} from '../festival/festival-kit';
 import {COMPONENTS} from '../truss/components';
 import {FIELD_LAYOUT,MAIN,LOUNGE,type Placement,type Vec} from '../festival/festival-layout';
@@ -55,7 +57,7 @@ const packs=[
  pack('set-power','Power distribution and generator','Build sets',[{id:'power-generator-trailer',p:[0,0,0]},{id:'power-stage-distro',p:[2,0,0]},{id:'power-feeder-coil',p:[2,0,1]},{id:'cable_ramp',p:[0,0,2]}],['power'],[5,5]),
  pack('set-pit','Front-of-stage barrier sections','Build sets',Array.from({length:4},(_,i)=>({id:'mojo-front-barrier',p:[(i-1.5)*4.9,0,0],size:[4.9,1.18,.93]})),['barrier'],[20,1]),
 ];
-function tagsFor(id:string,group:string){return [scaffoldKitItem(id)?'scaffold':'',touringTransportItem(id)?'touring-transport':'',medicalKitItem(id)?'medical-welfare':'',securityKitItem(id)?'security-scenery':'',entranceKitItem(id)?'event-scenery':'',id.includes('generator')||id.includes('distro')?'power':'',id==='mojo-front-barrier'||pitInstalled(id)?'barrier':'',queueBarrier(id)?'queue-barrier':'',(id.startsWith('prolight-')?group==='lighting':group==='lighting'||id==='expo-rail-spot'||id.includes('light-')||id.includes('festival-light'))?'lighting':'',group==='audio'||id.includes('line-array')||id.includes('speaker')||id.includes('subwoofer')?'audio':'',id.includes('led-outdoor')||id.includes('screen-tv')||id.includes('led-cabinet')?'screen':'',id.includes('deck')&&!touringTransportItem(id)?'deck':'',id.includes('expo-shell-panel')?'expo-piece':''].filter(Boolean);}
+function tagsFor(id:string,group:string){return [scaffoldKitItem(id)?'scaffold':'',touringTransportItem(id)?'touring-transport':'',medicalKitItem(id)?'medical-welfare':'',cleaningKitItem(id)?'cleaning-kit':'',securityKitItem(id)?'security-scenery':'',entranceKitItem(id)?'event-scenery':'',id.includes('generator')||id.includes('distro')?'power':'',id==='mojo-front-barrier'||pitInstalled(id)?'barrier':'',queueBarrier(id)?'queue-barrier':'',(id.startsWith('prolight-')?group==='lighting':group==='lighting'||id==='expo-rail-spot'||id.includes('light-')||id.includes('festival-light'))?'lighting':'',group==='audio'||id.includes('line-array')||id.includes('speaker')||id.includes('subwoofer')?'audio':'',id.includes('led-outdoor')||id.includes('screen-tv')||id.includes('led-cabinet')?'screen':'',id.includes('deck')&&!touringTransportItem(id)?'deck':'',id.includes('expo-shell-panel')?'expo-piece':''].filter(Boolean);}
 export const CREATIVE_ASSETS:CreativeAsset[]=[...packs,...COMPONENTS.map(c=>single(c.id,c.name,c.paletteGroup,tagsFor(c.id,c.paletteGroup))),single('heras_fence','Heras fence panel','sitekit'),single('fence_foot','Heras fence foot','sitekit'),single('cable_ramp','Cable ramp','sitekit')];
 export const CREATIVE_BY_ID=Object.assign(Object.create(null),Object.fromEntries(CREATIVE_ASSETS.map(a=>[a.id,a]))) as Record<string,CreativeAsset>;
 /** Quantity is repeat count, except the established seat and barrier packages. */
@@ -69,7 +71,7 @@ export function quantityBounds(id:string):{min:number;max:number;default:number}
  return {min:1,max:120,default:1};
 }
 export function itemQuantity(item:CreativeItem){const b=quantityBounds(item.assetId);return Number.isFinite(item.quantity)?Math.max(b.min,Math.min(b.max,Math.round(item.quantity!))):b.default;}
-const dimsById=new Map<string,readonly number[]>([...FESTIVAL_BLUEPRINTS,...TOURING_TRANSPORT_KIT,...MEDICAL_KIT,...SECURITY_KIT,...ENTRANCE_KIT,SITE_TRESTLE,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...PIT_VARIANT_KIT,...PROLIGHT_KIT].map(c=>[c.id,c.dims]));
+const dimsById=new Map<string,readonly number[]>([...FESTIVAL_BLUEPRINTS,...TOURING_TRANSPORT_KIT,...MEDICAL_KIT,...CLEANING_KIT,...SECURITY_SCENERY_KIT,...ENTRANCE_KIT,SITE_TRESTLE,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...PIT_VARIANT_KIT,...PROLIGHT_KIT].map(c=>[c.id,c.dims]));
 const componentById=new Map(COMPONENTS.map(c=>[c.id,c]));
 function repeatSpacing(id:string):[number,number]{
  if(id==='heras_fence'||id==='fence_foot')return [3.3,.65];
@@ -82,7 +84,7 @@ function repeatSpacing(id:string):[number,number]{
  if(id==='flooring-heavy-trackway-mat')return [3.22,1.54];
  if(id==='flooring-pedestrian-sheet')return [1.54,1.773];
  if(id.includes('chair'))return [.8,.95];
- const d=dimsById.get(id);
+ const d=mojoSpecialKitItem(id)?.dims??dimsById.get(id);
  if(d&&d.length===3)return [Math.max(.35,d[0]),Math.max(.35,d[2])];
  const span=componentById.get(id)?.span;
  // Truss span is in half-metre grid cells, not metres. A fixed 1.3m pitch
@@ -95,7 +97,7 @@ function repeatGrid(item:CreativeItem):{cols:number;rows:number;dx:number;dz:num
  if(id==='set-pit')return {cols:n,rows:1,dx:4.9,dz:1};
  if(id==='set-seats')return {cols:Math.min(6,n),rows:Math.ceil(n/6),dx:.8,dz:.95};
  const [dx,dz]=repeatSpacing(id);
- const cols=id==='pit-straight-1m'||/barrier|fence|chapter-8|^met-/.test(id)?n:Math.min(n,Math.ceil(Math.sqrt(n*dz/dx)));
+ const cols=!!mojoSpecialKitItem(id)||id==='pit-straight-1m'||/barrier|fence|chapter-8|^met-/.test(id)?n:Math.min(n,Math.ceil(Math.sqrt(n*dz/dx)));
  return {cols,rows:Math.ceil(n/cols),dx,dz};
 }
 function localParts(item:CreativeItem):Placement[]{
@@ -127,7 +129,7 @@ export function installPhase(item:CreativeItem,index:number):string{
   const n=g.parts.filter(p=>id==='set-headline'||id==='set-arena'?!['festival-cowshed','festival-loading-dock',...(id==='set-arena'?['festival-roof-panel','festival-roof-rafter']:[])].includes(p.id):id==='set-production'?!['festival-delay-tower','festival-foh-tower'].includes(p.id)&&Math.abs(p.p[0]-MAIN.x)<12&&Math.abs(p.p[2]-MAIN.z)<8:true).length;
   if(i<n)return g.label;i-=n;
  }}
- return id==='set-scaffold-platform'||scaffoldKitItem(id)?'Place system scaffold game kit':entranceKitItem(id)?'Place scenic event item':securityKitItem(id)?'Place scenic security item':medicalKitItem(id)?'Place scenic medical welfare item':id==='set-pit'||pitInstalled(id)||queueBarrier(id)?'Fit barrier sections':id==='set-seats'?'Set out seating':id.includes('flooring')?'Lay flooring':id.includes('fence')?'Install fencing':id==='set-power'?'Set up power distribution':'Install kit';
+ return id==='set-scaffold-platform'||scaffoldKitItem(id)?'Place system scaffold game kit':entranceKitItem(id)?'Place scenic event item':securityKitItem(id)?'Place scenic security item':medicalKitItem(id)?'Place scenic medical welfare item':cleaningKitItem(id)?'Position cleaning kit':id==='set-pit'||pitInstalled(id)||queueBarrier(id)?'Fit barrier sections':id==='set-seats'?'Set out seating':id.includes('flooring')?'Lay flooring':id.includes('fence')?'Install fencing':id==='set-power'?'Set up power distribution':'Install kit';
 }
 export function bill(items:CreativeItem[]){const counts:Record<string,number>={};let total=0;for(const i of items){for(const p of localParts(i)){total+=cost(p.id);counts[p.id]=(counts[p.id]??0)+1;}}return {counts,total,count:Object.values(counts).reduce((a,b)=>a+b,0)};}
 export function layoutBounds(i:CreativeItem){
@@ -217,7 +219,7 @@ function checkShowIssues(d:CreativeDraft,legacyPower=false){const tags=new Set(d
 // can resume without placing or billing additional kit.
 export function showIssues(d:CreativeDraft){return checkShowIssues(d);}
 function powerLayoutSignature(d:CreativeDraft){return JSON.stringify([d.family,d.seed,d.items.map(i=>[i.key,i.assetId,i.x,i.z,i.angle,i.height,itemQuantity(i)])]);}
-export function newDraft(family:VenueFamily,seed:number,practice=true):CreativeDraft{return {powerRules:2,projectId:'event-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),family,seed:seed>>>0,name:'My '+(family==='expo'?'exhibition':'event'),practice,items:[],running:false,instantMode:false,expoPlan:family==='expo',logistics:newLogistics()};}
+export function newDraft(family:VenueFamily,seed:number,practice=true):CreativeDraft{return {powerRules:2,projectId:'event-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),family,seed:seed>>>0,name:'My '+(family==='expo'?'exhibition':'event'),practice,items:[],running:false,instantMode:family==='park'&&practice,expoPlan:family==='expo',logistics:newLogistics()};}
 const KEY='loadout.own-event.v1',PROJECTS_KEY='loadout.own-event.projects.v1';
 export function normalDraft(raw:unknown):CreativeDraft{if(!raw||typeof raw!=='object')return newDraft('park',20261222);const d=raw as CreativeDraft;if(!FAMILIES.includes(d.family)||!Number.isInteger(d.seed))return newDraft('park',20261222);const out=newDraft(d.family,d.seed,d.practice!==false);if(typeof d.projectId==='string'&&/^event-[a-z0-9-]{1,48}$/.test(d.projectId))out.projectId=d.projectId;out.name=typeof d.name==='string'?d.name.slice(0,48):out.name;out.expoPlan=d.family==='expo'&&(d.expoPlan===true||exhibitionContractId(d.contractId)&&d.seed===EXHIBITION_CHALLENGE_SEED);const keys=new Set<number>();for(const i of Array.isArray(d.items)?d.items:[]){if(out.items.length>=140||!CREATIVE_BY_ID[i?.assetId]||!Number.isSafeInteger(i.key)||keys.has(i.key)||![i.x,i.z,i.angle,i.height].every(Number.isFinite)||i.height<0||i.height>12||!validKitAngle(i.assetId,i.angle))continue;const clean={...i,...(i.quantity===undefined?{}:{quantity:itemQuantity(i)})};if(!placementIssue(out,clean,Infinity)){keys.add(clean.key);out.items.push(clean);}}out.contractId=d.family==='park'&&['community','band-rush','weekender'].includes(d.contractId??'')||d.family==='expo'&&d.seed===EXHIBITION_CHALLENGE_SEED&&exhibitionContractId(d.contractId)?d.contractId:undefined;out.instantMode=!out.contractId&&d.instantMode===true;
  out.logistics=normalizeLogistics(d.logistics);

@@ -1,3 +1,4 @@
+import {entranceMotion,CLOSED_ENTRANCE,type EntrancePose,type EntrancePivot} from '../festival/entrance-motion';
 import { DISPATCH_JOBS } from '../game/levels/dispatch-jobs';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -11,7 +12,7 @@ import './kit-showroom.css';
 
 const esc=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const kindNames={all:'All kit',cargo:'Truck kit',blueprint:'Blueprint',reference:'References'};
-const status=(i:KitRecord)=>i.kind==='reference'?'Reference only':i.kind==='cargo'&&DISPATCH_JOBS.some(j=>j.manifest.some(m=>m.typeId===i.id))?'Touring delivery':i.catalogOnly?'Catalogue only':i.kind==='cargo'?'Game cargo':'Game Blueprint';
+const status=(i:KitRecord)=>i.kind==='reference'?'Reference only':i.kind==='cargo'&&DISPATCH_JOBS.some(j=>j.manifest.some(m=>m.typeId===i.id))?'Touring delivery':i.cargoContents?.length?'Packed forklift load':i.kind==='blueprint'&&(/^(?:entry-|blms-|mojo-(?:high-fence|sight-screen|security-walkway|serving-)|pit-)/.test(i.id)&&!/^pit-(?:folded|dolly-)/.test(i.id))?'Blueprint / event kit':i.catalogOnly?'Catalogue only':i.kind==='cargo'?'Game cargo':'Game Blueprint';
 export class KitShowroom {
   readonly root=document.createElement('section');
   private items=createKitCatalog();
@@ -23,6 +24,7 @@ export class KitShowroom {
   private camera=new THREE.PerspectiveCamera(34,1,.01,300);
   private controls:OrbitControls;
   private model:THREE.Group|null=null;
+  private gateMotion?:ReturnType<typeof entranceMotion>;private gatePose:EntrancePose={...CLOSED_ENTRANCE};
   private token=0;
   private disposed=false;
   private rotation=false;
@@ -39,7 +41,7 @@ export class KitShowroom {
       <div class="ks-tabs" aria-label="Kit categories">${Object.entries(kindNames).map(([k,v])=>`<button type="button" data-kind="${k}" aria-pressed="${k==='all'}">${v} <b>${this.items.filter(i=>k==='all'||k===i.kind).length}</b></button>`).join('')}</div>
       <div class="ks-layout"><aside class="ks-catalog"><div class="ks-filters"><label>Find kit<input type="search" placeholder="Search equipment…" aria-label="Search kit"></label><label>Category<select aria-label="Filter category"></select></label></div><p class="ks-count" aria-live="polite"></p><div class="ks-list"></div></aside>
       <div class="ks-inspect"><div class="ks-detail"></div><div class="ks-stage" data-kit-state="loading"><div class="ks-state" role="status">Loading model…</div><div class="ks-hint">Drag to orbit · pinch or scroll to zoom</div></div>
-      <div class="ks-views"><button type="button" data-ks="reset">3/4 view</button><button type="button" data-ks="front">Front</button><button type="button" data-ks="side">Side</button><button type="button" data-ks="top">Top</button><button type="button" data-ks="spin" aria-pressed="false">↻ Spin</button></div><div class="ks-notes"></div></div></div>`;
+      <div class="ks-views"><button type="button" data-ks="reset">3/4 view</button><button type="button" data-ks="front">Front</button><button type="button" data-ks="side">Side</button><button type="button" data-ks="top">Top</button><button type="button" data-ks="spin" aria-pressed="false">↻ Spin</button></div><div class="ks-gate" hidden></div><div class="ks-notes"></div></div></div>`;
     this.stage=this.root.querySelector('.ks-stage')!;
     this.list=this.root.querySelector('.ks-list')!;
     this.family=this.root.querySelector('select')!;
@@ -79,6 +81,7 @@ export class KitShowroom {
     if(b.dataset.kind){this.kind=b.dataset.kind as KitKind|'all';this.root.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach(t=>t.setAttribute('aria-pressed',String(t===b)));this.renderFamilies();this.renderList();return;}
     if(b.dataset.key){const item=this.items.find(i=>i.key===b.dataset.key);if(item)void this.select(item);return;}
     switch(b.dataset.ks){case 'exit':this.options.onExit();break;case 'compare':if(this.selected){this.approved=!this.approved;void this.load();}break;
+      case 'gate-front':case 'gate-rear':case 'gate-rotor':this.moveGate(b.dataset.ks.slice(5) as EntrancePivot);break;
       case 'spin':this.rotation=!this.rotation;b.setAttribute('aria-pressed',String(this.rotation));break;
       case 'reset':case 'front':case 'side':case 'top':this.view(b.dataset.ks);break;}
   };
@@ -87,13 +90,15 @@ export class KitShowroom {
   private detail(){
     const i=this.selected!;
     this.root.querySelector('.ks-detail')!.innerHTML=`<small>${esc(i.family)}${i.family.toLowerCase().includes(status(i).toLowerCase())?'':' · '+status(i)}</small><h2>${esc(i.name)}</h2><p>${this.approved?(i.approvedUrl?.endsWith('-open.glb')?'Open case · actual linked contents':'Supplied comparison model (not used in gameplay)'):i.source==='reference'?'Assembly reference — not extra stock':i.source==='glb'?'Actual registered 3D asset':'Actual game-generated 3D model'}</p>`;
-    const stock=i.contents?.map(c=>`<li>${c.count} × ${esc(this.items.find(a=>a.kind==='blueprint'&&a.id===c.componentId)?.name??c.componentId)}</li>`).join('');
+    const stock=[...(i.contents??[]).map(c=>`<li>${c.count} × ${esc(this.items.find(a=>a.kind==='blueprint'&&a.id===c.componentId)?.name??c.componentId)}</li>`),...(i.cargoContents??[]).map(c=>`<li>${c.count} × ${esc(this.items.find(a=>a.kind==='cargo'&&a.id===c.equipmentId)?.name??c.equipmentId)}</li>`)].join('');
     this.root.querySelector('.ks-notes')!.innerHTML=`<p>${esc(i.description)}</p>${stock?`<h3>Linked contents</h3><ul>${stock}</ul>`:''}<small>Asset ID: ${esc(i.id)}</small>${i.approvedUrl?`<button type="button" data-ks="compare">${i.approvedUrl?.endsWith('-open.glb')?(this.approved?'Close case':'Open case'):this.approved?'Return to game model':'Compare supplied 3D artwork'}</button>`:''}`;
   }
   private release(model:THREE.Group){model.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();for(const m of (Array.isArray(o.material)?o.material:[o.material])){if(!model.userData.sharedTextures)for(const v of Object.values(m))if(v instanceof THREE.Texture)v.dispose();m.dispose();}}});}
+  private moveGate(kind:EntrancePivot){if(!this.gateMotion?.kinds.includes(kind))return;this.gatePose[kind]=kind==='rotor'?this.gatePose.rotor+Math.PI/2:this.gatePose[kind]?0:kind==='front'?1.40:-1.40;this.gateMotion.set(this.gatePose);this.renderGateControls();this.render();}
+  private renderGateControls(){const panel=this.root.querySelector<HTMLElement>('.ks-gate')!;const motion=this.gateMotion;panel.hidden=!motion?.active;if(!motion?.active){panel.replaceChildren();return;}const angles=motion.angles();panel.dataset.front=String(angles.front??0);panel.dataset.rear=String(angles.rear??0);panel.dataset.rotor=String(angles.rotor??0);panel.innerHTML='<p>Game articulation · inspect the moving parts</p>'+motion.kinds.map(kind=>'<button type="button" data-ks="gate-'+kind+'"'+(kind==='rotor'?'':' aria-pressed="'+Boolean(this.gatePose[kind])+'"')+'>'+(kind==='rotor'?'Turn cross':(this.gatePose[kind]?'Close ':'Open ')+(kind==='front'?'front leaf':'rear leaf'))+'</button>').join('');}
   private async load(){
     const i=this.selected!;const generation=++this.token;
-    this.detail();this.stage.dataset.kitState='loading';this.stage.querySelector('.ks-state')!.textContent='Loading model…';
+    this.gateMotion=undefined;this.gatePose={...CLOSED_ENTRANCE};this.renderGateControls();this.detail();this.stage.dataset.kitState='loading';this.stage.querySelector('.ks-state')!.textContent='Loading model…';
     if(this.model){this.scene.remove(this.model);this.release(this.model);this.model=null;this.render();}
     try{
       let model:THREE.Group;
@@ -106,16 +111,16 @@ export class KitShowroom {
       }
       if(this.disposed||generation!==this.token){this.release(model);return;}
       const bounds=new THREE.Box3().setFromObject(model);
-      if(bounds.isEmpty())throw Error('Empty 3D model');
+      if(bounds.isEmpty()){this.release(model);throw Error('Empty 3D model');}
       const center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
       const group=new THREE.Group();group.userData.sharedTextures=model.userData.sharedTextures;group.add(model);
       model.position.sub(center);this.radius=Math.max(size.length()/2,.05);
-      this.model=group;this.scene.add(group);this.view('reset');
+      this.model=group;this.scene.add(group);this.gateMotion=entranceMotion(model);this.renderGateControls();this.view('reset');
       this.stage.dataset.kitState='ready';this.stage.querySelector('.ks-state')!.textContent='';
       this.render();
     }catch(e){if(!this.disposed&&generation===this.token){this.stage.dataset.kitState='error';this.stage.querySelector('.ks-state')!.textContent='Model could not be opened';console.error('Kit model',i.id,e);}}
   }
   private view(mode:string){const dir=mode==='front'?new THREE.Vector3(0,.05,1):mode==='side'?new THREE.Vector3(1,.05,0):mode==='top'?new THREE.Vector3(0,1,.001):new THREE.Vector3(1,.7,1.3);const r=this.radius;const aspect=Math.min(1,this.camera.aspect);this.camera.position.copy(dir.normalize().multiplyScalar(r/Math.sin(THREE.MathUtils.degToRad(17))*1.05/aspect));this.controls.target.set(0,0,0);this.camera.near=Math.max(.001,r/500);this.camera.far=r*100+10;this.camera.updateProjectionMatrix();this.controls.minDistance=r*.35;this.controls.maxDistance=r*20;this.controls.update();this.render();}
   update(dt:number){if(this.rotation&&this.model){this.model.rotation.y+=dt*.55;this.render();}}
-  destroy(){this.disposed=true;this.token++;this.resize.disconnect();this.controls.dispose();if(this.model)this.release(this.model);this.environment.dispose();this.renderer.dispose();this.root.remove();}
+  destroy(){this.disposed=true;this.token++;this.resize.disconnect();this.controls.dispose();if(this.model)this.release(this.model);this.environment.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }

@@ -1,0 +1,24 @@
+import {test,expect} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+test.use({serviceWorkers:'block'});
+test('roadmap keeps unfinished ideas separate; latest guide opens and ramp picture resolves',async({page},info)=>{
+ test.setTimeout(150000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);
+ await page.locator('[data-action="nav-workshop"]').first().click();
+ await page.locator('[data-action="open-operations-index"]').click();
+ const root=page.getByTestId('ops-manual'),query=page.getByTestId('ops-search'),tab=(id:string)=>root.locator('[data-ops="tab"][data-id="'+id+'"]');
+ await expect(root.locator('[data-ops="tab"]')).toHaveCount(7);expect(await root.locator('[data-ops="tab"]').evaluateAll(b=>b.every(el=>el.scrollWidth<=el.clientWidth+1))).toBe(true);await tab('roadmap').click();await expect(root.locator('.ops-results-head h3')).toHaveText('Roadmap');
+ await query.fill('story');await expect(root.locator('.ops-card').first()).toContainText('Partial · festival story preview');
+ await expect(root.locator('.ops-card:has-text("Connected crew career") [data-ops="action"]')).toHaveCount(0);
+ await root.locator('[data-ops="clear"]').click();await page.screenshot({path:info.outputPath('operations-roadmap.png')});
+ await root.locator('[data-ops="exit"]').click();
+ await page.locator('[data-action="menu-help"]').click();await page.locator('[data-help-mode="videos"]').click();
+ await page.locator('[data-video="own-your-event-builder"]').click();
+ const video=page.locator('[data-help-video-player] video');await expect(video).toHaveAttribute('src',/own-your-event-builder\.mp4$/);
+ const url=await video.evaluate(v=>(v as HTMLVideoElement).src);
+ const response=await page.request.get(url,{headers:{Range:'bytes=0-1023'}});expect([200,206]).toContain(response.status());expect((await response.body()).subarray(4,8).toString()).toBe('ftyp');
+ await page.screenshot({path:info.outputPath('new-builder-guide-help.png')});await page.getByRole('button',{name:'Close dialog'}).click();
+ await openWorkshopJob(page,'open-own-event');const builder=page.getByTestId('creative-event');await expect(builder).toHaveAttribute('data-ready','true',{timeout:90000});
+ await builder.locator('[data-ce=search]').fill('cable_ramp');const ramp=builder.locator('[data-ce-action=pick][data-id=cable_ramp] img');
+ await ramp.scrollIntoViewIfNeeded();await expect.poll(()=>ramp.evaluate((i:HTMLImageElement)=>i.complete&&i.naturalWidth>0)).toBe(true);
+ await page.screenshot({path:info.outputPath('cable-ramp-picture.png')});
+});

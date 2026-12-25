@@ -1,185 +1,146 @@
 import * as T from 'three';
 import type {Course,Pose,Run} from './training';
-import {toolPoint,ticketDef} from './training';
-/** Isometric game diagram with a staged, moving tool rig. All dimensions are
- * invented game units. No real-world load charts or operating envelope. */
-const W=2.05,Y=1.15;
-const mat=(color:number,metalness=.15)=>new T.MeshStandardMaterial({color,roughness:.58,metalness});
+import {NativePlantRig,loadPlantArt,disposePlantTree,compactPlantProp,YARD_CELL,YARD_LEVEL,PLANT_NATIVE_ASSETS} from './native-plant';
+import {PUBLIC_BASE_URL} from '../assets/public-base';
+import {TOURING_MODEL_URLS} from '../touring/touring-kit';
+const mat=(color:number,metalness=.1)=>new T.MeshStandardMaterial({color,roughness:.78,metalness});
+const W=YARD_CELL,Y=YARD_LEVEL;
+const bp=(id:string)=>PUBLIC_BASE_URL+'assets/blueprint-kit/models/'+id+'.glb';
+const fest=(id:string)=>PUBLIC_BASE_URL+'assets/festival-kit/models/'+id+'.glb';
 export class PlantYardScene {
- private renderer:T.WebGLRenderer;
- private scene=new T.Scene();
- private camera=new T.OrthographicCamera(-12,12,11,-11,.1,85);
- private root=new T.Group();
- private staticRoot=new T.Group();
- private moving=new T.Group();private platform=new T.Group();private arm=new T.Group();
- private marker=new T.Group();private cargo=new T.Group();
- private targetMat=new T.MeshBasicMaterial({color:0xf7cc44,transparent:true,opacity:.85,depthWrite:false});
- private geom=new Map<string,T.BufferGeometry>();
- private staticBatches:T.InstancedMesh[]=[];
- private materials={yellow:mat(0xfebd26,.27),orange:mat(0xe77a32,.32),steel:mat(0x94a9b6,.55),dark:mat(0x232e3a),rubber:mat(0x171e24),glass:mat(0x5b94ae,.32),white:mat(0xe6eff5),black:mat(0x344456),ground:mat(0x586675),pad:mat(0x536b78),red:mat(0x9d343b),stripe:mat(0xf2d14f),blue:mat(0x27748b),wood:mat(0xad8056)};
- private observer:ResizeObserver;private disposed=false;private shot=0;private anim=0;
- private from?:Pose;private displayed?:Pose;private lastRun?:Run;
- private course?:Course;
- constructor(private field:HTMLElement,private reduced:boolean){
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.setPixelRatio(Math.min(1.5,devicePixelRatio||1));
-  this.renderer.domElement.setAttribute('aria-label','Interactive 3D training yard diagram');field.prepend(this.renderer.domElement);
-  this.scene.background=new T.Color(0x8ca7bb);this.scene.add(new T.HemisphereLight(0xf4f8ff,0x647078,2.2));
-  const sun=new T.DirectionalLight(0xfff2d5,2.2);sun.position.set(-7,12,6);this.scene.add(sun,this.root);this.root.add(this.staticRoot,this.moving,this.platform,this.arm,this.marker,this.cargo);
+ private renderer:T.WebGLRenderer;private scene=new T.Scene();private camera=new T.OrthographicCamera(-8,8,6,-6,.1,100);
+ private staticRoot=new T.Group();private marker=new T.Group();private cargoGroup=new T.Group();private station=new T.Group();
+ private rig?:NativePlantRig;private cargo?:T.Group;private deck?:T.Group;private legArt?:T.Group;private braceArt?:T.Group;private trussArt?:T.Group;private lightArt?:T.Group;private stationFrame?:T.Group;private stationFrameOwned=false;
+ private observer:ResizeObserver;private disposed=false;private shot=0;private anim=0;private revision=0;
+ private displayed?:Pose;private lastRun?:Run;private course?:Course;
+ private goalPoint=new T.Vector3();private toolPoint=new T.Vector3();private goalIndex=-1;
+ private generated=new Set<T.BufferGeometry>();private materials=new Set<T.Material>();private textures=new Set<T.Texture>();private nativeProps:T.Group[]=[];
+ private padMat=new T.MeshBasicMaterial({color:0xffd356,transparent:true,opacity:.94,depthWrite:false});
+ private markRing=new T.Mesh(new T.RingGeometry(.65,1.0,40),this.padMat);
+ private toolMarker=new T.Mesh(new T.RingGeometry(.29,.46,32),this.padMat);
+ private guideLine=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xffdb55,transparent:true,opacity:.9}));
+ private cargoHeight=.4;
+ private pending=false;
+ constructor(private field:HTMLElement,private reduced:boolean,private onArtState:(ok:boolean)=>void=()=>{}){
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.14;this.renderer.setPixelRatio(Math.min(1.25,devicePixelRatio||1));
+  this.renderer.domElement.setAttribute('aria-label','3D plant assessment yard. Game-only marked stations');this.renderer.domElement.dataset.artReady='false';field.prepend(this.renderer.domElement);
+  this.scene.background=new T.Color(0x9fb8cc);this.scene.fog=new T.Fog(0x9fb8cc,35,62);
+  this.scene.add(new T.HemisphereLight(0xe9f5ff,0x8b8874,2.1));const sun=new T.DirectionalLight(0xfff2d8,2.4);sun.position.set(-8,13,8);this.scene.add(sun,this.staticRoot,this.marker,this.station,this.cargoGroup);
+  this.markRing.rotation.x=-Math.PI/2;this.toolMarker.rotation.x=-Math.PI/2;this.marker.add(this.markRing,this.toolMarker,this.guideLine);
+  const lineGeo=this.guideLine.geometry;lineGeo.setAttribute('position',new T.Float32BufferAttribute([0,0,0,0,1,0],3));
+  this.generated.add(this.markRing.geometry);this.generated.add(this.toolMarker.geometry);this.generated.add(lineGeo);this.materials.add(this.padMat);this.materials.add(this.guideLine.material);
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(field);this.resize();
  }
- private box(g:T.Group,w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material){
-  const k=w+':'+h+':'+d;let geo=this.geom.get(k);if(!geo){geo=new T.BoxGeometry(w,h,d);this.geom.set(k,geo);}const b=new T.Mesh(geo,m);b.position.set(x,y,z);g.add(b);return b;
+ private box(g:T.Group,w:number,h:number,d:number,x:number,y:number,z:number,m:T.Material){const geo=new T.BoxGeometry(w,h,d);this.generated.add(geo);const b=new T.Mesh(geo,m);b.position.set(x,y,z);g.add(b);return b;}
+ private batch(g:T.Group,size:readonly[number,number,number],positions:readonly (readonly[number,number,number])[],m:T.Material){const geo=new T.BoxGeometry(...size);this.generated.add(geo);const out=new T.InstancedMesh(geo,m,positions.length);const temp=new T.Object3D();positions.forEach((p,i)=>{temp.position.set(...p);temp.updateMatrix();out.setMatrixAt(i,temp.matrix);});out.instanceMatrix.needsUpdate=true;g.add(out);}
+ private material(color:number,metal=.1){const m=mat(color,metal);this.materials.add(m);return m;}
+ private ground(){
+  const t=document.createElement('canvas');t.width=t.height=128;const c=t.getContext('2d')!;c.fillStyle='#626b6d';c.fillRect(0,0,128,128);let r=12345;for(let i=0;i<2200;i++){r=(r*16807)%2147483647;const x=r%128;r=(r*16807)%2147483647;const y=r%128;c.fillStyle=i%3===0?'#727c7d':'#535b5d';c.fillRect(x,y,1,1);}const tex=new T.CanvasTexture(t);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(14,14);this.textures.add(tex);
+  const m=this.material(0xffffff);m.map=tex;return m;
  }
- private cylinder(g:T.Group,r:number,h:number,x:number,y:number,z:number,m:T.Material,axle=false){
-  const k='c:'+r+':'+h;let geo=this.geom.get(k);if(!geo){geo=new T.CylinderGeometry(r,r,h,18);this.geom.set(k,geo);}const b=new T.Mesh(geo,m);if(axle)b.rotation.z=Math.PI/2;b.position.set(x,y,z);g.add(b);return b;
- }
- private beam(g:T.Group,a:T.Vector3,b:T.Vector3,colour=TICKER){
-  const len=b.distanceTo(a);const beam=this.box(g,.14,1,.14,0,0,0,colour===TICKER?this.materials.steel:this.materials.yellow);beam.position.copy(a).lerp(b,.5);beam.scale.y=len;beam.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.clone().sub(a).normalize());return beam;
- }
- private resize(){
-  if(this.disposed)return;const w=this.field.clientWidth,h=this.field.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.cameraPose();this.render();
- }
+ private resize(){if(this.disposed)return;const w=this.field.clientWidth,h=this.field.clientHeight;if(!w||!h)return;this.renderer.setSize(w,h,false);this.cameraPose();this.render();}
  private cameraPose(){
-  const width=this.field.clientWidth,height=this.field.clientHeight,aspect=width/Math.max(1,height);
-  const pose=this.displayed??this.course?.start;
-  const goal=this.course?.goals[this.lastRun?.index??0]?.pose;
-  let cx=0,cz=0,cy=1,half=Math.max(10.8,11/aspect);
-  if(this.shot!==1&&pose&&goal){
-   const current=toolPoint(pose),target=toolPoint(goal);
-   const xs=[pose.x,goal.x,current.x,target.x].map(x=>x*W),zs=[pose.z,goal.z,current.z,target.z].map(z=>z*W);
-   const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
-   cx=(minX+maxX)/2;cz=(minZ+maxZ)/2;cy=.75+Math.max(pose.height,goal.height)*Y*.32;
-   const span=Math.hypot(maxX-minX,maxZ-minZ);
-   half=Math.max(4.35,4.35/aspect,span*.50+1.9,(span*.50+1.9)/aspect);
+  const aspect=Math.max(.4,this.field.clientWidth/Math.max(1,this.field.clientHeight));
+  const p=this.displayed??this.course?.start;const q=this.course?.goals[this.lastRun?.index??0]?.pose;
+  let cx=0,cz=0,cy=1.3,half=10.7;
+  if(this.shot!==1&&p){const x=p.x*W,z=p.z*W;const goal=q?this.goalPoint:new T.Vector3(x,1,z);
+   const target=q?new T.Vector3(q.x*W,0,q.z*W):new T.Vector3(x,0,z);
+   // Native machinery is always in frame. Include the current and next device targets.
+   const xs=[x,target.x,this.toolPoint.x,goal.x],zs=[z,target.z,this.toolPoint.z,goal.z],minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+   cx=(minX+maxX)/2;cz=(minZ+maxZ)/2;cy=Math.max(1.15,Math.max(this.toolPoint.y,goal.y)*.57);if(this.course?.id==='crane')cy=Math.max(cy,2.8);
+   const span=Math.hypot(maxX-minX,maxZ-minZ);const heavy=this.course?.id==='crane',small=['forklift','height','scissor'].includes(this.course?.id??'');const margin=heavy?3.8:small?1.75:2.0;
+   half=Math.max(heavy?4.7:small?2.8:3.2,(span*.39+margin)/Math.max(.84,aspect));
   }
   this.camera.left=-half*aspect;this.camera.right=half*aspect;this.camera.top=half;this.camera.bottom=-half;this.camera.updateProjectionMatrix();
-  if(this.shot===1)this.camera.position.set(.01,28,.1);
-  else if(this.shot===2)this.camera.position.set(cx+19,cy+11,cz+.01);
-  else this.camera.position.set(cx+15,cy+19,cz+16);
+  if(this.shot===1){this.camera.position.set(.01,32,.1);cx=cz=0;cy=0;}
+  else if(this.shot===2)this.camera.position.set(cx+16,cy+7,cz+1);
+  else this.camera.position.set(cx+12,cy+11,cz+15);
   this.camera.lookAt(cx,cy,cz);
  }
  toggleView(){this.shot=(this.shot+1)%3;this.cameraPose();this.render();return ['Isometric','Overhead','Side'][this.shot];}
- /** The static yard is an immutable grid of repeated meshes. Batch by shared
-  * geometry/material, preserving transforms, to avoid hundreds of draw calls
-  * per input on mobile and software renderers. Movable tool/target pieces
-  * remain independently animated. */
- private batchStatic(){
-  const groups=new Map<T.BufferGeometry,Map<T.Material,T.Mesh[]>>();
-  for(const child of this.staticRoot.children){
-   if(!(child instanceof T.Mesh)||Array.isArray(child.material))continue;
-   let materials=groups.get(child.geometry);if(!materials){materials=new Map();groups.set(child.geometry,materials);}
-   let meshes=materials.get(child.material);if(!meshes){meshes=[];materials.set(child.material,meshes);}
-   meshes.push(child);
-  }
-  for(const [geometry,materials] of groups)for(const [material,meshes] of materials){
-   if(meshes.length<2)continue;
-   const batch=new T.InstancedMesh(geometry,material,meshes.length);
-   for(const [i,mesh] of meshes.entries()){mesh.updateMatrix();batch.setMatrixAt(i,mesh.matrix);}
-   batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();this.staticRoot.remove(...meshes);this.staticRoot.add(batch);this.staticBatches.push(batch);
-  }
- }
- private clearStatic(){for(const batch of this.staticBatches)batch.dispose();this.staticBatches=[];this.staticRoot.clear();}
- setCourse(c:Course){
-  this.course=c;this.clearStatic();this.moving.clear();this.platform.clear();this.arm.clear();this.marker.clear();this.cargo.clear();this.displayed=undefined;
-  const m=this.materials,g=this.staticRoot;
-  this.box(g,21,.22,21,0,-.13,0,m.ground);
-  for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++){
-   this.box(g,W-.06,.022,W-.06,x*W,0,z*W,((x+z)%2===0)?m.pad:m.ground);
-   this.box(g,.028,.028,W,x*W-W/2,.01,z*W,m.steel);
-   this.box(g,W,.028,.028,x*W,.01,z*W-W/2,m.steel);
-  }
-  for(const b of c.blocked){
-   this.box(g,W-.16,.04,W-.16,b.x*W,.036,b.z*W,m.red);
-   for(const off of [-.52,0,.52]){const strip=this.box(g,.18,.04,1.5,b.x*W+off,.064,b.z*W,m.stripe);strip.rotation.y=.8;}
-   for(const x of [-.68,.68]){this.cylinder(g,.13,.5,b.x*W+x,.29,b.z*W-.62,m.orange);this.box(g,.28,.04,.28,b.x*W+x,.04,b.z*W-.62,m.dark);}
-  }
-  // Stylised guarded game towers. Level markers are fictional difficulty
-  // positions rather than construction details or real access guidance.
-  if(c.id==='height')for(const goal of c.goals.filter(q=>q.pose.height>0)){
-   const x=goal.pose.x*W,z=goal.pose.z*W,y=.52+goal.pose.height*Y;
-   for(const dx of [-.48,.48])for(const dz of [-.48,.48])this.box(g,.07,y+.54,.07,x+dx,(y+.54)/2,z+dz,m.steel);
-   this.box(g,1.02,.10,1.02,x,y-.06,z,m.dark);
-   for(const dy of [.27,.54])for(const side of [-.48,.48]){this.box(g,.055,.055,1.02,x+side,y+dy,z,m.orange);this.box(g,1.02,.055,.055,x,y+dy,z+side,m.orange);}
-   for(let q=.45;q<y;q+=.7)this.box(g,.94,.06,.04,x,q,z-.49,m.steel);
-  }
-  // Perimeter fence, car park and corner lamps add context without obstructing the board.
-  for(const x of [-10,10])for(let z=-9;z<=9;z+=3){this.box(g,.09,1.25,.09,x,.65,z,m.steel);if(z<9){this.box(g,.045,.08,3,x,1.25,z+1.5,m.steel);this.box(g,.045,.08,3,x,.43,z+1.5,m.steel);}}
-  for(const x of [-8,8]){this.box(g,.15,4.4,.15,x,2.2,-10,m.dark);this.box(g,.75,.38,.5,x,4.4,-9.8,m.white);}
-  for(let i=0;i<3;i++){this.box(g,.8,.55,.65,-9.5,.28,-7+i*.78,m.dark);this.box(g,.83,.055,.68,-9.5,.55,-7+i*.78,m.steel);}
-  this.batchStatic();
-  const isCrane=c.id==='crane',isHeight=c.id==='height',wide=isCrane?1.1:.7,depth=isCrane?2.1:1.2;
-  const v=this.moving;v.scale.set(1.24,1.12,1.16);this.platform.scale.set(1.24,1.12,1.16);
-  if(isHeight){
-   this.cylinder(v,.27,.08,0,.04,0,m.orange);
-   this.cylinder(v,.15,.58,0,.35,0,m.orange);this.cylinder(v,.21,.08,0,.67,0,m.yellow);
-   this.box(v,.35,.10,.3,0,.7,0,m.yellow);
-  }else{
-   this.box(v,wide,.36,depth,0,.31,0,m.yellow);this.box(v,wide*.94,.15,depth*.92,0,.53,0,m.dark);
-   for(const x of [-wide*.54,wide*.54])for(const z of (isCrane?[-.8,-.4,0,.4,.8]:[-.43,.43])){
-    this.cylinder(v,isCrane?.24:.25,.16,x,.25,z,m.rubber,true);this.cylinder(v,.125,.18,x,.25,z,m.steel,true);
+ private fitArt(g:T.Group,x:number,y:number,z:number,scale:number,rot=0){const box=new T.Box3().setFromObject(g),c=box.getCenter(new T.Vector3());g.position.sub(new T.Vector3(c.x,box.min.y,c.z));const wrap=new T.Group();wrap.add(g);wrap.scale.setScalar(scale);wrap.rotation.y=rot;wrap.position.set(x,y,z);return wrap;}
+ setCourse(c:Course){this.course=c;this.lastRun=undefined;this.displayed=undefined;this.goalIndex=-1;this.pending=true;const rev=++this.revision;
+  const asphalt=this.ground(),grass=this.material(0x79866c),road=this.material(0x434d50),paint=this.material(0xe9e6ce),amber=this.material(0xdca82d),red=this.material(0xb13b36),steel=this.material(0x7e8992,.3),facade=this.material(0x818e98),roof=this.material(0x4f626c),door=this.material(0x263541);
+  this.box(this.staticRoot,46,.14,46,0,-.20,0,grass);this.box(this.staticRoot,22,.12,22,0,-.095,0,asphalt);this.box(this.staticRoot,24,.035,3,0,-.015,11.7,road);
+  const dash: [number,number,number][]=[];for(let x=-9;x<=9;x+=2)dash.push([x,.018,11.6]);this.batch(this.staticRoot,[.85,.015,.07],dash,paint);
+  const dots: [number,number,number][]=[];for(let x=-4;x<=4;x++)for(let z=-4;z<=4;z++)dots.push([x*W,.02,z*W]);this.batch(this.staticRoot,[.09,.014,.09],dots,paint);
+  for(const x of [-9.5,9.5])this.box(this.staticRoot,.07,.014,19,x,.019,0,amber);
+  for(const z of [-9.5,9.5])this.box(this.staticRoot,19,.014,.07,0,.019,z,amber);
+  if(c.blocked.length){const pos=c.blocked.map(b=>[b.x*W,.023,b.z*W] as const);this.batch(this.staticRoot,[W-.25,.025,W-.25],pos,red);const bars: [number,number,number][]=[];for(const b of c.blocked)for(const dx of [-.55,0,.55])bars.push([b.x*W+dx,.046,b.z*W]);this.batch(this.staticRoot,[.13,.02,1.6],bars,amber);}
+  // Training depot backdrop: warehouse bay, roller doors, asphalt service lane,
+  // guardrails and yard line marks. All context is fictional scenery.
+  this.box(this.staticRoot,16,4.25,4.7,0,2.1,-14,facade);this.box(this.staticRoot,16.3,.16,4.9,0,4.29,-14,roof);
+  const doors=[[-4.8,1.65,-11.58],[0,1.65,-11.58],[4.8,1.65,-11.58]] as const;this.batch(this.staticRoot,[3.15,3.2,.10],doors,door);
+  const stripes: [number,number,number][]=[];for(const [x] of doors)for(let y=.22;y<3.1;y+=.24)stripes.push([x,y,-11.51]);this.batch(this.staticRoot,[3.07,.035,.025],stripes,steel);
+  const posts: [number,number,number][]=[];for(const x of [-10.2,10.2])for(let z=-9;z<=9;z+=2.5)posts.push([x,.72,z]);this.batch(this.staticRoot,[.075,1.4,.075],posts,steel);
+  const rails: [number,number,number][]=[];for(const x of [-10.2,10.2])for(const y of [.42,1.27])rails.push([x,y,0]);this.batch(this.staticRoot,[.06,.06,19.2],rails,steel);
+  this.render();
+  void Promise.allSettled([NativePlantRig.create(c.id),loadPlantArt(TOURING_MODEL_URLS['v3-protective-case-large']),loadPlantArt(fest('festival-deck-2x2')),c.id==='height'?loadPlantArt(PLANT_NATIVE_ASSETS.height):Promise.resolve(undefined),loadPlantArt(fest('festival-standard-1p5m')),loadPlantArt(fest('festival-diagonal')),loadPlantArt(fest('festival-truss-2m')),loadPlantArt(fest('festival-light-profile'))] as const).then((results)=>{
+   if(results.some(r=>r.status==='rejected')){
+    for(const r of results)if(r.status==='fulfilled'&&r.value){if(r.value instanceof NativePlantRig)r.value.dispose();else disposePlantTree(r.value);}
+    throw Error('Native plant model unavailable');
    }
-   for(const x of [-wide*.38,wide*.38]){this.box(v,.14,.095,.025,x,.42,-depth*.51,m.white);this.box(v,.13,.095,.025,x,.42,depth*.51,m.red);}
-   if(c.id==='forklift'||c.id==='telehandler'||isCrane){
-    const cabX=isCrane?-.27:-.15,cabZ=isCrane?.62:.25;
-    this.box(v,.43,.54,.46,cabX,.84,cabZ,m.dark);this.box(v,.38,.35,.49,cabX,.88,cabZ,m.glass);this.box(v,.49,.07,.54,cabX,1.14,cabZ,m.dark);
-    for(const x of [-.19,.19])for(const z of [-.21,.21])this.box(v,.035,.63,.035,cabX+x,.86,cabZ+z,m.dark);
+   const [rig,caseArt,deckArt,tower,leg,brace,truss,light]=results.map(r=>(r as PromiseFulfilledResult<unknown>).value) as [NativePlantRig,T.Group,T.Group,T.Group|undefined,T.Group,T.Group,T.Group,T.Group];
+   if(this.disposed||rev!==this.revision){rig.dispose();disposePlantTree(caseArt);disposePlantTree(deckArt);if(tower)disposePlantTree(tower);for(const g of [leg,brace,truss,light])disposePlantTree(g);return;}
+   this.rig=rig;this.scene.add(rig.root);this.nativeProps.push(caseArt,deckArt,leg,brace,truss,light);this.legArt=leg;this.braceArt=brace;this.trussArt=truss;this.lightArt=light;
+   const caseBox=new T.Box3().setFromObject(caseArt),caseSize=caseBox.getSize(new T.Vector3());this.cargo=this.fitArt(caseArt,0,0,0,.76/Math.max(caseSize.x,caseSize.z));this.cargoGroup.add(this.cargo);this.cargoHeight=new T.Box3().setFromObject(this.cargo).getSize(new T.Vector3()).y;this.cargo.visible=false;
+   this.deck=this.fitArt(deckArt,0,0,0,c.id==='telehandler'?1.16:.91);this.station.add(this.deck);this.deck.visible=false;
+   if(tower){
+    this.nativeProps.push(tower);
+    const towers=c.goals.filter(q=>q.pose.height>0);const templateBox=new T.Box3().setFromObject(tower);
+    for(const goal of towers){const copy=tower.clone(true),wrap=this.fitArt(copy,goal.pose.x*W,0,goal.pose.z*W,.87);wrap.scale.y=(.5+goal.pose.height*Y)/2.28;this.staticRoot.add(wrap);}
    }
-   if(isCrane){for(const x of [-.93,.93])for(const z of [-.72,.72]){this.box(v,1.12,.10,.14,x*.68,.31,z,m.steel);this.box(v,.14,.25,.14,x,.19,z,m.dark);this.box(v,.35,.05,.30,x,.06,z,m.dark);}}
-   if(c.id==='scissor'||c.id==='cherry'){
-    this.box(this.platform,.72,.12,1.05,0,0,0,m.dark);for(const x of [-.34,.34]){for(const z of [-.5,0,.5])this.box(this.platform,.035,.55,.035,x,.27,z,m.orange);for(const y of [.28,.55])this.box(this.platform,.035,.035,1.04,x,y,0,m.orange);}for(const z of [-.5,.5])for(const y of [.28,.55])this.box(this.platform,.70,.035,.035,0,y,z,m.orange);
-   }else{
-    // A visibly distinct tool (fork pair or hook), not a photograph/physics claim.
-    if(isCrane){this.box(this.platform,.16,.36,.13,0,.18,0,m.yellow);this.box(this.platform,.30,.12,.13,.09,-.02,0,m.steel);}
-    else{for(const x of [-.19,.19])this.box(this.platform,.12,.075,.60,x,0,-.13,m.steel);this.box(this.platform,.50,.42,.08,0,.24,.20,m.dark);}
-   }
-  }
-  // Transport case with aluminium corners.
-  this.box(this.cargo,.61,.46,.48,0,.26,0,m.dark);
-  for(const x of [-.31,.31])for(const z of [-.245,.245])this.box(this.cargo,.055,.49,.055,x,.25,z,m.steel);
-  this.box(this.cargo,.64,.048,.50,0,.49,0,m.steel);
-  this.box(this.cargo,.21,.08,.025,0,.26,-.25,m.white);
+   this.pending=false;this.renderer.domElement.dataset.artReady='true';this.renderer.domElement.dataset.machineArt=rig.art;
+   if(this.lastRun)this.update(this.lastRun);this.onArtState(true);
+  }).catch(err=>{if(!this.disposed&&rev===this.revision){this.pending=false;this.renderer.domElement.dataset.artReady='error';this.field.querySelector('[data-plant-loading]')!.textContent='Native plant model unavailable. Return to courses and retry.';this.onArtState(false);console.warn('Plant native models unavailable',err);}});
  }
  update(run:Run){
-  if(!this.course)return;const start=this.displayed??run.pose;this.from={...start};this.lastRun=run;const p={...run.pose};cancelAnimationFrame(this.anim);const began=performance.now();
-  const frame=(now:number)=>{if(this.disposed)return;const a=this.reduced?1:Math.min(1,(now-began)/180),e=a*(2-a);const from=this.from!;this.displayed={x:from.x+(p.x-from.x)*e,z:from.z+(p.z-from.z)*e,height:from.height+(p.height-from.height)*e,reach:from.reach+(p.reach-from.reach)*e,heading:p.heading};this.drawPose(this.displayed,run);if(a<1)this.anim=requestAnimationFrame(frame);};frame(began+(this.reduced?180:0));
+  this.lastRun=run;if(!this.course||!this.rig||this.pending)return;
+  const before=this.displayed??run.pose,to={...run.pose};cancelAnimationFrame(this.anim);const began=performance.now();
+  if(this.goalIndex!==run.index){this.goalIndex=run.index;const goal=this.course.goals[run.index];if(goal)this.goalPoint.copy(this.rig.sync(goal.pose,false));this.updateStation(run);}
+  const frame=(now:number)=>{if(this.disposed)return;const a=this.reduced?1:Math.min(1,(now-began)/170),e=a*(2-a);const h=before.heading+(((to.heading-before.heading+6)%4)-2)*e;this.displayed={x:before.x+(to.x-before.x)*e,z:before.z+(to.z-before.z)*e,height:before.height+(to.height-before.height)*e,reach:before.reach+(to.reach-before.reach)*e,heading:h};this.drawPose(this.displayed,run);if(a<1)this.anim=requestAnimationFrame(frame);};frame(began+(this.reduced?170:0));
  }
- private drawPose(p:Pose,run:Run){
-  const c=this.course!,m=this.materials,def=ticketDef(c.id),point=toolPoint(p),x=p.x*W,z=p.z*W,tx=point.x*W,tz=point.z*W,ty=.52+p.height*Y;
-  this.moving.position.set(x,c.id==='height'?(p.height>0?.52+p.height*Y:.04):0,z);this.platform.position.set(tx,ty,tz);this.platform.rotation.y=-p.heading*Math.PI/2;this.platform.visible=def.lift;
-  this.arm.clear();
-  if(c.id==='scissor'){
-   // Animated, crossed links for the training marker; absolute dimensions not real.
-   for(const sx of [-.27,.27])for(let i=0;i<3;i++){const y=.53+i*(ty-.53)/3,dy=(ty-.53)/3;this.beam(this.arm,new T.Vector3(x+sx,y,z-.40),new T.Vector3(x+sx,y+dy,z+.40));this.beam(this.arm,new T.Vector3(x+sx,y,z+.40),new T.Vector3(x+sx,y+dy,z-.40));}
-  }else if(c.id==='forklift'){
-   for(const sx of [-.25,.25]){const h=Math.max(1.42,ty+.1);this.box(this.arm,.07,1,.10,x+sx,h/2,z-.55,m.dark).scale.y=h;}
-   this.box(this.arm,.60,.1,.1,x,Math.max(1.42,ty+.1),z-.55,m.steel);
-  }else if(def.reach){
-   const a=new T.Vector3(x,.64,z),b=new T.Vector3(tx,ty,tz);
-   if(c.id==='crane'){
-    const tip=b.clone().add(new T.Vector3(0,1.3,0));const bo=this.beam(this.arm,a,tip,ARM);bo.scale.x=2.7;bo.scale.z=2.7;this.beam(this.arm,tip,b);
-   }else if(c.id==='cherry'){
-    const mid=a.clone().lerp(b,.55).add(new T.Vector3(0,.75,0));const lo=this.beam(this.arm,a,mid,ARM);lo.scale.x=2.1;lo.scale.z=2.1;const hi=this.beam(this.arm,mid,b,ARM);hi.scale.x=1.5;hi.scale.z=1.5;
-   }else{const boom=this.beam(this.arm,a,b,ARM);boom.scale.x=2.0;boom.scale.z=2.0;}
+ private shapeFrom(source:T.Group,pos:T.Vector3,size:T.Vector3,rotation=0,vertical=false){
+  const wrapper=new T.Group(),oriented=new T.Group(),art=source.clone(true);oriented.add(art);oriented.rotation.y=rotation;if(vertical)oriented.rotation.z=Math.PI/2;wrapper.add(oriented);wrapper.updateMatrixWorld(true);
+  const b=new T.Box3().setFromObject(wrapper),c=b.getCenter(new T.Vector3()),d=b.getSize(new T.Vector3());oriented.position.sub(new T.Vector3(c.x,b.min.y,c.z));wrapper.scale.set(size.x/Math.max(.001,d.x),size.y/Math.max(.001,d.y),size.z/Math.max(.001,d.z));wrapper.position.copy(pos);return wrapper;
+ }
+ private updateStation(run:Run){
+  const goal=this.course!.goals[run.index];if(this.stationFrame){this.stationFrame.removeFromParent();if(this.stationFrameOwned)this.stationFrame.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose();});this.stationFrame=undefined;this.stationFrameOwned=false;}
+  if(!goal){this.station.visible=false;return;}
+  const service=goal.kind==='service'&&this.course!.id!=='height';this.station.visible=goal.kind==='drop'||service;
+  this.deck!.visible=goal.kind==='drop';if(goal.kind==='drop'){this.deck!.position.copy(this.goalPoint);this.deck!.position.y=Math.max(.02,this.goalPoint.y-.13-(this.course!.id==='crane'?this.cargoHeight:0));}
+  const frame=new T.Group(),g=this.goalPoint;
+  // Real native braced scaffold props under the receiving platform, rather
+  // than a generic four-legged table. All envelopes are game visuals only.
+  if(goal.kind==='drop'&&this.deck!.position.y>.18){
+   const height=this.deck!.position.y,half=this.course!.id==='telehandler'?1.02:.77;
+   for(const dx of [-half,half])for(const dz of [-half,half])frame.add(this.shapeFrom(this.legArt!,new T.Vector3(g.x+dx,0,g.z+dz),new T.Vector3(.18,height,.18)));
+   for(const dz of [-half,half])frame.add(this.shapeFrom(this.braceArt!,new T.Vector3(g.x,0,g.z+dz),new T.Vector3(half*2,height,.12)));
+   for(const dx of [-half,half])frame.add(this.shapeFrom(this.braceArt!,new T.Vector3(g.x+dx,0,g.z),new T.Vector3(.12,height,half*2),Math.PI/2));
   }
-  this.marker.clear();const goal=c.goals[run.index];
-  if(goal){
-   const q=goal.pose,pt=toolPoint(q),gx=q.x*W,gz=q.z*W,qx=pt.x*W,qz=pt.z*W,qy=.52+pt.height*Y;
-   this.targetMat.color.setHex(goal.signal&&!run.signal?0xef5656:0xffd756);
-   // A ground ring under the base, and a raised target cross. Keep accessible
-   // text in the HUD; the marker is only a visual guide.
-   const ringGeo=this.geom.get('target-ring')??new T.RingGeometry(.55,.8,28);this.geom.set('target-ring',ringGeo);const ring=new T.Mesh(ringGeo,this.targetMat);ring.rotation.x=-Math.PI/2;ring.position.set(gx,.075,gz);this.marker.add(ring);
-   const markerGeo=this.geom.get('target-box')??new T.BoxGeometry(.76,.45,.76);this.geom.set('target-box',markerGeo);const outlineGeo=this.geom.get('target-outline')??new T.EdgesGeometry(markerGeo);this.geom.set('target-outline',outlineGeo);
-   const outline=new T.LineSegments(outlineGeo,this.markerLine);this.markerLine.color.copy(this.targetMat.color);outline.position.set(qx,qy+.15,qz);this.marker.add(outline);
-   if(pt.height||pt.x!==q.x||pt.z!==q.z)this.box(this.marker,.032,1,.032,qx,qy/2,qz,this.targetMat).scale.y=Math.max(.15,qy);
-   this.cargo.visible=run.carrying||goal.kind==='pickup';
-   if(run.carrying)this.cargo.position.set(tx,ty+.09,tz);else this.cargo.position.set(qx,qy,qz);
-  }else{this.cargo.visible=false;}
-  this.cameraPose();this.render();
+  if(service){
+   // Distinct native truss inspection station, visibly next to the basket
+   // or platform. Not a construction drawing or working-height specification.
+   const h=Math.max(2.2,g.y+.60),side=g.x>=0?1:-1,offset=side*1.65;
+   frame.add(this.shapeFrom(this.trussArt!,new T.Vector3(g.x+offset,.02,g.z),new T.Vector3(.34,h,.34),0,true));
+   frame.add(this.shapeFrom(this.trussArt!,new T.Vector3(g.x+side*.80,h,g.z),new T.Vector3(1.88,.34,.34)));
+   frame.add(this.shapeFrom(this.lightArt!,new T.Vector3(g.x+side*.14,h-.30,g.z),new T.Vector3(.27,.32,.26)));
+  }
+  if(frame.children.length){this.stationFrameOwned=compactPlantProp(frame,false);this.stationFrame=frame;this.station.add(frame);}
  }
- private markerLine=new T.LineBasicMaterial({color:0xffd756});
+ get artReady(){return !!this.rig&&!this.pending;}
+ private drawPose(p:Pose,run:Run){
+  const q=this.course!.goals[run.index],point=this.rig!.sync(p);this.toolPoint.copy(point);this.marker.visible=Boolean(q);
+  if(q){const aligned=Math.abs(p.x-q.pose.x)<.01&&Math.abs(p.z-q.pose.z)<.01&&Math.abs(p.height-q.pose.height)<.01&&Math.abs(p.reach-q.pose.reach)<.01&&(p.reach<.01||Math.abs(((p.heading-q.pose.heading+4)%4))<.01);
+   const hold=q.signal&&!run.signal;this.padMat.color.setHex(hold?0xff6560:aligned?0x68f1a7:0xffd356);this.guideLine.material.color.copy(this.padMat.color);
+   this.markRing.position.set(q.pose.x*W,.036,q.pose.z*W);this.toolMarker.position.copy(this.goalPoint).y+=.05;this.toolMarker.visible=this.course!.id!=='height';
+   this.guideLine.visible=this.goalPoint.y>.55;const a=this.guideLine.geometry.getAttribute('position');a.setXYZ(0,this.goalPoint.x,.03,this.goalPoint.z);a.setXYZ(1,this.goalPoint.x,this.goalPoint.y,this.goalPoint.z);a.needsUpdate=true;this.guideLine.geometry.computeBoundingSphere();
+   const badge=this.field.querySelector<HTMLElement>('[data-plant-target-badge]');if(badge){badge.textContent=hold?'HOLD':aligned?'ALIGNED':'TARGET '+(run.index+1);badge.dataset.status=hold?'hold':aligned?'aligned':'target';}
+   if(this.cargo){this.cargo.visible=run.carrying||q.kind==='pickup';this.cargo.position.copy(run.carrying?point:this.goalPoint);this.cargo.position.y=this.course!.id==='crane'?Math.max(.02,this.cargo.position.y-this.cargoHeight):this.cargo.position.y+.03;}
+  }else{if(this.cargo)this.cargo.visible=false;const badge=this.field.querySelector<HTMLElement>('[data-plant-target-badge]');if(badge){badge.textContent='COMPLETE';badge.dataset.status='aligned';}}
+  const canvas=this.renderer.domElement;canvas.dataset.toolPosition=point.toArray().map(x=>x.toFixed(3)).join(',');this.cameraPose();this.render();
+  const msg=this.field.querySelector('[data-plant-loading]');if(msg)msg.textContent='';
+ }
  private render(){if(!this.disposed){this.renderer.render(this.scene,this.camera);this.renderer.domElement.dataset.drawCalls=String(this.renderer.info.render.calls);}}
- destroy(){
-  this.disposed=true;cancelAnimationFrame(this.anim);this.observer.disconnect();this.clearStatic();for(const g of this.geom.values())g.dispose();for(const m of Object.values(this.materials))m.dispose();this.targetMat.dispose();this.markerLine.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();
- }
+ destroy(){if(this.disposed)return;this.disposed=true;this.revision++;cancelAnimationFrame(this.anim);this.observer.disconnect();this.scene.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});if(this.stationFrameOwned)this.stationFrame?.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose();});this.rig?.dispose();for(const p of this.nativeProps)disposePlantTree(p);for(const g of this.generated)g.dispose();for(const m of this.materials)m.dispose();for(const t of this.textures)t.dispose();this.scene.clear();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }
-const TICKER=0,ARM=1;

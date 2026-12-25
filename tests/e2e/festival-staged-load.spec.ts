@@ -1,0 +1,31 @@
+import {test,expect} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+test.use({serviceWorkers:'block'});
+test('starts with five real models; interrupted later kit cannot advance the crew and can retry',async({page})=>{
+ test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});
+ let blocked=0,allow=false;
+ await page.route('**/steelshield-vehicle-gate.glb',async route=>{
+   if(!allow){blocked++;await route.abort('failed');}else await route.continue();
+ });
+ await boot(page);await openWorkshopJob(page,'open-field-to-festival');
+ const job=page.getByTestId('field-to-festival'),next=job.getByTestId('f2f-next'),place=job.getByTestId('f2f-place-control'),assist=job.getByTestId('f2f-assist');
+ const step=(n:number)=>expect(job).toHaveAttribute('data-step',String(n),{timeout:90000});
+ await expect(job).toHaveAttribute('data-visual-kit-ready','true',{timeout:90000});
+ await expect(job).toHaveAttribute('data-initial-template-count','5');
+ await expect(job).toHaveAttribute('data-required-kit-ready','true');
+ expect(blocked).toBe(0);
+ await job.locator('[data-f2f=guided]').click();await next.click();await place.click();await step(1);
+ await expect(assist).toBeEnabled({timeout:90000});await assist.click();
+ await step(6);await expect(job.getByTestId('f2f-retry-kit')).toBeVisible({timeout:90000});
+ await expect(job).toHaveAttribute('data-required-kit-ready','false');
+ await expect(job.getByTestId('f2f-kit-status')).toContainText('Your build is saved');
+ await page.waitForTimeout(1200);await step(6);expect(blocked).toBeGreaterThan(0);
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.field-to-festival.v1')||'null'));
+ expect(saved.step).toBe(6);expect(saved.crewSteps).toBe(5);
+ allow=true;await job.getByTestId('f2f-retry-kit').click();await step(7);
+ await expect(next).toHaveText('Collect telehandler delivery',{timeout:90000});
+ await expect(job).toHaveAttribute('data-required-kit-ready','true');
+ await expect(job.getByTestId('f2f-kit-status')).toBeHidden();
+ await expect(job.getByTestId('f2f-retry-kit')).toBeHidden();
+ await job.locator('.f2f-head [data-f2f=exit]').click();await expect(job).toHaveCount(0);
+});

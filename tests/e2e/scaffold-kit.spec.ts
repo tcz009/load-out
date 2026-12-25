@@ -22,7 +22,7 @@ test('system scaffold inventory and complete scenic platform use the actual nati
  await root.locator('[data-ce-action=pick][data-id=set-scaffold-platform]').click();
  await root.locator('[data-ce=x]').fill('0');await root.locator('[data-ce=x]').press('Tab');
  await root.locator('[data-ce=z]').fill('0');await root.locator('[data-ce=z]').press('Tab');
- await root.locator('[data-ce-action=place]').click();
+ await root.locator('[data-ce-action=confirm-target]').click();
  await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});
  await expect(root).toHaveAttribute('data-items','1');
  await root.locator('[data-ce-action=perspective]').click();await page.waitForTimeout(300);

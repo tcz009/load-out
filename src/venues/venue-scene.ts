@@ -1,3 +1,4 @@
+import {disposeSceneResources} from '../render/dispose-scene';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import * as T from 'three';
 import {batchStaticMeshes} from '../render/scene-performance';
@@ -52,7 +53,7 @@ export class VenueScene{
   for(let n=0;n<ids.length;n+=6){await Promise.all(ids.slice(n,n+6).map(async id=>{
    const cached=kitModel(id as keyof typeof KIT_MODEL_URLS);const shared=!!cached||id==='heras_fence'||id==='fence_foot';
    const root=cached?cached.clone(true):id==='heras_fence'||id==='fence_foot'?equipmentSnapshotGroup(id):(await loader.loadAsync(url(id))).scene;
-   if(!alive()||this.disposed)return;
+   if(!alive()||this.disposed){if(!shared)disposeSceneResources(root);return;}
    if(!shared)fitRigArt(id,root);
    root.updateMatrixWorld(true);const b=new T.Box3().setFromObject(root),size=b.getSize(V()),centre=b.getCenter(V());
    root.position.sub(V(centre.x,b.min.y,centre.z));root.updateMatrixWorld(true);
@@ -236,5 +237,12 @@ export class VenueScene{
   if(finished&&time-this.lastNightUpdate>.034){this.lastNightUpdate=time;const t=this.reduced?0:time;for(const b of this.lamps){const dest=b.to.clone().add(V(Math.sin(t*.68+b.phase)*1.9,0,Math.cos(t*.51+b.phase)*.85)),d=b.from.clone().sub(dest);b.mesh.position.copy(b.from).lerp(dest,.5);b.mesh.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());b.mesh.scale.set(1.08,d.length(),1.08);(b.mesh.material as T.MeshBasicMaterial).opacity=cue.beam*(.15+.024*Math.sin(t*.8+b.phase));}for(const [i,p] of this.people.entries())p.rotation.z=this.reduced?0:.06*Math.sin(time*3+i);change=true;}
   return change;
  }
- dispose(){this.disposed=true;for(const item of this.owned)if(!this.shared.has(item as any))item.dispose();this.env?.dispose();this.group.removeFromParent();this.crowd.removeFromParent();}
+ dispose(){if(this.disposed)return;this.disposed=true;
+  // Instanced buffers are separate from shared template geometry/texture.
+  this.group.traverse(o=>{if(o instanceof T.InstancedMesh&&!this.owned.has(o))o.dispose();});
+  this.crowd.traverse(o=>{if(o instanceof T.InstancedMesh&&!this.owned.has(o))o.dispose();});
+  for(const item of this.owned)if(!this.shared.has(item as any))item.dispose();
+  this.env?.dispose();this.hemi?.removeFromParent();this.deckSun?.removeFromParent();this.rim?.removeFromParent();
+  this.group.removeFromParent();this.crowd.removeFromParent();this.group.clear();this.crowd.clear();this.owned.clear();this.shared.clear();this.templates.clear();this.inst.length=0;
+ }
 }

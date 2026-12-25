@@ -11,7 +11,7 @@ test('Director previews a configured route, exports real completed event film an
  await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
  if(await root.locator('.ce-management').getAttribute('open')===null)await root.locator('.ce-management>summary').click();
  await action('instant').click();
- const place=async(id:string,x:number,z:number)=>{await action('pick',id).click();await field('x').fill(String(x));await field('x').press('Tab');await field('z').fill(String(z));await field('z').press('Tab');await action('place').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:60000});};
+ const place=async(id:string,x:number,z:number)=>{await action('pick',id).click();await field('x').fill(String(x));await field('x').press('Tab');await field('z').fill(String(z));await field('z').press('Tab');await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:60000});};
  await place('set-lounge',0,-12);await place('set-power',15,0);await place('set-pit',0,-2);
  await action('go').click();await operateAndStrike(root);await expect(root).toHaveAttribute('data-show-phase','complete');await expect(root).toHaveAttribute('data-installed','0');
  const before=await page.evaluate(()=>localStorage.getItem('loadout.own-event.v1')),ledger=await ledgerState(page);

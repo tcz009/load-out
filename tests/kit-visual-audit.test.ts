@@ -29,6 +29,8 @@ describe('LOAD OUT 3D catalogue integrity',()=>{
    expect(KIT_INVENTORY_COUNTS.references).toBe(20);
    const blueprintIds=new Set(COMPONENTS.map(c=>c.id));
    for(const i of items)for(const c of i.contents??[]){expect(blueprintIds.has(c.componentId),i.id+' → '+c.componentId).toBe(true);expect(c.count).toBeGreaterThan(0);}
+   const cargoIds=new Set(EQUIPMENT.map(e=>e.id));
+   for(const i of items)for(const c of i.cargoContents??[]){expect(cargoIds.has(c.equipmentId),i.id+' → '+c.equipmentId).toBe(true);expect(c.count).toBeGreaterThan(0);}
    expect(kitSearch(items,'reference','drumkit').some(i=>i.id==='band-drumkit')).toBe(true);
    expect(kitSearch(items,'blueprint','drumkit').some(i=>i.id==='band-drumkit')).toBe(false);
  });

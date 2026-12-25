@@ -1,7 +1,7 @@
 /** Fictional in-game training. These values are not real machine operating guidance. */
 export const START_Z=-2.2, PICKUP_Z=2.6, BARRIER_Z=5.05, BARRIER_HALF=.23, BARRIER_TOP=.86, TARGET_Z=8.5, TARGET_TOP=.68, PALLET_HALF=.42, PALLET_BELOW_SOCKET=.13, MAX_DRIVE=1.70;
 const SLIDE=4.652;
-export type TeleScenario={id:string;title:string;location:string;description:string;pickup:number;barrier:number;barrierTop:number;target:number;targetTop:number;stop:number;startX?:number;startZ?:number;startHeading?:number;surface:'yard'|'field'|'arena'|'night'|'foh';cargo:'case'|'trackway'|'rack'|'ballast';par:number};
+export type TeleScenario={id:string;title:string;location:string;description:string;pickup:number;barrier:number;barrierTop:number;target:number;targetTop:number;stop:number;startX?:number;startZ?:number;startHeading?:number;surface:'yard'|'field'|'arena'|'night'|'foh';cargo:'case'|'trackway'|'rack'|'ballast'|'mojo';par:number};
 export const TELE_SCENARIOS:TeleScenario[]=[
  {id:'TH001',title:'Over the Barrier',location:'Training yard',description:'Learn low pickup, a reach over the barrier and a controlled landing.',pickup:PICKUP_Z,barrier:BARRIER_Z,barrierTop:BARRIER_TOP,target:TARGET_Z,targetTop:TARGET_TOP,stop:MAX_DRIVE,surface:'yard',cargo:'case',par:75},
  {id:'TH002',title:'Festival Trackway Drop',location:'Festival field',description:'Deliver the ground-protection load across a service barrier to a low landing pad.',pickup:2.3,barrier:4.8,barrierTop:.68,target:7.65,targetTop:.22,stop:1.5,startX:-3.5,startZ:-5.6,startHeading:.55,surface:'field',cargo:'trackway',par:85},
@@ -9,11 +9,12 @@ export const TELE_SCENARIOS:TeleScenario[]=[
  {id:'TH004',title:'Last Lift Under Floodlights',location:'Night festival strike',description:'Clear the taller barrier, reach the far bay with ballast and retract to finish.',pickup:2.65,barrier:5.4,barrierTop:1.25,target:9.1,targetTop:.85,stop:1.7,startX:-3.6,startZ:-5.6,startHeading:.55,surface:'night',cargo:'ballast',par:115},
 ];
 export const FOH_SCENARIO:TeleScenario={id:'TH005',title:'Two-Storey FOH Delivery',location:'Festival front of house',description:'Two separate touring loads for the upper FOH deck. Deliver sound, then lighting and return to the painted bay.',pickup:2.45,barrier:5.4,barrierTop:.75,target:7.8,targetTop:3.04,stop:1.7,startX:0,startZ:-3.9,startHeading:0,surface:'foh',cargo:'rack',par:180};
-export const TELE_CHALLENGES=[...TELE_SCENARIOS,FOH_SCENARIO];
+export const MOJO_SCENARIO:TeleScenario={...TELE_SCENARIOS[1],id:'TH006',title:'Stage Barrier Crew Handover',location:'Outdoor stage',description:'Deliver the barrier stillage, clear the machine, then hand over to both receiving crew.',cargo:'mojo',startX:0,startZ:-4,startHeading:0,par:110};
+export const TELE_CHALLENGES=[...TELE_SCENARIOS,FOH_SCENARIO,MOJO_SCENARIO];
 export const FOH_PARK_Z=-3.9;
 export function teleScenario(id:string|undefined){return TELE_CHALLENGES.find(s=>s.id===id)??TELE_SCENARIOS[0];}
 export type Pose={z:number;lift:number;extension:number;x?:number;heading?:number};
-export type Phase='collect'|'carry'|'retract'|'return'|'complete';
+export type Phase='collect'|'carry'|'retract'|'return'|'handover'|'complete';
 export type Job={scenarioId:string;pose:Pose;phase:Phase;cue:'start'|'reach'|'target'|'return'|null;message:string;delivered?:number;};
 export const initialJob=(scenarioId=TELE_SCENARIOS[0].id):Job=>({scenarioId:teleScenario(scenarioId).id,pose:{z:teleScenario(scenarioId).startZ??START_Z,lift:0,extension:0,x:teleScenario(scenarioId).startX??0,heading:teleScenario(scenarioId).startHeading??0},phase:'collect',cue:'start',...(scenarioId===FOH_SCENARIO.id?{delivered:0}:{}),message:'Drive up to the pallet. Keep the forks low, then pick it up.'});
 const clamp=(v:number,a:number,b:number)=>Math.min(b,Math.max(a,v));
@@ -55,7 +56,7 @@ function blocked(p:Pose,phase:Phase,prior:Pose,c:TeleScenario):string{
  return '';
 }
 export function move(job:Job,requested:Pose):Job{
- if(job.phase==='complete')return job;
+ if(job.phase==='complete'||job.phase==='handover')return job;
  const c=teleScenario(job.scenarioId),from=job.pose,to=boundedPose({...from,...requested},c);
  const count=Math.max(1,Math.ceil(Math.max(Math.abs((to.x??0)-(from.x??0))/.025,Math.abs(wrap((to.heading??0)-(from.heading??0)))/.025,Math.abs(to.z-from.z)/.025,Math.abs(to.lift-from.lift)/.16,Math.abs(to.extension-from.extension)/.006)));let safe=from,msg='';
  for(let i=1;i<=count;i++){const t=i/count,next={x:(from.x??0)+((to.x??0)-(from.x??0))*t,heading:wrap((from.heading??0)+wrap((to.heading??0)-(from.heading??0))*t),z:from.z+(to.z-from.z)*t,lift:from.lift+(to.lift-from.lift)*t,extension:from.extension+(to.extension-from.extension)*t};msg=blocked(next,job.phase,safe,c);if(msg)break;safe=next;}
@@ -67,11 +68,13 @@ export function move(job:Job,requested:Pose):Job{
    return {...job,pose:safe,phase:done?'complete':'collect',cue:null,message:done?'Both FOH cases received upstairs. Machine back in its bay. Nice one.':'Lighting case ready on the collection pad.'};
   }
  }
+ if(stowed&&c.id===MOJO_SCENARIO.id)return {...job,pose:safe,phase:'handover',cue:null,message:'Machine clear. Both barrier crew are waiting for the handover.'};
  const complete=stowed;
  return {...job,pose:safe,phase:complete?'complete':job.phase,cue:complete?'return':null,message:complete?'Shift complete. Pallet landed and boom stowed.':msg};
 }
 export function handlePallet(job:Job):Job{
  const c=teleScenario(job.scenarioId);
+ if(job.phase==='handover'&&c.id===MOJO_SCENARIO.id)return {...job,phase:'complete',cue:'return',message:'Both crew received the barrier stillage. Shift complete.'};
  if(job.phase==='collect'){const s=socket(job.pose);if(!aligned(job.pose)||Math.abs(s.x)>.30||Math.abs(s.z-c.pickup)>.25||Math.abs(s.y-.255)>.14)return {...job,cue:null,message:'Line the low forks up with the pallet slots first.'};return {...job,phase:'carry',cue:'reach',message:'Pallet on. Steer into the marked approach lane and drive to the yellow stop line, raise, then extend.'};}
  if(job.phase==='carry'){if(!atLanding(job.pose,c))return {...job,cue:null,message:'Centre the pallet over the blue bay and lower it onto the deck.'};return {...job,phase:'retract',...(c.id===FOH_SCENARIO.id?{delivered:(job.delivered??0)+1}:{}),cue:'target',message:'Pallet down. Back the forks out, raise them to clear the barrier, then retract.'};}
  return job;

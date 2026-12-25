@@ -1,0 +1,37 @@
+import {expect,test} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+import {operation} from './creative-show-helpers';
+test.use({serviceWorkers:'block'});
+test('native line-up gate and turnstile visibly articulate in the ordinary showroom',async({page},info)=>{
+ test.setTimeout(120000);await boot(page);await openWorkshopJob(page,'open-kit-showroom');
+ const showroom=page.locator('.ks-root'),stage=showroom.locator('.ks-stage'),panel=showroom.locator('.ks-gate');
+ await showroom.getByRole('searchbox',{name:'Search kit'}).fill('line-up gate');
+ await showroom.locator('[data-key="blueprint:entry-lineup-gate"]').click();
+ await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:90000});await expect(panel).toBeVisible();
+ await expect(panel).toHaveAttribute('data-front','0');await expect(panel).toHaveAttribute('data-rear','0');
+ await panel.getByRole('button',{name:'Open front leaf'}).click();await expect(panel).toHaveAttribute('data-front','1.4');await expect(panel).toHaveAttribute('data-rear','0');
+ await panel.getByRole('button',{name:'Open rear leaf'}).click();await expect(panel).toHaveAttribute('data-rear','-1.4');
+ await panel.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('lineup-two-leaves-open.png')});
+ await showroom.getByRole('searchbox',{name:'Search kit'}).fill('turnstile');
+ await showroom.locator('[data-key="blueprint:entry-turnstile"]').click();
+ await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:90000});await panel.getByRole('button',{name:'Turn cross'}).click();
+ expect(Number(await panel.getAttribute('data-rotor'))).toBeCloseTo(Math.PI/2);
+ await panel.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('gatekeeper-turnstile-articulated.png')});
+});
+test('installed native guest gates count admissions after a manager call and check out visitors',async({page},info)=>{
+ test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-own-event');
+ const root=page.getByTestId('creative-event'),action=(a:string)=>root.locator('[data-ce-action="'+a+'"]'),field=(a:string)=>root.locator('[data-ce="'+a+'"]');
+ await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});
+ const place=async(id:string,x:number,z:number)=>{await field('search').fill(id);await root.locator('[data-ce-action=pick][data-id="'+id+'"]').click();for(const [axis,value] of [['x',x],['z',z]] as const){await field(axis).fill(String(value));await field(axis).press('Tab');}await action('confirm-target').click();await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});};
+ await place('set-lounge',0,-12);await place('set-pit',0,-2);await place('set-power',15,0);await place('entry-lineup-gate',-14,10);await place('entry-turnstile',-9,10);await place('blms-sensor-barrier',6,-4);await place('blms-junction',9,-4);await place('blms-controller',12,-4);
+ await action('go').click();await operation(root,'open').click();
+ const panel=root.locator('.ce-living'),lf=(a:string)=>panel.locator('[data-lf="'+a+'"]');await lf('manager-start').click();await expect(lf('monitoring-panel')).toHaveAttribute('data-ready','true');await expect(lf('monitoring')).toContainText('Virtual kit recognised');
+ await panel.getByRole('button',{name:'Pause'}).click();await expect(lf('admission')).toHaveAttribute('data-admitted','0');await expect(lf('admission')).toContainText('Awaiting gate-opening call');
+ await lf('call').selectOption('gate-open');await lf('assign-person').selectOption('person-1');await lf('dispatch').click();await expect(lf('manager-msg')).toContainText('Wrong department');
+ await lf('assign-person').selectOption('person-3');await lf('dispatch').click();await expect(lf('manager-msg')).toContainText('dispatched');
+ await panel.getByRole('button',{name:'4×'}).click();await expect(lf('admission')).toContainText('Open',{timeout:60000});
+ await expect.poll(async()=>Number(await lf('admission').getAttribute('data-admitted')),{timeout:90000}).toBeGreaterThan(0);
+ await lf('gate-view').click();await panel.getByRole('button',{name:'Pause'}).click();await lf('admission').scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('virtual-admissions-and-gates.png')});
+ await panel.getByRole('button',{name:'4×'}).click();await expect.poll(async()=>Number(await lf('admission').getAttribute('data-exited')),{timeout:120000}).toBeGreaterThan(0);
+ await panel.getByRole('button',{name:'Pause'}).click();await page.screenshot({path:info.outputPath('virtual-checkout.png')});
+});

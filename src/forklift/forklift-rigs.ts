@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import {rememberBorrowedResources,type Owned} from '../render/dispose-scene';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {FESTIVAL_MODEL_URLS} from '../festival/festival-kit';
-import {KIT_MODEL_URLS} from '../truss/kit-bench';
+import {cargoArtSpec,cargoArtUrl,fitCargoArt,type CargoArtSpec} from './cargo-art';
 import { buildEquipmentModel } from '../render/equipment-models';
+import {buildSupportPallet,supportPalletHeight,supportPalletVariant,PALLET_IDS,type PalletVariant} from '../render/pallet-models';
 import { equipmentDef } from '../game/equipment';
 import {
   FLEET_MODELS,
@@ -110,6 +111,8 @@ function hideProcedural(nodes: readonly THREE.Object3D[]): number {
 }
 
 const materials = new Map<string, THREE.MeshStandardMaterial>();
+const sharedMaterials=new WeakSet<THREE.Material>();
+export const isSharedForkliftMaterial=(m:THREE.Material)=>sharedMaterials.has(m);
 const TAU = Math.PI * 2;
 
 export function mat(color: string, rough = 0.68, metal = 0.05): THREE.MeshStandardMaterial {
@@ -117,7 +120,7 @@ export function mat(color: string, rough = 0.68, metal = 0.05): THREE.MeshStanda
   let found = materials.get(key);
   if (!found) {
     found = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
-    materials.set(key, found);
+    materials.set(key, found);sharedMaterials.add(found);
   }
   return found;
 }
@@ -822,7 +825,40 @@ export interface CargoVisual {
   group: THREE.Group;
   model: THREE.Object3D;
   dims: [number, number, number];
-  loadArt:()=>Promise<void>;disposeArt:()=>void;artState:'procedural'|'loading'|'glb'|'fallback';
+  borrowed:ReadonlySet<Owned>;loadArt:()=>Promise<void>;disposeArt:()=>void;artState:'procedural'|'loading'|'glb'|'fallback';
+}
+
+/** Compact offline visuals for the four mismatched load skins; real GLBs
+ * replace them on availability. No simulation values are derived here. */
+function cargoArtFallback(spec:CargoArtSpec){
+  const g=new THREE.Group(),steel='#b9c6cf',dark='#434d58',blue='#376dac';
+  const box=(size:[number,number,number],pos:[number,number,number],color:string)=>addBox(g,size,pos,color,{rough:.75});
+  if(spec.assetId==='heras-stillage'){
+    box([3.0,.16,1.2],[0,.10,0],blue);
+    for(const x of [-1.42,1.42])for(const z of [-.5,.5])box([.10,.75,.10],[x,.43,z],blue);
+    for(const x of [-1.42,1.42])box([.1,.1,1.2],[x,.55,0],blue);
+    for(let j=0;j<4;j++){const z=(j-1.5)*.24;
+      for(const x of [-1.32,1.32])box([.06,1.55,.06],[x,.91,z],steel);
+      for(const y of [.19,1.65])box([2.7,.06,.06],[0,y,z],steel);
+      for(let x=-1.24;x<1.3;x+=.20)box([.016,1.42,.017],[x,.91,z],steel);
+      for(let y=.31;y<1.6;y+=.18)box([2.64,.015,.016],[0,y,z],steel);
+    }
+  }else if(spec.assetId==='mojo-front-barrier'){
+    box([1.55,.07,1.0],[0,.035,0],steel);
+    box([1.48,.94,.09],[0,.57,-.13],dark);
+    for(let x=-.65;x<=.70;x+=.055)box([.019,.92,.02],[x,.57,-.07],steel);
+    for(const x of [-.73,0,.73])box([.065,1.0,.07],[x,.59,-.13],steel);
+    for(const y of [.115,1.07])box([1.55,.07,.08],[0,y,-.13],steel);
+    for(const x of [-.65,.65]){const brace=box([.055,1.02,.055],[x,.49,-.3],steel);brace.rotation.x=-.42;}
+  }else if(spec.assetId==='flooring-heavy-trackway-mat'){
+    box([3.22,.12,1.54],[0,.06,0],dark);
+    for(let x=-1.52;x<1.55;x+=.22)for(let z=-.65;z<.71;z+=.24)box([.12,.023,.10],[x,.13,z],'#59616a');
+    for(const x of [-1.48,1.48])for(const z of [-.66,.66])box([.17,.04,.18],[x,.13,z],steel);
+  }else if(spec.assetId==='festival-ballast'){
+    box([1.10,.87,.80],[0,.435,0],'#b0afb0');
+    for(const x of [-.26,.26]){box([.04,.13,.04],[x,.91,0],dark);box([.18,.04,.04],[x+.07,.98,0],dark);box([.04,.13,.04],[x+.14,.91,0],dark);}
+  }else throw new Error('No fallback cargo art for '+spec.assetId);
+  return g;
 }
 
 /** Existing kit model wrapped in a bright pallet, scaled from LOAD OUT cells to forklift world metres. */
@@ -832,19 +868,50 @@ export function buildCargoVisual(load: ForkliftLoadDef): CargoVisual {
   outer.name = `ff-load-${load.id}`;
   outer.scale.setScalar(CELL);
   const [w, h, d] = def.dims;
-  const pallet = addBox(outer, [w * 0.94, 0.13, d * 0.94], [0, -h / 2 + 0.02, 0], '#bd8a4d', { rough: 0.86 });
-  pallet.receiveShadow = true;
-  const model = buildEquipmentModel(load.equipmentType).clone(true);
+  const pallet=buildSupportPallet(w,h,d,supportPalletVariant(load.id));outer.add(pallet);
+  const spec=cargoArtSpec(load.id);
+  // Native kit files are streamed on first use, so show the right kind of load
+  // even in a cold/offline session. The feet use the existing rubber-foot
+  // prototype; these other small fallbacks represent the labelled stock only.
+  let fallbackTemplate:THREE.Group|null=null;
+  const fallback=spec&&!spec.procedural?(fallbackTemplate=cargoArtFallback(spec)):null;
+  const model = spec?fitCargoArt(fallback??buildEquipmentModel(load.equipmentType),[w,h,d],spec):buildEquipmentModel(load.equipmentType).clone(true);
+  const ownPallet=load.equipmentType==='cable-ramp-pallet'||PALLET_IDS.includes(load.equipmentType as PalletVariant);
+  if(!spec&&!ownPallet){
+    // Fit the stock above the open support, retaining original collision dimensions.
+    const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+    const bottom=-h/2+supportPalletHeight(h),stackOffset=load.id.startsWith('steeldeck_')?.3:0,scale=Math.min(1,(h-supportPalletHeight(h)-stackOffset)/Math.max(.001,size.y));
+    model.scale.y*=scale;model.position.y=bottom-bounds.min.y*scale;
+  }
   if (load.id.startsWith('steeldeck_')) {
     // A forklift "stack" should look like several decks, not a single lonely slab.
     const second = model.clone(true);
-    second.position.y = -0.3;
+    second.position.y += 0.3;
     outer.add(second);
   }
   outer.add(model);
-  const assetId=load.equipmentType==='base_plate_dolly'?'base-plate-dolly':load.equipmentType;
-  const url=FESTIVAL_MODEL_URLS[assetId]??(KIT_MODEL_URLS as Record<string,string>)[assetId];
+  if(spec)pallet.visible=spec.keepPallet;
+  else if(ownPallet)pallet.visible=false;
+  const assetId=spec?.assetId??(load.equipmentType==='base_plate_dolly'?'base-plate-dolly':load.equipmentType);
+  const url=spec?.procedural?undefined:cargoArtUrl(assetId);
   let alive=true,owned:THREE.Group|null=null;
   const dispose=(g:THREE.Group)=>{const geos=new Set<THREE.BufferGeometry>(),mats=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();g.traverse(o=>{if(o instanceof THREE.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const v of Object.values(m))if(v instanceof THREE.Texture)textures.add(v);}}});geos.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());textures.forEach(t=>t.dispose());};
-  const art:CargoVisual={group:outer,model,dims:[w,h,d],artState:'procedural',async loadArt(){if(!url||!alive)return;art.artState='loading';try{const root=(await new GLTFLoader().loadAsync(url)).scene;if(!alive){dispose(root);return;}const b=new THREE.Box3().setFromObject(root),size=b.getSize(new THREE.Vector3()),centre=b.getCenter(new THREE.Vector3()),scale=Math.min(w/Math.max(.001,size.x),h/Math.max(.001,size.y),d/Math.max(.001,size.z));root.position.sub(centre).multiplyScalar(scale);root.scale.multiplyScalar(scale);root.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});model.visible=false;pallet.visible=false;outer.add(root);owned=root;art.artState='glb';}catch{if(alive)art.artState='fallback';}},disposeArt(){alive=false;if(owned){owned.removeFromParent();dispose(owned);owned=null;}}};return art;
+  // Fallback boxes use the long-lived shared mat() cache; only their own
+  // geometries are disposable here, never the shared material instances.
+  const releaseFallback=()=>{if(fallbackTemplate){model.removeFromParent();const geo=new Set<THREE.BufferGeometry>();fallbackTemplate.traverse(o=>{if(o instanceof THREE.Mesh)geo.add(o.geometry);});geo.forEach(g=>g.dispose());fallbackTemplate=null;}};
+  const borrowed=new Set<Owned>();rememberBorrowedResources(pallet,borrowed);if(!fallbackTemplate)rememberBorrowedResources(model,borrowed);else model.traverse(o=>{if(o instanceof THREE.Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if(isSharedForkliftMaterial(m))borrowed.add(m);});
+  const art:CargoVisual={group:outer,model,borrowed,dims:[w,h,d],artState:'procedural',async loadArt(){
+    if(!url||!alive)return;art.artState='loading';
+    let root:THREE.Group|null=null;
+    try{
+      root=(await new GLTFLoader().loadAsync(url)).scene;
+      if(!alive){dispose(root);return;}
+      let fitted:THREE.Group;
+      if(spec)fitted=fitCargoArt(root,[w,h,d],spec);
+      else{const b=new THREE.Box3().setFromObject(root),size=b.getSize(new THREE.Vector3()),centre=b.getCenter(new THREE.Vector3()),scale=Math.min(w/Math.max(.001,size.x),h/Math.max(.001,size.y),d/Math.max(.001,size.z));root.position.sub(centre).multiplyScalar(scale);root.scale.multiplyScalar(scale);if(ownPallet)root.position.y-=(h-size.y*scale)/2;fitted=root;}
+      fitted.traverse(o=>{if(o instanceof THREE.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+      model.visible=false;releaseFallback();pallet.visible=spec?.keepPallet??false;
+      outer.add(fitted);owned=fitted;art.artState='glb';
+    }catch{if(root)dispose(root);if(alive)art.artState='fallback';}
+  },disposeArt(){alive=false;releaseFallback();if(owned){owned.removeFromParent();dispose(owned);owned=null;}}};return art;
 }

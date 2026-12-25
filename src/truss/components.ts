@@ -1,3 +1,4 @@
+import {MOJO_SPECIAL_KIT} from '../festival/mojo-special-kit';
 import {TOURING_TRANSPORT_KIT} from '../touring/touring-transport-kit';
 import { PROLIGHT_KIT } from './prolight-kit';
 import { PIT_VARIANT_KIT } from '../barrier/pit-variant-kit';
@@ -31,8 +32,9 @@ import { vAdd, vCross, vDot, vEq, vKey, vScale } from './types';
 import { LED_RIG_PARTS } from '../led/led-rigging-kit';
 import { TOURING_LIGHTS, ACCESS_COMPONENTS } from '../touring/touring-kit';
 import {ENTRANCE_KIT} from '../festival/entrance-kit';
-import {SECURITY_KIT,SECURITY_CABIN} from '../festival/security-kit';
+import {SECURITY_SCENERY_KIT,SECURITY_CABIN} from '../festival/security-kit';
 import {MEDICAL_KIT} from '../festival/medical-kit';
+import {CLEANING_KIT} from '../festival/cleaning-kit';
 import { FESTIVAL_BLUEPRINTS,scaffoldKitItem } from '../festival/festival-kit';
 
 /* -------------------------------------------------------------------------- */
@@ -781,10 +783,20 @@ for(const [i,p] of ENTRANCE_KIT.entries()) COMPONENT_LIST.push({
  paletteGroup:'sitekit',paletteOrder:1270+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,
  tags:['event-scenery','site-access','catalogue-only']
 });
-for(const [i,p] of SECURITY_KIT.entries()) COMPONENT_LIST.push({
+for(const [i,p] of SECURITY_SCENERY_KIT.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.name.slice(0,24),category:'dressing',shape:'handover-display',variant:'security-scenery',description:p.notes,
  paletteGroup:'sitekit',paletteOrder:1260+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,
  tags:['security-scenery','site-access','catalogue-only']
+});
+for(const [i,p] of MOJO_SPECIAL_KIT.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.name.slice(0,24),category:'dressing',shape:'handover-display',variant:'mojo-special',description:p.notes,
+ paletteGroup:'sitekit',paletteOrder:1310+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,
+ tags:['mojo-special',p.kind==='catering'?'catering':'security-scenery','catalogue-only']
+});
+for(const [i,p] of CLEANING_KIT.entries()) COMPONENT_LIST.push({
+ id:p.id,name:p.name,short:p.name.slice(0,24),category:'dressing',shape:'handover-display',variant:'cleaning-kit',description:p.notes+' Game-only kit; no real capacity or waste handling specifications.',
+ paletteGroup:'sitekit',paletteOrder:1290+i,weightKg:1,orientationMode:'yaw',ports:[],occupancy:{kind:'fixture'},cosmetic:true,
+ tags:['cleaning-kit','site-access','catalogue-only']
 });
 for(const [i,p] of MEDICAL_KIT.entries()) COMPONENT_LIST.push({
  id:p.id,name:p.name,short:p.name.slice(0,24),category:'dressing',shape:'handover-display',variant:'medical-welfare',description:p.notes,

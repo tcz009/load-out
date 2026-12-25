@@ -592,6 +592,7 @@ export class AudioEngine {
 
   // Music state
   private musicRequestedCue: MusicCueName = DEFAULT_MUSIC_CUE;
+  private musicRecordedOnly = false;
   private musicPlayingCue: MusicCueName | null = null;
   private musicKind: MusicSourceKind | null = null;
   private musicActualTrack: string | null = null;
@@ -1264,9 +1265,10 @@ export class AudioEngine {
    * Accepts new names ('menu' | 'loading' | 'timed') and legacy names
    * ('bay' -> loading, 'forklift' -> menu). Loads only the requested cue.
    */
-  setMusicCue(cue: MusicCueInput): void {
+  setMusicCue(cue: MusicCueInput, options: {recordedOnly?:boolean} = {}): void {
     if (this.disposed) return;
     const next = resolveMusicCue(cue);
+    this.musicRecordedOnly=options.recordedOnly===true;
     if (next === this.musicRequestedCue) {
       if (
         this.musicLoadStarted &&
@@ -1424,6 +1426,7 @@ export class AudioEngine {
     if (this.hiddenForVisibility) return;
     if (this.musicPlayingCue === cue) return;
     if (!chosen) {
+      if(this.musicRecordedOnly){this.stopMusic();return;}
       // Every supplied and legacy file failed: keep the procedural soundtrack.
       this.startSynthForCue(cue);
       return;

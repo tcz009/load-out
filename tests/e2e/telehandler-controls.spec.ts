@@ -1,0 +1,25 @@
+import {expect,test} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+test('native touch diagonal drive, precision, hand release and cancellation',async({page,browserName},info)=>{
+ test.skip(browserName!=='chromium','CDP native multi-touch is Chromium-specific');
+ await boot(page);await openWorkshopJob(page,'open-telehandler');const job=page.locator('.tele-job');
+ await expect(job).toHaveAttribute('data-ready','true',{timeout:60000});
+ await job.locator('[data-tel-scenario]').selectOption('TH006');
+ const pos=async()=> (await job.getAttribute('data-pose'))!.split(',').map(Number),initial=await pos();
+ const cdp=await page.context().newCDPSession(page),stick=job.locator('[data-tel-stick]');
+ await stick.scrollIntoViewIfNeeded();const b=(await stick.boundingBox())!,x=b.x+b.width/2,y=b.y+b.height/2;
+ const start=(x:number,y:number)=>cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
+ const drag=(x:number,y:number)=>cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y,id:1}]});
+ const end=()=>cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await start(x,y);await page.waitForTimeout(150);expect(await pos()).toEqual(initial);
+ await drag(x+22,y-30);await expect(job).toHaveAttribute('data-motion','forward');
+ await expect.poll(async()=> (await pos())[4]).toBeGreaterThan(.035);
+ await page.screenshot({path:info.outputPath('telehandler-thumb-drive.png')});
+ await end();await expect(job).toHaveAttribute('data-motion','stopped');const stopped=await pos();await page.waitForTimeout(240);expect(await pos()).toEqual(stopped);
+ await job.locator('[data-tel-action=restart]').tap();await job.locator('[data-tel-action=precision]').tap();await expect(job).toHaveAttribute('data-precision','true');
+ await start(x,y);await drag(x,y+30);await expect(job).toHaveAttribute('data-motion','reverse');
+ await cdp.send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});await expect(job).toHaveAttribute('data-stick','0.000,0.000');await expect(job).toHaveAttribute('data-motion','stopped');
+ const cancelled=await pos();await page.waitForTimeout(250);expect(await pos()).toEqual(cancelled);
+ await job.locator('[data-tel-view]').selectOption('cab');await expect(job).toHaveAttribute('data-camera','cab');
+ await page.screenshot({path:info.outputPath('telehandler-precision-cab.png')});
+});

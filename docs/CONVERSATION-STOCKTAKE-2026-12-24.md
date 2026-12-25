@@ -1,0 +1,3 @@
+# LOAD OUT — game feature stocktake
+
+The Operations Manual is the current in-game catalogue of equipment, jobs, media, progression and connections. The full game includes authored equipment, managed event builds, venue presets, operating simulations, training and logistics. The local beta review prioritized visual quality, usable controls, audio identity, performance, full job completion and saved-progress compatibility. See DEVELOPMENT-ROADMAP.md, QA-REPORT.md, WORKING-SITE-CAMPAIGN.md and the current CHANGELOG.md for implemented features and remaining work. Actual gameplay and automated regressions are distinct from visual acceptance on a physical device.

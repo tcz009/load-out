@@ -71,8 +71,8 @@ describe('Fleet v1.1 asset map', () => {
   it('promotes every supplied slot to a production manifest entry with a real file and matching size', () => {
     expect(ASSET_MANIFEST.manifestVersion).toBe(readFileSync(join(ROOT, 'VERSION'), 'utf8').trim());
     expect(ASSET_MANIFEST.targetGameVersion).toBe('2.2.0');
-    expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(71);
-    expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model' && entry.category === 'equipment').map(entry=>entry.id)).toEqual(expect.arrayContaining(['model.equipment.mojo-transport-stillage','model.equipment.stage-hardware-tin','model.equipment.steelshield-panel-high','model.equipment.steelshield-panel-low','model.equipment.steelshield-pedestrian-gate','model.equipment.steelshield-vehicle-gate','model.equipment.steelshield-transport-stillage','model.equipment.pit-straight-1m','model.equipment.pit-dolly-loaded','model.equipment.pit-angle-5p63','model.equipment.queue-belt-chrome-red']));
+    expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(100);
+    expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model' && entry.category === 'equipment').map(entry=>entry.id)).toEqual(expect.arrayContaining(['model.equipment.mojo-transport-stillage','model.equipment.stage-hardware-tin','model.equipment.steelshield-panel-high','model.equipment.steelshield-panel-low','model.equipment.steelshield-pedestrian-gate','model.equipment.steelshield-vehicle-gate','model.equipment.steelshield-transport-stillage','model.equipment.pit-straight-1m','model.equipment.pit-dolly-loaded','model.equipment.pit-angle-5p63','model.equipment.queue-belt-chrome-red','model.equipment.cleaning-litter-bin','model.equipment.cleaning-wheelie-bin','model.equipment.cleaning-skip','model.equipment.cleaning-cart','model.equipment.cable-ramp-pallet']));
     expect(ASSET_MANIFEST.assets.filter((entry) => entry.status === 'planned')).toHaveLength(40);
     for (const slot of slots) {
       const entry = getAsset(slot.id as never);

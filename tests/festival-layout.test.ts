@@ -66,3 +66,6 @@ describe('Field to Festival approved 3D layout',()=>{
     expect(FIELD_LAYOUT.show[0].parts).toHaveLength(0);
   });
 });
+
+import {FIELD_LAYOUT as feedbackLayout,MEDICAL_FIELD_CHECKPOINT as medicalStep} from '../src/festival/festival-layout';
+it('has all six cable ramp sections and the individual medical point at their preserved steps',()=>{expect(medicalStep).toBe(35);expect(feedbackLayout.power[1].parts.filter(p=>p.id==='power-cable-cover-closed')).toHaveLength(6);expect(feedbackLayout.welfare[3].parts.map(p=>p.id)).toEqual(expect.arrayContaining(['medical-tent','medical-crew','medical-ambulance']));});

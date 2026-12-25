@@ -1,6 +1,8 @@
 import * as T from 'three';
 import {addBox,addCylinder,buildForklift} from '../forklift/forklift-rigs';
 import {FORKLIFTS} from '../forklift/forklift-data';
+import {VehicleRig} from '../render/vehicle-model';
+import {vehicleDef} from '../game/vehicles';
 import {kitModel,loadKitModels} from '../truss/kit-models';
 import {KIT_COMPONENT_THUMBNAILS,type KitModelId} from '../truss/kit-bench';
 import type {AudioEngine} from '../game/audio';
@@ -10,7 +12,10 @@ import {markCrew} from '../venues/creative-career';
 import {human,pose} from './barrier-shift';
 import {LOGISTICS_KIT} from './logistics-kit';
 import {PIT_DOLLY_VISUAL} from './pit-variant-kit';
-import {LOGISTICS_MODELS,LOGISTICS_NAMES,newLogisticsState,logisticsStep,remainingStock,logisticsWidth,slotYaw,logisticsTurnLabel,totalHardware,logisticsHardware,gateCargo,foldedCargo,isSeparateGate,readLogistics,writeLogistics,type LogisticsAction,type LogisticsJob,type LogisticsKind,type LogisticsState,type LogisticsSlot} from './logistics-plan';
+import {buildMegaGateMotion,buildMojoFoldMotion} from './pit-variant-art';
+import {makeMojoCrew} from './mojo-crew-actor';
+import {crewBeat,forkliftBeat,crowdReleased,smooth} from './mojo-motion';
+import {LOGISTICS_MODELS,LOGISTICS_NAMES,newLogisticsState,logisticsStep,remainingStock,logisticsWidth,slotYaw,logisticsTurnLabel,totalHardware,logisticsHardware,gateCargo,foldedCargo,isSeparateGate,surveyKinds,readLogistics,writeLogistics,type LogisticsAction,type LogisticsJob,type LogisticsKind,type LogisticsState,type LogisticsSlot} from './logistics-plan';
 import './logistics-shift.css';
 
 export const preloadLogistics=(job?:LogisticsJob)=>loadKitModels(job?.mode?[...new Set(job.slots.map(s=>LOGISTICS_MODELS[s.kind])),'stage-hardware-tin',...(job.mode==='arena'?['pit-dolly-empty','pit-folded']:[])]:[...LOGISTICS_KIT.map(p=>p.id),'mojo-front-barrier']);
@@ -20,8 +25,13 @@ const CREW=new T.Vector3(-3.8,0,3.2),ARENA_CREW=new T.Vector3(-2.45,0,4.65);
 const clamp=(n:number)=>T.MathUtils.clamp(n,0,1);
 const ease=(n:number)=>n*n*(3-2*n);
 const target=(s:LogisticsSlot)=>new T.Vector3(s.x,0,s.z);
-const kindCode:Record<LogisticsKind,string>={mojo:'M','shield-high':'H','shield-low':'L','shield-person':'P','shield-vehicle':'V','pit-straight-1m':'1m','pit-angle-45':'45°','pit-angle-22p5':'22.5°','pit-angle-11p25':'11.25°','pit-angle-5p63':'5.63°','pit-reverse-angle':'REV','pit-flexible':'FLX','pit-gate-1m':'G1','pit-snake-gate':'SNAKE','pit-gate-2m':'G2','pit-end-left':'L-END','pit-end-right':'R-END','queue-belt-chrome-black':'BLACK','queue-belt-chrome-red':'RED'};
+const kindCode:Record<LogisticsKind,string>={mojo:'M','shield-high':'H','shield-low':'L','shield-person':'P','shield-vehicle':'V','pit-straight-1m':'1m','pit-angle-45':'45°','pit-angle-22p5':'22.5°','pit-angle-11p25':'11.25°','pit-angle-5p63':'5.63°','pit-reverse-angle':'REV','pit-flexible':'FLX','pit-gate-1m':'G1','pit-cable-gate':'CABLE','pit-snake-gate':'SNAKE','pit-gate-2m':'G2','pit-mega-exit':'MEGA','pit-end-left':'L-END','pit-end-right':'R-END','pit-g3-black-1m':'G3','pit-straight-half-silver':'½S','pit-g3-black-half':'½B','pit-reverse-22p5':'R22','pit-snake-runner':'RUN','pit-wedge-5p5':'WEDGE','pit-vario-30':'V+','pit-vario-reverse-30':'V−','pit-flex-60':'F+','pit-flex-reverse-60':'F−','queue-belt-chrome-black':'BLACK','queue-belt-chrome-red':'RED'};
 const thumbnail=(id:string)=>KIT_COMPONENT_THUMBNAILS[id]??'';
+/** Schematic of only fictional game slots, with no construction dimensions. */
+function surveyDrawing(job:LogisticsJob){
+ const X=(x:number)=>Math.round((72+(x+1)*25)*10)/10,Y=(z:number)=>Math.round((140+z*25)*10)/10;
+ return '<svg class="bl-sheet-svg" viewBox="0 0 300 235" role="img" aria-label="Fictional game drawing of Stage, FOH, three numbered barrier runs and cable positions"><rect width="300" height="235" fill="#f9fafb"/><path d="M132 55 L132 200" fill="none" stroke="#d8a63a" stroke-width="5" stroke-dasharray="4 5"/><rect x="82" y="12" width="100" height="36" rx="3" fill="#e4e9ee" stroke="#8593a0"/><rect x="117" y="48" width="30" height="16" fill="#e4e9ee" stroke="#8593a0"/><text x="132" y="34" text-anchor="middle" font-size="11" fill="#294155">STAGE</text><rect x="110" y="198" width="44" height="20" rx="2" fill="#e4e9ee" stroke="#8593a0"/><text x="132" y="211" text-anchor="middle" font-size="10" fill="#294155">FOH</text>'+job.slots.map((t,i)=>{const x=X(t.x),y=Y(t.z),w=Math.max(10,logisticsWidth(t.kind)*24),col=t.kind==='pit-cable-gate'?'#a97716':isSeparateGate(job,t.kind)?'#a15130':'#315b8a';return '<g transform="translate('+x+' '+y+') rotate('+(-slotYaw(t)*180/Math.PI)+')"><rect x="'+(-w/2)+'" y="-3" width="'+w+'" height="6" rx="1" fill="'+col+'" stroke="#f9fafb" stroke-width=".8"/></g><text x="'+(t.id.startsWith('C')?x+12:x)+'" y="'+(t.id.startsWith('C')?y+2:y+(i%2?13:-8))+'" text-anchor="'+(t.id.startsWith('C')?'start':'middle')+'" font-size="8.5" font-weight="700" fill="#203c55">'+t.id+' '+kindCode[t.kind]+'</text>';}).join('')+'<text x="8" y="228" font-size="7.5" font-weight="700" fill="#536679">GAME PLAN ONLY · NOT A REAL CROWD PLAN</text></svg>';
+}
 function unit(id:string,raw=false){
  const original=kitModel(id as KitModelId);if(!original)throw new Error('Barrier logistics artwork unavailable: '+id);
  const g=original.clone(true);if(raw){const root=new T.Group();root.add(g);return root;}const b=new T.Box3().setFromObject(g),c=b.getCenter(new T.Vector3());
@@ -33,8 +43,9 @@ function panel(s:LogisticsSlot){
  if(d.z>d.x)g.rotation.y=Math.PI/2;
  g.scale.setScalar(logisticsWidth(s.kind)/Math.max(long,.01));return g;
 }
-type Motion={time:number;duration:number;from:T.Vector3;to:T.Vector3;kind:'forklift'|'crew';slot?:LogisticsSlot;reverse:boolean;carrier?:'main'|'gate'};
+type Motion={time:number;duration:number;from:T.Vector3;to:T.Vector3;kind:'forklift'|'crew';slot?:LogisticsSlot;reverse:boolean;carrier?:'main'|'gate';crewStart?:T.Vector3[];stockY?:number;forkStart?:T.Vector3;forkYaw?:number};
 const phaseText:Record<LogisticsState['phase'],string>={
+ survey:'Read each game drawing run and count the parts. Confirm the manifest before the truck arrives.',
  delivery:'Read the manifest and receive the correct truck.',
  'gate-delivery':'The folded dolly is staged. Unload the separate gate carrier.',
  'gate-collect':'Folded dolly collected. Collect the empty gate carrier too.',
@@ -75,9 +86,20 @@ export class LogisticsShift {
  private tin:T.Group|null=null;
  private pieces=new Map<string,T.Group>();
  private locks=new Map<string,T.Mesh>();
- private crew=[human('#e9d139','#ba845d',true),human('#ed942d','#986443',true)];
+ private cableApproaches=new Map<string,T.Group>();
+ private cablePath:T.Group|null=null;
+ private megaRig:ReturnType<typeof buildMegaGateMotion>|null=null;
+ private megaSlot:string|null=null;
+ private mojoCrew:ReturnType<typeof makeMojoCrew>|null=null;
+ private folding:ReturnType<typeof buildMojoFoldMotion>|null=null;
+ private showElapsed=0;
+ private actionStage='';
+ private baseCameraTarget=new T.Vector3();
+ private baseHalfWidth=7;
+ private crew:ReturnType<typeof human>[]=[];
  private fork=buildForklift(FORKLIFTS[0]);
  private truck:T.Group;
+ private nativeTruck:VehicleRig|null=null;
  private bulbs:T.Mesh[]=[];
  private spectators:ReturnType<typeof human>[]=[];
  private motion:Motion|null=null;
@@ -108,6 +130,8 @@ export class LogisticsShift {
 
   for(let i=0;i<job.slots.length;i++){
    const s=job.slots[i],g=panel(s);this.pieces.set(s.id,g);this.scene.add(g);
+   if(s.kind==='pit-mega-exit'){this.megaRig=buildMegaGateMotion();this.megaSlot=s.id;this.megaRig.root.visible=false;g.add(this.megaRig.root);}
+   if(s.kind==='pit-cable-gate'){const guide=new T.Group();for(const sign of [-1,1]){const z=sign*.87;addBox(guide,[.54,.055,.43],[0,.034,z],'#20272d');addBox(guide,[.34,.065,.28],[0,.06,z],'#e3b337');for(const x of [-.17,.17])addBox(guide,[.045,.07,.43],[x,.055,z],'#192229');}for(const x of [-.07,.07])addCylinder(guide,.012,1.55,[x,.044,0],'#20252a',{rot:[Math.PI/2,0,0],seg:6});guide.position.copy(target(s));guide.rotation.y=slotYaw(s);this.cableApproaches.set(s.id,guide);this.scene.add(guide);}
    const base=new T.Group();const width=logisticsWidth(s.kind);
    addBox(base,[width,.018,.47],[0,.02,0],'#304b4c');for(const z of [-.23,.23])addBox(base,[width,.025,.04],[0,.038,z],'#e9c85d');
    base.rotation.y=slotYaw(s);base.position.copy(target(s));this.scene.add(base);
@@ -121,17 +145,27 @@ export class LogisticsShift {
   }
   if(job.mode!=='queue'){this.tin=unit('stage-hardware-tin');this.tin.position.set(RACK.x+1.05,0,RACK.z+.95);this.scene.add(this.tin);}
 
-  for(const p of this.crew)this.scene.add(p.root);
-  this.fork.root.rotation.y=-Math.PI/2;this.scene.add(this.fork.root);
-  this.truck=this.truckArt(job.truck);if(job.mode==='arena')this.truck.scale.x=1.25;this.truck.position.set(DOCK.x,0,3.55);this.truck.rotation.y=0;this.scene.add(this.truck);
+  if(job.survey){
+   this.mojoCrew=makeMojoCrew();for(const [i,a] of this.mojoCrew.actors.entries()){a.root.position.copy(ARENA_CREW).add(new T.Vector3(i===0?-.45:.45,0,0));a.root.rotation.y=Math.PI;this.scene.add(a.root);}
+   this.folding=buildMojoFoldMotion();this.folding.root.visible=false;this.scene.add(this.folding.root);
+  }else{this.crew=[human('#e9d139','#ba845d',true),human('#ed942d','#986443',true)];for(const p of this.crew)this.scene.add(p.root);}
+  this.fork.root.rotation.y=Math.PI;this.fork.root.position.set(-4.5,0,this.gateRack?6.1:4.5);this.scene.add(this.fork.root);
+  if(job.survey){
+   const rig=new VehicleRig(vehicleDef('artic44'),{primary:'#263c75',stripe:'#ffce49'});this.nativeTruck=rig;this.truck=rig.root;rig.root.scale.set(.55,.5,.5);rig.root.position.set(DOCK.x-1.375,.55,-4.95);rig.setCameraSide(1);rig.setDoorOpenness(1,true);this.scene.add(rig.root);
+   void rig.loadFleetModel().then(()=>{if(!this.dead){this.root.dataset.truckArt=rig.getFleetState().status;rig.setCameraSide(1);rig.setDoorOpenness(1,true);}});
+   void this.fork.loadFleetModel().then(()=>{if(!this.dead){this.root.dataset.machineArt=this.fork.fleet.status;this.sceneSync();}});
+  }else{this.truck=this.truckArt(job.truck);if(job.mode==='arena')this.truck.scale.x=1.25;this.truck.position.set(DOCK.x,0,3.55);this.truck.rotation.y=0;this.scene.add(this.truck);}
+
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);
   this.root.addEventListener('click',e=>{
    const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-bl]');if(!b||b.disabled)return;
    const k=b.dataset.bl;
    if(k==='exit'){this.exit();return;}
-   if(k==='reset'){this.voice.reset();this.state=newLogisticsState();this.motion=null;this.issue='';writeLogistics(this.job,this.state);this.sync();return;}
+   if(k==='reset'){this.voice.reset();this.state=newLogisticsState(this.job);this.motion=null;this.issue='';writeLogistics(this.job,this.state);this.sync();return;}
    if(this.motion)return;
    let action:LogisticsAction|null=null;
+   if(k==='survey-confirm')action={type:'survey-confirm'};
+   if(k==='count'){const [kind,delta]=b.dataset.value!.split('|');action={type:'count',kind:kind as LogisticsKind,delta:Number(delta) as 1|-1};}
    if(k==='delivery')action={type:'delivery',truck:b.dataset.value as 'Rigid'|'Artic'};
    if(k==='pair')action={type:'pair',members:Number(b.dataset.value) as 1|2};
    if(k==='select')action={type:'select',kind:b.dataset.value as LogisticsKind};
@@ -142,6 +176,7 @@ export class LogisticsShift {
    if(k==='gate-transport')action={type:'gate-transport'};
    if(k==='collect')action={type:'collect'};
    if(k==='inspect')action={type:'inspect',matches:b.dataset.value==='yes'};
+   if(k==='vehicle-gate')action={type:'vehicle-gate',open:b.dataset.value==='open'};
    if(k==='close')action={type:'close'};
    if(k==='return-rack')action={type:'return-rack'};
    if(k==='unbolt')action={type:'unbolt',slot:b.dataset.value!};
@@ -152,7 +187,7 @@ export class LogisticsShift {
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.exit();}},{signal:this.abort.signal});
   this.resize();this.sync();
  }
- private gateCarrier(){const g=new T.Group();addBox(g,[2.35,.15,2.45],[0,.10,0],'#788989',{metal:.6});for(const x of [-1.1,1.1]){addBox(g,[.12,.75,2.45],[x,.48,0],'#a4afb0',{metal:.7});for(const z of [-1.14,1.14])addBox(g,[.12,.8,.12],[x,.50,z],'#66757d',{metal:.7});}for(const z of [-1,1])addBox(g,[2.35,.12,.11],[0,.08,z],'#3a494e',{metal:.6});return g;}
+ private gateCarrier(){const g=new T.Group(),w=this.job.id==='arena-mega-exit'?4.6:2.35,d=Math.max(2.45,gateCargo(this.job).length*1.3);addBox(g,[w,.15,d],[0,.10,0],'#788989',{metal:.6});for(const x of [-w/2+.075,w/2-.075]){addBox(g,[.12,.75,d],[x,.48,0],'#a4afb0',{metal:.7});for(const z of [-d/2+.08,d/2-.08])addBox(g,[.12,.8,.12],[x,.50,z],'#66757d',{metal:.7});}for(const z of [-d/2+.18,d/2-.18])addBox(g,[w,.12,.11],[0,.08,z],'#3a494e',{metal:.6});return g;}
  private queueCart(){const g=new T.Group();addBox(g,[1.8,.12,1.46],[0,.13,0],'#76868a',{metal:.6});for(const x of [-.74,.74])for(const z of [-.62,.62])addCylinder(g,.10,.08,[x,.075,z],'#303943',{rot:[0,0,Math.PI/2],seg:12});addBox(g,[1.8,.07,.07],[0,.84,-.44],'#9facb0',{metal:.7});for(const x of [-.82,.82])addBox(g,[.07,.68,.07],[x,.5,-.44],'#9facb0',{metal:.7});return g;}
  private truckArt(type:'Rigid'|'Artic'){
   const g=new T.Group(),long=type==='Artic'?5.5:4.2;
@@ -189,15 +224,23 @@ export class LogisticsShift {
     const m=new T.Mesh(new T.SphereGeometry(.16,12,8),new T.MeshStandardMaterial({color:i%2?'#b95681':'#569cde',emissive:'#000000'}));m.position.set(x,3.78,-3.5);this.scene.add(m);this.bulbs.push(m);
    }
   }
+  if(this.job.survey){
+   // Distinct original game set: stylised stage appendage, FOH platform, and virtual ramp artwork.
+   addBox(this.scene,[1.35,.58,1.2],[1.4,.29,-3.6],'#293946');addBox(this.scene,[1.35,.12,1.2],[1.4,.63,-3.6],'#60717a');
+   addBox(this.scene,[2.4,.33,1.2],[1.4,.17,2.45],'#3d4956');addBox(this.scene,[2.42,.09,1.22],[1.4,.37,2.45],'#838e96');
+   for(const x of [.86,1.94]){addBox(this.scene,[.76,.36,.42],[x,.59,2.53],'#283849');addBox(this.scene,[.69,.09,.36],[x,.80,2.53],'#5c7483');}
+   const label=new T.Group();const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d')!;ctx.fillStyle='#182b47';ctx.fillRect(0,0,512,96);ctx.fillStyle='#ffcf49';ctx.textAlign='center';ctx.font='700 58px system-ui';ctx.fillText('FOH',256,69);const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(1.9,.36),new T.MeshBasicMaterial({map:texture}));sign.position.set(1.4,.61,3.07);label.add(sign);this.scene.add(label);
+   this.cablePath=new T.Group();for(let i=0;i<6;i++){const z=-1.95+i*.57;addBox(this.cablePath,[.55,.06,.53],[1.4,.035,z],'#232a30');addBox(this.cablePath,[.35,.068,.37],[1.4,.068,z],'#e3b337');}this.scene.add(this.cablePath);this.cablePath.visible=false;
+  }
   for(let i=0;i<8;i++){const p=human(['#8d5167','#456c99','#c7ad65','#6d674e'][i%4],['#b47f58','#7f4b35','#d4a487'][i%3]);this.spectators.push(p);this.scene.add(p.root);p.root.visible=false;}
  }
  private act(action:LogisticsAction){
   const before=this.state,{state,issue}=logisticsStep(this.job,before,action);this.state=state;this.issue=issue??'';
   if(issue){this.audio.play('invalid');writeLogistics(this.job,state);this.sync();return;}
-  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?.08:1.45;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;const duration=reduced?.08:1.45;
   if(action.type==='delivery'||action.type==='collect'||action.type==='return-rack'||action.type==='dispatch'||action.type==='gate-transport'){
    const gate=action.type==='gate-transport',rack=gate?GATE_RACK:RACK,dock=gate?GATE_DOCK:gateCargo(this.job).length?ARENA_DOCK:DOCK;const reverse=action.type==='collect'||action.type==='dispatch'||gate&&['gate-collect','gate-dispatch'].includes(before.phase);
-   this.motion={time:0,duration,from:reverse?rack.clone():dock.clone(),to:reverse?dock.clone():rack.clone(),kind:'forklift',reverse,carrier:gate?'gate':'main'};
+   this.motion={time:0,duration:this.job.survey&&!reduced?3.8:duration,from:reverse?rack.clone():dock.clone(),to:reverse?dock.clone():rack.clone(),kind:'forklift',reverse,carrier:gate?'gate':'main',forkStart:this.fork.root.position.clone(),forkYaw:this.fork.root.rotation.y};
    this.audio.play('pickup');
   }
   if(action.type==='fit'||action.type==='return'){
@@ -205,12 +248,15 @@ export class LogisticsShift {
    const slot=this.job.slots.find(s=>s.id===id);
    if(slot){
     const reverse=action.type==='return';
-    const rack=isSeparateGate(this.job,slot.kind)?GATE_RACK:RACK;this.motion={time:0,duration:duration*.9,from:reverse?target(slot):rack.clone(),to:reverse?rack.clone():target(slot),kind:'crew',slot,reverse};
+    const gate=isSeparateGate(this.job,slot.kind),rack=gate?GATE_RACK:RACK;
+    const stack=foldedCargo(this.job).filter(t=>!before.placed.includes(t.id)).length;
+    const stockY=gate?.18:PIT_DOLLY_VISUAL.deckY+Math.max(0,stack-(reverse?0:1))*PIT_DOLLY_VISUAL.stackStep;
+    this.motion={time:0,duration:this.job.survey&&!reduced?3.15:duration*.9,from:reverse?target(slot):rack.clone(),to:reverse?rack.clone():target(slot),kind:'crew',slot,reverse,stockY,crewStart:this.mojoCrew?.actors.map(c=>c.root.position.clone())};
     this.audio.play('pickup');
    }
   }
   if(this.job.mode!=='queue'&&(action.type==='bolt'||action.type==='unbolt'))void this.audio.playYard('kit.barrier_1');
-  if(action.type==='inspect')this.audio.play('complete');
+  if(action.type==='inspect'){this.showElapsed=0;this.audio.play('complete');}
   if(this.state.phase==='complete'){markCrew('Barriers');this.audio.play('complete');}
   writeLogistics(this.job,state);this.sync();
  }
@@ -218,8 +264,9 @@ export class LogisticsShift {
   if(this.dead)return;
   const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;
   const a=w/h,phase=this.state.phase,transport=['delivery','gate-delivery','pair','collect','gate-collect','strike-delivery','gate-return','dispatch','gate-dispatch'].includes(phase)||this.motion?.kind==='forklift';
-  const show=phase==='show',centerX=transport?-4.9:show?1.85:.4,centerZ=transport?(this.job.mode?2.6:1.25):(this.job.mode?-.55:-.95);
-  const hw=Math.max(transport?4.7:show?5.0:7.0,4.4*a),hh=hw/a;
+  const show=phase==='show',centerX=transport?(this.job.survey?-5.5:-4.9):show?1.85:.4,centerZ=transport?(this.job.survey?-.3:this.job.mode?2.6:1.25):(this.job.mode?-.55:-.95);
+  const hw=Math.max(transport?(this.job.survey?5.95:4.7):show?5.0:7.0,4.4*a),hh=hw/a;
+  this.baseCameraTarget.set(centerX,.55,centerZ);this.baseHalfWidth=hw;
   Object.assign(this.camera,{left:-hw,right:hw,top:hh,bottom:-hh});
   this.camera.position.set(centerX+(a<.9?2.8:7.0),13.5,centerZ+16);this.camera.lookAt(centerX,.55,centerZ);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();
   this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(w,h,false);this.align();
@@ -235,11 +282,15 @@ export class LogisticsShift {
   const s=this.state,total=this.job.slots.length;
   const cue=this.job.mode==='arena'&&s.phase==='build'||this.job.mode&&s.phase==='inspect'?barrierOperationsCue('pit-stillage',s.phase):this.job.mode?null:barrierOperationsCue(this.job.id,s.phase);this.voice.enter(s.phase,cue);
   this.root.dataset.phase=s.phase;this.root.dataset.busy=String(!!this.motion);this.root.dataset.installed=String(s.installed.length);this.root.dataset.placed=String(s.placed.length);
-  const tokens=totalHardware(this.job);this.hud.textContent='Fitted '+s.installed.length+' / '+total+(this.job.mode==='queue'?'':' · Hardware tin '+s.bolts+' / '+(s.phase==='delivery'?0:tokens))+' · Crew '+(s.crew?'2/2':'0/2');
+  const tokens=totalHardware(this.job);this.hud.textContent=s.phase==='survey'?'DRAWING TAKE-OFF · '+Object.values(s.surveyCounts??{}).reduce((a,n)=>a+n,0)+' pieces counted':'Fitted '+s.installed.length+' / '+total+(this.job.mode==='queue'?'':' · Hardware tin '+s.bolts+' / '+(s.phase==='delivery'?0:tokens))+' · Crew '+(s.crew?'2/2':'0/2');
   this.root.dataset.folded=String(foldedCargo(this.job).filter(p=>!s.placed.includes(p.id)).length);this.root.dataset.gates=String(gateCargo(this.job).filter(p=>!s.placed.includes(p.id)).length);
   this.brief.textContent=this.issue||(this.job.mode==='arena'&&s.phase==='build'?'Match the drawing part and arrow. The folded section is carried by the pair; account for its game bolts.':this.job.mode==='arena'&&s.phase==='collect'?'Every game fitting is accounted for. Call the forklift for the empty dolly.':this.job.mode==='queue'&&s.phase==='build'?'Read the reception floor plan. Match each pair’s belt colour and facing arrow.':s.phase==='build'&&this.job.id==='shield-stillage'?'Plan: H high panel · L low panel · P pedestrian gate · V vehicle gate. Match the numbered bay and arrow.':phaseText[s.phase]);
   const B=(text:string,action:string,v='',disabled=false,pressed=false)=>'<button type="button" data-bl="'+action+'" data-value="'+v+'" '+(disabled||this.motion?'disabled ':'')+(pressed?'aria-pressed="true" ':'')+'>'+text+'</button>';
   let html='';
+  if(s.phase==='survey'){
+   const runs=[...new Set(this.job.slots.map(t=>t.label))];
+   html='<div class="bl-drawing-sheet"><strong>RUN SYMBOLS · COUNT EACH PART</strong>'+runs.map(label=>'<div class="bl-drawing-row"><span>'+label+'</span><div>'+this.job.slots.filter(t=>t.label===label).map(t=>'<span class="bl-symbol" title="'+LOGISTICS_NAMES[t.kind]+'">'+t.id+' · '+kindCode[t.kind]+'</span>').join('')+'</div></div>').join('')+'</div><p>Make the virtual truck manifest. Tap + or − beside each part.</p><div class="bl-count-grid">'+surveyKinds(this.job).map(k=>{const n=s.surveyCounts?.[k]??0;return '<div class="bl-count-row"><img src="'+thumbnail(LOGISTICS_MODELS[k])+'" alt=""><span>'+LOGISTICS_NAMES[k]+' <small>('+kindCode[k]+')</small></span>'+'<button type="button" data-bl="count" data-value="'+k+'|-1" aria-label="Decrease '+LOGISTICS_NAMES[k]+' count" '+(n===0?'disabled':'')+'>−</button><strong data-count-kind="'+k+'">'+n+'</strong><button type="button" data-bl="count" data-value="'+k+'|1" aria-label="Increase '+LOGISTICS_NAMES[k]+' count" '+(n>=total?'disabled':'')+'>+</button></div>';}).join('')+'</div>'+B('Confirm kit list · call artic','survey-confirm');
+  }
   if(s.phase==='delivery')html='<p class="bl-manifest">Delivery manifest: <b>'+this.job.truck+'</b> · '+total+(this.job.mode==='arena'?' total · '+foldedCargo(this.job).length+'/'+PIT_DOLLY_VISUAL.capacity+' folded on dolly · '+gateCargo(this.job).length+' separate gate cargo':this.job.mode==='queue'?' pairs / '+(total*2)+' posts on cart' :' pieces in stillage')+'</p>'+B('Receive rigid','delivery','Rigid')+B('Receive artic','delivery','Artic');
   if(s.phase==='gate-delivery')html=B('Unload separate gate carrier','gate-transport');
   if(s.phase==='gate-collect')html=B('Collect empty gate carrier','gate-transport');
@@ -256,7 +307,7 @@ export class LogisticsShift {
   }
   if(s.phase==='collect')html=B(this.job.mode==='arena'?'Collect empty dolly':this.job.mode==='queue'?'Collect empty cart':'Collect empty stillage','collect');
   if(s.phase==='inspect')html=B('Not checked','inspect','no')+B('Drawing and kit match','inspect','yes');
-  if(s.phase==='show')html=B('End show · start strike','close');
+  if(s.phase==='show')html=(this.megaRig?B(s.megaOpen?'Close vehicle gate':'Open vehicle gate','vehicle-gate',s.megaOpen?'close':'open'):'')+B('End show · start strike','close','',!!s.megaOpen);
   if(s.phase==='strike-delivery')html=B(this.job.mode==='arena'?'Bring empty dolly back':this.job.mode==='queue'?'Bring empty cart back':'Bring empty stillage back','return-rack');
   if(s.phase==='strike'){
    if(s.active)html=B('Pair carry '+s.active+' to '+(this.job.mode==='queue'?'cart':isSeparateGate(this.job,this.job.slots.find(t=>t.id===s.active)!.kind)?'gate carrier':this.job.mode==='arena'?'dolly':'stillage'),'return');
@@ -265,39 +316,85 @@ export class LogisticsShift {
   if(s.phase==='dispatch')html=B(this.job.mode==='arena'?'Load folded dolly onto truck':this.job.mode==='queue'?'Load cart onto truck':'Load stillage onto truck','dispatch');
   if(s.phase==='complete')html='<p>FULL SHIFT COMPLETE · '+s.mistakes+' corrections</p>'+B('Play again','reset');
   this.controls.innerHTML=html;
-  this.plan.hidden=!(s.phase==='build'||s.phase==='inspect'||s.phase==='strike');
-  this.plan.innerHTML=this.job.slots.map(t=>{
+  this.plan.hidden=!(s.phase==='survey'||s.phase==='build'||s.phase==='inspect'||s.phase==='strike')||!!(this.job.survey&&this.motion);
+  this.plan.innerHTML=s.phase==='survey'?'<div class="bl-survey-board">'+surveyDrawing(this.job)+'</div>':this.job.slots.map(t=>{
    const fitted=s.installed.includes(t.id),placed=s.placed.includes(t.id),enabled=!this.motion&&s.phase==='build'&&s.kind&&!s.active&&!placed;
-   return '<button class="bl-slot '+(fitted?'fitted':placed?'loose':'')+'" data-slot="'+t.id+'" data-bl="fit" data-value="'+t.id+'" '+(!enabled?'disabled':'')+' aria-label="'+t.id+' '+LOGISTICS_NAMES[t.kind]+' '+logisticsTurnLabel(this.job,t.turn)+'">'+t.id+' '+(this.job.mode?'':kindCode[t.kind]+' ')+logisticsTurnLabel(this.job,t.turn)+(fitted?' ✓':'')+'</button>';
+   return '<button class="bl-slot '+(fitted?'fitted':placed?'loose':'')+'" data-slot="'+t.id+'" data-bl="fit" data-value="'+t.id+'" '+(!enabled?'disabled':'')+' aria-label="'+t.id+' '+LOGISTICS_NAMES[t.kind]+' '+logisticsTurnLabel(this.job,t.turn)+'">'+t.id+' '+(this.job.mode&&!this.job.survey?'':kindCode[t.kind]+' ')+logisticsTurnLabel(this.job,t.turn)+(fitted?' ✓':'')+'</button>';
   }).join('');
   this.resize();this.sceneSync();
  }
  private sceneSync(){
   const s=this.state,phase=s.phase,returning=this.motion?.kind==='crew'&&this.motion.reverse?this.motion.slot?.id:null;
-  if(this.carryFolded)this.carryFolded.visible=false;if(this.carryQueue)this.carryQueue.visible=false;
+  if(this.carryFolded)this.carryFolded.visible=false;if(this.carryQueue)this.carryQueue.visible=false;if(this.folding)this.folding.root.visible=false;
   const dock=gateCargo(this.job).length?ARENA_DOCK:DOCK;const rackAt=['gate-delivery','pair','build','collect','gate-return','strike','dispatch'].includes(phase)?RACK:dock;
-  this.rack.position.copy(rackAt);if(rackAt===dock)this.rack.position.y=.9;this.rack.visible=phase!=='complete';
+  this.rack.position.copy(rackAt);if(rackAt===dock)this.rack.position.y=this.job.survey?.55:.9;this.rack.visible=phase!=='complete'&&phase!=='survey';
   this.payload.forEach((p,i)=>p.visible=i<(this.job.mode==='arena'?foldedCargo(this.job).filter(t=>!s.placed.includes(t.id)&&t.id!==returning).length:this.job.slots.length-s.placed.length));
-  if(this.gateRack){const at=['pair','build','collect','gate-collect','strike','dispatch','gate-dispatch'].includes(phase)?GATE_RACK:GATE_DOCK;this.gateRack.position.copy(at);if(at===GATE_DOCK)this.gateRack.position.y=.9;this.gateRack.visible=phase!=='complete';this.gatePayload.forEach((p,id)=>p.visible=!s.placed.includes(id)&&id!==returning);}
+  if(this.gateRack){const at=['pair','build','collect','gate-collect','strike','dispatch','gate-dispatch'].includes(phase)?GATE_RACK:GATE_DOCK;this.gateRack.position.copy(at);if(at===GATE_DOCK)this.gateRack.position.y=this.job.survey?.55:.9;this.gateRack.visible=phase!=='complete'&&phase!=='survey';this.gatePayload.forEach((p,id)=>p.visible=!s.placed.includes(id)&&id!==returning);}
   this.queuePayload.forEach((p,id)=>p.visible=!s.placed.includes(id)&&id!==returning);
   for(const slot of this.job.slots){
    const p=this.pieces.get(slot.id)!;p.visible=s.placed.includes(slot.id);p.position.copy(target(slot));p.rotation.y=slotYaw(slot);
+   if(slot.id===this.megaSlot&&this.megaRig){const active=phase==='show'&&p.visible;this.megaRig.root.visible=active;p.children.filter(c=>c!==this.megaRig!.root).forEach(c=>c.visible=!active);this.root.dataset.vehicleGate=s.megaOpen?'open':'closed';if(!active)this.megaRig.doors.forEach(d=>d.rotation.y=0);}
    this.locks.get(slot.id)!.visible=s.installed.includes(slot.id);
+   const guide=this.cableApproaches.get(slot.id);if(guide)guide.visible=s.installed.includes(slot.id);
   }
-  this.crew.forEach((p,i)=>{p.root.visible=phase!=='delivery'&&phase!=='complete';p.root.position.copy(this.job.mode?ARENA_CREW:CREW).add(new T.Vector3(i===0?-.45:.45,0,0));pose(p,0);});
-  this.fork.root.position.set(-4.5,0,this.gateRack?6.1:4.5);this.fork.root.rotation.y=Math.PI;this.fork.carriage.position.y=.34;
-  this.fork.root.visible=phase!=='complete';this.truck.visible=phase!=='complete';
+  const cableCount=[...this.cableApproaches.values()].filter(g=>g.visible).length;if(this.cableApproaches.size){this.root.dataset.cableEntry=cableCount===this.cableApproaches.size?'installed':'not-installed';this.root.dataset.cableEntries=String(cableCount);}if(this.cablePath)this.cablePath.visible=this.cableApproaches.size>0&&cableCount===this.cableApproaches.size;
+  if(this.mojoCrew){for(const p of this.mojoCrew.actors){p.root.visible=s.crew&&phase!=='complete'&&phase!=='survey'&&phase!=='show';p.pose(0,false,0,0);}}else this.crew.forEach((p,i)=>{p.root.visible=phase!=='delivery'&&phase!=='survey'&&phase!=='complete';p.root.position.copy(this.job.mode?ARENA_CREW:CREW).add(new T.Vector3(i===0?-.45:.45,0,0));pose(p,0);});
+  // Clear spectators synchronously when the game leaves the handover/show phase.
+  if(!crowdReleased(this.job,s,!!this.motion)){for(const p of this.spectators)p.root.visible=false;this.root.dataset.publicCount='0';}
+
+  if(!this.job.survey){this.fork.root.position.set(-4.5,0,this.gateRack?6.1:4.5);this.fork.root.rotation.y=Math.PI;}if(!this.motion){this.fork.carriage.position.y=.34;if(this.job.survey)this.fork.syncFleet({steer:0,roll:0,lift:0,tilt:0,shift:0});}
+  this.fork.root.visible=phase!=='complete'&&phase!=='survey';this.truck.visible=phase!=='complete'&&phase!=='survey';
+ }
+ private animateMojo(m:Motion,u:number){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let subject=new T.Vector3();let stage='';
+  if(m.kind==='forklift'){
+   const f=forkliftBeat(u),carrier=m.carrier==='gate'?this.gateRack!:this.rack,deck=.55;
+   const startY=m.reverse?0:deck,endY=m.reverse?deck:0,high=Math.max(startY,endY)+.15;
+   carrier.visible=true;carrier.position.copy(m.from).lerp(m.to,f.travel);carrier.position.y=T.MathUtils.lerp(T.MathUtils.lerp(startY,high,f.lift),endY,f.lower);
+   const loaded=carrier.position.clone().add(new T.Vector3(2.05,0,0));loaded.y=0;
+   const approach=m.from.clone().add(new T.Vector3(2.85,0,0));
+   this.fork.root.visible=true;this.fork.root.rotation.y=-Math.PI/2;
+   if(u<.16){this.fork.root.position.copy(m.forkStart??approach).lerp(loaded,f.approach);const delta=loaded.clone().sub(m.forkStart??approach);this.fork.root.rotation.y=T.MathUtils.lerp(Math.atan2(delta.x,delta.z),-Math.PI/2,smooth(f.approach));}
+   else this.fork.root.position.copy(loaded).add(new T.Vector3(.8*f.withdraw,0,0));
+   const lift=carrier.position.y;this.fork.carriage.position.y=.34+lift;this.fork.syncFleet({steer:0,roll:(m.reverse?-1:1)*f.travel*14+f.approach*3+f.withdraw*2,lift:clamp(lift/this.fork.liftTravel),tilt:0,shift:0});
+   subject.copy(carrier.position).add(new T.Vector3(.65,.55,0));stage=f.stage;
+  }else if(m.slot&&this.mojoCrew){
+   const slot=m.slot,folded=!isSeparateGate(this.job,slot.kind),f=crewBeat(u,m.reverse,folded),p=m.from.clone().lerp(m.to,f.travel),yaw=slotYaw(slot),width=logisticsWidth(slot.kind),stock=m.stockY??.18;
+   const panel=this.pieces.get(slot.id)!,fold=this.folding!;
+   const fromY=m.reverse?0:stock,toY=m.reverse?stock:0;
+   const baseY=T.MathUtils.lerp(T.MathUtils.lerp(fromY,.63,smooth((u-.28)/.08)),toY,smooth((u-.67)/.06));
+   p.y=baseY;
+   const foldMotion=folded&&(m.reverse?u>=.16&&u<.30:u>=.73&&u<.88);
+   panel.visible=!folded||(folded&&(m.reverse?u<.16:u>=.88));panel.position.copy(p);panel.rotation.y=yaw;
+   if(folded){this.carryFolded!.visible=!foldMotion&&!panel.visible;this.carryFolded!.position.copy(p);this.carryFolded!.rotation.y=yaw;this.carryFolded!.scale.x=width;fold.root.visible=foldMotion;fold.root.position.copy(p);fold.root.rotation.y=yaw;fold.root.scale.x=width;fold.setOpen(f.open);}
+   const across=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const front=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+   this.mojoCrew.actors.forEach((c,i)=>{
+    const side=i?1:-1,grip=p.clone().addScaledVector(across,side*(width*.38+.20)).addScaledVector(front,.43);grip.y=0;
+    const start=m.crewStart?.[i]??grip,retreat=grip.clone().addScaledVector(front,.32).addScaledVector(across,side*.12);
+    c.root.visible=true;c.root.position.copy(u<.16?start.clone().lerp(grip,f.approach):u>=.88?grip.clone().lerp(retreat,f.retreat):grip);
+    const facing=Math.atan2(p.x-c.root.position.x,p.z-c.root.position.z),move=grip.clone().sub(start);c.root.rotation.y=u<.16&&move.lengthSq()>.01?Math.atan2(move.x,move.z):facing;
+    const crouch=f.grip?1-smooth((baseY-.15)/.5):0;const handle=folded?(foldMotion?.32+.67*f.open:baseY+.10):baseY+.56;
+    c.pose(this.time*9+i*Math.PI,f.walk&&!reduced,crouch,f.grip?1:0,T.MathUtils.clamp(handle,.28,1.28));
+   });
+   subject.copy(p);subject.y=.72;stage=f.stage;
+  }
+  if(stage!==this.actionStage){this.actionStage=stage;this.root.dataset.motionStage=stage;this.brief.textContent=stage+' · '+(m.kind==='crew'?'Two-person game crew':'Forklift delivery');}
+  // Keep the plan readable at rest. During an action, follow the kit with a closer shot.
+  if(!reduced){const mix=smooth(u/.13)*(1-smooth((u-.85)/.15)),a=this.view.clientWidth/Math.max(1,this.view.clientHeight);const center=this.baseCameraTarget.clone().lerp(subject,mix),hw=T.MathUtils.lerp(this.baseHalfWidth,Math.max(m.kind==='forklift'?3.4:2.15,2.0*a),mix);this.camera.left=-hw;this.camera.right=hw;this.camera.top=hw/a;this.camera.bottom=-hw/a;this.camera.position.set(center.x+T.MathUtils.lerp(a<.9?2.8:7,3.7,mix),center.y+T.MathUtils.lerp(12.95,5.7,mix),center.z+T.MathUtils.lerp(16,8.9,mix));this.camera.lookAt(center);this.camera.updateProjectionMatrix();this.camera.updateMatrixWorld();}
  }
  update(dt:number){
   this.time+=dt;
+  if(this.megaRig?.root.visible){const a=this.state.megaOpen?Math.PI/2:0;for(const [i,d] of this.megaRig.doors.entries())d.rotation.y=T.MathUtils.lerp(d.rotation.y,(i===0?-1:1)*a,Math.min(1,dt*9));this.root.dataset.gateAngle=String(Math.abs(this.megaRig.doors[0].rotation.y));}
   if(this.motion){
    const m=this.motion,u=clamp((m.time+=dt)/m.duration),walk=ease(u),p=m.from.clone().lerp(m.to,walk);
-   if(m.kind==='forklift'){
-    const carrier=m.carrier==='gate'?this.gateRack!:this.rack;carrier.visible=true;carrier.position.copy(p);carrier.position.y=(m.reverse?.9*walk:.9*(1-walk))+.12*Math.sin(Math.PI*u);
+   if(this.job.survey){this.animateMojo(m,u);}
+   else if(m.kind==='forklift'){
+    const carrier=m.carrier==='gate'?this.gateRack!:this.rack;carrier.visible=true;carrier.position.copy(p);const deck=this.job.survey?.55:.9;carrier.position.y=(m.reverse?deck*walk:deck*(1-walk))+.12*Math.sin(Math.PI*u);
     // Follow vehicle and carrier together; its front remains toward the rack.
     this.fork.root.visible=true;this.fork.root.rotation.y=-Math.PI/2;
     this.fork.root.position.copy(p).add(new T.Vector3(2.05,0,0));this.fork.carriage.position.y=.34+carrier.position.y;
-    this.fork.wheels.forEach(w=>w.spin.rotation.x=(m.reverse?-1:1)*u*14);
+    this.fork.wheels.forEach(w=>w.spin.rotation.x=(m.reverse?-1:1)*u*14);if(this.job.survey)this.fork.syncFleet({steer:0,roll:(m.reverse?-1:1)*u*14,lift:clamp(carrier.position.y/this.fork.liftTravel),tilt:0,shift:0});
     if(!m.reverse&&m.carrier!=='gate')this.payload.forEach((part,i)=>part.visible=i<(this.job.mode==='arena'?foldedCargo(this.job).filter(t=>!this.state.placed.includes(t.id)).length:this.job.slots.length-this.state.placed.length));
    }else if(m.slot){
     const panel=this.pieces.get(m.slot.id)!,folded=this.job.mode==='arena'&&!isSeparateGate(this.job,m.slot.kind),carry=folded?this.carryFolded:this.job.mode==='queue'?this.carryQueue:null;
@@ -308,16 +405,24 @@ export class LogisticsShift {
     const width=logisticsWidth(m.slot.kind),offset=new T.Vector3(Math.cos(slotYaw(m.slot))*width*.40,0,-Math.sin(slotYaw(m.slot))*width*.40);
     this.crew.forEach((c,i)=>{c.root.position.copy(p).addScaledVector(offset,i?1:-1);c.root.position.add(new T.Vector3(0,0,.45));c.root.rotation.y=yaw;pose(c,u*Math.PI*10,true);});
    }
-   if(u===1){this.motion=null;this.sceneSync();this.sync();}
+   if(u===1){this.motion=null;this.actionStage='';delete this.root.dataset.motionStage;this.sceneSync();this.sync();}
   }
-  if(this.state.phase==='show'){
-   this.spectators.forEach((p,i)=>{p.root.visible=true;if(this.job.mode==='queue'){p.root.visible=i<6;p.root.position.set(-2.1+((this.time*.8+i*1.0)%6.1),.08,-.85);p.root.rotation.y=Math.PI/2;}else{p.root.position.set(-.7+i*.66,0,this.job.mode==='arena'?3.65:this.job.id==='shield-stillage'?1.8:2.4);p.root.rotation.y=Math.PI;}pose(p,this.time*6+i);});
+  const publicOpen=crowdReleased(this.job,this.state,!!this.motion);
+  this.root.dataset.publicOpen=String(publicOpen);
+  if(publicOpen){
+   this.showElapsed+=dt;let audience=0;
+   this.spectators.forEach((p,i)=>{if(this.job.survey){
+    // Fictional game arrivals only. They remain invisible until the complete handover.
+    const elapsed=this.showElapsed-i*.32-.45,progress=T.MathUtils.clamp(elapsed/2.2,0,1),ready=elapsed>0;
+    p.root.visible=ready;if(!ready)return;audience++;const endX=i<4?-1.9+i*.42:4.35+(i-4)*.42;const entryX=i<4?endX-1.0:endX+1.0;p.root.position.set(T.MathUtils.lerp(entryX,endX,smooth(progress)),0,T.MathUtils.lerp(5.2,3.35,smooth(progress)));p.root.rotation.y=progress<.99?Math.atan2(endX-entryX,3.35-5.2):Math.PI;pose(p,progress<.99?this.showElapsed*7+i:0);
+   }else{p.root.visible=true;if(this.job.mode==='queue'){p.root.visible=i<6;p.root.position.set(-2.1+((this.time*.8+i*1.0)%6.1),.08,-.85);p.root.rotation.y=Math.PI/2;}else{p.root.position.set(-.7+i*.66,0,this.job.mode==='arena'?3.65:this.job.id==='shield-stillage'?1.8:2.4);p.root.rotation.y=Math.PI;}if(p.root.visible)audience++;pose(p,this.time*6+i);}});
+   this.root.dataset.publicCount=String(audience);
    this.bulbs.forEach((b,i)=>{const m=b.material as T.MeshStandardMaterial;m.emissive.set(i%2?'#bd478a':'#28a6ff');m.emissiveIntensity=1.6+.6*Math.sin(this.time*3+i);});
-  }else{this.spectators.forEach(p=>p.root.visible=false);this.bulbs.forEach(b=>{(b.material as T.MeshStandardMaterial).emissiveIntensity=0;});}
-  this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
+  }else{this.showElapsed=0;this.root.dataset.publicCount='0';this.spectators.forEach(p=>p.root.visible=false);this.bulbs.forEach(b=>{(b.material as T.MeshStandardMaterial).emissiveIntensity=0;});}
+  this.nativeTruck?.update(dt);this.renderer.render(this.scene,this.camera);this.root.dataset.rendered='true';
  }
  destroy(){
-  this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.fork.dispose();
+  this.mojoCrew?.dispose();this.folding?.dispose();this.megaRig?.dispose();this.nativeTruck?.dispose();this.dead=true;this.voice.destroy();this.abort.abort();this.observer.disconnect();this.fork.dispose();
   // Kit and shared forklift materials belong to their caches; only dispose locally
   // authored geometry that was not cloned from one of those templates.
   this.scene.remove(this.rack);if(this.gateRack)this.scene.remove(this.gateRack);if(this.carryFolded)this.scene.remove(this.carryFolded);if(this.tin)this.scene.remove(this.tin);this.scene.remove(this.fork.root);for(const p of this.pieces.values())this.scene.remove(p);

@@ -5,7 +5,7 @@ export const LOGISTICS_KIT=[
  {id:'steelshield-panel-low',name:'SteelShield-style low panel',short:'Low green panel',detail:'Shorter solid green corrugated steel panel with galvanised frame.',dims:[2.4,2.4,.75]},
  {id:'steelshield-pedestrian-gate',name:'SteelShield-style pedestrian gate',short:'Pedestrian gate',detail:'Solid green single gate leaf, exposed frame, hinge details and latch.',dims:[1.2,2.4,.75]},
  {id:'steelshield-vehicle-gate',name:'SteelShield-style vehicle gate',short:'Vehicle gate',detail:'Wide solid green paired gate leaves and centre closure.',dims:[3.6,2.4,.75]},
- {id:'mojo-transport-stillage',name:'Mojo transport stillage',short:'Mojo stillage',detail:'Open steel transport carrier, corner posts and fork pockets. Empty carrier, not extra barrier stock.',dims:[1.7,1.25,1.55]},
+ {id:'mojo-transport-stillage',name:'Stage barrier transport stillage',short:'Barrier stillage',detail:'Open steel transport carrier, corner posts and fork pockets. Empty carrier, not extra barrier stock.',dims:[1.7,1.25,1.55]},
  {id:'steelshield-transport-stillage',name:'SteelShield transport stillage',short:'SteelShield stillage',detail:'Long steel transport rack, open top and fork pockets. Empty carrier, not extra panel stock.',dims:[3.8,1.25,1.55]},
  {id:'stage-hardware-tin',name:'Green hardware ammo tin',short:'Hardware tin',detail:'Olive green steel tin with handle, hinges, latch and visible game hardware. Shared appearance for stage and barrier bolts.',dims:[.45,.32,.27]},
 ] as const;

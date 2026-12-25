@@ -1,4 +1,172 @@
+## v3.4.29 — Festival visual polish
+
+- Richer trackway, grass, broadleaf trees, rigged lighting, monitor wedges and animated LED display.
+- 180 animated instanced guests, admission gated on the original full-build handover, more movement and a closer show camera.
+- Home shortcut opens the full main-stage build, with explicit loading/retry feedback.
+- Last song, steward egress, ten-person broom line and all-clear precede barrier strike; separate native AV crew and counterbalance get-out start once front sections are clear.
+- Stadium changeover has a detailed curved track, proper two-tier seating, gantry/roof and pitch logistics.
+- Full barrier layout, logistics, progression and existing saves unchanged.
+
+## v3.4.28 — Full main-stage build
+
+- 93 continuously joined fictional barrier sections, ten dollies, three gate frames, two rigid truckloads, eight paired crews and a second working native driver.
+- Separate pickup/return duties, original requested voice calls, stronger stage movement and confetti, complete handover before public show. Prior compact save remains preserved.
+
+## v3.4.27 — Crew empty-collection handoffs and festival wayfinding
+
+- Free barrier teams push empty dollies to collection marks before pickup; original saved progress remains compatible.
+- Raised directional road, crew, welfare and stage signs plus fictional 5 MPH site signs.
+- Actual rigid departure/return, original DJ show soundtrack, animated lights, performer and guests; build markers disappear at handover. Jim calls and banter use the recorded voice bank.
+
+## v3.4.26 — Working Site Full Auto and fly camera
+
+- Automatic delivery, crew build, show and strike; manual takeover, independent orbit/pan/zoom camera.
+- Live festival setting: staffed perimeter, vendors, welfare, equipped FOH and cycling side/main screen checks.
+
 # Changelog
+
+## 3.4.25 — Main Stage Working Site (Mac-only beta)
+
+- Separate spacious fictional worksite, native rigid truck and telehandler. Four nine-section dollies in a two-high, two-wide block, three gate carriers and three hardware tins; trailer pair feeds the remaining stock forward while the player drives. Manual proportional steering, optional continuous route assist, chase/side/crew-stage views, protected game road boundaries and separate drop bays.
+- Three independent two-person build teams fit 39 game sections while the machine distributes loads. Ground and upper carriers are individually collected and stacked in a backstage yard, then returned for the strike. High virtual rack pickup retracts clear before lowering; loading and building remain independent.
+- Native AV kit on a larger arched stage, visual stage and FOH soundcheck staff, parallel cable crew and visible central cable run. Optional pre-laid cable run. Public gated until all game kit and cable checkpoints complete and all empty carriers returned, then removed before strike. Existing compact missions remain drawing practice; new mission has its own local save. Player-facing barrier names are manufacturer-neutral; internal IDs and saves remain stable.
+
+## 3.4.24 — Mojo crew choreography (Mac-only beta)
+
+- Main Stage Mojo Drawing now uses articulated crew, staged carrier handling, close action framing and separate game folding, carrying and placement beats. Guests appear only after all game sections and hardware are accounted for and handover is complete, then arrive progressively. The existing game plan, controls and save format stay unchanged.
+
+## 3.4.23 — Main Stage Mojo Drawing (Mac-only beta)
+
+- Original fictional stage, side-return and FOH game drawing with a parts take-off, correct virtual truck manifest, separate folded dolly and gate delivery, paired carrying, part/orientation checking, two decorative linked cable-entry positions, show handover and complete strike. Progress persists; no actual festival plan or engineering instruction is reproduced.
+
+## 3.4.22 — Landscape controls (Mac-only beta candidate)
+
+- Dedicated landscape forklift cockpit and telehandler control layout; keep driving, lift/reach and main actions reachable without covering the 3D scene.
+- Blueprint Drawing School has independent kit and schedule panels alongside the full plan, with save/print dock. Map taps from the actual SVG view rectangle to avoid stale Safari coordinate transforms. Keep orientation changes in the same live game, preserving kit and vehicle state. Portrait layouts unchanged.
+
+## 3.4.21 — The Night Itself: Blueprint print pack (Mac-only beta)
+
+- Produce white A3 vector game drawing sheets from the actual placed virtual kit and selected layer, with labelled truss runs, equipment schedules and persistent player notes. Print preview and browser Save as PDF, with local HTML download fallback. Every page prominently marked game-only, not construction or rigging guidance. Existing drawing controls and SVG/CSV exports retained.
+
+## 3.4.20 — The Night Itself: shareable festival show card (Mac-only beta)
+
+- Save a real completed festival photograph with actual checkpoint contributions. PNG export uses the existing scene and a separate hero camera, preserves the interactive camera and current save, and never invents credits or a rating. Legacy saves have no invented date. Preserve controls during invisible lookahead model loads.
+
+## 3.4.19 — The Night Itself: first hero-art refinement (Mac-only beta)
+
+- Existing Field material surfaces gain restrained galvanised detail, plywood grain, grille texture where compatible, and painted equipment finish. Original native asset geometry, textures and locations are preserved.
+- World-space worn grass under the existing detailed turf, fleet contact shading, deeper night tones, brighter practical stage washes/haze, varied crowd, clearer wide night fog and LED pixel detail without an extra lighting system.
+
+## 3.4.18 — Field delivery and welfare/power jobs (Mac-only beta)
+
+- Longer service-road telehandler carry with proportional thumbstick, hold controls, precision, chase/fork views, distance and aligned landing feedback.
+- Medical set-up, generator/feed and protected cable crossings are explicit guided manual checkpoints rather than invisible crew batches. Seven lead jobs and 38 crew checkpoints retain the original 45-step save format; dedicated inspections show the tent, medics, ambulance and six cable ramps.
+- Hidden truck and telehandler GLBs no longer gate the initial site plan; prefetch only before their arrival checkpoints, with retry if a required vehicle is missing. Separate network/startup timing audit distinguishes the five initial festival templates from the full menu/scene asset requests.
+
+## 3.4.17 — Field camera render budget (Mac-only beta)
+
+- Keep indexed native kit geometry, combine compatible vertex channels, cull whole off-camera kit batches conservatively and update only the moving checkpoint during placement animation. Normal-motion gameplay now targets 30 render updates per second, while reduced motion remains unchanged. Existing art, physical positions and game modes remain intact.
+- Refresh Blueprint, vehicle and festival tutorials once the new controls and scenes are settled.
+
+## 3.4.16 — Staged Field kit loading (Mac-only beta)
+
+- Load the first real kit and truck/hardware dependencies before opening the fresh Field build, then prepare upcoming checkpoint models in small batches. Resumed scenes retain all completed kit; the crew waits for a missing delivery and retries without advancing or discarding the save. Full manual and guided final art unchanged.
+
+## 3.4.15 — Living crew art and Field scene ownership (Mac-only beta)
+
+- More proportioned original in-world characters for the living festival: articulated upper/lower limbs, selected safety and crew clothing including reflective details, radios, visitor variation, preserved broom grips and a closer face-oriented inspect camera. Shared instanced parts retain virtual crowd/state behavior. Existing Gaffer cut-ins unchanged; other game modes retain their existing people.
+- Release cached Field kit/template/material resources from retiring renderer contexts, correctly dispose environment targets and shadow resources and guard late asynchronous readiness. Comparable diagnostics cover cold/warm startup, repeated entry, instance rendering and cancellation. Staged first-load dependency improvements remain future measured work; no blanket claim of leak-free runtime.
+
+## 3.4.14 — Field to Festival flagship (Mac-only beta)
+
+- Home features a direct guided build with actual game still, saved-progress resume and revisit. Existing loading resume stays above other cards, and six departments and eight loading modes remain accessible.
+- Guided mode keeps plan, telehandler, first Mojo run, power-up and hardware check player-controlled; four dispatches run the other 41 existing checkpoints. Full manual and per-department assistance remain available, and original 45-step saves cannot lose progress. Completion records actual contributions and links to The Full Shift.
+- Authored stage hero framing, corrected banner proportions, original luminous LED branding, fixture-origin angled light fan and restrained haze improve the actual show. Festoon bulbs are instanced as one batch. No new audio or public rollout.
+
+## 3.4.13 — Connected crew career and living festival experience (Mac-only beta)
+
+- Career dispatch board links the next loading job, core crew qualification, plant training stage or graded crew contract to its real gameplay route. Own Your Event venue access remains visible.
+- Valid first clears of 21 graded crew contracts and 12 plant assessments/advanced contracts add up to 6,075 game hire credits to the existing event budget. Practice and repeated completions cannot award more. Existing save records, qualifications, load stars and event settlement receipts remain separate.
+- New living festival sessions use fictional guest needs, arrival-ordered amenity queues, mood, activity visits and staff rounds at the actual installed site. Existing preview saves retain their original deterministic behavior. No added payout or real crowd capacity model.
+- Operations Manual documents the exact per-contract reward constants, prerequisites and remaining story-mode roadmap. Fictional game tickets only.
+
+## 3.4.12 — Resource lifecycle and privacy hardening (Mac-only beta)
+
+- Release WebGL contexts and owned render resources when leaving vehicle, kit showroom and stadium screens; remove stale event handlers and detached UI roots. Dispose old forklift level scenery, shadows and confetti before restart.
+- Dispose late/abandoned model loads, native plant partial failures and generated instance buffers; clear deleted creative-item revision records. Protect shared materials and textures when releasing exclusively owned geometry; explicitly release borrowed GPU allocations at exit so cached art no longer retains closed renderer listeners.
+- Redact one historical document’s private deployment hostname. Add high-confidence runtime credential checks and same-origin representative gameplay network tests. No claim of absolute absence of leaks; physical iPhone and long-duration soak remain outstanding.
+
+## 3.4.11 — Native Plant Training Yard (Mac-only beta)
+
+- Replaced old diagram-like plant visuals with the existing native F25 forklift, T9 telehandler, scissor chassis/platform with rigid articulated links, moving cherry picker and five-axle crane. Native working-at-height station and marked game targets in a depot yard.
+- Improved close/side/overhead framing and separated base, lift, boom and confirmation controls. Clear aligned/target status no longer covers machinery. All six game ticket paths and saved progress unchanged.
+- Assessment remains a fictional discrete game exercise, not a real machine operator qualification or continuous driving simulation for the larger plant. No paid media or external release.
+
+## 3.4.10 — Better vehicle driving controls (Mac-only beta)
+
+- Both genuinely driven vehicle families now offer proportional thumb steering and forward/reverse at the same time, with a deadzone, precision mode, clear motion feedback, independent lift/mast controls and accessible fallback buttons/keyboard.
+- Forklift partial throttle targets partial speed instead of eventually reaching full speed; ordinary release brakes naturally and cancel/blur/pause stops input and velocity immediately. Follow and Fork View have direct shortcuts.
+- Telehandler joystick ramps while held and stops on release/cancel; lowered driver-eye cab retained. Primary controls and pickup remain visible in compact phone layouts.
+- All original vehicle jobs and their save formats remain; no new real-world qualification, no paid media or external rollout.
+
+## 3.4.9 — Real crew-inspired festival jobs (Mac-only beta)
+
+- Driver-eye telehandler cab with black window bars, wheel, native moving boom and improved viewpoint. Sixth telehandler job, Mojo Crew Handover, uses paired virtual crew, clear machine and confirm handover; original five scenarios remain.
+- Canterbury-inspired Raised stage build at Truss Master: seven ordered stock checkpoints, 159 native kit pieces, braced scaffold, silver-edged decks, truss, separate rising rig, black sheeting and stairs; saved completion.
+- Festival Story in The Full Shift: Borde Hill one build and four live shows; Brockwell Live five shows across two weekends; retained site, artist cases, handovers, faults, final strike and local reputation. Separate save; no shared-star or wallet payout.
+- Operations Manual links all these jobs and retains all fifteen roadmap priorities. Fictional gameplay inspired by Tommy’s footage; not exact site surveys or real qualifications. No new media, paid generation or external deployment.
+
+## 3.4.8 — Mojo range and artic logistics (Mac-only beta)
+
+- Original 19 native kit pairs: ten black/silver pit and angle options, five perimeter/walkway/catering models, four fictional BLMS monitor props. Vario/Flex use distinct selectable angle presets, not continuous hinge geometry. Two new matched arena drawings use all ten pit additions.
+- Existing line-up gate and Gatekeeper now have independent front/rear leaves and rotating cross, showroom controls and actual fictional guest admission/checkout in the practice manager. BLMS link display and review prompts are game-only.
+- Two new artic unloading shifts use the existing native articulated lorry, paired crew, actual counterbalance or telehandler model, loaded dollies and exact empty return. Separate progress; original shifts preserved.
+- 509 inventory records: 119 cargo, 370 Blueprint, 20 references. No paid media or public rollout.
+
+## 3.4.7 — Mojo-inspired emergency vehicle gate (Mac-only beta)
+
+- Original Mega Exit-style wide green twin-wing gate in Kit Showroom, Blueprint and Own Your Event. Public manufacturer 3D views used as visual reference only; no proprietary mesh copied.
+- New Arena Emergency Vehicle Access drawing shift, separate carrier delivery, nine folded modules, interactive independently swinging doors during the fictional show, and full return. Existing barrier shifts and saves preserved.
+- 490 kit records; no new audio, paid media or public rollout.
+
+## 3.4.6 — Native pallets and Mojo cable entry (Mac-only beta)
+
+- Three detailed native pallet models: timber UK, timber Euro and slatted steel; open fork apertures and matching original catalogue artwork. Existing forklift loads now show the appropriate support, without changing collision dimensions, weights or saved career progression. The approved packed cable-ramp pallet is unchanged.
+- Rebuilt nine-panel black transport dolly, empty dolly and folded barrier native models and cards. New cable-entry gate available for Blueprint and event building, with its own Arena Cable Entry Drawing shift: separate gate stock, virtual ramp and cable approach, two-person assembly and complete return.
+- 489 inspectable kit records (119 cargo, 350 Blueprint, 20 references). All original career and forklift manifests preserved.
+
+## 3.4.5 — Conversation stocktake and real ramp-pallet delivery (Mac-only beta)
+
+- Full conversation-to-game audit and 15 open roadmap priorities kept separately from actual playable records in Operations Manual.
+- Current 13-step mobile-sized Own Your Event how-to and poster in Help, with the existing cable-ramp image linked into the event builder.
+- Actual packed pallet with eight existing cable ramps and timber carrier, inspectable contents, original thumbnail and a fifteenth forklift shift. Existing fourteen manifests stay intact.
+- Corrected visual-only forklift examples for Heras carrier, Mojo barrier, trackway panel, concrete ballast and fence feet without changing physics or saves.
+
+## 3.4.4 — Festival designer and cleaning crew (Mac-only beta)
+
+- All 13 build-set cards now show original, actual assembled geometry, with beginner-friendly lounge, pit and power first.
+- Build and Manage navigation, clear quick-build/delivery explanations, repeat/copy placements with collision checks, and visible optional guest-area goals. Earn the Festival Host badge by completing show and strike; Practice still pays no career credits.
+- Original litter bin, wheelie bin, steel skip and janitorial trolley, with hireable cleaning crew and visible litter clearance through two optional manager calls. Alex and Jo carry hand-aligned push brooms and sweep; existing six-call manager play stays available.
+
+## 3.4.3 — Designer-first park builder (Mac-only beta)
+
+- Instant placement for fresh Park Practice, visible kit picker first, one contextual placement bar, real essential checklist and bonus festival guest-area badge. Contract/managed builds remain available.
+- Find a clear position, suggest moving existing misplaced power/protection instead of ordering it twice, top-down pan view and whole-build front-facing 3D fit.
+
+## 3.4.2 — Guided park building (Mac-only beta)
+
+- Always-visible next build step in the free park event: valid kit position suggestions, explicit confirmation, delivery completion and showtime. Existing drag, rotate, hire controls and saved projects remain available.
+
+## 3.4.1 — Festival manager shift (Mac-only beta)
+
+- Optional manager shift in Own Your Event Park Practice: six named crew, twelve visitors, six timed fictional radio calls with department assignment, actual travel/on-site work and a local practice grade. Wrong departments are rejected; missed tasks reduce the grade.
+- Installed welfare tent and entrance objects become real virtual task destinations. Otherwise the game uses explicitly labelled generic practice waypoints. Resume from a deterministic validated action log; old living preview saves and career settlements remain unchanged.
+- No new recorded speech, real event-management guidance or public deployment. Full story mode is still future work.
+
+## 3.4.0 — Living festival practice preview (private beta)
+
+- Own Your Event park practice: optional autonomous crew and 12 visitors based on actually installed show, food, welfare and entrance kit. Deterministic virtual paths, committed activities, reserved walking cells, named roles, camera inspection and animated instanced characters.
+- Pause, 1×/2×/4×, five-minute preview and local resume; the same game show/strike/settlement remains intact. No new economy, real venue planning, paid media or new speech. This is the initial slice, not the full management/story mode.
 
 ## 3.3.9 — Stadium pitch and exterior logistics beta
 

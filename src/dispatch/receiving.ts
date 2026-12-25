@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {disposeSceneResources} from '../render/dispose-scene';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {type DeliveryReceipt,deliveryBatches,deliveredStock,writeDelivery} from '../game/dispatch-receiving';
 import {dispatchJob} from '../game/levels/dispatch-jobs';
@@ -29,7 +30,7 @@ export class DeliveryReceiving{
   this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(this.view);void this.next();this.resize();
  }
  private async model(id:string,carrier:boolean){const key=carrier?'carrier:'+id:id;const cached=this.loaded.get(key);if(cached)return cached.clone(true);const url=carrier?(direct(id+'-open')??direct(id)):direct(KIT_COMPONENT_MODELS[id]??id);
-  if(url){const gltf=await this.loader.loadAsync(url);this.loaded.set(key,gltf.scene);return gltf.scene.clone(true);}
+  if(url){const gltf=await this.loader.loadAsync(url);if(this.abort.signal.aborted){disposeSceneResources(gltf.scene);throw new DOMException('Delivery closed','AbortError');}this.loaded.set(key,gltf.scene);return gltf.scene.clone(true);}
   if(carrier){return instantiateEquipment(id,true);}
   throw Error('Missing delivered art '+id);
  }
@@ -41,7 +42,7 @@ export class DeliveryReceiving{
     for(let n=0;n<batch.count;n++){const fitted=fit(original.clone(true),size*.88);fitted.position.set(1.45+(n%cols-(cols-1)/2)*size,.53,(Math.floor(n/cols)-(rows-1)/2)*size);fitted.visible=true;this.incoming.add(fitted);this.moving.push(fitted);}
    }
    this.busy=false;this.refresh();
-  }catch(err){console.error(err);if(token===this.token){this.busy=false;this.root.querySelector('[data-testid=delivery-message]')!.textContent='Artwork unavailable. Back to Home and resume this delivery to retry.';this.actions.replaceChildren();}}
+  }catch(err){if(token!==this.token)return;console.error(err);if(token===this.token){this.busy=false;this.root.querySelector('[data-testid=delivery-message]')!.textContent='Artwork unavailable. Back to Home and resume this delivery to retry.';this.actions.replaceChildren();}}
  }
  private receive(){if(this.checked>=this.batches.length)return;this.busy=true;this.receiving=true;this.elapsed=0;this.audio.play('pickup');this.refresh();for(const m of this.moving){m.visible=true;m.userData.target=m.position.clone();m.position.x=-.9;m.position.y=.85;}}
  private refresh(){const batch=this.batches[this.checked],stock=deliveredStock(this.level,this.checked),total=Object.values(stock).reduce((a,b)=>a+b,0);
@@ -60,5 +61,5 @@ export class DeliveryReceiving{
   this.renderer.render(this.scene,this.camera);
  }
  private receiving=false;
- destroy(){this.abort.abort();this.token++;this.resizeObserver.disconnect();const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),tex=new Set<T.Texture>();for(const root of this.loaded.values())root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const t of Object.values(m))if(t instanceof T.Texture)tex.add(t);}}});for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of tex)t.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){this.abort.abort();this.token++;this.resizeObserver.disconnect();this.display.clear();this.incoming.clear();this.moving=[];disposeSceneResources([this.scene,...this.loaded.values()]);this.loaded.clear();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }

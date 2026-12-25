@@ -4,7 +4,7 @@ import { HELP_VIDEOS, helpVideoLibraryHtml, helpVideoUrl } from '../src/ui/help-
 
 describe('video help catalogue', () => {
   test('contains only unique final films with valid MP4s and posters', () => {
-    expect(HELP_VIDEOS.filter(v => v.kind === 'guide')).toHaveLength(6);
+    expect(HELP_VIDEOS.filter(v => v.kind === 'guide')).toHaveLength(7);
     expect(HELP_VIDEOS.filter(v => v.kind === 'preview')).toHaveLength(6);
     expect(new Set(HELP_VIDEOS.map(v => v.id)).size).toBe(HELP_VIDEOS.length);
     for (const video of HELP_VIDEOS) {

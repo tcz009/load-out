@@ -14,6 +14,7 @@ export interface KitRecord{
  thumbnail?:string;modelUrl?:string;approvedUrl?:string;
  source:'glb'|'procedural'|'reference';component?:ComponentDef;equipment?:EquipmentDef;
  contents?:ReadonlyArray<{componentId:string;count:number}>;
+ cargoContents?:ReadonlyArray<{equipmentId:string;count:number}>;
  catalogOnly:boolean;
 }
 const root=PUBLIC_BASE_URL;
@@ -30,7 +31,7 @@ export function createKitCatalog():KitRecord[]{
    const modelUrl=(KIT_CARGO_MODEL_IDS as readonly string[]).includes(e.id)?direct(e.id):undefined;
    return {key:'cargo:'+e.id,id:e.id,name:e.name,kind:'cargo',family:CATEGORY_LABELS[e.category],description:e.blurb,
      thumbnail:equipmentThumbs[e.id]??KIT_COMPONENT_THUMBNAILS[e.id],modelUrl,approvedUrl:direct(e.id+'-open')??(modelUrl?undefined:approved(e.id)),source:modelUrl?'glb':'procedural',equipment:e,
-     contents:e.blueprintContents??(e.blueprintKit?[e.blueprintKit]:undefined),catalogOnly:!!e.catalogOnly};
+     contents:e.blueprintContents??(e.blueprintKit?[e.blueprintKit]:undefined),cargoContents:e.cargoContents,catalogOnly:!!e.catalogOnly};
  });
  const blueprint:KitRecord[]=COMPONENTS.map(c=>{
    const modelId=KIT_COMPONENT_MODELS[c.id],modelUrl=modelId?direct(modelId):undefined;

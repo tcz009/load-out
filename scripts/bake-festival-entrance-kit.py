@@ -88,20 +88,23 @@ def lane(turn):
         box(frame,x,y,.03,.14,.12,.06)
     for z in [.16,.46,.74,1.18]:beam(frame,(x,-1.02,z),(x,1.02,z),.025,8)
     if turn:
-        # Closed, non-interactive scenic cap over faceted housing.
+        # Scenic cap over the faceted housing; rotor is separately pivoted.
         pts=points[:-1];n=len(pts)
         v=[(x,y,1.15) for x,y in pts]+[(.35+(x-.35)*.72,y*.91,1.29) for x,y in pts]
         mesh(frame,v,[tuple(range(n,2*n))]+[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)])
         box(black,.345,-.54,1.303,.16,.23,.022);box(light,.345,-.55,1.321,.12,.16,.014)
-        # Visually distinct cross-shaped turnstile motif, fixed scenic arms.
+        # Visual cross rotor with its own anchored Y-up pivot.
         cx=-.11;cy=.03
         beam(frame,(cx,cy,.12),(cx,cy,1.04),.047,16)
+        start_group("TurnstileRotor",(cx,cy,.12))
         for ang in [0,pi/2,pi,3*pi/2]:
             dx=cos(ang)*.37;dy=sin(ang)*.37
             panel((cx,cy),(cx+dx,cy+dy),.45,.94,True)
+        stop_group()
     else:
-        # Two static gate panels in partly open display position, no machinery.
-        for y,dy in [(-.66,.19),(.66,-.19)]:panel((-.18,y),(.08,y+dy),.17,1.08)
+        # Two short, individually pivoted visual leaves; closed game pose.
+        for name,y in [("LineupFrontLeaf",-.66),("LineupRearLeaf",.66)]:
+            start_group(name,(-.18,y,.17));panel((-.18,y),(.47,y),.17,1.08);stop_group()
         box(frame,-.35,-.82,.31,.29,.40,.055)
     # Pedestrian lane entry visually framed by broad silver edge strips.
     for yy in [-.94,.94]:box(edge,floorx,yy,.102,.64,.055,.018)

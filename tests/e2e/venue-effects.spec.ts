@@ -77,7 +77,7 @@ test('Own Your Event previews only actual installed effect fixtures and clears t
  const place=async(id:string,x:number,z:number,count:number)=>{
   await field('search').fill(id);await action('pick',id).click();
   await field('x').fill(String(x));await field('x').press('Tab');await field('z').fill(String(z));await field('z').press('Tab');
-  await expect(action('place')).toBeEnabled();await action('place').click();
+  await expect(action('confirm-target')).toBeEnabled();await action('confirm-target').click();
   await expect(root).toHaveAttribute('data-busy','false',{timeout:90000});await expect(root).toHaveAttribute('data-items',String(count));
  };
  await place('set-lounge',0,-12,1);await place('set-power',15,0,2);await place('set-pit',0,-2,3);

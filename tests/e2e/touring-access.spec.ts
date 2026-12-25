@@ -7,7 +7,7 @@ test('new touring assets are real showroom models, opened case contents and link
  test.setTimeout(240000);const loaded=new Set<string>();page.on('response',res=>{if(res.ok()&&res.url().includes('/assets/festival-kit/models/v3-'))loaded.add(res.url().split('/').pop()!);});
  await boot(page);await openWorkshopJob(page,'open-kit-showroom');const root=page.locator('.ks-root'),stage=root.locator('.ks-stage');
  await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60000});
- await expect(root.locator('[data-kind=all]')).toHaveText('All kit 481');
+ await expect(root.locator('[data-kind=all]')).toHaveText('All kit 509');
  const select=async(kind:string,id:string)=>{await root.locator('[data-kind="'+kind+'"]').click();await root.locator('input').fill(id);await root.locator('[data-key="'+kind+':'+id+'"]').click();await expect(stage).toHaveAttribute('data-kit-state','ready',{timeout:60000});await expect.poll(()=>loaded.has(id+'.glb'),{timeout:60000}).toBe(true);};
  await select('blueprint','v3-light-pixelwash-19');await expect(root.locator('.ks-detail')).toContainText('Actual registered 3D asset');
  await select('cargo','v3-light-hybrid-twin-case');await expect(root.locator('.ks-notes')).toContainText('2 × Hybrid beam/profile moving head');

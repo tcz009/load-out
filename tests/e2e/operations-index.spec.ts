@@ -6,7 +6,7 @@ test('Operations Manual opens from Crew Workshop, searches actual records, previ
  const before=await page.evaluate(()=>localStorage.getItem('loadout.save.v1'));await page.locator('[data-action="nav-workshop"]').first().click();
  await page.locator('[data-action="open-operations-index"]').click();
  const root=page.getByTestId('ops-manual'),query=page.getByTestId('ops-search'),tab=(id:string)=>root.locator('[data-ops="tab"][data-id="'+id+'"]');
- await expect(root).toBeVisible();await expect(root.locator('[data-ops="tab"]')).toHaveCount(6);await expect(tab('kit')).toHaveAttribute('aria-pressed','true');
+ await expect(root).toBeVisible();await expect(root.locator('[data-ops="tab"]')).toHaveCount(7);await expect(tab('kit')).toHaveAttribute('aria-pressed','true');
  await query.fill('trestle');await expect(root.locator('.ops-card').first()).toContainText(/trestle/i);await expect(root.locator('.ops-card').first()).toContainText(/hire:/i);await page.screenshot({path:info.outputPath('operations-kit.png')});
  await root.locator('[data-ops="clear"]').click();await tab('jobs').click();await query.fill('Drone Show Crew');await expect(root.locator('.ops-card').first()).toContainText(/Drone Show Crew/i);await expect(root.locator('.ops-card').first().locator('[data-ops="action"]')).toBeVisible();await page.screenshot({path:info.outputPath('operations-jobs.png')});
  await root.locator('[data-ops="clear"]').click();await tab('connections').click();await expect(root.locator('.ops-card').first()).toBeVisible();await page.screenshot({path:info.outputPath('operations-connections.png')});

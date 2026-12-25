@@ -1,3 +1,4 @@
+import {careerAwardCredits,readCareerAwards} from '../game/career-rewards';
 import {readSave} from '../game/save';
 import {totalStars} from '../game/progression';
 import {completedShowFamilies,credits,readEventLedger} from './creative-results';
@@ -16,7 +17,7 @@ export function creativeCareer(stars:number,departments:readonly Department[],ea
  return {stars,trained:trainedList,missing:DEPARTMENTS.filter(d=>!completed.has(d)),coreMissing:CORE_DEPARTMENTS.filter(d=>!completed.has(d)),unlocked,advanced,paidPath,settledVenueCount:settledVenues.size,budget:12000+Math.min(300,Math.max(0,stars))*150+completed.size*1200+Math.max(0,earnedCredits)};
 }
 export function careerVenueAllowed(c:ReturnType<typeof creativeCareer>,family:VenueFamily){return c.advanced||c.unlocked&&(family==='park'||(c.paidPath&&(family!=='stadium'||c.settledVenueCount>=2)));}
-export function currentCreativeCareer(){const ledger=readEventLedger();return creativeCareer(totalStars(readSave()),readTraining(),credits(ledger),completedShowFamilies(ledger));}
+export function currentCreativeCareer(){const ledger=readEventLedger();return creativeCareer(totalStars(readSave()),readTraining(),credits(ledger)+careerAwardCredits(readCareerAwards()),completedShowFamilies(ledger));}
 
 /** Describe the same unlock predicate used by the actual venue selection. */
 export function careerPathText(c:ReturnType<typeof creativeCareer>){

@@ -28,6 +28,8 @@ export interface EquipmentDef {
   blueprintKit?: { componentId: string; count: number };
   /** Packed truck cargo metadata: the Blueprint pieces inside one carrier (no unpacking mechanic). */
   blueprintContents?: ReadonlyArray<{ componentId: string; count: number }>;
+  /** Packed existing cargo stock in this carrier; no unpacking or extra stock award. */
+  cargoContents?: ReadonlyArray<{ equipmentId: string; count: number }>;
   /** Catalog/truck-kit only: present in the inventory but not in generated job manifests. */
   catalogOnly?: boolean;
   /** First career level in which this item can appear. */

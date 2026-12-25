@@ -10,9 +10,13 @@ LOAD OUT is a bright, original, mobile-first 3D truck-loading puzzle game. You a
 Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then take on **Let There Be Bass** in the Luton. Play in your browser without an account or a download. Demo progress stays on this device.
 
 - **Source:** <https://github.com/tcz009/load-out>
-- **Current beta candidate:** v3.3.9 (private review, pending exact release checks) — see [CHANGELOG.md](CHANGELOG.md)
+- **Current beta candidate:** v3.4.22 (verified private Mac beta; physical iPhone pending) — see [CHANGELOG.md](CHANGELOG.md)
+- **Featured Field to Festival:** direct Home guided route, checkpoint-staged real kit loading, crew batches plus manual signature tasks, saved completion and next Full Shift. Full manual still available. Local beta.
+- **Crew career dispatch:** choose the next load, core qualification, game ticket assessment or graded department shift; completed eligible shifts add one-time hire-budget bonuses. Practice remains open and event profits are separate. Local beta.
+- **Festival manager shift:** choose crew for six timed virtual radio calls, plus two optional cleaning calls if waste kit is installed, watch their actual travel and completion, and earn a practice score without changing the career ledger. Local beta.
+- **Living festival practice preview:** opt in after opening a park show; four crew and twelve independent guests use original jointed in-world actor meshes with role clothing and closer inspection, and choose actual installed amenities based on fictional needs, wait, complete activities and change mood. Inspect tasks and guest experience, pause or speed up, resume locally, and close through the existing show lifecycle. No extra payout. See [research roadmap](docs/LIVING-FESTIVAL-RESEARCH.md).
 - **Own Your Event:** manage exact hire orders and crew logistics; build festivals and numbered exhibition halls. See [managed event gameplay](docs/CREATIVE-EVENT-MANAGEMENT.md) and [Exhibition Crew](docs/EXHIBITION-EVENT-MANAGEMENT.md).
-- **Operations Manual:** [complete game index](docs/OPERATIONS-MANUAL.md), with searchable kit, jobs, rewards, voices, sound effects, films and links.
+- **Operations Manual:** [complete game index](docs/OPERATIONS-MANUAL.md), with searchable kit, jobs, rewards, voices, sound effects, films, links and a clearly labelled development roadmap.
 - **Test evidence:** [docs/QA-REPORT.md](docs/QA-REPORT.md)
 
 ![LOAD OUT home screen](docs/screenshots/home.png)
@@ -25,7 +29,7 @@ Two jobs, two trucks: start with **First Day, First Deck** in the Transit, then 
 
 - **Festival operations (v3.3.0):** new paired barrier logistics and solid perimeter shifts, upper FOH telehandler delivery, 21 graded crew boards, three new 3D Followspot performances, artist changeover and fault recovery, game hire quotes with expedited delivery fees, six club-inspired editable room layouts, and a rare spoken Jim phone joke. See the [changelog](CHANGELOG.md) and [QA evidence](docs/QA-REPORT.md).
 
-- **Crew progression (v3.2.0):** 15 barrier shifts, four flooring shifts, three site-access shifts, two shopping-centre kiosk Chippy Crew jobs and 18 training-yard exercises for six fictional game-only plant/height tickets. Progression saves per shift, and new challenges include direct drag/rotation, route planning, blocked approaches and sorted strike. See [the crew progression audit](docs/CREW-SHIFT-PROGRESSION-AUDIT.md) for remaining department plans. Training Yard is a stylized game diagram, not real machinery qualification or operational instruction.
+- **Crew progression (v3.2.0):** 15 barrier shifts, four flooring shifts, three site-access shifts, two shopping-centre kiosk Chippy Crew jobs and 18 training-yard exercises for six fictional game-only plant/height tickets. Progression saves per shift, and new challenges include direct drag/rotation, route planning, blocked approaches and sorted strike. See [the crew progression audit](docs/CREW-SHIFT-PROGRESSION-AUDIT.md) for remaining department plans. Training Yard now uses native moving game machinery and abstract exercises, not real machinery qualification or operational instruction.
 
 - **v3.0.0 career previews:** Field to Festival crew-assisted builds; London Eye NYE lighting dollies, Drone Show Crew and Pontoon Crew; The Full Shift touring-day prototype with artist changeovers and exact return manifests. Own Your Event includes managed deliveries, crew staffing, client contracts, ratings and game-only power rules. The Help library separates actual walkthroughs from concept/showcase films. The Gaffer uses original animated clips in the compact comms strip at briefing, load secured, shift forecast and departure, with Jim recordings, captions and a skip option. The gameplay stays visible. These are private review features; physical-device acceptance and final release approval remain required.
 

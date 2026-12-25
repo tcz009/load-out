@@ -1,6 +1,6 @@
 # LOAD OUT — Integrated v2.0 development roadmap
 
-**Checkpoint baseline:** v1.7.3, tag `v1.7.3`, commit `4c07e69` (live at https://thinkomv.taile5163d.ts.net:9481/).
+**Checkpoint baseline:** v1.7.3, tag `v1.7.3`, commit `4c07e69` (live at https://<your-nas-tailnet-host>:9481/).
 **Recovery:** `git checkout v1.7.3` (tag) or reset to `4c07e69`. Existing save keys (`loadout.save.v2`, `loadout.forklift.v1`) are not renamed or migrated.
 **Programme:** three previously planned developments delivered as one coordinated update inside the existing app.
 **State at v2.0.0 release:** all three modules implemented and integrated; 225 unit tests + 100-level validation + manifest check pass; 4/4 new v2 E2E pass in Chromium + WebKit (full 96-test gate via CI). Final exact-SHA CI and NAS deployment evidence are recorded in the release follow-up/QA report. The previous tag `v1.7.3` (commit `4c07e69`) is the proven rollback checkpoint.

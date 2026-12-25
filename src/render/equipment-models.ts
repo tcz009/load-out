@@ -3,6 +3,7 @@ import { equipmentDef } from '../game/equipment';
 import type { EquipmentDef } from '../game/types';
 import { KIT_CARGO_MODEL_IDS } from '../truss/kit-bench';
 import { ModelBuilder } from './model-builder';
+import {buildPalletArt,PALLET_IDS,type PalletVariant} from './pallet-models';
 
 const SKY_METAL = '#dbe5f1';
 const DEEP_METAL = '#8994a6';
@@ -906,6 +907,37 @@ function buildFor(def: EquipmentDef, crewDetail = false): THREE.Group {
   return b.build(`equipment-${def.id}`);
 }
 
+/** Packed carrier made from the same original pallet and cable-ramp assets that
+ * the individual cargo uses. All coordinates are game-cell units. */
+export function buildCableRampPalletModel():THREE.Group{
+ const root=new THREE.Group();root.name='equipment-cable-ramp-pallet';
+ const bottom=-equipmentDef('cable-ramp-pallet').dims[1]/2;
+ const place=(g:THREE.Group,x:number,y:number,z:number,sx:number,sy:number,sz:number,yaw=0)=>{
+  const copy=g.clone(true);copy.scale.set(sx,sy,sz);copy.rotation.y=yaw;copy.updateMatrixWorld(true);
+  const b=new THREE.Box3().setFromObject(copy),c=b.getCenter(new THREE.Vector3());
+  copy.position.set(x-c.x,y-b.min.y,z-c.z);copy.updateMatrixWorld(true);root.add(copy);
+  return new THREE.Box3().setFromObject(copy).max.y;
+ };
+ const legacyPallet=new ModelBuilder();pallet(legacyPallet,...[3,1,2] as [number,number,number]);
+ const palletModel=legacyPallet.build('equipment-pallet'),palletBounds=new THREE.Box3().setFromObject(palletModel),palletH=palletBounds.max.y-palletBounds.min.y;
+ let deck=place(palletModel,0,bottom,0,1,.31/palletH,1);
+ const ramp=buildEquipmentModel('cable_ramp');
+ // Two side-by-side packs, each with four distinct original ramp sections.
+ for(let layer=0;layer<4;layer++){
+  let top=deck;
+  for(const z of [-.465,.465])top=Math.max(top,place(ramp,0,deck,z,.96,1,.96,Math.PI/2));
+  deck=top+.006;
+ }
+ const b=new ModelBuilder();
+ for(const x of [-.89,.89]){
+  b.box([.055,.025,1.90],[x,deck+.009,0],'#275e80',.005);
+  for(const side of [-1,1])b.box([.055,deck-bottom-.10,.025],[x,(deck+bottom+.10)/2,side*.932],'#275e80',.005);
+  b.box([.085,.032,.14],[x,deck+.022,.55],'#bac0c2',.006);
+ }
+ root.add(b.build('cable-ramp-pallet-straps'));
+ return root;
+}
+
 function handoverCargoModel(typeId: string): THREE.Group | null {
   if (!KIT_CARGO_MODEL_IDS.includes(typeId as (typeof KIT_CARGO_MODEL_IDS)[number])) return null;
   // The lazy Blueprint kit loader publishes its templates here. Cargo GLBs are
@@ -921,6 +953,7 @@ function handoverCargoModel(typeId: string): THREE.Group | null {
   const dimensions=equipmentDef(typeId).dims;
   const scale=Math.min(2,dimensions[0]/Math.max(.001,size.x),dimensions[1]/Math.max(.001,size.y),dimensions[2]/Math.max(.001,size.z));
   const copy=new THREE.Group();copy.add(original);original.scale.multiplyScalar(scale);original.position.multiplyScalar(scale);
+  if(typeId==='cable-ramp-pallet'||PALLET_IDS.includes(typeId as PalletVariant))original.position.y-=(dimensions[1]-size.y*scale)/2;
   copy.name = `equipment-${typeId}`;
   copy.traverse((child) => { if ((child as THREE.Mesh).isMesh) { child.castShadow = true; child.receiveShadow = true; child.frustumCulled = false; } });
   return copy;
@@ -934,7 +967,8 @@ export function buildEquipmentModel(typeId: string, detail = false): THREE.Group
   const cached = prototypes.get(key);
   if (cached) return cached;
   const def = equipmentDef(typeId);
-  const group = buildFor(def, crewDetail);
+  const group = typeId==='cable-ramp-pallet'?buildCableRampPalletModel():PALLET_IDS.includes(typeId as PalletVariant)?buildPalletArt(typeId as PalletVariant).clone(true):buildFor(def, crewDetail);
+  if(PALLET_IDS.includes(typeId as PalletVariant))group.position.y=-def.dims[1]/2+new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3()).y/2;
   group.userData.typeId = typeId;
   group.userData.isEquipmentPrototype = true;
   prototypes.set(key, group);

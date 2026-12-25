@@ -18,6 +18,7 @@ import type {AudioEngine} from '../game/audio';
 import {tourOperationsCue} from '../game/operations-voice';
 import {ACTIVE_CUE,PHASE_CAPTION,requestShiftForecast} from './tour-day-voice';
 import {ACTS,HEADLINER,MINOR_ACTS,RIG_ITEMS,VENUES,activeAct,activeFault,repairStatus,advanceLabel,applyTourMove,availableMoves,canAdvance,caseContents,counts,createTour,crewBatch,loadTour,packingPlan,phaseLabel,rigManifest,saveTour,shiftForecast,type Move,type TourState} from './tour-day';
+import {applyFestivalStory,chapterFor,loadFestivalStory,saveFestivalStory,showFor,storyAdvanceLabel,storyDone,storyLabel,storyMedal,storyStatus,weekendGap,type FestivalStory} from './festival-story';
 import '../venues/venue-job.css';
 import './tour-day.css';
 
@@ -29,7 +30,7 @@ const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const YARD_X=22,YARD_Z=-24,YARD_EXIT_Z=15;
 export class TourDayJob {
  readonly root:HTMLElement;
- private state=loadTour();private world=new T.Scene();private camera=new T.PerspectiveCamera(44,1,.1,240);
+ private state=loadTour();private story:FestivalStory|null=null;private world=new T.Scene();private camera=new T.PerspectiveCamera(44,1,.1,240);
  private renderer!:T.WebGLRenderer;private control!:OrbitControls;private models=new CreativeScene();private terrain!:VenueScene;
  private venueDraft=newDraft('field',197993,true);private view:HTMLElement;private observer!:ResizeObserver;private raf=0;
  private active=true;private ready=false;private busy=false;private selected:Move|null=null;private note='';private message='';private dirty=true;
@@ -38,7 +39,7 @@ export class TourDayJob {
  private previousTime=performance.now();private vehicleMoving=false;private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;private cameraMode:'stage'|'yard'|'wide'|'wing'='wide';private ownerOffset=0;
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void;reducedMotion?:boolean}){
   this.root=document.createElement('section');this.root.className='vt-job tour-job';this.root.dataset.testid='tour-day';
-  this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / V3 CAREER PREVIEW</small><h2>The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div></div><aside class="vt-panel tour-panel"><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p><small data-tour="forecast"></small></div><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><div data-tour="gaffer-media"></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><section class="tour-live-incident" data-tour="incident" hidden></section><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><details class="vt-manifest"><summary>Exact return manifest</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Playable development preview · game-only kit rules. This slice has real case inventory and a cutaway vehicle; manual kit transfers and simulated show incidents, not real operating guidance.</p><button data-tour-action="restart">Restart this preview</button></aside></main>';
+  this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / V3 CAREER PREVIEW</small><h2 data-tour="heading">The Full Shift</h2><p data-tour="venue"></p></div><button data-tour-action="exit">Save &amp; exit</button></header><main class="vt-body tour-body"><div class="vt-view tour-view"><div class="vt-viewtag"><b data-tour="camera-label">FESTIVAL OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><button class="vt-target" hidden data-tour-action="place" data-tour="target">PLACE KIT</button><div class="tour-cameras"><button data-tour-action="wide">Overview</button><button data-tour-action="stage">Stage</button><button data-tour-action="yard">Loading bay</button><button data-tour-action="wing">Wing</button></div><div class="tour-scene-loading" data-tour="scene-loading">Preparing the actual venue and kit…</div></div><aside class="vt-panel tour-panel"><div class="tour-mode-switch"><button data-tour-action="full-shift" data-tour="full-shift" aria-pressed="true">Full Shift</button><button data-tour-action="open-story" data-tour="open-story" aria-pressed="false">Festival Story · Borde Hill &amp; Brockwell</button></div><section class="tour-story-card" data-tour="story-card" hidden></section><div class="tour-brief"><small data-tour="phase"></small><h3 data-tour="title"></h3><p data-tour="note"></p><small data-tour="forecast"></small></div><div class="tour-timetable" data-tour="timetable"></div><div class="tour-counters" data-tour="counts"></div><div data-tour="gaffer-media"></div><p class="vt-comms" data-tour="gaffer" aria-live="polite"></p><p class="tour-message" data-tour="message" aria-live="polite"></p><section class="tour-live-incident" data-tour="incident" hidden></section><div class="tour-choices" data-tour="choices"></div><div class="tour-actions"><button data-tour-action="place" data-tour="manual">Move selected kit</button><button data-tour-action="crew" data-tour="crew">Crew finish batch</button><button data-tour-action="advance" data-tour="advance">Next</button></div><details class="vt-manifest"><summary>Exact return manifest</summary><div data-tour="manifest"></div></details><p class="tour-footnote">Playable development preview · game-only kit rules. Fictional festival schedules and manifests, manual kit transfers and simulated show incidents, not real operating guidance.</p><button data-tour-action="restart" data-tour="restart">Restart this preview</button></aside></main>';
   host.append(this.root);document.body.classList.add('has-vt-job');this.view=this.root.querySelector<HTMLElement>('.tour-view')!;
   this.marker=new T.Mesh(new T.RingGeometry(.7,.98,40),new T.MeshBasicMaterial({color:0xffd45d,transparent:true,opacity:.9,side:T.DoubleSide,depthWrite:false}));this.marker.rotation.x=-Math.PI/2;this.marker.visible=false;this.world.add(this.marker);
   this.faultMarker=new T.Mesh(new T.SphereGeometry(.25,12,8),new T.MeshBasicMaterial({color:0xff593e}));this.faultMarker.position.set(-4,MAIN.deck+.7,-12);this.faultMarker.visible=false;this.world.add(this.faultMarker);
@@ -67,10 +68,26 @@ export class TourDayJob {
   this.cameraMode=mode;const focus=mode==='stage'?v(0,3,-16):mode==='yard'?v(YARD_X+3,1,YARD_Z-2):mode==='wing'?v(-17,1,-20):v(0,2,-12);
   this.control.target.copy(focus);this.camera.position.copy(focus).add(mode==='stage'?v(13,10,20):mode==='yard'?v(15,10,16):mode==='wing'?v(-7,6,12):v(35,28,40));this.control.update();this.get('camera-label').textContent=mode==='stage'?'MAIN STAGE':mode==='yard'?'ARTIST LOADING BAY':mode==='wing'?'PROTECTED HEADLINE WING':'FESTIVAL OVERVIEW';this.dirty=true;
  }
+ private saveCurrent(){if(this.story)saveFestivalStory(this.story);else saveTour(this.state);}
+ private async switchMode(story:boolean){
+  if(!this.ready||this.busy||Boolean(this.story)===story)return;
+  this.saveCurrent();this.audio.stopVoice();this.speechPhase='';
+  if(this.live){this.models.stopShow();this.live=false;this.options.onShow(false);}
+  this.story=story?loadFestivalStory():null;this.state=this.story?.tour??loadTour();
+  this.selected=null;this.message=story?'Festival Story preview · progress saves separately from Full Shift.':'Your original Full Shift progress is unchanged.';
+  this.say();void this.refresh();
+ }
+ private async storyAction(checked?:boolean){
+  if(!this.story||!this.ready||this.busy)return;
+  const next=applyFestivalStory(this.story,checked===undefined?{kind:'next'}:{kind:'handover',checked});
+  this.story=next.state;this.state=next.state.tour;this.selected=null;this.message=next.message;this.saveCurrent();this.audio.play(next.ok?'click':'invalid');this.audio.stopVoice();this.speechPhase='';this.say();await this.refresh();
+ }
  private bind(){this.root.addEventListener('click',e=>{
   const b=(e.target as HTMLElement)?.closest<HTMLButtonElement>('[data-tour-action]');if(!b||b.disabled)return;
-  const action=b.dataset.tourAction;if(action==='exit'){this.options.onExit();return;}if(!this.control)return;if(action==='wide'||action==='stage'||action==='yard'||action==='wing'){this.focus(action);return;}
+  const action=b.dataset.tourAction;if(action==='exit'){this.options.onExit();return;}if(action==='open-story'||action==='full-shift'){void this.switchMode(action==='open-story');return;}if(!this.control)return;if(action==='wide'||action==='stage'||action==='yard'||action==='wing'){this.focus(action);return;}
   if(!this.ready||this.busy)return;
+  if(action==='story-check'||action==='story-rush'){void this.storyAction(action==='story-check');return;}
+  if(action==='story-next'){void this.storyAction();return;}
   if(action==='select'){
    this.selected=availableMoves(this.state).find(m=>m.id===b.dataset.id)??null;
    this.audio.play('select');this.focus(this.selected?.kind==='rig'?'stage':this.selected?.kind==='case'?this.focusForCase(this.selected.id??''): 'stage');this.render();return;
@@ -80,7 +97,7 @@ export class TourDayJob {
   if(action==='place'&&this.selected){void this.perform(this.selected);return;}
   if(action==='crew'){void this.perform('crew');return;}
   if(action==='advance'){void this.perform({kind:'advance'});return;}
-  if(action==='restart'&&confirm('Restart this festival preview? Current full-shift progress will reset.')){this.state=createTour(this.state.venue);this.selected=null;this.message='Shift restarted.';this.audio.stopVoice();this.speechPhase='';this.say();saveTour(this.state);void this.refresh();}
+  if(action==='restart'&&!this.story&&confirm('Restart this festival preview? Current full-shift progress will reset.')){this.state=createTour(this.state.venue);this.selected=null;this.message='Shift restarted.';this.audio.stopVoice();this.speechPhase='';this.say();saveTour(this.state);void this.refresh();}
  },{signal:this.ac.signal});
  this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();this.options.onExit();}else if(e.key==='Enter'&&this.selected&&e.target===this.renderer.domElement){e.preventDefault();void this.perform(this.selected);}},{signal:this.ac.signal});}
  private jimScene:GafferCinematic|null=null;
@@ -104,8 +121,8 @@ export class TourDayJob {
    try{
     const prefs=this.audio.getVoiceState();
     if(prefs.mode==='off'||(!prefs.voiceEnabled&&!prefs.subtitles))return;
-    const result=requestShiftForecast(this.state,event=>this.audio.hasVoiceCue(event),events=>this.audio.requestVoice(events));
-    if(result.eligible){
+    const result=this.story?null:requestShiftForecast(this.state,event=>this.audio.hasVoiceCue(event),events=>this.audio.requestVoice(events));
+    if(result?.eligible){
      if(result.delivery){
       this.state=result.state;saveTour(this.state);
       void this.showJim(result.delivery.event==='gaffer.v3.shift.early'?'early':'overtime',result.delivery.caption);
@@ -173,8 +190,11 @@ export class TourDayJob {
   g.removeFromParent();this.busy=false;
  }
  private async perform(move:Move|'crew'){
-  if(this.busy||!this.ready)return;const before=this.state,prior=this.state.phase,result=move==='crew'?crewBatch(this.state):applyTourMove(this.state,move);
-  this.state=result.state;this.message=result.message;this.selected=null;saveTour(this.state);
+  if(this.busy||!this.ready)return;const before=this.state,prior=this.state.phase;
+  const storyResult=this.story?applyFestivalStory(this.story,{kind:'tour',move}):null;
+  if(storyResult)this.story=storyResult.state;
+  const result=storyResult?{...storyResult,state:storyResult.state.tour}:move==='crew'?crewBatch(this.state):applyTourMove(this.state,move);
+  this.state=result.state;this.message=result.message;this.selected=null;this.saveCurrent();
   if(result.ok){this.audio.play(move==='crew'||move.kind!=='advance'?'place':'click');if(prior!==this.state.phase){this.audio.stopVoice();this.say();if(this.state.phase==='headliner-prep')this.focus('wing');else if(this.state.phase==='headliner-ready')this.focus('stage');else if(this.state.phase==='minor-arrival')this.focus('yard');}}
   else this.audio.play('invalid');
   if(result.ok&&move!=='crew'&&move.kind==='advance'&&(prior==='minor-dispatch'||prior==='tour-dispatch')&&this.van){
@@ -256,7 +276,7 @@ export class TourDayJob {
     const g=instantiateEquipment(c.typeId,true);g.position.set(p.pos[0]+d[0]/2,p.pos[1]+d[1]/2,p.pos[2]+d[2]/2);g.quaternion.set(...orientationQuaternion(p.up,p.yaw));rig.root.add(g);this.packed.set(c.id,g);
    }
   }
-  for(const [id,g] of this.packed){const c=this.state.cases.find(x=>x.id===id);g.visible=c?.place==='vehicle'||c?.place==='returned';}
+  for(const [id,g] of this.packed){const c=this.state.cases.find(x=>x.id===id);g.visible=(!this.story||this.story.phase==='show'||this.story.phase==='handover')&&(c?.place==='vehicle'||c?.place==='returned');}
   const dispatched=this.state.sentArtists.includes(a.id)||this.state.tourSent;
   if(this.van){this.van.setDoorOpenness(dispatched?0:1);this.van.root.visible=!dispatched;this.van.setWheelSpin(0);if(fresh&&this.ready&&!dispatched&&this.state.phase==='minor-arrival')await this.driveVehicle(this.van,true);}
  }
@@ -283,14 +303,48 @@ export class TourDayJob {
   this.button('crew').hidden=!moves.length;this.button('manual').hidden=!moves.length;
   this.button('crew').disabled=!this.ready||this.busy||!moves.length;
   this.button('manual').disabled=!this.ready||this.busy||!this.selected;
-  this.button('advance').disabled=!this.ready||this.busy||!canAdvance(s);
+  this.button('advance').hidden=false;this.button('advance').disabled=!this.ready||this.busy||!canAdvance(s);
   this.button('advance').textContent=advanceLabel(s);
   this.get('manifest').innerHTML='<p>'+manifest.returned+' of '+manifest.total+' cases returned to '+esc(a.name)+' vehicle.</p><p>Touring production: '+rigTotal+' registered component placements in four build sets. '+s.rig.filter(n=>n===2).length+' groups returned.</p><p>Departed artists: '+s.sentArtists.length+'/'+MINOR_ACTS.length+'</p>';
+  this.renderStory();
   this.marker.visible=Boolean(this.selected);const selectedCase=s.cases.find(c=>c.id===this.selected?.id);
   const target=s.phase==='headliner-prep'?v(-16,.1,-20):selectedCase?.place==='transfer'?(s.phase.endsWith('pack')?v(YARD_X,0,YARD_Z):v(0,MAIN.deck+.1,-13)):this.selected?.kind==='case'?this.transferPoint():v(0,MAIN.deck+.1,-13);
   if(this.selected?.kind==='rig')target.copy(v(0,.04,-16));
   this.marker.position.copy(target);this.get('target').hidden=!this.selected;
   this.dirty=true;
+ }
+ private renderStory(){
+  const s=this.story,card=this.get('story-card');
+  this.button('open-story').setAttribute('aria-pressed',String(!!s));this.button('full-shift').setAttribute('aria-pressed',String(!s));
+  this.button('open-story').disabled=this.button('full-shift').disabled=!this.ready||this.busy;
+  this.get('heading').textContent=s?'Festival Story':'The Full Shift';card.hidden=!s;
+  this.button('restart').hidden=!!s;
+  if(!s){delete this.root.dataset.storyPhase;delete this.root.dataset.storyChapter;delete this.root.dataset.storyShow;return;}
+  const chapter=chapterFor(s),status=storyStatus(s),current=s.phase==='show'?showFor(s).label:storyLabel(s);
+  this.root.dataset.storyPhase=s.phase;this.root.dataset.storyChapter=chapter.id;this.root.dataset.storyShow=String(s.showIndex+1);
+  this.get('venue').textContent=chapter.name+' · '+current;
+  card.innerHTML='<small>STORY MODE · LOCAL PREVIEW · '+(s.chapter+1)+' / 2</small><strong>'+esc(chapter.name)+'</strong><p>'+esc(chapter.brief)+'</p><div class="tour-story-totals"><span><b>'+status.shows+'/'+status.showCount+'</b> shows done</span><span><b>'+status.points+'</b> story reputation</span></div>'+(status.last?'<p class="tour-story-medal">Last result: '+storyMedal(status.last.score)+' · '+status.last.score+'/100'+(status.last.returned?' · '+status.last.returned+' cases checked back':'')+'</p>':'')+(s.handoverPenalty&&s.phase==='show'?'<p>Rushed handover · −'+s.handoverPenalty+' points on this show.</p>':'');
+  if(s.phase==='handover'){card.innerHTML+='<p>'+esc(weekendGap(s)?'The first weekend is finished. Keep the entire AV, pit and power build ready for the next weekend. Check the retained game site before reopening.':'Artist’s cases returned. Keep the AV, pit and power built for the next programme.')+'</p><div class="tour-story-handover"><button data-tour-action="story-check">Checked handover · next show</button><button data-tour-action="story-rush">Rush transfer · score penalty</button></div>';}
+  if(s.phase==='chapter-complete')card.innerHTML+='<p class="tour-story-medal">'+(storyDone(s)?'Festival story complete · both sites struck · all nine shows delivered.':'Chapter complete · Borde Hill production returned. Brockwell Live unlocked.')+'</p>'+(!storyDone(s)?'<button data-tour-action="story-next">Open Brockwell Live</button>':'');
+  card.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.disabled=!this.ready||this.busy);
+  this.get('phase').textContent=current;
+  const labels=chapter.shows.map((show,i)=>'<span class="'+(s.results.some(r=>r.chapter===s.chapter&&r.kind==='show'&&r.day===i)?'done':i===s.showIndex&&s.phase==='show'?'current':'')+'">'+esc(show.label)+'</span>');
+  this.get('timetable').innerHTML=['<span class="'+(s.results.some(r=>r.chapter===s.chapter&&r.kind==='build')?'done':s.phase==='build'?'current':'')+'">AV BUILD</span>',...labels,'<span class="'+(s.phase==='chapter-complete'?'done':s.phase==='strike'?'current':'')+'">FINAL STRIKE</span>'].join('');
+  if(s.phase==='build'||s.phase==='strike'||s.phase==='chapter-complete'){
+   const built=s.tour.rig.filter(n=>n===1).length,returned=s.tour.rig.filter(n=>n===2).length;
+   this.get('counts').innerHTML='<div><small>GROUPS BUILT</small><strong>'+built+'/4</strong></div><div><small>GROUPS RETURNED</small><strong>'+returned+'/4</strong></div><div><small>SHOWS DONE</small><strong>'+status.shows+'/'+status.showCount+'</strong></div><div><small>CASES RETURNED</small><strong>'+status.returned+'</strong></div>';
+   this.get('title').textContent=s.phase==='build'?'Build the AV site':s.phase==='strike'?'Return every rig group':'Chapter complete';
+   this.get('manifest').innerHTML='<p>Rig groups installed '+built+'/4 · returned '+returned+'/4.</p><p>'+status.returned+' checked artist cases returned across '+status.shows+' shows.</p>';
+   this.get('note').textContent=s.phase==='build'?'Build once: stage, production, pit and power. These groups stay installed through every live day.':s.phase==='strike'?'Every artist’s cases are already back in their vehicles. Return the four retained production groups, then send the truck.':'Your local story result and reputation are saved. Full Shift and career wallet remain separate.';
+  }
+  if(s.phase==='handover'||s.phase==='chapter-complete'){
+   this.get('choices').innerHTML='';this.get('incident').hidden=true;
+   for(const id of ['crew','manual','advance'])this.button(id).hidden=true;
+   this.get('title').textContent=s.phase==='handover'?'Next programme · site retained':'Chapter complete';
+   this.get('note').textContent=s.phase==='handover'?'Select the checked or rushed handover in the story card.':'Choose the next chapter when available.';
+  }else{
+   this.button('advance').hidden=false;const label=storyAdvanceLabel(s);if(label)this.button('advance').textContent=label;
+  }
  }
  private loop(){
   if(!this.active)return;const now=performance.now();if(document.hidden||now-this.previousTime<45){this.raf=requestAnimationFrame(()=>this.loop());return;}const dt=Math.min(.05,(now-this.previousTime)/1000);this.previousTime=now;
@@ -299,6 +353,6 @@ export class TourDayJob {
   if(this.dirty||this.vehicleMoving){this.renderer.render(this.world,this.camera);this.dirty=false;}this.raf=requestAnimationFrame(()=>this.loop());
  }
  update(_dt:number){/* own renderer loop, compatible with app overlay */}
- getDebugState(){return {state:this.state,ready:this.ready,visibleItems:this.currentItems.size,selected:this.selected,vehicle:this.vanId,packed:[...this.packed.values()].filter(g=>g.visible).length};}
- destroy(){this.active=false;++this.jimGeneration;this.jimScene?.finish();this.jimScene=null;clearTimeout(this.voiceTimer);cancelAnimationFrame(this.raf);saveTour(this.state);this.ac.abort();this.observer?.disconnect();this.control?.dispose();this.models.dispose();this.terrain?.dispose();this.van?.dispose();this.transfer?.removeFromParent();this.faultKit?.removeFromParent();this.faultMarker.geometry.dispose();(this.faultMarker.material as T.Material).dispose();this.marker.geometry.dispose();(this.marker.material as T.Material).dispose();this.audio.stopVoice();this.options.onShow(false);this.renderer?.dispose();this.renderer?.forceContextLoss();document.body.classList.remove('has-vt-job');this.root.remove();}
+ getDebugState(){return {state:this.state,story:this.story,ready:this.ready,visibleItems:this.currentItems.size,selected:this.selected,vehicle:this.vanId,packed:[...this.packed.values()].filter(g=>g.visible).length};}
+ destroy(){this.active=false;++this.jimGeneration;this.jimScene?.finish();this.jimScene=null;clearTimeout(this.voiceTimer);cancelAnimationFrame(this.raf);this.saveCurrent();this.ac.abort();this.observer?.disconnect();this.control?.dispose();this.models.dispose();this.terrain?.dispose();this.van?.dispose();this.transfer?.removeFromParent();this.faultKit?.removeFromParent();this.faultMarker.geometry.dispose();(this.faultMarker.material as T.Material).dispose();this.marker.geometry.dispose();(this.marker.material as T.Material).dispose();this.audio.stopVoice();this.options.onShow(false);this.renderer?.dispose();this.renderer?.forceContextLoss();document.body.classList.remove('has-vt-job');this.root.remove();}
 }

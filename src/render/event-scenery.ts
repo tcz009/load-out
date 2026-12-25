@@ -66,14 +66,15 @@ export function nightSky(seed:number,extent:number){
  return {points,mat,owned:[geo,mat]};
 }
 export type AudiencePosition={position:T.Vector3;seated:boolean;yaw?:number};
-export function audienceMesh(people:AudiencePosition[],seed:number){
+export function audienceMesh(people:AudiencePosition[],seed:number,style:'default'|'field'='default'){
+ const hero=style==='field';
  const r=rng(seed),group=new T.Group(),owned:Own[]=[],dummy=new T.Object3D();
  const make=(geo:T.BufferGeometry,mult=1)=>{const mat=new T.MeshStandardMaterial({color:0xffffff,roughness:.9});const m=new T.InstancedMesh(geo,mat,people.length*mult);m.userData.mult=mult;group.add(m);owned.push(geo,mat,m);return m;};
- const heads=make(new T.SphereGeometry(.15,7,6)),hair=make(new T.SphereGeometry(.155,7,5,0,Math.PI*2,0,1.75)),bodies=make(new T.CapsuleGeometry(.19,.38,2,6)),arms=make(new T.CapsuleGeometry(.064,.25,2,5),2),legs=make(new T.CapsuleGeometry(.074,.40,2,5),2),shoes=make(new T.BoxGeometry(.14,.10,.21),2);
- const shirts=[0x344d70,0xad5f54,0xd9b456,0x567e71,0x653f68,0x6a7e8b,0xb4bcbb,0x45505b,0xd47e4b],skins=[0xcb916f,0xa47754,0xe8bb92,0x835b45,0xd2a584],trousers=[0x283446,0x46566a,0x394348,0x726251];
+ const heads=make(new T.SphereGeometry(hero?.138:.15,7,6)),hair=make(new T.SphereGeometry(hero?.143:.155,7,5,0,Math.PI*2,0,1.75)),bodies=make(new T.CapsuleGeometry(hero?.207:.19,.38,2,6)),arms=make(new T.CapsuleGeometry(.064,.25,2,5),2),legs=make(new T.CapsuleGeometry(.074,.40,2,5),2),shoes=make(new T.BoxGeometry(.14,.10,.21),2);
+ const shirts=hero?[0x34485d,0x8b4c47,0xa58a55,0x4a6b60,0x5f405f,0x61777a,0x959f9c,0x3c4654,0xa45d3f]:[0x344d70,0xad5f54,0xd9b456,0x567e71,0x653f68,0x6a7e8b,0xb4bcbb,0x45505b,0xd47e4b],skins=hero?[0xbc886b,0x9a704f,0xd7af8b,0x785642,0xc49c80]:[0xcb916f,0xa47754,0xe8bb92,0x835b45,0xd2a584],trousers=[0x283446,0x46566a,0x394348,0x726251];
  const place=(mesh:T.InstancedMesh,i:number,pos:T.Vector3,scale:T.Vector3,rotation:T.Euler,color:number)=>{dummy.position.copy(pos);dummy.scale.copy(scale);dummy.rotation.copy(rotation);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);mesh.setColorAt(i,new T.Color(color));};
  for(const [i,p] of people.entries()){
- const s=.88+r()*.24,yaw=(p.yaw??Math.PI)+(r()-.5)*.25,origin=p.position,shirt=shirts[Math.floor(r()*shirts.length)],skin=skins[Math.floor(r()*skins.length)],pants=trousers[i%trousers.length];
+ const s=hero?.80+r()*.35:.88+r()*.24,yaw=(p.yaw??Math.PI)+(r()-.5)*.25,origin=p.position,shirt=shirts[Math.floor(r()*shirts.length)],skin=skins[Math.floor(r()*skins.length)],pants=trousers[i%trousers.length];
  const loc=(x:number,y:number,z:number)=>origin.clone().add(vec(x*s,y*s,z*s).applyAxisAngle(vec(0,1,0),yaw));const rot=(x=0,z=0)=>new T.Euler(x,yaw,z);
  const headY=p.seated?1.19:1.44,bodyY=p.seated?.84:1.02;
  place(heads,i,loc(0,headY,0),vec(s,s*1.06,s),rot(),skin);

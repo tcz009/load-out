@@ -2,6 +2,7 @@ import { BARRIER_ANGLE_STEP } from '../barrier/pit-placement';
 import { COMPONENTS, getComponent, orientationCount, PALETTE_GROUPS } from './components';
 import { keyOfCanonical, placementExtent } from './placement';
 import { roomFootprint, roomKitFor, roomPiecePose, roomPlacementError, roomPreset, historicalPrintworks, isDrumsheds } from './room-blueprint';
+import { gameDrawingPack } from './blueprint-paper';
 import { drawingSheetSvg, equipmentCsv, equipmentList, dimensionsOf } from './drawings';
 import { validateDesign, type DesignDef } from './studio';
 import type { ConstructionEngine } from './engine';
@@ -38,7 +39,7 @@ const colour=(group:string)=>({lighting:'#f2b94b',audio:'#8ed6f5',stage:'#f4a77a
 type Host={
  root:HTMLElement;design:()=>DesignDef;engine:()=>ConstructionEngine;place:(p:PlacedPiece)=>boolean;
  select:(key:string|null)=>void;rotate:()=>void;remove:()=>void;undo:()=>void;redo:()=>void;
- save:()=>boolean;rename:(name:string)=>void;play:()=>void;download:(file:string,data:string,mime:string)=>void;close:()=>void;
+ save:()=>boolean;rename:(name:string)=>void;annotate:(notes:string)=>void;play:()=>void;download:(file:string,data:string,mime:string)=>void;close:()=>void;
 };
 export class DrawingSchool {
  readonly el=document.createElement('section');
@@ -57,8 +58,8 @@ export class DrawingSchool {
     <div class="ds-row"><button data-ds="labels">Labels</button><button data-ds="zoom-out">−</button><button data-ds="zoom-in">＋</button><button data-ds="fit">Fit</button></div>
     <div class="ds-row"><button data-ds="undo">Undo</button><button data-ds="redo">Redo</button><button data-ds="delete" data-testid="drawing-delete">Delete</button></div>
    </aside><main class="ds-paper"><div class="ds-sheet-head"><strong></strong><span></span></div><div class="ds-scroll"></div><div class="ds-caption" role="status" aria-live="polite"></div></main>
-   <aside class="ds-summary"><h3>Kit schedule</h3><div class="ds-quantity"></div><div class="ds-equipment"></div><div class="ds-validation"></div></aside></div>
-   <footer class="ds-footer"><span>Game drawings only · not certified construction plans</span><div><button data-ds="save" data-testid="drawing-save">Save design</button><button data-ds="svg" data-testid="drawing-svg">Drawing sheet SVG</button><button data-ds="csv">Kit CSV</button><button data-ds="play" data-testid="drawing-play">Play challenge</button></div></footer>`;
+   <aside class="ds-summary"><h3>Kit schedule</h3><div class="ds-quantity"></div><div class="ds-equipment"></div><div class="ds-validation"></div><label class="ds-notes">Crew notes (game only)<textarea data-ds-input="notes" data-testid="drawing-notes" maxlength="1200" rows="3" placeholder="Write notes for your virtual crew">${esc(d.drawingNotes??'')}</textarea></label></aside></div>
+   <footer class="ds-footer"><span>Game drawings only · not certified construction plans</span><div><button data-ds="save" data-testid="drawing-save">Save design</button><button data-ds="pack" data-testid="drawing-pack">Print / PDF pack</button><button data-ds="svg" data-testid="drawing-svg">Drawing sheet SVG</button><button data-ds="csv">Kit CSV</button><button data-ds="play" data-testid="drawing-play">Play challenge</button></div></footer>`;
   this.scroll=this.el.querySelector('.ds-scroll')!;
   this.el.addEventListener('click',this.click);
   this.el.addEventListener('input',this.coordinateInput);
@@ -80,11 +81,12 @@ export class DrawingSchool {
  }
  dispose(){this.resize.disconnect();this.el.remove();this.h.root.classList.remove('ds-open');}
  private fitPlan(){const svg=this.scroll.querySelector<SVGSVGElement>('svg.ds-plan');if(!svg)return;const g=this.h.design().grid,w=this.scroll.clientWidth,h=this.scroll.clientHeight;if(w&&h){svg.style.width=Math.floor(Math.min(w,h*(g.width+3)/(g.depth+3))*this.zoom)+'px';svg.style.marginInline=this.zoom===1?'auto':'0';}}
- private keydown=(e:KeyboardEvent)=>{if(e.key==='Tab'){const buttons=[...this.el.querySelectorAll<HTMLElement>('button:not(:disabled),input,select,[tabindex="0"]')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}};
+ private keydown=(e:KeyboardEvent)=>{if(e.key==='Tab'){const buttons=[...this.el.querySelectorAll<HTMLElement>('button:not(:disabled),input,select,textarea,[tabindex="0"]')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}};
  private coordinateInput=(e:Event)=>{
   const t=e.target as HTMLInputElement;
   if(t.dataset.dsInput==='x')this.x=Math.round(t.valueAsNumber*2);
   else if(t.dataset.dsInput==='z')this.z=Math.round(t.valueAsNumber*2);
+  else if(t.dataset.dsInput==='notes'){this.h.annotate(t.value);this.saved=false;}
  };
  private change=(e:Event)=>{
   const t=e.target as HTMLInputElement;
@@ -109,6 +111,13 @@ export class DrawingSchool {
     case 'undo':this.h.undo();this.selected=null;break;case 'redo':this.h.redo();this.selected=null;break;
     case 'delete':if(this.selected){this.h.remove();this.selected=null;this.message='Selected part removed.';}break;
     case 'save':if(this.h.save()){this.saved=true;this.message='Design saved in your Blueprint library.';}break;
+    case 'pack':{const d=this.h.design(),pack=gameDrawingPack(d,this.layer,d.drawingNotes??'');
+      // A self-contained vector page, downloaded on fallback. All private game
+      // notes remain local; this opens only the player's own generated drawing.
+      const url=URL.createObjectURL(new Blob([pack.html],{type:'text/html;charset=utf-8'}));let preview:Window|null=null;
+      try{preview=window.open(url,'_blank');if(preview)preview.opener=null;}catch{preview=null;}
+      if(!preview){URL.revokeObjectURL(url);this.h.download(d.id+'-A3-game-plan.html',pack.html,'text/html');this.message='Print pack downloaded. Open it and choose Print / Save as PDF.';}
+      else{setTimeout(()=>URL.revokeObjectURL(url),60_000);this.message='A3 game print preview opened in a new tab.';}break;}
     case 'svg':{const d=this.h.design();const historic=historicalPrintworks(roomPreset(d.tags))||isDrumsheds(roomPreset(d.tags));
      const plan=this.scroll.querySelector<SVGSVGElement>('svg.ds-plan');
      if(historic&&plan){
@@ -124,8 +133,12 @@ export class DrawingSchool {
    this.refresh();return;
   }
   const svg=target.closest<SVGSVGElement>('svg.ds-plan');if(!svg)return;
-  const matrix=svg.getScreenCTM();if(!matrix)return;
-  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse()),x=Math.round(p.x),z=Math.round(p.y);
+  // The editable SVG uses the default xMidYMid meet viewBox. Map the
+  // rendered client rectangle explicitly; Safari can retain a stale CTM
+  // immediately after replacing the SVG during an orientation/mode update.
+  const rect=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;
+  const scale=Math.min(rect.width/vb.width,rect.height/vb.height);if(!Number.isFinite(scale)||scale<=0)return;
+  const x=Math.round(vb.x+(e.clientX-rect.left-(rect.width-vb.width*scale)/2)/scale),z=Math.round(vb.y+(e.clientY-rect.top-(rect.height-vb.height*scale)/2)/scale);
   if(this.mode==='select'){
    const key=target.closest<SVGElement>('[data-piece]')?.dataset.piece??null;
    this.selected=key;this.h.select(key);this.message=key?'Selected. Turn or delete, or switch to Draw kit.':'No symbol selected.';

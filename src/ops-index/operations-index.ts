@@ -5,17 +5,19 @@ import {CREATIVE_BY_ID} from '../venues/creative-plan';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {JOBS_INDEX} from './jobs-index';
 import {MEDIA_INDEX} from './media-index';
+import {ROADMAP_INDEX} from './roadmap-index';
 import './operations-index.css';
 
 export type OpsRecord=Readonly<{id:string;title:string;category:string;description:string;source:string;status:string;related?:readonly string[];action?:string;credits?:string|number;url?:string;durationSec?:number;variants?:readonly {label:string;source:string;url?:string;durationSec?:number}[];mediaFiles?:readonly string[]}>;
-type Tab='kit'|'jobs'|'sounds'|'voices'|'films'|'connections';
+type Tab='kit'|'jobs'|'sounds'|'voices'|'films'|'connections'|'roadmap';
 const TABS:ReadonlyArray<{id:Tab;title:string;description:string}>= [
  {id:'kit',title:'Kit',description:'Every registered cargo item, Blueprint component and visual reference.'},
  {id:'jobs',title:'Jobs & progression',description:'Actual game modes, training, career rules, shifts and reward information.'},
  {id:'sounds',title:'Sounds',description:'Registered sound effects and audio metadata. Listen only to available game files.'},
  {id:'voices',title:'Voices',description:'Gaffer recordings, written cues and their known game connections.'},
  {id:'films',title:'Films',description:'Gaffer cut-ins, actual gameplay walkthroughs and distinctly labelled concept films.'},
- {id:'connections',title:'Connections',description:'Follow links between game modes, equipment, qualification paths and media.'}
+ {id:'connections',title:'Connections',description:'Follow links between game modes, equipment, qualification paths and media.'},
+ {id:'roadmap',title:'Roadmap',description:'Development backlog from the conversation audit. Partial and planned work is NOT additional playable content.'}
 ];
 const PAGE_SIZE=24;
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
@@ -26,8 +28,8 @@ const mediaTab=(r:OpsRecord):Tab=>/film|video/i.test(r.category)?'films':/voice|
 const entriesMatch=(r:OpsRecord,q:string)=>!q||q.split(/\s+/).every(word=>normalize([r.id,r.title,r.category,r.description,r.source,r.status,r.credits,...r.related??[]].join(' ')).includes(word));
 const kitRecords=():OpsRecord[]=>createKitCatalog().map(k=>({
  id:k.key,title:k.name,category:k.family,description:k.description,source:k.modelUrl??(k.source==='reference'?'Visual reference model':'Native/procedural game art'),
- status:k.kind==='reference'?'Reference only':k.kind==='cargo'?(k.catalogOnly?'Catalogue carrier / reference':'Cargo stock'):(k.catalogOnly?'Blueprint / scenic catalogue':'Blueprint component'),
- related:k.contents?.map(c=>c.count+' × '+c.componentId),action:'open-kit-showroom',
+ status:k.kind==='reference'?'Reference only':k.kind==='cargo'?(k.cargoContents?.length?'Packed forklift load':k.catalogOnly?'Catalogue carrier / reference':'Cargo stock'):(k.catalogOnly?'Blueprint / scenic catalogue':'Blueprint component'),
+ related:[...(k.contents??[]).map(c=>c.count+' × '+c.componentId),...(k.cargoContents??[]).map(c=>c.count+' × '+c.equipmentId)],action:'open-kit-showroom',
  ...(CREATIVE_BY_ID[k.id]&&k.kind==='blueprint'?{credits:'Game hire: '+CREATIVE_BY_ID[k.id].price+' cr / item'}:k.equipment?.weightKg!==undefined?{credits:'Game item weight: '+k.equipment.weightKg+' kg'}:{})
 }));
 /** Local project media only. Music is deliberately metadata-only, and URLs
@@ -46,7 +48,7 @@ function clipUrl(record:OpsRecord):string|undefined{
 function guideId(r:OpsRecord):string|undefined{
  return HELP_VIDEOS.find(v=>r.id===v.id||r.id.endsWith(':'+v.id)||r.url===helpVideoUrl(v.id,'mp4')||r.title===v.title)?.id;
 }
-const joinStatus=(r:OpsRecord)=>/preview|prototype|concept|planned|unverified|unknown|reference|catalogue|metadata|optional|registered|legacy|inactive|fallback|text only/i.test(r.status)?'is-muted':'is-live';
+const joinStatus=(r:OpsRecord)=>/preview|prototype|concept|planned|partial|unverified|unknown|reference|catalogue|metadata|optional|registered|legacy|inactive|fallback|text only/i.test(r.status)?'is-muted':'is-live';
 export class OperationsIndex{
  readonly root:HTMLElement;
  private tab:Tab='kit';private query='';private page=0;private ac=new AbortController();
@@ -55,12 +57,12 @@ export class OperationsIndex{
  private readonly list:HTMLElement;private readonly search:HTMLInputElement;
  constructor(host:HTMLElement,private opts:{onExit:()=>void;onAction:(action:string)=>void;onGuide:(id?:string)=>void;onAudio:(active:boolean)=>void;audioVolume:(kind:'sound'|'voice')=>number}){
  const kit=kitRecords(),jobs:JOBS_INDEX_TYPE=JOBS_INDEX,media:readonly OpsRecord[]=MEDIA_INDEX;
- this.byTab={kit,jobs,sounds:media.filter(r=>mediaTab(r)==='sounds'),voices:media.filter(r=>mediaTab(r)==='voices'),films:media.filter(r=>mediaTab(r)==='films'),connections:[...jobs,...media,...kit].filter(r=>Boolean(r.related?.length)||/connection|progression|reward/i.test(r.category))};
+ this.byTab={kit,jobs,roadmap:ROADMAP_INDEX,sounds:media.filter(r=>mediaTab(r)==='sounds'),voices:media.filter(r=>mediaTab(r)==='voices'),films:media.filter(r=>mediaTab(r)==='films'),connections:[...jobs,...media,...kit].filter(r=>Boolean(r.related?.length)||/connection|progression|reward/i.test(r.category))};
  this.root=document.createElement('section');this.root.className='ops-manual';this.root.dataset.testid='ops-manual';
  this.root.innerHTML=`<header class="ops-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Operations Manual</h2><p>Your complete game index · read-only reference</p></div><button type="button" data-ops="exit" class="ops-exit" aria-label="Close operations manual">Back</button></header>
  <div class="ops-tools"><div class="ops-summary"><div><strong>${KIT_INVENTORY_COUNTS.cargo+KIT_INVENTORY_COUNTS.blueprint+KIT_INVENTORY_COUNTS.references}</strong><span>Kit records</span></div><div><strong>${jobs.length}</strong><span>Jobs &amp; rules</span></div><div><strong>${media.length}</strong><span>Media records</span></div></div>
- <div class="ops-search"><label for="ops-query">Search the index</label><div><input id="ops-query" data-testid="ops-search" type="search" placeholder="Try Mojo, overtime, drone…" autocomplete="off"><button type="button" data-ops="clear">Clear</button></div></div>
- <nav class="ops-tabs" aria-label="Index sections">${TABS.map(t=>`<button type="button" data-ops="tab" data-id="${t.id}" aria-pressed="${t.id===this.tab}"><span>${esc(t.title)}</span><b data-ops-count="${t.id}">0</b></button>`).join('')}</nav>
+ <div class="ops-search"><label for="ops-query">Search the index</label><div><input id="ops-query" data-testid="ops-search" type="search" placeholder="Try barriers, overtime, drone…" autocomplete="off"><button type="button" data-ops="clear">Clear</button></div></div>
+ <nav class="ops-tabs" aria-label="Index sections">${TABS.map(t=>`<button type="button" data-ops="tab" data-id="${t.id}" aria-pressed="${t.id===this.tab}" aria-label="${esc(t.title)}"><span>${esc(t.id==='jobs'?'Jobs':t.id==='connections'?'Links':t.title)}</span><b data-ops-count="${t.id}">0</b></button>`).join('')}</nav>
  </div><aside class="ops-player" data-ops-player hidden aria-label="Audio preview"></aside><main class="ops-list" data-ops-list tabindex="0" aria-label="Index results"></main>`;
  this.list=this.root.querySelector('[data-ops-list]')!;this.search=this.root.querySelector('input')!;
  host.append(this.root);
@@ -77,7 +79,7 @@ export class OperationsIndex{
  const list=rows.slice(pageStart,pageStart+PAGE_SIZE);
  const shortcut=this.tab==='kit'?'<button data-ops="shortcut" data-id="open-kit-showroom">Open Kit Showroom · 3D inventory →</button>':this.tab==='films'?'<button data-ops="guide">Open Help video library →</button>':this.tab==='jobs'?'<button data-ops="shortcut" data-id="nav-career">Career ledger →</button>':'';
  this.list.innerHTML=`<section class="ops-results-head"><div><h3>${esc(meta.title)}</h3><p>${esc(meta.description)}</p></div>${shortcut}<p class="ops-result-count" role="status">${rows.length?esc(pageStart+1)+'–'+esc(Math.min(rows.length,pageStart+PAGE_SIZE))+' of '+esc(rows.length):'No matching records'}${this.query?' · '+esc(this.query):''}</p></section>
- ${this.tab==='connections'?'<p class="ops-note">Connections are documented game relationships, not claims of additional playable jobs. Select a linked title to look it up.</p>':''}
+ ${this.tab==='connections'?'<p class="ops-note">Connections are documented game relationships, not claims of additional playable jobs. Select a linked title to look it up.</p>':this.tab==='roadmap'?'<p class="ops-note">24 December stocktake. P1 = improve first; P2 = next. These are development ideas and partial features, not completed jobs or committed release dates.</p>':''}
  ${list.length?`<div class="ops-cards">${list.map((r,i)=>this.card(r,pageStart+i)).join('')}</div>`:'<div class="ops-empty"><strong>No matches</strong><p>Try another term or switch sections; counts reflect your search.</p></div>'}
  ${rows.length>PAGE_SIZE?`<div class="ops-pagination"><button data-ops="prev" ${this.page===0?'disabled':''}>‹ Previous</button><span>Page ${this.page+1} of ${Math.ceil(rows.length/PAGE_SIZE)}</span><button data-ops="next" ${pageStart+PAGE_SIZE>=rows.length?'disabled':''}>Next ›</button></div>`:''}<div class="ops-exports"><span>Full index · no personal data</span><button data-ops="export-json">Download JSON</button><button data-ops="export-csv">Download CSV</button></div><p class="ops-foot">Registered game content and documented connections. A registered asset is not automatically a playable job or proof of a live hook. Game points and credits are fictional. No save data is changed here.</p>`;
  this.list.scrollTop=0;
@@ -119,7 +121,7 @@ export class OperationsIndex{
  }
  }
  private exportIndex(format:'json'|'csv'){
- const rows=[...this.byTab.kit,...this.byTab.jobs,...this.byTab.sounds,...this.byTab.voices,...this.byTab.films];
+ const rows=[...this.byTab.kit,...this.byTab.jobs,...this.byTab.sounds,...this.byTab.voices,...this.byTab.films,...this.byTab.roadmap];
  const fields=['id','title','category','description','source','status','related','action','credits','url','durationSec','mediaFiles','variants'] as const;
  const cell=(value:unknown)=>{let text=Array.isArray(value)?(value.some(v=>typeof v==='object')?JSON.stringify(value):value.join(' | ')):String(value??'');if(/^[=+@-]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';};
  const content=format==='json'?JSON.stringify({title:'LOAD OUT Operations Manual',records:rows},null,2):[fields.join(','),...rows.map(r=>fields.map(k=>cell(r[k])).join(','))].join('\r\n');

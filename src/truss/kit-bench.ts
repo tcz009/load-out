@@ -1,3 +1,4 @@
+import {MOJO_SPECIAL_KIT} from '../festival/mojo-special-kit';
 import {TOURING_TRANSPORT_KIT} from '../touring/touring-transport-kit';
 import {PROLIGHT_KIT,type ProlightKitId} from './prolight-kit';
 import {PIT_VARIANT_KIT,type PitVariantId} from '../barrier/pit-variant-kit';
@@ -15,8 +16,9 @@ import {PUBLIC_BASE_URL} from '../assets/public-base';
 /** Public-relative URL for one handover asset. */
 import { HANDOVER_EQUIPMENT_THUMBNAILS, HANDOVER_NEW_BLUEPRINT_IDS, HANDOVER_NEW_CARGO_IDS } from './equipment-handover';
 import {ENTRANCE_KIT} from '../festival/entrance-kit';
-import {SECURITY_KIT} from '../festival/security-kit';
+import {SECURITY_SCENERY_KIT} from '../festival/security-kit';
 import {MEDICAL_KIT} from '../festival/medical-kit';
+import {CLEANING_KIT} from '../festival/cleaning-kit';
 import { FESTIVAL_BLUEPRINTS, FESTIVAL_MODEL_URLS, FESTIVAL_THUMBNAILS, FESTIVAL_TRANSPORT } from '../festival/festival-kit';
 
 export function blueprintKitAsset(relativePath: string): string {
@@ -537,7 +539,9 @@ export const KIT_COMPONENT_MODELS: Readonly<Record<string, KitModelId>> = {
   'dj-cdj-player': 'dj-cdj-player',
   'dj-mixer': 'dj-mixer',
 };
-Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...TOURING_TRANSPORT_KIT,...MEDICAL_KIT,...SECURITY_KIT,...ENTRANCE_KIT,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...LOGISTICS_KIT,...PIT_VARIANT_KIT,...PROLIGHT_KIT].map((a) => [a.id, a.id])));
+Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>, Object.fromEntries([...FESTIVAL_BLUEPRINTS,...TOURING_TRANSPORT_KIT,...MEDICAL_KIT,...CLEANING_KIT,...SECURITY_SCENERY_KIT,...ENTRANCE_KIT,...TOURING_LIGHTS,...ACCESS_COMPONENTS,...LOGISTICS_KIT,...PIT_VARIANT_KIT,...PROLIGHT_KIT].map((a) => [a.id, a.id])));
+
+Object.assign(KIT_COMPONENT_MODELS as Record<string, KitModelId>,Object.fromEntries(MOJO_SPECIAL_KIT.map(p=>[p.id,p.id])));
 
 /** Truck cargo GLB templates (metres, supplied ground-centre pivots). */
 export const KIT_CARGO_MODEL_IDS: readonly KitModelId[] = [

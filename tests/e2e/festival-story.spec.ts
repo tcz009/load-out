@@ -1,0 +1,24 @@
+import {expect,test} from '@playwright/test';
+import {boot,openWorkshopJob} from './helpers';
+test('festival story opens from Full Shift, builds once, operates first show, preserves site and resumes independently',async({page},info)=>{
+ test.setTimeout(150000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-tour-day');
+ const job=page.getByTestId('tour-day');await expect(job).toHaveAttribute('data-ready','true',{timeout:90000});
+ const action=(id:string)=>job.locator('[data-tour-action="'+id+'"]');
+ const phase=(p:string)=>expect(job).toHaveAttribute('data-phase',p,{timeout:30000});
+ const press=async(id:string)=>{const b=action(id);await expect(b).toBeEnabled({timeout:90000});await b.click();};
+ await press('open-story');await expect(job).toHaveAttribute('data-story-chapter','borde-hill');await expect(job).toHaveAttribute('data-story-phase','build');
+ await expect(job.locator('canvas')).toBeVisible();
+ await press('crew');await press('advance');await phase('minor-arrival');
+ await expect(job).toHaveAttribute('data-story-phase','show');await press('advance');await phase('minor-load');await press('crew');await press('advance');await phase('minor-ready');
+ await press('advance');await phase('minor-live');await press('diagnose');await job.getByRole('button',{name:/matching spare/}).click();
+ await expect(job.locator('[data-tour="incident"]')).toContainText('RESTORED');
+ await page.screenshot({path:info.outputPath('story-live-borde-hill.png')});
+ await press('advance');await phase('minor-pack');await press('crew');await press('advance');await phase('minor-dispatch');await press('advance');
+ await expect(job).toHaveAttribute('data-story-phase','handover');await expect(job.locator('[data-tour="story-card"]')).toContainText('1/4');
+ await page.screenshot({path:info.outputPath('story-handover-borde-hill.png')});
+ await press('exit');await expect(job).toHaveCount(0);await openWorkshopJob(page,'open-tour-day');
+ await expect(job).toHaveAttribute('data-ready','true',{timeout:90000});await expect(job).toHaveAttribute('data-phase','rig');await press('open-story');
+ await expect(job).toHaveAttribute('data-story-phase','handover');await press('story-check');await expect(job).toHaveAttribute('data-story-show','2');await expect(job).toHaveAttribute('data-act','act2');
+ await page.screenshot({path:info.outputPath('story-next-show-resume.png')});
+ await press('full-shift');await expect(job).not.toHaveAttribute('data-story-phase',/.+/);await phase('rig');
+});

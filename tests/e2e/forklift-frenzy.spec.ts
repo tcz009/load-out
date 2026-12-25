@@ -36,7 +36,7 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     expect(hubMusic.track).toContain('audio/packs/music/menu.m4a');
     expect(hubMusic.loopEnd).toBeCloseTo(57.31, 1);
     expect(hubMusic.loop).toBe(true);
-    await expect(page.locator('.ff-level')).toHaveCount(14);
+    await expect(page.locator('.ff-level')).toHaveCount(15);
     await expect(page.locator('.ff-fleet-card')).toHaveCount(5);
     await expect(page.locator('.ff-fleet-card').last()).toContainText('OPEN TELEHANDLER CREW');
 
@@ -137,7 +137,7 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     await page.locator('[data-ff="exit"]').click();
     await expect(page.locator('#screen-workshop')).toBeVisible();
     expect(await page.evaluate(() => (window as any).__loadout.audio.getAudioDebugState().music.requestedCue)).toBe('menu');
-    await expect(page.locator('[data-action="open-forklift-frenzy"]')).toContainText('1 / 14 shifts done');
+    await expect(page.locator('[data-action="open-forklift-frenzy"]')).toContainText('1 / 15 shifts done');
     expect(errors).toEqual([]);
   });
 });

@@ -199,36 +199,132 @@ function folded(parent:T.Object3D,p:Palette,y=0){
  const panel=mesh(q,new T.PlaneGeometry(.886,1.0),p.perf,[0,.094,-.025]);panel.rotation.x=-Math.PI/2;scaleUV(panel.geometry,.886,1);
  for(const x of [-.459,.459])box(q,p.metal,[.032,.032,1.02],[x,.096,-.025],.004);
  for(const z of [-.535,.485])rod(q,p.metal,[-.469,.096,z],[.469,.096,z],.018,10);
- for(const x of [-.33,.33]){box(q,p.rails,[.044,.028,.72],[x,.074,.025],.003);box(q,p.hinge,[.07,.026,.066],[x,.097,.49],.003);}
+ for(const x of [-.33,.33]){
+  box(q,p.rails,[.044,.028,.72],[x,.074,.025],.003);
+  box(q,p.hinge,[.07,.026,.066],[x,.097,.49],.003);
+  // Folded bracing nests within its layer; machined hinge and edge channels
+  // remain visible in side profile rather than nine anonymous shiny slabs.
+  bead(q,p.rails,[x-.15,.071,-.42],[x+.15,.071,.43],.021,.023);
+  rod(q,p.hinge,[x-.040,.074,.49],[x+.040,.074,.49],.019,8);
+ }
+ // Exposed checkerplate edge lip and recessed folded-leaf end return.
+ box(q,p.rails,[.88,.019,.022],[0,.074,-.541]);
  return q;
 }
 function dolly(g:T.Group,p:Palette,loaded:boolean){
- const silver=p,framePaint=new T.MeshStandardMaterial({name:'Black coated dolly frame',color:'#242c32',metalness:.28,roughness:.55});
- const fittings=new T.MeshStandardMaterial({name:'Dolly castor steel',color:'#4c5961',metalness:.36,roughness:.36});
- p={...p,metal:framePaint,rails:framePaint,hinge:fittings};
+ const silver=p,paint=new T.MeshStandardMaterial({name:'Black coated dolly frame',color:'#22272b',metalness:.34,roughness:.51});
+ const fittings=new T.MeshStandardMaterial({name:'Dolly castor steel',color:'#5b656b',metalness:.48,roughness:.41});
+ p={...p,metal:paint,rails:paint,hinge:fittings};
  const w=1.23,d=1.43,h=1.70,deck=PIT_DOLLY_VISUAL.deckY;
- for(const z of [-d/2+.045,d/2-.045])box(g,p.rails,[w,.09,.08],[0,deck-.045,z],.005);
- for(const x of [-w/2+.045,w/2-.045])box(g,p.rails,[.085,.09,d],[x,deck-.045,0],.005);
- for(const z of [-.47,0,.47])box(g,p.metal,[w-.12,.075,.068],[0,deck-.0375,z],.004);
- // Fork pocket silhouettes and open side framing (game appearance only).
- for(const z of [-.40,.40]){box(g,p.hinge,[.115,.07,.48],[0,.15,z],.004);box(g,p.rails,[w,.045,.11],[0,.22,z],.005);}
- for(const x of [-w/2+.055,w/2-.055])for(const z of [-d/2+.055,d/2-.055]){
-  box(g,p.metal,[.078,h-.24,.078],[x,(h+.24)/2,z],.006);
-  box(g,p.hinge,[.13,.035,.13],[x,h-.018,z],.005);
-  box(g,p.hinge,[.13,.043,.12],[x,.12,z],.004);
-  // Separate rubber tyre/hub on each swivel caster; all rest at y=0.
-  rod(g,p.tyre,[x-.048,.079,z],[x+.048,.079,z],.079,16);
-  rod(g,silver.metal,[x-.052,.079,z],[x+.052,.079,z],.040,12);
-  for(const dx of [-.065,.065])box(g,p.metal,[.015,.112,.082],[x+dx,.124,z],.003);
+ // Open square-section perimeter frame, visibly supported by cross members.
+ // Preserve the old deck datum so the independently animated folded stock
+ // appears at exactly the same height in logistics as in the catalogue.
+ for(const z of [-d/2+.045,d/2-.045])box(g,p.rails,[w,.082,.075],[0,deck-.041,z]);
+ for(const x of [-w/2+.043,w/2-.043])box(g,p.rails,[.076,.082,d],[x,deck-.041,0]);
+ for(const z of [-.49,0,.49])box(g,p.metal,[w-.12,.065,.070],[0,deck-.033,z]);
+ // Two visibly hollow under-frame channels. Decorative openings only:
+ // no actual lifting dimensions, capacity or operating instructions.
+ for(const z of [-.38,.38]){
+  const bw=1.265,hh=.115,zz=.17,y=.105;
+  for(const dz of [-zz/2+.012,zz/2-.012])box(g,p.metal,[bw,hh,.024],[0,y,z+dz]);
+  for(const dy of [-hh/2+.012,hh/2-.012])box(g,p.rails,[bw,.024,zz],[0,y+dy,z]);
+  for(const x of [-bw/2+.03,bw/2-.03])for(const dz of [-zz/2+.018,zz/2-.018])
+   box(g,p.hinge,[.055,.038,.028],[x,.155,z+dz]);
  }
- // The short ends carry visible diagonal framing and the long faces stay open.
- for(const x of [-w/2+.055,w/2-.055]){
-  for(const y of [.34,h-.11])box(g,p.metal,[.066,.063,d-.08],[x,y,0],.004);
-  bead(g,p.rails,[x,.31,-d/2+.065],[x,h-.12,d/2-.065],.045,.045);
-  bead(g,p.rails,[x,h-.12,-d/2+.065],[x,.31,d/2-.065],.045,.045);
+ for(const x of [-w/2+.052,w/2-.052])for(const z of [-d/2+.052,d/2-.052]){
+  box(g,p.metal,[.076,h-.23,.076],[x,(h+.23)/2,z]);
+  box(g,p.metal,[.082,.025,.082],[x,h-.0125,z]);
+  // Lower gusset, castor mount plate, fork bracket, axle and hub are
+  // separate details. Keep rubber wheels and open underside visible.
+  box(g,p.hinge,[.12,.028,.12],[x,.174,z]);
+  rod(g,p.hinge,[x,.125,z],[x,.177,z],.036,8);
+  rod(g,p.tyre,[x-.052,.076,z],[x+.052,.076,z],.076,12);
+  rod(g,silver.metal,[x-.055,.076,z],[x+.055,.076,z],.039,8);
+  rod(g,p.hinge,[x-.060,.076,z],[x+.060,.076,z],.015,6);
+  for(const dx of [-.063,.063])box(g,p.hinge,[.017,.108,.078],[x+dx,.126,z]);
+  for(const dx of [-.036,.036])for(const dz of [-.035,.035])
+    box(g,p.hinge,[.010,.012,.010],[x+dx,.195,z+dz]);
  }
+ // Four strong vertical uprights and open loading faces; retain short
+ // transverse rails and low gussets rather than obscuring the stack with
+ // X braces. Handle loops sit within the original game envelope.
+ for(const z of [-d/2+.052,d/2-.052]){
+  box(g,p.metal,[w-.10,.062,.054],[0,h-.12,z]);
+  box(g,p.metal,[w-.10,.055,.054],[0,.36,z]);
+  for(const x of [-1,1]){
+   bead(g,p.rails,[x*(w/2-.052),.64,z],[x*(w/2-.24),.24,z],.035);
+   box(g,p.metal,[.08,.045,.065],[x*(w/2-.09),.25,z]);
+  }
+ }
+ for(const x of [-w/2+.052,w/2-.052]){
+  box(g,p.metal,[.051,.059,d-.10],[x,.36,0]);
+  const a:Vec=[x,h-.30,-.22],b:Vec=[x,h-.19,-.22],c:Vec=[x,h-.19,.22],dd:Vec=[x,h-.30,.22];
+  rod(g,p.metal,a,b,.025,8);rod(g,p.metal,b,c,.025,8);rod(g,p.metal,c,dd,.025,8);
+ }
+ // Small end stoppers and tie points prevent the loaded visual from
+ // reading as a stack floating inside a bare box.
+ for(const z of [-.61,.61])for(const x of [-.32,.32])
+  box(g,p.hinge,[.11,.048,.035],[x,deck+.024,z]);
  if(loaded)for(let i=0;i<PIT_DOLLY_VISUAL.capacity;i++){const q=folded(g,silver,deck+i*PIT_DOLLY_VISUAL.stackStep);q.name='folded-'+(i+1);}
  g.userData.foldedCount=loaded?9:0;
+}
+function cableGate(g:T.Group,p:Palette){
+ // Original visual interpretation of a cable-entry module: an unmistakable
+ // raised leaf and see-through lower opening, not a real construction plan.
+ const top=1.185,leafBottom=.205;
+ for(const x of [-.464,.464]){
+  box(g,p.metal,[.073,top-.06,.07],[x,(top+.06)/2,0],.005);
+  // Checkerplate feet and separate side rails leave the middle path open.
+  const foot=box(g,p.plate,[.145,.045,1.19],[x,.027,.035]);
+  scaleUV(foot.geometry,.145,1.19);
+  box(g,p.rails,[.084,.046,1.19],[x,.051,.035]);
+  box(g,p.hinge,[.06,.042,.09],[x,.069,-.46],.004);
+  bead(g,p.rails,[x,.74,-.04],[x,.068,-.47],.034,.038);
+  bolt(g,p,x,.29,.045);
+ }
+ const width=.835;
+ box(g,p.metal,[width,.045,.06],[0,leafBottom+.022,0]);
+ box(g,p.metal,[width,.052,.063],[0,top-.03,0]);
+ for(const x of [-.40,.40])box(g,p.metal,[.041,top-leafBottom-.06,.057],[x,(top+leafBottom)/2,0]);
+ for(const x of [-.272,0,.272])face(g,p,.239,top-leafBottom-.112,x,(top+leafBottom-.015)/2,.004);
+ for(const x of [-.136,.136])box(g,p.rails,[.023,top-leafBottom-.095,.026],[x,(top+leafBottom-.012)/2,.01]);
+ for(const y of [.34,.95]){box(g,p.hinge,[.051,.096,.071],[-.425,y,-.032]);rod(g,p.metal,[-.434,y-.056,-.069],[-.434,y+.056,-.069],.016,8);}
+ box(g,p.hinge,[.096,.065,.048],[.373,.78,.041]);box(g,p.metal,[.064,.019,.038],[.374,.79,.068]);
+ // Front and rear crossbars frame the floor opening. The raised leaf
+ // has no solid base crossbar below it; the gap is visible end-to-end.
+ for(const z of [-.43,.54]){
+  const cross=box(g,p.plate,[.86,.032,.092],[0,.021,z]);
+  scaleUV(cross.geometry,.86,.092);
+ }
+ g.userData.cableOpeningVisual=true;
+}
+function megaGate(g:T.Group,p:Palette,doors?:T.Group[]){
+ // Original game prop based on the public product's moving 3D views.
+ // The green leaf pairs and black mesh end sections are visually distinct.
+ const green=new T.MeshStandardMaterial({name:'Green powder coat',color:'#217854',metalness:.25,roughness:.44});
+ const dark=new T.MeshStandardMaterial({name:'Black coated steel',color:'#272d30',metalness:.38,roughness:.5});
+ const greenPerf=p.perf.clone();greenPerf.name='Green perforated aluminium';greenPerf.color.set('#3a9f72');
+ const blackPerf=p.perf.clone();blackPerf.name='Black perforated ends';blackPerf.color.set('#252a2d');
+ const floor=p.plate.clone();floor.name='Embossed checker plate';floor.color.set('#3e4347');
+ const h=1.22;
+ const ramp=box(g,floor,[4.37,.055,1.15],[0,.032,0]);scaleUV(ramp.geometry,4.37,1.15);
+ for(const z of [-.60,.60]){const lip=box(g,dark,[4.37,.025,.10],[0,.020,z]);lip.rotation.x=z<0?.16:-.16;}
+ function leaf(cx:number,w:number,frameMat:T.Material,meshMat:T.Material,solidCenter:boolean,root=g){
+  for(const x of [cx-w/2+.024,cx+w/2-.024])box(root,frameMat,[.048,h-.08,.07],[x,h/2+.055,0],.004);
+  for(const y of [.10,.45,.84,1.24])box(root,frameMat,[w,.05,.07],[cx,y,0],.004);
+  for(const dx of [-w/4,0,w/4])box(root,frameMat,[.029,h-.12,.042],[cx+dx,.68,.01]);
+  for(const [y,hh] of [[.275,.29],[.645,.33],[1.04,.34]]){
+   const geo=new T.PlaneGeometry(w-.09,hh);scaleUV(geo,w,hh);mesh(root,geo,meshMat,[cx,y,0]);
+  }
+  if(solidCenter)box(root,frameMat,[w*.43,h-.09,.025],[cx+(cx<0?1:-1)*w*.26,.675,.019],.003);
+ }
+ for(const side of [-1,1]){
+  leaf(side*1.84,.67,dark,blackPerf,false);
+  leaf(side*.75,1.48,green,greenPerf,true,doors?.[side<0?0:1]??g);
+  for(const y of [.25,1.05]){const x=side*1.50;box(g,dark,[.085,.095,.076],[x,y,-.037],.004);rod(g,p.metal,[x,y-.05,-.078],[x,y+.05,-.078],.014,8);}
+ }
+ box(doors?.[0]??g,p.metal,[.12,.05,.045],[0,.57,.05],.004);
+ for(const x of [-1.5,-.75,0,.75,1.5])box(g,dark,[.014,.008,1.14],[x,.063,0]);
 }
 function queue(g:T.Group,p:Palette,red:boolean){
  const belt=red?p.redBelt:p.blackBelt;
@@ -258,19 +354,82 @@ function compact(root:T.Group){
   const geo=mergeVertices(merged,.00005);merged.dispose();geo.computeBoundingBox();geo.computeBoundingSphere();const o=mesh(root,geo,material);o.name=material.name;
  }
 }
+/** One reusable, visual-only folded-to-upright game prop. The ground plate
+ * remains flat and the perforated leaf rotates independently about its hinge. */
+export function buildMojoFoldMotion(){
+ const root=new T.Group(),floor=new T.Group(),leaf=new T.Group(),p=createPalette();
+ groundPlate(floor,p,[[-.5,0],[.5,0]]);frame(leaf,p,1);compact(floor);compact(leaf);root.add(floor,leaf);
+ function setOpen(t:number){leaf.rotation.x=(1-T.MathUtils.clamp(t,0,1))*Math.PI/2;leaf.position.y=.065;}
+ function dispose(){root.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose();});const textures=new Set<T.Texture>();for(const m of Object.values(p)){for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
+ setOpen(0);return {root,setOpen,dispose};
+}
+/** Independent leaf pivots for the fictional vehicle-gate show action. */
+export function buildMegaGateMotion(){
+ const root=new T.Group(),body=new T.Group(),doors=[new T.Group(),new T.Group()],p=createPalette();
+ megaGate(body,p,doors);compact(body);const minY=new T.Box3().setFromObject(body).min.y;body.position.y=-minY;root.add(body);
+ for(const [i,door] of doors.entries()){
+  compact(door);const hinge=i===0?-1.5:1.5;
+  for(const o of door.children)if(o instanceof T.Mesh){o.geometry.translate(-hinge,0,0);o.geometry.computeBoundingSphere();}
+  door.position.set(hinge,-minY,0);root.add(door);
+ }
+ function dispose(){const mats=new Set<T.Material>(),tex=new Set<T.Texture>();root.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});for(const m of mats){for(const v of Object.values(m))if(v instanceof T.Texture)tex.add(v);m.dispose();}for(const t of tex)t.dispose();root.removeFromParent();}
+ return {root,doors,dispose};
+}
+// Black upright palette: preserve silver tread and original perforation map.
+function blackUpright(p:Palette):Palette{
+ const metal=p.metal.clone();metal.name='Black powder-coated aluminium';metal.color.set('#252c31');metal.metalness=.25;
+ const rails=p.rails.clone();rails.color.set('#31393e');
+ const perf=p.perf.clone();perf.name='Black perforated aluminium';perf.color.set('#353b40');
+ const hinge=p.hinge.clone();hinge.color.set('#59646a');
+ return {...p,metal,rails,perf,hinge};
+}
+function snakeRunner(g:T.Group,p:Palette){
+ const left=new T.Group(),right=new T.Group();left.position.x=-.25;right.position.x=.25;g.add(left,right);
+ groundPlate(left,p,[[-.25,0],[.25,0]]);frame(left,p,.5);support(left,p,.5);
+ frame(right,p,.5,true);
+ // Narrow doorway has only a threshold and small separate rails, not an entire plate.
+ const t=box(right,p.plate,[.5,.033,.14],[0,.023,0]);scaleUV(t.geometry,.5,.14);
+ for(const x of [-.215,.215]){box(right,p.rails,[.04,.04,.62],[x,.045,-.23]);bead(right,p.metal,[x,.65,-.04],[x,.065,-.49],.034);}
+ g.userData.narrowLeafVisual=true;
+}
+function hingedCorner(g:T.Group,p:Palette,angle:number,flex:boolean){
+ const {chord,rise}=pitBend(angle);
+ const flexRise=.35*chord*Math.tan(angle*Math.PI/360);
+ const path:P2[]=flex?[[-chord/2,0],[-chord*.15,-flexRise],[chord*.15,-flexRise],[chord/2,0]]:[[-chord/2,0],[0,-rise],[chord/2,0]];
+ if(!flex){
+  // Raised hinge between floor lobes; original fixed visual preset.
+  groundPlate(g,p,path);
+  // Visible junction separates the two plate lobes at the central hinge.
+  box(g,p.rails,[.019,.013,1.05],[0,.071,-rise+.045]);
+ }
+ for(let i=0;i<path.length-1;i++){
+  const a=path[i],b=path[i+1],dx=b[0]-a[0],dz=b[1]-a[1],w=Math.hypot(dx,dz),seg=new T.Group();seg.position.set((a[0]+b[0])/2,0,(a[1]+b[1])/2);seg.rotation.y=-Math.atan2(dz,dx);g.add(seg);
+  frame(seg,p,w);
+  if(!flex)for(const x of [-w*.28,w*.28]){bead(seg,p.rails,[x,.83,-.038],[x,.06,-.45],.035);bead(seg,p.rails,[x,.06,0],[x,.06,-.48],.04);}
+ }
+ for(const [x,z] of path.slice(1,-1)){
+  box(g,p.flex,[.047,.97,.04],[x,.61,z]);for(const y of [.25,.60,.98])rod(g,p.hinge,[x,y-.055,z+.025],[x,y+.055,z+.025],.024,10);
+ }
+ g.userData.hingeCount=flex?2:1;g.userData.floorplateVisual=!flex;g.userData.staticAnglePreset=angle;
+}
 export function pitVariantArt(id:PitVariantId):T.Group{
  const item=PIT_VARIANT_BY_ID[id],g=new T.Group();g.name=id;const p=createPalette();
- if(item.variant==='straight')install(g,p,[[-.5,0],[.5,0]]);
+ if(item.variant==='straight'){const w=item.nominalWidth??1;install(g,item.finish==='black'?blackUpright(p):p,[[-w/2,0],[w/2,0]]);}
  else if(item.variant==='angle'||item.variant==='reverse-angle'||item.variant==='flexible'){
   const {chord,rise}=pitBend(item.angleDeg!);
   install(g,p,[[-chord/2,0],[0,-rise],[chord/2,0]],new Set(),item.variant==='flexible');
- }else if(item.variant==='gate'){
+ }else if(item.variant==='wedge'){const {chord,rise}=pitBend(item.angleDeg!),w=item.nominalWidth??1;install(g,p,[[-chord*w/2,0],[0,-rise*w],[chord*w/2,0]]);}
+ else if(item.variant==='vario'||item.variant==='footplate-free-flex')hingedCorner(g,p,item.angleDeg!,item.variant==='footplate-free-flex');
+ else if(item.variant==='snake-runner')snakeRunner(g,p);
+ else if(item.variant==='gate'){
   if(item.nominalWidth===2)install(g,p,[[-1,0],[0,0],[1,0]],new Set([0,1]));
   else install(g,p,[[-.5,0],[.5,0]],new Set([0]));
- }else if(item.variant==='snake-gate')install(g,p,[[-.5,0],[-.36,-.24],[.36,-.24],[.5,0]],new Set([1]),false,.55);
+ }else if(item.variant==='cable-gate')cableGate(g,p);
+ else if(item.variant==='mega-gate')megaGate(g,p);
+ else if(item.variant==='snake-gate')install(g,p,[[-.5,0],[-.36,-.24],[.36,-.24],[.5,0]],new Set([1]),false,.55);
  else if(item.variant==='end')terminal(g,p,id==='pit-end-left');
  else if(item.variant==='folded')folded(g,p);
  else if(item.variant==='dolly')dolly(g,p,id==='pit-dolly-loaded');
  else if(item.variant==='queue')queue(g,p,id==='queue-belt-chrome-red');
- compact(g);const b=new T.Box3().setFromObject(g);if(b.min.y!==0)for(const o of g.children)if(o instanceof T.Mesh)o.geometry.translate(0,-b.min.y,0);g.userData.visualOnly=true;if(item.connectors)g.userData.connectors=item.connectors;return g;
+ compact(g);const b=new T.Box3().setFromObject(g);if(item.variant==='dolly'||item.variant==='folded'){const sz=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3());const target=item.variant==='dolly'?[1.265,1.7,1.478]:[.996,.1081,1.19];for(const o of g.children)if(o instanceof T.Mesh){o.geometry.translate(-center.x,-b.min.y,-center.z);o.geometry.scale(target[0]/sz.x,target[1]/sz.y,target[2]/sz.z);o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere();}}else if(b.min.y!==0)for(const o of g.children)if(o instanceof T.Mesh)o.geometry.translate(0,-b.min.y,0);g.userData.visualOnly=true;if(item.connectors)g.userData.connectors=item.connectors;return g;
 }

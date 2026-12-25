@@ -22,3 +22,6 @@
 .stadium-pitch>strong{color:#ffdb84;display:block;margin-bottom:4px}
 .stadium-pitch p{margin:4px 0;font-size:12px}
 .stadium-pitch .stadium-destinations button{min-height:52px;text-align:left}
+
+/* Intrinsic canvas dimensions must not feed back into the responsive venue grid. */
+.stadium-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block}

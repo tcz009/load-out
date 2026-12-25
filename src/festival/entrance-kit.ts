@@ -2,8 +2,8 @@ import {PUBLIC_BASE_URL} from '../assets/public-base';
 /** Decorative fictional entrance lanes and amusement scenery, not real crowd
  * operation or amusement ride instructions. Model dimensions are game art. */
 export const ENTRANCE_KIT=[
- {id:'entry-lineup-gate',name:'Mojo-style line-up gate',dims:[1.14,1.21,2.29],hireCredits:45,notes:'Generic entrance lane game prop.'},
- {id:'entry-turnstile',name:'Gatekeeper-style turnstile',dims:[1.14,1.33,2.29],hireCredits:70,notes:'Generic waist-high turnstile game prop.'},
+ {id:'entry-lineup-gate',name:'Line-up entrance gate',dims:[1.14,1.21,2.29],hireCredits:45,notes:'Articulated front and rear visual game leaves; fictional admission check.'},
+ {id:'entry-turnstile',name:'Gatekeeper-style turnstile',dims:[1.14,1.33,2.29],hireCredits:70,notes:'Articulated cross-shaped visual game rotor; fictional admission count.'},
  {id:'fair-ferris-wheel',name:'Festival Ferris wheel',dims:[17.2,17.5,7.2],hireCredits:720,notes:'Decorative funfair scene model.'},
  {id:'fair-dodgems',name:'Festival dodgems',dims:[14,5.4,10.5],hireCredits:620,notes:'Decorative covered dodgem ride scene.'}
 ] as const;

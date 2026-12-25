@@ -34,6 +34,8 @@ export interface DesignDef {
   createdAt: number;
   updatedAt: number;
   tags: string[];
+  /** Optional player-authored game drawing notes. */
+  drawingNotes?: string;
   /** Optional total stock for a received delivery; parts used are deducted on load. */
   deliveryStock?: Record<string,number>;
 }
@@ -75,6 +77,7 @@ export function createDesign(init: Partial<DesignDef> & { existingIds?: string[]
     createdAt: init.createdAt ?? now,
     updatedAt: init.updatedAt ?? now,
     tags: init.tags ?? [],
+    ...(typeof init.drawingNotes==='string'&&init.drawingNotes?{drawingNotes:init.drawingNotes.slice(0,1200)}:{}),
     ...(init.deliveryStock?{deliveryStock:{...init.deliveryStock}}:{}),
   };
 }
@@ -372,6 +375,7 @@ function sanitizeDesign(raw: unknown): DesignDef | null {
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : now,
     updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : now,
     tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string').slice(0, 8) : [],
+    ...(typeof r.drawingNotes==='string'&&r.drawingNotes?{drawingNotes:r.drawingNotes.slice(0,1200)}:{}),
     ...(stock?{deliveryStock:stock}:{}),
   };
 }
@@ -409,6 +413,7 @@ export function importDesignJson(text: string): ImportResult<DesignDef> {
     createdAt: typeof r.createdAt === 'number' ? r.createdAt : now,
     updatedAt: now,
     tags: Array.isArray(r.tags) ? r.tags.filter((t): t is string => typeof t === 'string').slice(0, 8) : [],
+    ...(typeof r.drawingNotes==='string'&&r.drawingNotes?{drawingNotes:r.drawingNotes.slice(0,1200)}:{}),
     ...(stock?{deliveryStock:stock}:{}),
   };
   return { ok: true, value: design };
@@ -496,6 +501,7 @@ export function duplicateDesign(designs: DesignDef[], id: string, now = Date.now
     createdAt: now,
     updatedAt: now,
     tags: src.tags,
+    drawingNotes:src.drawingNotes,
     deliveryStock:src.deliveryStock,
   });
   return upsertDesign(designs, copy);

@@ -1,7 +1,9 @@
+import {MOJO_SPECIAL_MODEL_URLS,MOJO_SPECIAL_THUMBNAILS} from './mojo-special-kit';
 import {TOURING_TRANSPORT_MODELS,TOURING_TRANSPORT_THUMBNAILS} from '../touring/touring-transport-kit';
 import {ENTRANCE_MODEL_URLS,ENTRANCE_THUMBNAILS} from './entrance-kit';
 import {SECURITY_MODEL_URLS,SECURITY_THUMBNAILS} from './security-kit';
 import {MEDICAL_MODEL_URLS,MEDICAL_THUMBNAILS} from './medical-kit';
+import {CLEANING_MODEL_URLS,CLEANING_THUMBNAILS} from './cleaning-kit';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 /** Existing original rosette-system game art, not manufacturer specifications or real rigging plans. */
 export const SCAFFOLD_KIT_IDS = ['festival-base-jack','festival-standard-1p5m','festival-standard-2m','festival-standard-3m','festival-ledger-1m','festival-ledger-2m','festival-diagonal','festival-deck-2x1','festival-deck-2x2','festival-access-stairs'] as const;
@@ -138,6 +140,10 @@ export const FESTIVAL_TRANSPORT = [
   { id: "flooring-heavy-pallet-loaded", name: "Pallet · 5 trackway mats", dims: [3.32, 0.6305, 1.85], notes: "Five actual mat models, not separate stock.", contents: [{"componentId": "flooring-heavy-trackway-mat", "count": 5}] },
   { id: "flooring-pedestrian-ramp-stack", name: "Stack · 2 pedestrian ramps", dims: [3.2, 0.2757, 1.85], notes: "Two actual edge ramps.", contents: [{"componentId": "flooring-pedestrian-edge-ramp", "count": 2}] },
   { id: "flooring-heavy-ramp-stack", name: "Stack · 2 heavy ramps", dims: [3.32, 0.3239, 1.85], notes: "Two actual edge ramps.", contents: [{"componentId": "flooring-heavy-edge-ramp", "count": 2}] },
+  {id:'pallet',name:'Timber Pallet',dims:[1.2,.15,1],notes:'Existing cargo ID and physics, recreated open UK timber block pallet.',contents:[]},
+  {id:'pallet-euro',name:'Euro Timber Pallet',dims:[1.2,.144,.8],notes:'Inspectable narrow deck catalogue reference, no separate career stock.',contents:[]},
+  {id:'pallet-steel',name:'Steel Slatted Pallet',dims:[1.2,.16,1],notes:'Inspectable welded steel deck catalogue reference, no separate career stock.',contents:[]},
+  { id: 'cable-ramp-pallet', name: 'Pallet · 8 cable ramps', dims: [1.44,.695,.95], notes: 'Packed existing game cargo: eight cable_ramp items and one pallet. Used in Forklift Frenzy shift 15; no extra unpacked stock.', contents: [] },
   { id: "power-cable-reel", name: "Cable reel", dims: [0.6804, 0.6351, 0.6438], notes: "Reusable cable carrier art; do not duplicate existing cable equipment.", contents: [] },
   { id: "power-cable-basket-loaded", name: "Loaded power cable basket", dims: [1.387, 0.671, 0.82], notes: "Transport bundle only, not extra lead stock.", contents: [{"componentId": "power-feeder-coil", "count": 1}, {"componentId": "power-lounge-feed-coil", "count": 1}, {"componentId": "power-main-feed-coil", "count": 1}] },
 ] as const;
@@ -146,5 +152,8 @@ const base = (p: string): string => `${PUBLIC_BASE_URL}assets/festival-kit/${p}`
 export const FESTIVAL_MODEL_URLS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`models/${a.id}.glb`)]));
 export const FESTIVAL_THUMBNAILS: Record<string, string> = Object.fromEntries([...FESTIVAL_BLUEPRINTS, ...FESTIVAL_TRANSPORT].map((a) => [a.id, base(`images/${a.id}.png`)]));
 
-Object.assign(FESTIVAL_MODEL_URLS,MEDICAL_MODEL_URLS,SECURITY_MODEL_URLS,ENTRANCE_MODEL_URLS,TOURING_TRANSPORT_MODELS);
-Object.assign(FESTIVAL_THUMBNAILS,MEDICAL_THUMBNAILS,SECURITY_THUMBNAILS,ENTRANCE_THUMBNAILS,TOURING_TRANSPORT_THUMBNAILS);
+Object.assign(FESTIVAL_MODEL_URLS,CLEANING_MODEL_URLS,MEDICAL_MODEL_URLS,SECURITY_MODEL_URLS,ENTRANCE_MODEL_URLS,TOURING_TRANSPORT_MODELS);
+Object.assign(FESTIVAL_THUMBNAILS,CLEANING_THUMBNAILS,MEDICAL_THUMBNAILS,SECURITY_THUMBNAILS,ENTRANCE_THUMBNAILS,TOURING_TRANSPORT_THUMBNAILS);
+
+Object.assign(FESTIVAL_MODEL_URLS,MOJO_SPECIAL_MODEL_URLS);
+Object.assign(FESTIVAL_THUMBNAILS,MOJO_SPECIAL_THUMBNAILS);

@@ -1,0 +1,146 @@
+import {test,expect,type Page} from '@playwright/test';
+import {openWorkshopJob} from './helpers';
+import {FESTIVAL_GUESTS} from '../../src/barrier/working-site-visuals';
+import {TRUCK_ORDER,SITE_LOADS,SITE_SLOTS} from '../../src/barrier/working-site-plan';
+async function start(page:Page){await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');await page.locator('[data-bch=working-site]').click();const shift=page.locator('.ws-shift');await expect(shift).toHaveAttribute('data-machine-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-helper-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-truck-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-rendered','true');await expect(shift).toHaveAttribute('data-production','soundcheck');return shift;}
+const button=(page:Page,key:string)=>page.locator(`.ws-shift [data-ws="${key}"]`);
+async function go(page:Page,to:'pickup'|'drop'){const shift=page.locator('.ws-shift');if(!await button(page,to).isEnabled()){await button(page,'route').click();await expect(button(page,to)).toBeEnabled({timeout:60000});}await expect(shift).toHaveAttribute('data-driving','false');}
+async function job(page:Page,i:number){const shift=page.locator('.ws-shift'),select=shift.locator('[data-ws-select]');await expect.poll(async()=>await select.locator(`option[value="${i}"]`).count(),{timeout:65000}).toBe(1);await select.selectOption(String(i));await go(page,'pickup');await button(page,'pickup').click();await expect(shift).toHaveAttribute('data-carried',String(i),{timeout:15000});await go(page,'drop');await button(page,'drop').click();await expect(shift).toHaveAttribute('data-carried','-1',{timeout:15000});console.log('carrier job',i,await shift.getAttribute('data-loads'),'fitted',await shift.getAttribute('data-fitted'));}
+
+test('working site native rigid truck, telehandler, manual drive and separate crew deliveries',async({page},info)=>{test.setTimeout(150000);await page.emulateMedia({reducedMotion:'no-preference'});const s=await start(page);await page.screenshot({path:info.outputPath('rigid-two-by-two-stack.png')});await button(page,'crewcam').click();await page.waitForTimeout(500);await page.screenshot({path:info.outputPath('stage-soundcheck.png')});await button(page,'crewcam').click();const initial=Number(await s.getAttribute('data-z'));await page.keyboard.down('w');await page.waitForTimeout(600);await page.keyboard.up('w');await expect.poll(async()=>Number(await s.getAttribute('data-z'))).toBeLessThan(initial-.05);await go(page,'pickup');await button(page,'pickup').click();await expect(s).toHaveAttribute('data-carried',String(TRUCK_ORDER[0]));await page.screenshot({path:info.outputPath('telehandler-top-dolly.png')});await button(page,'side').click();await page.waitForTimeout(450);await page.screenshot({path:info.outputPath('telehandler-side-top-dolly.png')});await go(page,'drop');await page.screenshot({path:info.outputPath('stage-drop-bay.png')});await button(page,'drop').click();await expect(s).toHaveAttribute('data-carried','-1');await button(page,'camera').click();await page.screenshot({path:info.outputPath('working-site-overview.png')});await button(page,'route').click();await expect(s).toHaveAttribute('data-driving','true');await expect.poll(async()=>Number(await s.getAttribute('data-active-crews')),{timeout:30000}).toBeGreaterThan(0);await expect(s).toHaveAttribute('data-public-count','0');await page.screenshot({path:info.outputPath('crew-build-while-machine-drives.png')});await button(page,'crewcam').click();await page.waitForTimeout(600);await page.screenshot({path:info.outputPath('actual-crew-build-close.png')});await expect(button(page,'pickup')).toBeEnabled({timeout:60000});await button(page,'pickup').click();await expect(s).toHaveAttribute('data-carried',String(TRUCK_ORDER[1]));await go(page,'drop');await button(page,'drop').click();await expect(s).toHaveAttribute('data-carried','-1');await expect.poll(async()=>Number(await s.getAttribute('data-fitted')),{timeout:30000}).toBeGreaterThan(0);await expect(s).toHaveAttribute('data-public-count','0');await page.screenshot({path:info.outputPath('two-zones-delivered.png')});});
+
+test('full working site preserves independent vehicle and stock progress across reload',async({page})=>{
+ test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});const s=await start(page);await button(page,'auto').click();await expect(s).toHaveAttribute('data-auto','true');await expect.poll(async()=>Number(await s.getAttribute('data-fitted')),{timeout:120000}).toBeGreaterThan(3);
+ await button(page,'auto').click();const fitted=Number(await s.getAttribute('data-fitted'));await button(page,'exit').click();await page.reload();await openWorkshopJob(page,'open-barrier-shift');await page.locator('[data-bch=working-site]').click();await expect(s).toHaveAttribute('data-machine-art','glb',{timeout:60000});await expect.poll(async()=>Number(await s.getAttribute('data-fitted'))).toBeGreaterThanOrEqual(fitted);await expect(s).toHaveAttribute('data-public-count','0');
+});
+
+ test('final stage artwork, 2x2 high pickup reach and cable crew smoke',async({page},info)=>{test.setTimeout(120000);await page.emulateMedia({reducedMotion:'reduce'});const s=await start(page);await expect(s).toHaveAttribute('data-hardware-tins','3');await expect.poll(()=>page.evaluate(()=>{const footer=document.querySelector('.ws-floor')!,caption=document.querySelector('#gaffer-subtitle')!;return Number.parseFloat(getComputedStyle(caption).bottom)>=footer.getBoundingClientRect().height+6;})).toBe(true);await page.screenshot({path:info.outputPath('final-rigid-stack.png')});await button(page,'crewcam').click();await page.waitForTimeout(500);await page.screenshot({path:info.outputPath('final-stage-soundcheck.png')});await button(page,'crewcam').click();await go(page,'pickup');await button(page,'side').click();await page.emulateMedia({reducedMotion:'no-preference'});await button(page,'pickup').click();await expect(s).toHaveAttribute('data-lifting','true');await page.waitForTimeout(900);await page.screenshot({path:info.outputPath('final-upper-rack-reach.png')});await expect(s).toHaveAttribute('data-carried','0',{timeout:15000});await page.screenshot({path:info.outputPath('final-rack-clear.png')});await page.emulateMedia({reducedMotion:'reduce'});await go(page,'drop');await button(page,'drop').click();await expect(s).toHaveAttribute('data-carried','-1');await expect(s).toHaveAttribute('data-public-count','0');await expect(s).toHaveAttribute('data-cable-progress','100',{timeout:15000});await page.screenshot({path:info.outputPath('final-stage-drop.png')});});
+
+test('Full Auto flies camera, permits manual takeover and finishes the actual shift',async({page},info)=>{
+ test.setTimeout(720000);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ const s=await start(page);
+ await expect(s).toHaveAttribute('data-site-staff','4');
+ await expect(s).toHaveAttribute('data-site-scenery','11');
+ await expect(s).toHaveAttribute('data-site-signs','8');
+ await expect.poll(async()=>Number(await s.getAttribute('data-perimeter-panels'))).toBeGreaterThan(80);
+ await button(page,'auto').click();
+ await expect(s).toHaveAttribute('data-auto','true');
+ await expect(s).toHaveAttribute('data-fly','true');
+ await expect(s).toHaveAttribute('data-pace','2');await button(page,'pace').click();await expect(s).toHaveAttribute('data-pace','4');await button(page,'pace').click();await expect(s).toHaveAttribute('data-pace','1');
+ const pose=await s.getAttribute('data-fly-pose');
+ const canvas=s.locator('canvas').first(),box=await canvas.boundingBox();
+ if(!box)throw Error('Fly camera canvas missing');
+ await page.mouse.move(box.x+box.width*.52,box.y+box.height*.48);
+ await page.mouse.down();await page.mouse.move(box.x+box.width*.72,box.y+box.height*.65,{steps:8});await page.mouse.up();
+ await expect.poll(()=>s.getAttribute('data-fly-pose')).not.toBe(pose);
+ await expect(s).toHaveAttribute('data-auto','true');
+ await button(page,'auto').click();
+ await expect(s).toHaveAttribute('data-auto','false');
+ await expect(s).toHaveAttribute('data-pace','1');
+ await expect(s).toHaveAttribute('data-driving','false');
+ await button(page,'auto').click();
+ await expect(s).toHaveAttribute('data-auto','true');
+ await page.setViewportSize({width:844,height:390});
+ await button(page,'flyreset').click();
+ // Hold the show for inspection automatically when the handover is observed.
+ // All build jobs are performed by the game; no simulated placements.
+ await page.evaluate(()=>{const timer=setInterval(()=>{const r=document.querySelector('.ws-shift');if(r)console.log('SHIP',r.getAttribute('data-phase'),r.getAttribute('data-fitted'),r.getAttribute('data-loads'),r.getAttribute('data-x'),r.getAttribute('data-z'),r.getAttribute('data-helper-x'),r.getAttribute('data-helper-z'),r.getAttribute('data-truck-state'),r.getAttribute('data-helper-carried'),r.getAttribute('data-auto'));else clearInterval(timer);},5000);});page.on('console',m=>{if(m.text().startsWith('SHIP '))console.log(m.text());});
+ await s.evaluate(root=>{const observer=new MutationObserver(()=>{if(root.getAttribute('data-phase')==='show'&&root.getAttribute('data-auto')==='true'){(root.querySelector('[data-ws=auto]') as HTMLButtonElement).click();observer.disconnect();}});observer.observe(root,{attributes:true,attributeFilter:['data-phase']});});
+ await button(page,'pace').click();await expect(s).toHaveAttribute('data-pace','4');
+ await expect(s).toHaveAttribute('data-phase','show',{timeout:240000});
+ await expect(s).toHaveAttribute('data-auto','false');
+ await expect(s).toHaveAttribute('data-pace','1');
+ await expect(s).toHaveAttribute('data-fitted',String(SITE_SLOTS.length));
+ await expect(s).toHaveAttribute('data-staged-empties','10');
+ await expect(s).toHaveAttribute('data-barrier-teams','8');
+ await expect.poll(async()=>Number(await s.getAttribute('data-helper-jobs'))).toBeGreaterThanOrEqual(10);
+ await expect.poll(async()=>Number(await s.getAttribute('data-concurrent-ticks'))).toBeGreaterThan(0);
+ await expect(s).toHaveAttribute('data-truck-batch','2');
+ await expect(s).toHaveAttribute('data-public-count',String(FESTIVAL_GUESTS),{timeout:30000});
+ await expect(s).toHaveAttribute('data-dj-live','true');
+ await expect(s).toHaveAttribute('data-stage-performers','2');
+ await expect(s).toHaveAttribute('data-confetti-fired','true');
+ await expect(s).toHaveAttribute('data-build-markers','false');
+ await expect(s).toHaveAttribute('data-truck-state','away');
+ await expect.poll(()=>page.evaluate(()=>{const m=(window as any).__loadout.audio.getAudioDebugState().music;return {requested:m.requestedCue,playing:m.playingCue,source:m.source};}),{timeout:20000}).toMatchObject({requested:'timed',playing:'timed',source:'pack'});
+ await expect(s).toHaveAttribute('data-last-gaffer',/./);
+ await expect(s).toHaveAttribute('data-heard-cues',/gaffer.v3.ops.event.build_it/,{timeout:30000});
+ await page.screenshot({path:info.outputPath('auto-fly-show.png')});
+ await button(page,'stagecam').click();await page.waitForTimeout(400);await page.screenshot({path:info.outputPath('headline-show-close.png')});
+ await button(page,'fly').click();
+ await button(page,'auto').click();
+ await button(page,'pace').click();
+ await expect(s).toHaveAttribute('data-egress-state','clearing',{timeout:120000});
+ await expect(s).toHaveAttribute('data-fitted','93');
+ await expect(s).toHaveAttribute('data-egress-state','sweeping',{timeout:90000});
+ await expect(s).toHaveAttribute('data-public-count','0');
+ await expect(s).toHaveAttribute('data-cleaners-sweeping','10');
+ await expect(s).toHaveAttribute('data-fitted','93');
+ await page.screenshot({path:info.outputPath('cleaning-line.png')});
+ await expect(s).toHaveAttribute('data-phase','strike',{timeout:120000});
+ await expect(s).toHaveAttribute('data-public-count','0');
+ await expect(s).toHaveAttribute('data-pace','4');
+ await expect(s).toHaveAttribute('data-phase','complete',{timeout:300000});
+ await expect(s).toHaveAttribute('data-auto','false');
+ await expect(s).toHaveAttribute('data-fitted','0');
+ await expect(s).toHaveAttribute('data-loads',SITE_LOADS.map(()=> 'returned').join(','));
+ await expect.poll(async()=>Number(await s.getAttribute('data-helper-jobs'))).toBeGreaterThanOrEqual(20);
+ await page.screenshot({path:info.outputPath('auto-fly-complete.png')});
+});
+
+test('normal-motion full build two drivers complete closed drawing and live reveal',async({page},info)=>{
+ test.setTimeout(780000);
+ await page.setViewportSize({width:844,height:390});
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ const t=Date.now(),s=await start(page);
+ await expect(s).toHaveAttribute('data-barrier-teams','8');
+ await expect(s).toHaveAttribute('data-stage-technicians','2');
+ await s.evaluate(root=>{const observer=new MutationObserver(()=>{if(root.getAttribute('data-phase')==='show'&&root.getAttribute('data-auto')==='true'){(root.querySelector('[data-ws=auto]') as HTMLButtonElement).click();observer.disconnect();}});observer.observe(root,{attributes:true,attributeFilter:['data-phase']});});
+ await page.evaluate(()=>{const timer=setInterval(()=>{const r=document.querySelector('.ws-shift');if(r)console.log('NORMAL',r.getAttribute('data-phase'),r.getAttribute('data-fitted'),r.getAttribute('data-x'),r.getAttribute('data-z'),r.getAttribute('data-helper-x'),r.getAttribute('data-helper-z'),r.getAttribute('data-helper-jobs'),r.getAttribute('data-auto'),r.getAttribute('data-loads'));else clearInterval(timer);},10000);});page.on('console',m=>{if(m.text().startsWith('NORMAL '))console.log(m.text());});
+ await button(page,'auto').click();await button(page,'pace').click();await expect(s).toHaveAttribute('data-pace','4');
+ await expect.poll(async()=>Number(await s.getAttribute('data-fitted')),{timeout:120000}).toBeGreaterThanOrEqual(9);
+ await expect(s).toHaveAttribute('data-public-count','0');
+ await page.waitForTimeout(800);await page.screenshot({path:info.outputPath('two-driver-build-in-motion.png')});
+ await button(page,'crewcam').click();await page.waitForTimeout(1000);await page.screenshot({path:info.outputPath('actual-crew-motion.png')});
+ await button(page,'fly').click();
+ await expect(s).toHaveAttribute('data-phase','show',{timeout:360000});
+ await expect(s).toHaveAttribute('data-auto','false');
+ await expect(s).toHaveAttribute('data-fitted','93');
+ await expect(s).toHaveAttribute('data-staged-empties','10');
+ await expect(s).toHaveAttribute('data-public-count',String(FESTIVAL_GUESTS),{timeout:30000});
+ await expect(s).toHaveAttribute('data-stage-performers','2');
+ await expect(s).toHaveAttribute('data-confetti-fired','true');
+ await expect(s).toHaveAttribute('data-heard-cues',/gaffer.v3.ops.event.build_it/,{timeout:30000});
+ await expect(s).toHaveAttribute('data-heard-cues',/gaffer.v3.ops.banter.phone/);
+ await expect.poll(async()=>Number(await s.getAttribute('data-concurrent-ticks'))).toBeGreaterThan(0);
+ await page.setViewportSize({width:1280,height:720});await page.waitForTimeout(700);await page.screenshot({path:info.outputPath('completed-closed-drawing.png')});
+ await button(page,'stagecam').click();await page.waitForTimeout(700);await page.screenshot({path:info.outputPath('live-headline-stage.png')});
+ console.log('NORMAL BUILT IN',Math.round((Date.now()-t)/1000),'wall sec');
+ await button(page,'fly').click();await button(page,'auto').click();await button(page,'pace').click();
+ await expect(s).toHaveAttribute('data-egress-state','clearing',{timeout:90000});
+ await expect(s).toHaveAttribute('data-fitted','93');
+ await expect(s).toHaveAttribute('data-egress-state','sweeping',{timeout:90000});
+ await expect(s).toHaveAttribute('data-public-count','0');
+ await expect(s).toHaveAttribute('data-cleaners-sweeping','10');
+ await expect(s).toHaveAttribute('data-fitted','93');
+ await button(page,'camera').click();await page.waitForTimeout(350);await page.screenshot({path:info.outputPath('actual-cleaning-line.png')});
+ await expect(s).toHaveAttribute('data-phase','strike',{timeout:90000});
+ await expect(s).toHaveAttribute('data-public-count','0');
+ await expect.poll(async()=>Number(await s.getAttribute('data-av-get-out')),{timeout:90000}).toBeGreaterThanOrEqual(4);
+ await expect(s).toHaveAttribute('data-phase','complete',{timeout:360000});
+ await expect(s).toHaveAttribute('data-fitted','0');
+ await expect(s).toHaveAttribute('data-loads',SITE_LOADS.map(()=> 'returned').join(','));
+ await expect.poll(async()=>Number(await s.getAttribute('data-helper-jobs'))).toBeGreaterThanOrEqual(20);
+ console.log('NORMAL COMPLETE IN',Math.round((Date.now()-t)/1000),'wall sec');
+ await page.screenshot({path:info.outputPath('every-carrier-returned.png')});
+});
+
+test('Home directly opens the main stage build without searching workshops',async({page})=>{
+ await page.goto('/');
+ const card=page.locator('#screen-home [data-action="open-main-stage-build"]');
+ await expect(card).toBeVisible();await card.click();
+ const site=page.locator('.ws-shift');await expect(site).toHaveAttribute('data-rendered','true',{timeout:120000});
+ await expect(site).toHaveAttribute('data-public-count','0');
+ await button(page,'exit').click();await expect(page.locator('[data-bch=working-site]')).toBeVisible();
+});

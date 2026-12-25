@@ -16,7 +16,7 @@ test('Field to Festival: 45 build tasks, front-of-stage pit, night show, reload 
     await page.evaluate(() => document.querySelector<HTMLButtonElement>('[data-testid="f2f-next"]')!.click());
     if (await job.getAttribute('data-holding') === 'unload') {
       await expect(page.locator('[data-testid="f2f-drive"]')).toBeVisible();
-      for (const dir of ['up', 'up', 'right']) await page.evaluate((d) => document.querySelector<HTMLButtonElement>(`[data-dir="${d}"]`)!.click(), dir);
+      await page.keyboard.down('ArrowUp');try{await expect(page.getByTestId('f2f-place-control')).toBeEnabled({timeout:120000});}finally{await page.keyboard.up('ArrowUp');}
     }
     await page.waitForFunction(() => { const b = document.querySelector<HTMLButtonElement>('[data-testid="f2f-target"]'); return !!b && !b.hidden; }, undefined, { timeout: 10_000 });
     await page.evaluate(() => document.querySelector<HTMLButtonElement>('[data-testid="f2f-target"]')!.click());

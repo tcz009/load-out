@@ -8,12 +8,336 @@ import type { AssetManifest } from './types';
 
 export const ASSET_MANIFEST: AssetManifest = {
   "schemaVersion": 1,
-  "manifestVersion": "3.3.9",
+  "manifestVersion": "3.4.29",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
-  "updated": "2026-12-24T06:34:00Z",
+  "updated": "2026-12-24T14:35:00Z",
   "assets": [
+    {
+      "id": "equipment.thumb.blms-sensor-barrier",
+      "displayName": "BLMS-style sensor pit barrier",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Fictional original barrier monitoring inventory and scenery.",
+      "replacement": "Preserve game dimensions, original asset identity and matching model thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Three.js game artwork; generic fictional barrier monitoring visuals, no vendor assets copied.",
+      "tags": [
+        "blms-sensor-barrier",
+        "security-scenery",
+        "blms-monitoring"
+      ],
+      "notes": "Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blms-kit/images/blms-sensor-barrier.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.blms-sensor-barrier",
+      "displayName": "BLMS-style sensor pit barrier",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Fictional original barrier monitoring inventory and scenery.",
+      "replacement": "Preserve game dimensions, original asset identity and matching model thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Three.js game artwork; generic fictional barrier monitoring visuals, no vendor assets copied.",
+      "tags": [
+        "blms-sensor-barrier",
+        "security-scenery",
+        "blms-monitoring"
+      ],
+      "notes": "Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blms-kit/models/blms-sensor-barrier.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 1.031 × 1.203 × 1.231 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; scenic prop.",
+        "bones": "None.",
+        "nodes": "11 original material-based mesh primitives.",
+        "materials": "Original compact material palette.",
+        "collision": "Game-only approximate decorative footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative prop.",
+        "budget": "2,150 triangles, 11 draw primitives; 512 KiB maximum.",
+        "runtime": "Original on-demand game inventory model; no real monitoring functionality."
+      }
+    },
+    {
+      "id": "equipment.thumb.blms-junction",
+      "displayName": "BLMS junction box",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Fictional original barrier monitoring inventory and scenery.",
+      "replacement": "Preserve game dimensions, original asset identity and matching model thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Three.js game artwork; generic fictional barrier monitoring visuals, no vendor assets copied.",
+      "tags": [
+        "blms-junction",
+        "security-scenery",
+        "blms-monitoring"
+      ],
+      "notes": "Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blms-kit/images/blms-junction.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.blms-junction",
+      "displayName": "BLMS junction box",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Fictional original barrier monitoring inventory and scenery.",
+      "replacement": "Preserve game dimensions, original asset identity and matching model thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Three.js game artwork; generic fictional barrier monitoring visuals, no vendor assets copied.",
+      "tags": [
+        "blms-junction",
+        "security-scenery",
+        "blms-monitoring"
+      ],
+      "notes": "Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blms-kit/models/blms-junction.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 0.256 × 0.189 × 0.290 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; scenic prop.",
+        "bones": "None.",
+        "nodes": "7 original material-based mesh primitives.",
+        "materials": "Original compact material palette.",
+        "collision": "Game-only approximate decorative footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative prop.",
+        "budget": "1,932 triangles, 7 draw primitives; 512 KiB maximum.",
+        "runtime": "Original on-demand game inventory model; no real monitoring functionality."
+      }
+    },
+    {
+      "id": "equipment.thumb.blms-controller",
+      "displayName": "BLMS monitoring controller",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Fictional original barrier monitoring inventory and scenery.",
+      "replacement": "Preserve game dimensions, original asset identity and matching model thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Three.js game artwork; generic fictional barrier monitoring visuals, no vendor assets copied.",
+      "tags": [
+        "blms-controller",
+        "security-scenery",
+        "blms-monitoring"
+      ],
+      "notes": "Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blms-kit/images/blms-controller.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.blms-controller",
+      "displayName": "BLMS monitoring controller",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Fictional original barrier monitoring inventory and scenery.",
+      "replacement": "Preserve game dimensions, original asset identity and matching model thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Three.js game artwork; generic fictional barrier monitoring visuals, no vendor assets copied.",
+      "tags": [
+        "blms-controller",
+        "security-scenery",
+        "blms-monitoring"
+      ],
+      "notes": "Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blms-kit/models/blms-controller.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 0.6483 × 0.943 × 0.538 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; scenic prop.",
+        "bones": "None.",
+        "nodes": "7 original material-based mesh primitives.",
+        "materials": "Original compact material palette.",
+        "collision": "Game-only approximate decorative footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative prop.",
+        "budget": "7,046 triangles, 7 draw primitives; 512 KiB maximum.",
+        "runtime": "Original on-demand game inventory model; no real monitoring functionality."
+      }
+    },
+    {
+      "id": "equipment.thumb.blms-flightcase",
+      "displayName": "BLMS transport flightcase",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Fictional original barrier monitoring inventory and scenery.",
+      "replacement": "Preserve game dimensions, original asset identity and matching model thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Three.js game artwork; generic fictional barrier monitoring visuals, no vendor assets copied.",
+      "tags": [
+        "blms-flightcase",
+        "security-scenery",
+        "blms-monitoring"
+      ],
+      "notes": "Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blms-kit/images/blms-flightcase.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.blms-flightcase",
+      "displayName": "BLMS transport flightcase",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Fictional original barrier monitoring inventory and scenery.",
+      "replacement": "Preserve game dimensions, original asset identity and matching model thumbnail.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Three.js game artwork; generic fictional barrier monitoring visuals, no vendor assets copied.",
+      "tags": [
+        "blms-flightcase",
+        "security-scenery",
+        "blms-monitoring"
+      ],
+      "notes": "Game-only decorative kit; no actual crowd pressure readings, calculations, installation or operating guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blms-kit/models/blms-flightcase.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 0.696 × 0.481 × 0.5112 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; scenic prop.",
+        "bones": "None.",
+        "nodes": "6 original material-based mesh primitives.",
+        "materials": "Original compact material palette.",
+        "collision": "Game-only approximate decorative footprint.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; decorative prop.",
+        "budget": "3,720 triangles, 6 draw primitives; 512 KiB maximum.",
+        "runtime": "Original on-demand game inventory model; no real monitoring functionality."
+      }
+    },
     {
       "id": "equipment.thumb.touring-sleeper-coach",
       "displayName": "Artist sleeper tour coach",
@@ -277,7 +601,7 @@ export const ASSET_MANIFEST: AssetManifest = {
       ],
       "purpose": "Fictional festival entrance and fairground scenery.",
       "replacement": "Preserve game dimensions and matching original image.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
       "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
       "tags": [
@@ -314,7 +638,7 @@ export const ASSET_MANIFEST: AssetManifest = {
       ],
       "purpose": "Fictional festival entrance and fairground scenery.",
       "replacement": "Preserve game dimensions and matching original image.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
       "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
       "tags": [
@@ -332,9 +656,9 @@ export const ASSET_MANIFEST: AssetManifest = {
         "scale": "Original approximate 1 unit to 1 game metre.",
         "pivot": "Ground centre.",
         "origin": "Floor centre; facade faces +Z.",
-        "animations": "None; scenic prop.",
+        "animations": "Game-controlled articulated native front/rear gate leaves or cross rotor.",
         "bones": "None.",
-        "nodes": "4 material-based mesh primitives.",
+        "nodes": "Original meshes with separately named moving parts; rigid gate pivots.",
         "materials": "Original compact material palette.",
         "collision": "Game-only approximate decorative footprint.",
         "attachments": "None.",
@@ -358,7 +682,7 @@ export const ASSET_MANIFEST: AssetManifest = {
       ],
       "purpose": "Fictional festival entrance and fairground scenery.",
       "replacement": "Preserve game dimensions and matching original image.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
       "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
       "tags": [
@@ -395,7 +719,7 @@ export const ASSET_MANIFEST: AssetManifest = {
       ],
       "purpose": "Fictional festival entrance and fairground scenery.",
       "replacement": "Preserve game dimensions and matching original image.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
       "source": "Original Blender game artwork, inspired by public reference catalogues without functional mechanisms.",
       "tags": [
@@ -413,9 +737,9 @@ export const ASSET_MANIFEST: AssetManifest = {
         "scale": "Original approximate 1 unit to 1 game metre.",
         "pivot": "Ground centre.",
         "origin": "Floor centre; facade faces +Z.",
-        "animations": "None; scenic prop.",
+        "animations": "Game-controlled articulated native front/rear gate leaves or cross rotor.",
         "bones": "None.",
-        "nodes": "6 material-based mesh primitives.",
+        "nodes": "Original meshes with separately named moving parts; rigid gate pivots.",
         "materials": "Original compact material palette.",
         "collision": "Game-only approximate decorative footprint.",
         "attachments": "None.",
@@ -828,6 +1152,717 @@ export const ASSET_MANIFEST: AssetManifest = {
         "connectionPoints": "None; decorative prop.",
         "budget": "4,144 triangles, 11 draw primitives; 512 KiB maximum.",
         "runtime": "Original on-demand game inventory; model matching art, no operational simulation."
+      }
+    },
+    {
+      "id": "equipment.thumb.mojo-high-fence",
+      "displayName": "Clear high fence",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event scenery or catering game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender art based on manufacturer visual reference https://mojobarriers.com/products/bar-barrier-fencing/high-fence/",
+      "tags": [
+        "mojo-high-fence",
+        "mojo-special"
+      ],
+      "notes": "Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/mojo-special/images/mojo-high-fence.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.mojo-high-fence",
+      "displayName": "Clear high fence",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event scenery or catering game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender art based on manufacturer visual reference https://mojobarriers.com/products/bar-barrier-fencing/high-fence/",
+      "tags": [
+        "mojo-high-fence",
+        "mojo-special"
+      ],
+      "notes": "Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/mojo-special/models/mojo-high-fence.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 1 × 2.4 × 1.25 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and lights.",
+        "bones": "None.",
+        "nodes": "Three to six original material-based draw objects.",
+        "materials": "Original aluminium, steel, polymer or panel palette.",
+        "collision": "Game placement footprint; no real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; ground placement.",
+        "budget": "512 KiB maximum.",
+        "runtime": "On-demand hire asset and matching 512px inventory art."
+      }
+    },
+    {
+      "id": "equipment.thumb.mojo-sight-screen",
+      "displayName": "Barrier sight screen section",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event scenery or catering game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender art based on manufacturer visual reference https://mojobarriers.com/products/systems/security-features/",
+      "tags": [
+        "mojo-sight-screen",
+        "mojo-special"
+      ],
+      "notes": "Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/mojo-special/images/mojo-sight-screen.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.mojo-sight-screen",
+      "displayName": "Barrier sight screen section",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event scenery or catering game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender art based on manufacturer visual reference https://mojobarriers.com/products/systems/security-features/",
+      "tags": [
+        "mojo-sight-screen",
+        "mojo-special"
+      ],
+      "notes": "Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/mojo-special/models/mojo-sight-screen.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 1 × 2.38 × 1.25 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and lights.",
+        "bones": "None.",
+        "nodes": "Three to six original material-based draw objects.",
+        "materials": "Original aluminium, steel, polymer or panel palette.",
+        "collision": "Game placement footprint; no real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; ground placement.",
+        "budget": "512 KiB maximum.",
+        "runtime": "On-demand hire asset and matching 512px inventory art."
+      }
+    },
+    {
+      "id": "equipment.thumb.mojo-security-walkway",
+      "displayName": "Continuous security walkway",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event scenery or catering game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender art based on manufacturer visual reference https://mojobarriers.com/products/systems/security-features/",
+      "tags": [
+        "mojo-security-walkway",
+        "mojo-special"
+      ],
+      "notes": "Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/mojo-special/images/mojo-security-walkway.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.mojo-security-walkway",
+      "displayName": "Continuous security walkway",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event scenery or catering game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender art based on manufacturer visual reference https://mojobarriers.com/products/systems/security-features/",
+      "tags": [
+        "mojo-security-walkway",
+        "mojo-special"
+      ],
+      "notes": "Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/mojo-special/models/mojo-security-walkway.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 3 × 0.42 × 1 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and lights.",
+        "bones": "None.",
+        "nodes": "Three to six original material-based draw objects.",
+        "materials": "Original aluminium, steel, polymer or panel palette.",
+        "collision": "Game placement footprint; no real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; ground placement.",
+        "budget": "512 KiB maximum.",
+        "runtime": "On-demand hire asset and matching 512px inventory art."
+      }
+    },
+    {
+      "id": "equipment.thumb.mojo-serving-front",
+      "displayName": "Modular serving bar front",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event scenery or catering game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender art based on manufacturer visual reference https://mojobarriers.com/products/bar-barrier-fencing/bar-barrier/",
+      "tags": [
+        "mojo-serving-front",
+        "mojo-special"
+      ],
+      "notes": "Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/mojo-special/images/mojo-serving-front.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.mojo-serving-front",
+      "displayName": "Modular serving bar front",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event scenery or catering game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender art based on manufacturer visual reference https://mojobarriers.com/products/bar-barrier-fencing/bar-barrier/",
+      "tags": [
+        "mojo-serving-front",
+        "mojo-special"
+      ],
+      "notes": "Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/mojo-special/models/mojo-serving-front.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 1 × 1.18 × 1.2 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and lights.",
+        "bones": "None.",
+        "nodes": "Three to six original material-based draw objects.",
+        "materials": "Original aluminium, steel, polymer or panel palette.",
+        "collision": "Game placement footprint; no real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; ground placement.",
+        "budget": "512 KiB maximum.",
+        "runtime": "On-demand hire asset and matching 512px inventory art."
+      }
+    },
+    {
+      "id": "equipment.thumb.mojo-serving-corner",
+      "displayName": "Hinged serving corner",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event scenery or catering game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender art based on manufacturer visual reference https://mojobarriers.com/products/bar-barrier-fencing/bar-barrier/",
+      "tags": [
+        "mojo-serving-corner",
+        "mojo-special"
+      ],
+      "notes": "Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/mojo-special/images/mojo-serving-corner.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.mojo-serving-corner",
+      "displayName": "Hinged serving corner",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event scenery or catering game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender art based on manufacturer visual reference https://mojobarriers.com/products/bar-barrier-fencing/bar-barrier/",
+      "tags": [
+        "mojo-serving-corner",
+        "mojo-special"
+      ],
+      "notes": "Scenic game placement only; not actual safety, engineering or certification advice. Serving front and corner are catering-only.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/mojo-special/models/mojo-serving-corner.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 0.95 × 1.12 × 0.30 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and lights.",
+        "bones": "None.",
+        "nodes": "Three to six original material-based draw objects.",
+        "materials": "Original aluminium, steel, polymer or panel palette.",
+        "collision": "Game placement footprint; no real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; ground placement.",
+        "budget": "512 KiB maximum.",
+        "runtime": "On-demand hire asset and matching 512px inventory art."
+      }
+    },
+    {
+      "id": "equipment.thumb.cleaning-litter-bin",
+      "displayName": "Event litter bin",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event cleaning and waste hire game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art, generic lettering and materials.",
+      "tags": [
+        "cleaning-litter-bin",
+        "cleaning-kit"
+      ],
+      "notes": "Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/cleaning-kit/images/cleaning-litter-bin.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.cleaning-litter-bin",
+      "displayName": "Event litter bin",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event cleaning and waste hire game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art, generic lettering and materials.",
+      "tags": [
+        "cleaning-litter-bin",
+        "cleaning-kit"
+      ],
+      "notes": "Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/cleaning-kit/models/cleaning-litter-bin.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 0.62 × 1.13 × 0.62 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and lights.",
+        "bones": "None.",
+        "nodes": "4 material-based draw objects.",
+        "materials": "Original compact architectural material palette.",
+        "collision": "Game placement footprint; no real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; ground placement.",
+        "budget": "1,892 triangles; 512 KiB maximum.",
+        "runtime": "Original on-demand hire model and matching inventory art."
+      }
+    },
+    {
+      "id": "equipment.thumb.cleaning-wheelie-bin",
+      "displayName": "Wheelie bin",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event cleaning and waste hire game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art, generic lettering and materials.",
+      "tags": [
+        "cleaning-wheelie-bin",
+        "cleaning-kit"
+      ],
+      "notes": "Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/cleaning-kit/images/cleaning-wheelie-bin.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.cleaning-wheelie-bin",
+      "displayName": "Wheelie bin",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event cleaning and waste hire game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art, generic lettering and materials.",
+      "tags": [
+        "cleaning-wheelie-bin",
+        "cleaning-kit"
+      ],
+      "notes": "Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/cleaning-kit/models/cleaning-wheelie-bin.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 0.68 × 1.15 × 0.84 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and lights.",
+        "bones": "None.",
+        "nodes": "6 material-based draw objects.",
+        "materials": "Original compact architectural material palette.",
+        "collision": "Game placement footprint; no real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; ground placement.",
+        "budget": "1,276 triangles; 512 KiB maximum.",
+        "runtime": "Original on-demand hire model and matching inventory art."
+      }
+    },
+    {
+      "id": "equipment.thumb.cleaning-skip",
+      "displayName": "Open steel waste skip",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event cleaning and waste hire game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art, generic lettering and materials.",
+      "tags": [
+        "cleaning-skip",
+        "cleaning-kit"
+      ],
+      "notes": "Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/cleaning-kit/images/cleaning-skip.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.cleaning-skip",
+      "displayName": "Open steel waste skip",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event cleaning and waste hire game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art, generic lettering and materials.",
+      "tags": [
+        "cleaning-skip",
+        "cleaning-kit"
+      ],
+      "notes": "Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/cleaning-kit/models/cleaning-skip.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 2.04 × 1.35 × 3.94 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and lights.",
+        "bones": "None.",
+        "nodes": "7 material-based draw objects.",
+        "materials": "Original compact architectural material palette.",
+        "collision": "Game placement footprint; no real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; ground placement.",
+        "budget": "1,452 triangles; 512 KiB maximum.",
+        "runtime": "Original on-demand hire model and matching inventory art."
+      }
+    },
+    {
+      "id": "equipment.thumb.cleaning-cart",
+      "displayName": "Cleaning trolley and litter-picker kit",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event cleaning and waste hire game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art, generic lettering and materials.",
+      "tags": [
+        "cleaning-cart",
+        "cleaning-kit"
+      ],
+      "notes": "Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/cleaning-kit/images/cleaning-cart.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.cleaning-cart",
+      "displayName": "Cleaning trolley and litter-picker kit",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "own-your-event"
+      ],
+      "purpose": "Original event cleaning and waste hire game kit.",
+      "replacement": "Preserve recognisable geometry, footprint and matching image.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original Blender game art, generic lettering and materials.",
+      "tags": [
+        "cleaning-cart",
+        "cleaning-kit"
+      ],
+      "notes": "Game-only visual stock. Footprints are virtual; no waste capacity or real operating specification.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/cleaning-kit/models/cleaning-cart.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 0.96 × 1.5 × 1.18 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; facade faces +Z.",
+        "animations": "None; interactive game camera and lights.",
+        "bones": "None.",
+        "nodes": "9 material-based draw objects.",
+        "materials": "Original compact architectural material palette.",
+        "collision": "Game placement footprint; no real engineering specification.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None; ground placement.",
+        "budget": "1,300 triangles; 512 KiB maximum.",
+        "runtime": "Original on-demand hire model and matching inventory art."
       }
     },
     {
@@ -2466,6 +3501,44 @@ export const ASSET_MANIFEST: AssetManifest = {
       "maxBytes": 131072
     },
     {
+      "id": "equipment.thumb.pit-cable-gate",
+      "displayName": "Cable-entry pit gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game art inspired by public Mojo cable-entry gate reference; no manufacturer artwork reused.",
+      "tags": [
+        "pit-cable-gate",
+        "barrier-variants",
+        "cable-pass-through"
+      ],
+      "notes": "Raised perforated leaf and visible lower opening; visual game asset only, not real crowd or cable safety instructions.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-cable-gate.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
       "id": "model.equipment.pit-gate-1m",
       "displayName": "Single front-of-stage gate",
       "category": "equipment",
@@ -2493,6 +3566,51 @@ export const ASSET_MANIFEST: AssetManifest = {
       "maxBytes": 524288,
       "model": {
         "physicalDimensions": "Approximate game visual bounds: 1.031 × 1.203 × 1.231 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "model.equipment.pit-cable-gate",
+      "displayName": "Cable-entry pit gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game art inspired by public Mojo cable-entry gate reference; no manufacturer artwork reused.",
+      "tags": [
+        "pit-cable-gate",
+        "barrier-variants",
+        "cable-pass-through"
+      ],
+      "notes": "Raised perforated leaf and visible lower opening; visual game asset only, not real crowd or cable safety instructions.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-cable-gate.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 1.073 × 1.181 × 1.190 m; not a manufacturer specification.",
         "coordinateSystem": "glTF 2.0 +Y up.",
         "scale": "1 source unit = 1 stylised game metre.",
         "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
@@ -2847,9 +3965,9 @@ export const ASSET_MANIFEST: AssetManifest = {
       ],
       "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
       "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
-      "source": "Original game art based on Arena public description and user visual references",
+      "source": "Reauthored original game art using user horizontal folded dolly visual reference; no manufacturer artwork reused.",
       "tags": [
         "pit-folded",
         "barrier-variants"
@@ -2884,9 +4002,9 @@ export const ASSET_MANIFEST: AssetManifest = {
       ],
       "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
       "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
-      "source": "Original game art based on Arena public description and user visual references",
+      "source": "Reauthored original game art using user horizontal folded dolly visual reference; no manufacturer artwork reused.",
       "tags": [
         "pit-folded",
         "barrier-variants"
@@ -2928,9 +4046,9 @@ export const ASSET_MANIFEST: AssetManifest = {
       ],
       "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
       "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
-      "source": "Original game art based on Arena public description and user visual references",
+      "source": "Reauthored original game art using user horizontal folded dolly visual reference; no manufacturer artwork reused.",
       "tags": [
         "pit-dolly-empty",
         "barrier-variants"
@@ -2965,9 +4083,9 @@ export const ASSET_MANIFEST: AssetManifest = {
       ],
       "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
       "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
-      "source": "Original game art based on Arena public description and user visual references",
+      "source": "Reauthored original game art using user horizontal folded dolly visual reference; no manufacturer artwork reused.",
       "tags": [
         "pit-dolly-empty",
         "barrier-variants"
@@ -3009,9 +4127,9 @@ export const ASSET_MANIFEST: AssetManifest = {
       ],
       "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
       "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
-      "source": "Original game art based on Arena public description and user visual references",
+      "source": "Reauthored original game art using user horizontal folded dolly visual reference; no manufacturer artwork reused.",
       "tags": [
         "pit-dolly-loaded",
         "barrier-variants"
@@ -3046,9 +4164,9 @@ export const ASSET_MANIFEST: AssetManifest = {
       ],
       "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
       "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
-      "source": "Original game art based on Arena public description and user visual references",
+      "source": "Reauthored original game art using user horizontal folded dolly visual reference; no manufacturer artwork reused.",
       "tags": [
         "pit-dolly-loaded",
         "barrier-variants"
@@ -3556,7 +4674,7 @@ export const ASSET_MANIFEST: AssetManifest = {
     },
     {
       "id": "equipment.thumb.mojo-transport-stillage",
-      "displayName": "Mojo transport stillage",
+      "displayName": "Stage barrier transport stillage",
       "category": "equipment",
       "status": "production",
       "priority": "P2",
@@ -3592,7 +4710,7 @@ export const ASSET_MANIFEST: AssetManifest = {
     },
     {
       "id": "model.equipment.mojo-transport-stillage",
-      "displayName": "Mojo transport stillage",
+      "displayName": "Stage barrier transport stillage",
       "category": "equipment",
       "status": "production",
       "priority": "P2",
@@ -5644,17 +6762,31 @@ export const ASSET_MANIFEST: AssetManifest = {
     },
     {
       "id": "equipment.thumb.pallet",
-      "displayName": "Timber Pallet thumbnail",
+      "displayName": "UK Timber Pallet",
       "category": "equipment",
-      "kind": "image",
-      "format": "png",
       "status": "production",
       "priority": "P2",
-      "path": "src/render/equipment-thumbs/pallet.png",
-      "bundled": true,
+      "screens": [
+        "kit-showroom",
+        "forklift-frenzy",
+        "truck-loading"
+      ],
+      "purpose": "Original open-deck game pallet for catalogue inspection and cargo visuals.",
+      "replacement": "Retain matching open fork apertures, deck slats, blocks and runners.",
+      "version": "2.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original native LOAD OUT model; rendered directly from indexed GLB in Blender.",
+      "tags": [
+        "pallet",
+        "forklift"
+      ],
+      "notes": "Illustrative game visual, not actual load rating or engineering specification.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/festival-kit/images/pallet.png",
       "dimensions": {
-        "width": 160,
-        "height": 160
+        "width": 512,
+        "height": 512
       },
       "aspect": "1:1",
       "recommendedResolution": {
@@ -5662,26 +6794,7 @@ export const ASSET_MANIFEST: AssetManifest = {
         "height": 512
       },
       "transparency": "required",
-      "maxBytes": 204800,
-      "screens": [
-        "game-manifest",
-        "game-dock",
-        "forklift-hud",
-        "job-brief",
-        "showroom-cargo"
-      ],
-      "purpose": "Manifest chip and cargo-picker thumbnail for the Timber Pallet.",
-      "direction": "Crisp isometric thumbnail of the Timber Pallet matching the in-game 3D model: same silhouette, proportions and colours, bright studio lighting, transparent background, no floor shadow. 512×512 master, legible at 56 px.",
-      "replacement": "Supply 512×512 transparent PNG/WebP at public/assets/equipment/thumbs/pallet.png; set path to \"assets/equipment/thumbs/pallet.png\" and remove \"bundled\": true; set status \"production\" and bump version + manifestVersion; src/render/thumbnails.ts already reads this registry, so no code change is needed; regenerate docs + run tests (docs/ARTWORK-REPLACEMENT-GUIDE.md §7).",
-      "version": "1.0.0",
-      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
-      "source": "Existing baked equipment thumbnail (v1.x), rendered from the 3D cargo model.",
-      "tags": [
-        "equipment",
-        "thumbnail",
-        "pallet"
-      ],
-      "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+      "maxBytes": 524288
     },
     {
       "id": "equipment.thumb.steeldeck_8x4",
@@ -5928,6 +7041,294 @@ export const ASSET_MANIFEST: AssetManifest = {
         "cable_ramp"
       ],
       "notes": "Bundled by Vite via import.meta.glob in src/assets/bundled.ts; the current 160×160 PNG carries a content hash in production."
+    },
+    {
+      "id": "equipment.thumb.cable-ramp-pallet",
+      "displayName": "Pallet · 8 cable ramps",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "kit-showroom",
+        "forklift-frenzy",
+        "truck-loading"
+      ],
+      "purpose": "Packed existing game cargo used in Ramp Round-Up forklift shift.",
+      "replacement": "Retain eight original ramp sections and one timber pallet, matching thumbnail and game envelope.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original native LOAD OUT cable ramp and pallet geometry, shared indexed GLB; actual model rendered in Blender.",
+      "tags": [
+        "cable-ramp-pallet",
+        "cable_ramp",
+        "pallet",
+        "forklift"
+      ],
+      "notes": "Eight cable_ramp items and one timber pallet, virtual game dimensions/mass; no actual load plan or load rating.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/festival-kit/images/cable-ramp-pallet.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.cable-ramp-pallet",
+      "displayName": "Pallet · 8 cable ramps",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "kit-showroom",
+        "forklift-frenzy",
+        "truck-loading"
+      ],
+      "purpose": "Packed existing game cargo used in Ramp Round-Up forklift shift.",
+      "replacement": "Retain eight original ramp sections and one timber pallet, matching thumbnail and game envelope.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original native LOAD OUT cable ramp and pallet geometry, shared indexed GLB; actual model rendered in Blender.",
+      "tags": [
+        "cable-ramp-pallet",
+        "cable_ramp",
+        "pallet",
+        "forklift"
+      ],
+      "notes": "Eight cable_ramp items and one timber pallet, virtual game dimensions/mass; no actual load plan or load rating.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/festival-kit/models/cable-ramp-pallet.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual envelope: 1.44 × 0.695 × 0.95 m.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; 0.5m-cell cargo fit.",
+        "animations": "None; native forklift movement.",
+        "bones": "None.",
+        "nodes": "Three shared indexed mesh assets, eight ramp occurrences, pallet and straps.",
+        "materials": "Original compact vertex-coloured palette.",
+        "collision": "3 × 2 × 2 game cells, no real engineering specification.",
+        "attachments": "Original packed visual, no gameplay strap physics.",
+        "loadingPoints": "Game forklift carrier only.",
+        "connectionPoints": "None.",
+        "budget": "254,344 bytes; 512 KiB maximum.",
+        "runtime": "On-demand registered packed model and original procedural fallback, same eight pieces."
+      }
+    },
+    {
+      "id": "model.equipment.pallet-steel",
+      "displayName": "Steel Slatted Pallet",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "kit-showroom",
+        "forklift-frenzy",
+        "truck-loading"
+      ],
+      "purpose": "Original open-deck game pallet for catalogue inspection and cargo visuals.",
+      "replacement": "Retain matching open fork apertures, deck slats, blocks and runners.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original native LOAD OUT model; rendered directly from indexed GLB in Blender.",
+      "tags": [
+        "pallet",
+        "forklift",
+        "pallet-steel"
+      ],
+      "notes": "Illustrative game visual, not actual load rating or engineering specification.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/festival-kit/models/pallet-steel.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "1.20 × 0.16 × 1.00 m",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; 0.5m-cell cargo fit.",
+        "animations": "None; native forklift movement.",
+        "bones": "None.",
+        "nodes": "Single original indexed vertex-coloured open-deck mesh.",
+        "materials": "Original compact vertex-coloured palette.",
+        "collision": "Legacy virtual cargo envelope; no physics change.",
+        "attachments": "None.",
+        "loadingPoints": "Illustrative open fork channels; game collision independent.",
+        "connectionPoints": "None.",
+        "budget": "254,344 bytes; 512 KiB maximum.",
+        "runtime": "On-demand registered native model; matching open-deck procedural geometry."
+      }
+    },
+    {
+      "id": "equipment.thumb.pallet-steel",
+      "displayName": "Steel Slatted Pallet",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "kit-showroom",
+        "forklift-frenzy",
+        "truck-loading"
+      ],
+      "purpose": "Original open-deck game pallet for catalogue inspection and cargo visuals.",
+      "replacement": "Retain matching open fork apertures, deck slats, blocks and runners.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original native LOAD OUT model; rendered directly from indexed GLB in Blender.",
+      "tags": [
+        "pallet",
+        "forklift",
+        "pallet-steel"
+      ],
+      "notes": "Illustrative game visual, not actual load rating or engineering specification.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/festival-kit/images/pallet-steel.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.pallet-euro",
+      "displayName": "Euro Timber Pallet",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "kit-showroom",
+        "forklift-frenzy",
+        "truck-loading"
+      ],
+      "purpose": "Original open-deck game pallet for catalogue inspection and cargo visuals.",
+      "replacement": "Retain matching open fork apertures, deck slats, blocks and runners.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original native LOAD OUT model; rendered directly from indexed GLB in Blender.",
+      "tags": [
+        "pallet",
+        "forklift",
+        "pallet-euro"
+      ],
+      "notes": "Illustrative game visual, not actual load rating or engineering specification.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/festival-kit/models/pallet-euro.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "1.20 × 0.144 × 0.80 m",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; 0.5m-cell cargo fit.",
+        "animations": "None; native forklift movement.",
+        "bones": "None.",
+        "nodes": "Single original indexed vertex-coloured open-deck mesh.",
+        "materials": "Original compact vertex-coloured palette.",
+        "collision": "Legacy virtual cargo envelope; no physics change.",
+        "attachments": "None.",
+        "loadingPoints": "Illustrative open fork channels; game collision independent.",
+        "connectionPoints": "None.",
+        "budget": "254,344 bytes; 512 KiB maximum.",
+        "runtime": "On-demand registered native model; matching open-deck procedural geometry."
+      }
+    },
+    {
+      "id": "equipment.thumb.pallet-euro",
+      "displayName": "Euro Timber Pallet",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "kit-showroom",
+        "forklift-frenzy",
+        "truck-loading"
+      ],
+      "purpose": "Original open-deck game pallet for catalogue inspection and cargo visuals.",
+      "replacement": "Retain matching open fork apertures, deck slats, blocks and runners.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original native LOAD OUT model; rendered directly from indexed GLB in Blender.",
+      "tags": [
+        "pallet",
+        "forklift",
+        "pallet-euro"
+      ],
+      "notes": "Illustrative game visual, not actual load rating or engineering specification.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/festival-kit/images/pallet-euro.png",
+      "dimensions": {
+        "width": 512,
+        "height": 512
+      },
+      "aspect": "1:1",
+      "recommendedResolution": {
+        "width": 512,
+        "height": 512
+      },
+      "transparency": "required",
+      "maxBytes": 524288
+    },
+    {
+      "id": "model.equipment.pallet",
+      "displayName": "UK Timber Pallet",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "kit-showroom",
+        "forklift-frenzy",
+        "truck-loading"
+      ],
+      "purpose": "Original open-deck game pallet for catalogue inspection and cargo visuals.",
+      "replacement": "Retain matching open fork apertures, deck slats, blocks and runners.",
+      "version": "2.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original native LOAD OUT model; rendered directly from indexed GLB in Blender.",
+      "tags": [
+        "pallet",
+        "forklift"
+      ],
+      "notes": "Illustrative game visual, not actual load rating or engineering specification.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/festival-kit/models/pallet.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "1.20 × 0.15 × 1.00 m",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "Original approximate 1 unit to 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Floor centre; 0.5m-cell cargo fit.",
+        "animations": "None; native forklift movement.",
+        "bones": "None.",
+        "nodes": "Single original indexed vertex-coloured open-deck mesh.",
+        "materials": "Original compact vertex-coloured palette.",
+        "collision": "Legacy virtual cargo envelope; no physics change.",
+        "attachments": "None.",
+        "loadingPoints": "Illustrative open fork channels; game collision independent.",
+        "connectionPoints": "None.",
+        "budget": "254,344 bytes; 512 KiB maximum.",
+        "runtime": "On-demand registered native model; matching open-deck procedural geometry."
+      }
     },
     {
       "id": "equipment.thumb.moving_head_case",
@@ -12013,6 +13414,1376 @@ export const ASSET_MANIFEST: AssetManifest = {
         "room-blueprint"
       ],
       "notes": "Individual cosmetic kit in the room Blueprint, not additional truck cargo."
+    },
+    {
+      "id": "equipment.package.set-headline",
+      "displayName": "Outdoor headline stage assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-headline.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-headline",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-arena",
+      "displayName": "Indoor headline stage assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-arena.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-arena",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-scaffold-platform",
+      "displayName": "System scaffold stage platform assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-scaffold-platform.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-scaffold-platform",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-lounge",
+      "displayName": "Live lounge stage and AV assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-lounge.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-lounge",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-production",
+      "displayName": "Headline production system assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-production.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-production",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-backline",
+      "displayName": "Full band backline assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-backline.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-backline",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-seats",
+      "displayName": "Seating bank assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-seats.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-seats",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-expo",
+      "displayName": "Shell scheme stand assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-expo.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-expo",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-expo-drape",
+      "displayName": "Pipe and drape AV stand assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-expo-drape.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-expo-drape",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-expo-island",
+      "displayName": "Open island AV stand assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-expo-island.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-expo-island",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-indoor-power",
+      "displayName": "Indoor house distribution assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-indoor-power.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-indoor-power",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-power",
+      "displayName": "Generator and distribution assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-power.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-power",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.package.set-pit",
+      "displayName": "Front-of-stage barrier bank assembled preview",
+      "category": "equipment",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P2",
+      "path": "assets/creative-packages/set-pit.webp",
+      "dimensions": {
+        "width": 384,
+        "height": 256
+      },
+      "aspect": "3:2",
+      "recommendedResolution": {
+        "width": 384,
+        "height": 256
+      },
+      "transparency": "required",
+      "maxBytes": 65536,
+      "screens": [
+        "own-your-event"
+      ],
+      "purpose": "Preview the whole build set at its default quantity rather than a loose part.",
+      "replacement": "Regenerate from actual CreativeScene geometry when package composition changes.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Native CreativeScene geometry rendered by scripts/bake-creative-package-thumbnails.mjs.",
+      "tags": [
+        "set-pit",
+        "build-set",
+        "assembled-preview"
+      ]
+    },
+    {
+      "id": "equipment.thumb.pit-mega-exit",
+      "displayName": "Mega Exit emergency vehicle double gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game art inspired by public Mojo Mega Exit 3D product views; no manufacturer artwork reused.",
+      "tags": [
+        "pit-mega-exit",
+        "barrier-variants",
+        "vehicle-access"
+      ],
+      "notes": "Green paired doors, black perforated side panels and dark threshold. Fictional game art, not engineered access guidance.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-mega-exit.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
+      "id": "model.equipment.pit-mega-exit",
+      "displayName": "Mega Exit emergency vehicle double gate",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original game art inspired by public Mojo Mega Exit 3D product views; no manufacturer artwork reused.",
+      "tags": [
+        "pit-mega-exit",
+        "barrier-variants",
+        "vehicle-access"
+      ],
+      "notes": "Green paired doors, black perforated side panels and dark threshold. Fictional game art, not engineered access guidance.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-mega-exit.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 4.370 × 1.265 × 1.303 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "equipment.thumb.pit-g3-black-1m",
+      "displayName": "G3-style black 1m pit section",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-g3-black-1m",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-g3-black-1m.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
+      "id": "model.equipment.pit-g3-black-1m",
+      "displayName": "G3-style black 1m pit section",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-g3-black-1m",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-g3-black-1m.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 1.031 × 1.203 × 1.231 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "equipment.thumb.pit-straight-half-silver",
+      "displayName": "Silver half-metre pit section",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-straight-half-silver",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-straight-half-silver.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
+      "id": "model.equipment.pit-straight-half-silver",
+      "displayName": "Silver half-metre pit section",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-straight-half-silver",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-straight-half-silver.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 0.531 × 1.203 × 1.231 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "equipment.thumb.pit-g3-black-half",
+      "displayName": "G3-style black half-metre pit section",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-g3-black-half",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-g3-black-half.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
+      "id": "model.equipment.pit-g3-black-half",
+      "displayName": "G3-style black half-metre pit section",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-g3-black-half",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-g3-black-half.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 0.531 × 1.203 × 1.231 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "equipment.thumb.pit-reverse-22p5",
+      "displayName": "Reverse 22.5° aluminium pit barrier",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-reverse-22p5",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-reverse-22p5.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
+      "id": "model.equipment.pit-reverse-22p5",
+      "displayName": "Reverse 22.5° aluminium pit barrier",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-reverse-22p5",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-reverse-22p5.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 1.2668 × 1.2057 × 1.335 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "equipment.thumb.pit-snake-runner",
+      "displayName": "Narrow Snake Runner",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-snake-runner",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-snake-runner.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
+      "id": "model.equipment.pit-snake-runner",
+      "displayName": "Narrow Snake Runner",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-snake-runner",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-snake-runner.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 1.0155 × 1.2135 × 1.231 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "equipment.thumb.pit-wedge-5p5",
+      "displayName": "Narrow 5.5° wedge",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-wedge-5p5",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-wedge-5p5.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
+      "id": "model.equipment.pit-wedge-5p5",
+      "displayName": "Narrow 5.5° wedge",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-wedge-5p5",
+        "barrier-variants"
+      ],
+      "notes": "Visual game asset. Nominal dimensions and connector drawing values do not constitute structural or crowd-management approval.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-wedge-5p5.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 0.5448 × 1.2037 × 1.2433 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "equipment.thumb.pit-vario-30",
+      "displayName": "Vario corner · +30° game preset",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-vario-30",
+        "barrier-variants"
+      ],
+      "notes": "Static selectable game angle preset, not a continuously articulated or engineered installation.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-vario-30.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
+      "id": "model.equipment.pit-vario-30",
+      "displayName": "Vario corner · +30° game preset",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-vario-30",
+        "barrier-variants"
+      ],
+      "notes": "Static selectable game angle preset, not a continuously articulated or engineered installation.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-vario-30.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 1.2881 × 1.2064 × 1.3631 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "equipment.thumb.pit-vario-reverse-30",
+      "displayName": "Vario corner · −30° game preset",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-vario-reverse-30",
+        "barrier-variants"
+      ],
+      "notes": "Static selectable game angle preset, not a continuously articulated or engineered installation.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-vario-reverse-30.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
+      "id": "model.equipment.pit-vario-reverse-30",
+      "displayName": "Vario corner · −30° game preset",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-vario-reverse-30",
+        "barrier-variants"
+      ],
+      "notes": "Static selectable game angle preset, not a continuously articulated or engineered installation.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-vario-reverse-30.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 1.3346 × 1.2064 × 1.3694 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "equipment.thumb.pit-flex-60",
+      "displayName": "Flex corner · +60° game preset",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-flex-60",
+        "barrier-variants"
+      ],
+      "notes": "Static selectable game angle preset, not a continuously articulated or engineered installation.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-flex-60.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
+      "id": "model.equipment.pit-flex-60",
+      "displayName": "Flex corner · +60° game preset",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-flex-60",
+        "barrier-variants"
+      ],
+      "notes": "Static selectable game angle preset, not a continuously articulated or engineered installation.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-flex-60.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 0.927 × 1.1325 × 0.2897 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "equipment.thumb.pit-flex-reverse-60",
+      "displayName": "Flex corner · −60° game preset",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-flex-reverse-60",
+        "barrier-variants"
+      ],
+      "notes": "Static selectable game angle preset, not a continuously articulated or engineered installation.",
+      "kind": "image",
+      "format": "png",
+      "path": "assets/blueprint-kit/images/pit-flex-reverse-60.png",
+      "dimensions": {
+        "width": 360,
+        "height": 320
+      },
+      "aspect": "9:8",
+      "recommendedResolution": {
+        "width": 360,
+        "height": 320
+      },
+      "transparency": "required",
+      "maxBytes": 131072
+    },
+    {
+      "id": "model.equipment.pit-flex-reverse-60",
+      "displayName": "Flex corner · −60° game preset",
+      "category": "equipment",
+      "status": "production",
+      "priority": "P2",
+      "screens": [
+        "blueprint-studio",
+        "kit-showroom",
+        "barrier-logistics",
+        "own-your-event"
+      ],
+      "purpose": "Fictional playable barrier logistics equipment and Blueprint catalogue artwork.",
+      "replacement": "Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.",
+      "source": "Original LOAD OUT game geometry inspired by public Mojo Barrier visual references. No vendor files or renderings reused.",
+      "tags": [
+        "pit-flex-reverse-60",
+        "barrier-variants"
+      ],
+      "notes": "Static selectable game angle preset, not a continuously articulated or engineered installation.",
+      "kind": "model",
+      "format": "glb",
+      "path": "assets/blueprint-kit/models/pit-flex-reverse-60.glb",
+      "maxBytes": 524288,
+      "model": {
+        "physicalDimensions": "Approximate game visual bounds: 0.8907 × 1.1325 × 0.2895 m; not a manufacturer specification.",
+        "coordinateSystem": "glTF 2.0 +Y up.",
+        "scale": "1 source unit = 1 stylised game metre.",
+        "pivot": "Floor datum at panel centreline; transport and queue variants centred.",
+        "origin": "Floor datum at panel centreline; transport and queue variants centred.",
+        "animations": "None; logistics shift animates the whole model.",
+        "bones": "None.",
+        "nodes": "Original grouped meshes batched by material.",
+        "materials": "Compact original PBR palette.",
+        "collision": "Game plan and stock model are authoritative.",
+        "attachments": "None.",
+        "loadingPoints": "None; fictional game stock markers only.",
+        "connectionPoints": "Fictional visual game connectors where applicable, not real joint instructions.",
+        "budget": "Under 512 KiB; compact embedded textures and material batches.",
+        "runtime": "Barrier Logistics, Blueprint, Own Your Event and Showroom."
+      }
+    },
+    {
+      "id": "ui.home.flagship-preview",
+      "displayName": "Field to Festival featured preview",
+      "category": "background",
+      "kind": "image",
+      "format": "png",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/field-to-festival-preview.png",
+      "dimensions": {
+        "width": 480,
+        "height": 303
+      },
+      "aspect": "160:101",
+      "recommendedResolution": {
+        "width": 480,
+        "height": 303
+      },
+      "transparency": "opaque",
+      "maxBytes": 262144,
+      "screens": [
+        "home"
+      ],
+      "purpose": "Compact actual game scene preview for the direct guided Field to Festival launch card.",
+      "replacement": "Recapture the actual current completed game camera, no generated scene or external artwork; resize for a compact card and update manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game canvas from the v3.4.14 visual staging test before final beam attenuation; reduced resolution for UI.",
+      "tags": [
+        "home",
+        "festival",
+        "preview",
+        "actual-gameplay"
+      ]
     }
   ]
 };

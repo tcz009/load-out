@@ -6,6 +6,7 @@ import {DISPATCH_JOBS} from '../src/game/levels/dispatch-jobs';
 import {ROOM_PRESETS} from '../src/truss/room-blueprint';
 import {TRUSS_MODES} from '../src/truss/modes';
 import {CONTRACTS} from '../src/crew-contracts/contracts';
+import {CONTRACT_REWARDS,TICKET_REWARDS,MAX_CAREER_AWARD} from '../src/game/career-rewards';
 import {SHIFTS} from '../src/empties/empties-state';
 import {LOGISTICS_JOBS} from '../src/barrier/logistics-plan';
 import {TICKETS,STAGES} from '../src/plant/training';
@@ -35,6 +36,11 @@ describe('Operations Manual canonical job data',()=>{
   for(const j of LOGISTICS_JOBS)expect(ids.has('barrier-logistics:'+j.id)).toBe(true);
   for(const t of TICKETS)for(const stage of STAGES)expect(ids.has('plant:'+t.id+':'+stage)).toBe(true);
   for(const c of [...CREATIVE_CONTRACTS,...EXHIBITION_CONTRACTS])expect(JOBS_INDEX.find(r=>r.id==='event-contract:'+c.id)?.credits).toContain(c.budget.toLocaleString('en-GB'));
+ });
+ it('documents actual first-clear incentives without advertising replay payouts',()=>{
+  for(const c of CONTRACTS){const credits=JOBS_INDEX.find(r=>r.id==='crew-contract:'+c.id)?.credits;expect(credits).toContain(CONTRACT_REWARDS[c.level]+'cr');expect(credits).toContain('First valid completion');}
+  for(const t of TICKETS)for(const stage of STAGES){const credits=JOBS_INDEX.find(r=>r.id==='plant:'+t.id+':'+stage)?.credits;expect(credits).toContain(stage==='practice'?'no career hire bonus':TICKET_REWARDS[stage]+'cr');}
+  expect(JOBS_INDEX.find(r=>r.id==='economy:crew-first-clear')?.credits).toContain(MAX_CAREER_AWARD.toLocaleString('en-GB')+'cr');
  });
  it('finds meaningful source data and separates actual payouts from costs, local stars and preview mode',()=>{
   expect(searchJobs('Bagley').filter(r=>r.id.startsWith('room:'))).toHaveLength(2);

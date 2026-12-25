@@ -1,5 +1,6 @@
 import { KIT_CARGO_MODEL_IDS } from '../truss/kit-bench';
 import * as THREE from 'three';
+import {disposeSceneResources} from './dispose-scene';
 import type { CrewKitDef, LiveryDef } from '../game/progression';
 import type { LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game/types';
 import { equipmentDef } from '../game/equipment';
@@ -342,8 +343,7 @@ export class SceneController {
   private rebuildGrid(): void {
     for (const child of [...this.gridRoot.children]) {
       this.gridRoot.remove(child);
-      disposeOwnGeometry(child);
-      if (child instanceof THREE.LineSegments) child.geometry.dispose();
+      disposeSceneResources(child);
     }
     if (!this.vehicleRig) return;
     const grid = makeGrid({ grid: [this.vehicleRig.W, this.vehicleRig.H, this.vehicleRig.D] });
@@ -662,7 +662,7 @@ export class SceneController {
           mesh.add(outline);
         }
       }
-      const cage = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), GHOST_OK_OUTLINE);
+      const cageBox=new THREE.BoxGeometry(1,1,1);const cage = new THREE.LineSegments(new THREE.EdgesGeometry(cageBox), GHOST_OK_OUTLINE);cageBox.dispose();
       cage.name = 'ghost-cage';
       cage.renderOrder = 6;
       cage.computeLineDistances();

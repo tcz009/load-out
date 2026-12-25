@@ -38,7 +38,7 @@ describe('Operations Manual media inventory',()=>{
     expect(MEDIA_SUMMARY.yardSamples).toBe(YARD_SOUNDS.length);
     expect(MEDIA_SUMMARY.legacyPocketClips).toBe(Object.keys(GAFFER_VOICE_CLIPS).length);
     expect(MEDIA_INDEX.filter(r=>r.id.startsWith('legacy-voice:')).every(r=>r.status==='Legacy · inactive')).toBe(true);
-    expect(row('machine.boom_extend').status).toBe('Registered · unverified');
+    expect(row('machine.boom_extend').status).toBe('Wired'); // The working-site boom now calls this original yard loop.
     expect(row('gaffer-video:approval').description).toMatch(/share this silent video/);
     expect(row('gaffer-video:approval').variants?.length).toBe(2);
     for(const f of HELP_VIDEOS)expect(row('film:'+f.id).status).toBe(f.kind==='guide'?'Guide':'Concept');
