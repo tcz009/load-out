@@ -2,7 +2,11 @@ import {expect,test} from '@playwright/test';
 import {openWorkshopJob} from './helpers';
 import {BARRIER_PROGRESS_KEY} from '../../src/barrier/barrier-progression';
 test('Met and Heras solo hands carry the middle, feet alone, and get-out returns in the same way',async({page},info)=>{
- test.setTimeout(360000);await page.emulateMedia({reducedMotion:'no-preference'});
+ // Both CI attempts were still completing different Heras reverse pieces
+ // when the six-minute *total* budget expired (8 and 9 pieces remaining).
+ // Allow headroom for the whole normal-motion setup and get-out on software
+ // WebGL; each carry still has its existing strict 45-second deadline.
+ test.setTimeout(720000);await page.emulateMedia({reducedMotion:'no-preference'});
  await page.addInitScript(({key,ids})=>localStorage.setItem(key,JSON.stringify(ids)),{key:BARRIER_PROGRESS_KEY,ids:['met','met-2','heras','heras-2']});
  await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');const hub=page.locator('.bc-hub'),s=hub.locator('.bc-shift');
  const capture=async(kind:string,label:string)=>{await page.waitForFunction(({kind})=>{const el=document.querySelector<HTMLElement>('.bc-shift');return el?.dataset.soloKit===kind&&el.dataset.soloGripActive==='true'&&el.dataset.crewAction==='Carry piece'&&Number(el.dataset.crewTravel)>15&&Number(el.dataset.crewTravel)<92;},{kind},{timeout:45000});await expect(s).toHaveAttribute('data-crew-count','1');await expect(s).toHaveAttribute('data-crew-in-frame','1');expect(Number(await s.getAttribute('data-solo-grip-max-error'))).toBeLessThan(.06);expect(Number(await s.getAttribute('data-solo-min-body-clearance'))).toBeGreaterThan(.30);await page.screenshot({path:info.outputPath(label+'.png')});};

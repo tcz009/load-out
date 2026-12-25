@@ -42,7 +42,9 @@ const fallbackWeight=entry=>{
  if(entry.includes('working-site-towers.spec.ts'))return chrome?240:100;
  if(entry.includes('Full Auto flies camera'))return chrome?850:350;
  if(entry.includes('guests use signed OUT'))return chrome?700:300;
- if(entry.includes('solo-barrier-carry.spec.ts')||entry.includes('solo-capstone-crew.spec.ts'))return chrome?360:160;
+ // Both six-minute CI attempts were still performing genuine solo Heras strike.
+ if(entry.includes('solo-barrier-carry.spec.ts'))return chrome?600:160;
+ if(entry.includes('solo-capstone-crew.spec.ts'))return chrome?360:160;
  if(entry.includes('progressively unlocked shifts')||entry.includes('Mojo progresses from training')||entry.includes('all Barrier Crew training jobs')||entry.includes('all fifteen compact'))return chrome?160:60;
  if(/festival-field-to-festival|festival-guided|festival-late-resume|printworks-history|master-plan-split|job001-polish|venue-takeover|club-venues/.test(entry))return chrome?150:65;
  if(entry.includes('Festival Chaos chains')||entry.includes('Daily Shift is the seeded'))return chrome?200:75;
