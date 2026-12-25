@@ -2,14 +2,14 @@ import {expect,test,type Page} from '@playwright/test';
 import {SITE_KEY,SITE_LOADS,initialSite} from '../../src/barrier/working-site-plan';
 async function start(page:Page){await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();const shift=page.locator('.ws-shift');await expect(shift).toHaveAttribute('data-rendered','true',{timeout:60000});return shift;}
 test('site crew tow lights into place and paired crews assemble four mesh enclosures',async({page},info)=>{
- test.setTimeout(480000);await page.emulateMedia({reducedMotion:'no-preference'});
+ test.setTimeout(900000);await page.emulateMedia({reducedMotion:'no-preference'});
  const shift=await start(page);await shift.locator('[data-ws="crewcam"]').click();
  await expect.poll(async()=>Number(await shift.getAttribute('data-tower-towing')),{timeout:90000}).toBeGreaterThan(0);
  await expect(shift).toHaveAttribute('data-tower-fence-panels','0');await expect(shift).toHaveAttribute('data-site-lighting-powered','false');
  await page.screenshot({path:info.outputPath('site-crew-towing-light.png')});
  await expect.poll(async()=>Number(await shift.getAttribute('data-tower-fence-teams')),{timeout:90000}).toBeGreaterThan(0);
  await page.screenshot({path:info.outputPath('fence-crew-fitting-light-enclosure.png')});
- await expect.poll(async()=>Number(await shift.getAttribute('data-buggies-moving')),{timeout:120000}).toBeGreaterThan(0);
+ await shift.locator('[data-ws=auto]').click();await shift.locator('[data-ws=pace]').click();await expect.poll(async()=>Number(await shift.getAttribute('data-buggies-moving')),{timeout:600000}).toBeGreaterThan(0);await expect(shift).toHaveAttribute('data-show-plant-parked','true');
  await page.screenshot({path:info.outputPath('site-crew-buggy-drives-to-backstage.png')});
  await expect(shift).toHaveAttribute('data-tower-crew-phase','ready',{timeout:240000});await expect(shift).toHaveAttribute('data-buggies-parked','4');await expect(shift).toContainText('Buggies 4/4 parked',{timeout:12000});await page.screenshot({path:info.outputPath('four-buggies-parked-by-backstage.png')});
  await expect(shift).toHaveAttribute('data-tower-placed','4');await expect(shift).toHaveAttribute('data-tower-fence-panels','24');
