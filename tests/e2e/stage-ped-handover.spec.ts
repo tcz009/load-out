@@ -1,0 +1,54 @@
+import {expect,test} from '@playwright/test';
+import {SITE_KEY,SITE_LOADS,SITE_SLOTS,initialSite} from '../../src/barrier/working-site-plan';
+import {STAGE_PED_SECTIONS,SHOW_PRIMARY_PARK,SHOW_HELPER_PARK} from '../../src/barrier/stage-ped-plan';
+import {openWorkshopJob} from './helpers';
+import {BARRIER_FAMILIES,barrierKey} from '../../src/barrier/barrier-progression';
+import {LOGISTICS_JOBS} from '../../src/barrier/logistics-plan';
+import {ARTIC_JOBS} from '../../src/barrier/artic-unload-state';
+import {CAPSTONE_FAMILIES,CAPSTONE_KEY,CAPSTONE_SITE_KEY,FINAL_MOJO_KEY} from '../../src/barrier/capstone-plan';
+import {FESTIVAL_ADMISSION_SECS,CROWD_CLEAR_SECS,SWEEP_SECS} from '../../src/barrier/working-site-visuals';
+test('Main Mojo cannot handover before real stock delivery, backstage park and actual final Ped fitting',async({page},info)=>{
+ test.setTimeout(420000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:844,height:390});
+ const state=initialSite();state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);state.loads=SITE_LOADS.map(()=> 'yard');state.yardOrder=SITE_LOADS.map((_,i)=>i);state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);state.position={x:-28,z:29.5};state.helper.position={x:-26,z:18};
+ await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));const history:string[]=[];(window as any).pedStackHistory=history;const observe=()=>{const root=document.querySelector('.ws-shift'),value=root?.getAttribute('data-stage-ped-stack');if(value&&history.at(-1)!==value)history.push(value);};new MutationObserver(observe).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['data-stage-ped-stack']});},{key:SITE_KEY,state});
+ await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
+ const s=page.locator('.ws-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await expect(s.locator('[data-ws=show]')).toBeDisabled();
+ await s.locator('[data-ws=auto]').click();await s.locator('[data-ws=pace]').click();await expect.poll(()=>page.evaluate(()=>(window as any).pedStackHistory.includes('forks')),{timeout:60000}).toBe(true);
+ await expect(s).toHaveAttribute('data-stage-ped-stack','site',{timeout:60000});expect(await page.evaluate(()=>(window as any).pedStackHistory)).toEqual(expect.arrayContaining(['stock','forks','site']));
+ await s.locator('[data-ws=camera]').click();await page.screenshot({path:info.outputPath('ped-stack-actual-delivery.png')});
+ await expect.poll(async()=>Number(await s.getAttribute('data-stage-ped-installed')),{timeout:180000}).toBeGreaterThan(0);
+ await expect(s).toHaveAttribute('data-show-plant-parked','true',{timeout:180000});
+ await expect(s).toHaveAttribute('data-stage-ped-installed',String(STAGE_PED_SECTIONS.length),{timeout:180000});
+ await expect(s).toHaveAttribute('data-truck-state','away');await expect(s).toHaveAttribute('data-phase','show',{timeout:60000});await page.screenshot({path:info.outputPath('backstage-plant-park-and-final-ped.png')});
+});
+test('Big Job manual handover uses actual backstage parking and final Ped closure with existing perimeter',async({page},info)=>{
+ test.setTimeout(600000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:844,height:390});
+ const state=initialSite();state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);state.loads=SITE_LOADS.map(()=> 'yard');state.yardOrder=SITE_LOADS.map((_,i)=>i);state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);state.position={x:-22,z:-27};state.helper.position={x:-26,z:-26};state.stagePedStack='site';state.stagePedInstalled=STAGE_PED_SECTIONS.filter(p=>!p.final).map(p=>p.id);
+ const unlock={compact:BARRIER_FAMILIES.flatMap(f=>[1,2,3].map(n=>barrierKey(f,n as 1|2|3))),logistics:LOGISTICS_JOBS.map(j=>j.id),artic:ARTIC_JOBS.map(j=>j.id),final:FINAL_MOJO_KEY};
+ await page.addInitScript(({key,cap,state,installed,unlock})=>{localStorage.setItem(key,JSON.stringify(state));localStorage.setItem(cap,JSON.stringify({phase:'mojo',installed,step:'delivery',mistakes:0}));localStorage.setItem('loadout.barrier-shifts.v1',JSON.stringify(unlock.compact));for(const id of unlock.logistics)localStorage.setItem('loadout.barrier-logistics.v1.'+id+'.complete','true');for(const id of unlock.artic)localStorage.setItem('loadout.artic-unload.v1.'+id+'.complete','true');localStorage.setItem(unlock.final,'true');},{key:CAPSTONE_SITE_KEY,cap:CAPSTONE_KEY,state,installed:CAPSTONE_FAMILIES.map(f=>f.batches),unlock});
+ await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');await page.locator('[data-bch=full-festival]').click();
+ const s=page.locator('.ws-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await expect(s).toHaveAttribute('data-capstone-phase','mojo');await expect(s).toHaveAttribute('data-backstage-cabins','2');await expect(s.locator('[data-ws=show]')).toBeDisabled();
+ await page.evaluate(()=>{const timer=setInterval(()=>{const r=document.querySelector('.ws-shift');if(!r){clearInterval(timer);return;}console.log('PED-DIAG',r.getAttribute('data-stage-ped-missing'),r.getAttribute('data-stage-ped-workers'));},5000);});page.on('console',m=>{if(m.text().startsWith('PED-DIAG'))console.log(m.text());});
+ await s.locator('[data-ws=park]').click();await expect(s).toHaveAttribute('data-stage-ped-stack','site',{timeout:120000});await expect(s).toHaveAttribute('data-show-plant-parked','true',{timeout:180000});
+ await expect(s.locator('[data-ws=show]')).toBeEnabled({timeout:240000});await expect(s).toHaveAttribute('data-stage-ped-installed',String(STAGE_PED_SECTIONS.length));await expect(s).toHaveAttribute('data-truck-state','away');await expect(s).toHaveAttribute('data-vehicle-gate-state','closed');
+ await s.locator('[data-ws=show]').click();await expect(s).toHaveAttribute('data-phase','show',{timeout:60000});await page.screenshot({path:info.outputPath('big-job-cabins-and-parked-plant.png')});
+});
+test('saved post-cleaning get-out resumes solo Ped recovery before moving plant and returns the rack',async({page},info)=>{
+ test.setTimeout(360000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:844,height:390});
+ const state=initialSite();state.phase='show';state.handover=true;state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);state.loads=SITE_LOADS.map(()=> 'yard');state.yardOrder=SITE_LOADS.map((_,i)=>i);state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);state.position=SHOW_PRIMARY_PARK.center;state.heading=SHOW_PRIMARY_PARK.heading;state.helper.position=SHOW_HELPER_PARK.center;state.helper.heading=SHOW_HELPER_PARK.heading;state.stagePedInstalled=STAGE_PED_SECTIONS.map(p=>p.id);state.stagePedStack='site';state.stageEgress={start:FESTIVAL_ADMISSION_SECS+10,elapsed:CROWD_CLEAR_SECS+SWEEP_SECS+2,clearAt:CROWD_CLEAR_SECS};
+ await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));const records:{phase:string|null;count:string|null;parked:string|null;stack:string|null}[]=[];(window as any).pedReverseHistory=records;const observe=()=>{const r=document.querySelector('.ws-shift');if(r){const d={phase:r.getAttribute('data-phase'),count:r.getAttribute('data-stage-ped-installed'),parked:r.getAttribute('data-show-plant-parked'),stack:r.getAttribute('data-stage-ped-stack')};if(JSON.stringify(records.at(-1))!==JSON.stringify(d))records.push(d);}};new MutationObserver(observe).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['data-phase','data-stage-ped-installed','data-show-plant-parked','data-stage-ped-stack']});},{key:SITE_KEY,state});
+ await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
+ const s=page.locator('.ws-shift');await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await expect(s).toHaveAttribute('data-public-count','0');await expect(s).toHaveAttribute('data-phase','show');await expect(s).toHaveAttribute('data-show-plant-parked','true');
+ await s.locator('[data-ws=auto]').click();await s.locator('[data-ws=pace]').click();await expect.poll(async()=>Number(await s.getAttribute('data-stage-ped-installed')),{timeout:120000}).toBeLessThan(STAGE_PED_SECTIONS.length);await s.locator('[data-ws=crewcam]').click();await page.screenshot({path:info.outputPath('solo-Ped-recovery-before-strike.png')});
+ await expect(s).toHaveAttribute('data-phase','strike',{timeout:180000});await expect(s).toHaveAttribute('data-stage-ped-installed','0');await expect(s).toHaveAttribute('data-stage-ped-stack','returned',{timeout:180000});
+ const history=await page.evaluate(()=>(window as any).pedReverseHistory);expect(history.some((r:any)=>r.phase==='show'&&r.count!=='36'&&r.parked==='true')).toBe(true);expect(history.find((r:any)=>r.phase==='strike')?.count).toBe('0');expect(history.some((r:any)=>r.stack==='return-forks')).toBe(true);await page.screenshot({path:info.outputPath('recovered-rack-before-continued-strike.png')});
+});
+test('fresh Main Mojo Full Auto builds the entire real site before public admission with all carts and plant parked',async({page},info)=>{
+ test.setTimeout(900000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:844,height:390});
+ await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();const s=page.locator('.ws-shift');
+ await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await expect(s).toHaveAttribute('data-fitted','0');await expect(s).toHaveAttribute('data-public-count','0');
+ await page.evaluate(()=>{const timer=setInterval(()=>{const r=document.querySelector('.ws-shift');if(!r){clearInterval(timer);return;}console.log('FULL-SITE',JSON.stringify(Object.fromEntries(['phase','fitted','stagePedInstalled','stagePedStack','buggiesParked','buggyBlockedBy','truckState','showPlantParked','handoverStep','auto','x','z','helperX','helperZ'].map(k=>[k,(r as HTMLElement).dataset[k]]))));},10000);});page.on('console',m=>{if(m.text().startsWith('FULL-SITE'))console.log(m.text());});
+ await s.locator('[data-ws=auto]').click();await s.locator('[data-ws=pace]').click();await expect(s).toHaveAttribute('data-phase','show',{timeout:720000});
+ await expect(s).toHaveAttribute('data-fitted',String(SITE_SLOTS.length));await expect(s).toHaveAttribute('data-stage-ped-installed',String(STAGE_PED_SECTIONS.length));await expect(s).toHaveAttribute('data-buggies-parked','4');await expect(s).toHaveAttribute('data-show-plant-parked','true');await expect(s).toHaveAttribute('data-truck-state','away');await expect(s).toHaveAttribute('data-vehicle-gate-state','closed');
+ await s.locator('[data-ws=camera]').click();await page.screenshot({path:info.outputPath('fresh-entire-site-ready-for-show.png')});
+});
