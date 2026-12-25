@@ -4,7 +4,7 @@ import {pedestrianWall,type PedestrianSolid} from '../render/pedestrian-nav';
 export const FESTIVAL_IN={x:44,z:-1.2};
 export const FESTIVAL_OUT={x:44,z:-8.4};
 export const FESTIVAL_EDGE_X=62;
-export const FESTIVAL_ENTRY_LANES=[-1.5,0,1.5].map((offset,i)=>({id:i,x:FESTIVAL_IN.x,z:FESTIVAL_IN.z+offset,walkZ:FESTIVAL_IN.z+offset+.17}));
+export const FESTIVAL_ENTRY_LANES=[-1.5,0,1.5].map((offset,i)=>({id:i,x:FESTIVAL_IN.x,z:FESTIVAL_IN.z+offset,walkZ:FESTIVAL_IN.z+offset+.15}));
 export const FESTIVAL_ENTRY_QUEUE_WIDTH=2.25;
 export const FESTIVAL_ENTRY_QUEUE_START=46.425;
 export const FESTIVAL_ENTRY_QUEUE_LINES=[-2.25,-.75,.75,2.25].map(offset=>({x:FESTIVAL_ENTRY_QUEUE_START,z:FESTIVAL_IN.z+offset}));
