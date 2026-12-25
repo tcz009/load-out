@@ -1,3 +1,4 @@
+import type {RigidMotion} from './working-site-access-plan';
 import type {LogisticsSlot} from './logistics-plan';
 import {FULL_WORKING_SITE_LAYOUT,inspectClosedLayout} from './working-site-closed-layout';
 /** An original, fictional game worksite. These coordinates are only simulation
@@ -53,7 +54,8 @@ export function siteStageEmpty(s:WorkingState,i:number){if(s.phase!=='load-in'||
 export type LoadState='truck'|'in-forks'|'delivered'|'empty'|'empty-forks'|'yard'|'return-forks'|'strike-ready'|'full'|'out-forks'|'returned';
 export type VehicleRole='primary'|'helper';
 export type SiteVehicle={position:Point;heading:number;carried:number|null};
-export type WorkingState=SiteVehicle&{phase:'load-in'|'show'|'strike'|'complete';loads:LoadState[];fitted:string[];yardOrder:number[];stagedEmpties:number[];cableProgress:number;handover:boolean;corrections:number;helper:SiteVehicle};
+export type WorkingSiteTransit={mode:RigidMotion;batch:number;elapsed:number;z:number;gate:number};
+export type WorkingState=SiteVehicle&{transit?:WorkingSiteTransit;phase:'load-in'|'show'|'strike'|'complete';loads:LoadState[];fitted:string[];yardOrder:number[];stagedEmpties:number[];cableProgress:number;handover:boolean;corrections:number;helper:SiteVehicle};
 const states:LoadState[]=['truck','in-forks','delivered','empty','empty-forks','yard','return-forks','strike-ready','full','out-forks','returned'];
 export function initialSite():WorkingState{return {phase:'load-in',loads:SITE_LOADS.map(()=> 'truck'),fitted:[],carried:null,yardOrder:[],stagedEmpties:[],cableProgress:0,position:{...SITE_START},heading:Math.PI,handover:false,corrections:0,helper:{position:{...HELPER_START},heading:HELPER_HEADING,carried:null}};}
 export type SiteJob={i:number;action:'load'|'empty'|'bring'|'out';pad:SitePad;label:string};
@@ -184,5 +186,5 @@ export function readSite(key=SITE_KEY):WorkingState {try{const s=JSON.parse(loca
  if(!s||!['load-in','show','strike','complete'].includes(s.phase)||!Array.isArray(s.loads)||s.loads.length!==SITE_LOADS.length||s.loads.some(x=>!states.includes(x))||!Number.isFinite(s.cableProgress)||s.cableProgress<0||s.cableProgress>1||!Array.isArray(s.yardOrder)||new Set(s.yardOrder).size!==s.yardOrder.length||s.yardOrder.some(i=>!Number.isInteger(i)||i<0||i>=SITE_LOADS.length)||!Array.isArray(s.fitted)||new Set(s.fitted).size!==s.fitted.length||s.fitted.some(id=>!SITE_SLOTS.some(t=>t.id===id))||!validVehicle(s)||!validVehicle(s.helper)||!Number.isInteger(s.corrections)||s.corrections<0||typeof s.handover!=='boolean')return initialSite();
  if(!Array.isArray(s.stagedEmpties)||new Set(s.stagedEmpties).size!==s.stagedEmpties.length||s.stagedEmpties.some(i=>!Number.isInteger(i)||!SITE_LOADS[i]||SITE_LOADS[i].gate))return initialSite();
  const carried=s.loads.flatMap((x,i)=>x.endsWith('forks')?[i]:[]),holders=[s.carried,s.helper.carried].filter((i):i is number=>i!==null);
- if(carried.length!==holders.length||new Set(holders).size!==holders.length||carried.some(i=>!holders.includes(i))||s.loads.some((x,i)=>(x==='yard'||x==='empty-forks')&&!s.yardOrder.includes(i))||s.phase==='show'&&!sitePublic(s)||s.phase==='complete'&&(s.fitted.length!==0||s.loads.some(x=>x!=='returned')||holders.length))return initialSite();return s;}catch{return initialSite();}}
+ if(carried.length!==holders.length||new Set(holders).size!==holders.length||carried.some(i=>!holders.includes(i))||s.loads.some((x,i)=>(x==='yard'||x==='empty-forks')&&!s.yardOrder.includes(i))||s.phase==='show'&&!sitePublic(s)||s.phase==='complete'&&(s.fitted.length!==0||s.loads.some(x=>x!=='returned')||holders.length))return initialSite();if(s.transit){const q=s.transit;if(!['parked','closing','leaving','away','returning','opening'].includes(q.mode)||!Number.isInteger(q.batch)||q.batch<0||q.batch>=TRUCK_BATCHES.length||!Number.isFinite(q.elapsed)||q.elapsed<0||q.elapsed>60||!Number.isFinite(q.z)||q.z< -69||q.z>8||!Number.isFinite(q.gate)||q.gate<0||q.gate>1)delete s.transit;}return s;}catch{return initialSite();}}
 export function saveSite(s:WorkingState,key=SITE_KEY){try{localStorage.setItem(key,JSON.stringify(s));}catch{}}
