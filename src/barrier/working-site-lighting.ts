@@ -54,7 +54,7 @@ export type TowerPedestrianSolid={id:string;x:number;z:number;halfX:number;halfZ
 export const BUGGY_PARK_BAYS=[{x:41.8,z:-34.6},{x:39.5,z:-34.6},{x:37.2,z:-34.6},{x:34.9,z:-34.6}] as const;
 export type BuggyPose={x:number;z:number;yaw:number};
 type BuggyPoint={x:number;z:number};
-export type BuggyTraffic={solids:readonly TowerPedestrianSolid[]};
+export type BuggyTraffic={solids:readonly TowerPedestrianSolid[];dispatch?:boolean};
 export type TowerWorkProgress={elapsed:number;parking:number[];lighting:LightingState};
 const wp=(x:number,z:number):BuggyPoint=>({x,z});
 const eastApproach=[wp(27.4,20),wp(27.4,-8.5),wp(24,-13),wp(24,-19),wp(27.4,-24.2),wp(33.6,-29.5)];
@@ -224,7 +224,7 @@ export function buildWorkingSiteLighting(scene:T.Scene,options?:{phase:TowerWork
   const recovering=phase==='complete',before=elapsed,beforeMast=current.mast,step=Math.max(0,dt);let remaining=step;
   focus=null;
   if(phase&&!recovering&&elapsed<TOWER_SETUP_SECS){const advance=Math.min(remaining,TOWER_SETUP_SECS-elapsed);elapsed+=advance;remaining-=advance;applyLayout(elapsed);}
-  if(phase&&!recovering&&elapsed>=TOWER_SETUP_SECS&&remaining>0)advanceBuggies(remaining,false,traffic);
+  if(phase&&!recovering&&elapsed>=TOWER_SETUP_SECS&&remaining>0&&traffic?.dispatch!==false)advanceBuggies(remaining,false,traffic);
   current=stepLighting(current,request&&!recovering&&(phase===undefined||elapsed>=TOWER_SETUP_SECS&&parking.every((d,i)=>d>=BUGGY_ROUTE_LENGTHS[i]-.0001)),dt);
   if(recovering&&current.mast===0){
    remaining=Math.max(0,step-beforeMast*2.6);
