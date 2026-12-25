@@ -6,7 +6,11 @@ import {ARTIC_JOBS} from '../../src/barrier/artic-unload-state';
 import {CAPSTONE_FAMILIES,CAPSTONE_KEY,CAPSTONE_SITE_KEY,FINAL_MOJO_KEY} from '../../src/barrier/capstone-plan';
 import {initialSite} from '../../src/barrier/working-site-plan';
 test('Big Job Met and Heras game crews are solo through setup and return',async({page},info)=>{
- test.setTimeout(300000);await page.emulateMedia({reducedMotion:'no-preference'});await page.setViewportSize({width:844,height:390});
+ // Run 132 software WebGL completed every setup batch and reached the
+ // Ped handover before the five-minute cumulative timer expired on exit/
+ // reload. Reserve enough time for the second real menu entry and every
+ // return; the existing per-batch and rendered-state deadlines stay strict.
+ test.setTimeout(720000);await page.emulateMedia({reducedMotion:'no-preference'});await page.setViewportSize({width:844,height:390});
  // The first Heras and Met batch in each direction is normal-motion;
  // repeated batches use the supported reduced-motion accessibility path so
  // the fixture remains focused on these representative solo carries.
