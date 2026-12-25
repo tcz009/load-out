@@ -3,15 +3,15 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {LOGISTICS_KIT,type LogisticsKitId} from './logistics-kit';
 /** Source of the exported, game-native GLBs. All materials and visual details
  * are fictional, game art only. The dimensions preserve the visual plan. */
-export function logisticsArt(id:LogisticsKitId):T.Group{
- const g=new T.Group();g.name=id;
+export function logisticsArt(id:LogisticsKitId,options:{width?:number;articulated?:boolean}={}):T.Group{
+ const g=new T.Group();g.name=id;let parent=g;
  const mats=new Map<string,T.MeshStandardMaterial>();
  const mat=(c:string,m=.4)=>{const key=c+':'+m;if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color:c,metalness:m,roughness:m>.5?.38:.65}));return mats.get(key)!;};
- const add=(geo:T.BufferGeometry,c:string,p:[number,number,number],m=.4,rz=0,rx=0,ry=0)=>{const o=new T.Mesh(geo,mat(c,m));o.position.set(...p);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o;};
+ const add=(geo:T.BufferGeometry,c:string,p:[number,number,number],m=.4,rz=0,rx=0,ry=0)=>{const o=new T.Mesh(geo,mat(c,m));o.position.set(...p);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
  const box=(s:[number,number,number],p:[number,number,number],c:string,m=.4,rz=0,ry=0)=>add(new T.BoxGeometry(...s),c,p,m,rz,0,ry);
  const bolt=(x:number,y:number,z:number)=>add(new T.CylinderGeometry(.024,.024,.028,6),'#7d8b8a',[x,y,z],.75,0,Math.PI/2);
  const steel='#8f9b99',dark='#536362',green='#225b3c',crease='#2e6b46',ridge='#367a50';
- const def=LOGISTICS_KIT.find(p=>p.id===id)!;const [w,h,d]=def.dims;
+ const def=LOGISTICS_KIT.find(p=>p.id===id)!;const [nativeWidth,h,d]=def.dims,w=options.width??nativeWidth;const articulated=options.articulated===true&&id==='steelshield-vehicle-gate';const pivots:T.Group[]=[];
  if(id.startsWith('steelshield-')&&!id.endsWith('stillage')){
   const isGate=id.includes('gate'),pair=id.includes('vehicle'),n=pair?2:1;
   for(const x of [-w/2+.035,w/2-.035]){
@@ -21,6 +21,7 @@ export function logisticsArt(id:LogisticsKitId):T.Group{
   }
   for(let leaf=0;leaf<n;leaf++){
    const fw=w/n-.12,cx=(leaf+.5)*w/n-w/2;
+   if(articulated){parent=new T.Group();parent.name=leaf===0?'VehicleLeftLeaf':'VehicleRightLeaf';parent.position.x=(leaf===0?-1:1)*(w/2-.035);pivots.push(parent);g.add(parent);parent.position.x=0;}
    box([fw-.105,h-.18,.044],[cx,h/2,0],green,.38);
    const count=Math.floor(fw/.115);
    for(let j=0;j<count;j++){
@@ -41,6 +42,7 @@ export function logisticsArt(id:LogisticsKitId):T.Group{
     box([.08,.08,.12],[cx,h*.33,-.063],steel,.58);
    }
   }
+  if(articulated){for(const [i,pivot] of pivots.entries()){const x=(i===0?-1:1)*(w/2-.035);for(const child of pivot.children)child.position.x-=x;pivot.position.x=x;}parent=g;}
   // Rear brace visual adds silhouette without implying a real fixing layout.
   if(!isGate)for(const side of [-1,1])box([.065,h*.39,.065],[side*(w/2-.1),h*.185,.16],dark,.68,0,0).rotation.x=-.24;
  }else if(id.endsWith('stillage')){
@@ -82,11 +84,11 @@ export function logisticsArt(id:LogisticsKitId):T.Group{
  }
  // Compact geometry by material while retaining the original component shapes.
  g.updateMatrixWorld(true);
- const buckets=new Map<T.Material,T.BufferGeometry[]>();for(const o of g.children){
+ for(const scope of [g,...pivots]){const buckets=new Map<T.Material,T.BufferGeometry[]>();for(const o of [...scope.children]){
   if(!(o instanceof T.Mesh)||Array.isArray(o.material))continue;
   const geom=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geom.applyMatrix4(o.matrix);
-  const arr=buckets.get(o.material)??[];arr.push(geom);buckets.set(o.material,arr);o.geometry.dispose();
+  const arr=buckets.get(o.material)??[];arr.push(geom);buckets.set(o.material,arr);o.geometry.dispose();scope.remove(o);
  }
- g.clear();for(const [material,parts] of buckets){const geo=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());if(geo){const m=new T.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;g.add(m);}}
+ for(const [material,parts] of buckets){const geo=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());if(geo){const m=new T.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;scope.add(m);}}}
  return g;
 }
