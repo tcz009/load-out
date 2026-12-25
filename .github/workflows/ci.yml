@@ -159,9 +159,11 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
       options: --ipc=host
-    # Runner package mirrors can consume much of the setup time. Do not
-    # cancel a passing browser suite before its report and final job finish.
-    timeout-minutes: 60
+    # Shard 1 exclusively runs the full normal-motion Chromium festival.
+    # #132's 60-minute job canceled a genuine retry still in get-out.
+    # Allow two 60-minute test attempts plus setup and report; other jobs
+    # keep the existing 60-minute bound and every shard stays mandatory.
+    timeout-minutes: ${{ matrix.shard == 1 && 140 || 60 }}
     strategy:
       fail-fast: false
       matrix:

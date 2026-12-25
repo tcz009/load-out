@@ -7,3 +7,7 @@
 - **Secrets:** none in the repo. Never commit SSH keys, `.env`, tokens or NAS details. Deployment headers come from env variables only. The game has no backend or external requests at runtime.
 - **v2.3 diagnostics:** hidden by default; open with `?diag=1` or seven taps on the version pill. Never precache the lazy diagnostics chunk; see docs/DEVICE-DIAGNOSTICS.md.
 - **Gotchas:** never hand-edit `src/game/levels/career.ts` or `nightmare.ts` — regenerate with `npm run levels` / `npx tsx scripts/generate-nightmare.ts` and validate. Gameplay is simplified for fun and is not professional load-planning advice. Follow the workspace rules: English only; no Kodi/Shield changes. Existing apps and containers are read-only and out of scope.
+
+### Event-job changes
+
+Read [docs/LIVE-EVENT-SIM-RULES.md](docs/LIVE-EVENT-SIM-RULES.md) and [docs/GAME-WORLD-RULES.md](docs/GAME-WORLD-RULES.md). Reuse game-state contracts instead of adding scenery-only shortcuts for crew-built kit. Demonstrate actual ordered success and blocked-out-of-order cases with tests.

@@ -1,4 +1,4 @@
-# Barrier Crew career · v3.4.36 beta
+# Barrier Crew career · v3.4.37 beta candidate
 
 The 30 existing lead-in jobs remain playable and keep their saved completion IDs. The former Main Stage Full Build is the final **Mojo specialist** job, not the all-department finale. The new **Big Job · Complete Festival** is mission 31, unlocked after all 30 lead-ins have been completed. The Home shortcut still opens the original Mojo shift so returning players can test it directly.
 
@@ -23,3 +23,7 @@ A separate, persistent game-only site begins with an empty outer barrier layout.
 The earlier 30-job review confirmed reachable game completion; venue diversity and increased layout sizes address repetitive play, not a claim of subjective fun. All plans, dimensions and crew flows are arcade simulation only, not real-world event safety or machinery instruction. Physical iPhone testing is still separate from browser regression.
 
 Shared site behaviour and future live-event foundations are tracked in [Common simulation rules](LIVE-EVENT-SIM-RULES.md). The original specialist and all-department festival share these game-only working-site updates: coordinated drivers, real IN/OUT routes, crowd-clear before cleaning/strike, site tower crew, and solid-object movement rules.
+
+## Festival access and backstage readiness
+
+The optional Festival Entry Lanes specialist follows the Ped stadium shift; it does not add a career prerequisite. Main Mojo and Big Job now share working public and rigid gates, backstage Ped panel delivery and solo fitting, separate plant parking, production/welfare cabins, site buggy parking, and saved reverse get-out. The last crossing closes only after the rigid has left and plant and lights/buggies are ready. See [shared game rules](LIVE-EVENT-SIM-RULES.md) and [entry specialist](PED-ENTRY-SPECIALIST.md).

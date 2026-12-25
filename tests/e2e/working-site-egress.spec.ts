@@ -1,10 +1,11 @@
+import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,STAGE_PED_SECTIONS} from '../../src/barrier/stage-ped-plan';
 import {test,expect} from '@playwright/test';
 import {SITE_KEY,SITE_LOADS,SITE_SLOTS,TRUCK_DOCK,initialSite} from '../../src/barrier/working-site-plan';
 import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,FESTIVAL_PIT_GUESTS,FESTIVAL_GENERAL_GUESTS,FESTIVAL_OUT,FESTIVAL_RIGID_ROUTE} from '../../src/barrier/working-site-visuals';
 
 test('Main Mojo guests use signed OUT and walk beyond the outer field before cleaning and plant',async({page},info)=>{
- test.setTimeout(360000);await page.setViewportSize({width:844,height:390});await page.emulateMedia({reducedMotion:'no-preference'});
- const state=initialSite();state.phase='show';state.handover=true;state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);
+ test.setTimeout(900000);await page.setViewportSize({width:844,height:390});await page.emulateMedia({reducedMotion:'no-preference'});
+ const state=initialSite();state.phase='show';state.handover=true;state.position=SHOW_PRIMARY_PARK.center;state.heading=SHOW_PRIMARY_PARK.heading;state.helper.position=SHOW_HELPER_PARK.center;state.helper.heading=SHOW_HELPER_PARK.heading;state.stagePedStack='site';state.stagePedInstalled=STAGE_PED_SECTIONS.map(p=>p.id);state.cableProgress=1;state.fitted=SITE_SLOTS.map(s=>s.id);
  state.loads=SITE_LOADS.map(()=> 'yard');state.yardOrder=SITE_LOADS.map((_,i)=>i);state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);
  await page.addInitScript(({key,state})=>{localStorage.setItem(key,JSON.stringify(state));},{key:SITE_KEY,state});
  await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();
@@ -12,7 +13,9 @@ test('Main Mojo guests use signed OUT and walk beyond the outer field before cle
  await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});
  await expect(s).toHaveAttribute('data-public-entrances','IN,OUT');
  await expect(s).toHaveAttribute('data-phase','show');
- await expect.poll(async()=>Number(await s.getAttribute('data-show-elapsed')),{timeout:180000}).toBeGreaterThanOrEqual(FESTIVAL_ADMISSION_SECS);
+ // Confirmed slow-renderer admission envelope: 180s reached 31.72/33.2513s,
+ // with all 216 visible, 144 pit and 66/72 outer settled. Wait for every guest.
+ await expect.poll(async()=>Number(await s.getAttribute('data-show-elapsed')),{timeout:300000}).toBeGreaterThanOrEqual(FESTIVAL_ADMISSION_SECS);
  await expect(s).toHaveAttribute('data-public-count',String(FESTIVAL_GUESTS));
  await expect(s).toHaveAttribute('data-public-pit',String(FESTIVAL_PIT_GUESTS));await expect(s).toHaveAttribute('data-public-general',String(FESTIVAL_GENERAL_GUESTS));
  await action('crewcam').click();await page.waitForTimeout(900);await page.screenshot({path:info.outputPath('pit-and-outer-general-viewing.png')});
@@ -33,7 +36,11 @@ test('Main Mojo guests use signed OUT and walk beyond the outer field before cle
   (window as EgressWindow).egressProof={samples,observer};
  });
  const started=Date.now();await action('strike').click();
- await expect(s).toHaveAttribute('data-phase','strike',{timeout:180000});
+ // In the actual slow Chromium trace, 180.016 wall seconds reached only
+ // 28.33 simulated seconds: public=0, cleaners=10, all 36 Peds still
+ // installed, lamps lit, both plant parked. Reserve the complete normal-
+ // motion sweep plus the new physical Ped recovery without skipping checks.
+ await expect(s).toHaveAttribute('data-phase','strike',{timeout:600000});
  await expect(s).toHaveAttribute('data-public-count','0');await expect(s).toHaveAttribute('data-egress-state','clear');
  const samples=await page.evaluate(()=>{const proof=(window as EgressWindow).egressProof!;proof.observer.disconnect();return proof.samples;});
  await info.attach('observed-egress-frames.json',{body:JSON.stringify(samples,null,2),contentType:'application/json'});

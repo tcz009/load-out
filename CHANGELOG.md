@@ -1,3 +1,12 @@
+## 3.4.37 — Complete festival access and backstage logistics (beta candidate)
+
+- Add three native gated public entry lanes, working stewards, distinct full-field OUT and actual rigid vehicle gates, with a site-specific saved access lifecycle.
+- Add 36 native backstage Ped panels, a delivered/returned stillage, solo panel handling, separate telehandler parking and an ordered last-truck interlock before the final crossing closes. Public clearance and cleaning precede opening the crossings and plant get-out.
+- Add two backstage production/welfare cabins and four physical site buggy parking bays; light tower crew recover their units after the lamps shut off and masts lower. Capstone outer fence return waits for the truck and site crew to finish.
+- Add an optional Festival Entry Lanes specialist after the Ped stadium shift, without changing the 30 lead-ins or 31st finale.
+- Correct Met and Heras compact shifts and Big Job periphery to one game worker, with the carried panel or separate foot attached at the central posed hand grip through build and reverse return. Existing Mojo two-person handling remains unchanged.
+- Preserve original registered artwork and audio; no additional paid assets. Common simulation rules describe this game-only choreography, not real-world site procedures.
+
 ## 3.4.36 — Barrier Crew career and full festival finale
 
 - Order 30 lead-in missions by local venues, halls/arenas, stadiums and festival; each compact family has distinct venue art and larger stadium stock counts. Keep the former main-stage full build as Final Mojo.

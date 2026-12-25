@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {makeMojoCrew} from './mojo-crew-actor';
+import {FESTIVAL_IN,FESTIVAL_OUT,FESTIVAL_EDGE_X,FESTIVAL_RIGID_ROUTE,FESTIVAL_ENTRY_INNER_X,FESTIVAL_ENTRY_LANES,FESTIVAL_ENTRY_QUEUE_END,festivalEntryLane,entryLeafFraction} from './working-site-access-plan';
+export {FESTIVAL_IN,FESTIVAL_OUT,FESTIVAL_EDGE_X,FESTIVAL_RIGID_ROUTE} from './working-site-access-plan';
 
 export const FESTIVAL_PIT_GUESTS=144;
 export const FESTIVAL_GENERAL_GUESTS=72;
@@ -11,18 +13,14 @@ const hash = (n:number) => {const x=Math.sin(n*127.1+311.7)*43758.5453123;return
 const ease = (x:number) => {x=T.MathUtils.clamp(x,0,1);return x*x*(3-2*x);};
 /** The outer signs and actual fence openings share these fictional art coordinates.
  * This is animation choreography, not a capacity, crowd-flow or safety model. */
-export const FESTIVAL_IN={x:44,z:-1.2};
-export const FESTIVAL_OUT={x:44,z:-8.4};
-export const FESTIVAL_EDGE_X=62;
 // Truck world origin is the left bed edge; centreX is the actual scaled body centre.
 // This authored swept envelope only keeps decorative game art out of the animation.
-export const FESTIVAL_RIGID_ROUTE={rootX:-35.875,centerX:-34,nearZ:8,farZ:-69,halfWidth:3.1,groundNorthZ:-60};
 export const FESTIVAL_TREE_CANOPY_RADIUS=3.6;
 export function festivalRigidFenceOpening(x:number){return Math.abs(x-FESTIVAL_RIGID_ROUTE.centerX)<FESTIVAL_RIGID_ROUTE.halfWidth+1.2;}
 const PIT_GATE={x:11.707106781186546,z:-.7928932188134539};
-const CONNECTOR={x:31,z:-13.0};
+const CONNECTOR={x:31,z:-12.0};
 export const FESTIVAL_PUBLIC_WALKWAYS=[
- [PIT_GATE,{x:17,z:PIT_GATE.z},{x:27.5,z:-13},CONNECTOR],
+ [PIT_GATE,{x:17,z:PIT_GATE.z},{x:27.5,z:-12},CONNECTOR],
  [CONNECTOR,{x:32.5,z:-4.5},{x:36,z:FESTIVAL_IN.z},FESTIVAL_IN,{x:FESTIVAL_EDGE_X,z:FESTIVAL_IN.z}],
  [CONNECTOR,{x:38,z:FESTIVAL_OUT.z},FESTIVAL_OUT,{x:FESTIVAL_EDGE_X,z:FESTIVAL_OUT.z}],
  [{x:17,z:PIT_GATE.z},{x:14.4,z:13.3},{x:-14.4,z:13.3}],
@@ -53,22 +51,22 @@ export function festivalGuestStanding(i:number):Point&{zone:'pit'|'general'}{
 }
 function guestRoutes(i:number){
  const standing=festivalGuestStanding(i),zone=standing.zone,col=i%12,row=Math.floor(i/12);
- const gateLane=(i%3-1)*.48,outerLane=(i%5-2)*.48,narrowLane=(i%3-1)*.27;
+ const gateLane=(i%3-1)*.48,outerLane=(i%5-2)*.48,narrowLane=(i%3-1)*.20;
  const connector=point(CONNECTOR.x,CONNECTOR.z+narrowLane),fork=point(17,PIT_GATE.z+gateLane);
  // Both areas share the signed crossing to the outer portals, but general
  // viewers go around the rear of the closed drawing instead of through Mojo.
- const common=[connector,point(27.5,-13+narrowLane),fork];
+ const common=[connector,point(27.5,-12+narrowLane),fork];
  const branch=zone==='pit'?[point(PIT_GATE.x,PIT_GATE.z+gateLane),point(10.35,PIT_GATE.z+gateLane)]
    :standing.x>12?[point(16.75,standing.z)]
    :standing.x< -12?[point(14.4,13.3+gateLane*.35),point(-14.4,13.3+gateLane*.35)]
    :[point(14.4,13.3+gateLane*.35),point(standing.x,13.3+gateLane*.35)];
  const inside=[...common,...branch];
- const entrance=[point(FESTIVAL_EDGE_X+.65,FESTIVAL_IN.z+outerLane),point(FESTIVAL_IN.x,FESTIVAL_IN.z+outerLane),point(36,FESTIVAL_IN.z+outerLane),point(32.5,-4.5+narrowLane)];
+ const lane=festivalEntryLane(i);const entrance=[point(FESTIVAL_EDGE_X+.65,lane.walkZ),point(FESTIVAL_ENTRY_QUEUE_END+.65,lane.walkZ),point(FESTIVAL_IN.x,lane.walkZ),point(FESTIVAL_ENTRY_INNER_X,lane.walkZ),point(36,FESTIVAL_IN.z+outerLane),point(32.5,-4.5+narrowLane)];
  const exit=[point(38,FESTIVAL_OUT.z+outerLane),point(FESTIVAL_OUT.x,FESTIVAL_OUT.z+outerLane),point(FESTIVAL_EDGE_X+.65,FESTIVAL_OUT.z+outerLane)];
  const inbound=route([...entrance,...inside,standing]);
  const outbound=route([standing,...inside.slice().reverse(),...exit]);
  const delay=zone==='pit'?((11-col)*12+row)*.039:((i-FESTIVAL_PIT_GUESTS)%12)*.12+(standing.x>0?.7:0);
- return {inbound,outbound,exit,delay,zone};
+ return {inbound,outbound,exit,delay,zone,connectorIndex:entrance.length,entryClearDistance:inbound.lengths[3]};
 }
 
 const routes=Array.from({length:FESTIVAL_GUESTS},(_,i)=>guestRoutes(i));
@@ -76,8 +74,24 @@ const routes=Array.from({length:FESTIVAL_GUESTS},(_,i)=>guestRoutes(i));
  * the outer IN arch and traversing the actual installed pit access gate. */
 export function guestPosition(i:number,showTime:number,reduced=false) {
  const r=routes[i].inbound,elapsed=showTime-festivalAdmissionStart(i);
- const d=reduced?r.total:T.MathUtils.clamp(elapsed*ENTRY_SPEED,0,r.total),p=along(r,d),t=d/r.total;
+ const d=T.MathUtils.clamp(elapsed*ENTRY_SPEED,0,r.total),p=along(r,d),t=d/r.total;
  return {...p,zone:routes[i].zone,visible:elapsed>0,y:reduced?0:.035*Math.abs(Math.sin(showTime*4+i*.86)),yaw:t<1?p.yaw:Math.PI,walking:t<1,t};
+}
+export function festivalEntryGatePose(time:number,egress?:{start:number;elapsed:number}){
+ const passes=FESTIVAL_ENTRY_LANES.map(()=>0),clearBy=FESTIVAL_ENTRY_LANES.map(()=>0);
+ const clock=egress?egress.start+egress.elapsed:time;
+ for(const [i,r] of routes.entries()){
+  const lane=festivalEntryLane(i).id,start=festivalAdmissionStart(i),admit=egress?egress.start:Infinity;
+  if(start>=admit)continue;
+  let clear=start+r.entryClearDistance/ENTRY_SPEED;
+  if(egress&&start<egress.start&&clear>egress.start){
+   const travelled=(egress.start-start)*ENTRY_SPEED;
+   clear=egress.start+r.delay+Math.max(0,r.entryClearDistance-travelled)/EXIT_SPEED;
+  }
+  clearBy[lane]=Math.max(clearBy[lane],clear);
+  if(clock>=clear)passes[lane]++;
+ }
+ return {passes,fractions:clearBy.map(end=>end>0?entryLeafFraction(clock,end):0)};
 }
 export const FESTIVAL_ADMISSION_SECS=Math.max(...routes.map((r,i)=>festivalAdmissionStart(i)+r.inbound.total/ENTRY_SPEED))+.5;
 export const FESTIVAL_AUTO_SHOW_SECS=Math.ceil(Math.max(35,FESTIVAL_ADMISSION_SECS+8));
@@ -86,7 +100,7 @@ function departureRoute(i:number,start:ReturnType<typeof guestPosition>){
  // An early close may catch a guest on the way in. Follow the remaining
  // inbound branch to the shared connector, or reverse from the common path.
  // Nobody who is inside the venue leaves through the separate IN arch.
- const connectorIndex=4,points=start.segment<connectorIndex
+ const connectorIndex=r.connectorIndex,points=start.segment<connectorIndex
   ?r.inbound.points.slice(start.segment+1,connectorIndex+1)
   :r.inbound.points.slice(connectorIndex,start.segment+1).reverse();
  return route([point(start.x,start.z),...points,...r.exit]);

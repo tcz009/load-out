@@ -47,3 +47,12 @@ body:has(.bc-shift[data-kit-art]) #gaffer-subtitle .audio-subtitle-text{font-siz
 @media(max-height:480px) and (orientation:landscape){.bc-shift[data-kit-art] .bc-footer{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}.bc-action-row button.bc-primary{white-space:nowrap}}
 
 .bc-next-recommended{width:100%;background:#29485d;color:#f4f7ff;border:1px solid #82afc0;border-radius:10px;padding:9px 13px;font-weight:800;margin:0 0 12px;text-align:left}.bc-next-recommended:focus-visible{outline:3px solid #78d9fa;outline-offset:2px}
+
+/* Optional solo Ped entry specialist, not the core career grid. */
+.pe-shift .bc-head small,.pe-shift .bc-footer small{color:#c3d8e8}
+.pe-shift .bc-head h2{font-size:clamp(1.08rem,3vw,1.52rem)}
+.pe-shift .bc-footer{min-height:82px;padding-block:8px}
+.pe-shift .bc-challenge-message{color:#d8e4ee;min-height:1em;line-height:1.25}
+.pe-shift .bc-challenge-actions button[aria-pressed=true]{background:#304a5d;color:#f4f7ff;border-color:#a8d2e6}
+body:has(.pe-shift) #gaffer-subtitle{bottom:calc(var(--app-safe-bottom,0px) + var(--bc-caption-offset,90px) + 8px);top:auto;background:#102131e8;border:1px solid #8099a8;color:#f4f7ff}
+@media(max-height:480px) and (orientation:landscape){.pe-shift .bc-footer{min-height:54px}}

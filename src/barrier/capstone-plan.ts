@@ -7,9 +7,9 @@ export const capstoneStars=(s:CapstoneState)=>s.phase!=='complete'?0:s.mistakes=
 export const FINAL_MOJO_KEY='loadout.barrier-final-mojo.v1.complete';
 export const CAPSTONE_FAMILIES=[
  {id:'shield',name:'SteelShield perimeter',crew:2,batches:4,zone:'Outer fence',description:'Dispatch four perimeter teams; establish the empty festival boundary.'},
- {id:'heras',name:'Heras crew compounds',crew:2,batches:3,zone:'Backstage compounds',description:'Match separate bases and mesh panels to the game compound drawing.'},
+ {id:'heras',name:'Heras crew compounds',crew:1,batches:3,zone:'Backstage compounds',description:'Match separate bases and mesh panels to the game compound drawing.'},
  {id:'chapter',name:'Chapter 8 crossing',crew:1,batches:3,zone:'Site access crossing',description:'Keep the crossing lane open in the fictional site puzzle.'},
- {id:'met',name:'Met service barriers',crew:2,batches:3,zone:'Service compound',description:'Build the kit-bay returns and leave the marked delivery route.'},
+ {id:'met',name:'Met service barriers',crew:1,batches:3,zone:'Service compound',description:'Build the kit-bay returns and leave the marked delivery route.'},
  {id:'ped',name:'Pedestrian queues',crew:1,batches:4,zone:'Festival entrance',description:'Fit both queue lines and match the entrance arrows.'},
 ] as const;
 export type CapstoneFamily=typeof CAPSTONE_FAMILIES[number];

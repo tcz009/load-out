@@ -1,5 +1,7 @@
 import {describe,it,expect} from 'vitest';
-import {guestPosition,departingGuest,visibleFestivalGuestCount,FESTIVAL_GUESTS,FESTIVAL_PIT_GUESTS,FESTIVAL_GENERAL_GUESTS,FESTIVAL_VENDORS,festivalGuestStanding,festivalAdmissionStart,FESTIVAL_ADMISSION_SECS,FESTIVAL_IN,FESTIVAL_OUT,FESTIVAL_EDGE_X,FESTIVAL_RIGID_ROUTE,FESTIVAL_TREE_CANOPY_RADIUS,festivalTreelinePositions,festivalRigidFenceOpening,festivalFenceOpening,CROWD_CLEAR_SECS} from '../src/barrier/working-site-visuals';
+import {festivalEntryLane,festivalEntrySolids,vehicleGateNeedsOpen,vehicleGateProgress,vehicleGateSolids,FESTIVAL_VEHICLE_GATE} from '../src/barrier/working-site-access-plan';
+import {pedestrianClear} from '../src/render/pedestrian-nav';
+import {festivalEntryGatePose,guestPosition,departingGuest,visibleFestivalGuestCount,FESTIVAL_GUESTS,FESTIVAL_PIT_GUESTS,FESTIVAL_GENERAL_GUESTS,FESTIVAL_VENDORS,festivalGuestStanding,festivalAdmissionStart,FESTIVAL_ADMISSION_SECS,FESTIVAL_IN,FESTIVAL_OUT,FESTIVAL_EDGE_X,FESTIVAL_RIGID_ROUTE,FESTIVAL_TREE_CANOPY_RADIUS,festivalTreelinePositions,festivalRigidFenceOpening,festivalFenceOpening,CROWD_CLEAR_SECS} from '../src/barrier/working-site-visuals';
 describe('festival crowd visual choreography',()=>{
  it('keeps audience invisible before show time and fills the whole planned visual audience gradually',()=>{
   expect(Array.from({length:FESTIVAL_GUESTS},(_,i)=>guestPosition(i,0).visible).every(v=>!v)).toBe(true);
@@ -24,7 +26,7 @@ describe('festival crowd visual choreography',()=>{
   for(let i=0;i<FESTIVAL_GUESTS;i++){
    let entered=false,exited=false,last=guestPosition(i,festivalAdmissionStart(i)+.0001);
    for(let t=festivalAdmissionStart(i)+.05;t<=FESTIVAL_ADMISSION_SECS;t+=.05){const p=guestPosition(i,t);
-    if(last.x>=FESTIVAL_IN.x&&p.x<FESTIVAL_IN.x){entered=true;expect(Math.abs(p.z-FESTIVAL_IN.z)).toBeLessThan(1.4);}
+    if(last.x>=FESTIVAL_IN.x&&p.x<FESTIVAL_IN.x){entered=true;expect(Math.abs(p.z-festivalEntryLane(i).walkZ)).toBeLessThan(.1);}
     last=p;
    }
    expect(entered).toBe(true);
@@ -83,9 +85,30 @@ describe('festival crowd visual choreography',()=>{
   }
   expect(r.farZ+9).toBeLessThanOrEqual(r.groundNorthZ);
  });
+ it('admits all 216 virtual guests in their three assigned lanes with clear hard footprints, then closes the leaves',()=>{
+  for(let t=.025;t<=FESTIVAL_ADMISSION_SECS;t+=.1){
+   const pose=festivalEntryGatePose(t),solids=festivalEntrySolids(pose.fractions);
+   for(let i=0;i<FESTIVAL_GUESTS;i++){const p=guestPosition(i,t);if(p.visible&&p.x>=42.4&&p.x<=56){expect(Math.abs(p.z-festivalEntryLane(i).walkZ)).toBeLessThan(.05);expect(pedestrianClear(p,solids)).toBe(true);}}
+  }
+  const pose=festivalEntryGatePose(FESTIVAL_ADMISSION_SECS+1);
+  expect(pose.passes).toEqual([72,72,72]);expect(pose.fractions).toEqual([0,0,0]);
+ });
+ it('keeps the north vehicle leaves open until the entire truck artwork clears',()=>{
+  const z=FESTIVAL_VEHICLE_GATE.z;
+  expect(vehicleGateNeedsOpen('closing',8)).toBe(true);
+  expect(vehicleGateNeedsOpen('leaving',z-10)).toBe(true);
+  expect(vehicleGateNeedsOpen('leaving',z-16)).toBe(false);
+  expect(vehicleGateNeedsOpen('returning',z+1)).toBe(true);
+  expect(vehicleGateNeedsOpen('returning',z+6)).toBe(false);
+  expect(vehicleGateProgress(0,true,1)).toBe(1);
+  expect(vehicleGateProgress(1,false,1)).toBe(0);
+  expect(pedestrianClear(FESTIVAL_VEHICLE_GATE,vehicleGateSolids(0))).toBe(false);
+  expect(pedestrianClear(FESTIVAL_VEHICLE_GATE,vehicleGateSolids(1))).toBe(true);
+ });
  it('supports reduced motion without jumping the admission policy',()=>{
   expect(guestPosition(179,1,true).visible).toBe(false);
-  expect(guestPosition(0,2,true).walking).toBe(false);
+  expect(guestPosition(0,2,true).walking).toBe(true);
+  expect(guestPosition(0,2,true).x).toBe(guestPosition(0,2,false).x);
   expect(guestPosition(0,2,true).y).toBe(0);
  });
 });

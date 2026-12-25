@@ -15,7 +15,7 @@ export function makeMojoCrew(role:'crew'|'steward'|'performer'='crew',count:1|2=
     span(l.upper,shoulder,elbow);span(l.fore,elbow,hand);span(l.thigh,hip,knee);span(l.shin,knee,ankle);l.boot.position.copy(foot);l.hand.position.copy(hand);
    }
   }
-  pose(0,false,0,0);return {root,pose};
+  pose(0,false,0,0);return {root,pose,hands:limbs.map(l=>l.hand)};
  });
  return {actors,dispose(){for(const a of actors)a.root.removeFromParent();for(const g of Object.values(geometries))g.dispose();for(const m of materials)m.dispose();}};
 }
