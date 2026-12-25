@@ -35,7 +35,9 @@ test('Full Auto shares the remaining empties across both telehandlers, reserving
 });
 
 test('manual empty collection still requires player pickup and route/drop commands',async({page})=>{
- test.setTimeout(120000);await page.emulateMedia({reducedMotion:'reduce'});
+ // The mandatory Ped rack is now part of this regression, in addition to
+ // the original manual carrier commands. Slow CI renders both real trips.
+ test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});
  const state=initialSite();
  state.loads.fill('empty');state.fitted=SITE_SLOTS.map(t=>t.id);state.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);
  state.cableProgress=1;state.position={x:-21,z:-13};state.heading=Math.PI/2;
@@ -43,11 +45,18 @@ test('manual empty collection still requires player pickup and route/drop comman
  await page.goto('/');await page.locator('#screen-home [data-action=open-main-stage-build]').click();
  const s=page.locator('.ws-shift'),b=(key:string)=>s.locator('[data-ws='+key+']');
  await expect(s).toHaveAttribute('data-machine-art','glb',{timeout:60000});await expect(s).toHaveAttribute('data-helper-art','glb');
+ // Disable while a real rack is on its forks. Both failing CI traces
+ // ended with the helper idling at (-24,-24.20) and the player's loaded
+ // machine held at (-24,-21.674). Do not skip or teleport either trip.
+ await expect(s).toHaveAttribute('data-stage-ped-stack','forks',{timeout:90000});
  await b('helper').click();await expect(b('helper')).toHaveAttribute('aria-pressed','false');await expect(s).toHaveAttribute('data-auto','false');
  const helperBefore=Number(await s.getAttribute('data-helper-empty-jobs'));
  await s.locator('[data-ws-select]').selectOption('0');
  await expect(b('pickup')).toBeEnabled();await expect(s).toHaveAttribute('data-carried','-1');
  await b('pickup').click();await expect(s).toHaveAttribute('data-carried','0',{timeout:10000});
+ await expect(s).toHaveAttribute('data-stage-ped-stack','site',{timeout:60000});
+ await expect.poll(async()=>Number(await s.getAttribute('data-helper-x')),{timeout:20000}).toBeLessThan(-26.5);
+ await expect(s).toHaveAttribute('data-helper-driving','false',{timeout:20000});
  await b('route').click();await expect(b('drop')).toBeEnabled({timeout:60000});
  await expect(s).toHaveAttribute('data-carried','0');await b('drop').click();
  await expect(s).toHaveAttribute('data-primary-empty-jobs','1',{timeout:15000});
@@ -57,6 +66,9 @@ test('manual empty collection still requires player pickup and route/drop comman
  // be dispatched after that existing carrier is safely returned.
  await expect(s).toHaveAttribute('data-helper-carried','-1',{timeout:60000});
  expect(Number(await s.getAttribute('data-helper-empty-jobs'))).toBeLessThanOrEqual(helperBefore+1);
+ await expect(s).toHaveAttribute('data-corrections','0');
+ await expect(s).toHaveAttribute('data-pedestrian-violations','0');
+ console.log('manual route after disabled helper cleared Ped bay',await s.evaluate(e=>{const d=(e as HTMLElement).dataset;return {x:d.x,z:d.z,helperX:d.helperX,helperZ:d.helperZ,stack:d.stagePedStack,primaryJobs:d.primaryEmptyJobs,helperJobs:d.helperEmptyJobs,corrections:d.corrections}}));
 });
 
 test('Full Auto get-out uses both drivers for full carriers and serializes the shared rigid dock',async({page},info)=>{

@@ -1,6 +1,6 @@
 import {expect,it,vi} from 'vitest';
-import {STAGE_PED_SECTIONS,SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,PED_STACK_PICKUP,PED_STACK_DROP,stagePedSolids,stagePedCrossingsOpen,allStagePedsComplete,stagePedImpliesRigidAway,fixedPedCanFit} from '../src/barrier/stage-ped-plan';
-import {siteRoute,helperRoute,primaryInnerRoute,siteDriveAllowed,initialSite,saveSite,readSite,SITE_LOADS,SITE_SLOTS} from '../src/barrier/working-site-plan';
+import {STAGE_PED_SECTIONS,SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,PED_STACK_PICKUP,PED_STACK_DROP,PED_STACK_CLEAR,stagePedSolids,stagePedCrossingsOpen,allStagePedsComplete,stagePedImpliesRigidAway,fixedPedCanFit} from '../src/barrier/stage-ped-plan';
+import {siteRoute,helperRoute,primaryInnerRoute,siteDriveAllowed,initialSite,saveSite,readSite,SITE_LOADS,SITE_SLOTS,YARD_PADS,siteDistance,emptyCollectionPad} from '../src/barrier/working-site-plan';
 import {pedestrianClear,pedestrianSegmentClear} from '../src/render/pedestrian-nav';
 import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,CROWD_CLEAR_SECS,guestPosition,departingGuest,festivalAdmissionStart} from '../src/barrier/working-site-visuals';
 it('has continuous stage-side runs and reserved crossings until actual plant parking',()=>{
@@ -33,3 +33,9 @@ it('persists fitted crossings and a closing-show clock without replaying the rig
 });
 
 it('reserves active stage-side forklift drops while allowing early outer Ped work',()=>{const fixed=STAGE_PED_SECTIONS.filter(p=>!p.final);const early=fixed.filter(p=>fixedPedCanFit(p,false));expect(early.length).toBeGreaterThan(0);expect(early.length).toBeLessThan(fixed.length);for(const x of [-19.6,19.6])expect(pedestrianClear({x,z:-13},stagePedSolids(early.map(p=>p.id)),2.8)).toBe(true);expect(fixed.every(p=>fixedPedCanFit(p,true))).toBe(true);expect(STAGE_PED_SECTIONS.filter(p=>p.final).every(p=>!fixedPedCanFit(p,true))).toBe(true);});
+
+it('a disabled helper clears the rack drop via a straight game-road pullout, away from the primary empty return',()=>{
+ const from=PED_STACK_DROP.center,to=PED_STACK_CLEAR.center,primary=siteRoute(emptyCollectionPad(0).center,YARD_PADS[0]);
+ for(let j=0;j<=20;j++){const t=j/20;expect(siteDriveAllowed({x:from.x+(to.x-from.x)*t,z:from.z+(to.z-from.z)*t})).toBe(true);}
+ for(let i=1;i<primary.length;i++)for(let j=0;j<=40;j++){const t=j/40,p={x:primary[i-1].x+(primary[i].x-primary[i-1].x)*t,z:primary[i-1].z+(primary[i].z-primary[i-1].z)*t};expect(siteDistance(p,to)).toBeGreaterThan(2.35);}
+});

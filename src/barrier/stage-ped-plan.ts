@@ -5,6 +5,9 @@ export const SHOW_PRIMARY_PARK=pad(6,-32,Math.PI/2);
 export const SHOW_HELPER_PARK=pad(12,-32,Math.PI/2);
 export const PED_STACK_PICKUP=pad(3,-27,Math.PI,3,-32);
 export const PED_STACK_DROP=pad(-24,-24.2,Math.PI/2,-18.7,-24.2,-24,-24.2);
+// A disabled helper must pull clear of the shared west service road after
+// finishing its assigned rack delivery; it cannot idle in the drop bay.
+export const PED_STACK_CLEAR=pad(-27.4,-24.2,Math.PI,-27.4,-24.2,-27.4,-24.2);
 export type StagePedStack='stock'|'forks'|'site'|'return-forks'|'returned';
 export const STAGE_PED_Z=-13;
 export const STAGE_PED_SECTIONS:Array<{id:number;x:number;z:number;width:number;final:boolean;side:0|1}>=[];
