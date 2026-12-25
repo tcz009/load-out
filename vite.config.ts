@@ -142,6 +142,17 @@ export default defineConfig({
             },
           },
           {
+            // Remastered newer Jim clips use a separate cache so an existing
+            // installed PWA cannot keep playing the pre-v4 / pre-level masters.
+            urlPattern: ({ url }) => /\/audio\/packs\/gaffer\/(?:crew|v3|ops)\/.+\.mp3$/.test(url.pathname),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'loadout-jim-v4-20261225',
+              cacheableResponse: { statuses: [200] },
+              expiration: { maxEntries: 140, maxAgeSeconds: 30 * 24 * 60 * 60 },
+            },
+          },
+          {
             // Supplied Gaffer (200 takes), remaining audio packs and music (3 cues)
             // are on-demand. First play caches the file for offline reuse; untouched
             // clips are never downloaded or decoded. Old voice clips are archival only.

@@ -9,7 +9,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.blueprint.intro.mp3",
-        "seconds": 4.689
+        "seconds": 4.728
       }
     ]
   },
@@ -23,7 +23,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.blueprint.order.mp3",
-        "seconds": 4.376
+        "seconds": 4.415
       }
     ]
   },
@@ -37,7 +37,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.blueprint.delivery.mp3",
-        "seconds": 2.956
+        "seconds": 3.004
       }
     ]
   },
@@ -51,7 +51,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.blueprint.go.mp3",
-        "seconds": 3.037
+        "seconds": 3.082
       }
     ]
   },
@@ -65,7 +65,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.screen_fault.mp3",
-        "seconds": 4.101
+        "seconds": 4.127
       }
     ]
   },
@@ -79,7 +79,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.pa_fault.mp3",
-        "seconds": 4.706
+        "seconds": 4.754
       }
     ]
   },
@@ -93,7 +93,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.stand_fault.mp3",
-        "seconds": 4.836
+        "seconds": 4.885
       }
     ]
   },
@@ -107,7 +107,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.changeover.mp3",
-        "seconds": 3.253
+        "seconds": 3.291
       }
     ]
   },
@@ -121,7 +121,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.final_cue.mp3",
-        "seconds": 4.043
+        "seconds": 4.075
       }
     ]
   },
@@ -135,7 +135,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.strike_done.mp3",
-        "seconds": 3.503
+        "seconds": 3.553
       }
     ]
   },
@@ -149,7 +149,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.payout_profit.mp3",
-        "seconds": 4.426
+        "seconds": 4.467
       }
     ]
   },
@@ -163,7 +163,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.quote.loss.mp3",
-        "seconds": 3.532
+        "seconds": 3.579
       }
     ]
   },
@@ -177,7 +177,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.room.conference.mp3",
-        "seconds": 5.212
+        "seconds": 5.251
       }
     ]
   },
@@ -191,7 +191,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.room.gala.mp3",
-        "seconds": 5.2
+        "seconds": 5.251
       }
     ]
   },
@@ -205,7 +205,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.room.free.mp3",
-        "seconds": 3.949
+        "seconds": 3.997
       }
     ]
   },
@@ -219,7 +219,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.room.preview.mp3",
-        "seconds": 4.028
+        "seconds": 4.075
       }
     ]
   },
@@ -233,7 +233,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.room.save.mp3",
-        "seconds": 3.23
+        "seconds": 3.265
       }
     ]
   },
@@ -247,7 +247,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.contract.rave.mp3",
-        "seconds": 4.848
+        "seconds": 4.885
       }
     ]
   },
@@ -261,7 +261,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.contract.soundclub.mp3",
-        "seconds": 4.976
+        "seconds": 5.016
       }
     ]
   },
@@ -275,7 +275,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.director.saved.mp3",
-        "seconds": 3.333
+        "seconds": 3.37
       }
     ]
   },
@@ -289,7 +289,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.blueprint.drag.mp3",
-        "seconds": 3.8
+        "seconds": 3.84
       }
     ]
   },
@@ -303,7 +303,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.blueprint.blocked.mp3",
-        "seconds": 2.99
+        "seconds": 3.03
       }
     ]
   },
@@ -317,7 +317,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.budget.mp3",
-        "seconds": 4.79
+        "seconds": 4.833
       }
     ]
   },
@@ -331,7 +331,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.blueprint.build.mp3",
-        "seconds": 3.202
+        "seconds": 3.239
       }
     ]
   },
@@ -345,7 +345,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.blueprint.crew.mp3",
-        "seconds": 3.807
+        "seconds": 3.84
       }
     ]
   },
@@ -359,7 +359,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.orders_done.mp3",
-        "seconds": 4.127
+        "seconds": 4.153
       }
     ]
   },
@@ -373,7 +373,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.pending_go.mp3",
-        "seconds": 3.671
+        "seconds": 3.709
       }
     ]
   },
@@ -387,7 +387,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.blueprint.power_missing.mp3",
-        "seconds": 3.331
+        "seconds": 3.37
       }
     ]
   },
@@ -401,7 +401,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.blueprint.pit_missing.mp3",
-        "seconds": 3.656
+        "seconds": 3.683
       }
     ]
   },
@@ -415,7 +415,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.strike_production.mp3",
-        "seconds": 4.199
+        "seconds": 4.232
       }
     ]
   },
@@ -429,7 +429,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.strike_structure.mp3",
-        "seconds": 4.5
+        "seconds": 4.545
       }
     ]
   },
@@ -443,7 +443,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.strike_ground.mp3",
-        "seconds": 3.652
+        "seconds": 3.683
       }
     ]
   },
@@ -457,7 +457,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.strike_no_staff.mp3",
-        "seconds": 4.496
+        "seconds": 4.545
       }
     ]
   },
@@ -471,7 +471,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.contract.rave_reveal.mp3",
-        "seconds": 3.869
+        "seconds": 3.918
       }
     ]
   },
@@ -485,7 +485,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.club.modern_reveal.mp3",
-        "seconds": 3.227
+        "seconds": 3.265
       }
     ]
   },
@@ -499,7 +499,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.cancel_order.mp3",
-        "seconds": 3.873
+        "seconds": 3.918
       }
     ]
   },
@@ -513,7 +513,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.event.payout_even.mp3",
-        "seconds": 4.047
+        "seconds": 4.075
       }
     ]
   },
@@ -527,7 +527,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.director.ready.mp3",
-        "seconds": 4.06
+        "seconds": 4.101
       }
     ]
   },
@@ -541,7 +541,7 @@
     "takes": [
       {
         "file": "v3/gaffer.v3.director.cancel.mp3",
-        "seconds": 2.5
+        "seconds": 2.534
       }
     ]
   }

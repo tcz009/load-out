@@ -9,7 +9,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.banter.phone.mp3",
-        "seconds": 6.163
+        "seconds": 5.172
       }
     ]
   },
@@ -23,7 +23,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.mojo.brief.mp3",
-        "seconds": 6.319
+        "seconds": 5.642
       }
     ]
   },
@@ -37,7 +37,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.mojo.delivery.mp3",
-        "seconds": 3.721
+        "seconds": 3.527
       }
     ]
   },
@@ -51,7 +51,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.mojo.bolts.mp3",
-        "seconds": 4.694
+        "seconds": 4.101
       }
     ]
   },
@@ -65,7 +65,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.mojo.empty.mp3",
-        "seconds": 4.184
+        "seconds": 3.291
       }
     ]
   },
@@ -79,7 +79,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.mojo.handover.mp3",
-        "seconds": 3.804
+        "seconds": 3.736
       }
     ]
   },
@@ -93,7 +93,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.mojo.strike.mp3",
-        "seconds": 6.892
+        "seconds": 5.747
       }
     ]
   },
@@ -107,7 +107,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.shield.brief.mp3",
-        "seconds": 6.797
+        "seconds": 6.322
       }
     ]
   },
@@ -121,7 +121,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.shield.delivery.mp3",
-        "seconds": 4.647
+        "seconds": 4.127
       }
     ]
   },
@@ -135,7 +135,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.shield.handover.mp3",
-        "seconds": 4.73
+        "seconds": 3.814
       }
     ]
   },
@@ -149,7 +149,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.shield.strike.mp3",
-        "seconds": 4.635
+        "seconds": 4.362
       }
     ]
   },
@@ -163,7 +163,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.festival.changeover.mp3",
-        "seconds": 5.534
+        "seconds": 4.545
       }
     ]
   },
@@ -177,7 +177,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.festival.speaker.mp3",
-        "seconds": 5.412
+        "seconds": 5.094
       }
     ]
   },
@@ -191,7 +191,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.festival.power.mp3",
-        "seconds": 5.365
+        "seconds": 4.807
       }
     ]
   },
@@ -205,7 +205,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.festival.dispatch.mp3",
-        "seconds": 4.0
+        "seconds": 3.135
       }
     ]
   },
@@ -219,7 +219,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.hire.short.mp3",
-        "seconds": 5.385
+        "seconds": 5.042
       }
     ]
   },
@@ -233,7 +233,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.hire.rush.mp3",
-        "seconds": 5.047
+        "seconds": 3.84
       }
     ]
   },
@@ -247,7 +247,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.foh.brief.mp3",
-        "seconds": 5.205
+        "seconds": 4.362
       }
     ]
   },
@@ -261,7 +261,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.foh.complete.mp3",
-        "seconds": 3.859
+        "seconds": 3.056
       }
     ]
   },
@@ -275,7 +275,7 @@
     "takes": [
       {
         "file": "ops/gaffer.v3.ops.event.build_it.mp3",
-        "seconds": 2.351
+        "seconds": 2.403
       }
     ]
   }

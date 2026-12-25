@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on b90d804fe7bcb81459b37af4c11ba7c99f37b10c",
+  "baseCommit": "working-tree based on 485084ca5b76f7b0985dd2f731c0751d1aee4989",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -735,382 +735,382 @@
       "blob": "53032c537622df36b8f9f366dac4f10949e1dbd5"
     },
     "public/audio/packs/gaffer/crew/gaffer.barrier.chapter_done.mp3": {
-      "blob": "8d349e7f6f69b8f2ce76384c7bbc02f0a39895c7"
+      "blob": "62a63df3606bbe8e93646dd42eda4cdd7ece6ce0"
     },
     "public/audio/packs/gaffer/crew/gaffer.barrier.chapter_intro.mp3": {
-      "blob": "183b1034cc886022762699b33514e4e5cc54f182"
+      "blob": "dac1f9041192c3bdbdaaa80b9a133b207098240a"
     },
     "public/audio/packs/gaffer/crew/gaffer.barrier.heras_done.mp3": {
-      "blob": "540495192bbdb00af7ba5e57ce75b21226f055fd"
+      "blob": "d625e353ae92fe631a6e5bd03ec290adbc3b0604"
     },
     "public/audio/packs/gaffer/crew/gaffer.barrier.heras_intro.mp3": {
-      "blob": "b04ce78ad7967e09f324f5c71dc46fddb98a2685"
+      "blob": "bc835346c386ac3f65c1eeb2b83df11f8a0d1a73"
     },
     "public/audio/packs/gaffer/crew/gaffer.barrier.met_done.mp3": {
-      "blob": "463f969e4678bf6f5a176fa5abe0ba691e3d5764"
+      "blob": "4f29490103610c417a1b1eb2f8f521f7b8ec1499"
     },
     "public/audio/packs/gaffer/crew/gaffer.barrier.met_intro.mp3": {
-      "blob": "dd7425e9442549c999884ae283c65543679b801e"
+      "blob": "ca29a8ce2fe4b7308378b64213900c9ad6524e98"
     },
     "public/audio/packs/gaffer/crew/gaffer.barrier.mojo_done.mp3": {
-      "blob": "05dc100c77e0df4d84d55061b789203a613754b0"
+      "blob": "5fe42944a12600be7f21ed945349482e55dd9444"
     },
     "public/audio/packs/gaffer/crew/gaffer.barrier.mojo_intro.mp3": {
-      "blob": "fb1a19e7379d09522aece964822b32221ac7f182"
+      "blob": "97fc446d5fd1c2cb4d85865c36603410b2603b4b"
     },
     "public/audio/packs/gaffer/crew/gaffer.barrier.ped_done.mp3": {
-      "blob": "84c769f8ae33c1f22092c79e9f4a0db7823b38fa"
+      "blob": "82b6822bd3e83ebad01ea266a73a0e45bd3877b9"
     },
     "public/audio/packs/gaffer/crew/gaffer.barrier.ped_intro.mp3": {
-      "blob": "0a71b2ad3906af0fe6d9713059009c054732f6ff"
+      "blob": "ceef33975a3252fae92f1d616421e3801a0d3ac1"
     },
     "public/audio/packs/gaffer/crew/gaffer.cable.done.mp3": {
-      "blob": "589bf100c1966867e3278f346406ea404f487201"
+      "blob": "dba9351198737f83f5493d1940f82688fdd9a3ed"
     },
     "public/audio/packs/gaffer/crew/gaffer.cable.early.mp3": {
-      "blob": "269e979add23c29db5a6067192cfffc2255beb15"
+      "blob": "ebc8177093d6ab24f15cba7a324d40da57f603b1"
     },
     "public/audio/packs/gaffer/crew/gaffer.cable.intro.mp3": {
-      "blob": "3a133eb36cff7d10971f3eb429d747601d3e5809"
+      "blob": "860374e8968791b731ae89537ff90f01195a07fc"
     },
     "public/audio/packs/gaffer/crew/gaffer.cable.ramps.mp3": {
-      "blob": "2da892e4bd3b583be482ce4ae61c4d5be6e39543"
+      "blob": "a0e04a729ae288f40dd8bc3b1dbd2b33ab67ef8d"
     },
     "public/audio/packs/gaffer/crew/gaffer.cable.shortcut.mp3": {
-      "blob": "39aafd11886825df9eb2eb97eeab4d7fc0279b8a"
+      "blob": "fc66189dd0eff0d13b70aa6b00d1306b15f20370"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.backline.mp3": {
-      "blob": "e7d4d973a06cdbd09971ae7ceb796d4a1d468bf1"
+      "blob": "d394c21dca31f7600013349cdb150a13b8807af9"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.banter.mp3": {
-      "blob": "8cb656aefccf7f0787e69c15ae38563a020733d5"
+      "blob": "750cde66debf4cc5a4a46caab3e19e916553e540"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.briefing.mp3": {
-      "blob": "08e59daa9e443d6ccd4df0a42283738af1599ad0"
+      "blob": "1f3c63a7d8c12f7a7c63ef30fdfe70083bb0a1a4"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.complete.mp3": {
-      "blob": "284de99568ec477a7fa6073ddfa3ee1f11b07c95"
+      "blob": "ade5157165dd7ca02cc95038019d551578e65d2a"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.festoon.mp3": {
-      "blob": "eb4627a43ab656ff13ac808cd24caa658bd66476"
+      "blob": "8236e1f7c8cf3ab1ef316dd38fe9de9c1fe63493"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.food.mp3": {
-      "blob": "79ee32759f66f07f4712d94f074256c94ee76f8f"
+      "blob": "995d592b6e8520ead62bec2d74b8b4913b741534"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.ground.mp3": {
-      "blob": "73980253f76b5d28fd5951579410ee0d08f828da"
+      "blob": "792a5ed1aa1dfb494f3da465e57680b8c663a4fa"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.invalid.mp3": {
-      "blob": "273a9821f267f59d4af3502c90ca6b41b6471741"
+      "blob": "e1516de9045c73544f4eb8181aec303db20dbcb6"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.lounge.mp3": {
-      "blob": "52a6d138821670ec0c7325b57cda20a1b478a3c2"
+      "blob": "7f35c9cfb8b429dcb50762c1a94deb2e5ecbe34f"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.marquees.mp3": {
-      "blob": "cab7dbfb6650b248f413a9a9a0e3f3821f7a1b0a"
+      "blob": "3624b43d7901a256df1e651116d9d739e05af0b4"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.mojo.mp3": {
-      "blob": "3885251f0daaf654627844cf1fc532c5ef710579"
+      "blob": "a543a28d1de5d3db0c6760646ca7c5db799f2a25"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.mojo_complete.mp3": {
-      "blob": "5218042d10ccd32927c49863fc10c2cfee6b4568"
+      "blob": "71241b9148524570b436975d98fe7a23c587c53c"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.perimeter.mp3": {
-      "blob": "bdfe73c7f1a12f99461af891dfc65c278ca3eb02"
+      "blob": "ecc089fe3d0eaf8b159616ad192a155d1111d1f9"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.plan.mp3": {
-      "blob": "13e069002b27ef32896d7f1ac42943e0899962a5"
+      "blob": "01f1e8895885530887e8685923f07a7957153b8c"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.power.mp3": {
-      "blob": "3be220b0c8b3b4e015e4016ba91ef0f82ddb36af"
+      "blob": "659f2175358ef3862e6640463d0d4013a30a11ff"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.production.mp3": {
-      "blob": "b18a0ccd386a412ed2338ab59a982c367015e3c1"
+      "blob": "460e8bfdd20163a4f055ba3107e1ebe45b000aa0"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.resume.mp3": {
-      "blob": "f376592c66f0f886f54f9347474d9b68cb88a617"
+      "blob": "8b98cd42ef4ba83f6123e8d58d4108bac02d5ac4"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.show.mp3": {
-      "blob": "bd5360d8935c4580d49fb9cf0f68f9788df9b47a"
+      "blob": "fe4d76e8c38b7a6507504f3841e5e816a133677b"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.stage.mp3": {
-      "blob": "f60b7d9c2c074f97abdcc2104473087618a63829"
+      "blob": "4cadd5f2c910a0f285aa9293df8893815b01541e"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.unload.mp3": {
-      "blob": "9ab64df0f18a35a7f54c37ba50321dca0f30dc64"
+      "blob": "fa239482b27c69748586a8e49a4c386e920e5d34"
     },
     "public/audio/packs/gaffer/crew/gaffer.festival.welfare.mp3": {
-      "blob": "bee4b2de778643550698a33873b7876b8f7d8b20"
+      "blob": "b3d45266ec094b821cd7d8716062227e4b2266ee"
     },
     "public/audio/packs/gaffer/crew/gaffer.flooring.road_complete.mp3": {
-      "blob": "fcc4901d7b08cf501d6f4dd76d87ff2058c3bd92"
+      "blob": "30510a810892b7abeafe0d30ee3b642a73d31da9"
     },
     "public/audio/packs/gaffer/crew/gaffer.flooring.road_start.mp3": {
-      "blob": "bd1091cfe9e71579379460a0a060c1d95659cfbc"
+      "blob": "04a9fa359695b17fc4e9f5e22e2db9bcbb738f43"
     },
     "public/audio/packs/gaffer/crew/gaffer.flooring.rotate.mp3": {
-      "blob": "aa941b2b3f523e320f0fd99e4bef6f33a4054cda"
+      "blob": "053a76430b1cbb014fb6003e27d9cd65d0e76a16"
     },
     "public/audio/packs/gaffer/crew/gaffer.flooring.walkway_complete.mp3": {
-      "blob": "83a661ab97bd11214b0f1afbb277ed07e649aec1"
+      "blob": "0dcfdd79e11c629261d27a464770f6677f68591a"
     },
     "public/audio/packs/gaffer/crew/gaffer.flooring.walkway_start.mp3": {
-      "blob": "34d539b217d991f6f5a9b1787f1bb76c391188a5"
+      "blob": "37dda9521870a62ce18b75c7f11fd8414bf72012"
     },
     "public/audio/packs/gaffer/crew/gaffer.led.build_intro.mp3": {
-      "blob": "fce0bb99d3c9c35ba2299d37c6f522fbcecf51c5"
+      "blob": "3d63bbb07ee04ec71ce7db9896b0ebcc84a82528"
     },
     "public/audio/packs/gaffer/crew/gaffer.led.build_wrong.mp3": {
-      "blob": "a6d3130b9e9b054e81d53d4e0912655d3491fd69"
+      "blob": "7362705c0bb8f5811de2f5dcd1b9423b8f1e5d66"
     },
     "public/audio/packs/gaffer/crew/gaffer.led.done.mp3": {
-      "blob": "0ff48b1bf76710cf06c409027f2ea0eb982131cc"
+      "blob": "4713b7c8966eca1a19cc9fba084929c8cc8c3211"
     },
     "public/audio/packs/gaffer/crew/gaffer.led.fault_done.mp3": {
       "blob": "0a8f6a4632e8358b32af46c838363a32e031c858"
     },
     "public/audio/packs/gaffer/crew/gaffer.led.fault_intro.mp3": {
-      "blob": "47cb7186947b384feae659de0eea8a41855f0237"
+      "blob": "b377246d65dd3ffe04f0e4d7f88e91edadf9d8b6"
     },
     "public/audio/packs/gaffer/crew/gaffer.led.fault_isolate.mp3": {
-      "blob": "9149045129d31dbf14721e7908ea5394d6e72ea5"
+      "blob": "1f92a7352206ed834fda38340acfb712e7acea61"
     },
     "public/audio/packs/gaffer/crew/gaffer.led.fault_wrong.mp3": {
-      "blob": "2b2d0cc471151c047b70d24980a6b39a5f088b9b"
+      "blob": "85b724332caa0dce75bfc711d70b6b14331d0e26"
     },
     "public/audio/packs/gaffer/crew/gaffer.led.link_wrong.mp3": {
-      "blob": "952e445d1891764a2770798a114bac516718ee5b"
+      "blob": "247e29c6b7c62d534487d04986653966b0d18758"
     },
     "public/audio/packs/gaffer/crew/gaffer.led.power.mp3": {
-      "blob": "53e9da9602998f965a5d7aea5e0f831fb6be6576"
+      "blob": "31620a3e5d58f6059ba3f96a9fea5b58f22e6227"
     },
     "public/audio/packs/gaffer/crew/gaffer.led.rear.mp3": {
-      "blob": "8b4e5ba9d1bb155f11feb803c06043dda319905f"
+      "blob": "f264fe8d0f18975d5e82255f71bc1baf4d306f81"
     },
     "public/audio/packs/gaffer/crew/gaffer.power.briefing.mp3": {
-      "blob": "efc3678953410a2c3c079a7cda09d6e6ed33f1de"
+      "blob": "8425f5a66a482f51f356d56b5b19404fde0a9775"
     },
     "public/audio/packs/gaffer/crew/gaffer.power.check.mp3": {
-      "blob": "ee9f0ffd009a8a697f95607486441584ccb81a97"
+      "blob": "625937a29bf7c5fe186ac0bf0b6d959b02c1016d"
     },
     "public/audio/packs/gaffer/crew/gaffer.power.complete.mp3": {
-      "blob": "41712f3e8d439ae202c31fc70844a80a3a7f3dce"
+      "blob": "ddbc1e837961a24a21e4373349fb2a7e1573154c"
     },
     "public/audio/packs/gaffer/crew/gaffer.power.invalid.mp3": {
-      "blob": "0145effce2c4af22716536893487aaf7fac6632c"
+      "blob": "78aa7edc91591f8e6d1297a5f219ea3a9d606489"
     },
     "public/audio/packs/gaffer/crew/gaffer.power.routes.mp3": {
-      "blob": "37329235374d18f69056746e32aff0c5a5c6f25f"
+      "blob": "c4473a54d0cf0571999d3753bfa1fc44cf917c58"
     },
     "public/audio/packs/gaffer/crew/gaffer.seating.conference_complete.mp3": {
-      "blob": "78afe5fffcc3da28662e5200a8d1a5bee4b57c9b"
+      "blob": "277598eb277edc77e3e6f313a9ddf7efe3744574"
     },
     "public/audio/packs/gaffer/crew/gaffer.seating.conference_start.mp3": {
-      "blob": "6346de6bb9628ec7f3f58e80020e2b39586df56d"
+      "blob": "c0dc39496b5fb1ec43d2176a8c44732c89c47729"
     },
     "public/audio/packs/gaffer/crew/gaffer.seating.grandstand_complete.mp3": {
-      "blob": "689260879dc8e7f392e1fa9ec8868378466ef244"
+      "blob": "91b1792905afe5e0aaff7a2098f515e31be2ec20"
     },
     "public/audio/packs/gaffer/crew/gaffer.seating.grandstand_start.mp3": {
-      "blob": "f2284a5ca69425b67148dfe5f582780e2572131b"
+      "blob": "54ade6ccc5853b148c953ab60c08cb06e07e5082"
     },
     "public/audio/packs/gaffer/crew/gaffer.seating.vip_complete.mp3": {
-      "blob": "aa84ff869cdf8665a0b8684de5f261036c07d314"
+      "blob": "9f108302708c8d6d3ac834c0d22eac732d40ddc9"
     },
     "public/audio/packs/gaffer/crew/gaffer.seating.vip_start.mp3": {
-      "blob": "68c34f6e981e3ab445754ecc210e5054c44c4282"
+      "blob": "bee4dd1ed378791c4c82c6adde9b743602cb9748"
     },
     "public/audio/packs/gaffer/crew/gaffer.seating.wrong_bay.mp3": {
-      "blob": "dd6c69ac936cc16d10245c8025952db7474fd79e"
+      "blob": "b0e0f9254513de1923959e47d44ade871ab721c1"
     },
     "public/audio/packs/gaffer/crew/gaffer.v3.shift.early.mp3": {
-      "blob": "f98f338324c53404dad0375d232aa6036fd558ab"
+      "blob": "abd80a3f0f20fea102a6a9178247469e3e7de026"
     },
     "public/audio/packs/gaffer/crew/gaffer.v3.shift.extra_hour.mp3": {
-      "blob": "ffa1cf6d799dfc8e68f09d3280eb1d939c7c0c7b"
+      "blob": "b508fd0c6d795aa856c73c472ac8f0ca65e9bd80"
     },
     "public/audio/packs/gaffer/crew/gaffer.v3.shift.overtime.mp3": {
-      "blob": "456a5225c741047e1bd4a1d920db75f2c6110a59"
+      "blob": "1db3f8ca7a21bcf60662ce60e208c989d68926e1"
     },
     "public/audio/packs/gaffer/crew/gaffer.v3.shift.staying_back.mp3": {
-      "blob": "730777e83ce8f0bf522cf986a371786f83a4a6d0"
+      "blob": "dd6a23b01cd2bebf28fe0cadb11b8d8e47ce431f"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.banter.phone.mp3": {
-      "blob": "604d03a83b14c96035fae690018c55172904c7f8"
+      "blob": "ae5594abae324e4d16e3ea37ec8f49208996eabb"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.event.build_it.mp3": {
-      "blob": "7bb85762a6b9543520b2eaa22cd19072b877ce4e"
+      "blob": "82f702518845d7777bdbccbe985987a263f53ded"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.festival.changeover.mp3": {
-      "blob": "d233180e25c98684b191a2380e23838cc7c097cb"
+      "blob": "a6a56d5da7d04ccf385fa40bcfd6abe99ccb7abb"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.festival.dispatch.mp3": {
-      "blob": "4fbf6e50d22be1588a0afba417d21fb2778c3c7a"
+      "blob": "0958110899d6e5ca5948283df488232f569c2bc6"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.festival.power.mp3": {
-      "blob": "690ee605227fcb0a37dee47508ab478a529f9680"
+      "blob": "bbfd529d2e990a8f8558a774cb0cc9e9bbe04d87"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.festival.speaker.mp3": {
-      "blob": "7dcd9156a36c23c7f0e7cfa9d30e784a2916fd14"
+      "blob": "a5f6998eaa93f9a247aa26eb014bc40803a50993"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.foh.brief.mp3": {
-      "blob": "399d34492e6a9cf0c14cac12e5e77292c08c25ce"
+      "blob": "8e9f3cdf31f51dd35f526b3a5bdb4cd2721836e8"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.foh.complete.mp3": {
-      "blob": "912b2dc7ace90c035710174933ad49783dfd6a02"
+      "blob": "f3fc34a9f40a64ff5156a39ecff4377a9235c092"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.hire.rush.mp3": {
-      "blob": "2e76cc3823804b215325adcfff7806d4657b9a3f"
+      "blob": "31e33af99222cbb2460a86e624eb7f82f26bc0f3"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.hire.short.mp3": {
-      "blob": "44c54edafd31614f2cf01ed5bdf0a8b10422d3c4"
+      "blob": "8c88d111b2eea546ab64359b3beb468acb371e3e"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.bolts.mp3": {
-      "blob": "e04185493af9e81837e551140c8bee7a737cb656"
+      "blob": "fdb9c64dc6a89671fb0c8acebe18521cab05e8ad"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.brief.mp3": {
-      "blob": "c124edc2d8b4e5b6566cdd71de15cf35d9476cb1"
+      "blob": "e78380187f5dad80b9016f4cc93fdaef3e00807f"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.delivery.mp3": {
-      "blob": "6c0a60f8d272b025dcf1b63302715050cbd41d06"
+      "blob": "4c44a09c427d7edb7758b055628eda5b31732828"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.empty.mp3": {
-      "blob": "08bd213e343c1ceb2bee4ae38e9dcdecbcc654c0"
+      "blob": "afb8a5e7605b20d0644168d55d671e20ab8d482a"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.handover.mp3": {
-      "blob": "ed56b4187c01c07657cd25ceee6cd5b072884f77"
+      "blob": "c24296adba8564348241e742f3733be717ce8c60"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.mojo.strike.mp3": {
-      "blob": "6fb0a7b4d20322b6b88aa8979fa714f945047e2f"
+      "blob": "26f5617b4de35d03f4670a43767263dbaf7e0ad5"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.shield.brief.mp3": {
-      "blob": "548435c78c3c4852cb79d11acd1d049f809fa69f"
+      "blob": "b9145922dbcfdc83622b2125fc355a65677b1daa"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.shield.delivery.mp3": {
-      "blob": "5e995bc755cad8e4d5a5ea8560c1ace7955e49ec"
+      "blob": "fe4f9d6802ced23847679b469e7a6ed2df1e19c2"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.shield.handover.mp3": {
-      "blob": "b195016a058570e32589522a12499a573dfea50b"
+      "blob": "258cc74518ba18275f884a6e4a6a722c2fdf7a68"
     },
     "public/audio/packs/gaffer/ops/gaffer.v3.ops.shield.strike.mp3": {
-      "blob": "507b0c417f78b14d950c15430a5703c3dc9691d9"
+      "blob": "85aa0cdaeaa21e3b37ea71fc6afb498a41db698d"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.blocked.mp3": {
-      "blob": "b813481adec0837c982ca24b9f76fdad61287a37"
+      "blob": "f01a41e4ac16c723cf1f2a0f80eb67da7361be4a"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.build.mp3": {
-      "blob": "2ac2a29508d00947e99e16def6dae005272883ab"
+      "blob": "7d7286928f9df789c9f9baa8236285690a2dcaf3"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.crew.mp3": {
-      "blob": "f2067cb202e176a1c5d9c7ec98b6f6c1f7bce7bf"
+      "blob": "84bff564695a434702a740347464fce6a197851a"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.delivery.mp3": {
-      "blob": "de5df6f12a92335962efa3c46f0d8de9f9cf529e"
+      "blob": "ade37d24bda2491ea135ebfcd9a8fc1140f0e6ef"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.drag.mp3": {
-      "blob": "a32e0071e5d8cc399dab2580df0a21d2b414ff00"
+      "blob": "c963c93a369fb8f4c4497e5c19ec0a2d68f7d81c"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.go.mp3": {
-      "blob": "449429eb60bbf8773298cf5516aba5e4b5c69a9a"
+      "blob": "de711b03a5d71f56517732d200593014b296297b"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.intro.mp3": {
-      "blob": "adec20107e824d6109119834bf5ccf297812edd8"
+      "blob": "11d6824ce72e3960954df04aacc8af0fd6c165b0"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.order.mp3": {
-      "blob": "b4fea6551936429331494d27ebad888749b8fdea"
+      "blob": "41d0c6188891d4c6a16eff252023b93626442c16"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.pit_missing.mp3": {
-      "blob": "afdb2f91776897436f4b9ce3bf3efb717c7b9120"
+      "blob": "8d9969b6861a54f48fa884c64c8bdd168d9e0a95"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.blueprint.power_missing.mp3": {
-      "blob": "991981db4337a40ded04a0cb0531804acf90d64b"
+      "blob": "6d631e9b1ceb53b0a777b1f5d9bd34c2b2392b11"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.club.modern_reveal.mp3": {
-      "blob": "cc4df5958608624fd487f0348bf0239d696e5695"
+      "blob": "4ec77832721c459327adc7c75d8fc51a9f238c6b"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.contract.rave.mp3": {
-      "blob": "d9dbb1a24b0b15e2f649940dd995c33b8b543f19"
+      "blob": "d2179d39500de4375677fd0962ba2ae1a97457a1"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.contract.rave_reveal.mp3": {
-      "blob": "8de63032ac0586cb43f2d293611698bd8f6d2057"
+      "blob": "21c76c1adc16de8a1189762d39866c9aa40afe74"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.contract.soundclub.mp3": {
-      "blob": "8fd4777d09a3c5c86866a3ec7e7d9ee1edf793a0"
+      "blob": "8f11d833d7bdae79b8a40e8843803c94b73178a0"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.director.cancel.mp3": {
-      "blob": "2a20d2dea2373d545fa0c9a51d90e136c69a2683"
+      "blob": "0037f8bec3ecbb92c94ac877c9e6c51ae69cc01b"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.director.ready.mp3": {
-      "blob": "a36f648434940e805f3e030aeb7662fd19174949"
+      "blob": "37adc3fff86e829da3e52005ddb482c5a9c79b2b"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.director.saved.mp3": {
-      "blob": "7b3abf9982e7d75c314b1f89106aef6afc5a50c8"
+      "blob": "5a1205a4746fd0cd4ee950162b009620baaadead"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.budget.mp3": {
-      "blob": "7da36f17c029652d56214da09152097711f1ccf6"
+      "blob": "b950e31049f2d51fa5b31cfa748b0980290b68d7"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.cancel_order.mp3": {
-      "blob": "9775d847249ddc994d049e5f1434e0e2c17adc95"
+      "blob": "c79ec8a2969d2542dddc84903e1078fa35859a7b"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.changeover.mp3": {
-      "blob": "09d475e9d4ddadb2aed5fb515a6bfc84ebb32294"
+      "blob": "0a9318e149fd6222e0483f90cfc246eb391c73f6"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.final_cue.mp3": {
-      "blob": "1949ddf55728dacd41283a6bcf28c16117a673a9"
+      "blob": "f84d844f416b29e3c37f3da454a9445551ebc5cb"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.orders_done.mp3": {
-      "blob": "5b1ccd02626339f75625213feecf4e3d62c7bfc8"
+      "blob": "9891185b9c20b1ac5a559ee659be132943c4cf0f"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.pa_fault.mp3": {
-      "blob": "47c34a82274ca61c300be37463bfe9595e421f8d"
+      "blob": "45944274a54dcc2f2dbd3d8ad350f57c8c8d2826"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.payout_even.mp3": {
-      "blob": "7b5f8ba6d036862829066c14c812817ab822f75a"
+      "blob": "8f33717d8ad1f3878c001be82a2bbe0105ddf93d"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.payout_profit.mp3": {
-      "blob": "cd58952d43220a6d0222a131e79b612b0a4ac006"
+      "blob": "d24cdb302b6317bf86f78445322053e7ab0d313d"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.pending_go.mp3": {
-      "blob": "632b74c14180dee65a7fd989ae941c50453d5dcf"
+      "blob": "9d1f11bd0fb5f94b94c5dffa5dc8e18d4ad61c6c"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.screen_fault.mp3": {
-      "blob": "d781aa99903444dbbfc954bf3231ae9be5806f3c"
+      "blob": "c80434349deaf3e4a9ba49735cef665ebbe342a6"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.stand_fault.mp3": {
-      "blob": "62a71c83b5518e8bf98c846fe76bb8be491d78ae"
+      "blob": "9809c7ab3747911ce2122181b41fbceb83684f7a"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.strike_done.mp3": {
-      "blob": "21b86c00426c82d079d67c50a6add41c1dfab3c8"
+      "blob": "b17aeec69069af6b40f85e0f2ccca032f933a584"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.strike_ground.mp3": {
-      "blob": "bfdb6ae9d81841d3bb45b66ca91463a07c1f2694"
+      "blob": "11c9234e24a2be253d6c957a4b089cf8d2f55321"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.strike_no_staff.mp3": {
-      "blob": "5d754c99bc8d9d3a1fdfe064d06f28de8a7869f2"
+      "blob": "9cf6fbe199691a2e781e17a9ba006ee26a6d8b55"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.strike_production.mp3": {
-      "blob": "ce9fe67deaa554762fad47ba3c5afad68d2f7425"
+      "blob": "df1903eb98e32388a3404e9622a56825a0e5ff41"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.event.strike_structure.mp3": {
-      "blob": "ea40240d4ef6b69a73c170c6415801db72efdcfd"
+      "blob": "b477c4f1ca72ef7527b95b7624686adedcae7a8c"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.quote.loss.mp3": {
-      "blob": "ff6e99d265c3723f4e92c27d245745d353c706e4"
+      "blob": "de6ae095e16dfc08aafbf37f5d0549df2324dcf4"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.room.conference.mp3": {
-      "blob": "5b56afe9fc6fd75c599e89639019f7b92c87247c"
+      "blob": "4b69c1d1af5e7cd8475668782e0f2f0766c276b3"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.room.free.mp3": {
-      "blob": "4aed57f0dc08668f7c702a69f34f036083446653"
+      "blob": "643f6560d280d65c99d052945b5b1bf9212eb3b4"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.room.gala.mp3": {
-      "blob": "f2a32aae41aef3da4728d81887644ef8122d1ab7"
+      "blob": "ea55102594511ebe5cb75d836dbc39e20666497e"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.room.preview.mp3": {
-      "blob": "b0c73218505c17465491891b54fa9a4c4764fc6f"
+      "blob": "c7af4fa5c17a56b1866965b7df0a9142e842300d"
     },
     "public/audio/packs/gaffer/v3/gaffer.v3.room.save.mp3": {
-      "blob": "23d0879cc19ed9a76f4d26d23489159ba289eb74"
+      "blob": "f20a16cf706ccd486017728cd83f7726a086c94c"
     },
     "public/audio/packs/music/loading.m4a": {
       "blob": "0f11a18d92d2a09186bf3e47d4da8a7b11f88e94"

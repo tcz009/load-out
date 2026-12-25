@@ -5,10 +5,33 @@
   "preferredRecordingModel": "eleven_v4",
   "reference": "docs/handover-gaffer-followspot/cue-manifest.json",
   "originalPack": "docs/audio-packs/gaffer-README.md",
-  "existingException": "Some already approved operations recordings use eleven_multilingual_v2 with the same named Jim voice. Keep them unchanged until the owner approves an identity-matched replacement after audition.",
   "playbackPolicy": "Use the approved first take. Failed or absent recording is caption-only. Never substitute Pocket, browser speech, another character, or an unapproved voice model.",
   "newDialogue": {
     "pendingSafetyQuip": "Mind your fingers, lads. You wouldn't stick your little mate in there, would you?",
     "status": "Script only; no new speech generated and no alternate voice installed. Match original approved character voice when recording is available and authorized."
+  },
+  "recordingRule": "Eleven v4 only, exact Jim voice above, warm, upbeat, confident Cockney crew-chief delivery; use contextually appropriate firmness but never drift to a flat or sad tone in routine work. Match a clean original A take before installing. No automatic alternate voice/model.",
+  "releasedCorrection": "25 Dec 2026: 20 v2 operations and show-reveal cues replaced with original v4 recordings; 105 prior v4 cues gain-matched without pitch or rate processing; 100 original A/B cues unchanged.",
+  "activeGroups": {
+    "original": {
+      "events": 100,
+      "model": "eleven_v4"
+    },
+    "crew": {
+      "events": 63,
+      "model": "eleven_v4"
+    },
+    "shift": {
+      "events": 4,
+      "model": "eleven_v4"
+    },
+    "priority": {
+      "events": 39,
+      "model": "eleven_v4"
+    },
+    "operations": {
+      "events": 20,
+      "model": "eleven_v4"
+    }
   }
 }
