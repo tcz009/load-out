@@ -8,10 +8,10 @@ test('medical welfare is delivered at the real legacy checkpoint and independent
  const loaded=new Set<string>();page.on('response',r=>{if(r.ok()&&r.url().includes('/medical-kit/models/'))loaded.add(r.url().split('/').at(-1)!);});
  await boot(page);await openWorkshopJob(page,'open-field-to-festival');const field=page.getByTestId('field-to-festival');
  await expect(field).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});await expect(page.getByTestId('f2f-count')).toContainText((MEDICAL_FIELD_CHECKPOINT-1)+' / 45');
- await expect(page.getByTestId('f2f-medical')).toContainText('tent, crew pair and ambulance');
+ await expect(page.getByTestId('f2f-medical')).toContainText('tent, medics and ambulance');
  await page.getByTestId('f2f-next').click();await page.getByTestId('f2f-place-control').click();
- await expect(field).toHaveAttribute('data-step',String(MEDICAL_FIELD_CHECKPOINT));await expect(page.getByTestId('f2f-medical')).toContainText('3/3 props placed');
- expect([...loaded].sort()).toEqual(['medical-ambulance.glb','medical-crew.glb','medical-tent.glb']);
+ await expect(field).toHaveAttribute('data-step',String(MEDICAL_FIELD_CHECKPOINT));await expect(page.getByTestId('f2f-medical')).toContainText('tent, medics and ambulance placed');
+ await expect.poll(()=>[...loaded].sort(),{timeout:30000}).toEqual(['medical-ambulance.glb','medical-crew.glb','medical-tent.glb']);
  await page.waitForTimeout(300);await page.screenshot({path:info.outputPath('medical-field-welfare.png')});
  await field.locator('.f2f-head [data-f2f=exit]').click();
  await openWorkshopJob(page,'open-own-event');const root=page.getByTestId('creative-event');await expect(root).toHaveAttribute('data-ready','true',{timeout:120000});

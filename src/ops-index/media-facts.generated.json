@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on e7d71b67d99d13bf74a67df741733282a790fae9",
+  "baseCommit": "working-tree based on 14b8746e182f49a8eaae209e9927331435ed2588",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2603,40 +2603,40 @@
     ],
     "gaffer.v3.blueprint.intro": [
       "src/venues/creative-event.ts:127",
-      "src/venues/creative-event.ts:354"
+      "src/venues/creative-event.ts:360"
     ],
     "gaffer.v3.blueprint.order": [
-      "src/venues/creative-event.ts:313"
+      "src/venues/creative-event.ts:319"
     ],
     "gaffer.v3.blueprint.delivery": [
-      "src/venues/creative-event.ts:462"
+      "src/venues/creative-event.ts:468"
     ],
     "gaffer.v3.blueprint.go": [
-      "src/venues/creative-event.ts:321"
+      "src/venues/creative-event.ts:327"
     ],
     "gaffer.v3.event.screen_fault": [
-      "src/venues/creative-event.ts:337"
+      "src/venues/creative-event.ts:343"
     ],
     "gaffer.v3.event.pa_fault": [
-      "src/venues/creative-event.ts:337"
+      "src/venues/creative-event.ts:343"
     ],
     "gaffer.v3.event.stand_fault": [
-      "src/venues/creative-event.ts:337"
+      "src/venues/creative-event.ts:343"
     ],
     "gaffer.v3.event.changeover": [
-      "src/venues/creative-event.ts:338"
+      "src/venues/creative-event.ts:344"
     ],
     "gaffer.v3.event.final_cue": [
-      "src/venues/creative-event.ts:339"
+      "src/venues/creative-event.ts:345"
     ],
     "gaffer.v3.event.strike_done": [
-      "src/venues/creative-event.ts:244"
+      "src/venues/creative-event.ts:250"
     ],
     "gaffer.v3.event.payout_profit": [
-      "src/venues/creative-event.ts:244"
+      "src/venues/creative-event.ts:250"
     ],
     "gaffer.v3.quote.loss": [
-      "src/venues/creative-event.ts:244"
+      "src/venues/creative-event.ts:250"
     ],
     "gaffer.v3.room.conference": [
       "src/truss/truss-master.ts:3113"
@@ -2661,48 +2661,48 @@
     ],
     "gaffer.v3.director.saved": [
       "src/truss/truss-master.ts:3086",
-      "src/venues/creative-event.ts:238"
+      "src/venues/creative-event.ts:244"
     ],
     "gaffer.v3.blueprint.drag": [
       "src/venues/creative-event.ts:83"
     ],
     "gaffer.v3.blueprint.blocked": [
-      "src/venues/creative-event.ts:313"
+      "src/venues/creative-event.ts:319"
     ],
     "gaffer.v3.event.budget": [
-      "src/venues/creative-event.ts:301",
-      "src/venues/creative-event.ts:313"
+      "src/venues/creative-event.ts:307",
+      "src/venues/creative-event.ts:319"
     ],
     "gaffer.v3.blueprint.build": [
-      "src/venues/creative-event.ts:462"
+      "src/venues/creative-event.ts:468"
     ],
     "gaffer.v3.blueprint.crew": [
-      "src/venues/creative-event.ts:297"
+      "src/venues/creative-event.ts:303"
     ],
     "gaffer.v3.event.orders_done": [
-      "src/venues/creative-event.ts:296",
-      "src/venues/creative-event.ts:462"
+      "src/venues/creative-event.ts:302",
+      "src/venues/creative-event.ts:468"
     ],
     "gaffer.v3.event.pending_go": [
-      "src/venues/creative-event.ts:316"
+      "src/venues/creative-event.ts:322"
     ],
     "gaffer.v3.blueprint.power_missing": [
-      "src/venues/creative-event.ts:317"
+      "src/venues/creative-event.ts:323"
     ],
     "gaffer.v3.blueprint.pit_missing": [
-      "src/venues/creative-event.ts:317"
+      "src/venues/creative-event.ts:323"
     ],
     "gaffer.v3.event.strike_production": [
-      "src/venues/creative-event.ts:171"
+      "src/venues/creative-event.ts:175"
     ],
     "gaffer.v3.event.strike_structure": [
-      "src/venues/creative-event.ts:171"
+      "src/venues/creative-event.ts:175"
     ],
     "gaffer.v3.event.strike_ground": [
-      "src/venues/creative-event.ts:171"
+      "src/venues/creative-event.ts:175"
     ],
     "gaffer.v3.event.strike_no_staff": [
-      "src/venues/creative-event.ts:343"
+      "src/venues/creative-event.ts:349"
     ],
     "gaffer.v3.contract.rave_reveal": [
       "src/truss/truss-master.ts:3735"
@@ -2711,17 +2711,17 @@
       "src/truss/truss-master.ts:3735"
     ],
     "gaffer.v3.event.cancel_order": [
-      "src/venues/creative-event.ts:304"
+      "src/venues/creative-event.ts:310"
     ],
     "gaffer.v3.event.payout_even": [
-      "src/venues/creative-event.ts:244"
+      "src/venues/creative-event.ts:250"
     ],
     "gaffer.v3.director.ready": [
       "src/venues/creative-event.ts:59"
     ],
     "gaffer.v3.director.cancel": [
       "src/truss/truss-master.ts:3080",
-      "src/venues/creative-event.ts:238"
+      "src/venues/creative-event.ts:244"
     ],
     "gaffer.v3.ops.banter.phone": [
       "src/barrier/working-site-shift.ts:167",
@@ -2793,11 +2793,11 @@
       "src/touring/tour-day-job.ts · phase/fault transitions"
     ],
     "gaffer.v3.ops.hire.short": [
-      "src/venues/creative-event.ts:317"
+      "src/venues/creative-event.ts:323"
     ],
     "gaffer.v3.ops.hire.rush": [
-      "src/venues/creative-event.ts:302",
-      "src/venues/creative-event.ts:313"
+      "src/venues/creative-event.ts:308",
+      "src/venues/creative-event.ts:319"
     ],
     "gaffer.v3.ops.foh.brief": [
       "src/ui/app.ts:2446"
@@ -2807,7 +2807,7 @@
     ],
     "gaffer.v3.ops.event.build_it": [
       "src/barrier/working-site-shift.ts:167",
-      "src/venues/creative-event.ts:321"
+      "src/venues/creative-event.ts:327"
     ]
   },
   "yardHooks": {

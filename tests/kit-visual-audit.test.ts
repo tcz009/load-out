@@ -33,6 +33,8 @@ describe('LOAD OUT 3D catalogue integrity',()=>{
    for(const i of items)for(const c of i.cargoContents??[]){expect(cargoIds.has(c.equipmentId),i.id+' → '+c.equipmentId).toBe(true);expect(c.count).toBeGreaterThan(0);}
    expect(kitSearch(items,'reference','drumkit').some(i=>i.id==='band-drumkit')).toBe(true);
    expect(kitSearch(items,'blueprint','drumkit').some(i=>i.id==='band-drumkit')).toBe(false);
+   expect(kitSearch(items,'blueprint','line-up gate').some(i=>i.id==='entry-lineup-gate')).toBe(true);
+   expect(kitSearch(items,'blueprint','line up gate').some(i=>i.id==='entry-lineup-gate')).toBe(true);
  });
  it('validates every model URL, thumbnail URL and registered fleet path',()=>{
    for(const i of items){for(const url of [i.modelUrl,i.approvedUrl,i.thumbnail])if(url)expect(existsSync(localPath(url)),i.key+' '+url).toBe(true);}

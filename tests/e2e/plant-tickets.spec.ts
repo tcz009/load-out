@@ -68,14 +68,14 @@ test('Height assessment unlocks access platform tickets; mobile advanced course 
  await page.reload();await page.waitForFunction(()=>window.__loadoutReady===true);
  await page.locator('[data-action=nav-crew]').click();
  await expect(page.locator('.plant-ticket-chip.done')).toHaveCount(2);
- await page.locator('[data-action=nav-career]').click();
+ await page.locator('.nav-item[data-nav=career]').click();
  await page.locator('#screen-career [data-action=open-plant-yard]').click();
  await expect(root.locator('[data-ticket=scissor][data-plant-stage=contract]')).toBeEnabled();
  await page.screenshot({path:info.outputPath('plant-tickets-earned.png')});
 });
 test('Crane training and practical assessment unlock heavy shift and persist to Crew',async({page})=>{
  test.setTimeout(120_000);
- await boot(page);await page.locator('[data-action=nav-career]').click();
+ await boot(page);await page.locator('.nav-item[data-nav=career]').click();
  await page.locator('#screen-career [data-action=open-plant-yard]').click();
  const root=page.locator('.plant-yard');
  await expect(root.locator('[data-ticket=crane][data-plant-stage=practice]')).toBeEnabled();

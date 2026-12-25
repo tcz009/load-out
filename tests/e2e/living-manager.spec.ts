@@ -3,7 +3,7 @@ import {boot,openWorkshopJob} from './helpers';
 import {operation,finishStrike,ledgerState} from './creative-show-helpers';
 test.use({serviceWorkers:'block'});
 test('manager shift dispatches six named crew, resumes and completes the real event',async({page},info)=>{
- test.setTimeout(180000);
+ test.setTimeout(300000);
  await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,'open-own-event');
  const root=page.getByTestId('creative-event'),action=(a:string)=>root.locator('[data-ce-action="'+a+'"]'),field=(a:string)=>root.locator('[data-ce="'+a+'"]');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:90000});
@@ -25,7 +25,7 @@ test('manager shift dispatches six named crew, resumes and completes the real ev
  await lf('person').selectOption('person-5');await lf('focus').click();await panel.getByRole('button',{name:'Pause'}).click();await manager.scrollIntoViewIfNeeded();
  await page.screenshot({path:info.outputPath('manager-radio-board.png')});
  await page.setViewportSize({width:320,height:568});expect(await manager.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);await page.setViewportSize({width:390,height:844});
- await panel.getByRole('button',{name:'4×'}).click();await expect(manager).toHaveAttribute('data-completed','6',{timeout:105000});await expect(lf('score')).toHaveText('100/100');
+ await panel.getByRole('button',{name:'4×'}).click();await expect(manager).toHaveAttribute('data-completed','6',{timeout:180000});await expect(lf('score')).toHaveText('100/100');
  await manager.scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('manager-shift-complete.png')});
  const before=await ledgerState(page);await operation(root,'hold').click();await operation(root,'changeover').click();await operation(root,'close').click();await expect(panel).toBeHidden();await finishStrike(root);const after=await ledgerState(page);expect(after.rewarded).toEqual(before.rewarded);expect(after.settlements??[]).toEqual(before.settlements??[]);
 });

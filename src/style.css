@@ -4422,3 +4422,27 @@ html:has(.app.is-menu) body {
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row button {width:44px;height:44px;min-width:44px;min-height:44px}
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row span {font-size:7px;letter-spacing:0}
 }
+
+
+/* Compact portrait forklift camera/action strip. Keep every visible control
+   clear of the bottom thumb panels even when the zoom pair is shown. */
+@media(orientation:portrait) and (max-width:360px) and (max-height:680px){
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-secondary{
+  left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));
+  top:calc(var(--ff-radio-top) + var(--ff-radio-height) + 31px);
+  flex-direction:row;align-items:stretch;gap:3px;background:transparent;z-index:3;
+ }
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-secondary>button{
+  flex:1;min-width:44px;min-height:44px;padding:3px 2px;font-size:8px;line-height:1.1;
+ }
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-camera-zoom:not([hidden]){
+  display:flex;flex:0 0 auto;gap:3px;
+ }
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-camera-zoom button{
+  width:44px;min-width:44px;min-height:44px;padding:0;
+ }
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective{
+  top:calc(var(--ff-radio-top) + var(--ff-radio-height) + 79px);
+  max-height:max(36px,calc(100dvh - var(--ff-radio-top) - var(--ff-radio-height) - 370px - env(safe-area-inset-bottom)));
+ }
+}

@@ -45,5 +45,5 @@ export function createKitCatalog():KitRecord[]{
 }
 export const KIT_INVENTORY_COUNTS={cargo:EQUIPMENT.length,blueprint:COMPONENTS.length,references:FESTIVAL_REFERENCES.length+1+TOURING_REFERENCES.length+ACCESS_REFERENCES.length};
 export function kitSearch(items:readonly KitRecord[],kind:KitKind|'all',query:string,family:string='all'){
- const q=query.toLowerCase().trim();return items.filter(i=>(kind==='all'||i.kind===kind)&&(family==='all'||i.family===family)&&(!q||[i.name,i.id,i.family,i.description].join(' ').toLowerCase().includes(q)));
+ const normalize=(v:string)=>v.toLowerCase().replace(/[-_]+/g,' ').trim();const words=normalize(query).split(/\s+/).filter(Boolean);return items.filter(i=>(kind==='all'||i.kind===kind)&&(family==='all'||i.family===family)&&words.every(w=>normalize([i.name,i.id,i.family,i.description].join(' ')).includes(w)));
 }

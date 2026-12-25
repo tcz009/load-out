@@ -280,3 +280,16 @@
 .ce-living [data-lf=experience-panel][open] summary{margin-bottom:6px}
 .ce-living [data-lf=experience-panel] small{display:block;margin-top:6px;line-height:1.35;overflow-wrap:anywhere}
 .ce-living [data-lf=experience-visits]{border-top:1px solid #b9c8d9;padding-top:5px}
+
+
+/* A 320×568 portrait must have a real scrollable builder, not merely a
+   clipped strip beneath the pinned guide. The guide moves into the scroll
+   stack on these displays, leaving the footer and the 3-D view available. */
+@media(max-width:360px) and (max-height:680px) and (orientation:portrait){
+ .ce-job .ce-build>.ce-next{margin:4px 0 5px;flex-shrink:0}
+ .ce-job .ce-build>.ce-crew-brief{margin:4px 0;max-height:60px;overflow:auto}
+ .ce-job .ce-build{scroll-padding-top:34px}
+ .ce-job .ce-build button{scroll-margin-top:34px}
+}
+
+.ce-job .vt-head>[data-ce-action=cancel-film]:not([hidden]){display:block;flex:0 0 auto;min-height:40px;max-width:104px;background:#813e38;color:white;font-size:11px;padding:4px 8px;white-space:normal}

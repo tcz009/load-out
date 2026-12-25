@@ -7,7 +7,7 @@ test('roadmap keeps unfinished ideas separate; latest guide opens and ramp pictu
  await page.locator('[data-action="open-operations-index"]').click();
  const root=page.getByTestId('ops-manual'),query=page.getByTestId('ops-search'),tab=(id:string)=>root.locator('[data-ops="tab"][data-id="'+id+'"]');
  await expect(root.locator('[data-ops="tab"]')).toHaveCount(7);expect(await root.locator('[data-ops="tab"]').evaluateAll(b=>b.every(el=>el.scrollWidth<=el.clientWidth+1))).toBe(true);await tab('roadmap').click();await expect(root.locator('.ops-results-head h3')).toHaveText('Roadmap');
- await query.fill('story');await expect(root.locator('.ops-card').first()).toContainText('Partial · festival story preview');
+ await query.fill('story');await expect(root.locator('.ops-card').first()).toContainText('Partial · connected career dispatch board');
  await expect(root.locator('.ops-card:has-text("Connected crew career") [data-ops="action"]')).toHaveCount(0);
  await root.locator('[data-ops="clear"]').click();await page.screenshot({path:info.outputPath('operations-roadmap.png')});
  await root.locator('[data-ops="exit"]').click();
