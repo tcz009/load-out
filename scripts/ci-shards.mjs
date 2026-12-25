@@ -51,7 +51,7 @@ const weight=entry=>{
  const fallback=fallbackWeight(entry);
  // The full normal-motion Chromium case was still working when CI cancelled.
  // Reserve the measured incomplete duration plus the remaining strike.
- if(entry.includes('normal-motion full build two drivers')||entry.includes('Big Job uses one continuous site'))return Math.max(fallback,observed||0);
+ if(entry.includes('normal-motion full build two drivers')||entry.includes('Big Job uses one continuous site')||entry.includes('site crew tow lights into place')||entry.includes('fresh Main Mojo Full Auto')||entry.includes('Full Auto flies camera'))return Math.max(fallback,observed||0);
  return Number.isFinite(observed)&&observed>0?Math.max(5,observed):fallback;
 };
 const costs=bins.map(()=>0);
