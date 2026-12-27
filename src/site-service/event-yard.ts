@@ -21,15 +21,15 @@ export type YardProp=keyof typeof YARD_PROP_URLS;
 /** [model, x, y, z, yaw], by the centre of its footprint. */
 export type YardPlace=readonly [YardProp,number,number,number,number];
 export type YardMark=Readonly<{x:number;z:number;w:number;d:number;name:string}>;
-/** Flat ground, by its centre: 'grass' or paved 'track' texture under a tint. */
-export type YardGround=Readonly<{w:number;d:number;top:number;x:number;z:number;kind:'grass'|'track';tint:string;tile?:number}>;
+/** Flat ground, by its centre: 'grass', paved 'track' or laid 'deck' texture under a tint. */
+export type YardGround=Readonly<{w:number;d:number;top:number;x:number;z:number;kind:'grass'|'track'|'deck';tint:string;tile?:number}>;
 export type EventYard=Readonly<{
  name:string;ground:readonly YardGround[];
  /** Pale painted lines, such as a parking bay: [width, depth, x, z]. */
  lines?:readonly (readonly [number,number,number,number])[];
- venue:Readonly<{x:number;z:number;id:string;name:string;profile:BarrierVenue['profile'];accent:string}>;
- /** Woodland ring round the yard; the gap (world x, z) keeps one view clear. */
- trees:Readonly<{x:number;w:number;l:number;seed:number;gap?:Readonly<{x:number;z:number}>}>;
+ venue:Readonly<{x:number;z:number;id:string;name:string;profile:BarrierVenue['profile'];accent:string;width?:number}>;
+ /** Woodland ring round the yard; the gap (world x, z) keeps one view clear, `front` leaves the near side open. */
+ trees:Readonly<{x:number;w:number;l:number;seed:number;gap?:Readonly<{x:number;z:number}>;front?:'open'}>;
  /** What the sun aims at, and how far its shadows reach either side. */
  light:Readonly<{x:number;z:number;reach:number}>;
  props:readonly YardPlace[];
@@ -46,10 +46,11 @@ export const yardLight=(scene:T.Scene,{x,z,reach}:EventYard['light'],renderer?:T
  // Low and from the left, so people, vehicles and kit get a lit and a shaded side.
  sun.target.position.set(x,0,z);sun.position.set(x-12,14.3,z+9.6);sun.castShadow=true;
  Object.assign(sun.shadow.camera,{left:-reach,right:reach,top:reach,bottom:-reach,near:.5,far:45});sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.022;
- scene.add(sun,sun.target,fill);
+ scene.add(sun,sun.target,fill);return {sun,fill};
 };
-/** Drawn by the game's own shared builders: no download, works offline. */
-export function buildEventYard(yard:EventYard,marks:readonly YardMark[]):T.Group{
+/** Drawn by the game's own shared builders: no download, works offline.
+ * A job with its own building passes it in, already standing in place. */
+export function buildEventYard(yard:EventYard,marks:readonly YardMark[],building?:T.Group):T.Group{
  const root=new T.Group();root.name=yard.name;
  for(const {w,d,top,x,z,kind,tint,tile=5} of yard.ground){const m=addBox(root,[w,.06,d],[x,top-.03,z],'#ffffff');dressSurface(m,kind,w/tile,d/tile);(m.material as T.MeshStandardMaterial).color.set(tint);m.castShadow=false;m.receiveShadow=true;}
  const line=(w:number,d:number,x:number,z:number,color:string)=>{const m=addBox(root,[w,.008,d],[x,.006,z],color);m.castShadow=false;m.receiveShadow=true;};
@@ -66,8 +67,9 @@ export function buildEventYard(yard:EventYard,marks:readonly YardMark[]):T.Group
   const c=document.createElement('canvas');c.width=512;c.height=70;const ctx=c.getContext('2d')!;ctx.fillStyle='#f5f2ce';ctx.font='800 38px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(name,256,36,500);
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;const m=new T.Mesh(new T.PlaneGeometry(2.5,.342),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));m.name='Floor label '+name;m.rotation.x=-Math.PI/2;m.position.set(x,.02,z+d/2+.22);root.add(m);
  }
- const {x,z,...look}=yard.venue,venue=buildBarrierVenue({...logisticsBarrierVenue('arena-dolly'),...look},'logistics');venue.position.set(x,0,z);root.add(venue);
- const t=yard.trees,trees=woodland(t.w,t.l,t.seed,t.gap?[t.gap.x-t.x,0,t.gap.z]:undefined);trees.group.position.x=t.x;root.add(trees.group);
+ if(building)root.add(building);
+ else{const {x,z,width:_,...look}=yard.venue,venue=buildBarrierVenue({...logisticsBarrierVenue('arena-dolly'),...look},'logistics');venue.position.set(x,0,z);root.add(venue);}
+ const t=yard.trees,trees=woodland(t.w,t.l,t.seed,t.gap?[t.gap.x-t.x,0,t.gap.z]:undefined,t.front==='open');trees.group.position.x=t.x;root.add(trees.group);
  return root;
 }
 /** Paint for these yards, by the model's own colour. The cabin's white panels

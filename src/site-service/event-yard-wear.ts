@@ -52,7 +52,7 @@ export function yardWear(yard:EventYard):T.Mesh{
  if(drain){const [a,b,z]=drain;for(const [half,k] of [[.34,.05],[.2,.07]] as const){g.fillStyle=ink(k);g.fillRect(X(a),Z(z-half),(b-a)*PX,2*half*PX);}g.fillStyle='rgba(66,69,70,.96)';g.fillRect(X(a),Z(z-.075),(b-a)*PX,.15*PX);g.fillStyle='rgba(34,36,38,.8)';g.fillRect(X(a),Z(z-.05),(b-a)*PX,.1*PX);g.fillStyle='rgba(98,101,100,.75)';for(let x=a+.5;x<b;x+=.5)g.fillRect(X(x)-1,Z(z-.075),2,.15*PX);for(let x=a+.05;x<b;x+=.1)g.fillRect(X(x),Z(z-.05),1.4,.1*PX);}
  // 5. Contact: darkest at the edge of the object, gone within half a metre.
  const contact=(fw:number,fd:number,x:number,z:number,yaw=0,spread=.42,strength=1)=>{g.save();g.translate(X(x),Z(z));g.rotate(-yaw);for(let k=0;k<8;k++){const grow=spread*(1-k/8)*2*PX;g.strokeStyle=g.fillStyle=ink(.052*strength);g.lineWidth=grow;g.beginPath();g.rect(-fw*PX/2,-fd*PX/2,fw*PX,fd*PX);g.fill();if(grow>.5)g.stroke();}g.restore();};
- contact(17.2,.3,yard.venue.x,yard.venue.z-7.45,0,.7,1.1);
+ contact(yard.venue.width??17.2,.3,yard.venue.x,yard.venue.z-7.45,0,.7,1.1);
  for(const [id,x,y,z,yaw] of yard.props)if(y===0)contact(...FOOT[id],x,z,yaw,id==='cabin'||id==='van'?.5:id==='barrier'?.12:.2,id==='barrier'?.6:1.1);
  for(const [fw,fd,x,z,yaw] of kit)contact(fw,fd,x,z,yaw,.32);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;

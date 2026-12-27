@@ -59,7 +59,7 @@ export function buildBarrierVenue(venue:BarrierVenue,form:'compact'|'logistics'=
   const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d')!;ctx.fillStyle=venue.accent;ctx.fillRect(0,0,512,96);ctx.strokeStyle='#d7e0df';ctx.lineWidth=3;ctx.strokeRect(4,4,504,88);ctx.fillStyle='#f1f2ee';ctx.font='700 32px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text.toUpperCase(),256,49,475);
   const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(w,w*.1875),new T.MeshBasicMaterial({map:texture}));m.position.set(x,y,z);root.add(m);pieces++;
  };
- const wall=(x:number,width:number,height:number,c:string)=>{box(x,height/2,rear-.15,width,height,.6,c);box(x,height+.05,rear-.15,width+.08,.12,.82,'#555f65');};
+ const wall=(x:number,width:number,height:number,c:string)=>{root.userData.wallHeight=height;box(x,height/2,rear-.15,width,height,.6,c);box(x,height+.05,rear-.15,width+.08,.12,.82,'#555f65');};
  const window=(x:number,y:number,w=.82,h=.82)=>{box(x,y,rear+.18,w+.10,h+.10,.05,'#cdcac0');box(x,y,rear+.215,w,h,.05,'#354b57');box(x-.06,y,rear+.248,.035,h,.04,'#8ea2a7');box(x,y-.12,rear+.25,w,.035,.04,'#8ea2a7');};
  const roller=(x:number,w=2.5)=>{box(x,1.25,rear+.18,w,2.5,.08,'#46555d');for(let i=0;i<11;i++)box(x,.2+i*.21,rear+.245,w-.11,.028,.045,'#879495');box(x,2.62,rear+.25,w+.2,.15,.19,venue.accent);};
  const lamp=(x:number,z:number,h=2.8)=>{box(x,h/2,z,.09,h,.09,'#7b8d90');box(x,h,z+.16,.36,.12,.38,'#394b54');box(x,h-.06,z+.23,.26,.045,.25,'#f3e7b7');};
