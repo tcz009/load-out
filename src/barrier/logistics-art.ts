@@ -65,6 +65,19 @@ export function logisticsArt(id:LogisticsKitId,options:{width?:number;articulate
   for(let i=0;i<17;i++){const t=i*2.4,r=i<3?.035:i<9?.095:.155,y=.365+(i<3?.085:i<9?.045:.012),holder=new T.Group();holder.position.set(Math.cos(t)*r,y,Math.sin(t)*r*.88);holder.rotation.set(i*1.3,t*1.7,i*.9);const keep=parent;g.add(holder);parent=holder;
    for(const s of [-1,1]){box([.095,.007,.034],[0,s*.012,0],zinc,.72);for(const e of [-1,1])add(new T.CylinderGeometry(.017,.017,.034,8,1,true,s>0?0:Math.PI,Math.PI),zinc,[e*.036,s*.013,0],.72,0,Math.PI/2);}
    add(new T.CylinderGeometry(.006,.006,.062,6),steel,[0,.004,0],.8);add(new T.CylinderGeometry(.013,.013,.011,6),steel,[0,.036,0],.8);parent=keep;holder.updateMatrixWorld(true);for(const o of [...holder.children])g.attach(o);g.remove(holder);}
+ }else if(id==='steelshield-transport-stillage'){
+  // After the one in Tommy's photo: low galvanised base, a post at each corner,
+  // braces across the two ends only, both long sides open so panels slide off.
+  // GUESS: its size. It is as wide as a lorry bed and takes panels lying flat.
+  const zinc='#a9b4b4',shade='#7f8c8c';
+  for(const z of [-d/2+.05,d/2-.05])box([w-.2,.1,.1],[0,.24,z],zinc,.6);
+  for(const x of [-w/2+.05,w/2-.05]){
+   box([.1,.1,d],[x,.24,0],zinc,.6);box([.06,.06,d-.2],[x,h-.05,0],zinc,.6);
+   for(const s of [-1,1]){box([.1,h,.1],[x,h/2,s*(d/2-.05)],zinc,.6);box([.15,.03,.15],[x,.015,s*(d/2-.075)],shade,.6);box([.13,.05,.13],[x,h-.02,s*(d/2-.05)],shade,.6);rod([x,h-.12,s*(d/2-.12)],[x,.31,s*.12],.024,zinc,.6);}
+  }
+  for(const x of [-1.35,-.9,0,.9,1.35])box([.08,.07,d-.2],[x,.255,0],shade,.6);
+  // Two open channels right through for the forks: roof .17, floor .03 above the ground.
+  for(const x of [-.42,.42]){box([.25,.02,d+.01],[x,.18,0],shade,.6);box([.25,.02,d+.01],[x,.02,0],shade,.6);for(const s of [-1,1])box([.02,.16,d+.01],[x+s*.115,.1,0],shade,.6);}
  }else if(id.endsWith('stillage')){
   box([w,.12,d],[0,.12,0],dark,.63);
   for(const x of [-w/2+.06,w/2-.06])for(const z of [-d/2+.06,d/2-.06]){

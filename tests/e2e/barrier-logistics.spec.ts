@@ -9,6 +9,8 @@ test('Mojo and SteelShield use real delivery, paired build, matching plan, inspe
  // Keep each individual assertion bounded; allow the full real sequence 300s.
  test.setTimeout(300000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});
  // Seed completed earlier shifts for this focused delivery/build regression.
+ // This one checks the choices; steelshield-delivery.spec has the player at the wheel.
+ await page.addInitScript(()=>localStorage.setItem('loadout.steelshield.hands.v1','watch'));
  await seedBarrierPrerequisites(page,'surge-stillage','shield-stillage');await boot(page);await openWorkshopJob(page,'open-barrier-shift');
  const hub=page.locator('.bc-hub'),shift=hub.locator('.bl-shift');
  const action=(key:string,value?:string)=>shift.locator('.bl-console [data-bl='+key+']'+(value?'[data-value="'+value+'"]':''));

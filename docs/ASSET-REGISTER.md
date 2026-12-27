@@ -3798,12 +3798,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `equipment.thumb.steelshield-transport-stillage` — SteelShield transport stillage
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-transport-stillage.png` (registry path `assets/blueprint-kit/images/steelshield-transport-stillage.png`; served from the public root, 12.0 KB)
+- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-transport-stillage.png` (registry path `assets/blueprint-kit/images/steelshield-transport-stillage.png`; served from the public root, 53.0 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
 - **Dimensions / aspect:** 360 × 280 px · 9:7
 - **Recommended resolution:** 360 × 280 px
-- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 12.0 KB)
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 53.0 KB)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game-native procedural kit authored for Barrier Logistics

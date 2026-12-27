@@ -37,7 +37,7 @@ def glb(name):
  return make
 # The game's picture budget: menu cards 360 x 280, everything else square.
 SIZE=(320,320)
-SHOTS={'heras_fence':heras,**{n:glb(n) for n in ['review-ped-barrier','review-chapter-8','review-met-barrier','review-ped-stack','review-met-stillage','heras-solid-panel','heras-clip-bag','steelshield-panel-high','steelshield-panel-low','steelshield-pedestrian-gate','steelshield-vehicle-gate']}}
+SHOTS={'heras_fence':heras,**{n:glb(n) for n in ['review-ped-barrier','review-chapter-8','review-met-barrier','review-ped-stack','review-met-stillage','heras-solid-panel','heras-clip-bag','steelshield-panel-high','steelshield-panel-low','steelshield-pedestrian-gate','steelshield-vehicle-gate','steelshield-transport-stillage']}}
 for name,make in SHOTS.items():
  if '--' in sys.argv and sys.argv[-1] not in (name,'all'):continue
  SIZE=(360,280) if name.startswith('steelshield') else (320,320)
