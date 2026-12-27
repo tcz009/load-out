@@ -1,0 +1,38 @@
+import type {Page} from '@playwright/test';
+import {LampHand,aimAt} from '../../src/plant/lamp-focus';
+import {ScissorAssist} from '../../src/scissor/scissor-assist';
+import {ScissorMotion} from '../../src/scissor/scissor-motion';
+import {BAY,SHIFTS,lampById,lampSpot,solidsOf} from '../../src/scissor/scissor-plan';
+export type Beat='drive'|'lined'|'raise'|'aim'|'mark'|'clamp'|'tight'|'lower'|'home'|'finale';
+/** Plays the shift that is open, start to finish, the way a person does: thumb
+ * on the stick, R and F for the platform, a drag across the picture to swing
+ * the lamp, the space bar held for the clamp. It reads only what the scene
+ * publishes about itself and never presses "Crew does it". */
+export async function playShift(page:Page,on:(beat:Beat,lamp:number)=>Promise<void>=async()=>{},limit=420000){
+ const job=page.locator('.lamp-focus'),read=()=>job.evaluate(e=>({...(e as HTMLElement).dataset}) as Record<string,string>),end=Date.now()+limit;
+ const keys=new Set<string>(),key=async(k:string,down:boolean)=>{if(down===keys.has(k))return;if(down){keys.add(k);await page.keyboard.down(k);}else{keys.delete(k);await page.keyboard.up(k);}};
+ let stick:{x:number;y:number}|null=null,held=false;const drop=async()=>{if(held){held=false;await page.mouse.up();}};
+ const push=async(steer:number,throttle:number)=>{
+  const n=Math.hypot(steer,throttle);if(n<.02){await drop();return;}if(!stick){const b=(await job.locator('.pt-stick').boundingBox())!;stick={x:b.x+b.width/2,y:b.y+b.height/2};}
+  if(!held){await page.mouse.move(stick.x,stick.y);await page.mouse.down();held=true;}const m=Math.min(1,n)**(1/1.22)*.915+.085;await page.mouse.move(stick.x+steer/n*m*46,stick.y-throttle/n*m*46);
+ };
+ const m=new ScissorMotion(BAY.x,BAY.z,BAY.heading);let brain=new ScissorAssist(),task='',last=Date.now(),still='',since=last;const said=new Set<string>(),tell=async(b:Beat,l:number)=>{if(!said.has(b+l)){said.add(b+l);await on(b,l);last=Date.now();}};
+ try{while(Date.now()<end){
+  const s=await read(),now=Date.now(),dt=Math.min(.1,(now-last)/1000);last=now;if(s.phase==='result'){await drop();for(const k of [...keys])await key(k,false);await tell('finale',0);return;}
+  const shift=SHIFTS[Number(s.shift)-1],id=Number(s.lamp),lamp=id?lampById(id):null,spot=lamp?lampSpot(lamp):BAY;if(s.phase+id!==task){task=s.phase+id;brain=new ScissorAssist();}
+  const [x,z,heading,floor,speed,steer]=s.lift.split(',').map(Number);Object.assign(m.pose,{x,z,heading,floor,speed,steer,rise:0});
+  if(still!==s.lift+s.aim+s.clamp){still=s.lift+s.aim+s.clamp;since=now;}else if(now-since>30000)throw new Error('Jammed: '+JSON.stringify(s));
+  if(s.focus==='true'&&lamp){
+   await drop();await key('r',false);await key('f',false);await tell('aim',id);const box=(await job.locator('canvas').boundingBox())!,a=aimAt(lamp);
+   for(let i=0;i<16;i++){const q=await read();if(q.focus!=='true')break;const [pan,tilt]=q.aim.split(',').map(Number),miss=Number(q.miss);if(miss<shift.spot*.6)break;
+    const dx=Math.max(-130,Math.min(130,(a.pan-pan)/.0019)),dy=Math.max(-110,Math.min(110,(a.tilt-tilt)/.0019)),cx=box.x+box.width*.5-dx/2,cy=box.y+box.height*.42-dy/2;await page.mouse.move(cx,cy);await page.mouse.down();await page.mouse.move(cx+dx,cy+dy,{steps:12});await page.mouse.up();await page.waitForTimeout(500);}
+   await tell('mark',id);await key(' ',true);const cx=box.x+box.width*.5,cy=box.y+box.height*.42;let px=cx,py=cy;await page.mouse.move(cx,cy);await page.mouse.down();
+   for(let i=0;i<90;i++){const q=await read();if(q.focus!=='true'||Number(q.lamp)!==id)break;const [pan,tilt]=q.aim.split(',').map(Number);if(Number(q.clamp)>.45)await tell('clamp',id);px+=Math.max(-6,Math.min(6,(a.pan-pan)/.0019*.5));py+=Math.max(-6,Math.min(6,(a.tilt-tilt)/.0019*.5));await page.mouse.move(px,py);await page.waitForTimeout(45);}
+   await page.mouse.up();await key(' ',false);await tell('tight',id);last=Date.now();continue;
+  }
+  const crew=s.crew?s.crew.split(',').map(Number):null,walk=shift.walk,out=brain.next(dt,m,{spot,hand:lamp?new LampHand(lamp,aimAt(lamp)):null,shift,solids:solidsOf(shift),crosser:crew&&walk?{x:crew[0],z:crew[1],blocked:!crew[2],ahead:()=>({x:crew[0],z:crew[1]})}:null});if(out.lost)throw new Error('No way: '+JSON.stringify(s));
+  const l=out.input.lift;await key('r',l>.12);await key('f',l<-.12);await push(out.input.steer,out.input.throttle);
+  if(Math.abs(speed)>.4)await tell(lamp?'drive':'home',id);if(l>.12)await tell(floor>2?'raise':'lined',id);if(l<-.12)await tell('lower',id);await page.waitForTimeout(25);
+ }}finally{await drop().catch(()=>{});for(const k of [...keys])await key(k,false).catch(()=>{});}
+ throw new Error('Out of time: '+JSON.stringify(await read()));
+}

@@ -41,6 +41,7 @@ import type { FlooringCrew } from '../flooring/flooring-crew';
 import type { ExteriorJob } from '../stadium-exterior/exterior-job';
 import type { EmptiesJob } from '../empties/empties-job';
 import type { PlantDropShift } from '../site-service/plant-drop-shift';
+import type { LampFocusShift } from '../scissor/lamp-focus-shift';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
 import type { PlantYard } from '../plant/plant-yard';
 import type { SeatingCrew } from '../seating/seating-crew';
@@ -489,10 +490,11 @@ export class LoadOutApp {
   private crewContracts: CrewContracts | null = null;
   private emptiesJob: EmptiesJob | null = null;
   private plantDrop: PlantDropShift | null = null;
+  private lampFocus: LampFocusShift | null = null;
   private exteriorJob: ExteriorJob | null = null;
   private plantYard: PlantYard | null = null;
   private operationsIndex:OperationsIndex|null=null;
-  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
+  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'lamp-focus' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -2493,6 +2495,16 @@ export class LoadOutApp {
     }catch(error){console.error('Empties could not open',error);this.toast('Empties could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
+  private async openLampFocus(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='lamp-focus';this.audio.stopVoice();
+    try{
+      const {LampFocusShift}=await import('../scissor/lamp-focus-shift');
+      this.lampFocus=await LampFocusShift.create(this.appEl,this.audio,()=>{this.lampFocus?.destroy();this.lampFocus=null;this.deactivateOverlay();});
+      this.activateOverlay(this.lampFocus.root,'Lamp Focus: Scissor Lift','open-lamp-focus');
+    }catch(error){console.error('Lamp Focus could not open',error);this.toast('Lamp Focus could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
   private async openPlantDrop(): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='plant-drop';this.audio.stopVoice();
@@ -3433,6 +3445,9 @@ export class LoadOutApp {
         void this.openAdvancedContracts('rigging',dataset.contract);return;
       case 'open-advanced-production':
         void this.openAdvancedContracts('production',dataset.contract);return;
+      case 'open-lamp-focus':
+        void this.openLampFocus();
+        return;
       case 'open-plant-drop':
         void this.openPlantDrop();return;
       case 'open-plant-yard':
@@ -4900,6 +4915,7 @@ export class LoadOutApp {
         this.followspot?.update(dt);
         this.barrierShift?.update(dt, rawDt);
         this.plantDrop?.update(dt, rawDt);
+        this.lampFocus?.update(dt, rawDt);
         this.restockShift?.update(dt,rawDt);
         this.carParkShift?.update(dt,rawDt);
         this.waterRoundShift?.update(dt,rawDt);
