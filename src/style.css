@@ -4398,7 +4398,7 @@ html:has(.app.is-menu) body {
    --ff-radio-height:30px;
    --ff-footer:calc(78px + env(safe-area-inset-bottom));
    --ff-prompt-bottom:calc(62px + env(safe-area-inset-bottom));
-   --ff-side:clamp(122px,18vw,158px);
+   --ff-side:clamp(146px,19.5vw,172px);
  }
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-gamebar {padding-block:max(4px,env(safe-area-inset-top)) 2px;}
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-caption,
@@ -4411,10 +4411,10 @@ html:has(.app.is-menu) body {
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone .ff-stick,
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-direction-buttons {width:85px;height:85px;flex:none}
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone .ff-knob {width:48px;height:48px}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hydraulics {width:calc(var(--ff-side) - 10px);padding:4px;gap:3px}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row {justify-content:space-between;gap:2px}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row span {width:auto;flex:1;min-width:0}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row button {width:38px;height:40px;min-width:38px;min-height:40px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hydraulics {width:calc(var(--ff-side) - 10px);padding:0;gap:4px;justify-content:flex-end}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-controls .pt-lift {flex:1 1 0;min-width:44px;max-width:66px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-controls .pt-lift button {width:100%;height:56px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .pt-lever-knob {left:7px;right:7px}
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-secondary {left:calc(var(--ff-side) + env(safe-area-inset-left));right:calc(var(--ff-side) + env(safe-area-inset-right));top:calc(var(--ff-radio-top) + var(--ff-radio-height));display:flex;flex-direction:row;justify-content:center;gap:3px;background:transparent;}
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-secondary button {min-width:0;flex:1;min-height:44px;padding:4px;font-size:9px}
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-camera-zoom {display:flex}

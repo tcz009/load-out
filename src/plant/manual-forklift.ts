@@ -99,7 +99,7 @@ export class ManualForklift{
   this.idle.setRate((.86+k*.24+(input.lift>0?.08:0))*this.note);this.idle.setVolume(Math.max(.25,.9-k*.5));this.pull?.setRate((.75+k*.65)*this.note);this.pull?.setVolume(k>.05?.25+k*.8:0);
   if(p.speed<-.12){this.beep+=dt;if(this.beep>=.85){this.beep=0;void this.audio.playYard('machine.reverse_beep',{volume:.9});}}else this.beep=.6;
   // Follows the forks, not the lever: silent when they are at either stop.
-  const rate=dt>0?(p.fork-this.last)/dt:0,trimming=!!(input.tilt||input.shift)&&(p.tilt!==this.trim.tilt||p.shift!==this.trim.shift),dir=input.lift&&Math.abs(rate)>.03?Math.sign(rate):trimming?2:0;this.last=p.fork;this.trim={tilt:p.tilt,shift:p.shift};
+  const rate=dt>0?(p.fork-this.last)/dt:0,trimming=!!(input.tilt||input.shift)&&(p.tilt!==this.trim.tilt||p.shift!==this.trim.shift),dir=input.lift&&Math.abs(rate)>.012?Math.sign(rate):trimming?2:0;this.last=p.fork;this.trim={tilt:p.tilt,shift:p.shift};
   if(dir!==this.dir){
    this.mast?.stop(.08);this.mast=null;
    if(dir)this.mast=this.audio.startYardLoop('machine.mast_up',{volume:.75,rate:dir===2?.84:dir>0?1:.8,fadeIn:.05});
