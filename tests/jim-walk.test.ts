@@ -138,6 +138,32 @@ describe('Jim walks with planted feet', () => {
     expect(face()).toBeGreaterThan(rig.root.rotation.y + 0.15);
   });
 
+  it('looks round at a player who moves, then steps round to them without swivelling on his boots', async () => {
+    const { rig, soles, tick } = await walkingJim();
+    rig.standAt(0, GROUND, 0); rig.setFacing(0); tick();
+    rig.faceTo(0.3);
+    for (let i = 0; i < 30; i += 1) tick();
+    expect(rig.walking).toBe(false); // his head is enough for a small move
+    expect(rig.root.rotation.y).toBe(0);
+    rig.faceTo(1.9);
+    let before = soles(), moved = 0, touches = 0, turned = false;
+    for (let i = 0; i < 200; i += 1) {
+      tick(); turned ||= rig.walking;
+      const now = soles();
+      for (const [key, p] of now) {
+        const was = before.get(key)!;
+        if (p.y - GROUND > 0.002 * SIZE || was.y - GROUND > 0.002 * SIZE) continue;
+        moved += Math.hypot(p.x - was.x, p.z - was.z) / SIZE; touches += 1;
+      }
+      before = now;
+    }
+    expect(turned).toBe(true);
+    expect(rig.walking).toBe(false);
+    expect(rig.root.rotation.y).toBeCloseTo(1.9, 2);
+    expect(Math.hypot(rig.root.position.x, rig.root.position.z)).toBeLessThan(0.001);
+    expect((moved / touches) * 60).toBeLessThan(0.002);
+  });
+
   it('a new job puts him straight back on his spot', async () => {
     const { rig, tick } = await walkingJim();
     for (let i = 0; i < 60; i += 1) tick();

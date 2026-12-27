@@ -17,6 +17,8 @@ const FIRST_LIFT = 0.3;
 /** How much heel and toe: a gentler push into the first step, nearly flat as he closes his boots. */
 const FIRST_PUSH = 0.55, LAST_PUSH = 0.85, LAST_HEEL = 0.35;
 const WEIGHT_SHIFT = 0.028;
+/** Turning where he stands: how far round each step takes him, and how little of a stride's swing that needs. */
+const TURN_PER_STEP = 0.75, TURN_SWING = 0.3, TURN_ROLL = 0.3;
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 const smooth = (v: number) => { const t = clamp01(v); return t * t * (3 - 2 * t); };
@@ -60,6 +62,8 @@ export class JimWalk {
   readonly feet: Record<Side, FootTarget>;
   private readonly plants: Record<Side, Plant[]>;
   private readonly curve: { x: number; z: number; s: number }[];
+  /** Set when he only turns round on his spot. */
+  private readonly turning: number | null;
   private readonly length: number;
   private readonly pace: number;
   private readonly first: Side;
@@ -72,13 +76,14 @@ export class JimWalk {
 
   constructor(private readonly gait: JimGait, private readonly from: WalkEnd, private readonly to: WalkEnd, private readonly groundY: number, private readonly scale: number, path = walkPath(from, to)) {
     this.curve = path;
-    const s = this.curve[this.curve.length - 1].s;
-    this.length = s;
-    this.steps = Math.max(3, Math.round(s / (WALK_STEP * scale)) + 1);
-    this.pace = s / (this.steps - 1);
+    const s = this.curve[this.curve.length - 1].s, round = Math.atan2(Math.sin(to.yaw - from.yaw), Math.cos(to.yaw - from.yaw));
+    this.turning = Math.hypot(to.x - from.x, to.z - from.z) < 0.02 * scale ? round : null;
+    this.steps = this.turning === null ? Math.max(3, Math.round(s / (WALK_STEP * scale)) + 1) : Math.max(2, Math.ceil(Math.abs(round) / TURN_PER_STEP) + 1);
+    this.length = this.turning === null ? s : WALK_STEP * scale * (this.steps - 1);
+    this.pace = this.length / (this.steps - 1);
     this.seconds = (this.steps - 1 + STOP_TO) * STEP_SECONDS;
     // Lead with the boot on the side he turns to, so his legs never cross.
-    const bearing = Math.atan2(to.x - from.x, to.z - from.z) - from.yaw;
+    const bearing = this.turning ?? Math.atan2(to.x - from.x, to.z - from.z) - from.yaw;
     this.first = Math.sin(bearing) >= 0 ? 'L' : 'R';
     this.last = this.steps % 2 === 1 ? this.first : this.other(this.first);
     this.plants = { L: [this.plant('L', 0, true)], R: [this.plant('R', 0, true)] };
@@ -89,6 +94,7 @@ export class JimWalk {
       this.plants[side].push({ ...plant, u: i, heel: i === this.steps ? LAST_HEEL : 1, push: i === this.steps - 2 ? LAST_PUSH : 1 });
     }
     this.feet = { L: blank(), R: blank() };
+    if (this.turning !== null) for (const side of SIDES) for (const p of this.plants[side]) { p.heel *= TURN_ROLL; p.push *= TURN_ROLL; }
     this.sample();
   }
 
@@ -106,6 +112,7 @@ export class JimWalk {
 
   private along(s: number): WalkEnd {
     const d = Math.min(this.length, Math.max(0, s));
+    if (this.turning !== null) return { x: this.from.x, z: this.from.z, yaw: this.from.yaw + this.turning * (d / this.length) };
     let i = 1;
     while (i < this.curve.length - 1 && this.curve[i].s < d) i += 1;
     const a = this.curve[i - 1], b = this.curve[i], t = (d - a.s) / Math.max(1e-9, b.s - a.s);
@@ -137,9 +144,9 @@ export class JimWalk {
 
   private sample(dt = 0): void {
     const u = this.time / STEP_SECONDS, n = this.steps, k = u - (n - 1);
-    const stop = smooth((k - STOP_FROM) / 0.5);
-    this.weight = smooth(u / 0.9) * (1 - stop);
-    this.stopping = stop * (1 - smooth((k - 1.3) / (STOP_TO - 1.3)));
+    const stop = smooth((k - STOP_FROM) / 0.5), swing = this.turning === null ? 1 : TURN_SWING;
+    this.weight = smooth(u / 0.9) * (1 - stop) * swing;
+    this.stopping = stop * swing * (1 - smooth((k - 1.3) / (STOP_TO - 1.3)));
     this.stopPhase = clamp01((k - STOP_FROM) / (STOP_TO - STOP_FROM));
     this.phase = THREE.MathUtils.euclideanModulo((u - 1) / 2 + (this.first === 'L' ? 0 : 0.5), STRIDES) / STRIDES;
     const c = this.along(this.distance(u)), back = this.gait.lean * this.scale * this.weight;

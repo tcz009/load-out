@@ -809,7 +809,6 @@ export class SceneController {
     const p=this.gaffer.root.position,scale=this.gaffer.root.scale.x;
     const route=planWarehouseVisit(this.camera,vehicleEnvelope(this.vehicleRig.root),{x:p.x,z:p.z,scale},GROUND_Y);
     if(!route)return false;
-    this.gaffer.setFacing(route.start.yaw);
     if(!this.gaffer.walkTo(route.end,0,route.path))return false;
     this.entryPhase='approach';return true;
   }
@@ -818,7 +817,7 @@ export class SceneController {
     if(this.entryPhase!=='conversation'||!this.gaffer?.canWalk||!this.vehicleRig)return;
     const p=this.gaffer.root.position,scale=this.gaffer.root.scale.x,mark=this.gafferMark(this.vehicleRig.W,this.vehicleRig.D);
     const route=planWarehouseVisit(this.camera,vehicleEnvelope(this.vehicleRig.root),{x:p.x,z:p.z,scale},GROUND_Y,mark);
-    if(route){this.gaffer.setFacing(route.start.yaw);if(this.gaffer.walkTo(route.end,0,route.path)){this.entryPhase='returning';return;}}
+    if(route){if(this.gaffer.walkTo(route.end,0,route.path)){this.entryPhase='returning';return;}}
     // If the player moved the camera the return no longer fits, stay where he
     // already stands instead of snapping the actor to a different place.
     this.entryPhase='ready';
@@ -907,7 +906,8 @@ export class SceneController {
 
   get gafferWalking(): boolean { return this.gaffer?.walking ?? false; }
 
-  private updateCamera(): void {
+  /** `follow` when the view moves while the player watches: he steps round to it. Otherwise he is placed facing it. */
+  private updateCamera(follow = false): void {
     const cosEl = Math.cos(this.elevation);
     const dir = new THREE.Vector3(Math.sin(this.azimuth) * cosEl, Math.sin(this.elevation), Math.cos(this.azimuth) * cosEl);
     const dist = this.baseDistance * this.distanceScale;
@@ -915,26 +915,29 @@ export class SceneController {
     this.camera.lookAt(this.target);
     this.camera.updateMatrixWorld();
     if (this.vehicleRig) this.vehicleRig.setCameraSide(this.camera.position.x - this.vehicleRig.W / 2);
-    this.gaffer?.setFacing(this.yawToPlayer(this.gaffer.root.position.x, this.gaffer.root.position.z));
+    if (!this.gaffer) return;
+    const yaw = this.yawToPlayer(this.gaffer.root.position.x, this.gaffer.root.position.z);
+    if (follow && this.gafferRoot.visible && !this.reducedMotion) this.gaffer.faceTo(yaw);
+    else this.gaffer.setFacing(yaw);
   }
 
   orbitBy(deltaX: number, deltaY: number): void {
     this.autoOrbit = false;
     this.azimuth = Math.max(-1.08, Math.min(1.08, this.azimuth - deltaX));
     this.elevation = Math.max(0.2, Math.min(1.05, this.elevation + deltaY));
-    this.updateCamera();
+    this.updateCamera(true);
   }
 
   zoomBy(factor: number): void {
     this.distanceScale = Math.max(0.6, Math.min(1.65, this.distanceScale * factor));
-    this.updateCamera();
+    this.updateCamera(true);
   }
 
   resetCamera(): void {
     this.azimuth = this.baseAzimuth;
     this.elevation = this.baseElevation;
     this.distanceScale = 1;
-    this.updateCamera();
+    this.updateCamera(true);
   }
 
   getAutoOrbit(): boolean {
@@ -1076,7 +1079,7 @@ export class SceneController {
       const t = Math.min(1, Math.max(0, (this.celebrationElapsed - 0.35) / 1.2));
       this.distanceScale = walk.from + (walk.to - walk.from) * t * t * (3 - 2 * t);
       if (t === 1) this.jimWalk = null;
-      this.updateCamera();
+      this.updateCamera(true);
     }
     if (this.vehicleRig) {
       if (this.celebrationElapsed > 0.55) this.vehicleRig.setWheelSpin(7.5);
@@ -1090,7 +1093,6 @@ export class SceneController {
         if (this.gaffer?.canWalk && this.gafferRoot.visible) {
           const route = this.departureRoute(this.camera, vehicleEnvelope(this.vehicleRig.root));
           if (!route) { this.cancelJimWalk(); return; }
-          this.gaffer.setFacing(route.start.yaw);
           if (this.gaffer.walkTo(route.end, Math.min(.32, this.elevation * .65), route.path)) {
             this.sendOff = 'walking';
             this.jimWalk = null;
@@ -1146,7 +1148,7 @@ export class SceneController {
     this.updateConfetti(dt);
     if (this.autoOrbit) {
       this.azimuth = this.baseAzimuth + Math.sin(time * 0.14) * 0.27;
-      this.updateCamera();
+      this.updateCamera(true);
     }
     if (this.ghostVisible && this.ghostGroup) {
       const pulse = 0.42 + Math.sin(time * 5.5) * 0.06;

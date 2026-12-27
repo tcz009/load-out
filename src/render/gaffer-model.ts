@@ -268,6 +268,10 @@ export class GafferRig {
   private detailedTemplateRequested = false;
   private v3: JimV3 | null = null;
   private walk: JimWalk | null = null;
+  /** Which way he would like to face, how long he has not, and how far his head makes up for it. */
+  private facing: number | null = null;
+  private askew = 0;
+  private glance = 0;
   /** Head lifted to a player whose view is above him, from the end of a walk until he is next placed. */
   private lift = 0;
   private liftGoal = 0;
@@ -626,6 +630,7 @@ export class GafferRig {
   /** Boots on this exact spot. Only walkTo takes him off it. */
   standAt(x: number, groundY: number, z: number): void {
     this.walk = null;
+    this.facing = null;
     this.lift = this.liftGoal = 0;
     this.baseY = groundY;
     this.root.position.set(x, groundY, z);
@@ -633,7 +638,27 @@ export class GafferRig {
 
   /** Turns him on his spot. While he walks, his path decides which way he faces. */
   setFacing(yaw: number): void {
+    this.facing = null;
     if (!this.walk) this.root.rotation.y = yaw;
+  }
+
+  /** Keeps him turned to somebody who moves: eyes and head first, then he steps round. His boots never swivel. */
+  faceTo(yaw: number): void {
+    if (!this.v3) this.setFacing(yaw);
+    else this.facing = yaw;
+  }
+
+  private stepRound(step: number): void {
+    const wanted = this.facing;
+    const off = wanted === null ? 0 : Math.atan2(Math.sin(wanted - this.root.rotation.y), Math.cos(wanted - this.root.rotation.y));
+    const glance = this.walk ? 0 : clamp(off, -0.6, 0.6);
+    this.glance += (glance - this.glance) * (1 - Math.exp(-6 * step));
+    if (wanted === null || this.walk) return;
+    this.askew = Math.abs(off) > 0.16 ? this.askew + step : 0;
+    if (Math.abs(off) < 0.5 && this.askew < 1.6) return;
+    const { x, z } = this.root.position;
+    this.askew = 0;
+    this.walkTo({ x, z, yaw: wanted });
   }
 
   get canWalk(): boolean { return !!this.v3 && !this.walk; }
@@ -644,6 +669,7 @@ export class GafferRig {
     if (!this.v3 || this.walk) return false;
     const { x, z } = this.root.position;
     this.liftGoal = lift;
+    this.facing = null;
     this.walk = new JimWalk(this.v3.gait, { x, z, yaw: this.root.rotation.y }, end, this.baseY, this.root.scale.x * JIM_V3_SCALE, path);
     return true;
   }
@@ -689,6 +715,7 @@ export class GafferRig {
     this.jaw = damp(this.jaw, target, step, target > this.jaw ? 38 : 28);
     const e = this.expr;
     this.root.position.y = this.baseY;
+    this.stepRound(step);
     const walk = this.walk;
     if (walk) {
       walk.advance(step);
@@ -708,7 +735,7 @@ export class GafferRig {
       blink: Math.max(this.lastBlink, e.eyeSquint * 0.6),
       browRaise: e.browRaise,
       headPitch: e.headPitch + e.nod * Math.sin(this.time * 7) * 0.07 - this.lift,
-      headYaw: e.headYaw + (walk?.look ?? 0),
+      headYaw: e.headYaw + (walk?.look ?? 0) + this.glance,
       headRoll: e.headRoll,
     });
   }

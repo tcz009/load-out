@@ -9,7 +9,6 @@ import { JIM_V3_SCALE } from './jim-v3';
 
 /** The 1.79 m rig, a touch larger than life so he reads beside a lorry built in metres. */
 const SITE_SCALE = 1.15 / JIM_V3_SCALE;
-const TURN_RATE = 3;
 
 export type SiteVoice = GafferVoicePlaybackLike & { caption: string };
 export interface SiteJimOptions {
@@ -20,7 +19,7 @@ export interface SiteJimOptions {
   voice: () => SiteVoice;
 }
 
-/** The same one Jim for modes with their own scene: fixed boots, turning only to face the player's view. */
+/** The same one Jim for modes with their own scene: one spot, stepping round to face the player's view. */
 export class SiteJim {
   private readonly rig: GafferRig;
   private speaking: string | null = null;
@@ -43,7 +42,7 @@ export class SiteJim {
 
   /** Returns true when he is in shot, so a scene that draws on demand knows to draw. */
   update(dt: number, time: number, camera: THREE.Camera): boolean {
-    this.face(dt, camera);
+    this.face(camera);
     if (this.options.reducedMotion) this.rig.stopSpeech('reduced-motion');
     else {
       this.listen();
@@ -72,11 +71,10 @@ export class SiteJim {
     this.rig.react(reactionForCue(voice.event), Math.max(1.2, Math.min(2.4, voice.duration * 0.65)));
   }
 
-  private face(dt: number, camera: THREE.Camera): void {
-    const root = this.rig.root;
+  private face(camera: THREE.Camera): void {
     const wanted = Math.atan2(camera.position.x - this.options.x, camera.position.z - this.options.z);
-    const turn = Math.atan2(Math.sin(wanted - root.rotation.y), Math.cos(wanted - root.rotation.y));
-    root.rotation.y += this.faced ? turn * (1 - Math.exp(-dt * TURN_RATE)) : turn;
+    if (this.faced && !this.options.reducedMotion) this.rig.faceTo(wanted);
+    else this.rig.setFacing(wanted);
     this.faced = true;
   }
 }
