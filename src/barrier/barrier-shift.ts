@@ -579,7 +579,9 @@ class BarrierJob {
   if(solo.phase==='approach'||solo.phase==='retreat'){const foot=herasFootSolid(m.panel,'held-foot-on-ground');if(foot)solids.push(foot);}
   solo.elapsed+=dt;m.t+=dt;
   const begin=(phase:SoloMove['phase'])=>{solo.phase=phase;solo.elapsed=0;};
-  const stood=(goal:SoloGrip)=>{const arrived=this.pedestrians.move(actor.root,goal.root,solids,dt*speed);return arrived&&actor.root.position.distanceTo(goal.root)<.04;};
+  const stood=(goal:SoloGrip)=>{const arrived=this.pedestrians.move(actor.root,goal.root,solids,dt*speed);if(!arrived||actor.root.position.distanceTo(goal.root)>=.04)return false;
+   // The last few millimetres count: the hands decide where the kit is, and a panel must leave its foot straight.
+   actor.root.position.copy(goal.root);return true;};
   const attach=(raised:number,yaw:number,facing:number,crouch:number,walk:boolean,delta?:T.Vector3)=>{
    actor.root.rotation.y=facing;const gripHeight=m.from.y+p.height+raised;
    actor.pose(m.t*13,walk&&!fast,crouch,1,gripHeight,contact?{hands:herasGripTargets(contact,yaw,facing,solo.reach,gripHeight),...delta?{gait:herasCarryGait(delta,facing)}:{}}:undefined);
