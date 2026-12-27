@@ -1,6 +1,7 @@
 import {JimReactions,frenzyImpactKind,JIM_IDLE_CUE} from '../game/jim-reactions';
 import {thumbAxes,proportionalDriveSpeed} from './drive-input';
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
+import { teaShift } from '../render/jim-mug';
 import { SiteJim } from '../render/site-jim';
 import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-spot';
 import type { CrewKitDef } from '../game/progression';
@@ -1039,7 +1040,7 @@ export class ForkliftFrenzy {
     this.jimSpot = spot;
     this.jim = new SiteJim(this.scene, {
       kit: this.crewKit, x: spot.x, y: 0.045, z: spot.z, reducedMotion: this.gafferReducedMotion,
-      voice: () => this.audio.getVoicePlaybackState(),
+      voice: () => this.audio.getVoicePlaybackState(), tea: teaShift(this.level.number),
     });
   }
 
@@ -1236,7 +1237,7 @@ export class ForkliftFrenzy {
         if (!this.reactions.impact(frenzyImpactKind(lorryContact,this.carry),this.elapsed,events=>this.sayCues([...events]))) this.sayCues(this.carry ? ['mistake.bump', 'forklift.drop'] : ['mistake.bump']);
       }
       fk.speed = 0;
-    } else if (drivesIntoJim(this.jimSpot, fk, { x: nx, z: nz }, fk.heading, (this.rig?.mastPivot.position.z ?? 1.4) + this.spec.forkLength)) {
+    } else if ([this.jimSpot, this.jim?.caseSpot].some((at) => at && drivesIntoJim(at, fk, { x: nx, z: nz }, fk.heading, (this.rig?.mastPivot.position.z ?? 1.4) + this.spec.forkLength))) {
       this.easterUnsafeContact=true;
       // Jim holds his ground. No damage and no lost points, the truck just stops short of him.
       fk.speed = 0;

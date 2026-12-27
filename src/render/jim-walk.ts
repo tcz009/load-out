@@ -286,23 +286,24 @@ export class JimLegs {
     const a = (upper * upper - lower * lower + d * d) / (2 * d), h = Math.sqrt(Math.max(0, upper * upper - a * a));
     const newKnee = hip.clone().addScaledVector(along, a).addScaledVector(bend, h), newAnkle = hip.clone().addScaledVector(along, d);
     const oldSide = new THREE.Vector3().crossVectors(axis, pole), newSide = new THREE.Vector3().crossVectors(along, bend);
-    this.aim(thigh, knee.clone().sub(hip), oldSide, newKnee.clone().sub(hip), newSide, thigh.getWorldQuaternion(new THREE.Quaternion()));
-    this.aim(shin, ankle.clone().sub(knee), oldSide, newAnkle.clone().sub(newKnee), newSide, shinBefore);
-    this.setWorld(foot, target.turn);
+    aimBone(thigh, knee.clone().sub(hip), oldSide, newKnee.clone().sub(hip), newSide, thigh.getWorldQuaternion(new THREE.Quaternion()));
+    aimBone(shin, ankle.clone().sub(knee), oldSide, newAnkle.clone().sub(newKnee), newSide, shinBefore);
+    turnBone(foot, target.turn);
     toe.quaternion.copy(target.toe);
     toe.updateMatrixWorld(true);
   }
+}
 
-  private aim(bone: THREE.Object3D, was: THREE.Vector3, wasSide: THREE.Vector3, now: THREE.Vector3, nowSide: THREE.Vector3, before: THREE.Quaternion): void {
-    const frame = (dir: THREE.Vector3, sideways: THREE.Vector3) => {
-      const y = dir.clone().normalize(), x = sideways.clone().addScaledVector(y, -sideways.dot(y)).normalize();
-      return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)));
-    };
-    this.setWorld(bone, frame(now, nowSide).multiply(frame(was, wasSide).invert()).multiply(before));
-  }
+/** Turn a bone so that what pointed one way, with its joint facing one side, now points another. */
+export function aimBone(bone: THREE.Object3D, was: THREE.Vector3, wasSide: THREE.Vector3, now: THREE.Vector3, nowSide: THREE.Vector3, before: THREE.Quaternion): void {
+  const frame = (dir: THREE.Vector3, sideways: THREE.Vector3) => {
+    const y = dir.clone().normalize(), x = sideways.clone().addScaledVector(y, -sideways.dot(y)).normalize();
+    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)));
+  };
+  turnBone(bone, frame(now, nowSide).multiply(frame(was, wasSide).invert()).multiply(before));
+}
 
-  private setWorld(bone: THREE.Object3D, world: THREE.Quaternion): void {
-    bone.quaternion.copy(bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
-    bone.updateMatrixWorld(true);
-  }
+export function turnBone(bone: THREE.Object3D, world: THREE.Quaternion): void {
+  bone.quaternion.copy(bone.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(world));
+  bone.updateMatrixWorld(true);
 }

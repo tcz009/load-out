@@ -5,6 +5,7 @@ import { PUBLIC_BASE_URL } from '../assets/public-base';
 import type { CrewKitDef } from '../game/progression';
 import type { GafferReactionName } from './gaffer-animation';
 import { readJimGait, type JimGait } from './jim-gait';
+import { JimTea } from './jim-mug';
 import { JimLegs, type JimWalk } from './jim-walk';
 
 /** The one approved 3D Jim. Nothing else may draw a second one. */
@@ -98,7 +99,10 @@ export class JimV3 {
   readonly root = new THREE.Group();
   readonly head: THREE.Object3D;
   readonly gait: JimGait;
+  /** Made the first time he has a brew. */
+  tea: JimTea | null = null;
   private readonly legs: JimLegs;
+  private readonly model: THREE.Object3D;
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions = {} as Record<JimClip, THREE.AnimationAction>;
   private readonly weights: Record<JimClip, number> = { idle: 1, talk: 0, wave: 0, cheer: 0, point: 0, walk: 0 };
@@ -132,6 +136,7 @@ export class JimV3 {
       }
     });
     this.head = model.getObjectByName('head') ?? model;
+    this.model = model;
     this.legs = new JimLegs(model);
     this.mixer = new THREE.AnimationMixer(model);
     for (const key of Object.keys(JIM_V3_CLIPS) as JimClip[]) {
@@ -148,6 +153,8 @@ export class JimV3 {
     this.mixer.update(0); // a natural stance from the very first frame, even when motion is frozen
     this.headPose.copy(this.head.quaternion);
   }
+
+  brew(): JimTea { return (this.tea ??= new JimTea(this.model)); }
 
   update(step: number, now: JimPerformance): void {
     if (now.reactionGeneration !== this.seenGeneration) {
@@ -181,15 +188,18 @@ export class JimV3 {
     // Head beats sit on top of the clip, so take the last one off before the mixer blends the next frame.
     this.head.quaternion.copy(this.headPose);
     this.legs.release();
+    this.tea?.release();
     this.mixer.update(step);
     this.headPose.copy(this.head.quaternion);
     this.head.quaternion.multiply(this.beat.setFromEuler(this.euler.set(now.headPitch, now.headYaw, now.headRoll)));
     if (now.walk) this.legs.place(now.walk.feet, step);
+    this.tea?.update(step, { talking: now.talking, busy: !!now.walk || this.gesture !== null });
+    const sip = this.tea?.drinking ?? 0;
 
     this.morph('jawOpen', now.jaw);
-    this.morph('mouthNarrow', now.narrow);
+    this.morph('mouthNarrow', Math.max(now.narrow, sip * 0.45));
     this.morph('smile', 0.12 + now.wide * 0.25 + (this.gesture === 'cheer' || this.gesture === 'wave' ? 0.22 : 0));
-    this.morph('blink', now.blink);
+    this.morph('blink', Math.max(now.blink, sip > 0.4 ? (sip - 0.4) * 1.3 : 0));
     this.morph('browUp', now.browRaise * 5);
   }
 
@@ -200,6 +210,7 @@ export class JimV3 {
 
   dispose(): void {
     this.mixer.stopAllAction();
+    this.tea?.dispose();
     this.root.traverse((object) => { if (object instanceof THREE.SkinnedMesh) object.skeleton.dispose(); });
     for (const material of this.ownMaterials) material.dispose();
   }

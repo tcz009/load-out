@@ -14,6 +14,7 @@ import {
   type GafferSpeechStopReason,
 } from './gaffer-model';
 import { walkPath } from './jim-walk';
+import {teaShift} from './jim-mug';
 import {planWarehouseEntrance,planWarehouseVisit} from './jim-entry';
 import { buildEquipmentModel, instantiateEquipment, previewDeckHeight } from './equipment-models';
 import { EnvironmentRig } from './environment-models';
@@ -536,6 +537,7 @@ export class SceneController {
     this.applyViewFraming();
     this.ensureVehicle(level.vehicleId, livery);
     this.ensureGaffer(kit);
+    this.gaffer?.setTea(!this.reducedMotion && teaShift(Number(/^L(\d+)$/.exec(level.id)?.[1])) ? 'in hand' : null);
     this.vehicleRig!.setTailLiftTarget(0);
     this.vehicleRig!.setDoorOpenness(0);
     this.vehicleRig!.setDoorOpenness(1);

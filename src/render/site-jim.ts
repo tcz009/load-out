@@ -5,6 +5,7 @@ import { rememberBorrowedResources, type Owned } from './dispose-scene';
 import type { GafferReactionName } from './gaffer-animation';
 import { GafferRig } from './gaffer-model';
 import { speechClockFromVoicePlayback, type GafferVoicePlaybackLike } from './gaffer-speech';
+import { MUG_ON_CASE, CASE_CENTRE, buildJimCase, buildJimMug } from './jim-mug';
 import { JIM_V3_SCALE } from './jim-v3';
 
 /** The 1.79 m rig, a touch larger than life so he reads beside a lorry built in metres. */
@@ -17,13 +18,19 @@ export interface SiteJimOptions {
   reducedMotion: boolean;
   /** What the game is playing right now; the sound itself moves his mouth. */
   voice: () => SiteVoice;
+  /** His mug of tea is on his kit case beside him today. */
+  tea?: boolean;
 }
+/** With his case in front of him he only steps round this far, so he never turns through it. */
+const BESIDE_CASE = { least: -0.55, most: 1.55 };
 
 /** The same one Jim for modes with their own scene: one spot, stepping round to face the player's view. */
 export class SiteJim {
   private readonly rig: GafferRig;
   private speaking: string | null = null;
   private faced = false;
+  private home = 0;
+  private kitCase: THREE.Group | null = null;
   private readonly frustum = new THREE.Frustum();
   private readonly view = new THREE.Matrix4();
   private readonly bounds = new THREE.Sphere();
@@ -34,6 +41,13 @@ export class SiteJim {
     this.rig.standAt(options.x, options.y, options.z);
     this.bounds.set(new THREE.Vector3(options.x, options.y + 1.1, options.z), 1.6);
     parent.add(this.rig.root);
+  }
+
+  /** Middle of his kit case on the ground, when he has it out. */
+  get caseSpot(): { x: number; z: number } | null {
+    if (!this.kitCase) return null;
+    const { x, z } = this.kitCase.localToWorld(new THREE.Vector3(CASE_CENTRE.x, 0, CASE_CENTRE.z));
+    return { x, z };
   }
 
   react(reaction: GafferReactionName, seconds = 2): void {
@@ -59,6 +73,7 @@ export class SiteJim {
     rememberBorrowedResources(this.rig.root, borrowed);
     this.rig.root.removeFromParent();
     this.rig.dispose();
+    if (this.kitCase) { rememberBorrowedResources(this.kitCase, borrowed); this.kitCase.removeFromParent(); }
   }
 
   private listen(): void {
@@ -73,8 +88,29 @@ export class SiteJim {
 
   private face(camera: THREE.Camera): void {
     const wanted = Math.atan2(camera.position.x - this.options.x, camera.position.z - this.options.z);
-    if (this.faced && !this.options.reducedMotion) this.rig.faceTo(wanted);
-    else this.rig.setFacing(wanted);
-    this.faced = true;
+    if (!this.faced) {
+      this.faced = true;
+      this.home = wanted;
+      this.rig.setFacing(wanted);
+      if (this.options.tea) this.setOutCase();
+    } else if (this.options.reducedMotion) this.rig.setFacing(this.kitCase ? this.home : wanted);
+    else if (!this.kitCase) this.rig.faceTo(wanted);
+    else {
+      const off = Math.atan2(Math.sin(wanted - this.home), Math.cos(wanted - this.home));
+      this.rig.faceTo(this.rig.wantsCase ? this.home : this.home + Math.max(BESIDE_CASE.least, Math.min(BESIDE_CASE.most, off)));
+    }
+  }
+
+  private setOutCase(): void {
+    const mug = buildJimMug();
+    mug.position.copy(MUG_ON_CASE.position);
+    mug.rotation.y = MUG_ON_CASE.yaw;
+    this.kitCase = buildJimCase().add(mug);
+    this.kitCase.position.set(this.options.x, this.options.y, this.options.z);
+    this.kitCase.rotation.y = this.home;
+    this.kitCase.scale.setScalar(SITE_SCALE * JIM_V3_SCALE);
+    this.rig.root.parent!.add(this.kitCase);
+    this.kitCase.updateMatrixWorld(true);
+    if (!this.options.reducedMotion) this.rig.setTea(mug);
   }
 }
