@@ -3,6 +3,7 @@ import * as T from 'three';
 import { human,pose } from '../barrier/barrier-shift';
 import { addBox,addCylinder } from '../forklift/forklift-rigs';
 import type { AudioEngine } from '../game/audio';
+import {JobSound} from '../game/job-sound';
 import { appendTile,checkpointCount,validRoute,recordFlooringProgress, type RouteContract } from './route-plan';
 
 type Phase='plan'|'building'|'ready'|'open';
@@ -12,7 +13,9 @@ const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 export class AdvancedFlooringRoute{
  readonly root:HTMLElement;private readonly scene=new T.Scene();private readonly renderer:T.WebGLRenderer;private readonly camera=new T.OrthographicCamera(-5,5,5,-5,.1,80);
  private phase:Phase='plan';private path:number[];private message='';private elapsed=0;private cells:T.Mesh[]=[];private panels:T.Group[]=[];private guests:ReturnType<typeof human>[]=[];private observer:ResizeObserver;private abort=new AbortController();private view:HTMLElement;private cursor=0;private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private readonly contract:RouteContract,private audio:AudioEngine,private exit:()=>void){
+  this.sound=new JobSound(audio);
   this.path=[contract.start];
   this.root=document.createElement('section');this.root.className='floor-route';this.root.dataset.route=contract.id;
   this.root.innerHTML='<header class="route-brief"><div><small>FLOORING CREW · ADVANCED CONTRACT</small><h3>'+contract.title+'</h3><p>'+contract.caption+'</p></div><button data-route-action="exit">Shifts</button></header><div class="route-scene" aria-label="3D festival site route preview"></div><div class="route-planner"><div class="route-meta"><strong data-route-stock></strong><small data-route-checkpoints></small></div><div class="route-grid" aria-label="Site plan"></div><p class="route-legend"><span>▣ Fenced</span><span>● Checkpoint</span><span>■ Planned</span></p></div><div class="route-footer"><p data-route-message aria-live="polite"></p><div class="route-buttons"><button data-route-action="undo">Undo tile</button><button data-route-action="reset">Reset</button><button data-route-action="submit">Build route</button><button data-route-action="open" hidden>Open route</button><button data-route-action="again" hidden>Play again</button></div></div>';
@@ -80,7 +83,7 @@ export class AdvancedFlooringRoute{
  update(dt:number){
   if(this.phase==='building'){
    this.elapsed+=dt;const step=this.reduced?.04:.24;
-   const n=Math.min(this.path.length,Math.floor(this.elapsed/step)+1);if(n!==this.cursor){this.cursor=n;this.refresh();}
+   const n=Math.min(this.path.length,Math.floor(this.elapsed/step)+1);if(n!==this.cursor){this.cursor=n;if(n%2||n===this.path.length)this.sound.land('rubber_ramp',.65);this.refresh();}
    if(this.cursor===this.path.length){this.phase='ready';this.message='';this.refresh();}
   }
   if(this.phase==='open'){
@@ -89,5 +92,5 @@ export class AdvancedFlooringRoute{
   }
   this.renderer.render(this.scene,this.camera);
  }
- destroy(){this.abort.abort();this.observer.disconnect();const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),textures=new Set<T.Texture>();this.scene.traverse(o=>{if(o instanceof T.Mesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);}});for(const m of ms)if('map'in m&&m.map instanceof T.Texture)textures.add(m.map);textures.forEach(t=>t.dispose());gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){this.sound.dispose();this.abort.abort();this.observer.disconnect();const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),textures=new Set<T.Texture>();this.scene.traverse(o=>{if(o instanceof T.Mesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])ms.add(m);}});for(const m of ms)if('map'in m&&m.map instanceof T.Texture)textures.add(m.map);textures.forEach(t=>t.dispose());gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
