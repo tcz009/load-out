@@ -47,39 +47,39 @@ c=np.zeros((len(p),3));o=np.zeros((len(p),3));o[:,0]=1;H=np.zeros(len(p));x,y,z=
 loc=lambda R:((uv_[:,0]-R[0])/(R[2]-R[0]),(uv_[:,1]-R[1])/(R[3]-R[1]))
 gq=lambda cx,cy,rx,ry:np.exp(-((X_-cx)/rx)**2-((y-cy)/ry)**2)
 # skin and ears
-s=k1=='skin';e_=k1=='ear';l_=k1=='lid';n_k=k1=='nose';sl=s|e_|l_|n_k;SKIN=hexl('#cf7a48')
-sk=np.repeat(SKIN[None],len(p),0)*(1+.10*(noise(p*70)-.5)+.09*(noise(p*230+5)-.5))[:,None]
-sk=mix(sk,hexl('#dc9a5c'),.62*gq(.02,1.590,.085,.034)+.30*gq(.125,1.545,.030,.030))        # yellower forehead and temples
-sk=mix(sk,hexl('#b5714e'),.55*ss(1.420,1.375,y)*ss(-.02,.05,z))                          # cooler round the jaw
+s=k1=='skin';e_=k1=='ear';l_=k1=='lid';n_k=k1=='nose';sl=s|e_|l_|n_k;SKIN=hexl('#d17e4c')
+sk=np.repeat(SKIN[None],len(p),0)*(1+.05*(noise(p*70)-.5)+.05*(noise(p*230+5)-.5))[:,None]
+sk=mix(sk,hexl('#d5935c'),.50*gq(.02,1.590,.085,.034)+.30*gq(.125,1.545,.030,.030))        # yellower forehead and temples
+sk=mix(sk,hexl('#c58055'),.45*ss(1.420,1.375,y)*ss(-.02,.05,z)*ss(1.285,1.31,y))                          # cooler round the jaw
 nd=np.linalg.norm((p-NOSE)/(NR*1.03),axis=1);nose=np.where(n_k,1-.55*ss(.30,.85,(y-NOSE[1])/NR[1])*ss(.9,.2,(z-NOSE[2])/NR[2]),ss(1.30,.92,nd)*ss(.17,.195,z)*(1-.55*ss(.30,.85,(y-NOSE[1])/NR[1])))
-wing=np.exp(-((((np.c_[ax,y,z])-[.0385,1.4640,.1840])/[.024,.022,.030])**2).sum(1));cheek=np.exp(-(((np.c_[ax,y,z]-[.092,1.468,.150])/[.034,.026,.06])**2).sum(1))
-sk=mix(sk,hexl('#d0502f'),.80*nose);sk=mix(sk,hexl('#cc5836'),.55*wing*(1-nose));sk=mix(sk,hexl('#d25f3e'),.62*cheek)
+wing=np.exp(-((((np.c_[ax,y,z])-[.0385,1.4640,.1840])/[.024,.022,.030])**2).sum(1));cheek=np.exp(-(((np.c_[ax,y,z]-[.088,1.474,.150])/[.036,.026,.06])**2).sum(1))
+sk=mix(sk,hexl('#cb5233'),.66*nose);sk=mix(sk,hexl('#cf6845'),.45*wing*(1-nose));sk=mix(sk,hexl('#cf5a3c'),.62*cheek)
 sk=mix(sk,hexl('#c4502f'),.60*e_);
-under=np.exp(-(((ax-.058)/.030)**2+((y-1.4875)/.0070)**2))*(z>.1);sk=mix(sk,sk*np.array([.86,.72,.70]),under*.8)
+under=np.exp(-(((ax-.058)/.030)**2+((y-1.4875)/.0070)**2))*(z>.1);sk=mix(sk,hexl('#dc7f5a'),under*.35)
 # stubble
-jaw=ss(1.452,1.406,y+.16*np.maximum(0,X_-.115))*ss(1.262,1.300,y)*ss(-.02,.05,z);lipz=np.exp(-((ax/.062)**2+((y-MY)/.017)**2)**2)*(z>.12);jaw=jaw*(1-lipz)
-dots=.5*noise(p*[900,620,900])+.5*noise(p*[1400,1000,1400]+3);st=jaw*(.45+.8*ss(.52,.70,dots));sk=mix(sk,hexl('#6d564e'),st*.36)
+jaw=ss(1.440,1.392,y-.10*np.maximum(0,X_-.10))*ss(1.262,1.300,y)*ss(-.02,.05,z);lipz=np.exp(-((ax/.062)**2+((y-MY)/.017)**2)**2)*(z>.12);jaw=jaw*(1-lipz)
+dots=.5*noise(p*[900,620,900])+.5*noise(p*[1400,1000,1400]+3);st=jaw*(.45+.8*ss(.52,.70,dots));sk=mix(sk,hexl('#6d564e'),st*.24)
 # fine creases sit on the sculpted folds
 ln=lambda cy,k,wd:np.exp(-((y-cy)/k)**2)*wd
 fore=sum(ln(yy+cc*np.cos(X_*36)+.0010*noise(p*40),.0016,ss(.100,.055,X_)) for yy,cc in((1.5945,.004),(1.6050,.003),(1.6150,.002)))
 crow=sum(ln(yy+sl_*(X_-.118),.0015,ss(.112,.120,X_)*ss(.150,.132,X_)) for yy,sl_ in((1.545,.42),(1.5375,.22),(1.5305,.04),(1.523,-.16),(1.516,-.36)))
 smile=seg(X_,y,SMILE,.0034)*ss(1.390,1.410,y);bag=seg(X_,y,[(.040,1.4855),(.060,1.4765),(.090,1.4790),(.108,1.4900)],.0020)*.35+seg(X_,y,[(.046,1.4925),(.070,1.4860),(.100,1.4915)],.0014)*.25
-glab=np.exp(-((X_-.0095-.08*np.maximum(0,y-1.565))/.0016)**2)*ss(1.552,1.561,y)*ss(1.598,1.588,y);cleft=np.exp(-(X_/.0028)**2)*np.exp(-((y-1.335)/.013)**2)
-lines=np.clip(fore*.45+crow*.5+smile*.8+bag*.7+glab*.35+cleft*.8,0,1.2)*(z>.02)*s
+glab=np.exp(-((X_-.0095-.08*np.maximum(0,y-1.565))/.0016)**2)*ss(1.552,1.561,y)*ss(1.598,1.588,y);cleft=np.exp(-(X_/.0028)**2)*np.exp(-((y-1.347)/.011)**2)
+lines=np.clip(fore*.12+crow*.14+smile*.22+cleft*.5,0,1.2)*(z>.02)*s
 sk=mix(sk,sk*np.array([.66,.42,.36]),lines*.62)
 H+=s*(-lines*.0009+.00016*(noise(p*620)-.5)+.00026*(noise(p*240)-.5)+st*.00014*ss(.55,.8,dots))+n_k*(.00018*(noise(p*520)-.5)+.00020*(noise(p*200)-.5))+e_*.0002*(noise(p*240)-.5)
 # lips and the inside of the mouth
 RING=np.zeros(len(P1));RING[:NRG*(K+1)]=np.repeat(np.arange(NRG),K+1);rg=(RING[tv]*w).sum(1);lipc=np.where(rg<=3.4,1,ss(6.3,4.7,rg))*s
 sk=mix(sk,hexl('#b4493a')*(1+.18*(noise(np.c_[np.arctan2(x,z)*170,y*30,z*0])-.5))[:,None],lipc*.62);sk=mix(sk,hexl('#6b1f1a'),s*ss(4.1,3.3,rg)*.85);sk=mix(sk,hexl('#4a0f10'),s*(rg<3.0)*ss(3.0,1.6,rg))
 # painted-in depth: the soft warm shadow the icon has round every form
-shade=np.clip(ao/np.where(e_,.95,.80),0,1)**np.where(e_,1.6,1);low_=np.array([.46,.24,.20]);sk=sk*(low_+(1-low_)*shade[:,None]**1.15)
-c[sl]=sk[sl];rough[sl]=(.50+.10*(noise(p*240)-.5)-.19*nose-.08*cheek+.12*jaw-.16*lipc)[sl]
+shade=np.clip(ao/np.where(e_,.95,.80),0,1)**np.where(e_,1.6,1);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*shade[:,None]**1.15)
+c[sl]=sk[sl];rough[sl]=(.62+.08*(noise(p*240)-.5)-.13*nose-.04*cheek+.06*jaw-.16*lipc)[sl]
 # lids: lash line, warm fold
 lv=loc(R_LID)[1];up_=lv<.5;v=np.where(up_,lv*2,lv*2-1);lu_=np.abs(loc(R_LID)[0]-.5)*168;lc=mix(sk*np.array([1,.93,.90]),hexl('#1a0f0d'),ss(56,50,lu_)*ss(.17,.11,v)*np.where(up_,1,.35));c[l_]=lc[l_];rough[l_]=.46
 # brows, moustache: fine strands, near black
-b=k1=='tash';uu,vv=loc(R_TASH);sn=.62*noise(np.c_[uu*30+1.5*vv,vv*2.4,uu*0])+.38*noise(np.c_[uu*62+2*vv,vv*4,uu*0+9]);hc=mix(np.repeat(hexl('#0d0908')[None],len(p),0),hexl('#3a2f2c'),ss(.52,.90,sn))*(.45+.55*np.clip(ao/.7,0,1))[:,None];c[b]=hc[b];H[b]=(sn*.0017)[b];rough[b]=(.58-.08*sn)[b]
-b=k1=='hair';uu,vv=loc(R_HAIR);cn=np.clip((uu*3).astype(int),0,2);sn=.6*noise(np.c_[uu*66+1.2*vv,vv*2.2,cn*3.])+.4*noise(np.c_[uu*120+2*vv,vv*3.6,cn*3.+9]);tip=np.array([.03,.17,.55])[cn]*(.35+.65*ss(.05,.75,vv));g_=np.clip(tip*(.45+1.1*sn),0,1)
-hc=mix(np.repeat(hexl('#110d0c')[None],len(p),0),hexl('#a39b94'),g_)*(.55+.80*sn)[:,None]*(.40+.60*ss(.0,.35,vv))[:,None];c[b]=hc[b];H[b]=(sn*.0013)[b];rough[b]=.62
+b=(k1=='tash')|(k1=='curl');uu,vv=loc(R_TASH);sn=.45*noise(np.c_[uu*26+1.2*vv,vv*1.6,uu*0])+.55*noise(np.c_[uu*70+1.6*vv,vv*2.2,uu*0+9]);hc=mix(np.repeat(hexl('#080605')[None],len(p),0),hexl('#4a4346'),ss(.52,.80,sn))*(.35+.65*np.clip(ao/.75,0,1))[:,None];c[b]=hc[b];H[b]=(sn*.0016)[b];rough[b]=.55
+b=k1=='hair';hp_=p[b];ha_=np.degrees(np.arctan2(np.abs(hp_[:,0]),hp_[:,2]));ps,al=flow(ha_,hp_[:,1]);lk,li_=lockshape(ps,al);sn=.4*noise(np.c_[ps*330+7,al*9,li_*.37])+.6*noise(np.c_[ps*640+3,al*12,li_*.61]);cv=ao[b]
+hc=mix(np.repeat(hexl('#0c0a0b')[None],len(hp_),0),hexl('#6c676b'),ss(.45,.80,sn)*(.20+.80*lk)*.80)*(.22+.78*ss(.0,.75,lk))[:,None]*(.45+.55*np.clip(cv/.7,0,1))[:,None];c[b]=hc;H[b]=.0030*lk+.0010*sn;rough[b]=.55
 # eyes
 b=(k1=='eyeL')|(k1=='eyeR');uu,vv=loc(R_EYE);dx,dy=(uu-.5)*2,(.5-vv)*2;r_=np.hypot(dx,dy);IR=(np.degrees(np.arcsin(.0172/.035))/100)**.7;q_=r_/IR;an=np.arctan2(dy,dx);fib=noise(np.c_[np.cos(an)*9,np.sin(an)*9,q_*1.2])
 ew=mix(np.repeat(hexl('#f3eee6')[None],len(p),0),hexl('#d79a8c'),ss(.62,.98,r_)*.8);ir=mix(np.repeat(hexl('#40220f')[None],len(p),0),hexl('#7f4b1d'),ss(.35,.75,fib)*ss(.98,.6,q_)*ss(.40,.6,q_));ir=ir*(1+.9*ss(.1,.8,-dy/IR))[:,None];ir=mix(ir,hexl('#120805'),ss(.80,.98,q_));ir=mix(ir,hexl('#040202'),ss(.68,.60,q_))
@@ -97,10 +97,14 @@ def addtex(data):
   g.views.append(bytearray(data));g.j['bufferViews'].append({'buffer':0,'byteLength':len(data)});g.j['images'].append({'bufferView':len(g.views)-1,'mimeType':'image/jpeg'});t=dict(g.j['textures'][0]);t['source']=len(g.j['images'])-1;g.j['textures'].append(t);return len(g.j['textures'])-1
 tc_,tn_,to_=addtex(jpg(srgb(sheet(c,SKIN)),'fc',88)),addtex(jpg(sheet(nm_*.5+.5,[.5,.5,1]),'fn',85)),addtex(jpg(sheet(o,[1,.6,0]),'fo',80))
 m=json.loads(json.dumps(g.j['materials'][1]));m['name']='Jim_Face';m['doubleSided']=True;r=m['pbrMetallicRoughness'];r['baseColorTexture']['index']=tc_;r['metallicRoughnessTexture']['index']=to_;m['normalTexture']['index']=tn_;m['occlusionTexture']['index']=to_;g.j['materials'].append(m);SKIN_MAT=len(g.j['materials'])-1
-# ---- the old sheet now only dresses the hat and scalp, so half its size is plenty
-nrm,col,orm=bmp(im(3),'hn'),lin(bmp(im(4),'hc')),bmp(im(5),'ho')
-h2,t2,w2,ps2=uvmap(HP,HU,HT,S);lk=HL[HT[t2[h2],0]];cc=col[h2];lum=cc@[.3,.6,.1];sat=(cc.max(1)-cc.min(1))/np.maximum(cc.max(1),1e-6);hat=lk!=CAP;q=ps2[h2].astype(float);wt=hat&(sat<.25)&(lum>.25);cc[wt]=cc[wt]*np.array([.95,.925,.885])*(1+.05*(noise(q[wt]*40)-.5))[:,None];cc[~hat]=hexl('#15100f');rr=orm[h2];rr[hat,1]=np.clip(rr[hat,1]*.62,.22,.5);rr[~hat]=[1,.7,0];col[h2]=cc;orm[h2]=rr
-half=lambda a:(a[::2,::2]+a[1::2,::2]+a[::2,1::2]+a[1::2,1::2])/4
-g.image(4,jpg(srgb(half(spread(col,h2))),'c2',88));g.image(5,jpg(half(spread(orm,h2)),'o2',82));g.image(3,jpg(half(nrm),'n2',86))
+# ---- the hat's own small sheet: pale shell, blue mark, black strap
+S2=512;HA=sky_seen(HP,HN,np.concatenate([scatter(P1,T1),scatter(HP,HT)]));h2,t2,w2,ps2=uvmap(HP,HU,HT,S2);tv2=HT[t2[h2]];ha=np.clip((HA[tv2]*w2).sum(1)/.85,0,1);k2=HK[tv2[:,0]];q=ps2[h2].astype(float);ha=np.where((k2=='shell')&(np.abs(q[:,0])>.140)&(q[:,1]>1.60),np.maximum(ha,.86),ha)
+hc2=np.repeat(hexl('#c6bfc0')[None],len(q),0)*(1+.03*(noise(q*40)-.5))[:,None]*(np.array([.60,.52,.50])+(1-np.array([.60,.52,.50]))*ha[:,None]);hc2[k2=='mark']=hexl('#0f2fc4');hc2[k2=='strap']=hexl('#17161a')
+def sheet2(v,fill):a=np.zeros((S2,S2,3))+fill;a[h2]=v;return spread(a,h2,10)
+for (cu,cv),cc in(((.08,.94),hexl('#c6bfc0')),((.50,.94),hexl('#17161a')),((.90,.94),hexl('#0f2fc4'))):pass
+def patch(a,cu,v):y0,x0=int(.94*S2),int(cu*S2);a[y0-14:y0+14,x0-20:x0+20]=v;return a
+C2=sheet2(hc2,hexl('#c6bfc0'));O2=sheet2(np.c_[.3+.7*ha,np.where(k2=='mark',.75,.46),np.zeros(len(q))],[1,.40,0])
+for cu,v in((.08,'#c6bfc0'),(.50,'#17161a'),(.90,'#0f2fc4')):C2=patch(C2,cu,hexl(v));O2=patch(O2,cu,[1,{.08:.46,.50:.55,.90:.75}[cu],0])
+g.image(4,jpg(srgb(C2),'c2',88));g.image(5,jpg(O2,'o2',82));g.image(3,jpg(np.zeros((16,16,3))+[.5,.5,1],'n2',86))
 # --- arms and hands to the same skin
 bq=g.j['meshes'][0]['primitives'][0];bP=g.get(bq['attributes']['POSITION']).astype(float);bU=g.get(bq['attributes']['TEXCOORD_0']);bT=g.get(bq['indices']).ravel().reshape(-1,3).astype(int);_,bl=parts(bP,bT.ravel());arm=np.isin(bl[bT[:,0]],[0,8302]);bc_=lin(bmp(im(1),'bc'));bh,_,_,bp_=uvmap(bP,bU,bT[arm],S);a=bc_[bh];rf=np.median(a,0);sh=np.clip((a/rf).mean(1),.3,1.4)[:,None];q3=bp_[bh].astype(float);na=SKIN*.97*(1+(sh-1)*np.array([.75,.95,1.]))*(1+.10*(noise(q3*90)-.5)+.06*(noise(q3*300)-.5))[:,None];nail=(a[:,2]/a[:,0]>rf[2]/rf[0]*2.0);na[nail]=(na*np.array([1.12,1.12,1.15]))[nail];bc_[bh]=na;bc_=np.where(bh[...,None],bc_,bc_);g.image(1,jpg(srgb(bc_),'b2',86))

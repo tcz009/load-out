@@ -19,7 +19,7 @@ const STUDIO = `#include <lights_fragment_begin>
 #ifdef TONE_MAPPING
   float jimLift = 1.0;
 #else
-  float jimLift = 1.75; // Forklift Frenzy draws without a film curve, which leaves a face under a brim too dark
+  float jimLift = 1.6; // Forklift Frenzy draws without a film curve, which leaves a face under a brim too dark
 #endif
 { IncidentLight jimLight; jimLight.visible = true;
   jimLight.color = jimKey * jimLift * (0.35 + 0.65 * jimOpen); jimLight.direction = normalize(vec3(-0.5, 0.55, 0.67));
@@ -42,7 +42,7 @@ const KIT = {
   diffuseColor.rgb = mix(c, jimKit * c.r, cloth); }`,
   hat: `{ vec3 c = diffuseColor.rgb; float top = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b));
   float shell = (1.0 - smoothstep(0.2, 0.35, (top - low) / max(top, 0.0001))) * smoothstep(0.12, 0.22, top);
-  diffuseColor.rgb = mix(c, jimKit * min(1.0, c.g / 0.64), shell); }`,
+  diffuseColor.rgb = mix(c, jimKit * min(1.0, c.g / 0.52), shell); }`,
 };
 
 export function dressJim(source: THREE.MeshStandardMaterial, studio: JimStudio, kit?: { part: keyof typeof KIT; colour: string }): THREE.MeshStandardMaterial {

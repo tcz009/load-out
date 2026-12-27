@@ -216,7 +216,7 @@ export class JimTea {
 }
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 /** His lower lip, from his head joint. */
-const LIP = new THREE.Vector3(0, 0.062, 0.19);
+const LIP = new THREE.Vector3(0, 0.062, 0.202);
 /** Where the mug stands on the case built by buildJimCase, handle towards him. */
 export const MUG_ON_CASE = { position: REST, yaw: -0.15 };
 export const CASE_CENTRE = { x: CASE.x, z: CASE.z };

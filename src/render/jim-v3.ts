@@ -12,8 +12,8 @@ import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type JimWalk } from './jim-walk';
 
 /** The one approved 3D Jim. Nothing else may draw a second one. */
-export const JIM_V3_FILENAME = 'jim-v3-mobile-989f778a.glb';
-export const JIM_V3_SHA256 = '989f778a6c9e29b22f1e3ad9f78939504002ce76ff5449cedcd93c81e9d258b2';
+export const JIM_V3_FILENAME = 'jim-v3-mobile-7943ced0.glb';
+export const JIM_V3_SHA256 = '7943ced086f5aa53297eef20f55cdfd1d74d931193638421fba925741db47ade';
 /** Authored at 1.79 m; the bay is drawn larger than life, so match the height the camera already frames. */
 export const JIM_V3_SCALE = 2.156;
 /** Authored body clips in use. Walk gives his own carriage; the recorded gait (jim-gait.ts) moves it, only ever under planned footsteps. */
@@ -229,10 +229,10 @@ export class JimV3 {
     if (!this.skylight) return;
     const { r, g, b } = this.skylight.color;
     const day = THREE.MathUtils.smoothstep((0.2126 * r + 0.7152 * g + 0.0722 * b) * this.skylight.intensity, 0, 0.5);
-    for (const surface of this.surfaces) surface.envMapIntensity = 0.18 + 0.12 * day;
+    for (const surface of this.surfaces) surface.envMapIntensity = 0.15 + 0.06 * day;
     this.studio.key.value.setRGB(1, 0.9, 0.76);
     if (this.sun) this.studio.key.value.lerp(this.sun.color, 0.3);
-    this.studio.key.value.multiplyScalar(1.45 - 0.35 * day);
+    this.studio.key.value.multiplyScalar(1.4 - 0.65 * day);
     this.studio.rim.value.setRGB(0.95 - 0.35 * day, 1.15 - 0.45 * day, 1.6 - 0.7 * day);
   }
 
