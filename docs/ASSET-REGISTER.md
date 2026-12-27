@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 372 total — 330 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 373 total — 331 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -49,13 +49,13 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
 | Equipment thumbnails (`equipment`) | 292 | 292 | 0 | 0 | 0 | P0:0 P1:3 P2:289 P3:0 |
-| Vehicles, liveries & 3D models (`vehicle`) | 27 | 25 | 0 | 0 | 2 | P0:0 P1:12 P2:8 P3:7 |
+| Vehicles, liveries & 3D models (`vehicle`) | 28 | 26 | 0 | 0 | 2 | P0:0 P1:13 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **372** | **330** | **1** | **1** | **40** | P0:6 P1:31 P2:323 P3:12 |
+| **Total** | **373** | **331** | **1** | **1** | **40** | P0:6 P1:32 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -166,6 +166,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.plant-lowloader-kit` | Plant transporter kit for SF44 | `production` | P1 | `public/assets/site-service-kit/models/plant-lowloader-kit.glb` | GLB | 20950 triangles, 37 draw calls, 747044 bytes. |
 | `model.equipment.plant-tie-strap` | Plant tie-down strap | `production` | P1 | `public/assets/site-service-kit/models/plant-tie-strap.glb` | GLB | 1376 triangles, 7 draw calls, 64036 bytes. |
 | `model.vehicle.f25-gas-kit` | F25 forklift, gas powered | `production` | P1 | `public/assets/site-service-kit/models/f25-gas-kit.glb` | GLB | 3840 triangles, 11 draw calls, 158780 bytes. |
+| `model.vehicle.truck-forklift` | Truck-mounted forklift | `production` | P1 | `public/assets/site-service-kit/models/truck-forklift.glb` | GLB | 10344 triangles, 29 draw calls, 404440 bytes. |
 | `model.equipment.forklift-gas-cylinder` | Forklift gas cylinder | `production` | P1 | `public/assets/site-service-kit/models/forklift-gas-cylinder.glb` | GLB | 2044 triangles, 4 draw calls, 78192 bytes. |
 | `model.equipment.gas-cylinder-cage` | Gas cylinder cage | `production` | P1 | `public/assets/site-service-kit/models/gas-cylinder-cage.glb` | GLB | 2770 triangles, 8 draw calls, 184084 bytes. |
 
@@ -3812,10 +3813,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.steelshield-transport-stillage` — SteelShield transport stillage
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-transport-stillage.glb` (registry path `assets/blueprint-kit/models/steelshield-transport-stillage.glb`; served from the public root, 41.8 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-transport-stillage.glb` (registry path `assets/blueprint-kit/models/steelshield-transport-stillage.glb`; served from the public root, 48.9 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
-- **Format / max size:** GLB · max 256.0 KB · shipped 41.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 256.0 KB · shipped 48.9 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game-native procedural kit authored for Barrier Logistics
@@ -6938,6 +6939,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.box26` | 26T Box Van 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/vehicles/box26.glb` |
 | `model.vehicle.plant-lowloader-kit` | Plant transporter kit for SF44 | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/plant-lowloader-kit.glb` |
 | `model.vehicle.f25-gas-kit` | F25 forklift, gas powered | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/f25-gas-kit.glb` |
+| `model.vehicle.truck-forklift` | Truck-mounted forklift | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/truck-forklift.glb` |
 
 ### `model.vehicle.transit` — Transit Panel Van 3D model (GLB)
 
@@ -7863,6 +7865,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | Anchor_CylinderSeat |
 | Connection points | Anchor_CrewExchange |
 | Budget | 3840 triangles, 11 draw calls, 158780 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.vehicle.truck-forklift` — Truck-mounted forklift
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/site-service-kit/models/truck-forklift.glb` (registry path `assets/site-service-kit/models/truck-forklift.glb`; served from the public root, 395.0 KB)
+- **Purpose:** The forklift that rides on the back of the SteelShield crew's own lorry.
+- **Screens:** `barrier-logistics`
+- **Format / max size:** GLB · max 512.0 KB · shipped 395.0 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and the lorry fittings. Rebuild with scripts/bake-truck-forklift.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-truck-forklift.py. Drawn from the general shape of the type; no maker name, badge or livery.
+- **Notes:** Three wheels, mast that slides forward between low front legs, operator on the left. Hangs on the lorry by its forks. Game art only.
+- **Tags:** `site-service-kit`, `barrier-logistics`, `plant`
+
+**3D contract — `model.vehicle.truck-forklift`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.24 × 2.36 × 3.21 m (width × height × length), forks in. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | On the ground midway between the two front wheels; forks point to +Z. |
+| Origin | Ground, front axle. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | WheelFrontLeft, WheelFrontRight, SteerRear, WheelRear, MastReach, MastInner, Carriage, Forks, SteeringWheel, Beacon |
+| Materials | Solid PBR materials, no textures. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | ForkSocket |
+| Connection points | LorryMount (LorryPockets, LorryChains), SeatPoint |
+| Budget | 10344 triangles, 29 draw calls, 404440 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 10. Badges & rewards (`reward`)
