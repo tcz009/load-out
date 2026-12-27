@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { aimBone, turnBone } from './jim-walk';
+import { JimArm } from './jim-arm';
 import { ModelBuilder } from './model-builder';
 
 /**
@@ -49,12 +49,6 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 /** Starts and stops with no jolt, as a hand with a full mug does. */
 const gently = (v: number) => { const t = clamp01(v); return t * t * t * (t * (6 * t - 15) + 10); };
 
-/** Which way his left hand faces, in its own joint: along the fingers, up to the thumb, and out of the palm. */
-const THUMB = new THREE.Vector3(0.648, 0, -0.762), PALM = new THREE.Vector3(-0.762, 0, -0.648), FINGERS = new THREE.Vector3(0, 1, 0);
-const HAND_BACK = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(PALM.clone().negate(), THUMB, FINGERS)).invert();
-const GRIP = FINGERS.clone().multiplyScalar(0.088).addScaledVector(PALM, 0.034);
-const CURL = [1.2, 1.5, 0.85];
-
 export interface TeaMoment { talking: boolean; busy: boolean }
 
 export class JimTea {
@@ -68,22 +62,20 @@ export class JimTea {
   private wait = 4;
   private sips = 0;
   private table: THREE.Object3D | null = null;
-  private readonly bones: Record<'spine' | 'chest' | 'head' | 'upper' | 'fore' | 'twist' | 'hand' | 'hips', THREE.Object3D>;
-  private readonly fingers: { bone: THREE.Object3D; grip: THREE.Quaternion; joint: number }[] = [];
+  private readonly bones: Record<'spine' | 'chest' | 'head' | 'hips', THREE.Object3D>;
+  private readonly arm: JimArm;
   private readonly kept: { bone: THREE.Object3D; q: THREE.Quaternion }[];
   private held = false;
+  private still = 0;
+  private readonly hanging: THREE.Quaternion[];
   private hipHeight = 0;
 
   constructor(private readonly model: THREE.Object3D) {
     const bone = (name: string) => model.getObjectByName(name)!;
-    this.bones = { spine: bone('spine'), chest: bone('chest'), head: bone('head'), upper: bone('upper_armL'), fore: bone('forearmL'), twist: bone('forearm_twistL'), hand: bone('handL'), hips: bone('hips') };
-    for (const [n, name] of ['index', 'middle', 'ring', 'pinky'].entries()) for (const joint of [1, 2, 3]) {
-      const b = bone(`${name}${joint}L`);
-      this.fingers.push({ bone: b, joint, grip: new THREE.Quaternion().setFromAxisAngle(THUMB.clone().negate(), CURL[joint - 1] + n * 0.03) });
-    }
-    for (const joint of [1, 2, 3]) this.fingers.push({ bone: bone(`thumb${joint}L`), joint: 0, grip: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0.35, 0.2, 0.9).normalize(), joint === 1 ? 0.1 : -0.3) });
-    const { spine, chest, upper, fore, twist, hand } = this.bones;
-    this.kept = [spine, chest, upper, fore, twist, hand, ...this.fingers.map((f) => f.bone)].map((b) => ({ bone: b, q: new THREE.Quaternion() }));
+    this.bones = { spine: bone('spine'), chest: bone('chest'), head: bone('head'), hips: bone('hips') };
+    this.arm = new JimArm(model, 'L');
+    this.kept = [this.bones.spine, this.bones.chest, ...this.arm.moves].map((b) => ({ bone: b, q: new THREE.Quaternion() }));
+    this.hanging = this.arm.bones.map((b) => b.quaternion.clone());
     this.hipHeight = this.bones.hips.position.y;
     this.mug.visible = false;
     model.add(this.mug);
@@ -115,9 +107,13 @@ export class JimTea {
   update(dt: number, moment: TeaMoment): void {
     this.decide(dt, moment);
     this.drinking = 0;
-    if (this.move === 'free') return;
+    // Talking with both hands would put this one through his case, so it hangs by his side until he has his mug.
+    this.still += ((this.move === 'free' && this.table && moment.talking ? 1 : 0) - this.still) * (1 - Math.exp(-9 * dt));
+    if (this.move === 'free' && this.still < 0.001) return;
     for (const k of this.kept) k.q.copy(k.bone.quaternion);
     this.held = true;
+    this.arm.bones.forEach((bone, i) => bone.quaternion.slerp(this.hanging[i], this.still));
+    if (this.move === 'free') return;
     const length = SECONDS[this.move], t = length ? clamp01(this.time / length) : 1, s = gently(t);
     // He leans and looks to the case while he reaches, and tips his head back to drink.
     const lean = this.move === 'reach' ? s : this.move === 'lift' ? 1 - s : this.move === 'place' ? s : this.move === 'withdraw' ? 1 - s : 0;
@@ -151,25 +147,27 @@ export class JimTea {
     const mug = this.mugTurn(this.now);
     this.mug.position.copy(this.now.p);
     this.mug.quaternion.copy(mug);
-    this.arm(this.now.p.clone().add(new THREE.Vector3(0, above, -back)), mug, weight);
-    for (const f of this.fingers) f.bone.quaternion.slerp(f.grip, (f.joint ? curl : curl * 0.8));
+    const handle = new THREE.Vector3(HANDLE, HEIGHT * 0.5, 0).applyQuaternion(mug).add(this.now.p).add(new THREE.Vector3(0, above, -back));
+    this.arm.hold(handle, mug, weight);
+    this.arm.curl(curl);
     if (length && t >= 1) this.arrive();
   }
 
   private decide(dt: number, { talking, busy }: TeaMoment): void {
     this.time += dt;
-    this.wantsCase = false;
     if (talking && (this.move === 'raise' || (this.move === 'drink' && this.time < SECONDS.drink * 0.6))) return this.start('lower');
-    if (this.move !== 'free' && this.move !== 'hold') return;
+    if (this.move !== 'free' && this.move !== 'hold') { this.wantsCase = false; return; }
+    if (talking) this.wantsCase = false;
+    // Once he has made up his mind he turns to his case first, and does not forget why on the way round.
+    if (this.wantsCase) {
+      if (!busy && this.caseInReach()) this.start(this.move === 'free' ? 'reach' : 'place');
+      return;
+    }
     if (talking || busy) { this.wait = Math.max(this.wait, 1.2); return; }
     this.wait -= dt;
-    if (this.wait > 0) return;
-    if (this.move === 'free') {
-      if (!this.table) return;
-      if (this.caseInReach()) this.start('reach'); else this.wantsCase = true;
-    } else if (this.table && this.sips >= 3) {
-      if (this.caseInReach()) this.start('place'); else this.wantsCase = true;
-    } else this.start('raise');
+    if (this.wait > 0 || (this.move === 'free' && !this.table)) return;
+    if (this.move === 'hold' && !(this.table && this.sips >= 3)) this.start('raise');
+    else this.wantsCase = true;
   }
 
   private start(move: Move): void { this.copy(this.from, this.now); this.move = move; this.time = 0; }
@@ -207,44 +205,18 @@ export class JimTea {
   private settleOnCase(): void { this.table!.visible = true; this.mug.visible = false; }
 
   private mugTurn(pose: Pose): THREE.Quaternion {
-    return new THREE.Quaternion().setFromAxisAngle(X, -pose.tilt).multiply(new THREE.Quaternion().setFromAxisAngle(FINGERS, pose.yaw));
+    return new THREE.Quaternion().setFromAxisAngle(X, -pose.tilt).multiply(new THREE.Quaternion().setFromAxisAngle(Y, pose.yaw));
   }
 
   private turn(bone: THREE.Object3D, pitch: number, yaw: number, roll: number): void {
     bone.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, yaw, roll)));
   }
 
-  /** Bend the arm so that his hand is round the handle of a mug standing like this. */
-  private arm(at: THREE.Vector3, mug: THREE.Quaternion, weight: number): void {
-    const { upper, fore, twist, hand } = this.bones, whole = this.model.getWorldQuaternion(new THREE.Quaternion());
-    const clip = [upper, fore, twist, hand].map((b) => b.quaternion.clone());
-    const handTurn = whole.clone().multiply(mug).multiply(HAND_BACK);
-    const size = this.model.getWorldScale(new THREE.Vector3()).x;
-    const wrist = this.model.localToWorld(new THREE.Vector3(HANDLE, HEIGHT * 0.5, 0).applyQuaternion(mug).add(at)).sub(GRIP.clone().applyQuaternion(handTurn).multiplyScalar(size));
-    const place = (b: THREE.Object3D) => b.getWorldPosition(new THREE.Vector3()), turn = (b: THREE.Object3D) => b.getWorldQuaternion(new THREE.Quaternion());
-    const shoulder = place(upper), elbow = place(fore), end = place(hand), foreBefore = turn(fore);
-    const a = shoulder.distanceTo(elbow), b = elbow.distanceTo(end), line = wrist.clone().sub(shoulder), d = Math.min(line.length(), (a + b) * 0.998);
-    line.normalize();
-    const pole = ELBOW.clone().applyQuaternion(whole); pole.addScaledVector(line, -pole.dot(line)).normalize();
-    const along = (a * a - b * b + d * d) / (2 * d), out = Math.sqrt(Math.max(0, a * a - along * along));
-    const newElbow = shoulder.clone().addScaledVector(line, along).addScaledVector(pole, out), newEnd = shoulder.clone().addScaledVector(line, d);
-    const axis = end.clone().sub(shoulder).normalize(), was = elbow.clone().sub(shoulder); was.addScaledVector(axis, -was.dot(axis)).normalize();
-    const wasSide = new THREE.Vector3().crossVectors(axis, was), nowSide = new THREE.Vector3().crossVectors(line, pole);
-    aimBone(upper, elbow.clone().sub(shoulder), wasSide, newElbow.clone().sub(shoulder), nowSide, turn(upper));
-    aimBone(fore, end.clone().sub(elbow), wasSide, newEnd.clone().sub(newElbow), nowSide, foreBefore);
-    // Half of any turn of the wrist happens along the forearm, as it does in a real arm.
-    const local = turn(twist).invert().multiply(handTurn), share = 2 * Math.atan2(local.y, local.w);
-    twist.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(FINGERS, Math.atan2(Math.sin(share), Math.cos(share)) * 0.5));
-    twist.updateMatrixWorld(true);
-    turnBone(hand, handTurn);
-    if (weight < 1) { [upper, fore, twist, hand].forEach((bone, i) => bone.quaternion.slerpQuaternions(clip[i], bone.quaternion.clone(), weight)); upper.updateMatrixWorld(true); }
-  }
-
   private copy(to: Pose, from: Pose): void { to.p.copy(from.p); to.yaw = from.yaw; to.tilt = from.tilt; }
 }
-const X = new THREE.Vector3(1, 0, 0);
-/** His lower lip, from his head joint, and which way his elbow hangs. */
-const LIP = new THREE.Vector3(0, 0.062, 0.19), ELBOW = new THREE.Vector3(0.55, -1, -0.35);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
+/** His lower lip, from his head joint. */
+const LIP = new THREE.Vector3(0, 0.062, 0.19);
 /** Where the mug stands on the case built by buildJimCase, handle towards him. */
 export const MUG_ON_CASE = { position: REST, yaw: -0.15 };
 export const CASE_CENTRE = { x: CASE.x, z: CASE.z };

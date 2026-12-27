@@ -6,6 +6,7 @@ import { frenzyJimSpot } from '../src/forklift/jim-spot';
 import { GafferRig } from '../src/render/gaffer-model';
 import { MUG_ON_CASE, buildJimCase, buildJimMug, teaShift } from '../src/render/jim-mug';
 import { resetJimV3ForTests } from '../src/render/jim-v3';
+import { SiteJim } from '../src/render/site-jim';
 import { jimV3WithoutPictures } from './jim-v3-fixture';
 
 const STEP = 1 / 60;
@@ -57,6 +58,17 @@ describe('Jim and his mug of tea', () => {
     expect(loose).toBeLessThan(0.16); // his knuckles stay round the handle
     expect(jump).toBeLessThan(0.025);
     expect(mug.getWorldPosition(new THREE.Vector3()).distanceTo(spot)).toBeLessThan(0.001);
+  });
+
+  it('turns to his case for it when the player is standing off to one side', async () => {
+    const scene = new THREE.Group(), camera = new THREE.PerspectiveCamera();
+    const site = new SiteJim(scene, { kit: CREW_KITS[0], x: 0, y: 0, z: 0, reducedMotion: false, tea: true, voice: () => ({ playing: false, event: null, caption: '' }) as never });
+    await vi.waitFor(() => expect(scene.getObjectByName('jim_v3')).toBeTruthy(), { timeout: 8000 });
+    camera.position.set(0, 2, 10); site.update(STEP, 0, camera);
+    camera.position.set(10, 2, 10);
+    let held = false;
+    for (let i = 1; i < 60 * 15 && !held; i += 1) { site.update(STEP, i * STEP, camera); held = scene.getObjectByName('jim_v3')!.getObjectByName('jim-mug')?.visible === true; }
+    expect(held).toBe(true);
   });
 
   it('never drinks while he is talking or walking, and carries it level', async () => {

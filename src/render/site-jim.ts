@@ -31,6 +31,8 @@ export class SiteJim {
   private faced = false;
   private home = 0;
   private kitCase: THREE.Group | null = null;
+  /** A job that takes him off his mark. Returns true while it has him. */
+  errand: ((rig: GafferRig, dt: number, talking: boolean) => boolean) | null = null;
   private readonly frustum = new THREE.Frustum();
   private readonly view = new THREE.Matrix4();
   private readonly bounds = new THREE.Sphere();
@@ -50,13 +52,16 @@ export class SiteJim {
     return { x, z };
   }
 
+  /** Where he is standing or walking now. */
+  get at(): { x: number; z: number } { return this.rig.root.position; }
+
   react(reaction: GafferReactionName, seconds = 2): void {
     if (!this.options.reducedMotion) this.rig.react(reaction, seconds);
   }
 
   /** Returns true when he is in shot, so a scene that draws on demand knows to draw. */
   update(dt: number, time: number, camera: THREE.Camera): boolean {
-    this.face(camera);
+    if (!this.faced || this.options.reducedMotion || !this.errand?.(this.rig, dt, this.speaking !== null)) this.face(camera);
     if (this.options.reducedMotion) this.rig.stopSpeech('reduced-motion');
     else {
       this.listen();

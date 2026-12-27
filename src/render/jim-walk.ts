@@ -246,10 +246,23 @@ export class JimLegs {
     this.held = false;
   }
 
-  place(feet: Record<Side, FootTarget>, dt: number): void {
+  /** For when something other than his own two feet decides where his hips are. */
+  under(moveHips: () => void, feet: () => Record<Side, FootTarget>): void {
+    this.keep();
+    moveHips();
+    this.model.updateWorldMatrix(true, true);
+    const targets = feet();
+    for (const side of SIDES) this.leg(side, targets[side]);
+  }
+
+  private keep(): void {
     for (const r of this.rest) r.q.copy(r.bone.quaternion);
     this.hipRest.copy(this.hips.position);
     this.held = true;
+  }
+
+  place(feet: Record<Side, FootTarget>, dt: number): void {
+    this.keep();
     this.model.updateWorldMatrix(true, true);
     // Sink the hips a touch when a long step would otherwise pull a leg dead straight.
     let drop = 0;

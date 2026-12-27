@@ -6,6 +6,7 @@ import type { CrewKitDef } from '../game/progression';
 import type { GafferReactionName } from './gaffer-animation';
 import { readJimGait, type JimGait } from './jim-gait';
 import { JimTea } from './jim-mug';
+import { JimRide } from './jim-ride';
 import { JimLegs, type JimWalk } from './jim-walk';
 
 /** The one approved 3D Jim. Nothing else may draw a second one. */
@@ -92,6 +93,8 @@ export interface JimPerformance {
   headPitch: number; headYaw: number; headRoll: number;
   /** Set while he is walking somewhere; its feet are in world space. */
   walk?: JimWalk | null;
+  /** He is getting into, driving or getting out of his forklift. */
+  riding?: boolean;
 }
 
 /** Skinned Jim V3: authored body clips, with the face and small head beats driven live. */
@@ -101,6 +104,8 @@ export class JimV3 {
   readonly gait: JimGait;
   /** Made the first time he has a brew. */
   tea: JimTea | null = null;
+  /** Made the first time he gets into a forklift. */
+  ride: JimRide | null = null;
   private readonly legs: JimLegs;
   private readonly model: THREE.Object3D;
   private readonly mixer: THREE.AnimationMixer;
@@ -154,6 +159,7 @@ export class JimV3 {
     this.headPose.copy(this.head.quaternion);
   }
 
+  mount(): JimRide { return (this.ride ??= new JimRide(this.model, this.legs, this.gait)); }
   brew(): JimTea { return (this.tea ??= new JimTea(this.model)); }
 
   update(step: number, now: JimPerformance): void {
@@ -189,10 +195,12 @@ export class JimV3 {
     this.head.quaternion.copy(this.headPose);
     this.legs.release();
     this.tea?.release();
+    this.ride?.release();
     this.mixer.update(step);
     this.headPose.copy(this.head.quaternion);
     this.head.quaternion.multiply(this.beat.setFromEuler(this.euler.set(now.headPitch, now.headYaw, now.headRoll)));
-    if (now.walk) this.legs.place(now.walk.feet, step);
+    if (now.riding) this.mount().pose(step, this.gesture !== null);
+    else if (now.walk) this.legs.place(now.walk.feet, step);
     this.tea?.update(step, { talking: now.talking, busy: !!now.walk || this.gesture !== null });
     const sip = this.tea?.drinking ?? 0;
 

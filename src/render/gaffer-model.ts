@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CREW_KITS, type CrewKitDef } from '../game/progression';
 import { JIM_V3_SCALE, JimV3, loadJimV3, readyJimV3 } from './jim-v3';
+import type { JimRide } from './jim-ride';
 import { JimWalk, type WalkEnd } from './jim-walk';
 import { ModelBuilder } from './model-builder';
 import {
@@ -271,6 +272,7 @@ export class GafferRig {
   /** Which way he would like to face, how long he has not, and how far his head makes up for it. */
   private facing: number | null = null;
   private tea: 'in hand' | THREE.Object3D | null = null;
+  private truck: { x: number; y: number; z: number; yaw: number } | null = null;
   private askew = 0;
   private glance = 0;
   /** Head lifted to a player whose view is above him, from the end of a walk until he is next placed. */
@@ -662,6 +664,14 @@ export class GafferRig {
   get wantsCase(): boolean { return this.v3?.tea?.wantsCase ?? false; }
   get reaching(): boolean { return this.v3?.tea?.reaching ?? false; }
 
+  /** Puts him in the space of the truck he is getting into; null once both boots are back on the ground. */
+  rideIn(truck: { x: number; y: number; z: number; yaw: number } | null): JimRide | null {
+    if (!this.v3) return null;
+    this.truck = truck;
+    if (truck) { this.facing = null; this.baseY = truck.y; this.root.position.set(truck.x, truck.y, truck.z); this.root.rotation.y = truck.yaw; }
+    return this.v3.mount();
+  }
+
   private stepRound(step: number): void {
     const wanted = this.facing;
     const off = wanted === null ? 0 : Math.atan2(Math.sin(wanted - this.root.rotation.y), Math.cos(wanted - this.root.rotation.y));
@@ -740,6 +750,7 @@ export class GafferRig {
     if (!walk || walk.arriving) this.lift += (this.liftGoal - this.lift) * (1 - Math.exp(-4 * step));
     this.v3.update(step, {
       walk,
+      riding: this.truck !== null,
       talking,
       reaction,
       reactionGeneration: this.reactions.snapshot().generation,
@@ -749,7 +760,7 @@ export class GafferRig {
       blink: Math.max(this.lastBlink, e.eyeSquint * 0.6),
       browRaise: e.browRaise,
       headPitch: e.headPitch + e.nod * Math.sin(this.time * 7) * 0.07 - this.lift,
-      headYaw: e.headYaw + (walk?.look ?? 0) + this.glance,
+      headYaw: e.headYaw + (walk?.look ?? 0) + (this.truck ? this.v3.ride?.feel.look ?? 0 : 0) + this.glance,
       headRoll: e.headRoll,
     });
   }
