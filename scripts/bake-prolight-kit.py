@@ -365,7 +365,7 @@ def render(name,objs,mins,maxs):
   ('Soft key',(-1.6,-2.2,2.8),440,(.94,.97,1),1.45),('Cool fill',(2.2,-1.5,1.2),280,(.72,.86,1),1.65),('Warm rim',(1,2.0,2.3),510,(1,.87,.72),1.0)
  ]:
   add_lamp(key,center+Vector(loc)*span,center,power*span*span,color,sz*span)
- data=bpy.data.cameras.new('Product camera');data.type='ORTHO';cam=bpy.data.objects.new('Product camera',data);bpy.context.collection.objects.link(cam)
+ data=bpy.data.cameras.new('Product camera');data.type='ORTHO';data.sensor_fit='VERTICAL';cam=bpy.data.objects.new('Product camera',data);bpy.context.collection.objects.link(cam)
  # Less steep view for panels/goalpost, steeper for compact floor fixtures.
  lean=.40 if name in ['prolight-mirror-ball','prolight-led-starcloth','prolight-led-tape'] else .63
  direction=Vector((.72,-1.45,lean*1.65)).normalized();cam.location=center+direction*span*3.6

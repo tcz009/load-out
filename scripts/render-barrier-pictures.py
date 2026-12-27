@@ -11,6 +11,7 @@ KIT=Path(__file__).resolve().parents[1]/'public/assets/blueprint-kit';k.OUT=KIT
 bpy=k.bpy
 def studio(size):
  plain(size);c=bpy.context.scene.cycles;c.samples=160;c.use_denoising=True
+ r=bpy.context.scene.render;r.image_settings.color_depth='8';r.image_settings.compression=100;r.resolution_x,r.resolution_y=SIZE
 plain,k.lighting=k.lighting,studio
 
 def heras():
@@ -34,8 +35,11 @@ def glb(name):
  def make():
   bpy.ops.import_scene.gltf(filepath=str(KIT/'models'/f'{name}.glb'))
  return make
+# The game's picture budget: menu cards 360 x 280, everything else square.
+SIZE=(320,320)
 SHOTS={'heras_fence':heras,**{n:glb(n) for n in ['review-ped-barrier','review-chapter-8','review-met-barrier','review-ped-stack','review-met-stillage','heras-solid-panel','heras-clip-bag','steelshield-panel-high','steelshield-panel-low','steelshield-pedestrian-gate','steelshield-vehicle-gate']}}
 for name,make in SHOTS.items():
  if '--' in sys.argv and sys.argv[-1] not in (name,'all'):continue
+ SIZE=(360,280) if name.startswith('steelshield') else (320,320)
  k.reset();make();objs=[o for o in bpy.context.scene.objects if o.type=='MESH'];mins,maxs=k.bounds(objs)
  print('PICTURE',name,[round(b-a,2) for a,b in zip(mins,maxs)],flush=True);k.render(name,objs,mins,maxs)

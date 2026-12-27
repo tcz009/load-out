@@ -74,7 +74,7 @@ export const HANDOVER_EQUIPMENT_THUMBNAILS: Readonly<Record<string, string>> = {
   'base-plate-dolly': handoverAsset('images/base-plate-dolly.png'),
   'cdj_case': handoverAsset('images/cdj_case.png'),
   'pedestrian_barrier': handoverAsset('images/pedestrian_barrier.png'),
-  'heras_fence': handoverAsset('images/heras_fence.png?v=abd1a863'),
+  'heras_fence': handoverAsset('images/heras_fence.png?v=42d5ea29'),
   'fence_foot': handoverAsset('images/fence_foot.png'),
   'stillage': handoverAsset('images/stillage.png'),
   'speaker_stand_bag': handoverAsset('images/speaker_stand_bag.png'),
