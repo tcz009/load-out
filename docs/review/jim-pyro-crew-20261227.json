@@ -1,0 +1,150 @@
+{
+  "voice": "Jim - Cockney London",
+  "voiceId": "sQGQZsvZ9uPuxtTy1uNh",
+  "model": "eleven_v4",
+  "date": "2026-12-27",
+  "creditsUsed": 423,
+  "request": "Tommy, 27 Dec 2026: Pyro Crew recordings from Jim on the comms, telling the controller which button to press. One take each, original provider bytes, no pitch, speed or gain change. Not yet heard by Tommy.",
+  "takes": [
+    {
+      "event": "gaffer.pyro.start",
+      "caption": "Pyro Crew on site! Fifteen flames, fifteen marks. Let's have it.",
+      "file": "gaffer.pyro.start.mp3",
+      "durationSec": 5.407,
+      "sha256": "0af4a30852d43db1b9a84805e283c9e22227107f4fd0559065a4efd5d3f5a1d6",
+      "gainDb": 0,
+      "activeRmsDbfs": -19.1,
+      "peakDbfs": -3.5
+    },
+    {
+      "event": "gaffer.pyro.mats",
+      "caption": "Mats down first, lads. Nice and flat.",
+      "file": "gaffer.pyro.mats.mp3",
+      "durationSec": 2.769,
+      "sha256": "e448f720289cbf4712e3f7a9a7b38d38524c16a0e4be2f8ad0b6394e69fd90f5",
+      "gainDb": 0,
+      "activeRmsDbfs": -19.62,
+      "peakDbfs": -3.99
+    },
+    {
+      "event": "gaffer.pyro.radio",
+      "caption": "Radio check, radio check. You got me? Lovely.",
+      "file": "gaffer.pyro.radio.mp3",
+      "durationSec": 3.553,
+      "sha256": "6517fb27dd7ed8dd1747aae3e785a4302ad3758413b7ffeaa70dc0067fe445f0",
+      "gainDb": 0,
+      "activeRmsDbfs": -19.72,
+      "peakDbfs": -3.99
+    },
+    {
+      "event": "gaffer.pyro.clear",
+      "caption": "Right, everybody clear! Nobody goes near that line now.",
+      "file": "gaffer.pyro.clear.mp3",
+      "durationSec": 4.362,
+      "sha256": "146c4860b9894345c2eb87cf52d1e3b6d09727d1ccd981784ef8e1bf3eae080e",
+      "gainDb": 0,
+      "activeRmsDbfs": -18.52,
+      "peakDbfs": -4.21
+    },
+    {
+      "event": "gaffer.pyro.standby",
+      "caption": "All clear from the supervisor. Stand by for midnight.",
+      "file": "gaffer.pyro.standby.mp3",
+      "durationSec": 3.318,
+      "sha256": "9174add974c9a25f7ca9abc2ed58352a118963c52fb0a20472a7b68680645952",
+      "gainDb": 0,
+      "activeRmsDbfs": -19.32,
+      "peakDbfs": -3.8
+    },
+    {
+      "event": "gaffer.pyro.cue1",
+      "caption": "Stand by, cue one... and go!",
+      "file": "gaffer.pyro.cue1.mp3",
+      "durationSec": 3.396,
+      "sha256": "4958c23abf50cddd4c3d5eac03d0ba823b567f85d3ae6c13345edb8e1dfb3466",
+      "gainDb": 0,
+      "activeRmsDbfs": -18.11,
+      "peakDbfs": -2.07
+    },
+    {
+      "event": "gaffer.pyro.cue2",
+      "caption": "Cue two, stand by... go!",
+      "file": "gaffer.pyro.cue2.mp3",
+      "durationSec": 2.847,
+      "sha256": "f780823d1a6bb06a289ac5e72eb27fca82b2aa01753e692d1843be2f99107fb7",
+      "gainDb": 0,
+      "activeRmsDbfs": -17.8,
+      "peakDbfs": -0.85
+    },
+    {
+      "event": "gaffer.pyro.cue3",
+      "caption": "Lovely! Cue three... go!",
+      "file": "gaffer.pyro.cue3.mp3",
+      "durationSec": 3.318,
+      "sha256": "5848909ddb24bacd7fc863eda82eb673c3fef47ec0a68d7c91c31fa1e74bd495",
+      "gainDb": 0,
+      "activeRmsDbfs": -16.66,
+      "peakDbfs": -1.29
+    },
+    {
+      "event": "gaffer.pyro.cue4",
+      "caption": "Keep it going! Cue four... go!",
+      "file": "gaffer.pyro.cue4.mp3",
+      "durationSec": 3.004,
+      "sha256": "19394971d6483098eac86634d787fca6839b868d21474bb37746c92d8c440d5e",
+      "gainDb": 0,
+      "activeRmsDbfs": -15.44,
+      "peakDbfs": -1.38
+    },
+    {
+      "event": "gaffer.pyro.cue5",
+      "caption": "Cue five, this is the big one... go, go, go!",
+      "file": "gaffer.pyro.cue5.mp3",
+      "durationSec": 4.127,
+      "sha256": "13e348f17dcd8460c2de9ac4b6b87ec2fafae3a84351c3888d8b7af1660e715f",
+      "gainDb": 0,
+      "activeRmsDbfs": -16.16,
+      "peakDbfs": -1.56
+    },
+    {
+      "event": "gaffer.pyro.wrong",
+      "caption": "Not that one! Listen for my call.",
+      "file": "gaffer.pyro.wrong.mp3",
+      "durationSec": 3.082,
+      "sha256": "cb568383707583aca8eda9b2c6c362ff6186b17dccb6659555d9804d03c6c1bc",
+      "gainDb": 0,
+      "activeRmsDbfs": -20.05,
+      "peakDbfs": -4.69
+    },
+    {
+      "event": "gaffer.pyro.newyear",
+      "caption": "Happy New Year, London! Look at that!",
+      "file": "gaffer.pyro.newyear.mp3",
+      "durationSec": 3.318,
+      "sha256": "5265535dae7871f8d90a323dbe7b4f2b7b2aeca0a2f9c0a05ca52fe4380cfc45",
+      "gainDb": 0,
+      "activeRmsDbfs": -17.83,
+      "peakDbfs": -4.32
+    },
+    {
+      "event": "gaffer.pyro.hold",
+      "caption": "Hold it there. Nobody moves till we get the all clear.",
+      "file": "gaffer.pyro.hold.mp3",
+      "durationSec": 3.788,
+      "sha256": "e8c69cc6a21f4439fddf713433c9045b04caca82669084ecf0523be494718432",
+      "gainDb": 0,
+      "activeRmsDbfs": -18.44,
+      "peakDbfs": -2.68
+    },
+    {
+      "event": "gaffer.pyro.wrap",
+      "caption": "Fifteen out, fifteen back. Lovely job, crew.",
+      "file": "gaffer.pyro.wrap.mp3",
+      "durationSec": 4.127,
+      "sha256": "89a0941878cacd77fabd6bbdf5c82c8b0f4a285669ef60423b2de2e340b1dae6",
+      "gainDb": 0,
+      "activeRmsDbfs": -20.08,
+      "peakDbfs": -4.04
+    }
+  ]
+}

@@ -146,11 +146,12 @@ export class NyeFinale{
  private write(p:ReturnType<typeof points>,i:number,pos:T.Vector3,c:T.Color,size:number,alpha:number){p.pos.set([pos.x,pos.y,pos.z],i*3);p.tint.set([c.r,c.g,c.b],i*3);p.size[i]=size;p.alpha[i]=alpha;}
  private trail(i:number,pos:T.Vector3,c:T.Color,alpha:number){this.trailPos.set([pos.x,pos.y,pos.z],i*3);this.trailTint.set([c.r,c.g,c.b],i*3);this.trailAlpha[i]=alpha;}
  private flush(p:ReturnType<typeof points>,n:number){p.geo.setDrawRange(0,n);for(const a of Object.values(p.geo.attributes))a.needsUpdate=true;}
- update(t:number,fault:number|null=null){
+ /** `sky` false keeps the river, city and Eye lit with no bursts overhead. */
+ update(t:number,fault:number|null=null,sky=true){
   this.water.uniforms.time.value=t;const clock=((t%12)+12)%12;
   let index=0,trails=0,halos=0;
   const per=this.mobile?122:192,cap=this.spark.alpha.length;
-  for(const b of BURSTS){
+  if(sky)for(const b of BURSTS){
    let age=clock-b.at;if(age<0)age+=12;if(age>3.00||age<0)continue;
    const fade=smooth(age/.12)*Math.pow(1-clamp((age-.98)/2.02),.83);
    if(fade<.002)continue;

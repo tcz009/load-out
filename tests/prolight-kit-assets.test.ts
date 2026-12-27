@@ -6,8 +6,8 @@ import {requireComponent} from '../src/truss/components';
 import {roomHasLighting,roomKitFor,roomPreset} from '../src/truss/room-blueprint';
 import {CREATIVE_BY_ID} from '../src/venues/creative-plan';
 describe('original Lighting & Effects kit',()=>{
- it('places all nine independently in club or corporate rooms and Own Your Event',()=>{
-  expect(PROLIGHT_KIT).toHaveLength(9);
+ it('places all twelve independently in club or corporate rooms and Own Your Event',()=>{
+  expect(PROLIGHT_KIT).toHaveLength(12);
   const gala=roomPreset(['room:gala']);const club=roomPreset(['room:printworks-press-2022']);
   for(const v of PROLIGHT_KIT){
    expect(requireComponent(v.id).name).toBe(v.name);

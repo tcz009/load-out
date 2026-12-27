@@ -1,0 +1,306 @@
+import * as T from 'three';
+import {addBox} from '../forklift/forklift-rigs';
+import {trainingKitArt} from '../barrier/training-kit-art';
+import {makeMojoCrew} from '../barrier/mojo-crew-actor';
+import {dressSurface} from '../barrier/working-site-visuals';
+import {vehicleDef} from '../game/vehicles';
+import {compactPlantProp,disposePlantTree,loadPlantArt} from '../plant/native-plant';
+import {ramp as cableRamp,distro} from '../power/power-models';
+import {audienceMesh} from '../render/event-scenery';
+import {VehicleRig,GROUND_Y} from '../render/vehicle-model';
+import {CrewVerbs,V,all,lerp,spin,tween,wait,type Actor,type Script} from '../site-service/crew-verbs';
+import {yardSky} from '../site-service/event-yard-wear';
+import {KIT_MODEL_URLS} from '../truss/kit-bench';
+import {NyeFinale,eyeShowColour} from './nye-finale';
+import {HANDLES,MAT_SIZE,NumberPlates,bar,box,eyeArt,flameJets,headset,kitArt,lightBeams,matArt,vanRamp} from './riverside-art';
+import {RiversideMoves,Track,Turnstile,deckOf,groundAt} from './riverside-moves';
+import {ALL_TASKS,CLEAR,CONSOLE,FEED_X,FEED_Z,FENCE,GROUND,LANES,RAMP,STAGES,TASKS,VANS,WAIT,cablePath,homeOf,inward,riverYaw,stageTasks,vanFor,vanSlot,type Bank,type Kit,type Point,type Stage,type Task,type Van} from './riverside-plan';
+import {isOut,openTasks,stageOf,type RiversideState} from './riverside-state';
+/** The riverside in 3D. The saved job decides where kit belongs; this moves it
+ * there in somebody's hands, and frames whatever the player is working on. */
+type Pool=Bank|'pyro';
+const poolOf=(t:Task):Pool=>t.crew==='pyro'?'pyro':t.bank;
+/** Where a crew walks along behind its own waiting line. */
+const AISLE:Record<Pool,number>={eye:-2.1,far:28.1,pyro:-2.35};
+const PI=Math.PI,DOWN=.05,RAMP_SCALE=1.55;
+type Loose={root:T.Object3D;roll?:T.Object3D;flat?:T.Object3D};
+type Cable={tube:T.Mesh;coil:T.Object3D;track:Track;full:number};
+type FenceRun={busy?:Actor;panels:T.Object3D[];clips:T.Object3D[];side:number;n:number;z:number};
+const quiet=(o:T.Object3D)=>{o.traverse(m=>{if(m instanceof T.Mesh)m.castShadow=false;});return o;};
+const shade=(o:T.Object3D)=>{o.traverse(m=>{if(m instanceof T.Mesh)m.castShadow=m.receiveShadow=true;});return o;};
+class CableLine extends T.Curve<T.Vector3>{constructor(private readonly track:Track){super();}override getPoint(u:number,out=V(0,0,0)){const p=this.track.at(u*this.track.length);return out.set(p.x,.032,p.z);}override getPointAt(u:number,out?:T.Vector3){return this.getPoint(u,out);}}
+
+const focusZ=(pts:readonly T.Vector3[])=>pts.reduce((n,p)=>n+p.z,0)/pts.length;
+
+export class RiversideScene{
+ readonly world=new T.Scene();private readonly renderer:T.WebGLRenderer;private readonly camera=new T.PerspectiveCamera(42,1,.2,260);
+ private readonly verbs=new CrewVerbs(()=>[],()=>{});private readonly pools:Record<Pool,Actor[]>;private readonly crews:ReturnType<typeof makeMojoCrew>[]=[];private readonly operator:Actor;
+ private readonly loaded=new Set<Actor>();private readonly busy=new Map<Actor,Script>();private readonly moves:RiversideMoves;
+ private readonly queue:{task:Task;out:boolean}[]=[];private readonly working=new Map<string,T.Object3D>();private readonly gates=new Map<string,Turnstile>();
+ private readonly loose=new Map<string,Loose>();private readonly cables=new Map<string,Cable>();private readonly fences=new Map<string,FenceRun>();
+ private readonly vans=new Map<string,{rig:VehicleRig;ramp:T.Object3D;home:T.Vector3}>();
+ private readonly finale:NyeFinale;private readonly eye=eyeArt();private readonly flames;private readonly beams;private readonly crowd;private readonly plates:NumberPlates;
+ private readonly sun=new T.DirectionalLight(0xffe4c4,2.5);private readonly fill=new T.HemisphereLight(0xb9cdf0,0x53504d,1.75);private readonly glow=new T.PointLight(0xff8a2c,0,26,1.6);
+ private state!:RiversideState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;
+ private eyeAt=V(0,30,40);private lookAt=V(0,2,0);private framed=false;private overview=false;private look=0;private bright=0;private readonly fired:{cue:number;at:number}[]=[];
+ private showAt=0;private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ static async create(host:HTMLElement,state:RiversideState,onDone:(id:string)=>void){
+  const [dolly,flame,extinguisher,desk]=await Promise.all([kitArt('prolight-lighting-dolly'),kitArt('prolight-flame-unit'),kitArt('prolight-crew-extinguisher'),loadPlantArt(KIT_MODEL_URLS['foh-lighting-desk']).catch(()=>new T.Group())]);
+  return new RiversideScene(host,state,onDone,{dolly,flame,extinguisher},desk);
+ }
+ private constructor(private readonly host:HTMLElement,state:RiversideState,private readonly onDone:(id:string)=>void,art:Readonly<Record<'dolly'|'flame'|'extinguisher',T.Object3D>>,desk:T.Group){if(import.meta.env.DEV)(window as any).__rv=this;
+  const phone=matchMedia('(max-width:760px)').matches;
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});Object.assign(this.renderer,{outputColorSpace:T.SRGBColorSpace,toneMapping:T.ACESFilmicToneMapping,toneMappingExposure:1.12});this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
+  this.renderer.domElement.setAttribute('aria-label','3D riverside by the London Eye');host.prepend(this.renderer.domElement);
+  this.world.background=new T.Color(0x060a16);this.world.environment=yardSky(this.renderer);this.world.environmentIntensity=.22;
+  this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:60});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;this.world.add(this.sun,this.sun.target,this.fill,this.glow);
+  this.finale=new NyeFinale(phone);this.finale.group.visible=true;this.finale.group.position.y=-DOWN;this.eye.group.position.y=-DOWN;this.world.add(this.finale.group,this.eye.group);
+  this.buildGround();
+  this.plates=new NumberPlates([...TASKS.flame.map(t=>t.label),...TASKS.dolly.map(t=>t.label)].filter((x,i,a)=>a.indexOf(x)===i));
+  for(const t of [...TASKS.dolly,...TASKS.flame]){const root=art[t.kit as 'dolly'|'flame'].clone(true),h=HANDLES[t.kit as 'dolly'|'flame'],size=t.kit==='dolly'?.3:.2;
+   const back=this.plates.plate(t.label,size);back.rotation.y=PI;back.position.set(0,t.kit==='dolly'?.72:.74,-h.back-.03);const nose=this.plates.plate(t.label,size);nose.position.set(0,t.kit==='dolly'?.33:.34,t.kit==='dolly'?.47:.205);root.add(back,nose);this.loose.set(t.id,{root});this.world.add(root);}
+  for(const t of TASKS.mat){const m=matArt();this.loose.set(t.id,m);this.world.add(m.root);}
+  const cr=cableRamp();compactPlantProp(cr,true);cr.scale.set(RAMP_SCALE,1,RAMP_SCALE);shade(cr);
+  for(const t of [...TASKS.extinguisher,...TASKS.ramp]){const root=new T.Group();root.add((t.kit==='ramp'?cr:art.extinguisher).clone(true));this.loose.set(t.id,{root});this.world.add(root);}
+  this.buildFences();this.buildCables();this.buildVans();
+  const pair=(role:'crew'|'effects',count:1|2=2)=>{const c=makeMojoCrew(role,count);this.crews.push(c);if(role==='effects')for(const a of c.actors)a.root.children[0].add(headset());for(const a of c.actors)this.world.add(a.root);return c.actors;};
+  this.pools={eye:pair('crew'),far:pair('crew'),pyro:[...pair('effects'),...pair('effects')]};[this.operator]=pair('effects',1);
+  this.moves=new RiversideMoves(this.verbs,Object.values(this.pools).flat(),this.loaded);
+  compactPlantProp(desk,true);const db=new T.Box3().setFromObject(desk),ds=db.getSize(V(0,0,0)),dk=ds.x?1.3/Math.max(ds.x,ds.z):1,table=new T.Group();desk.scale.setScalar(dk);desk.position.set(-(db.min.x+db.max.x)/2*dk,.76-db.min.y*dk,-(db.min.z+db.max.z)/2*dk);table.add(desk);const steel=new T.MeshStandardMaterial({color:0x2a3038,roughness:.6});box(table,steel,1.5,.05,.8,0,.73,0);for(const x of [-.66,.66])for(const z of [-.32,.32])box(table,steel,.05,.72,.05,x,.36,z);table.position.set(CONSOLE.x,0,CONSOLE.z);shade(table);this.world.add(table);
+  this.operator.root.position.set(CONSOLE.x,0,CONSOLE.z+.72);this.operator.root.rotation.y=PI;this.operator.pose(0,false,0,.75,.84);
+  this.flames=flameJets(TASKS.flame.slice().sort((a,b)=>a.x-b.x).map(t=>V(t.x,.5,t.z+.02)));this.beams=lightBeams(TASKS.dolly.map(t=>V(t.x,.75,t.z)));this.world.add(this.flames.mesh,this.beams.mesh);
+  const people=Array.from({length:phone?72:120},(_,i)=>{const row=Math.floor(i/18);return {position:V((i%18-8.5)*1.12+(row%2)*.5+Math.sin(i*7.1)*.2,0,36.4+row*1.15+Math.cos(i*3.7)*.22),seated:false,yaw:PI};});this.crowd=audienceMesh(people,31);this.world.add(this.crowd.group);
+  this.sync(state);for(const p of ['eye','far','pyro'] as const)this.pools[p].forEach((a,i)=>this.stand(a,WAIT[p][i],p));
+  this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(host);this.resize();this.raf=requestAnimationFrame(()=>this.loop());
+ }
+ // ---- set ----------------------------------------------------------------
+ private buildGround(){
+  const pave=(w:number,d:number,x:number,z:number,tint:string,kind:'track'|'deck'='track',tile=4)=>{const m=addBox(this.world,[w,.06,d],[x,-.03,z],'#ffffff');dressSurface(m,kind,w/tile,d/tile);(m.material as T.MeshStandardMaterial).color.set(tint);m.castShadow=false;m.receiveShadow=true;return m;};
+  const {eye,far}=GROUND;pave(124,eye.edge-eye.back,0,(eye.edge+eye.back)/2,'#a7a6a4');pave(124,40,0,far.edge+20,'#a19f9b');
+  const dark=addBox(this.world,[150,.05,26],[0,-.2,-20],'#10151f');dark.castShadow=false;
+  const g=new T.Group(),stone=new T.MeshStandardMaterial({color:0x8b8378,roughness:.9}),iron=new T.MeshStandardMaterial({color:0x2b3540,metalness:.4,roughness:.5}),lamp=new T.MeshBasicMaterial({color:0xffcf8a});
+  box(g,stone,124,1.1,.45,0,-.42,far.edge+.05);for(let i=0;i<40;i++){const x=-61+i*3.12;bar(g,iron,V(x,0,far.edge+.2),V(x,1.02,far.edge+.2),.03);if(i%3===1){bar(g,iron,V(x,0,far.edge+.75),V(x,3.1,far.edge+.75),.045);const o=new T.Mesh(new T.SphereGeometry(.17,14,10),lamp);o.position.set(x,3.2,far.edge+.75);g.add(o);}}
+  for(const y of [.5,1.02])bar(g,iron,V(-61,y,far.edge+.2),V(61,y,far.edge+.2),.024);
+  compactPlantProp(g,true);shade(g);this.world.add(g);
+ }
+ private buildFences(){
+  const panel=trainingKitArt('heras',FENCE.pitch-.04),foot=trainingKitArt('foot',.7),clip=new T.MeshStandardMaterial({color:0x6d7880,metalness:.6,roughness:.4}),fixed:T.Matrix4[]=[],feet:T.Matrix4[]=[],o=new T.Object3D();
+  const put=(list:T.Matrix4[],x:number,z:number,yaw:number,k=1,y=0)=>{o.position.set(x,y,z);o.rotation.set(0,yaw,0);o.scale.set(k,1,1);o.updateMatrix();list.push(o.matrix.clone());};
+  for(const bank of ['eye','far'] as const){const z=FENCE[bank],n=inward(bank);
+   for(const s of [-1,1]){
+    for(let i=0;i<=6;i++)put(feet,s*(FENCE.gate/2+FENCE.pitch*i),z,PI/2);
+    for(let i=FENCE.mine;i<6;i++)put(fixed,s*(FENCE.gate/2+FENCE.pitch*(i+.5)),z,0,1,.075);
+    const end=(bank==='eye'?GROUND.eye.edge:GROUND.far.edge)-n*.35,l=(end-z)/4;for(let i=0;i<4;i++){put(fixed,s*FENCE.length,z+l*(i+.5),PI/2,Math.abs(l)/FENCE.pitch,.075);put(feet,s*FENCE.length,z+l*(i+1),0);}
+   }
+   TASKS.fence.filter(t=>t.bank===bank).forEach(t=>{const side=Math.sign(t.x),panels=Array.from({length:FENCE.mine},()=>{const p=panel.clone(true);shade(p);this.world.add(p);return p;}),clips=Array.from({length:FENCE.mine},(_,i)=>{const c=box(this.world,clip,.17,.07,.09,side*(FENCE.gate/2+FENCE.pitch*(i+1)),1.42,z+n*.03,.012);return c;});this.fences.set(t.id,{panels,clips,side,n,z});});
+  }
+  for(const [art,list] of [[panel,fixed],[foot,feet]] as const)for(const m of art.children as T.Mesh[]){const i=new T.InstancedMesh(m.geometry,m.material as T.Material,list.length);list.forEach((x,k)=>i.setMatrixAt(k,x));i.castShadow=art===panel;i.receiveShadow=true;i.computeBoundingSphere();this.world.add(i);}
+ }
+ private buildCables(){
+  const rubber=new T.MeshStandardMaterial({color:0x24282d,roughness:.7}),feed=distro();compactPlantProp(feed,true);shade(feed);
+  for(const t of TASKS.cable){const s=Math.sign(t.x) as -1|1,track=new Track(cablePath(t.bank,s),.45),geo=new T.TubeGeometry(new CableLine(track),90,.026,7,false),tube=new T.Mesh(geo,rubber),coil=new T.Group();tube.castShadow=tube.receiveShadow=true;
+   for(let i=0;i<4;i++){const r=new T.Mesh(new T.TorusGeometry(.2-.012*i,.024,7,28),rubber);r.rotation.x=PI/2;r.position.y=(i-1.5)*.045;coil.add(r);}shade(coil);this.world.add(tube,coil);this.cables.set(t.id,{tube,coil,track,full:geo.index!.count});
+   const box=feed.clone(true);box.position.set(s*FEED_X,0,FEED_Z[t.bank]-inward(t.bank)*.55);box.rotation.y=riverYaw(t.bank);this.world.add(box);}
+ }
+ private buildVans(){
+  for(const v of VANS){const def=vehicleDef(v.model),rig=new VehicleRig(def,v.crew==='pyro'?{primary:'#f3f5f7',stripe:'#d8452e'}:{primary:'#f3f5f7',stripe:'#2f6fb1'}),yaw=v.out*PI/2;
+   rig.root.scale.setScalar(v.scale);rig.root.rotation.y=yaw;const tail=V(def.grid[0]/2,0,def.grid[2]).multiplyScalar(v.scale).applyAxisAngle(V(0,1,0),yaw),home=V(v.x-tail.x,-GROUND_Y*v.scale,v.z-tail.z);rig.root.position.copy(home);rig.setCameraSide(-v.out);rig.setDoorOpenness(1,true);this.world.add(rig.root);
+   const hide=()=>rig.fleetModel?.setVisible('TailLift',false);void rig.loadFleetModel().then(()=>{if(!this.dead){hide();rig.fleetModel?.setShadows(true,true);}}).catch(()=>{});
+   const deck=deckOf(v),ramp=vanRamp(RAMP,deck,1.78);ramp.position.set(v.x+v.out*RAMP/2,deck/2-.022,v.z);ramp.rotation.z=-v.out*Math.atan2(deck,RAMP);this.world.add(ramp);this.vans.set(v.id,{rig,ramp,home});this.gates.set(v.id,new Turnstile());}
+ }
+ // ---- where kit rests ----------------------------------------------------
+ private stand(a:Actor,p:Point,pool:Pool){a.root.position.set(p[0],0,p[1]);a.root.rotation.y=pool==='far'?PI:0;this.verbs.step(a);}
+ private stowed(t:Task){const v=vanFor(t),s=vanSlot(t);return {x:v.x-v.out*s.deep,z:v.z+s.across,yaw:-v.out*PI/2,y:deckOf(v)};}
+ private rest(t:Task,out:boolean){
+  const p=this.loose.get(t.id);
+  if(p&&(t.kit==='dolly'||t.kit==='flame')){const at=out?{x:t.x,y:0,z:t.z,yaw:t.yaw}:this.stowed(t);p.root.position.set(at.x,at.y,at.z);p.root.rotation.set(0,at.yaw,0);}
+  else if(p&&t.kit==='mat')this.layMat(p,t,out?1:0);
+  else if(p){const h=homeOf(t);p.root.position.set(out?t.x:h[0],0,out?t.z:h[1]);p.root.rotation.set(0,out?t.yaw:0,0);}
+  const c=this.cables.get(t.id);if(c)this.showCable(c,out?1:0);
+  const f=this.fences.get(t.id);if(f){f.panels.forEach((_,i)=>this.restPanel(f,i,out));f.clips.forEach(x=>x.visible=out);}
+ }
+ private layMat(p:Loose,t:Task,u:number){const {length:l,roll:r}=MAT_SIZE,h=homeOf(t);p.flat!.visible=u>0;p.roll!.visible=u<1;p.root.rotation.set(0,0,0);if(u===0){p.root.position.set(h[0],r,h[1]);p.roll!.position.set(0,0,0);p.roll!.rotation.y=0;p.roll!.scale.setScalar(1);return;}
+  const k=Math.max(.3,Math.sqrt(1-u*.92));p.root.position.set(t.x-l/2,0,t.z);p.flat!.scale.x=u;p.roll!.rotation.y=PI/2;p.roll!.scale.set(1,k,k);p.roll!.position.set(u*l,r*k,0);}
+ private showCable(c:Cable,u:number){const step=42;c.tube.visible=u>.004;c.tube.geometry.setDrawRange(0,Math.floor(c.full*u/step)*step);c.coil.visible=u<.999;const p=c.track.at(0);c.coil.position.set(p.x+.55,.1,p.z);c.coil.rotation.set(0,0,0);c.coil.scale.setScalar(1);}
+ private stackAt=(f:FenceRun,i:number)=>({x:f.side*(FENCE.gate/2+FENCE.pitch*.5),z:f.z+f.n*(.5+.1*i)});
+ private slotAt=(f:FenceRun,i:number)=>({x:f.side*(FENCE.gate/2+FENCE.pitch*(i+.5)),z:f.z});
+ private restPanel(f:FenceRun,i:number,out:boolean){const at=out?this.slotAt(f,i):this.stackAt(f,i);f.panels[i].position.set(at.x,out?.075:.02,at.z);f.panels[i].rotation.set(0,0,0);}
+ /** Everything not in somebody's hands stands where the saved job says. */
+ sync(s:RiversideState){
+  const was=this.state?.stage;this.state=s;for(const t of ALL_TASKS)if(!this.working.has(t.id))this.rest(t,isOut(s,t));
+  this.moves&&(this.moves.bumps=TASKS.ramp.filter(t=>isOut(s,t)).map(t=>[t.x,t.z] as Point));
+  if(was!==s.stage){this.look=0;this.overview=false;const i=STAGES.findIndex(x=>x.id===s.stage),after=(id:string)=>i<0||i>=STAGES.findIndex(x=>x.id===id);this.crowd.reveal(after('clear')&&i>=0&&!after('mats-in')?1:0);if(s.stage==='show')this.showAt=this.time;
+   if(!after('send'))for(const v of this.vans.values()){v.rig.root.visible=v.ramp.visible=true;v.rig.root.position.copy(v.home);}else if(i<0&&was===undefined)for(const v of this.vans.values())v.rig.root.visible=v.ramp.visible=false;}
+ }
+ get claimed():string[]{return [...new Set([...this.queue.map(q=>q.task.id),...this.working.keys()])];}
+ get idle(){return !this.busy.size&&!this.queue.length;}
+ // ---- work ---------------------------------------------------------------
+ begin(task:Task,out:boolean){this.queue.push({task,out});this.working.set(task.id,this.world);}
+ private dispatch(){
+  for(let i=0;i<this.queue.length;i++){const {task,out}=this.queue[i],pool=poolOf(task),free=this.pools[pool].filter(a=>!this.busy.has(a)),need=task.kit==='fence'?2:1;
+   if(this.queue.slice(0,i).some(q=>poolOf(q.task)===pool)||free.length<need)continue;
+   this.queue.splice(i--,1);const crew=free.slice(0,need),script=this.script(task,out,crew);crew.forEach((a,k)=>this.busy.set(a,k?(function*(){})():script));for(const a of crew.slice(1))this.held.set(a,crew[0]);}
+ }
+ private readonly held=new Map<Actor,Actor>();
+ private *script(t:Task,out:boolean,crew:Actor[]):Script{
+  const [a]=crew,pool=poolOf(t);
+  // Wait in line for the van's ramp, not on it.
+  const gate=t.kit==='dolly'||t.kit==='flame'?this.gates.get(vanFor(t).id)!:null,turn=gate?.ticket()??0;if(gate&&out)yield* gate.wait(turn,()=>this.verbs.step(a));
+  // Out of the line first, so nobody squeezes past the others still waiting.
+  yield* all(...crew.filter(c=>{const w=WAIT[pool][this.pools[pool].indexOf(c)],p=c.root.position;return Math.hypot(p.x-w[0],p.z-w[1])<.3;}).map(c=>this.moves.walk(c,[[c.root.position.x,AISLE[pool]]])));
+  if(t.kit==='fence')yield* this.fenceRun(t,out,crew);
+  else if(t.kit==='cable')yield* this.cableRun(t,out,a);
+  else if(t.kit==='dolly'||t.kit==='flame')yield* out?this.rollOut(t,a,turn):this.rollIn(t,a,turn);
+  else yield* this.carry(t,out,a);
+  this.loaded.delete(a);
+  if(this.working.has(t.id))this.finish(t);
+  yield* all(...crew.map((c,i)=>this.goHome(t,c,i)));
+ }
+ /** The piece is down: count it now, not when the crew have strolled back. */
+ private finish(t:Task){this.working.delete(t.id);this.onDone(t.id);}
+ private *goHome(t:Task,a:Actor,_i:number):Script{const pool=poolOf(t),p=WAIT[pool][this.pools[pool].indexOf(a)],z=a.root.position.z,x=a.root.position.x;
+  const via:Point[]=[];if(t.kit==='dolly'||t.kit==='flame'){const v=vanFor(t),lane=LANES[v.id as keyof typeof LANES].back;if(Math.abs(z-v.z)>2)via.push([x,lane],...this.lanePath(v,'back',x));}else if(pool==='pyro')via.push(...(Math.abs(z)<3.2&&z>-1.5?[[x,.92] as Point,[6.5,.92] as Point,[6.5,-2.35] as Point,[9.1,-2.35] as Point]:[]));
+  yield* this.moves.walk(a,[...via,[p[0],AISLE[pool]],p],pool==='far'?PI:0,2.5);}
+ /** Corners between a van and the lane, avoiding its cables and the Eye. */
+ private lanePath(v:Van,way:'out'|'back',_x:number):Point[]{
+  if(v.id==='pyro')return way==='out'?[[9.4,-1.6],[7.3,-1.6],[7.3,LANES.pyro.out]]:[[6.5,LANES.pyro.back],[6.5,-2.35],[9.1,-2.35]];
+  const lane=LANES[v.id as keyof typeof LANES],foot=v.x+v.out*(RAMP+1.05);return way==='out'?[[foot,lane.out]]:[[foot+v.out*.4,lane.back]];
+ }
+ private *approach(a:Actor,v:Van,z:number):Script{const foot=v.x+v.out*(RAMP+.55);yield* this.moves.walk(a,[[foot,z]]);}
+ private *rollOut(t:Task,a:Actor,n:number):Script{
+  const v=vanFor(t),g=this.gates.get(v.id)!,kit=this.loose.get(t.id)!.root,h=HANDLES[t.kit as 'dolly'|'flame'],lane=LANES[v.id as keyof typeof LANES].out,foot=v.x+v.out*(RAMP+.95);
+  yield* this.approach(a,v,kit.position.z);yield* this.moves.walk(a,[this.moves.behind(kit,h)],kit.rotation.y);
+  this.loaded.add(a);yield* this.moves.takeHold(a,kit,h);g.set(n,kit);const near=()=>g.crowded(n,kit.position);yield* this.moves.roll(a,kit,h,[[foot,kit.position.z]],1.75,true,false,near);
+  const path=[...this.lanePath(v,'out',t.x),[t.x,lane] as Point],first=path[0];yield* this.moves.swing(a,kit,h,Math.atan2(first[0]-foot,first[1]-kit.position.z));g.done();
+  yield* this.moves.roll(a,kit,h,[...path,[t.x,t.z]],2.5,false,true,near);yield* this.moves.swing(a,kit,h,t.yaw);g.set(n,null);yield* this.moves.letGo(a,kit,h);
+ }
+ private *rollIn(t:Task,a:Actor,n:number):Script{
+  const v=vanFor(t),g=this.gates.get(v.id)!,kit=this.loose.get(t.id)!.root,h=HANDLES[t.kit as 'dolly'|'flame'],lane=LANES[v.id as keyof typeof LANES],at=this.stowed(t),foot=v.x+v.out*(RAMP+.95),[bx,bz]=this.moves.behind(kit,h);
+  yield* this.moves.walk(a,[...this.lanePath(v,'back',t.x).reverse(),[t.x,lane.back],[bx,bz]],kit.rotation.y,2.6);
+  this.loaded.add(a);yield* this.moves.takeHold(a,kit,h);while(!g.mayJoin(n,t.x,v.x)){yield;this.moves.still(a,kit,h);}g.set(n,kit);const near=()=>g.crowded(n,kit.position);yield* this.moves.roll(a,kit,h,[[t.x,lane.out]],1.5,true,false);
+  const path=this.lanePath(v,'out',t.x).slice().reverse(),first=path[0],hold=path.at(-1)!;yield* this.moves.swing(a,kit,h,Math.atan2(first[0]-t.x,first[1]-lane.out)||kit.rotation.y);yield* this.moves.roll(a,kit,h,[...path.slice(0,-1),[hold[0]+Math.sign(t.x-hold[0])*.2,hold[1]]],2.6,false,true,near);
+  yield* g.wait(n,()=>this.moves.still(a,kit,h));yield* this.moves.swing(a,kit,h,Math.atan2(foot-kit.position.x,at.z-kit.position.z));yield* this.moves.roll(a,kit,h,[[foot,at.z]],1.7,false,false);yield* this.moves.swing(a,kit,h,at.yaw);yield* this.moves.roll(a,kit,h,[[at.x,at.z]],1.7);
+  g.set(n,null);yield* this.moves.letGo(a,kit,h);kit.position.y=at.y;kit.rotation.x=0;this.loaded.delete(a);this.finish(t);yield* this.moves.walk(a,[[foot,at.z]],null,2.2);g.done();
+ }
+ private *carry(t:Task,out:boolean,a:Actor):Script{
+  const p=this.loose.get(t.id)!,home=homeOf(t),mat=t.kit==='mat',{length:l,roll:r}=MAT_SIZE,h=mat?.98:t.kit==='ramp'?.8:.62,turn=t.kit==='ramp'?PI/2:0,pyro=t.crew==='pyro',lane=(x:number):Point[]=>pyro?[[7.3,-2],[7.3,1.35],[x,1.35]]:[];
+  const spot:Point=mat?[t.x-l/2,t.z]:[t.x,t.z],stand=(x:number,z:number,yaw:number):Point=>[x-Math.sin(yaw)*.42,z-Math.cos(yaw)*.42];
+  // Face the river side of the piece at its home, and set down walking forwards.
+  const face=mat?PI/2:pyro?0:Math.sign(t.x)>0?-PI/2:PI/2,at:Point=out?home:spot,to:Point=out?spot:home,from=out?(mat?0:PI):face,away=out?face:(mat?0:PI);
+  if(!out&&mat){yield* this.moves.walk(a,[...lane(t.x+l/2+.5),[t.x+l/2+.5,t.z]],-PI/2);yield* this.unroll(a,p,t,1,0);p.flat!.visible=false;p.root.rotation.set(0,0,0);p.root.position.set(spot[0],r,spot[1]);p.roll!.position.set(0,0,0);p.roll!.scale.setScalar(1);p.roll!.rotation.y=0;p.root.rotation.y=PI/2;}
+  else yield* this.moves.walk(a,[...(out?[]:lane(at[0])),stand(at[0],at[1],from)],from);
+  this.loaded.add(a);yield* this.moves.pickUp(a,p.root,h,turn);
+  const end=stand(to[0],to[1],away);yield* this.moves.walk(a,[...(out?lane(end[0]):lane(a.root.position.x).reverse()),end],away,2.1,()=>this.moves.carryStep(a,p.root,h,turn));
+  yield* this.moves.turn(a,away,()=>this.moves.carryStep(a,p.root,h,turn));
+  yield* this.moves.setDown(a,p.root,V(to[0],mat?r:0,to[1]),mat?(out?PI/2:0):out?t.yaw:0);this.loaded.delete(a);
+  if(mat&&out){this.layMat(p,t,.002);yield* this.unroll(a,p,t,0,1);}
+  if(!out)this.rest(t,false);
+ }
+ private *unroll(a:Actor,p:Loose,t:Task,from:number,to:number):Script{const l=MAT_SIZE.length,dir=to>from?1:-1;a.root.rotation.y=dir*PI/2;yield* tween(2.1,u=>{const k=Math.max(.002,lerp(from,to,u));this.layMat(p,t,k);const x=t.x-l/2+k*l;a.root.position.set(x-dir*.55,0,t.z);const y=.16*Math.max(.3,Math.sqrt(1-k*.92))+.09;this.verbs.step(a,.95,1,.3,this.verbs.wrists(a,[V(x-dir*.1,y,t.z-.2),V(x-dir*.1,y,t.z+.2)]));},false);yield* tween(.25,u=>this.verbs.step(a,.95*(1-u),1-u,.6));}
+ private *cableRun(t:Task,out:boolean,a:Actor):Script{
+  const c=this.cables.get(t.id)!,L=c.track.length,p0=c.track.at(0),p1=c.track.at(L),n=inward(t.bank);
+  const hold=(k:number)=>{const f=a.root.rotation.y;c.coil.visible=true;c.coil.scale.setScalar(k);c.coil.position.set(a.root.position.x+Math.sin(f)*.36,.92,a.root.position.z+Math.cos(f)*.36);c.coil.rotation.set(0,0,0);const y=f,s=V(Math.cos(y)*.17,0,-Math.sin(y)*.17);this.verbs.step(a,0,1,.9,this.verbs.wrists(a,[c.coil.position.clone().sub(s),c.coil.position.clone().add(s)]));};
+  const lay=(u:number)=>{c.tube.visible=u>.004;c.tube.geometry.setDrawRange(0,Math.floor(c.full*u/42)*42);};
+  if(out){yield* this.moves.walk(a,[[p0.x,p0.z-n*.05]],p0.yaw);yield* this.moves.pickUp(a,c.coil,.92);yield* this.along(a,c.track,0,1,2,u=>{lay(u);hold(1-.55*u);});c.coil.visible=false;lay(1);yield* this.verbs.work(a,()=>V(p1.x+Math.sin(p1.yaw)*.4,.25,p1.z),.5,{crouch:.7});}
+  else{yield* this.moves.walk(a,[[p1.x-Math.sign(t.x)*2,LANES[t.bank==='eye'?'eye-lights':'far-lights'].out+0],[p1.x,p1.z-n*.1]],p1.yaw+PI);yield* this.verbs.work(a,()=>V(p1.x-Math.sign(t.x)*.4,.12,p1.z),.4,{crouch:.8});yield* this.along(a,c.track,1,0,2,u=>{lay(u);hold(1-.55*u);});lay(0);yield* this.moves.setDown(a,c.coil,V(p0.x+.55,.1,p0.z),0);this.showCable(c,0);}
+ }
+ private *along(a:Actor,track:Track,from:number,to:number,speed:number,each:(u:number)=>void):Script{const L=track.length,back=to<from;yield* tween(L*Math.abs(to-from)/speed,k=>{const u=lerp(from,to,k),q=track.at(u*L);a.root.position.set(q.x,0,q.z);a.root.rotation.y=spin(a.root.rotation.y,q.yaw+(back?PI:0),.16);each(u);},false);}
+ private *fenceRun(t:Task,out:boolean,crew:Actor[]):Script{
+  const f=this.fences.get(t.id)!,on=.42,face=(s:number)=>s*PI/2;
+  const grip=(a:Actor,p:T.Object3D,reach:number,crouch=0)=>{const y=a.root.rotation.y,fx=Math.sin(y),z=p.position.z+f.n*.045;this.verbs.step(a,crouch,reach,1,this.verbs.wrists(a,[V(a.root.position.x+fx*.3,1.02+p.position.y-crouch*.2,z),V(a.root.position.x-fx*.12,1.02+p.position.y-crouch*.2,z)]));};
+  const one=(a:Actor,i:number,delay:number)=>function*(this:RiversideScene):Script{
+   yield* wait(delay);const p=f.panels[i],s=this.stackAt(f,i),q=this.slotAt(f,i),from=out?s:q,to=out?q:s,yaw=face(out?f.side:-f.side),lane=f.z+f.n*1.45;
+   // One pair of hands at the stack at a time.
+   const stack=function*(idle:()=>void):Script{while(f.busy&&f.busy!==a){yield;idle();}f.busy=a;};if(out)yield* stack(()=>this.verbs.step(a));
+   yield* this.moves.walk(a,[[from.x,lane],[from.x,from.z+f.n*on]],yaw);this.loaded.add(a);yield* tween(.25,u=>grip(a,p,u));const low=p.position.y;yield* tween(.25,u=>{p.position.y=lerp(low,.16,u);grip(a,p,1);});
+   const bring=()=>{a.root.rotation.y=yaw;p.position.set(a.root.position.x,.16,a.root.position.z-f.n*on);grip(a,p,1);},half:Point=[out?lerp(from.x,to.x,.5):to.x+f.side*1.9,(from.z+to.z)/2+f.n*on];
+   yield* this.moves.walk(a,[half],null,1.75,bring);if(out)f.busy=undefined;else yield* stack(bring);yield* this.moves.walk(a,[[to.x,to.z+f.n*on]],null,1.75,bring);
+   const end=out?.075:.02;yield* tween(.3,u=>{p.position.set(to.x,lerp(.16,end,u),to.z);grip(a,p,1);});yield* tween(.2,u=>grip(a,p,1-u));this.loaded.delete(a);this.restPanel(f,i,out);if(!out){yield* this.moves.walk(a,[[to.x-f.side*(.6+.6*crew.indexOf(a)),lane]]);f.busy=undefined;}
+  }.call(this);
+  const clip=(a:Actor,i:number)=>function*(this:RiversideScene):Script{const x=f.side*(FENCE.gate/2+FENCE.pitch*(i+1));yield* this.moves.walk(a,[[x,f.z+f.n*1.2],[x,f.z+f.n*.52]],f.n>0?PI:0,2);yield* this.verbs.work(a,()=>V(x,1.42,f.z+f.n*.1),.6,{crouch:0,spread:.07,turn:.05});f.clips[i].visible=out;}.call(this);
+  const [a,b]=crew,seq=function*(...g:Script[]):Script{for(const s of g)yield* s;};
+  if(out){yield* all(seq(one(a,2,0),one(a,0,0)),one(b,1,1.3));yield* all(clip(a,2),seq(clip(b,1),clip(b,0)));}
+  else{yield* all(clip(a,2),seq(clip(b,1),clip(b,0)));yield* all(seq(one(a,0,0),one(a,2,.6)),one(b,1,1.1));}
+ }
+ /** Every crew walks back from the line to its safe place, or returns to work. */
+ async clearCrews(clear:boolean){for(const pool of ['eye','far','pyro'] as const)this.pools[pool].forEach((a,i)=>{if(!this.busy.has(a))this.busy.set(a,this.moves.walk(a,[(clear?CLEAR:WAIT)[pool][i]],pool==='far'?PI:0,2.2));});}
+ radioCheck(){for(const a of this.pools.pyro){if(this.busy.has(a))continue;const verbs=this.verbs;this.busy.set(a,(function*():Script{const ear=():T.Vector3[]=>[V(-.15,1.0,.2),V(.17,1.5,.1)];yield* tween(.3,u=>verbs.step(a,0,u,.9,ear()));yield* wait(1.2);yield* tween(.3,u=>verbs.step(a,0,1-u,.9,ear()));})());}}
+ fire(cue:number){this.fired.push({cue,at:this.time});}
+ async sendVans(){
+  const run=function*(this:RiversideScene):Script{
+   yield* tween(.9,u=>{for(const v of VANS){const r=this.vans.get(v.id)!,deck=deckOf(v);r.ramp.rotation.z=-v.out*Math.atan2(deck,RAMP)*(1-u);r.ramp.position.set(v.x+v.out*RAMP*(.5-u),lerp(deck/2-.022,deck-.03,u),v.z);r.rig.setDoorOpenness(1-u);}});for(const r of this.vans.values()){r.ramp.visible=false;r.rig.setDoorOpenness(0,true);}
+   yield* wait(.3);for(const r of this.vans.values())r.rig.setWheelSpin(7);yield* tween(3.4,u=>{for(const v of VANS)this.vans.get(v.id)!.rig.root.position.x=this.vans.get(v.id)!.home.x-v.out*48*u*u;},false);for(const r of this.vans.values()){r.rig.setWheelSpin(0);r.rig.root.visible=false;}
+  }.call(this);
+  await new Promise<void>(done=>{this.leaving={script:run,done};});
+ }
+ private leaving?:{script:Script;done:()=>void};
+ // ---- picture ------------------------------------------------------------
+ setOverview(on:boolean){this.overview=on;this.look=0;}
+ orbit(by:number){this.look=T.MathUtils.clamp(this.look+by,-.75,.75);}
+ private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setSize(w,h,false);this.framed=false;}
+ private frame():{pts:T.Vector3[];dir:T.Vector3;fill:number}{
+  const stage=stageOf(this.state),look:Stage['look']=this.overview?'river':stage?.look??'river',pts:T.Vector3[]=[],add=(x:number,z:number,h=1.6,r=.7)=>{for(const y of [0,h])pts.push(V(x-r,y,z),V(x+r,y,z));};
+  if(stage&&!this.overview&&/clear|safe/.test(stage.id)){
+   // The crew at the van while they are on the radio, then the empty line.
+   if(stage.id==='clear'&&this.state.cue<2){for(const a of this.pools.pyro)add(a.root.position.x,a.root.position.z,2,.5);return {pts,dir:V(-.45,.34,1),fill:.8};}
+   add(-7.6,2.7,3);add(7.6,2.7,3);return {pts,dir:V(this.camera.aspect<1.2?.8:.2,.4,1),fill:.9};
+  }
+  if(stage?.called&&!this.overview){pts.push(V(-8.4,0,3),V(8.4,0,3),V(0,13,0));return {pts,dir:V(.08,.12,1),fill:.95};}
+  if(look==='show'){pts.push(V(-13,1,0),V(13,1,0),V(0,28.5,0),V(-9,0,20),V(9,0,20));return {pts,dir:V(.1,.2,1),fill:.95};}
+  if(look==='river'){add(-14,2,2);add(14,2,2);add(-13,30,2);add(13,30,2);return {pts,dir:V(.12,.5,1),fill:.9};}
+  const claimed=this.claimed,open=openTasks(this.state,claimed),group=open.length?stageTasks(stage!).filter(t=>t.group===open[0].group&&t.kit===open[0].kit):ALL_TASKS.filter(t=>claimed.includes(t.id));
+  // Nothing left to tap: go with somebody who has kit in their hands, then the next.
+  if(!open.length&&this.busy.size){
+   if(!this.lead||!this.loaded.has(this.lead))this.lead=[...this.busy.keys()].find(a=>this.loaded.has(a))??(this.lead&&this.busy.has(this.lead)?this.lead:[...this.busy.keys()][0]);
+   const p=this.lead!.root.position;add(p.x,p.z,2,this.camera.aspect<1.2?1.9:3.4);return {pts,dir:V(.06,p.z>15?.44:.5,1),fill:.86};
+  }
+  for(const t of group){const home=t.kit==='fence'?this.fences.get(t.id)!:null;add(t.x,t.z,t.kit==='fence'?2:1.2,t.kit==='fence'?4.4:t.kit==='cable'?3.6:.8);if(home&&!home.clips.length)add(0,home.z);}
+  // A narrow screen stays on the marks while there are any, so they never crowd.
+  if(this.camera.aspect>1.2)for(const [a] of this.busy)if(!group.length||poolOf(group[0])===this.poolFor(a))add(a.root.position.x,a.root.position.z,1.9,.6);
+  if(this.camera.aspect>1.2&&!this.busy.size&&group.length){const t=group[0],w=WAIT[poolOf(t)][0];add(w[0],w[1],1.9,.6);if(t.kit==='dolly'||t.kit==='flame'){const v=vanFor(t);add(v.x-v.out,v.z,1.9,.6);}}
+  const bank=group[0]?.bank??'eye';return {pts,dir:bank==='eye'?V(.06,.56,1):V(.05,.62,1),fill:.86};
+ }
+ /** Upright phones look along the bank, which brings a long line in close. */
+ private get lookingAtWork(){return !this.overview&&stageOf(this.state)?.look==='work';}
+ private lead?:Actor;
+ private poolFor(a:Actor):Pool{return (['eye','far','pyro'] as const).find(p=>this.pools[p].includes(a))!;}
+ private view(dt:number){
+  const {pts,dir,fill}=this.frame();if(!pts.length)return;dir.normalize().applyAxisAngle(V(0,1,0),this.look+(this.camera.aspect<1.2&&this.lookingAtWork?(focusZ(pts)>15?.42:.72):0));const right=V(dir.z,0,-dir.x).normalize(),up=dir.clone().cross(right),b=new T.Box3().setFromPoints(pts),focus=b.getCenter(V(0,0,0)),tv=Math.tan(this.camera.fov*PI/360)*fill,th=tv*this.camera.aspect;
+  let far=9;for(const p of pts){const q=p.clone().sub(focus),z=q.dot(dir);far=Math.max(far,z+Math.abs(q.dot(right))/th,z+Math.abs(q.dot(up))/tv);}
+  // Upright, the work sits low in the picture with the site rising behind it.
+  if(this.camera.aspect<1.2&&this.lookingAtWork)focus.addScaledVector(up,far*tv*.3);
+  const eye=focus.clone().addScaledVector(dir,far),k=!this.framed||this.reduced?1:1-Math.exp(-dt*2.6);this.framed=true;this.eyeAt.lerp(eye,k);this.lookAt.lerp(focus,k);this.camera.position.copy(this.eyeAt);this.camera.lookAt(this.lookAt);
+  // Shadow light follows the work.
+  this.sun.target.position.set(this.lookAt.x,0,this.lookAt.z);this.sun.position.set(this.lookAt.x-11,19,this.lookAt.z+13);
+ }
+ /** Screen place of a mark in view pixels, or null when it is out of shot. */
+ mark(t:Task):{x:number;y:number}|null{const s=isOut(this.state,t)&&this.loose.has(t.id)?this.loose.get(t.id)!.root.position:null,p=V(s&&t.kit!=='mat'?s.x:t.x,t.kit==='fence'?1.1:.1,s&&t.kit!=='mat'?s.z:t.z).project(this.camera);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1)return null;return {x:(p.x+1)/2*this.host.clientWidth,y:(1-p.y)/2*this.host.clientHeight};}
+ private flameLevel(i:number):number{
+  const n=TASKS.flame.length,mid=(n-1)/2,hit=(t:number,at:number,hold=.45)=>{const u=t-at;return u<0?0:u<.07?u/.07:u<hold?1:Math.max(0,1-(u-hold)/.3);};
+  const pattern=(cue:number,t:number)=>cue===0?hit(t,0,.9):cue===1?hit(t,i*.08,.3):cue===2?Math.max(hit(t,i%2*.55),hit(t,1.1+(i+1)%2*.55)):cue===3?Math.max(hit(t,Math.abs(i-mid)*.11,.3),hit(t,1.2+(mid-Math.abs(i-mid))*.11,.3)):Math.max(hit(t,0,.35),hit(t,.75,.35),hit(t,1.5,1.3));
+  let v=0;for(const f of this.fired)v=Math.max(v,pattern(f.cue,this.time-f.at));
+  if(this.state.stage==='show'){const t=(this.time-this.showAt)-3.4;if(t>0){const c=t%12;v=Math.max(v,pattern([1,3,2,4][Math.floor(c/3)],c%3));}}
+  return v;
+ }
+ private loop(){
+  if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;this.time+=dt;this.advance(dt);this.draw(dt);
+ }
+ /** Everybody's work, one step on. */
+ private advance(dt:number){
+  this.verbs.tick(dt);this.dispatch();
+  for(const [a,g] of [...this.busy]){const lead=this.held.get(a);if(lead){if(!this.busy.has(lead)){this.held.delete(a);this.busy.delete(a);}continue;}if(g.next(dt).done)this.busy.delete(a);}
+  for(const a of Object.values(this.pools).flat())if(!this.busy.has(a))this.verbs.step(a);
+  if(this.leaving&&this.leaving.script.next(dt).done){const d=this.leaving.done;this.leaving=undefined;d();}
+ }
+ private draw(dt:number){
+  const s=this.state,i=STAGES.findIndex(x=>x.id===s.stage),powered=i>STAGES.findIndex(x=>x.id==='power')&&i<STAGES.findIndex(x=>x.id==='cable-in'),show=s.stage==='midnight'||s.stage==='show',high=s.stage==='show'||s.stage==='midnight'&&s.cue>0;
+  this.bright=lerp(this.bright,!powered?0:show?1:.3,Math.min(1,dt*2));this.beams.set(this.bright,this.reduced?1.2:this.time,(p,c)=>{if(show)eyeShowColour(this.time,p,c);else c.setHex(0xcfe0ff);},()=>true);
+  this.sun.intensity=lerp(this.sun.intensity,show?.45:2.5,Math.min(1,dt*2));this.fill.intensity=lerp(this.fill.intensity,show?.7:1.75,Math.min(1,dt*2));
+  this.finale.update(show?Math.max(0,this.time-this.showAt):this.time%12,null,s.stage==='show');const col=new T.Color();for(let k=0;k<32;k++){if(high)eyeShowColour(this.time,k/32,col);else col.setHex(0x55749a);this.eye.pods.setColorAt(k,col);}this.eye.pods.instanceColor!.needsUpdate=true;
+  let heat=0;this.flames.set(this.time,k=>{const v=this.flameLevel(k);heat+=v;return v;});this.glow.position.set(0,2.4,3.4);this.glow.intensity=heat/15*95*(.85+.15*Math.sin(this.time*31));while(this.fired.length&&this.time-this.fired[0].at>5)this.fired.shift();
+  for(const v of this.vans.values())v.rig.update(dt);this.view(dt);this.renderer.render(this.world,this.camera);this.host.dataset.rendered='true';this.host.dataset.calls=String(this.renderer.info.render.calls);this.host.dataset.triangles=String(this.renderer.info.render.triangles);this.onFrame?.();
+ }
+ onFrame?:()=>void;
+ destroy(){this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();for(const v of this.vans.values())v.rig.dispose();for(const c of this.crews)c.dispose();this.plates.dispose();this.world.environment?.dispose();disposePlantTree(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
+}
+export {groundAt,stageTasks};export type {Kit};

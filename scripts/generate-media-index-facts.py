@@ -25,7 +25,7 @@ OUTPUT = ROOT / "src/ops-index/media-facts.generated.json"
 AUDIO_DATA = ROOT / "src/game/audio-data"
 MEDIA_SUFFIXES = {".mp3", ".m4a", ".wav", ".ogg", ".mp4", ".webm"}
 VOICE_PACKS = ("cues.json", "crew-voice-cues.json", "shift-voice-cues.json",
-               "priority-voice-cues.json", "operations-voice-cues.json", "reaction-voice-cues.json")
+               "priority-voice-cues.json", "operations-voice-cues.json", "reaction-voice-cues.json", "pyro-voice-cues.json")
 # Exclude registries/diagnostic references and operational-manual text: those
 # do not constitute a real gameplay caller. Known prefix-generated events
 # below are traced to their actual consuming source.
@@ -107,6 +107,8 @@ def dynamic_voice_refs(event: str, sources) -> list[str]:
         return [f"{op} · tourOperationsCue", f"{tour} · phase/fault transitions"]
     if event.startswith("gaffer.v3.shift.") and contains(sources, phase, "'gaffer.v3.shift.'+") and contains(sources, tour, "requestShiftForecast("):
         return [f"{phase} · requestShiftForecast", f"{tour} · shift forecast"]
+    if event.startswith("gaffer.pyro.") and contains(sources, "src/nye/riverside-job.ts", "'gaffer.pyro.'+id"):
+        return ["src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"]
     if event == "gaffer.v3.ops.banter.phone" and contains(sources, "src/ui/app.ts", "requestCues([PHONE_BANTER_EVENT])"):
         return ["src/game/written-banter.ts · optional phone joke gate",
                 "src/ui/app.ts · requestCues(PHONE_BANTER_EVENT)"]

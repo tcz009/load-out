@@ -1,0 +1,212 @@
+[
+  {
+    "event": "gaffer.pyro.start",
+    "category": "crew",
+    "caption": "Pyro Crew on site! Fifteen flames, fifteen marks. Let's have it.",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.start.mp3",
+        "seconds": 5.407,
+        "sha256": "0af4a30852d43db1b9a84805e283c9e22227107f4fd0559065a4efd5d3f5a1d6"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.mats",
+    "category": "crew",
+    "caption": "Mats down first, lads. Nice and flat.",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.mats.mp3",
+        "seconds": 2.769,
+        "sha256": "e448f720289cbf4712e3f7a9a7b38d38524c16a0e4be2f8ad0b6394e69fd90f5"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.radio",
+    "category": "crew",
+    "caption": "Radio check, radio check. You got me? Lovely.",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.radio.mp3",
+        "seconds": 3.553,
+        "sha256": "6517fb27dd7ed8dd1747aae3e785a4302ad3758413b7ffeaa70dc0067fe445f0"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.clear",
+    "category": "crew",
+    "caption": "Right, everybody clear! Nobody goes near that line now.",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.clear.mp3",
+        "seconds": 4.362,
+        "sha256": "146c4860b9894345c2eb87cf52d1e3b6d09727d1ccd981784ef8e1bf3eae080e"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.standby",
+    "category": "crew",
+    "caption": "All clear from the supervisor. Stand by for midnight.",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.standby.mp3",
+        "seconds": 3.318,
+        "sha256": "9174add974c9a25f7ca9abc2ed58352a118963c52fb0a20472a7b68680645952"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.cue1",
+    "category": "crew",
+    "caption": "Stand by, cue one... and go!",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.cue1.mp3",
+        "seconds": 3.396,
+        "sha256": "4958c23abf50cddd4c3d5eac03d0ba823b567f85d3ae6c13345edb8e1dfb3466"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.cue2",
+    "category": "crew",
+    "caption": "Cue two, stand by... go!",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.cue2.mp3",
+        "seconds": 2.847,
+        "sha256": "f780823d1a6bb06a289ac5e72eb27fca82b2aa01753e692d1843be2f99107fb7"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.cue3",
+    "category": "crew",
+    "caption": "Lovely! Cue three... go!",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.cue3.mp3",
+        "seconds": 3.318,
+        "sha256": "5848909ddb24bacd7fc863eda82eb673c3fef47ec0a68d7c91c31fa1e74bd495"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.cue4",
+    "category": "crew",
+    "caption": "Keep it going! Cue four... go!",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.cue4.mp3",
+        "seconds": 3.004,
+        "sha256": "19394971d6483098eac86634d787fca6839b868d21474bb37746c92d8c440d5e"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.cue5",
+    "category": "crew",
+    "caption": "Cue five, this is the big one... go, go, go!",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.cue5.mp3",
+        "seconds": 4.127,
+        "sha256": "13e348f17dcd8460c2de9ac4b6b87ec2fafae3a84351c3888d8b7af1660e715f"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.wrong",
+    "category": "crew",
+    "caption": "Not that one! Listen for my call.",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.wrong.mp3",
+        "seconds": 3.082,
+        "sha256": "cb568383707583aca8eda9b2c6c362ff6186b17dccb6659555d9804d03c6c1bc"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.newyear",
+    "category": "crew",
+    "caption": "Happy New Year, London! Look at that!",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.newyear.mp3",
+        "seconds": 3.318,
+        "sha256": "5265535dae7871f8d90a323dbe7b4f2b7b2aeca0a2f9c0a05ca52fe4380cfc45"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.hold",
+    "category": "crew",
+    "caption": "Hold it there. Nobody moves till we get the all clear.",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.hold.mp3",
+        "seconds": 3.788,
+        "sha256": "e8c69cc6a21f4439fddf713433c9045b04caca82669084ecf0523be494718432"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.pyro.wrap",
+    "category": "crew",
+    "caption": "Fifteen out, fifteen back. Lovely job, crew.",
+    "optional": false,
+    "cooldownSec": 1,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "pyro/gaffer.pyro.wrap.mp3",
+        "seconds": 4.127,
+        "sha256": "89a0941878cacd77fabd6bbdf5c82c8b0f4a285669ef60423b2de2e340b1dae6"
+      }
+    ]
+  }
+]

@@ -5,6 +5,7 @@ import shiftCues from '../game/audio-data/shift-voice-cues.json';
 import priorityCues from '../game/audio-data/priority-voice-cues.json';
 import operationsCues from '../game/audio-data/operations-voice-cues.json';
 import reactionCues from '../game/audio-data/reaction-voice-cues.json';
+import pyroCues from '../game/audio-data/pyro-voice-cues.json';
 import yardSounds from '../game/audio-data/sounds.json';
 import musicTracks from '../game/audio-data/tracks.json';
 import { GAFFER_VOICE_CLIPS } from '../game/voice-clips';
@@ -91,6 +92,7 @@ const packs = [
   { data: priorityCues, path:'src/game/audio-data/priority-voice-cues.json', group:'Event and Blueprint' },
   { data: operationsCues, path:'src/game/audio-data/operations-voice-cues.json', group:'Operations' },
   { data: reactionCues, path:'src/game/audio-data/reaction-voice-cues.json', group:'Reactive Jim' },
+  { data: pyroCues, path:'src/game/audio-data/pyro-voice-cues.json', group:'Pyro Crew comms' },
 ] as const;
 const registered = new Set(packs.flatMap(p => p.data.map(c=>c.event)));
 const voiceRows: MediaRecord[] = packs.flatMap(p => p.data.map(c => {

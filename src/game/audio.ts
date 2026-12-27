@@ -4,6 +4,7 @@ import shiftVoiceCuesJson from './audio-data/shift-voice-cues.json';
 import priorityVoiceCuesJson from './audio-data/priority-voice-cues.json';
 import operationsVoiceCuesJson from './audio-data/operations-voice-cues.json';
 import reactionVoiceCuesJson from './audio-data/reaction-voice-cues.json';
+import pyroVoiceCuesJson from './audio-data/pyro-voice-cues.json';
 import soundsJson from './audio-data/sounds.json';
 import tracksJson from './audio-data/tracks.json';
 import { GAFFER_VOICE_CLIPS, GAFFER_VOICE_COUNT } from './voice-clips';
@@ -128,7 +129,9 @@ export const SHIFT_GAFFER_CUES: readonly GafferCue[] = shiftVoiceCuesJson as unk
 export const PRIORITY_GAFFER_CUES: readonly GafferCue[] = priorityVoiceCuesJson as unknown as GafferCue[];
 export const OPERATIONS_GAFFER_CUES: readonly GafferCue[] = operationsVoiceCuesJson as unknown as GafferCue[];
 export const REACTION_GAFFER_CUES: readonly GafferCue[] = reactionVoiceCuesJson as unknown as GafferCue[];
-export const ALL_GAFFER_CUES: readonly GafferCue[] = [...GAFFER_CUES, ...CREW_GAFFER_CUES, ...SHIFT_GAFFER_CUES, ...PRIORITY_GAFFER_CUES, ...OPERATIONS_GAFFER_CUES, ...REACTION_GAFFER_CUES];
+/** Jim on the comms for the Pyro Crew: made-up game cues only. */
+export const PYRO_GAFFER_CUES: readonly GafferCue[] = pyroVoiceCuesJson as unknown as GafferCue[];
+export const ALL_GAFFER_CUES: readonly GafferCue[] = [...GAFFER_CUES, ...CREW_GAFFER_CUES, ...SHIFT_GAFFER_CUES, ...PRIORITY_GAFFER_CUES, ...OPERATIONS_GAFFER_CUES, ...REACTION_GAFFER_CUES, ...PYRO_GAFFER_CUES];
 export const YARD_SOUNDS: readonly YardSoundRow[] = soundsJson as unknown as YardSoundRow[];
 export const MUSIC_TRACKS_PACK: readonly MusicTrackRow[] = tracksJson as unknown as MusicTrackRow[];
 
@@ -1742,6 +1745,26 @@ export class AudioEngine {
     osc.connect(og).connect(this.synthGain);
     osc.start(t);
     osc.stop(t + 0.1);
+  }
+
+  /** A whoosh for the stage flames, on the effects bus. */
+  flameBurst(seconds: number): void {
+    if (!this.ctx || !this.sfxGain || !this.noiseBuffer || this.ctx.state !== 'running') return;
+    const t = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    src.loop = true;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1500, t);
+    filter.frequency.exponentialRampToValueAtTime(260, t + seconds);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(0.5, t + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+    src.connect(filter).connect(g).connect(this.sfxGain);
+    src.start(t);
+    src.stop(t + seconds + 0.02);
   }
 
   private hat(t: number, volume: number, open = false): void {
