@@ -596,7 +596,9 @@ export class ForkliftFrenzy {
       this.heldPointers.set(event.pointerId,{action:target.dataset.ffHold??'',target});
       return;
     }
-    const stick = (event.target as Element | null)?.closest<HTMLElement>('.ff-stick');
+    const under = event.target as Element | null;
+    // The strip round the stick belongs to it too; there is no dead ground for a thumb.
+    const stick = under?.closest<HTMLElement>('.ff-stick') ?? (under?.closest('.ff-drive-zone') && !under.closest('button') ? this.nearStick(event) : null);
     if (stick && this.joystick.pointer === null) this.takeStick(stick,event);
   };
 
