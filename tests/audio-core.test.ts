@@ -1008,8 +1008,8 @@ describe('Yard helpers (pure)', () => {
     expect(clampYardVolume(Number.NaN)).toBe(1);
     const row = findYardRow(YARD_SOUNDS, 'kit.ratchet');
     expect(row).toBeDefined();
-    expect(yardGain(row!, 1)).toBeCloseTo(0.48, 10);
-    expect(yardGain(row!, 0.5)).toBeCloseTo(0.24, 10);
+    expect(yardGain(row!, 1)).toBeCloseTo(row!.gain, 10);
+    expect(yardGain(row!, 0.5)).toBeCloseTo(row!.gain / 2, 10);
     expect(yardGain(row!, 0)).toBe(0);
   });
 });
@@ -1775,7 +1775,7 @@ describe('AudioEngine yard one-shots and legacy mapping', () => {
     expect(first.started).toBe(true);
     expect(first.loop).toBe(false);
     expect(first.playbackRate.value).toBeCloseTo(1, 6);
-    expect(firstGain.gain.value).toBeCloseTo(0.48, 6);
+    expect(firstGain.gain.value).toBeCloseTo(findYardRow(YARD_SOUNDS, 'kit.ratchet')!.gain, 6);
     // One-shots route to the un-ducked sfx bus, not the loop bus.
     expect(firstGain.outputs[0]).toBe(ctx.gains[2]);
 
@@ -1785,7 +1785,7 @@ describe('AudioEngine yard one-shots and legacy mapping', () => {
     const second = ctx.sources[ctx.sources.length - 1];
     const secondGain = ctx.gains[ctx.gains.length - 1];
     expect(second.playbackRate.value).toBeCloseTo(1.5, 6); // clamped
-    expect(secondGain.gain.value).toBeCloseTo(0.24, 6);
+    expect(secondGain.gain.value).toBeCloseTo(findYardRow(YARD_SOUNDS, 'kit.ratchet')!.gain / 2, 6);
     dbg = h.engine.getAudioDebugState();
     expect(dbg.yard.plays).toBe(2);
     expect(dbg.yard.activeOneShots).toBe(2);

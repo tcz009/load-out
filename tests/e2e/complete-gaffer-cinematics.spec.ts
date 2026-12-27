@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {boot,openWorkshopJob,solveByHints} from './helpers';
+import {boot,jimOnHisMark,openWorkshopJob,solveByHints} from './helpers';
 test.use({serviceWorkers:'block'});
 test('Forklift Frenzy has only the one Jim: he briefs from his spot by the lorry on every entry',async({page},info)=>{
  test.setTimeout(180000);
@@ -24,15 +24,16 @@ test('Strap & Send shows only the one Jim beside the truck, from dispatch to the
  test.setTimeout(180000);
  await boot(page);await page.locator('[data-action=nav-settings]').click();await page.locator('[data-action=set-quality][data-quality=low]').click();
  await page.evaluate(()=>(window as any).__loadout.debugSetProgress(1));await page.locator('[data-action=nav-home]').click();await page.locator('[data-action=open-next]').click();await page.locator('[data-action=confirm-start]').click();await page.waitForFunction(()=>(window as any).__loadout.getDebugState().screen==='game');
- expect(await page.evaluate(()=>(window as any).__loadout.scene.gafferRig.root.parent.visible)).toBe(true);
+ await jimOnHisMark(page);
  await solveByHints(page);
  await page.evaluate(()=>{const seen={cutouts:0,resultJims:0,moved:0,talked:false};(window as any).__oneJim=seen;const r=(window as any).__loadout.scene.gafferRig.root,start=r.position.clone();
   const look=()=>{seen.cutouts=Math.max(seen.cutouts,document.querySelectorAll('[data-testid=gaffer-cinematic],.gc-layer').length);seen.resultJims=Math.max(seen.resultJims,document.querySelectorAll('.result-modal canvas,.result-modal video,.result-modal img').length);seen.moved=Math.max(seen.moved,r.position.distanceTo(start));
    r.traverse((o:any)=>{if(o.morphTargetDictionary&&o.morphTargetInfluences[o.morphTargetDictionary.jawOpen]>.1)seen.talked=true;});requestAnimationFrame(look);};look();});
  await page.locator('[data-action=send]').click();
- await expect(page.locator('.result-modal')).toBeVisible({timeout:15000});
+ await expect(page.locator('.result-modal')).toBeVisible({timeout:45000});
  await page.waitForTimeout(3000);
- expect(await page.evaluate(()=>(window as any).__oneJim)).toEqual({cutouts:0,resultJims:0,moved:0,talked:true});
+ // Once the lorry has gone the same Jim walks over to say his piece.
+ const jim=await page.evaluate(()=>(window as any).__oneJim);expect(jim).toMatchObject({cutouts:0,resultJims:0,talked:true});expect(jim.moved).toBeGreaterThan(.5);expect(jim.moved).toBeLessThan(12);
  await page.screenshot({path:info.outputPath('one-jim-result.png')});
 });
 test('a tap opens the results at once while Jim is still on his last line',async({page})=>{

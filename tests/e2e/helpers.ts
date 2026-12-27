@@ -20,6 +20,11 @@ export async function startFirstLevel(page: Page): Promise<void> {
   await page.waitForTimeout(1000);
 }
 
+/** Jim walks in from beside the truck. Wait until he is standing on his mark. */
+export async function jimOnHisMark(page: Page): Promise<void> {
+  await expect.poll(() => page.evaluate(() => { const j = (window as any).__loadout.scene.jimEntryDebug; return j.visible && !['pending', 'entering'].includes(j.phase); }), { timeout: 45_000 }).toBe(true);
+}
+
 /**
  * Advance the hint tool to a revealed placement. The first press is a free
  * nudge in LevelSession modes; the second reveals a placement and marks the

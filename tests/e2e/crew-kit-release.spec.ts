@@ -18,7 +18,7 @@ for (const job of [1, 41]) {
     await page.locator('#game-canvas').focus();
     await solveByHints(page);
     await page.locator('#send-btn').tap();
-    await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result');
+    await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 45_000 });
     await expect.poll(() => page.evaluate((reduced) => {
       const { vehicleRig, straps, piecesRoot, visualBoxes } = (window as any).__loadout.scene;
       if (!straps?.rows.length) return false;

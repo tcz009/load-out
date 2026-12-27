@@ -214,6 +214,9 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     await page.evaluate(() => (window as any).__loadout.debugSetProgress(1));
     await startFirstCareerViaUi(page);
 
+    // Jim saves his opening line until he has walked in, so let him say it first.
+    await expect.poll(() => page.evaluate(() => ((window as any).__loadout.getDebugState().audio.saidCues as string[]).some((e) => /^(shift\.start|truck\.start)$/.test(e))), { timeout: 45_000 }).toBe(true);
+
     // Slow software Chromium can take long enough to return from the level start
     // that the automatic shift.start cue has already finished. Restart a real
     // shift.start cue through the same engine/UI path so the transient subtitle,
@@ -530,7 +533,7 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       return s?.send?.ok;
     }, { timeout: 20_000 }).toBe(true);
     await page.locator('[data-action="send"]').click();
-    await expect(page.locator('.result-modal')).toBeVisible({ timeout: 12_000 });
+    await expect(page.locator('.result-modal')).toBeVisible({ timeout: 45_000 });
     await expect
       .poll(async () => {
         const s = await audioState(page);
@@ -547,10 +550,9 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
       .poll(async () => (await audioState(page)).lastVoiceEvent, { timeout: 8_000 })
       .toMatch(/^(level\.threeStars|reward\.[a-z]+|truss\.done)$/);
     a = await audioState(page);
-    // Modal sheets sit above the caption layer, so the reward caption is held
-    // behind the result sheet rather than painting over it.
+    // Jim says his line beside the bay before the sheet opens, so nothing of
+    // it is left painted over the results.
     expect(a.subtitleVisible).toBe(false);
-    expect(a.subtitle.caption.length).toBeGreaterThan(0);
     expect(a.history.some((h) => h.kind === 'voice' && /^(reward\.|level\.threeStars)/.test(h.id))).toBe(true);
     // Closing the career result returns Home: bay loops/ambience stop, menu bed returns.
     await page.locator('.result-modal [data-action="close-modal"]').click();

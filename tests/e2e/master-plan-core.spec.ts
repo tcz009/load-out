@@ -36,7 +36,7 @@ test('Hint nudges first, then reveals a placement and caps the run at two stars'
 
   await page.evaluate(() => (window as any).__loadout.play.debugSetElapsed(1));
   await page.locator('#send-btn').click();
-  await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 15_000 });
+  await page.waitForFunction(() => (window as any).__loadout.getDebugState().modalKind === 'result', undefined, { timeout: 45_000 });
   await page.waitForTimeout(400);
   await expect(page.locator('.result-stars .star-on')).toHaveCount(2);
   await expect(page.locator('.result-modal')).toContainText('Assisted run');

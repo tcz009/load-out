@@ -40,7 +40,8 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
         pending = true;
         // The caption strip slides in from the side for about 200 ms. Sample the
         // first stable real frame, not its intermediate slide-in geometry.
-        window.setTimeout(() => {
+        // A slow machine can take longer than the 200 ms, so ask the animation.
+        window.setTimeout(() => void Promise.allSettled(speech.getAnimations().map((a) => a.finished)).then(() => {
         pending = false;
         if (!speech.isConnected || !visible(speech)) return;
         const subtitle = find('.audio-subtitle-layer');
@@ -62,7 +63,7 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
           hydraulics: rect(find('.ff-hydraulics')),
         };
         observer.disconnect();
-        }, 450);
+        }), 450);
       };
       const observer = new MutationObserver(read);
       observer.observe(document.body, { childList: true, subtree: true, attributes: true });

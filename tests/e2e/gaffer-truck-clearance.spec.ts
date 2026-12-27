@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { startFirstLevel } from './helpers';
+import { jimOnHisMark,startFirstLevel } from './helpers';
 test.use({ serviceWorkers: 'block' });
 test('Gaffer hands clear the full truck throughout every gesture', async ({page})=>{
   test.setTimeout(120000);
@@ -9,6 +9,7 @@ test('Gaffer hands clear the full truck throughout every gesture', async ({page}
     if(job!==1) await page.evaluate(job=>(window as any).__loadout.debugStartCareer(job),job);
     await expect.poll(()=>page.evaluate(()=> (window as any).__loadout.scene.activeVehicle.getFleetState().status),{timeout:25000}).toBe('glb');
     await expect.poll(()=>page.evaluate(()=>!!(window as any).__loadout.scene.gafferRig.root.getObjectByName('jim_v3'))).toBe(true);
+    await jimOnHisMark(page);
     const result=await page.evaluate(()=>{
       const {scene}= (window as any).__loadout, g=scene.gafferRig, truck=scene.activeVehicle;
       const point=scene.camera.position.clone();
