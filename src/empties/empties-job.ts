@@ -26,7 +26,7 @@ export class EmptiesJob{
   if(a==='select'){this.selected=b.dataset.id as CaseKind;this.rot=0;this.notice='';}
   else if(a==='rotate'){this.rot=this.rot===0?1:0;this.notice='';}
   else if(a==='cell'){this.pick(Number(b.dataset.x),Number(b.dataset.z));return;}
-  else if(a==='place'){const c=this.choice();if(c&&!c.issue&&this.selected&&this.pos){const next=add(s,r,this.selected,this.pos[0],this.pos[1],this.rot);if(!next.issue){this.run=next.run;this.notice=c.item.y?'Stacked. Solid game support.':'Case parked.';this.audio.play('select');this.pos=null;this.autoSelect();}}}
+  else if(a==='place'){const c=this.choice();if(c&&!c.issue&&this.selected&&this.pos){const next=add(s,r,this.selected,this.pos[0],this.pos[1],this.rot);if(!next.issue){this.run=next.run;this.notice=c.item.y?'Stacked. Solid game support.':'Case parked.';void this.audio.playYard(next.run.placed.length%2?'kit.flight_case_1':'kit.flight_case_2',{volume:c.item.y?.75:.6,dedupeMs:120});this.pos=null;this.autoSelect();}}}
   else if(a==='undo'){this.run=undo(r);this.pos=null;this.notice='Last case back on the manifest.';this.autoSelect();}
   else if(a==='remove'&&this.pos){const next=removeTop(r,...this.pos);if(next===r)this.notice='That base still supports another case.';else{this.run=next;this.notice='Case returned to the manifest.';this.pos=null;this.autoSelect();}}
   else if(a==='handover'&&finished(s,r)){this.result=medal(s,r);this.progress=record(s,r,this.progress);saveActive(s.id,null);this.notice='All empties accounted for. Access clear.';this.audio.play('complete');this.render();return;}
