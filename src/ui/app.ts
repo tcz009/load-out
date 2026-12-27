@@ -12,6 +12,7 @@ import type {PontoonJob} from '../pontoon/pontoon-job';
 import type {DroneJob} from '../drone/drone-job';
 import type {NyeJob} from '../nye/nye-job';
 import type {RiversideJob} from '../nye/riverside-job';
+import type {StadiumPyroJob} from '../nye/stadium-pyro-job';
 import type {TourDayJob} from '../touring/tour-day-job';
 import { HELP_VIDEOS, helpVideoLibraryHtml, helpVideoUrl } from './help-videos';
 import './help-videos.css';
@@ -477,7 +478,7 @@ export class LoadOutApp {
   private festivalJob: FieldToFestivalJob | null = null;
   private tourDayJob: TourDayJob | null = null;
   private stadiumJob: StadiumChangeoverJob | null = null;
-  private nyeJob: NyeJob | RiversideJob | null = null;
+  private nyeJob: NyeJob | RiversideJob | StadiumPyroJob | null = null;
   private droneJob: DroneJob | null = null;
   private pontoonJob: PontoonJob | null = null;
   private followspot: FollowspotJob | null = null;
@@ -2781,13 +2782,13 @@ export class LoadOutApp {
     finally{this.overlayOpening=null;}
   }
 
-  private async openNyeCrew(riverside=false): Promise<void> {
+  private async openNyeCrew(shift:'pods'|'riverside'|'stadium'='pods'): Promise<void> {
     if(this.nyeJob||this.tourDayJob||this.venueJob||this.festivalJob||this.kitShowroom||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
     try {
-      const Job=riverside?(await import('../nye/riverside-job')).RiversideJob:(await import('../nye/nye-job')).NyeJob;
+      const Job=shift==='stadium'?(await import('../nye/stadium-pyro-job')).StadiumPyroJob:shift==='riverside'?(await import('../nye/riverside-job')).RiversideJob:(await import('../nye/nye-job')).NyeJob;
       this.nyeJob=new Job(this.appEl,this.audio,{onExit:()=>{this.nyeJob?.destroy();this.nyeJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu')});
-      this.activateOverlay(this.nyeJob.root,riverside?'New Year’s Eve Pyro Crew and riverside lights':'London Eye NYE career preview',riverside?'open-nye-riverside':'open-nye-crew');
+      const [title,action]=({pods:['London Eye NYE career preview','open-nye-crew'],riverside:['New Year’s Eve Pyro Crew and riverside lights','open-nye-riverside'],stadium:['Stadium Pyro Crew on match night','open-stadium-pyro']} as const)[shift];this.activateOverlay(this.nyeJob.root,title,action);
     }catch(error){console.error('NYE Crew could not open',error);this.toast('NYE Crew could not open. Try again.');}
     finally{this.overlayOpening=null;}
   }
@@ -3494,7 +3495,9 @@ export class LoadOutApp {
       case 'open-drone-crew':
         void this.openDroneCrew();return;
       case 'open-nye-riverside':
-        void this.openNyeCrew(true);return;
+        void this.openNyeCrew('riverside');return;
+      case 'open-stadium-pyro':
+        void this.openNyeCrew('stadium');return;
       case 'open-nye-crew':
         void this.openNyeCrew();
         return;
