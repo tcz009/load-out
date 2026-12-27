@@ -236,6 +236,8 @@ jobs:
           curl -fsS http://127.0.0.1:18115/healthz
           curl -fsS http://127.0.0.1:18115/version.json | tee /tmp/version.json
           grep -F "\"version\":\"$(cat VERSION)\"" /tmp/version.json
+          # Without an identity, players are never offered this or any later update.
+          grep -E '"buildId":"[0-9a-f]{40}"' /tmp/version.json
           test "$(docker inspect --format '{{.State.Health.Status}}' load-out-ci)" = "healthy" -o "$(docker inspect --format '{{.State.Running}}' load-out-ci)" = "true"
       - name: Container logs on failure
         if: failure()

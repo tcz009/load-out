@@ -5,7 +5,11 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY . .
-RUN npm run build
+# The in-game "Update ready" button only trusts a build that carries an identity.
+# Any builder may pass the git tree hash; without one the source stamps itself.
+ARG LOADOUT_BUILD_ID=
+RUN id="${LOADOUT_BUILD_ID:-$(find . -path ./node_modules -prune -o -type f -print0 | sort -z | xargs -0 sha1sum | sha1sum | cut -c1-40)}"; \
+  LOADOUT_BUILD_ID="$id" npm run build
 
 FROM nginxinc/nginx-unprivileged:1.29-alpine@sha256:0c79d56aee561a1d81c63f00eee5fb5fe29279560cdc55e91425133104c7fbe6
 COPY nginx.conf /etc/nginx/conf.d/default.conf
