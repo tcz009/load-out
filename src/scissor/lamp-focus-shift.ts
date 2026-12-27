@@ -40,7 +40,7 @@ export class LampFocusShift{
    +'<button type="button" class="sl-clamp" data-sl="clamp" aria-label="Hold to tighten the clamp" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="sl-turn" cx="50" cy="50" r="45" pathLength="100"/></svg><b>CLAMP</b><small>HOLD<kbd>SPACE</kbd></small></button><div class="sl-card" hidden></div>';
   const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.voice=new ChapterVoice(audio,q('.pt-voice'));
   q('.pt-stick').setAttribute('aria-label','Drive and steer, or nudge the lamp when you are up at it. Drag from where you touch. Keyboard W A S D');q('.pt-levers .pt-mast:not(.pt-trim)')?.setAttribute('aria-label','Platform lever');q('[data-pt-hold=up]')?.setAttribute('aria-label','Raise platform');q('[data-pt-hold=down]')?.setAttribute('aria-label','Lower platform');q('[data-pt=assist]').firstChild!.textContent='Crew does it';
-  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.25;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D venue with a scissor lift, lighting trusses and a stage');this.view.append(this.renderer.domElement);
+  this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.4;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D venue with a scissor lift, lighting trusses and a stage');this.view.append(this.renderer.domElement);
   this.venue=new FocusVenue(this.scene,art);this.scene.add(rig.root);
   const other=crew.actors[1];this.scene.add(other.root);const box=art.trunk.clone(true);box.position.y=0;this.carried.add(box);box.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});this.carried.scale.set(.72,.8,.8);this.scene.add(this.carried);
   host.append(this.root);const signal=this.abort.signal;
@@ -53,7 +53,7 @@ export class LampFocusShift{
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-sl]');if(b&&!b.disabled&&b.dataset.sl!=='clamp')this.choose(b.dataset.sl!,Number(b.dataset.value));},{signal});
   this.observer=new ResizeObserver(()=>this.resize());this.observer.observe(this.view);
   audio.setMusicCue('loading');audio.setAmbience('venue.warehouse',{fade:.6});void audio.preloadYard(['machine.electric_drive','machine.mast_up','machine.lift_stop','machine.hydraulic_release','machine.reverse_beep','machine.van_horn','kit.ratchet','kit.butterfly_latch','kit.flight_case_1','kit.truss_1','venue.nye_crowd_cheer']);
-  this.resize();this.restore();
+  this.resize();this.restore();this.renderer.compile(this.scene,this.camera);
  }
  static async create(host:HTMLElement,audio:AudioEngine,exit:()=>void){
   // Approved models only. A missing model stops the job; nothing is faked.
@@ -70,7 +70,7 @@ export class LampFocusShift{
  private say(t:string,s=3.2){this.note=t;this.noteTime=s;}
  /** Put the scene in step with the save, on opening and after every change of shift. */
  private restore(){
-  this.motion.restore(this.save);this.solids=solidsOf(this.shift);this.venue.layout(this.shift);this.crosser=this.shift.walk?new Crosser(this.shift.walk):null;this.hand=null;this.assist=null;this.finale=-1;this.focusing=false;this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.raisedCount=0;this.lit.clear();this.cut=true;this.high=0;this.house=1;this.venue.wash(0);this.venue.show([]);
+  this.motion.restore(this.save);this.solids=solidsOf(this.shift);this.venue.layout(this.shift);this.crosser=this.shift.walk?new Crosser(this.shift.walk):null;this.hand=null;this.assist=null;this.finale=-1;this.focusing=false;this.letGo();this.controls.clear();this.controls.resetLook();this.told.clear();this.raisedCount=0;this.lit.clear();this.cut=true;this.high=0;this.house=1;this.root.querySelector('.pt-stock')!.textContent='';this.venue.wash(0);this.venue.show([]);
   // A save made standing in something that has since moved goes back to the bay.
   if(this.active&&!this.motion.clear(this.solids)){this.motion=new ScissorMotion(BAY.x,BAY.z,BAY.heading);}
   if(this.save.phase==='result'){this.finale=99;this.house=0;}
@@ -168,29 +168,31 @@ export class LampFocusShift{
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.setSize(w,h,false);}
  private shot():Shot{
   const p=this.motion.pose,tall=this.camera.aspect<.8,o=(x:number,y:number,z:number)=>{const q=at(p,x,z);return V(q.x,y,q.z);},look=this.controls.look;
-  if(this.save.phase==='result'){const u=this.reduced?.5:clamp((this.finale-1)/9,0,1),x=this.reduced?0:Math.sin(this.finale*.16)*1.6;return {eye:V(x,2.9,tall?lerp(9.5,7.6,u):lerp(7.2,4.4,u)),target:V(0,tall?2.7:2.3,-5),fov:tall?62:50};}
-  if(this.save.phase==='brief'){const a=this.reduced?.4:this.time*.09;return {eye:V(-1+Math.sin(a)*1.4,4.6,tall?15.4:14.2),target:V(tall?2.6:1.2,2,0),fov:tall?66:54};}
-  const l=this.lamp??(this.save.done?lampById(this.shift.lamps[this.save.done-1]):null);let low:Shot;
+  if(this.save.phase==='result'){const u=this.reduced?.5:clamp((this.finale-1)/9,0,1),x=this.reduced?0:Math.sin(this.finale*.16)*1.6;return {eye:V(x,tall?3.5:3.2,tall?lerp(11,9.8,u):lerp(8.4,6,u)),target:V(tall?0:1.6,tall?.4:2.2,-5),fov:tall?64:50};}
+  if(this.save.phase==='brief'){const a=this.reduced?.4:this.time*.09;return tall?{eye:V(-3+Math.sin(a)*1.2,4.4,13.4),target:V(7.3,.4,3.2),fov:62}:{eye:V(-1+Math.sin(a)*1.4,4.6,14.2),target:V(12,1.5,5.2),fov:54};}
+  // Stay with the lamp just set until the platform starts down from it.
+  const set=this.save.done?lampById(this.shift.lamps[this.save.done-1]):null,l=set&&!this.motion.lowered&&onSpot(p,lampSpot(set))?set:this.lamp??set;let low:Shot;
   if(this.viewMode==='top'){const f=o(0,0,1.2);low={eye:V(f.x,(tall?14:11)*look.zoom,f.z+.02),target:f,fov:46};}
   else if(this.viewMode==='platform'){const y=look.yaw,q=o(.05,LIFT.down+2.02,-.5),h=p.heading+y;low={eye:q,target:V(q.x+Math.sin(h)*4,q.y-2.0-look.pitch*3,q.z+Math.cos(h)*4),fov:tall?74:60};}
-  else{const d=(tall?4.9:4.3)*look.zoom,h=p.heading+Math.PI+look.yaw+.3,e=clamp(.56+look.pitch,.12,1.35),f=o(0,1.25,.5);low={eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.55,f.z+Math.cos(h)*d*Math.cos(e)),target:o(0,.95,tall?1.1:1.3),fov:tall?60:50};}
+  else{const d=(tall?6.3:5.2)*look.zoom,h=p.heading+Math.PI+look.yaw+.3,e=clamp(.4+look.pitch,.08,1.35),f=o(0,1.25,.5);low={eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.55,f.z+Math.cos(h)*d*Math.cos(e)),target:o(0,tall?1:1.15,tall?1.5:1.8),fov:tall?60:50};}
   // Up at the lamp: over the shoulder, under the truss, on to the stage.
-  const up=clamp((p.floor-LIFT.down-.35)/1.5,0,1);this.high=up;if(!up||!l||this.viewMode==='top')return low;
-  const face=o(tall?-.42:-.62,p.floor+2.2,tall?-1.05:-1.0),m=V(l.mark.x,STAGE.y+.3,l.mark.z),far=Math.hypot(m.x-face.x,m.z-face.z),dir=m.clone().sub(face).normalize(),square=onSpot(p,this.spot)||!this.lamp;
-  const ahead=square?face.clone().addScaledVector(dir,far):o(0,p.floor+.4,4);ahead.y+=square?far*(tall?.1:.07):0;if(square)ahead.x-=far*(tall?.03:.1);const s=up*up*(3-2*up);
-  return {eye:low.eye.clone().lerp(face,s),target:low.target.clone().lerp(ahead,s),fov:lerp(low.fov,(tall?62:46)*look.zoom-(far-6)*(tall?1.7:1.1),s)};
+  const top=(l?l.y-REACH.low:3)-.15,up=clamp((p.floor-LIFT.down-.25)/Math.max(.5,top-LIFT.down-.25),0,1);this.high=up;if(!up||!l||this.viewMode==='top')return low;
+  const m=V(l.mark.x,STAGE.y,l.mark.z),far=Math.hypot(m.x-p.x,m.z-p.z),back=clamp(lerp(.85,1.4,(far-5.5)/6),.85,1.4),face=o(tall?-.62:-.66,p.floor+2.3,-back),square=onSpot(p,lampSpot(l)),flat=Math.hypot(m.x-face.x,m.z-face.z),yaw=Math.atan2(m.x-face.x,m.z-face.z)+(tall?.085:.13),drop=face.y-m.y;
+  // The mark sits right of the middle and the lamp left of it, so the beam runs between them.
+  const ahead=square?V(face.x+Math.sin(yaw)*flat,m.y+drop*(tall?.1:.12),face.z+Math.cos(yaw)*flat):o(0,p.floor+.4,4),s=up*up*(3-2*up);
+  return {eye:low.eye.clone().lerp(face,s),target:low.target.clone().lerp(ahead,s),fov:lerp(low.fov,((tall?70:50)-(far-6)*1.1)*look.zoom,s)};
  }
  private frame(dt:number){
-  const v=this.shot(),e=v.eye,out=Math.max(0,Math.abs(e.x)-(HALL.x1-.7),e.z-(HALL.z1-.7),HALL.z0+.7-e.z);if(out>0){e.x=clamp(e.x,HALL.x0+.7,HALL.x1-.7);e.z=clamp(e.z,HALL.z0+.7,HALL.z1-.7);e.y+=out*.35;}e.y=Math.min(e.y,this.viewMode==='top'?14:HALL.h-.5);
+  const v=this.shot(),e=v.eye,out=Math.max(0,Math.abs(e.x)-(HALL.x1+5),e.z-(HALL.z1-.7),HALL.z0+.7-e.z);if(out>0){e.x=clamp(e.x,HALL.x0-5,HALL.x1+5);e.z=clamp(e.z,HALL.z0+.7,HALL.z1-.7);e.y+=out*.35;}e.y=Math.min(e.y,this.viewMode==='top'?14:HALL.h-.5);
   if(!this.controls.looking&&Math.max(this.wanted.eye.distanceTo(e),this.wanted.target.distanceTo(v.target))>NEW_SHOT)this.cut=true;this.wanted.eye.copy(e);this.wanted.target.copy(v.target);
-  const k=this.cut||this.reduced&&!this.active?1:1-Math.exp(-dt*(this.viewMode==='platform'?14:6));this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.camera.position.copy(this.eye);this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
+  const k=this.cut||this.reduced&&!this.active?1:1-Math.exp(-dt*(this.viewMode==='platform'?14:6));this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.venue.cutaway(this.eye.x);this.camera.position.copy(this.eye);this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
  }
  private lights(dt:number){
   const still=this.reduced,result=this.save.phase==='result',t=this.finale,ids=LAMPS.filter(l=>this.save.aims[l.id]).map(l=>l.id);
-  const house=result?(still?0:clamp(1-t/1.3,0,1)):this.focusing?.34:this.active&&this.high>.5?.62:1;this.house+=(house-this.house)*(this.cut?1:Math.min(1,dt*(result?6:3)));this.venue.house(this.house);
+  const house=result?(still?0:clamp(1-t/1.3,0,1)):this.focusing?.3:this.active&&this.high>.5?.6:1;this.house+=(house-this.house)*(this.cut?1:Math.min(1,dt*(result?6:3)));this.venue.house(this.house);
   const cue=(n:number)=>still?1:clamp((t-1.6-n*.55)/.35,0,1),now=this.focusing?this.lamp?.id:undefined;let i=0;
-  for(const l of LAMPS){const lit=ids.includes(l.id),want=result?lit?cue(i++):0:l.id===now?1:lit?.22:0,was=this.lit.get(l.id)??0,level=Math.abs(want-was)<.004?want:was+(want-was)*Math.min(1,dt*9),rig=this.venue.lamps.get(l.id)!;this.lit.set(l.id,level);rig.level=level;const aim:Aim=this.save.aims[l.id]??(this.hand?.lamp.id===l.id?this.hand.aim:this.rest(l.id));rig.aim(aim);}
-  if(result){const start=1.6+ids.length*.55;this.venue.wash(still?1:clamp((t-start)/1.6,0,1));if(!this.told.has('band')&&(still||t>1.35)){this.told.add('band');this.venue.show(ids);}if(!this.told.has('cheer')&&t>start&&t<30){this.told.add('cheer');void this.audio.playYard('venue.nye_crowd_cheer',{volume:.5});this.audio.play('complete');}
+  for(const l of LAMPS){const lit=ids.includes(l.id),want=result?lit?cue(i++):0:l.id===now?1:lit?.22:0,was=this.lit.get(l.id)??0,level=Math.abs(want-was)<.004?want:was+(want-was)*Math.min(1,dt*9),rig=this.venue.lamps.get(l.id)!;this.lit.set(l.id,level);rig.level=level;const aim:Aim=this.save.aims[l.id]??(this.hand?.lamp.id===l.id?this.hand.aim:this.rest(l.id));rig.aim(aim,result?1:0);}
+  if(result){const start=1.6+ids.length*.55;this.venue.wash(still?1:clamp((t-start)/1.6,0,1));if(!this.told.has('band')&&(still||t>1.35)){this.told.add('band');this.cut=true;this.root.querySelector('.pt-stock')!.textContent='That night, with your focus';this.venue.show(ids);}if(!this.told.has('cheer')&&t>start&&t<30){this.told.add('cheer');void this.audio.playYard('venue.nye_crowd_cheer',{volume:.5});this.audio.play('complete');}
    if(!this.told.has('card')&&t>CLOSE_UP){this.told.add('card');this.hud();}if(!still)this.venue.dance(t,1);}
  }
  private rests=new Map<number,Aim>();private rest(id:number){let a=this.rests.get(id);if(!a){a=new LampHand(lampById(id)).aim;this.rests.set(id,a);}return a;}
@@ -198,7 +200,7 @@ export class LampFocusShift{
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);let left=total;while(left>1e-4){const d=Math.min(1/40,left);this.step(d);if(this.dead)return;left-=d;}
   const p=this.motion.pose,result=this.save.phase==='result';this.lights(total);
   let lamp:{at:T.Vector3;yaw:number}|null=null;if(this.focusing&&this.hand){this.venue.lamps.get(this.hand.lamp.id)!.grip(this.grip.at);this.grip.yaw=Math.PI-this.hand.aim.pan;lamp=this.grip;}
-  this.rig.sync(total,p,this.active?this.input:{throttle:0,steer:0,lift:0},lamp,this.time,this.reduced);if(this.active)this.rig.sound(this.audio,total,p);
+  this.rig.sync(total,p,this.active?this.input:{throttle:0,steer:0,lift:0},lamp,this.time,this.reduced);this.rig.root.visible=!(result&&this.told.has('band'));if(this.active)this.rig.sound(this.audio,total,p);
   const c=this.crosser,o=this.crew.actors[1];o.root.visible=this.carried.visible=!!c&&!result;if(c){o.root.position.set(c.x,0,c.z);let turn=c.heading-o.root.rotation.y;turn=Math.atan2(Math.sin(turn),Math.cos(turn));o.root.rotation.y+=turn*Math.min(1,total*5);this.walk.dt=total;this.walk.pose(o,0,1,.98);const f=o.root.rotation.y;this.carried.position.set(c.x+Math.sin(f)*.42,.86,c.z+Math.cos(f)*.42);this.carried.rotation.y=f;}
   this.venue.target(this.lamp?.id??null,this.shift);if(result&&this.told.has('band'))this.venue.show(LAMPS.filter(l=>this.save.aims[l.id]).map(l=>l.id));
   this.venue.rings(this.active&&this.high>.4?this.lamp:null,this.shift,this.hand?.miss??9,this.time,this.reduced);this.venue.follow(result?0:p.x,result?-5:p.z);

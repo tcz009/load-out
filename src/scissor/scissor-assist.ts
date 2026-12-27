@@ -1,7 +1,7 @@
 import {at,forward,line,overlaps,type Solid} from '../plant/forklift-motion';
 import {LIFT,liftRect,lineUp,roll,type LiftInput,type LiftPose,type ScissorMotion,type Spot} from './scissor-motion';
 import {aimAt,type LampHand} from '../plant/lamp-focus';
-import {REACH,reachSide,type ShiftPlan} from './scissor-plan';
+import {PERSON,REACH,reachSide,type ShiftPlan} from './scissor-plan';
 /** "Crew does it": finds a clear way across the real floor and works the same
  * controls the player has, no faster and with no way through anything. */
 type Node={x:number;z:number;heading:number;gear:1|-1;cost:number;from:Node|null;turn:number;rank:number};
@@ -35,7 +35,7 @@ export function* findWay(from:{x:number;z:number;heading:number},to:Spot,solids:
  if(!end)return null;
  const nodes:Node[]=[];for(let n:Node|null=end;n;n=n.from)nodes.unshift(n);
  const legs:Leg[]=[];nodes.forEach((n,i)=>{const gear=i?n.gear:nodes[1]?.gear??1;let l=legs[legs.length-1];if(!l||l.gear!==gear){const last=l?.points[l.points.length-1];l={gear,points:last?[last]:[]};legs.push(l);}l.points.push({x:n.x,z:n.z,heading:n.heading});});
- const last={x:to.x,z:to.z,heading:to.heading},tail=line([end,to],.3).slice(1).map(p=>({x:p.x,z:p.z,heading:to.heading}));if(Math.hypot(end.x-to.x,end.z-to.z)>.03){const gear:1|-1=lineUp(end,to).along>0?-1:1,l=legs[legs.length-1];if(l&&(l.gear===gear||l.points.length<2)){l.gear=gear;l.points.push(...tail,last);}else legs.push({gear,points:[{x:end.x,z:end.z,heading:end.heading},...tail,last]});}
+ const last={x:to.x,z:to.z,heading:to.heading},tail=line(end,to,.3).slice(1,-1).map(p=>({x:p.x,z:p.z,heading:to.heading}));if(Math.hypot(end.x-to.x,end.z-to.z)>.03){const gear:1|-1=lineUp(end,to).along>0?-1:1,l=legs[legs.length-1];if(l&&(l.gear===gear||l.points.length<2)){l.gear=gear;l.points.push(...tail,last);}else legs.push({gear,points:[{x:end.x,z:end.z,heading:end.heading},...tail,last]});}
  return legs;
 }
 export function findWayNow(from:LiftPose,to:Spot,solids:readonly Solid[],gap?:number){const g=findWay(from,to,solids,gap);for(;;){const r=g.next();if(r.done)return r.value;}}
@@ -45,6 +45,8 @@ export class WayDriver{
  constructor(readonly legs:Leg[],readonly to:Spot){}
  /** Metres to the end of this leg. */
  private left(p:LiftPose){const l=this.legs[this.leg],pts=l.points;let n=Math.hypot(pts[this.at].x-p.x,pts[this.at].z-p.z);for(let i=this.at;i+1<pts.length;i++)n+=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].z-pts[i].z);return n;}
+ /** Places it will be in over the next few metres. */
+ coming(metres:number){const pts=this.legs[this.leg]?.points??[];return pts.slice(this.at+1,this.at+2+Math.ceil(metres/STEP));}
  input(p:LiftPose):LiftInput{
   const last=this.leg===this.legs.length-1;if(this.done||!this.legs.length){this.done=true;return {throttle:0,steer:0,lift:0};}
   const l=this.legs[this.leg],pts=l.points;while(this.at+1<pts.length&&Math.hypot(pts[this.at+1].x-p.x,pts[this.at+1].z-p.z)<=Math.hypot(pts[this.at].x-p.x,pts[this.at].z-p.z))this.at++;
@@ -60,7 +62,7 @@ export class WayDriver{
   const pace=Math.max(.14,Math.min(1,left/1.1))*(1-.35*Math.min(1,Math.abs(want)/LIFT.maxSteer))*(off>.35?.45:1);return {throttle:l.gear*pace,steer:want/LIFT.maxSteer,lift:0};
  }
 }
-export type AssistTask={spot:Spot;hand:LampHand|null;shift:ShiftPlan;solids:readonly Solid[];/** the crew member crossing, when there is one */crosser:{x:number;z:number;blocked:boolean;ahead(d:number):{x:number;z:number}}|null};
+export type AssistTask={spot:Spot;hand:LampHand|null;shift:ShiftPlan;solids:readonly Solid[];/** the crew member crossing, when there is one */crosser:{x:number;z:number;blocked:boolean;/** seconds before they set off again */wait?:number;ahead(d:number):{x:number;z:number}}|null};
 export type AssistOut={input:LiftInput;swing:{pan:number;tilt:number};clamp:boolean;thinking:boolean;lost:boolean};
 /** The bay is as good nose in as nose out. */
 export const turned=(m:Spot):Spot=>({x:m.x,z:m.z,heading:m.heading+Math.PI});
@@ -80,8 +82,9 @@ export class ScissorAssist{
   if(this.lost||there&&!this.way)return out;
   if(!this.way){this.think??=findWay(p,spot,t.solids,[.13,.07,.03][Math.min(2,this.tries)]);out.thinking=true;const r=this.think.next();if(!r.done)return out;this.think=null;if(!r.value){if(++this.tries>3)this.lost=out.lost=true;return out;}this.way=new WayDriver(r.value,spot);this.slack=0;}
   out.input=this.way.input(p);if(this.way.done){if(++this.tries>6)this.lost=out.lost=true;this.way=null;return out;}
-  // Give way: anyone walking through the next two metres goes first.
-  const c=t.crosser;if(c&&!c.blocked&&out.input.throttle){const dir=Math.sign(out.input.throttle),near=(q:{x:number;z:number},far:number)=>{const s=Math.sin(p.heading),k=Math.cos(p.heading),dx=q.x-p.x,dz=q.z-p.z,x=dx*k-dz*s,z=(dx*s+dz*k)*dir;return Math.abs(x)<1.15&&z>-.5&&z<far;};if([0,.6,1.2,1.9].some(d=>near(c.ahead(d),2.75))&&!near(c,-.2))out.input={...out.input,throttle:0};}
+  // Give way: whoever is about to walk through the next two metres goes first.
+  const c=t.crosser;if(c&&out.input.throttle){const man=(q:{x:number;z:number})=>({x:q.x,z:q.z,hx:PERSON,hz:PERSON,yaw:0}),meets=(q:{x:number;z:number;heading:number})=>[0,.5,1,1.5,2,2.5,3,3.6,4.2].some(d=>overlaps(liftRect(q,.3),man(c.ahead(d)))),next=this.way.coming(2);
+   if(next.slice(0,3).some(q=>overlaps(liftRect(q,.2),man(c)))||!c.blocked&&!((c.wait??0)>3.4)&&!meets(p)&&next.some(meets))out.input={...out.input,throttle:0};}
   // Stuck against something it did not expect: think again from here.
   this.slack=out.input.throttle&&Math.abs(p.speed)<.02?this.slack+dt:0;if(this.slack>2.5){this.slack=0;this.tries++;this.way=null;}
   return out;

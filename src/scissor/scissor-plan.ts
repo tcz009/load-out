@@ -32,7 +32,7 @@ export const onSpot=(p:{x:number;z:number;heading:number},m:Spot,r:{across:numbe
 /** Home on charge, either way round. */
 export const inBay=(p:{x:number;z:number;heading:number})=>onSpot(p,BAY,BAY_ROOM)||onSpot(p,{...BAY,heading:BAY.heading+Math.PI},BAY_ROOM);
 /** -1 too low, 0 in reach, 1 too high. */
-export const reachSide=(floor:number,l:Lamp)=>floor<l.y-REACH.low?-1:floor>l.y-REACH.high?1:0;
+export const reachSide=(floor:number,l:{y:number})=>floor<l.y-REACH.low?-1:floor>l.y-REACH.high?1:0;
 // ---- Shifts ---------------------------------------------------------------
 export type BlockKind='case'|'tall'|'truss'|'low'|'sub';
 export type Block={kind:BlockKind;x:number;z:number;yaw?:number};
@@ -69,9 +69,10 @@ export const CHARGER={x:10.55,z:7.5,hx:.34,hz:.42} as const;
 export const PERSON=.28;
 // ---- The crew member who keeps crossing -------------------------------------
 /** Walks the marked walkway end to end, waits, and walks back. They never walk
- * into the machine: if it is in the way they stop, and that is what costs. */
+ * into the machine: if it is in the way they stop, and that is what costs.
+ * GUESS: that the crew on foot always have the right of way here. */
 export class Crosser{
- u=0;dir:1|-1=1;wait:number;blocked=false;/** they had to stop for the lift on this crossing */private cut=false;readonly length:number;
+ u=0;dir:1|-1=1;wait:number;blocked=false;private stood=0;/** they had to stop for the lift on this crossing */private cut=false;readonly length:number;
  constructor(readonly path:Walkway){this.length=Math.hypot(path.to.x-path.from.x,path.to.z-path.from.z);this.u=path.start*this.length;this.wait=path.start?0:2.5;}
  get x(){return this.path.from.x+(this.path.to.x-this.path.from.x)*this.u/this.length;}
  get z(){return this.path.from.z+(this.path.to.z-this.path.from.z)*this.u/this.length;}
@@ -83,7 +84,9 @@ export class Crosser{
  /** `inWay` answers whether the lift is in the way of a person at a point. Returns true when the lift has just cut them up. */
  step(dt:number,inWay:(x:number,z:number,gap:number)=>boolean){
   if(this.wait>0){this.wait-=dt;return false;}
-  const near=[.25,.5,.75].some(d=>{const p=this.ahead(d);return inWay(p.x,p.z,.12);});this.blocked=near;if(near){const first=!this.cut;this.cut=true;return first;}
+  const near=[.2,.5].some(d=>{const p=this.ahead(d);return inWay(p.x,p.z,.12);});this.blocked=near;if(near){const first=!this.cut;this.cut=true;
+   // Nobody is left pinned: after a moment they turn and step back out of the way.
+   if((this.stood+=dt)>1.6){this.stood=0;this.dir=this.dir>0?-1:1;}return first;}this.stood=0;
   this.u+=this.dir*WALK*dt;if(this.u>=this.length||this.u<=0){this.u=clamp(this.u,0,this.length);this.dir=this.dir>0?-1:1;this.wait=this.path.wait;this.cut=false;}return false;
  }
 }
