@@ -56,7 +56,7 @@ test('Field to Festival: 45 build tasks, front-of-stage pit, night show, reload 
   await expect(root).toHaveAttribute('data-finished', 'true'); await expect(root).toHaveAttribute('data-stage', 'show');
   await expect(page.locator('[data-testid="f2f-count"]')).toContainText('SHIFT COMPLETE');
   await page.screenshot({ path: test.info().outputPath('festival-field-night-show.png') });
-  await page.locator('[data-f2f="restart"]').click(); await expect(root).toHaveAttribute('data-step', '0');await expect(root).toHaveAttribute('data-hardware-checked','false');
+  page.once('dialog',d=>d.accept());await page.locator('[data-f2f="restart"]').click(); await expect(root).toHaveAttribute('data-step', '0');await expect(root).toHaveAttribute('data-hardware-checked','false');
   await page.locator('.f2f-head [data-f2f="exit"]').click(); await expect(job).toHaveCount(0);
   await expect(page.locator('[data-action="open-field-to-festival"]')).toBeVisible(); expect(errors).toEqual([]);
 });

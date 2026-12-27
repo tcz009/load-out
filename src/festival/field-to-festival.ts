@@ -280,7 +280,9 @@ export class FieldToFestivalJob {
     this.requestUpcomingKit();this.render();
   }
   private restart(){
-    if(!this.ready)return;this.stopDelivery();this.assistUntil=null;this.assistLabel='';this.assistGroup=null;this.holding=null;if(this.marker)this.marker.visible=false;if(this.targetButton)this.targetButton.hidden=true;
+    if(!this.ready)return;
+    if(this.step>0&&!confirm(this.finished?'Replay this festival? Your finished site will be cleared and the build starts again from the empty field.':'Restart this festival? Your build so far will be cleared.'))return;
+    this.stopDelivery();this.assistUntil=null;this.assistLabel='';this.assistGroup=null;this.holding=null;if(this.marker)this.marker.visible=false;if(this.targetButton)this.targetButton.hidden=true;
     if(this.carry){this.carry.removeFromParent();this.carry=undefined;}delete this.root.dataset.holding;this.step=0;this.hardwareChecked=false;this.manualSteps=0;this.crewSteps=0;this.untrackedSteps=0;if(this.hardwareTarget)this.hardwareTarget.hidden=true;this.finished=false;this.completedAt=undefined;this.completedMode=undefined;this.showCardReady=false;this.showCardMessage='';this.root.dataset.showTime='0';this.finaleAt=0;this.busyUntil=0;this.said.clear();clearTimeout(this.voiceTimer);this.store();this.visuals.setCheckpoint(0,true);
     if(this.tele){this.tele.root.position.set(...DELIVERY_START);this.tele.root.rotation.y=Math.PI;this.tele.root.visible=false;}
     this.updateTruck();this.kitError=false;this.fleetErrors.clear();this.requestUpcomingKit();this.root.dataset.finished='false';this.root.dataset.stage='plan';this.selectView('site',true);this.render();
