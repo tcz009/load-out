@@ -779,7 +779,7 @@ export class ForkliftFrenzy {
         <details class="ff-how">
           <summary>HOW TO DRIVE LIKE A PRO</summary>
           <p><b>Drive:</b> left thumb joystick: touch anywhere and drag up/down to drive, left/right to steer together. Small movement means slow travel. Alternatively tap BUTTONS for hold-to-drive arrows, or use WASD / arrows. The rear wheels steer — swing wide and take it easy.</p>
-          <p><b>Forks:</b> hold LIFT ▲ / ▼. Tilt the mast back or forward. Nudge the carriage SIDE ← / →. HONK is always a good idea.</p>
+          <p><b>Forks:</b> push the LIFT lever up or down with your right thumb: a little for slow, all the way for full speed, let go to stop. Tilt the mast back or forward. Nudge the carriage SIDE ← / →. HONK is always a good idea.</p>
           <p><b>Load:</b> drive near a pallet and tap <b>PICK UP</b>. Drive to the flatbed, watch the green preview, tap <b>RELEASE</b>. Heavy low, light high. When all the kit is on, tap <b>STRAP &amp; SEND</b>.</p>
           <p><b>Camera:</b> drag the scene while driving to orbit around the forklift and look where you need to go. Orbit stays fixed while you steer. Tap FREE CAM, drag to look, pinch or use + / − to zoom; tap VIEW to return to FOLLOW. FORK VIEW gives a close-up of your forks. Outside orbit, VIEW cycles ISO, FOLLOW, CAB and OVERHEAD.</p>
           <p>Keyboard: W/S drive · A/D steer · R/F lift · T/G tilt · Z/C side-shift · Space pick/release · H horn · V view · X Fork View · E creep · M free camera · P pause · B assist.</p>
