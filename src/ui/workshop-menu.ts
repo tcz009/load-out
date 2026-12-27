@@ -71,6 +71,25 @@ export const LED_JOBS:MenuJob[]=[
  job('open-led-ground-stack','Ground Stack','02 · GROUND SUPPORTED','Base rails · rear supports · cabinet build','led','led-stack-foot'),
  job('open-led-flown','Flown Wall','03 · SUSPENDED','Motors · flying bars · cabinet build and power-up','led','led-flying-bar-1000'),
 ];
+/** How a long department is read on screen. A job not named here joins the first
+ * heading, so a new job can never go missing from its menu. */
+const SECTIONS:Partial<Record<WorkshopGroupId,{title:string;actions:string[]}[]>>={
+ site:[
+  {title:'Full crews',actions:['open-barrier-shift','open-stadium-exterior','open-site-access','open-flooring-crew','open-seating-crew','open-power-crew','open-exhibition-crew','open-chippy-crew']},
+  {title:'Quick rounds',actions:['open-fizzy-pop-run','open-red-can-round','open-water-round','open-sort-cage-round','open-signal-round','open-yellow-folding','open-car-park']},
+  {title:'Graded contracts',actions:['open-advanced-site','open-exhibition-contracts']},
+ ],
+ events:[
+  {title:'Show nights',actions:['open-field-to-festival','open-nye-riverside','open-nye-crew','open-drone-crew','open-pontoon-crew']},
+  {title:'Changeovers and tours',actions:['open-stadium-changeover','open-tour-day']},
+  {title:'Make your own',actions:['open-own-event','open-venue-takeover']},
+ ],
+};
+export function jobSections(group:WorkshopGroup):{title:string;jobs:MenuJob[]}[]{
+ const plan=SECTIONS[group.id];if(!plan)return [{title:'',jobs:group.jobs}];
+ const named=new Set(plan.flatMap(s=>s.actions)),find=(a:string)=>group.jobs.filter(j=>j.action===a);
+ return plan.map((s,i)=>({title:s.title,jobs:[...s.actions.flatMap(find),...(i?[]:group.jobs.filter(j=>!named.has(j.action)))]}));
+}
 export function groupForAction(action:string):WorkshopGroupId|undefined{return (action==='resume-delivery'||action==='resume-delivery-workshop')?'logistics':LED_JOBS.some(j=>j.action===action)?'production':WORKSHOP_GROUPS.find(g=>g.jobs.some(j=>j.action===action))?.id;}
 const paths:Record<MenuIcon,string>={
  home:'<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>',

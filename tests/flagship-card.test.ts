@@ -9,3 +9,15 @@ describe('Home featured festival',()=>{
   expect(flagshipCardHtml(NaN,45)).toContain('Start show build');expect(flagshipCardHtml(1e6,45)).toContain('data-field-step="45"');
  });
 });
+import {newYearCardHtml,newYearSeason} from '../src/ui/flagship-card';
+import {jobSections,WORKSHOP_GROUPS} from '../src/ui/workshop-menu';
+describe('Home and Workshop order',()=>{
+ it('puts the New Year job on Home for the season only',()=>{
+  expect(newYearSeason(new Date(2026,11,31))).toBe(true);expect(newYearSeason(new Date(2027,0,6))).toBe(true);
+  for(const d of [new Date(2026,11,19),new Date(2027,0,7),new Date(2027,5,1)])expect(newYearCardHtml(d)).toBe('');
+  expect(newYearCardHtml(new Date(2026,11,31))).toContain('data-action="open-nye-riverside"');
+ });
+ it('shows every job once under its headings',()=>{
+  for(const group of WORKSHOP_GROUPS){const shown=jobSections(group).flatMap(s=>s.jobs.map(j=>j.action));expect([...shown].sort()).toEqual(group.jobs.map(j=>j.action).sort());}
+ });
+});

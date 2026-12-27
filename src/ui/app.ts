@@ -16,11 +16,11 @@ import type {TourDayJob} from '../touring/tour-day-job';
 import { HELP_VIDEOS, helpVideoLibraryHtml, helpVideoUrl } from './help-videos';
 import './help-videos.css';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
-import {WORKSHOP_GROUPS,LED_JOBS,groupForAction,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
+import {WORKSHOP_GROUPS,LED_JOBS,groupForAction,jobSections,menuIcon,type WorkshopGroupId,type MenuJob} from './workshop-menu';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {FESTIVAL_THUMBNAILS} from '../festival/festival-kit';
 import {FIELD_TASK_COUNT,readFieldRun} from '../festival/festival-progress';
-import {flagshipCardHtml} from './flagship-card';
+import {flagshipCardHtml, newYearCardHtml} from './flagship-card';
 import {completedShowFamilies,credits,readEventLedger} from '../venues/creative-results';
 import {creativeCareer,careerPathText,readTraining,DEPARTMENTS} from '../venues/creative-career';
 import {TICKETS,readPlantProgress,type TicketId,type Stage} from '../plant/training';
@@ -1390,7 +1390,20 @@ export class LoadOutApp {
     const allDone = CAREER_LEVELS.every((level) => (this.save.stars[level.id] ?? 0) > 0);
     const vehicle = vehicleDef(nextLevel.vehicleId);
     const location = locationDef(nextLevel.location);
-    const field=readFieldRun();const feature=flagshipCardHtml(field.step,FIELD_TASK_COUNT);
+    const field=readFieldRun();const feature=newYearCardHtml(new Date())+flagshipCardHtml(field.step,FIELD_TASK_COUNT);
+    // Somebody who has never finished a job gets one clear place to start.
+    const newcomer=!this.parked&&this.save.stats.jobsCompleted===0&&nextNumber===1;
+    const nextJob=`<button type="button" class="next-job${!this.parked&&!newcomer?' home-loading-secondary':''}" data-action="open-next">
+          <span class="next-job-copy">
+            <span class="eyebrow">${allDone ? 'CAREER COMPLETE' : newcomer ? 'START HERE · JOB 001' : `NEXT JOB · ${String(nextNumber).padStart(3, '0')}`}</span>
+            <strong>${esc(nextLevel.title)}</strong>
+            <small>${esc(vehicle.short)} · ${esc(location.name)} · ${manifestText(nextLevel)}</small>
+          </span>
+          <span class="next-job-go">${allDone ? 'Replay' : 'Open brief'} <span aria-hidden="true">→</span></span>
+        </button>`;
+    const mainStage=`<button type="button" class="next-job home-loading-secondary" data-action="open-main-stage-build">
+          <span class="next-job-copy"><span class="eyebrow">FINAL STAGE BARRIERS · WORKING FESTIVAL</span><strong>Main Stage Full Barrier Build</strong><small data-main-stage-note>Drive or Full Auto · 93 barriers · two forklifts</small></span><span class="next-job-go" data-main-stage-go>Open →</span>
+        </button>`;
     screen.innerHTML = `
       <div class="home-hero">
         <div class="home-hero-copy">
@@ -1406,23 +1419,13 @@ export class LoadOutApp {
           <small>${esc(this.parked.session.level.title)} · ${esc(MODE_META[this.parked.session.mode].label)}</small></span>
           <span class="next-job-go">Back to the load <span aria-hidden="true">→</span></span>
         </button>` : ''}
-        ${!this.parked?feature:''}
-        <button type="button" class="next-job${!this.parked?' home-loading-secondary':''}" data-action="open-next">
-          <span class="next-job-copy">
-            <span class="eyebrow">${allDone ? 'CAREER COMPLETE' : `NEXT JOB · ${String(nextNumber).padStart(3, '0')}`}</span>
-            <strong>${esc(allDone ? nextLevel.title : nextLevel.title)}</strong>
-            <small>${esc(vehicle.short)} · ${esc(location.name)} · ${manifestText(nextLevel)}</small>
-          </span>
-          <span class="next-job-go">${allDone ? 'Replay' : 'Open brief'} <span aria-hidden="true">→</span></span>
-        </button>
-        ${this.parked?feature:''}
+        ${this.parked||newcomer?nextJob+feature:feature+nextJob}
         ${this.rankStripHtml()}
-        <button type="button" class="next-job home-loading-secondary" data-action="open-main-stage-build">
-          <span class="next-job-copy"><span class="eyebrow">FINAL STAGE BARRIERS · WORKING FESTIVAL</span><strong>Main Stage Full Barrier Build</strong><small data-main-stage-note>Drive or Full Auto · 93 barriers · two forklifts</small></span><span class="next-job-go" data-main-stage-go>Open →</span>
-        </button>
+        ${newcomer?'':mainStage}
         ${readDelivery()?'<button type="button" class="next-job home-resume delivery-resume" data-action="resume-delivery"><span class="next-job-copy"><span class="eyebrow">VENUE RECEIVING</span><strong>Resume delivery</strong><small>Continue checking your delivered kit</small></span><span class="next-job-go">Continue →</span></button>':''}
         <div class="section-heading home-more-heading"><div><span class="eyebrow">EXPLORE THE GAME</span><h2>Crew departments</h2></div><span class="tiny-note">Six departments</span></div>
         <div class="department-grid home-department-grid">${this.departmentCardsHtml()}</div>
+        ${newcomer?mainStage:''}
         <div class="section-heading home-mode-heading"><div><span class="eyebrow">LOADING CHALLENGES</span><h2>Ways to load</h2></div><span class="tiny-note">${MODE_ORDER.length} modes</span></div>
         <div class="mode-grid home-mode-grid">${this.modeCardsHtml()}</div>
         <p class="home-footnote">No compulsory ads. No pay-to-win. Just trucks, tea and very serious stacking.</p>
@@ -1467,7 +1470,7 @@ export class LoadOutApp {
     const group=WORKSHOP_GROUPS.find(g=>g.id===this.workshopGroup);
     if(!group){screen.innerHTML=`<div class="page-head"><p class="eyebrow">CREW WORKSHOP</p><h1>Choose your department.</h1><p>Learn the trade, take on a full event or browse the equipment. Everything in its place.</p></div><button type="button" class="ops-index-entry secondary-button" data-action="open-operations-index"><span><strong>Operations Manual</strong><small>Game inventory, jobs, earnings, voices, sound effects, films and connections</small></span><span aria-hidden="true">›</span></button><div class="department-grid workshop-department-grid">${this.departmentCardsHtml()}</div><p class="page-footnote">Each department uses the same kit and game progress.</p>`;return;}
     const led=this.workshopLed&&group.id==='production';
-    screen.innerHTML=`<div class="workshop-breadcrumb"><button type="button" data-action="${led?'workshop-group':'workshop-overview'}"${led?' data-group="production"':''} class="workshop-back">‹ ${led?'Show production':'All departments'}</button><span>${esc(group.title)}${led?' / LED':''}</span></div><div class="page-head workshop-heading"><span class="department-icon" style="--department-accent:${group.accent}">${menuIcon(led?'led':group.icon)}</span><div><p class="eyebrow">${led?'LED WALL CREW':'CREW WORKSHOP'}</p><h1>${led?'LED Technician':esc(group.title)}</h1><p>${led?'Three build shifts and three advanced LED contracts.':esc(group.caption)}</p></div></div><div class="workshop-jobs-grid">${(led?LED_JOBS:group.jobs).map(j=>this.workshopJobHtml(j,group.accent)).join('')}${!led&&group.id==='production'?'<button type="button" class="workshop-job-card led-menu-card" data-action="open-led-menu" style="--department-accent:#7dcaff"><span class="workshop-job-art">'+menuIcon('led')+'</span><span class="workshop-job-copy"><span class="eyebrow">6 LED CHALLENGES</span><strong>LED Technician</strong><small>Panel build · ground stack · flown wall · advanced jobs</small></span><span class="workshop-arrow" aria-hidden="true">›</span></button>':''}</div>${group.id==='logistics'&&readDelivery()?'<button type="button" class="secondary-button workshop-resume" data-action="resume-delivery-workshop">Resume delivery →</button>':''}`;
+    screen.innerHTML=`<div class="workshop-breadcrumb"><button type="button" data-action="${led?'workshop-group':'workshop-overview'}"${led?' data-group="production"':''} class="workshop-back">‹ ${led?'Show production':'All departments'}</button><span>${esc(group.title)}${led?' / LED':''}</span></div><div class="page-head workshop-heading"><span class="department-icon" style="--department-accent:${group.accent}">${menuIcon(led?'led':group.icon)}</span><div><p class="eyebrow">${led?'LED WALL CREW':'CREW WORKSHOP'}</p><h1>${led?'LED Technician':esc(group.title)}</h1><p>${led?'Three build shifts and three advanced LED contracts.':esc(group.caption)}</p></div></div><div class="workshop-jobs-grid">${(led?[{title:'',jobs:LED_JOBS}]:jobSections(group)).map(s=>(s.title?`<h2 class="workshop-section">${esc(s.title)}</h2>`:'')+s.jobs.map(j=>this.workshopJobHtml(j,group.accent)).join('')).join('')}${!led&&group.id==='production'?'<button type="button" class="workshop-job-card led-menu-card" data-action="open-led-menu" style="--department-accent:#7dcaff"><span class="workshop-job-art">'+menuIcon('led')+'</span><span class="workshop-job-copy"><span class="eyebrow">6 LED CHALLENGES</span><strong>LED Technician</strong><small>Panel build · ground stack · flown wall · advanced jobs</small></span><span class="workshop-arrow" aria-hidden="true">›</span></button>':''}</div>${group.id==='logistics'&&readDelivery()?'<button type="button" class="secondary-button workshop-resume" data-action="resume-delivery-workshop">Resume delivery →</button>':''}`;
   }
 
   private renderCareerScreen(): void {
@@ -1677,7 +1680,7 @@ export class LoadOutApp {
         <h2>Sound</h2>
         <p class="card-note">Mix the shift: music, machinery, venue and the Gaffer. <strong>Mute all</strong> silences everything without losing your slider positions.</p>
         <p class="card-note mute-note" id="mute-note"${this.save.settings.muteAll ? '' : ' hidden'}>All sound is muted. Your volume sliders keep their values for when you switch it back off.</p>
-        ${this.switchRow('muteAll', 'Mute all', 'Silence every bus at once. Slider values are kept for when you switch it back off.')}
+        ${this.switchRow('muteAll', 'Mute all', 'Silence the whole game. Your sliders stay where you left them.')}
         ${this.rangeRow('masterVolume', 'Master volume', 'One control over every sound in the game.', this.save.settings.masterVolume)}
         ${this.rangeRow('musicVolume', 'Music', 'UK Garage for menus, Funky Breaks for standard loads, Drum & Bass for timed shifts.', this.save.settings.musicVolume)}
         ${this.rangeRow('sfxVolume', 'Machinery & effects', 'Engines, forks, impacts, ratchets, doors and horns.', this.save.settings.sfxVolume)}

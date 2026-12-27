@@ -4271,6 +4271,8 @@ html:has(.app.is-menu) body {
 .workshop-heading h1{margin:1px 0 4px;font-size:clamp(23px,6vw,37px);line-height:1.12;}
 .workshop-heading p:not(.eyebrow){margin:0;color:#b9ccea;}
 .workshop-jobs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-bottom:12px;}
+.settings-card .tiny-note{text-align:left}
+.workshop-section{grid-column:1/-1;margin:10px 0 0;font-size:1.02rem;font-weight:900;color:#fff}.workshop-section:first-child{margin-top:0}
 .workshop-job-card{min-width:0;min-height:104px;display:grid;grid-template-columns:68px minmax(0,1fr) 13px;align-items:center;gap:10px;text-align:left;padding:10px;border:1px solid #415c82;border-radius:13px;background:#14294e;color:#fff7e0;box-shadow:0 3px 0 #051027;cursor:pointer;}
 .workshop-job-art{display:grid;place-items:center;width:68px;height:64px;border-radius:10px;color:var(--department-accent,#ffd43b);background:#0b1d3c;border:1px solid #415b80;}
 .workshop-job-art img{width:64px;height:60px;object-fit:contain;}
@@ -4343,7 +4345,7 @@ html:has(.app.is-menu) body {
 }
 .home-hero-copy { min-width: 0; }
 .app[data-screen="home"] .hero-logo-art { width: 100%; max-width: 460px; }
-.home-hero-copy .hero-tagline { margin-top: 8px; line-height: 1.5; font-size: clamp(8px, 2vw, 12px); }
+.home-hero-copy .hero-tagline { margin-top: 8px; line-height: 1.5; font-size: clamp(8px, 2vw, 12px); text-wrap: balance; }
 .app[data-screen="home"] .home-scene-gap {
   height: clamp(92px, 16svh, 146px);
   border-radius: 12px;
