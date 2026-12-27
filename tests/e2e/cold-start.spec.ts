@@ -9,7 +9,7 @@ test('home and the first loading bay work before the detailed Gaffer downloads',
   const held = new Promise<void>((resolve) => { release = resolve; });
   let started = false;
   // The asset registry adds `?v=<manifestVersion>`; match the hashed GLB and any query.
-  await page.route(/\/gaffer-rig-[^/]+\.glb(?:\?.*)?$/, async (route) => {
+  await page.route(/\/jim-v3-mobile-[^/]+\.glb(?:\?.*)?$/, async (route) => {
     started = true;
     await held;
     await route.continue();
@@ -18,9 +18,19 @@ test('home and the first loading bay work before the detailed Gaffer downloads',
   try {
     await boot(page);
     const detailedGaffer = () => page.evaluate(() =>
-      Boolean((window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_blender')),
+      Boolean((window as any).__loadout.scene.gafferRig.root.getObjectByName('jim_v3')),
     );
     expect(await detailedGaffer()).toBe(false);
+    // The Home truck hero deliberately hides the rig and its timing parts.
+    // Give its old double-rAF startup path time to run: no detailed fetch yet.
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await page.waitForTimeout(100);
+    expect(started).toBe(false);
+    expect(await page.evaluate(() => ({
+      hidden: (window as any).__loadout.scene.gafferRig.root.parent.visible === false,
+      // No older-looking Jim may stand in while V3 is on its way.
+      drawn: (window as any).__loadout.scene.gafferRig.root.children.filter((part: any) => part.visible).length,
+    }))).toEqual({ hidden: true, drawn: 0 });
     expect((await debugState(page)).thumbs).toBe(EQUIPMENT.length);
     await page.locator('[data-action="open-next"]').click();
     await page.locator('[data-action="confirm-start"]').click();

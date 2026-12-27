@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
-import {boot,openWorkshopJob,skipVisibleGafferCinematic} from './helpers';
+import {boot,openWorkshopJob} from './helpers';
 test('phone-size forklift thumb drive: partial speed, diagonal steering, cancellation, precision and legacy controls',async({page},info)=>{
- test.setTimeout(120000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-forklift-frenzy');await page.locator('.ff-level[data-index="0"]').click();await skipVisibleGafferCinematic(page);
+ test.setTimeout(120000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-forklift-frenzy');await page.locator('.ff-level[data-index="0"]').click();
  const stick=page.locator('.ff-stick'),bb=(await stick.boundingBox())!,cx=bb.x+bb.width/2,cy=bb.y+bb.height/2;
  const sample=()=>page.evaluate(()=>{const f=(window as any).__loadout.forklift;return {fork:{...f.fork},input:{...f.input},active:f.joystick.pointer!==null,creep:f.isCreeping(),full:f.spec.maxSpeed};});
  const send=async(type:string,x:number,y:number,id=42)=>page.evaluate(({type,x,y,id})=>{const el=document.elementFromPoint(x,y)||document.querySelector('.ff-stick')!;el.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:true,clientX:x,clientY:y,button:0,bubbles:true,cancelable:true}));},{type,x,y,id});

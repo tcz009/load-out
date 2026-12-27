@@ -36,6 +36,7 @@ const crewCues = readJson('src/game/audio-data/crew-voice-cues.json');
 const shiftCues = readJson('src/game/audio-data/shift-voice-cues.json');
 const priorityCues = readJson('src/game/audio-data/priority-voice-cues.json');
 const operationsCues = readJson('src/game/audio-data/operations-voice-cues.json');
+const reactionCues = readJson('src/game/audio-data/reaction-voice-cues.json');
 const sounds = readJson('src/game/audio-data/sounds.json');
 const tracks = readJson('src/game/audio-data/tracks.json');
 const problems = [];
@@ -67,12 +68,17 @@ check(crewCues.length === 63, `expected 63 Crew Workshop/Festival voice cues, go
 check(shiftCues.length === 4, `expected four contextual shift cues, got ${shiftCues.length}`);
 check(priorityCues.length === 39, `expected 39 new contextual Jim cues, got ${priorityCues.length}`);
 check(operationsCues.length === 20, `expected 20 operations Jim cues, got ${operationsCues.length}`);
-for (const cue of [...crewCues,...shiftCues,...priorityCues,...operationsCues]) {
+check(reactionCues.length === 15, `expected 15 approved reactive Jim cues, got ${reactionCues.length}`);
+for (const cue of [...crewCues,...shiftCues,...priorityCues,...operationsCues,...reactionCues]) {
   check(typeof cue.event === 'string' && cue.event.startsWith('gaffer.') && !cueEvents.has(cue.event), `duplicate/invalid Crew cue ${cue.event}`);
   cueEvents.add(cue.event);
   check(Array.isArray(cue.takes) && cue.takes.length === 1, `${cue.event} must have one approved Jim take`);
   const take = cue.takes?.[0];
-  check(Boolean(take) && (operationsCues.includes(cue) ? take.file.startsWith('ops/') : priorityCues.includes(cue) ? take.file.startsWith('v3/') : take.file.startsWith('crew/')) && fs.existsSync(path.join(ROOT, 'public/audio/packs/gaffer', take.file ?? '')), `missing Crew voice take ${cue.event}`);
+  check(Boolean(take) && (reactionCues.includes(cue) ? take.file.startsWith('reactions/') : operationsCues.includes(cue) ? take.file.startsWith('ops/') : priorityCues.includes(cue) ? take.file.startsWith('v3/') : take.file.startsWith('crew/')) && fs.existsSync(path.join(ROOT, 'public/audio/packs/gaffer', take.file ?? '')), `missing Crew voice take ${cue.event}`);
+  if (reactionCues.includes(cue)) {
+    check(cue.optional === true && cue.cooldownSec >= 180, `${cue.event} reaction cadence`);
+    check(Boolean(take?.sha256) && fs.existsSync(path.join(ROOT, 'public/audio/packs/gaffer', take.file ?? '')) && sha256(path.join(ROOT, 'public/audio/packs/gaffer', take.file)) === take.sha256, `${cue.event} original approved master hash drift`);
+  }
   check(typeof take?.seconds === 'number' && take.seconds > 0, `${cue.event} invalid duration`);
 }
 const soundIds = new Set();
@@ -97,7 +103,7 @@ for (const old of ['public/audio/music/doors-horn-lovely.mp3', 'public/audio/mus
   check(fs.existsSync(path.join(ROOT, old)), `old audio fallback missing: ${old}`);
 }
 const packSpecs = [
-  { id: 'gaffer-100', title: 'LOAD OUT / The Gaffer 100', archive: 'Gaffer-100-MP3.zip', archiveSha256: 'ac05a5f6bb61eef99af8628b5c1a4b046b374ac2e381fd49c2f1c1acad1382f7', archiveBytes: 7116619, directory: 'public/audio/packs/gaffer', manifest: 'cues.json', counts: { cues: 100, takes: takeCount, crewVoices: 63, shiftVoices: 4, priorityVoices: 39, operationsVoices: 20, audioFiles: 326 }, license: 'Owner-supplied for LOAD OUT (20 Dec 2026); 39 additional approved Jim takes generated from the two authorized 23 Dec 2026 batches, individually isolated clips and attribution in docs/review/jim-priority-recordings.md and docs/review/jim-active19-recordings.md; 20 operations/show reveal lines replaced with the original v4 Jim on 25 Dec 2026; 105 older v4 single takes gain-only remastered, all original 100 A/B cues untouched. See docs/review/jim-v4-consistency-20261225.md.' },
+  { id: 'gaffer-100', title: 'LOAD OUT / The Gaffer 100', archive: 'Gaffer-100-MP3.zip', archiveSha256: 'ac05a5f6bb61eef99af8628b5c1a4b046b374ac2e381fd49c2f1c1acad1382f7', archiveBytes: 7116619, directory: 'public/audio/packs/gaffer', manifest: 'cues.json', counts: { cues: 100, takes: takeCount, crewVoices: 63, shiftVoices: 4, priorityVoices: 39, operationsVoices: 20, reactionVoices: 15, audioFiles: 341 }, license: 'Owner-supplied for LOAD OUT (20 Dec 2026); 39 additional approved Jim takes generated from the two authorized 23 Dec 2026 batches, individually isolated clips and attribution in docs/review/jim-priority-recordings.md and docs/review/jim-active19-recordings.md; 20 operations/show reveal lines replaced with the original v4 Jim on 25 Dec 2026; 105 older v4 single takes gain-only remastered, all original 100 A/B cues untouched. 13 additionally approved reactive Jim recordings (25 Dec 2026) verified byte-for-byte, provenance in docs/review/jim-reactive-recordings-20261225.json; two owner-approved optional Tommy Easter eggs added 26 Dec 2026, original v4 bytes and provenance in docs/review/jim-tommy-easter-eggs-20261226.json. See docs/review/jim-v4-consistency-20261225.md.' },
   { id: 'yard-mobile', title: 'LOAD OUT / The Yard — Sound library 01', archive: 'LOAD-OUT-Yard-Mobile.zip', archiveSha256: '7992c89a2440f823b7949ed03028c25ce3c753e72db9cb9b97ea246e3e76e50d', archiveBytes: 11260306, directory: 'public/audio/packs/yard', manifest: 'sounds.json', counts: { sounds: 67, loops: 25, oneShots: 42, venueBeds: 9, venueSounds: 10, machineSounds: 24, kitSounds: 33, audioFiles: 67 }, license: 'Owner-supplied original pack (20 Dec 2026), with CC0 recorded Foley edits documented in docs/audio-packs/yard-foley-v3.md and NYE ambience documented in docs/audio-packs/nye-finale-cc0.md.' },
   { id: 'music-mobile', title: 'LOAD OUT / Night Shift — original instrumental soundtrack 01', archive: 'LOAD-OUT-Music-Mobile.zip', archiveSha256: '2fecbf3d03c812c99e6be7fe742a8029a307249956eae42ed2e44e207a9643f4', archiveBytes: 4277965, directory: 'public/audio/packs/music', manifest: 'tracks.json', counts: { tracks: 3, audioFiles: 3 }, license: 'Owner-supplied original soundtrack for LOAD OUT (20 Dec 2026); no separate licence file included.' },
 ];
@@ -119,18 +125,18 @@ if (process.argv.includes('--write')) {
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
   fs.writeFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), renderDocs());
-  console.log(`Wrote audio manifest: 100 cues / 200 takes + 63 Crew/Festival + 4 shift voice cues + 39 priority Jim cues + 20 operations Jim cues / 67 sounds / 3 tracks; 396 audio files.`);
+  console.log(`Wrote audio manifest: 100 cues / 200 takes + 63 Crew/Festival + 4 shift voice cues + 39 priority Jim cues + 20 operations Jim cues + ${reactionCues.length} reactive Jim cues / 67 sounds / 3 tracks; ${manifest.packs.reduce((sum,pack)=>sum+pack.audioCount,0)} audio files.`);
 } else {
   check(fs.existsSync(manifestPath) && fs.readFileSync(manifestPath, 'utf8') === `${JSON.stringify(manifest, null, 2)}\n`, 'public/audio/audio-manifest.json is stale — run npm run audio:generate');
   check(fs.existsSync(path.join(ROOT, 'docs/AUDIO-PACKS.md')) && fs.readFileSync(path.join(ROOT, 'docs/AUDIO-PACKS.md'), 'utf8') === renderDocs(), 'docs/AUDIO-PACKS.md is stale — run npm run audio:generate');
   if (problems.length) { console.error(problems.join('\n')); process.exit(1); }
-  console.log(`Audio pack check passed: 100 cues / 200 takes + 63 Crew/Festival + 4 shift voice cues + 39 priority Jim cues + 20 operations Jim cues / 67 sounds / 3 tracks; 396 audio files; manifest and register in sync.`);
+  console.log(`Audio pack check passed: 100 cues / 200 takes + 63 Crew/Festival + 4 shift voice cues + 39 priority Jim cues + 20 operations Jim cues + ${reactionCues.length} reactive Jim cues / 67 sounds / 3 tracks; ${manifest.packs.reduce((sum,pack)=>sum+pack.audioCount,0)} audio files; manifest and register in sync.`);
 }
 function renderDocs() {
   const lines = [];
   lines.push('# LOAD OUT — supplied audio packs (v1.0)');
   lines.push('');
-  lines.push('Generated by `npm run audio:generate` from the owner-supplied 20 December 2026 audio packs and the authorized 23–25 December 2026 Jim recordings. This is the audio sibling of [ASSET-REGISTER.md](ASSET-REGISTER.md); the art manifest stays separate.');
+  lines.push('Generated by `npm run audio:generate` from the owner-supplied 20 December 2026 audio packs and the authorized 23–26 December 2026 Jim recordings. This is the audio sibling of [ASSET-REGISTER.md](ASSET-REGISTER.md); the art manifest stays separate.');
   lines.push('');
   lines.push('| Pack | Archive SHA-256 | Runtime folder | Files | Counts | Content tree SHA-256 |');
   lines.push('|---|---|---|---|---|---|');
@@ -138,7 +144,7 @@ function renderDocs() {
   lines.push('');
   lines.push('## Runtime policy');
   lines.push('');
-  lines.push('- All 396 audio files live under `public/audio/packs/` and are served from `audio/packs/` relative to the app base.');
+  lines.push('- All '+manifest.packs.reduce((sum,pack)=>sum+pack.audioCount,0)+' audio files live under `public/audio/packs/` and are served from `audio/packs/` relative to the app base.');
   lines.push('- They are **not** install-time precached; the first actual playback fetches the file into the versioned on-demand CacheFirst stores (`loadout-jim-v4-20261225` for updated Jim, `loadout-audio-packs-v1` for unchanged packs).');
   lines.push('- The old Suno tracks, old voice clip set and procedural synth fallbacks stay in the build; a missing/corrupt new file never silences the game.');
   lines.push('- `npm run audio:check` validates counts, file presence, duplicate IDs, two takes per cue, loop fields and manifest/document hashes.');
@@ -157,6 +163,9 @@ function renderDocs() {
   lines.push('');
   lines.push('## Festival operations Jim cues (20)');
   for(const cue of operationsCues)lines.push(`- \`${cue.event}\`: ${cue.caption}`);
+  lines.push('');
+  lines.push('## Original reactive Jim cues (13)');
+  for(const cue of reactionCues)lines.push(`- \`${cue.event}\`: ${cue.caption}`);
   lines.push('');
   lines.push('## Yard sounds (67)');
   lines.push('');

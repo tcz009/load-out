@@ -6,16 +6,21 @@ import {buildMojoFoldMotion} from './pit-variant-art';
 import {crewBeat} from './mojo-motion';
 import {attachSoloKit,soloBodyClearance,soloCarryOrientation,soloGripAt,soloKit,soloYaw,SOLOCARRY,type SoloGrip,type SoloGripProfile} from './solo-carry';
 import {PedestrianActors} from '../render/pedestrian-actors';
+import {BEGINNER_MET,metStockPosition,metTurnYaw,metCarryGait,metGripTargets,metGripAt,metCarryRoute,type MetStage} from './met-beginner-carry';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 import {trainingKitArt} from './training-kit-art';
+import {loadFleetGlb,type FleetGlb} from '../render/fleet-glb';
+import {PedDirectStockScene} from './ped-direct-stock-scene';
+import {HERAS_BEGINNER,beginnerHerasInventory,herasInventoryContact,herasFootSolid,herasGripTargets,herasWristError,herasSeating,herasPanelCarryRoute,herasTurnYaw,herasCarryGait,type HerasCarryStage} from './heras-crew-art';
 import {compactBarrierVenue,logisticsBarrierVenue,buildBarrierVenue} from './barrier-venues';
 import { addBox, addCylinder } from '../forklift/forklift-rigs';
 import { kitModel, loadKitModels } from '../truss/kit-models';
 import type { AudioEngine } from '../game/audio';
 import './barrier-shift.css';
 import {LogisticsShift,preloadLogistics} from './logistics-shift';
+import {PitTeamShift,preloadPitTeam} from './pit-team-shift';
 import {WorkingSiteShift,preloadWorkingSite} from './working-site-shift';
-import {BARRIER_TIERS,BARRIER_MISSIONS,barrierCareerStatus} from './barrier-career';
+import {BARRIER_TIERS,BARRIER_MISSIONS,barrierCareerStatus,resumableBarrierTransport,finalMojoCareerComplete} from './barrier-career';
 import {PedEntryShift,preloadPedEntry} from './ped-entry-shift';
 import {PED_ENTRY_ID,pedEntryDone,pedEntryUnlocked} from './ped-entry-plan';
 import {ENTRANCE_THUMBNAILS} from '../festival/entrance-kit';
@@ -23,9 +28,9 @@ import {capstoneDone,finalMojoDone,markFinalMojo} from './capstone-plan';
 import {readSite} from './working-site-plan';
 import {ArticUnloadShift,preloadArtic} from './artic-unload-shift';
 import {ARTIC_JOBS,articDone,type ArticJob} from './artic-unload-state';
-import {LOGISTICS_JOBS,logisticsDone,logisticsUnlocked,type LogisticsJob} from './logistics-plan';
+import {LOGISTICS_JOBS,logisticsDone,type LogisticsJob} from './logistics-plan';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
-import {barrierKey,barrierOrientation,barrierUnlocked,readBarrierProgress,recordBarrierProgress,validBarrierPlacement,type BarrierLevel,type BayChoice} from './barrier-progression';
+import {barrierKey,barrierOrientation,readBarrierProgress,recordBarrierProgress,validBarrierPlacement,type BarrierLevel,type BayChoice} from './barrier-progression';
 
 const RACK = new T.Vector3(-3.4,0,2.8);
 type Kind='ped'|'mojo'|'met'|'chapter'|'heras'|'foot';
@@ -34,11 +39,11 @@ const slot=(kind:Kind,x:number,z:number,yaw=Math.PI/2,width=2.26,y=0):Slot=>({ki
 type JobId='ped'|'mojo'|'chapter'|'met'|'heras';
 type Job={id:JobId;title:string;kit:string;description:string;cue:string;done:string;finish:string;sign:string;slots:Slot[];level?:BarrierLevel;inspection?:string;wrongInspection?:string};
 const JOBS:Job[]=[
- {id:'ped',title:'Open the Gates',kit:'Pedestrian barriers',description:'Four peds · community venue queue',cue:'Four peds along that line, mate. Let’s get ’em in.',done:'GATES OPEN',finish:'Lovely. Look at ’em using your queue.',sign:'FESTIVAL ENTRY',slots:[3.5,1.24,-1.02,-3.28].map(z=>slot('ped',1.18,z))},
+ {id:'ped',title:'Open the Gates',kit:'Pedestrian barriers',description:'Four peds · community venue queue',cue:'Four peds along that line, mate. Let’s get ’em in.',done:'GATES OPEN',finish:'Lovely. Look at ’em using your queue.',sign:'FESTIVAL ENTRY',slots:[3.545,1.255,-1.035,-3.325].map(z=>slot('ped',1.18,z,Math.PI/2,2.29))},
  {id:'mojo',title:'Front of Stage',kit:'Pit barriers',description:'Four pit barrier sections · concert pit',cue:'Keep that front-of-stage line tight. Four pit barriers, nice and straight.',done:'SHOW READY',finish:'That’s the front secure. Bring up the lights!',sign:'COCKNEY ENTERTAINMENT',slots:[-2.25,-.75,.75,2.25].map(x=>slot('mojo',x,-1.4,0,1.5))},
  {id:'chapter',title:'Keep the Crossing Clear',kit:'Chapter 8 barriers',description:'Four roadwork barriers · two sides',cue:'Two each side of the crossing. Leave the middle clear.',done:'CROSSING OPEN',finish:'That’s it. Pedestrians can cross now.',sign:'SAFE CROSSING',slots:[slot('chapter',1.32,1.0),slot('chapter',1.32,-1.26),slot('chapter',-2.32,1.0),slot('chapter',-2.32,-1.26)]},
- {id:'met',title:'Secure the Service Lane',kit:'Met mesh barriers',description:'Four mesh barriers · an L-shaped bay',cue:'Keep the delivery lane clear. Run the Mets up and round the corner.',done:'BAY READY',finish:'Lovely. Delivery lane clear and the kit bay fenced off.',sign:'SERVICE ACCESS',slots:[slot('met',1.45,2.9,Math.PI/2,2.25),slot('met',1.45,.65,Math.PI/2,2.25),slot('met',1.45,-1.6,Math.PI/2,2.25),slot('met',2.58,-2.725,0,2.25)]},
- {id:'heras',title:'Fence the Perimeter',kit:'Heras fencing',description:'Three separate feet · then two tall panels',cue:'Feet first, mate. Then slot the two Heras panels into their bases.',done:'PERIMETER COMPLETE',finish:'Both fence panels seated. Nice tidy perimeter.',sign:'CREW COMPOUND',slots:[slot('foot',1.40,3.1,0,.70),slot('foot',1.40,0,0,.70),slot('foot',1.40,-3.1,0,.70),slot('heras',1.40,1.55,Math.PI/2,3.0,.075),slot('heras',1.40,-1.55,Math.PI/2,3.0,.075)]}
+ {id:'met',title:'Secure the Service Lane',kit:'Met mesh barriers',description:'Four mesh barriers · an L-shaped bay',cue:'Keep the delivery lane clear. Run the Mets up and round the corner.',done:'BAY READY',finish:'Lovely. Delivery lane clear and the kit bay fenced off.',sign:'SERVICE ACCESS',slots:[...[0,1,2].map(i=>slot('met',1.45,2.9-i*BEGINNER_MET.linePitch,Math.PI/2,2.25)),slot('met',BEGINNER_MET.cornerX,BEGINNER_MET.cornerZ,0,2.25)]},
+ {id:'heras',title:'Fence the Perimeter',kit:'Heras fencing',description:'Three separate feet · then two tall panels',cue:'Feet first, mate. Then slot the two Heras panels into their bases.',done:'PERIMETER COMPLETE',finish:'Both fence panels seated. Nice tidy perimeter.',sign:'CREW COMPOUND',slots:[...[HERAS_BEGINNER.jointSpacing,0,-HERAS_BEGINNER.jointSpacing].map(z=>slot('foot',HERAS_BEGINNER.runX,z,0,HERAS_BEGINNER.footWidth)),...[HERAS_BEGINNER.jointSpacing/2,-HERAS_BEGINNER.jointSpacing/2].map(z=>slot('heras',HERAS_BEGINNER.runX,z,Math.PI/2,HERAS_BEGINNER.panelWidth,HERAS_BEGINNER.panelSeatY))]}
 ];
 /** Intermediate layouts have real turns/returns; advanced shifts add a full strike. */
 const ADVANCED:Record<JobId,{titles:[string,string];descriptions:[string,string];slots:Slot[];inspection:string;wrongInspection:string}>={
@@ -70,7 +75,7 @@ const up=new T.Vector3(0,1,0);
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const white='#c9d5d6', blue='#1f3050', yellow='#ffcc48';
 type Person={root:T.Group;legs:T.Group[];arms:T.Group[]};
-type SoloMove={pickup:SoloGrip;drop:SoloGrip;profile:SoloGripProfile;phase:'approach'|'lift'|'carry'|'setdown'|'retreat';elapsed:number;travel:number;fromYaw:number;toYaw:number;maxError:number;samples:number;minBodyClearance:number;orientation:ReturnType<typeof soloCarryOrientation>};
+type SoloMove={pickup:SoloGrip;drop:SoloGrip;profile:SoloGripProfile;phase:'approach'|'lift'|'carry'|'setdown'|'retreat';elapsed:number;travel:number;fromYaw:number;toYaw:number;maxError:number;samples:number;minBodyClearance:number;orientation:ReturnType<typeof soloCarryOrientation>;reach:number;maxWristError:number;herasRoute?:{stages:HerasCarryStage[];index:number;elapsed:number;start:T.Vector3};metRoute?:{stages:MetStage[];index:number;elapsed:number;start:T.Vector3}};
 type Move={index:number;t:number; panel:T.Group; from:T.Vector3; to:T.Vector3; reverse:boolean; length:number; crewStart:T.Vector3[];solo?:SoloMove};
 
 export function human(top:string, skin:string, crew=false):Person {
@@ -101,7 +106,8 @@ export function pose(p:Person,t:number,carry=false){
  p.legs.forEach((g,i)=>{g.rotation.x=Math.sin(t+(i?Math.PI:0))*.34;});
  p.arms.forEach((g,i)=>{g.rotation.x=carry?-1.05:-Math.sin(t+(i?Math.PI:0))*.24;});
 }
-function panelArt(piece:Slot):T.Group {
+function panelArt(piece:Slot,canonicalHeras=false):T.Group {
+ if(canonicalHeras&&(piece.kind==='heras'||piece.kind==='foot'))return beginnerHerasInventory(piece.kind);
  if(piece.kind==='ped'||piece.kind==='heras'||piece.kind==='foot')return trainingKitArt(piece.kind,piece.width);
  if(piece.kind==='mojo')throw new Error('Mojo uses its articulated fold art');
  const g=kitModel(MODEL[piece.kind])!.clone(true);
@@ -131,12 +137,16 @@ class BarrierJob {
  private closeView=false;
  private visitors:Person[]=[];
  private stack:T.Group[]=[];
+ private get beginnerMet(){return this.job.id==='met'&&!this.job.level;}
  private fitted:T.Group[]=[];
  private guide=new T.Group();
  private gate:T.Group[]=[];
  private gateLamp:T.Mesh;
  private stageLights:T.Mesh[]=[];
  private delivery?:T.Group;
+ private directPed?:PedDirectStockScene;
+ private preparedPed:number|null=null;
+ private directPhase='';
  private move?:Move;
  private walkBack?:{from:T.Vector3[];t:number;duration:number};
  private pedestrians=new PedestrianActors();
@@ -154,13 +164,14 @@ class BarrierJob {
  private ray=new T.Raycaster();
  private ground=new T.Plane(new T.Vector3(0,1,0),0);
  private open=false;
+ private get canonicalHeras(){return this.job.id==='heras'&&!this.job.level;}
  private time=0;
  private abort=new AbortController();
  private observer:ResizeObserver;
- constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void,private job:Job){
+ constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void,private job:Job,private directFork?:FleetGlb){
   const venue=compactBarrierVenue(job.id,job.level??1);
   this.crew=makeMojoCrew('crew',job.id==='mojo'?2:1);
-  this.root=document.createElement('section');this.root.className='bc-shift';this.root.dataset.job=barrierKey(job.id,job.level??1);this.root.dataset.crewCount=String(this.crew.actors.length);this.root.dataset.kitArt=job.id==='mojo'?'articulated-pit':job.id==='ped'||job.id==='heras'?'detailed-native':'review-glb';this.root.dataset.venue=venue.id;this.root.dataset.venueScale=String(venue.scale);this.root.dataset.venueProfile=venue.profile;this.root.dataset.stockCount=String(job.slots.length);
+  this.root=document.createElement('section');this.root.className='bc-shift';this.root.dataset.job=barrierKey(job.id,job.level??1);this.root.dataset.crewCount=String(this.crew.actors.length);this.root.dataset.kitArt=job.id==='mojo'?'articulated-pit':job.id==='ped'||job.id==='heras'?'detailed-native':'review-glb';this.root.dataset.venue=venue.id;this.root.dataset.venueScale=String(venue.scale);this.root.dataset.venueProfile=venue.profile;this.root.dataset.stockCount=String(job.slots.length);if(directFork)this.root.dataset.kitArt='canonical-direct-ped';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / '+venue.name+'</small><h2>'+job.title+'</h2></div><button data-bc="exit" aria-label="Back to shifts">Shifts</button></header><div class="bc-view" data-testid="barrier-view"><div class="bc-hud"><span>'+(this.crew.actors.length===1?'1 CREW · SOLO JOB':'2 CREW · WORKING TOGETHER')+'</span><button type="button" data-bc="camera" aria-pressed="false">Crew view</button></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="barrier-count" aria-live="polite"></small><p data-testid="barrier-comms" aria-live="polite"></p></div><div class="bc-action-row"><button class="bc-primary" data-bc="pick">Pick up barrier</button><button class="bc-primary" data-bc="fit" hidden>Hook it on</button><button data-bc="undo" hidden>Undo</button><button data-bc="replay" hidden>Play again</button></div></footer><div class="bc-challenge" hidden><div class="bc-challenge-actions"></div><p class="bc-challenge-message" aria-live="polite"></p></div>';
   this.view=this.root.querySelector('.bc-view')!;
   if(job.level)this.root.insertBefore(this.root.querySelector('.bc-challenge')!,this.root.querySelector('.bc-footer'));
@@ -270,14 +281,17 @@ class BarrierJob {
   }
   // Only the job's counted stock is on the carrier. Modern pit sections
   // fold and unfold independently, using the same artwork as the flagship.
-  for(const piece of [...job.slots].reverse()){
+  if(this.directFork){const canonical=kitModel('review-ped-barrier');if(!canonical)throw new Error('Approved individual PED art unavailable');this.directPed=new PedDirectStockScene(this.scene,canonical,this.directFork,this.audio);this.stack=[...this.directPed.panels];}
+  else for(const piece of [...job.slots].reverse()){
    let m:T.Group;
    if(piece.kind==='mojo'){const fold=buildMojoFoldMotion();m=fold.root;m.scale.x=piece.width;this.folds.set(m,fold);}
-   else m=panelArt(piece);
+   else m=panelArt(piece,this.canonicalHeras);
+   if(this.canonicalHeras)m.userData.herasInstanceId=barrierKey(job.id,job.level??1)+':'+(job.slots.indexOf(piece)+1);
    this.stack.push(m);this.scene.add(m);
   }
+  if(!this.directPed){
   const rack=new T.Group();rack.position.copy(RACK);this.scene.add(rack);
-  const rw=job.id==='heras'?3.25:job.id==='mojo'?1.72:2.58,rd=job.id==='mojo'?1.42:job.id==='heras'&&job.level===3?2.75:2.50;
+  const rw=job.id==='heras'?3.25:job.id==='mojo'?1.72:2.58,rd=this.beginnerMet?BEGINNER_MET.rackDepth:job.id==='mojo'?1.42:job.id==='heras'&&job.level===3?2.75:2.50;
   const rackHeight=job.id==='mojo'&&job.level===3?1.30:.78;
   const rackColor=job.id==='mojo'?'#283238':'#366586';
   for(const x of [-rw/2+.055,rw/2-.055]){
@@ -289,6 +303,7 @@ class BarrierJob {
    for(const x of [-rw/2+.08,rw/2-.08])for(const z of [-rd/2+.54,rd/2+.54])addCylinder(rack,.10,.09,[x,.09,z],'#23292c',{rot:[0,0,Math.PI/2]});
    addBox(this.scene,[.45,.24,.27],[RACK.x+1.17,.12,RACK.z+.98],'#526443',{metal:.35});
    addBox(this.scene,[.46,.045,.29],[RACK.x+1.17,.252,RACK.z+.98],'#394b36',{metal:.4});
+  }
   }
   for(const x of [-4.58,-2.22]){
    addBox(this.scene,[.06,.10,1.20],[x,.065,2.98],yellow);
@@ -314,6 +329,7 @@ class BarrierJob {
    if(b===this.restart){this.reset();return;}
    if(b.dataset.bc==='camera'){this.closeView=!this.closeView;b.textContent=this.closeView?'Site view':'Crew view';b.setAttribute('aria-pressed',String(this.closeView));this.frameCamera();return;}
    if(this.move)return;
+   if(this.directPed&&this.directAction(b,e.detail===0))return;
    const challenge=b.dataset.challenge;
    if(challenge){
     if(challenge==='bay'){this.bay=b.dataset.bay as BayChoice;this.correction='';}
@@ -357,16 +373,18 @@ class BarrierJob {
  private rackPosition(i:number):T.Vector3{
  const kind=this.job.slots[this.stack.length-1-i].kind;
  if(kind==='mojo')return RACK.clone().add(new T.Vector3(0,.12+i*.13,.52));
+ if(this.beginnerMet)return metStockPosition(RACK,i);
  if(kind==='foot')return RACK.clone().add(new T.Vector3((i%2?-.42:.42),0,1.05+Math.floor((i-this.job.slots.filter(x=>x.kind==='heras').length)/2)*(this.job.level===3?.32:.47)));
  return RACK.clone().add(new T.Vector3(0,0,-.3+i*.29));
  }
  private restock(keepCrew=false){
+  if(this.directPed){if(!keepCrew){const a=this.crew.actors[0];this.pedestrians.move(a.root,this.directPed.phase==='delivery-ready'?this.directPed.bank:this.directPed.crewRest,this.pedestrianSolids(),0,true);a.root.rotation.y=Math.PI;a.pose(0,false,0,0);}return;}
   for(const [i,m] of this.stack.entries())if(!this.fitted.includes(m)&&m!==this.move?.panel){m.position.copy(this.rackPosition(i));m.rotation.y=0;this.folds.get(m)?.setOpen(0);}
   if(!keepCrew)this.crew.actors.forEach((a,i)=>{this.pedestrians.move(a.root,this.crewRest(i),this.pedestrianSolids(),0,true);a.root.rotation.y=Math.PI;a.pose(0,false,0,0);});
  }
- private crewRest(i:number){return RACK.clone().add(new T.Vector3(this.crew.actors.length===1?0:i?1.02:-1.02,0,this.job.id==='met'||this.job.id==='heras'?2.35:1.78));}
+ private crewRest(i:number){if(this.directPed)return this.directPed.crewRest.clone();return RACK.clone().add(new T.Vector3(this.crew.actors.length===1?0:i?1.02:-1.02,0,this.job.id==='met'||this.job.id==='heras'?2.35:1.78));}
  private reset(){
-  this.fitted=[];this.move=undefined;this.walkBack=undefined;this.selected=false;this.open=false;this.inspection=false;this.striking=false;this.finished=false;this.bay=null;this.orientation='along';this.correction='';this.time=0;
+  this.fitted=[];this.move=undefined;this.walkBack=undefined;this.preparedPed=null;this.directPed?.reset();this.selected=false;this.open=false;this.inspection=false;this.striking=false;this.finished=false;this.bay=null;this.orientation='along';this.correction='';this.time=0;
   this.gate.forEach(g=>g.rotation.y=0);if(this.delivery)this.delivery.position.z=6.7;for(const l of this.stageLights){const m=l.material as T.MeshStandardMaterial;m.emissive.set('#000000');m.emissiveIntensity=0;}this.visitors.forEach(v=>v.root.visible=false);this.restock();this.sync();this.audio.requestVoice([this.job.level?'gaffer.festival.plan':'gaffer.barrier.'+this.job.id+'_intro'],{force:true});this.pick.focus({preventScroll:true});
  }
  private resize(){
@@ -380,7 +398,7 @@ class BarrierJob {
   const aspect=w/h,portrait=aspect<.95;
   if(this.closeView){
    const returning=this.walkBack?this.crew.actors.reduce((v,a)=>v.add(a.root.position),new T.Vector3()).multiplyScalar(1/this.crew.actors.length):null;
-   const active=this.move?.panel.position??returning??(this.selected?this.job.slots[Math.min(this.fitted.length,this.job.slots.length-1)].pos:this.open?new T.Vector3(-.55,0,-3.7):RACK);
+   const active=this.move?.panel.position??(this.directPed?.busy?this.directPed.getFocus():null)??returning??(this.selected?this.job.slots[Math.min(this.fitted.length,this.job.slots.length-1)].pos:this.open?(this.canonicalHeras?new T.Vector3(HERAS_BEGINNER.runX,0,0):new T.Vector3(-.55,0,-3.7)):RACK);
    const focus=active.clone().setY(.65);
    this.camera.position.copy(focus).add(new T.Vector3(2,5.2,7));this.camera.lookAt(focus);this.camera.updateMatrixWorld();
    const hh=Math.max(2.65,2.30/aspect),hw=hh*aspect;Object.assign(this.camera,{left:-hw,right:hw,top:hh,bottom:-hh});
@@ -392,7 +410,7 @@ class BarrierJob {
    // rack, both workers, gates/stage and every advanced drawing slot.
    const points:T.Vector3[]=[];
    const box=(x0:number,x1:number,z0:number,z1:number,y:number)=>{for(const x of [x0,x1])for(const z of [z0,z1])for(const v of [0,y])points.push(new T.Vector3(x,v,z));};
-   box(-5.18,-1.55,1.9,this.job.id==='heras'&&this.job.level===3?5.3:4.95,2.1);
+   box(-5.18,-1.55,1.9,this.directPed?5.65:this.beginnerMet?5.3:this.job.id==='heras'&&this.job.level===3?5.3:4.95,2.1);if(this.directPed)box(-4.25,-2.5,-5.1,4.9,2.55);
    if(this.job.id==='mojo')box(-3.55,3.55,-4.8,-2.1,3.45);else box(-2.45,1.45,-5.4,-4.6,2.5);
    if(this.job.id==='met'||this.job.id==='heras')box(2.0,4.9,-2,2.8,.8);
    for(const slot of this.job.slots){const dx=Math.abs(Math.cos(slot.yaw))*slot.width/2+.23,dz=Math.abs(Math.sin(slot.yaw))*slot.width/2+.23;box(slot.pos.x-dx,slot.pos.x+dx,slot.pos.z-dz,slot.pos.z+dz,slot.kind==='heras'?2.1:1.3);}
@@ -410,21 +428,87 @@ class BarrierJob {
  private start(reverse:boolean,keyboard:boolean){
   const index=reverse?this.fitted.length-1:this.fitted.length, panel=reverse?this.fitted[index]:this.stack[this.stack.length-1-index];
   if(!panel)return;
+  const directIndex=this.stack.length-1-index;if(this.directPed&&!reverse&&this.preparedPed!==directIndex)return;
   this.keyboardAfterMove=keyboard;
   this.walkBack=undefined;
   this.root.dataset.crewTravel='0';
-  const piece=this.job.slots[index],move:Move={index,t:0,panel,from:panel.position.clone(),to:reverse?this.rackPosition(this.stack.length-1-index):piece.pos,reverse,length:reduce()?.10:Math.min(3.75,2.5+index*.14),crewStart:this.crew.actors.map(a=>a.root.position.clone())};
-  if(soloKit(piece.kind)){
-   const solids=this.pedestrianSolids(panel),fromYaw=panel.rotation.y,toYaw=reverse?0:piece.yaw,pickup=soloGripAt(move.from,fromYaw,solids,this.crew.actors[0].root.position);
-   const drop=pickup&&soloGripAt(move.to,toYaw,solids,pickup.root);
+  const piece=this.job.slots[index],move:Move={index,t:0,panel,from:panel.position.clone(),to:reverse?(this.directPed?this.directPed.readyPosition(directIndex):this.rackPosition(directIndex)):piece.pos,reverse,length:reduce()?.10:Math.min(3.75,2.5+index*.14),crewStart:this.crew.actors.map(a=>a.root.position.clone())};
+  if(soloKit(piece.kind)||this.directPed&&piece.kind==='ped'){
+   const solids=this.pedestrianSolids(panel),fromYaw=panel.rotation.y,toYaw=reverse?0:piece.yaw,contact=herasInventoryContact(panel),reach=contact?.assetId==='fence_foot'?.46:.40,herasPanel=contact?.assetId==='heras_fence',corner=this.beginnerMet&&Math.abs(piece.yaw)<.01,siteFacing=corner?0:Math.PI/2;
+   const sourceFoot=herasFootSolid(panel,'held-foot-pickup',move.from,fromYaw),destFoot=herasFootSolid(panel,'held-foot-drop',move.to,toYaw);
+   const pickup=this.beginnerMet?metGripAt(move.from,reverse?siteFacing:Math.PI,solids,this.crew.actors[0].root.position):soloGripAt(move.from,fromYaw,sourceFoot?[...solids,sourceFoot]:solids,this.crew.actors[0].root.position,reach,herasPanel?(reverse?Math.PI/2:Math.PI):undefined);
+   const drop=pickup&&(this.beginnerMet?metGripAt(move.to,reverse?Math.PI:siteFacing,solids,pickup.root):soloGripAt(move.to,toYaw,destFoot?[...solids,destFoot]:solids,pickup.root,reach,herasPanel?(reverse?Math.PI:Math.PI/2):undefined));
    if(!pickup||!drop){this.correction='The game crew cannot reach the marked grip. Clear the route and try again.';this.audio.play('invalid');this.sync();return;}
-   const orientation=soloCarryOrientation(fromYaw,pickup.facing,toYaw,drop.facing);move.solo={pickup,drop,profile:SOLOCARRY[piece.kind],phase:'approach',elapsed:0,travel:0,fromYaw,toYaw:orientation.endYaw,maxError:0,samples:0,minBodyClearance:Infinity,orientation};
-   this.root.dataset.soloKit=piece.kind;this.root.dataset.soloGripActive='false';this.root.dataset.soloGripMaxError='0';this.root.dataset.soloGripSamples='0';this.root.dataset.soloMinBodyClearance='1';
+   const orientation=soloCarryOrientation(fromYaw,pickup.facing,toYaw,drop.facing),stages=herasPanel?herasPanelCarryRoute(pickup,drop,fromYaw,orientation.endYaw,reverse,RACK,LANE-.42,solids):null;
+   if(herasPanel&&!stages){this.correction='The game crew cannot carry this panel through the clear rack lane.';this.audio.play('invalid');this.sync();return;}
+   const siteYaw=corner?Math.PI:-Math.PI/2,metStages=this.beginnerMet?metCarryRoute(reverse?drop:pickup,reverse?pickup:drop,siteYaw,corner,reverse,solids):null;
+   if(this.beginnerMet&&!metStages){this.correction='The game crew cannot carry the Met through the marked clear route.';this.audio.play('invalid');this.sync();return;}
+   move.solo={pickup,drop,profile:piece.kind==='ped'?{height:.65,lift:.22,crouch:.08}:contact?{...SOLOCARRY[piece.kind as keyof typeof SOLOCARRY],height:contact.gripHeight}:SOLOCARRY[piece.kind as keyof typeof SOLOCARRY],phase:'approach',elapsed:0,travel:0,fromYaw,toYaw:this.beginnerMet?(reverse?0:siteYaw):orientation.endYaw,maxError:0,samples:0,minBodyClearance:Infinity,orientation,reach,maxWristError:0,...stages?{herasRoute:{stages,index:0,elapsed:0,start:pickup.root.clone()}}:{},...metStages?{metRoute:{stages:metStages,index:0,elapsed:0,start:pickup.root.clone()}}:{}};
+   this.root.dataset.soloKit=piece.kind;this.root.dataset.soloGripActive='false';this.root.dataset.soloGripMaxError='0';this.root.dataset.soloGripSamples='0';this.root.dataset.soloMinBodyClearance='1';if(contact)this.root.dataset.herasWristMaxError='0';
   }
-  this.move=move;this.selected=false;this.ghost.visible=false;this.sync();
+  this.move=move;if(this.directPed&&!reverse)this.preparedPed=null;this.selected=false;this.ghost.visible=false;this.sync();
+ }
+ private directAction(b:HTMLButtonElement,keyboard:boolean){
+  const d=this.directPed!;if(d.busy)return true;
+  if(b===this.pick){
+   this.walkBack=undefined;
+   if(d.phase==='delivery-ready'){d.startDelivery();this.sync();return true;}
+   if(d.phase==='release-ready'){d.startRelease();this.sync();return true;}
+   if(d.phase==='strap-ready'){d.startStrap();this.sync();return true;}
+   if(d.phase==='collect-ready'){d.startCollect();this.sync();return true;}
+   if(d.phase==='work'&&this.open){this.open=false;this.striking=true;this.visitors.forEach(v=>v.root.visible=false);this.gate.forEach(g=>g.rotation.y=0);this.sync();return true;}
+   if(d.phase==='work'&&this.striking){this.start(true,keyboard);return true;}
+   if(d.phase==='work'&&!this.selected){const i=this.stack.length-1-this.fitted.length;if(d.startExtract(i)){this.correction='';this.audio.play('pickup');this.sync();}return true;}
+  }
+  if(b===this.undo&&this.selected&&this.preparedPed!==null){const i=this.preparedPed;this.selected=false;this.preparedPed=null;d.startRepack(i);this.sync();return true;}
+  return false;
+ }
+ private syncDirect(){
+  const d=this.directPed!;const p=d.phase,count=this.fitted.length;
+  this.root.dataset.directPedPhase=p;this.root.dataset.pedStockCount=String(d.remaining);this.root.dataset.pedStrapped=String(d.strapped);
+  this.root.dataset.pedInTransit=String(this.move?1:this.preparedPed!==null?1:0);
+  this.root.dataset.pedDeliveryMode='assisted-scripted';this.root.dataset.pedForkMaxStep=d.vehicleStep.toFixed(5);this.root.dataset.pedVisibleInstances=String(d.visibleInstances);this.root.dataset.pedVisibleIndividuals=String(d.visibleIndividuals);this.root.dataset.pedVisibleTotal=String(d.visibleInstances+d.visibleIndividuals);this.root.dataset.pedActiveStockId=String(this.move?.panel.userData.stockId??d.activePanel?.userData.stockId??(this.preparedPed!==null?this.stack[this.preparedPed]?.userData.stockId:'')??'');
+  this.root.dataset.pedCountedTotal=String(d.remaining+count+(this.move&&!this.move.reverse?1:this.preparedPed!==null?1:0)+(p==='repack'?1:0));
+  this.root.dataset.pedStockIds=d.ids.join(',');this.root.dataset.pedFittedIds=this.fitted.map(x=>x.userData.stockId).join(',');
+  this.root.dataset.pedForkCode='F25';this.root.dataset.pedDeliverySteps=String(d.steps);this.root.dataset.pedReparentError=d.attachError.toFixed(5);
+  this.root.dataset.pedGripError=d.gripError.toFixed(4);
+  this.root.dataset.pedPackPosition=d.location.toArray().map(v=>v.toFixed(3)).join(',');this.root.dataset.pedForkPosition=d.forkLocation.toArray().map(v=>v.toFixed(3)).join(',');
+  if(p==='work'&&!this.striking&&!this.open)return;
+  this.pick.hidden=true;this.target.hidden=true;this.undo.hidden=true;this.restart.hidden=true;
+  this.progress.textContent=count+' / '+this.stack.length+' PEDS · '+d.remaining+' IN STOCK';
+  const labels:Partial<Record<typeof p,[string,string]>>={
+   'delivery-ready':['Signal PED delivery','Banksman in place. Bring the counted strapped pack into the marked stock bay.'],
+   'delivery-approach':['','F25 bringing the strapped pack to the marked bay…'],
+   'delivery-lower':['','Setting the actual pack onto the ground…'],
+   'delivery-withdraw':['','Forklift backing clear of the stock bay…'],
+   'release-ready':['Release orange strap','Pack landed. Release the orange strap before taking individual barriers.'],
+   'release':['','Crew releasing the ratchet and stowing the strap…'],
+   'extract':['','Solo crew pulling the outside barrier clear of the nested feet…'],
+   'repack':['','Returning this same barrier to its original nested stock position…'],
+   'strap-ready':['Secure returned pack','All four original barriers are back. Secure the orange strap.'],
+   'strap':['','Crew securing the returned pack…'],
+   'collect-ready':['Collect PED pack','The counted pack is strapped, ready for the F25 to collect.'],
+   'collect-spotter':['','Solo worker walking to the clear delivery signal point…'],
+   'collect-approach':['','Forklift approaching the returned pack…'],
+   'collect-lift':['','Lifting the same secured pack…'],
+   'collect-withdraw':['','Returning the same four barriers to the yard…'],
+   'complete':['','All four original barriers returned. Lovely.']};
+  if(p==='work'&&this.open){this.pick.hidden=false;this.pick.textContent='Begin get-out';this.progress.textContent='GATES OPEN';this.comms.textContent='Queue is ready. Begin get-out when the show is finished.';return;}
+  if(p==='work'&&this.striking){this.progress.textContent=(this.stack.length-count)+' / '+this.stack.length+' RETURNED';this.comms.textContent='Return the same counted barriers to their nested stock positions.';if(!this.move&&count){this.pick.hidden=false;this.pick.textContent='Return barrier';}return;}
+  const label=labels[p];if(label){this.comms.textContent=label[1];if(label[0]&&!d.busy){this.pick.hidden=false;this.pick.textContent=label[0];}}
+  if(p==='complete'){this.progress.textContent='SHIFT COMPLETE · ALL 4 RETURNED';this.restart.hidden=false;this.root.dataset.phase='complete';}
+  else if(p!=='work')this.root.dataset.phase=p;
  }
  private sync(){
   const count=this.fitted.length;
+  if(this.canonicalHeras){
+   const held=this.move?.panel,stock=this.stack.filter(p=>!this.fitted.includes(p)&&p!==held),installed=this.fitted.filter(p=>p!==held);
+   const countKit=(arr:T.Group[])=>({feet:arr.filter(p=>herasInventoryContact(p)?.assetId==='fence_foot').length,panels:arr.filter(p=>herasInventoryContact(p)?.assetId==='heras_fence').length});
+   const actualIds=this.stack.map(p=>({id:p.userData.herasInstanceId,asset:herasInventoryContact(p)?.assetId,source:herasInventoryContact(p)?.source,mesh:p.children[0]?.children.some(c=>c instanceof T.Mesh)??false}));
+   this.root.dataset.herasInventoryArt='canonical-procedural';this.root.dataset.herasInventoryIds=JSON.stringify(actualIds);this.root.dataset.herasStock=JSON.stringify(countKit(stock));this.root.dataset.herasFitted=JSON.stringify(countKit(installed));this.root.dataset.herasHeld=held?herasInventoryContact(held)?.assetId??'':'';
+   const seat=herasSeating(installed.filter(p=>herasInventoryContact(p)?.assetId==='heras_fence'),installed.filter(p=>herasInventoryContact(p)?.assetId==='fence_foot'));
+   this.root.dataset.herasSeatedPosts=String(seat.seated);this.root.dataset.herasDistinctSockets=String(seat.distinctSockets);this.root.dataset.herasSeatMaxError=seat.maxError.toFixed(5);this.root.dataset.herasSeatMinDepth=seat.minDepth.toFixed(5);this.root.dataset.herasSocketsUsed=JSON.stringify(seat.used);
+  }
   this.root.dataset.placed=String(count);this.root.dataset.phase=this.finished?'complete':this.open?'open':this.move?'carry':this.inspection?'inspect':this.striking?'strike':this.selected?'place':'pick';
   const next=this.job.slots[Math.min(count,this.job.slots.length-1)], label=KIND[next.kind];
   this.progress.textContent=this.open?this.job.done:count+' / '+this.job.slots.length+' PIECES';
@@ -439,22 +523,26 @@ class BarrierJob {
   if(count<this.job.slots.length){this.guide.position.copy(next.pos).setY(.025);this.guide.rotation.y=next.yaw-Math.PI/2;this.guide.scale.set(1,1,next.width/2.26);}
   (this.gateLamp.material as T.MeshStandardMaterial).color.set(this.open?'#50ee91':'#f3ae43');
   if(this.job.level)this.syncChallenge();
+  if(this.directPed)this.syncDirect();
   this.align();
  }
  private pedestrianSolids(skip?:T.Group):PedestrianSolid[]{
-  const solids:PedestrianSolid[]=this.fitted.flatMap((p,i)=>{const slot=this.job.slots[i];return p===skip||slot.kind==='foot'?[]:[{id:'installed-'+i,x:slot.pos.x,z:slot.pos.z,halfX:slot.width/2,halfZ:.09,yaw:slot.yaw}];});
-  if(this.job.id==='met'||this.job.id==='heras'){
+  const solids:PedestrianSolid[]=this.fitted.flatMap((p,i)=>{const slot=this.job.slots[i];if(p===skip)return [];if(slot.kind==='foot'){const foot=herasFootSolid(p,'installed-foot-'+i);return foot?[foot]:[];}return [{id:'installed-'+i,x:slot.pos.x,z:slot.pos.z,halfX:slot.width/2,halfZ:.09,yaw:slot.yaw}];});
+  if(this.directPed)solids.push(...this.directPed.stockSolids(skip));
+  else if(this.job.id==='met'||this.job.id==='heras'){
    // The actual rack is open between low front/rear beams. Register its
    // upright end/side rails and remaining upright stock, not an invisible
    // solid rectangle over the opening that the game worker picks from.
-   const rw=this.job.id==='heras'?3.25:2.58,rd=this.job.id==='heras'&&this.job.level===3?2.75:2.50;
+   const rw=this.job.id==='heras'?3.25:2.58,rd=this.beginnerMet?BEGINNER_MET.rackDepth:this.job.id==='heras'&&this.job.level===3?2.75:2.50;
    for(const side of [-1,1])solids.push({id:'rack-side-'+side,x:RACK.x+side*(rw/2-.055),z:RACK.z+.54,halfX:.055,halfZ:rd/2});
    for(const [i,p] of this.stack.entries()){
     const piece=this.job.slots[this.stack.length-1-i];
-    if(p===skip||this.fitted.includes(p)||piece.kind==='foot')continue;
-    solids.push({id:'stock-'+i,x:p.position.x,z:p.position.z,halfX:piece.width/2,halfZ:.08,yaw:p.rotation.y});
+    if(p===skip||this.fitted.includes(p))continue;
+    if(piece.kind==='foot'){const foot=herasFootSolid(p,'stock-foot-'+i);if(foot)solids.push(foot);continue;}
+    solids.push({id:'stock-'+i,x:p.position.x,z:p.position.z,halfX:piece.width/2,halfZ:this.beginnerMet?.39:.08,yaw:p.rotation.y});
    }
   }else solids.push({id:'carrier-rack',x:RACK.x,z:RACK.z,halfX:(this.job.id==='mojo'?1.72:2.58)/2,halfZ:(this.job.id==='mojo'?1.42:2.50)/2});
+  if(this.beginnerMet&&this.delivery)solids.push({id:'met-delivery-vehicle',x:this.delivery.position.x,z:this.delivery.position.z,halfX:.457,halfZ:.65});
   if(this.job.id==='mojo')solids.push({id:'stage-deck',x:0,z:-3.48,halfX:3.4,halfZ:1.275});
   if(this.job.id==='met'||this.job.id==='heras'){for(const x of (this.job.id==='met'&&this.job.level===3?[2.3,2.9]:[2.7,3.9]))for(const z of [-.55,1.15])solids.push({id:'kit-case-'+x+'-'+z,x,z,halfX:.405,halfZ:.405});}
   if(this.job.id!=='mojo'){solids.push({id:'entry-post-l',x:-2.18,z:GATE_Z,halfX:.15,halfZ:.15},{id:'entry-post-r',x:1.18,z:GATE_Z,halfX:.15,halfZ:.15});if(!this.open)solids.push({id:'entry-leaves',x:-.5,z:GATE_Z,halfX:1.58,halfZ:.07});}
@@ -480,28 +568,32 @@ class BarrierJob {
  private finishMove(m:Move){
   if(m.solo){m.panel.rotation.y=m.solo.toYaw;this.root.dataset.soloGripActive='false';}
     m.panel.position.copy(m.to);this.move=undefined;
-    if(m.reverse){this.fitted.pop();this.audio.play('undo');if(this.striking&&!this.fitted.length){this.striking=false;this.finished=true;recordBarrierProgress(this.job.id,this.job.level??1);this.audio.play('complete');}}
+    if(m.reverse){this.fitted.pop();this.audio.play('undo');if(this.directPed){this.directPed.startRepack(this.stack.length-1-m.index);}else if(this.striking&&!this.fitted.length){this.striking=false;this.finished=true;recordBarrierProgress(this.job.id,this.job.level??1);this.audio.play('complete');}}
     else{
      this.fitted.push(m.panel);void this.audio.playYard(this.fitted.length%2?'kit.barrier_1':'kit.barrier_2');
      if(this.fitted.length===this.job.slots.length){if(this.job.level)this.inspection=true;else this.completeBuild();}
     }
     const here=this.crew.actors.map(a=>a.root.position.clone().setY(0));
     if(!this.open&&!this.inspection&&!m.reverse)this.walkBack={from:here,t:0,duration:reduce()?.06:.68};
-    else if(m.reverse){this.restock(true);this.walkBack={from:here,t:0,duration:reduce()?.06:.68};}
+    else if(m.reverse&&!this.directPed){this.restock(true);this.walkBack={from:here,t:0,duration:reduce()?.06:.68};}
     if(this.open)this.crew.actors.forEach((a,i)=>{a.root.position.copy(here[i]);a.root.rotation.y=-.32;a.pose(0,false,0,0);});
     this.sync();
     if(this.keyboardAfterMove){const next=this.finished?this.restart:this.inspection||this.striking||this.open&&this.job.level===3?this.challengeControls.querySelector<HTMLButtonElement>('button'):this.open?this.restart:this.pick;next?.focus({preventScroll:true});}
  }
  private updateSoloMove(m:Move,dt:number){
-  const solo=m.solo!,actor=this.crew.actors[0],p=solo.profile,solids=this.pedestrianSolids(m.panel),fast=reduce(),speed=fast?160:4.8;
+  const solo=m.solo!,actor=this.crew.actors[0],p=solo.profile,contact=herasInventoryContact(m.panel),solids=this.pedestrianSolids(m.panel),fast=reduce(),speed=fast?160:4.8;
+  // The inactive block remains a real floor obstacle even while the worker
+  // approaches or steps away; only the actually held piece is excluded.
+  if(solo.phase==='approach'||solo.phase==='retreat'){const foot=herasFootSolid(m.panel,'held-foot-on-ground');if(foot)solids.push(foot);}
   solo.elapsed+=dt;m.t+=dt;
   const begin=(phase:SoloMove['phase'])=>{solo.phase=phase;solo.elapsed=0;};
-  const stood=(goal:SoloGrip)=>{const arrived=this.pedestrians.move(actor.root,goal.root,solids,dt*speed);return arrived&&actor.root.position.distanceTo(goal.root)<.04;};
-  const attach=(raised:number,yaw:number,facing:number,crouch:number,walk:boolean)=>{
-   actor.root.rotation.y=facing;actor.pose(m.t*13,walk&&!fast,crouch,1,m.from.y+p.height+raised);
+  const stood=(goal:SoloGrip)=>{const arrived=this.pedestrians.move(actor.root,goal.root,solids,dt*speed);return arrived&&actor.root.position.distanceTo(goal.root)<(solo.metRoute?.003:.04);};
+  const attach=(raised:number,yaw:number,facing:number,crouch:number,walk:boolean,delta?:T.Vector3)=>{
+   actor.root.rotation.y=facing;const gripHeight=m.from.y+p.height+raised;
+   actor.pose(m.t*13,walk&&!fast,crouch,1,gripHeight,contact?{hands:herasGripTargets(contact,yaw,facing,solo.reach,gripHeight),...delta?{gait:herasCarryGait(delta,facing)}:{}}:solo.metRoute?{hands:metGripTargets(yaw,facing,gripHeight),...delta?{gait:metCarryGait(delta,facing)}:{}}:undefined);
    // Desired grip height is adjusted when a reverse carry begins on a
    // slightly elevated game foot. Horizontal placement comes from hands.
-   const error=attachSoloKit(m.panel,actor.hands,yaw,p.height);solo.maxError=Math.max(solo.maxError,error);solo.minBodyClearance=Math.min(solo.minBodyClearance,soloBodyClearance(m.panel,actor.root));solo.samples++;
+   const error=attachSoloKit(m.panel,actor.hands,yaw,p.height);solo.maxError=Math.max(solo.maxError,error);solo.minBodyClearance=Math.min(solo.minBodyClearance,soloBodyClearance(m.panel,actor.root));solo.samples++;if(contact){solo.maxWristError=Math.max(solo.maxWristError,herasWristError(m.panel,actor.hands));this.root.dataset.herasWristMaxError=solo.maxWristError.toFixed(5);}
    this.root.dataset.soloGripActive='true';this.root.dataset.soloGripError=error.toFixed(5);this.root.dataset.soloGripMaxError=solo.maxError.toFixed(5);this.root.dataset.soloGripSamples=String(solo.samples);this.root.dataset.soloMinBodyClearance=solo.minBodyClearance.toFixed(5);
   };
   if(solo.phase==='approach'){
@@ -509,11 +601,30 @@ class BarrierJob {
   }else if(solo.phase==='lift'){
    this.root.dataset.crewAction='Take hold';const t=Math.min(1,solo.elapsed/(fast?.04:.31));attach(p.lift*ease(t),solo.fromYaw,solo.pickup.facing,p.crouch*(1-t),false);if(t===1)begin('carry');
   }else if(solo.phase==='carry'){
-   this.root.dataset.crewAction='Carry piece';const old=actor.root.position.clone(),reached=stood(solo.drop),length=Math.max(.1,solo.drop.root.distanceTo(solo.pickup.root));
-   solo.travel=Math.max(solo.travel,T.MathUtils.clamp(1-actor.root.position.distanceTo(solo.drop.root)/length,0,1));
-   const t=reached?1:solo.travel,raised=p.lift+(m.to.y-m.from.y)*t;
-   attach(raised,solo.orientation.yawAt(t),soloYaw(solo.pickup.facing,solo.drop.facing,t),.05,actor.root.position.distanceToSquared(old)>.00001);
-   if(reached){solo.travel=1;begin('setdown');}
+   this.root.dataset.crewAction='Carry piece';
+   if(solo.metRoute){const route=solo.metRoute,stage=route.stages[route.index],old=actor.root.position.clone();route.elapsed+=dt;this.root.dataset.metCarryBeat=stage.label;
+    const turning=stage.kind==='turn',duration=fast?.08:.70,reached=turning?route.elapsed>=duration:stood({root:stage.target,facing:stage.facing,routeLength:0});
+    const fraction=turning?Math.min(1,route.elapsed/duration):reached?1:T.MathUtils.clamp(1-actor.root.position.distanceTo(stage.target)/Math.max(.1,route.start.distanceTo(stage.target)),0,1);
+    solo.travel=Math.max(solo.travel,(route.index+fraction)/route.stages.length);
+    const yaw=turning?metTurnYaw(stage.fromYaw,stage.yaw,ease(fraction)):stage.yaw,facing=turning?metTurnYaw(stage.fromFacing,stage.facing,ease(fraction)):stage.facing,delta=actor.root.position.clone().sub(old);
+    attach(p.lift+(m.to.y-m.from.y)*solo.travel,yaw,facing,.05,!turning&&delta.lengthSq()>.00001,delta);
+    if(reached){route.index++;route.elapsed=0;route.start.copy(actor.root.position);if(route.index===route.stages.length){solo.travel=1;begin('setdown');}}
+   }else if(solo.herasRoute){
+    const route=solo.herasRoute,stage=route.stages[route.index],old=actor.root.position.clone();
+    route.elapsed+=dt;this.root.dataset.herasCarryBeat=stage.label;
+    const turn=stage.kind==='turn',reached=turn?route.elapsed>=(fast?.08:.55):stood({root:stage.target,facing:stage.facing,routeLength:0});
+    const fraction=turn?Math.min(1,route.elapsed/(fast?.08:.55)):reached?1:T.MathUtils.clamp(1-actor.root.position.distanceTo(stage.target)/Math.max(.1,route.start.distanceTo(stage.target)),0,1);
+    solo.travel=Math.max(solo.travel,(route.index+fraction)/route.stages.length);
+    const yaw=turn?herasTurnYaw(stage.fromYaw!,stage.yaw,ease(fraction)):stage.yaw,facing=turn?herasTurnYaw(stage.fromFacing!,stage.facing,ease(fraction)):stage.facing,delta=actor.root.position.clone().sub(old);
+    attach(p.lift+(m.to.y-m.from.y)*solo.travel,yaw,facing,.05,!turn&&delta.lengthSq()>.00001,delta);
+    if(reached){route.index++;route.elapsed=0;route.start.copy(actor.root.position);if(route.index===route.stages.length){solo.travel=1;begin('setdown');}}
+   }else{
+    const old=actor.root.position.clone(),reached=stood(solo.drop),length=Math.max(.1,solo.drop.root.distanceTo(solo.pickup.root));
+    solo.travel=Math.max(solo.travel,T.MathUtils.clamp(1-actor.root.position.distanceTo(solo.drop.root)/length,0,1));
+    const t=reached?1:solo.travel,raised=p.lift+(m.to.y-m.from.y)*t;
+    attach(raised,solo.orientation.yawAt(t),soloYaw(solo.pickup.facing,solo.drop.facing,t),.05,actor.root.position.distanceToSquared(old)>.00001);
+    if(reached){solo.travel=1;begin('setdown');}
+   }
   }else if(solo.phase==='setdown'){
    this.root.dataset.crewAction='Set down';const t=Math.min(1,solo.elapsed/(fast?.04:.27));attach(m.to.y-m.from.y+p.lift*(1-ease(t)),solo.toYaw,solo.drop.facing,p.crouch*t,false);
    if(t===1){m.panel.position.copy(m.to);m.panel.rotation.y=solo.toYaw;this.root.dataset.soloGripActive='false';begin('retreat');}
@@ -524,6 +635,19 @@ class BarrierJob {
  }
  update(dt:number){
   this.pedestrians.publish(this.root);
+  if(this.directPed&&!this.move){
+   const d=this.directPed,old=d.phase,actor=this.crew.actors[0];
+   if(d.updateCollectSpotter(actor,this.pedestrians,this.pedestrianSolids(),dt)){if(this.closeView)this.frameCamera();}
+   else if(d.updateVehicle(dt)){if(this.closeView)this.frameCamera();}
+   else if(d.updateStrap(actor,this.pedestrians,this.pedestrianSolids(),dt)){if(this.closeView)this.frameCamera();}
+   else if(d.phase==='extract'||d.phase==='repack'){
+    const active=d.activePanel,result=d.updateMicro(actor,this.pedestrians,this.pedestrianSolids(active),dt);
+    if(result==='extracted'){this.preparedPed=this.stack.length-1-this.fitted.length;this.selected=true;this.correction='';}
+    if(this.closeView)this.frameCamera();
+   }
+   if(old!==d.phase){if(d.phase==='complete'){this.finished=true;this.striking=false;this.audio.play('complete');}this.sync();}
+   else if(d.busy)this.syncDirect();
+  }
   if(this.move){
    const m=this.move;if(m.solo)this.updateSoloMove(m,dt);else{m.t+=dt;const u=Math.min(1,m.t/m.length),piece=this.job.slots[m.index],fold=this.folds.get(m.panel);
    const beat=crewBeat(u,m.reverse,!!fold);
@@ -545,7 +669,7 @@ class BarrierJob {
    if(u===1)this.finishMove(m);
    }
   }
-  if(this.walkBack&&!this.move){
+  if(this.walkBack&&!this.move&&!this.directPed?.busy){
    const w=this.walkBack,u=Math.min(1,(w.t+=dt)/w.duration);
    const arrived=this.crew.actors.map((a,i)=>{const to=this.crewRest(i),from=a.root.position.clone(),done=this.pedestrians.move(a.root,to,this.pedestrianSolids(),dt*(reduce()?160:5));const delta=a.root.position.clone().sub(from);if(delta.lengthSq()>.0001)a.root.rotation.y=Math.atan2(delta.x,delta.z);a.pose(w.t*30+i*Math.PI,!done&&!reduce(),0,0);if(done){a.root.rotation.y=Math.PI;a.pose(0,false,0,0);}return done;});
    if(u===1&&arrived.every(Boolean))this.walkBack=undefined;
@@ -569,10 +693,12 @@ class BarrierJob {
   if(this.closeView&&(this.move||this.walkBack))this.frameCamera();
   const inFrame=this.crew.actors.filter(a=>[0,1.7].every(y=>{const point=a.root.position.clone().add(new T.Vector3(0,y,0)).project(this.camera);return Math.abs(point.x)<.98&&Math.abs(point.y)<.98;})).length;
   if(this.root.dataset.crewInFrame!==String(inFrame))this.root.dataset.crewInFrame=String(inFrame);
+  if(this.directPed)this.syncDirect();
   this.renderer.render(this.scene,this.camera);
  }
  destroy(){
   this.abort.abort();this.observer.disconnect();
+  this.directPed?.dispose();
   for(const m of this.stack){if(this.folds.has(m))this.folds.get(m)!.dispose();else if(!m.userData.ownedTrainingArt)this.scene.remove(m);} // Shared model resources belong to the game kit cache.
   this.crew.dispose();this.stageKit.forEach(g=>this.scene.remove(g));document.documentElement.style.removeProperty('--bc-caption-offset');
   const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>();
@@ -585,30 +711,31 @@ class BarrierJob {
 export class BarrierShift {
  readonly root:HTMLElement;
  private menu:HTMLElement;
- private active:BarrierJob|LogisticsShift|ArticUnloadShift|WorkingSiteShift|PedEntryShift|null=null;
+ private active:BarrierJob|LogisticsShift|PitTeamShift|ArticUnloadShift|WorkingSiteShift|PedEntryShift|null=null;
  private abort=new AbortController();
  constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void){
   this.root=document.createElement('section');this.root.className='bc-hub';
   this.menu=document.createElement('div');this.menu.className='bc-hub-menu';
   this.renderMenu();
   this.root.append(this.menu);host.append(this.root);
-  this.menu.addEventListener('click',e=>{const button=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!button)return;if(button.dataset.bch==='exit'){this.onExit();return;}if(button.dataset.bch==='next'){const id=button.dataset.value??'';const card=Array.from(this.menu.querySelectorAll<HTMLButtonElement>('[data-career-tier]')).find(b=>b.dataset.job===id||b.dataset.logisticsJob===id||b.dataset.articJob===id||b.dataset.bch===id);card?.scrollIntoView({block:'center',behavior:'smooth'});card?.focus({preventScroll:true});return;}if(button.dataset.pedSpecialist===PED_ENTRY_ID){if(pedEntryUnlocked(readBarrierProgress()))void this.startPedEntry();return;}if(button.dataset.bch==='working-site'){void this.startWorkingSite();return;}if(button.dataset.bch==='full-festival'){if(this.career().unlocked)void this.startWorkingSite(true);return;}const artic=ARTIC_JOBS.find(j=>j.id===button.dataset.articJob);if(artic){void this.startArtic(artic);return;}const logistics=LOGISTICS_JOBS.find(j=>j.id===button.dataset.logisticsJob);if(logistics&&logisticsUnlocked(logistics)){void this.startLogistics(logistics);return;}const job=ALL_JOBS.find(j=>barrierKey(j.id,j.level??1)===button.dataset.job);if(job&&barrierUnlocked(job.id,job.level??1,readBarrierProgress()))this.start(job);},{signal:this.abort.signal});
+  this.menu.addEventListener('click',e=>{const button=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!button||button.disabled)return;if(button.dataset.bch==='exit'){this.onExit();return;}if(button.dataset.bch==='next'){const id=button.dataset.value??'';const card=Array.from(this.menu.querySelectorAll<HTMLButtonElement>('[data-career-tier]')).find(b=>b.dataset.job===id||b.dataset.logisticsJob===id||b.dataset.articJob===id||b.dataset.bch===id);card?.scrollIntoView({block:'center',behavior:'smooth'});card?.focus({preventScroll:true});return;}if(button.dataset.pedSpecialist===PED_ENTRY_ID){if(pedEntryUnlocked(readBarrierProgress()))void this.startPedEntry();return;}if(button.dataset.bch==='working-site'){void this.startWorkingSite();return;}if(button.dataset.bch==='full-festival'){if(this.career().unlocked)void this.startWorkingSite(true);return;}const artic=ARTIC_JOBS.find(j=>j.id===button.dataset.articJob);if(artic&&this.career().available.includes(artic.id)){void this.startArtic(artic);return;}const logistics=LOGISTICS_JOBS.find(j=>j.id===button.dataset.logisticsJob);if(logistics&&this.career().available.includes(logistics.id)){void this.startLogistics(logistics);return;}const job=ALL_JOBS.find(j=>barrierKey(j.id,j.level??1)===button.dataset.job);if(job&&this.career().available.includes(barrierKey(job.id,job.level??1)))this.start(job);},{signal:this.abort.signal});
  }
- private career(){const mojo=finalMojoDone()||readSite().phase==='complete';if(mojo)markFinalMojo();return barrierCareerStatus(readBarrierProgress(),logisticsDone(),ARTIC_JOBS.filter(j=>articDone(j)).map(j=>j.id),mojo,capstoneDone());}
+ private career(){const site=readSite(),recorded=finalMojoDone(),mojo=finalMojoCareerComplete(recorded,site);if(mojo&&!recorded)markFinalMojo();const resumable=resumableBarrierTransport();if(site.phase!=='load-in'||site.cableProgress>0||site.loads.some(v=>v!=='truck')||site.transit)resumable.push('working-site');return barrierCareerStatus(readBarrierProgress(),logisticsDone(),ARTIC_JOBS.filter(j=>articDone(j)).map(j=>j.id),mojo,capstoneDone(),resumable);}
+ private careerName(id:string){return ALL_JOBS.find(j=>barrierKey(j.id,j.level??1)===id)?.title??LOGISTICS_JOBS.find(j=>j.id===id)?.title??ARTIC_JOBS.find(j=>j.id===id)?.title??(id==='working-site'?'Festival · Main Stage Full Build':id);}
+ private careerRequirementText(ids:readonly string[]){const shown=ids.slice(0,2).map(id=>this.careerName(id)).join(' + ');return 'Complete '+shown+(ids.length>2?' and '+(ids.length-2)+' more earlier shifts':'')+' to unlock';}
  private renderMenu(){
-  const progress=readBarrierProgress(),logistics=logisticsDone(),status=this.career(),mojo=finalMojoDone()||readSite().phase==='complete';
+  const progress=readBarrierProgress(),logistics=logisticsDone(),status=this.career(),mojo=!status.remaining.includes('working-site');
   const card=(m:typeof BARRIER_MISSIONS[number])=>{
-   const tier=' data-career-tier="'+m.tier+'" data-venue="'+m.venue+'"';
-   if(m.kind==='compact'){const j=ALL_JOBS.find(j=>barrierKey(j.id,j.level??1)===m.id)!,level=j.level??1,unlocked=barrierUnlocked(j.id,level,progress);return '<button type="button" data-job="'+m.id+'"'+tier+' '+(!unlocked?'disabled aria-disabled="true"':'')+'><img src="'+PUBLIC_BASE_URL+'assets/blueprint-kit/images/'+THUMB[j.id]+'.png" alt=""/><div class="bc-job-copy"><small>'+['','Training','Plan & fit','Full shift'][level]+' · '+m.venue+(progress.includes(m.id)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.description+(!unlocked?' · Complete previous shift to unlock':'')+'</span></div></button>';}
-   if(m.kind==='logistics'){const j=LOGISTICS_JOBS.find(j=>j.id===m.id)!;return '<button type="button" data-logistics-job="'+j.id+'"'+tier+' '+(!logisticsUnlocked(j)?'disabled':'')+'><img src="'+KIT_COMPONENT_THUMBNAILS[j.thumbnail]+'" alt=""/><div class="bc-job-copy"><small>TRANSPORT &amp; BUILD · '+m.venue+(logistics.includes(j.id)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.description+(!logisticsUnlocked(j)?' · Complete '+(LOGISTICS_JOBS.find(p=>p.id===j.prerequisite)?.title??'previous shift')+' to unlock':'')+'</span></div></button>';}
-   if(m.kind==='artic'){const j=ARTIC_JOBS.find(j=>j.id===m.id)!;return '<button type="button" data-artic-job="'+j.id+'"'+tier+'><img src="'+KIT_COMPONENT_THUMBNAILS['pit-dolly-loaded']+'" alt=""/><div class="bc-job-copy"><small>ARTIC GET-IN &amp; RETURN · '+m.venue+(articDone(j)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.brief+'</span></div></button>';}
-   if(m.kind==='mojo-final')return '<button type="button" data-bch="working-site"'+tier+'><img src="'+KIT_COMPONENT_THUMBNAILS['pit-dolly-loaded']+'" alt=""><div class="bc-job-copy"><small>FINAL MOJO SHIFT · '+m.venue+(mojo?' · ✓ COMPLETE':'')+'</small><strong>Festival · Main Stage Full Build</strong><span>Final Mojo challenge · Manual or Full Auto · eight teams · 93 sections · two drivers</span></div></button>';
-   return '<button type="button" data-bch="full-festival"'+tier+' '+(!status.unlocked?'disabled aria-disabled="true"':'')+'><img src="'+KIT_COMPONENT_THUMBNAILS['steelshield-panel-high']+'" alt=""><div class="bc-job-copy"><small>CAREER FINALE · '+m.venue+(capstoneDone()?' · ✓ COMPLETE':'')+'</small><strong>The Big Job · Complete Festival</strong><span>SteelShield, Heras, Chapter 8, Met, Peds and final Mojo · build and full get-out'+(!status.unlocked?' · '+status.remaining.length+' prior shifts to complete':'')+'</span></div></button>';
+   const unlocked=status.available.includes(m.id),missing=status.missing[m.id],tier=' data-career-tier="'+m.tier+'" data-venue="'+m.venue+'"'+(!unlocked?' data-career-missing="'+missing.join(',')+'" disabled aria-disabled="true"':''),requirement=unlocked?'':' · '+this.careerRequirementText(missing);
+   if(m.kind==='compact'){const j=ALL_JOBS.find(j=>barrierKey(j.id,j.level??1)===m.id)!,level=j.level??1;return '<button type="button" data-job="'+m.id+'"'+tier+'><img src="'+PUBLIC_BASE_URL+'assets/blueprint-kit/images/'+THUMB[j.id]+'.png" alt=""/><div class="bc-job-copy"><small>'+['','Training','Plan & fit','Full shift'][level]+' · '+m.venue+(progress.includes(m.id)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.description+requirement+'</span></div></button>';}
+   if(m.kind==='logistics'){const j=LOGISTICS_JOBS.find(j=>j.id===m.id)!;return '<button type="button" data-logistics-job="'+j.id+'"'+tier+'><img src="'+KIT_COMPONENT_THUMBNAILS[j.thumbnail]+'" alt=""/><div class="bc-job-copy"><small>TRANSPORT &amp; BUILD · '+m.venue+(logistics.includes(j.id)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.description+requirement+'</span></div></button>';}
+   if(m.kind==='artic'){const j=ARTIC_JOBS.find(j=>j.id===m.id)!;return '<button type="button" data-artic-job="'+j.id+'"'+tier+'><img src="'+KIT_COMPONENT_THUMBNAILS['pit-dolly-loaded']+'" alt=""/><div class="bc-job-copy"><small>ARTIC GET-IN &amp; RETURN · '+m.venue+(articDone(j)?' · ✓ COMPLETE':'')+'</small><strong>'+j.title+'</strong><span>'+j.brief+requirement+'</span></div></button>';}
+   if(m.kind==='mojo-final')return '<button type="button" data-bch="working-site"'+tier+'><img src="'+KIT_COMPONENT_THUMBNAILS['pit-dolly-loaded']+'" alt=""><div class="bc-job-copy"><small>FINAL STAGE BARRIER SHIFT · '+m.venue+(mojo?' · ✓ COMPLETE':'')+'</small><strong>Festival · Main Stage Full Build</strong><span>Final stage barrier challenge · Manual or Full Auto · eight teams · 93 sections · two drivers'+requirement+'</span></div></button>';
+   return '<button type="button" data-bch="full-festival"'+tier+'><img src="'+KIT_COMPONENT_THUMBNAILS['steelshield-panel-high']+'" alt=""><div class="bc-job-copy"><small>CAREER FINALE · '+m.venue+(capstoneDone()?' · ✓ COMPLETE':'')+'</small><strong>The Big Job · Complete Festival</strong><span>SteelShield, Heras, Chapter 8, Met, Peds and final stage barriers · build and full get-out'+(!status.unlocked?' · '+status.remaining.length+' prior shifts to complete':'')+'</span></div></button>';
   };
-  const available=(m:typeof BARRIER_MISSIONS[number])=>m.kind==='compact'?barrierUnlocked(ALL_JOBS.find(j=>barrierKey(j.id,j.level??1)===m.id)!.id,ALL_JOBS.find(j=>barrierKey(j.id,j.level??1)===m.id)!.level??1,progress):m.kind==='logistics'?logisticsUnlocked(LOGISTICS_JOBS.find(j=>j.id===m.id)!):true;
-  const next=BARRIER_MISSIONS.find(m=>status.remaining.includes(m.id)&&available(m));
+  const next=BARRIER_MISSIONS.find(m=>status.remaining.includes(m.id)&&status.available.includes(m.id));
   const pedSpecialist=()=>{const unlocked=pedEntryUnlocked(progress);return '<button type="button" data-ped-specialist="'+PED_ENTRY_ID+'" '+(!unlocked?'disabled aria-disabled="true"':'')+'><img src="'+ENTRANCE_THUMBNAILS['entry-lineup-gate']+'" alt=""/><div class="bc-job-copy"><small>OPTIONAL PED SPECIALIST'+(pedEntryDone()?' · ✓ COMPLETE':'')+'</small><strong>Festival Entry Lanes</strong><span>Solo Ped crew · nine Peds, two line-up gates, steward demonstration and complete get-out'+(!unlocked?' · Complete Ped stadium shift to unlock':'')+'</span></div></button>';};
-  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Pick your shift</h2></div><button type="button" data-bch="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Barrier Crew Career · From local jobs to the Big Job</h3><p>'+status.completed+' / '+BARRIER_MISSIONS.length+' missions complete · '+(next?'Recommended next venue: '+next.venue:status.unlocked?'Career finale available':'Finish the earlier shifts')+'. Complete each family ladder, then all 30 lead-in jobs unlock the final site.</p>'+(next?'<button class="bc-next-recommended" data-bch="next" data-value="'+next.id+'">Jump to recommended shift</button>':'')+BARRIER_TIERS.map(t=>'<h3 class="bl-menu-title" data-career-section="'+t.id+'">'+t.title+'</h3><p>'+t.description+'</p><div class="bc-hub-grid">'+BARRIER_MISSIONS.filter(m=>m.tier===t.id).map(m=>card(m)+(m.id==='ped-3'?pedSpecialist():'')).join('')+'</div>').join('')+'</div>';
+  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Pick your shift</h2></div><button type="button" data-bch="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Barrier Crew Career · From local jobs to the Big Job</h3><p>'+status.completed+' / '+BARRIER_MISSIONS.length+' missions complete · '+(next?'Recommended next venue: '+next.venue:status.unlocked?'Career finale available':'Finish the earlier shifts')+'. Complete each family ladder, then the earlier stage and transport shifts unlock the final stage barrier challenge. All 30 lead-in jobs unlock the Big Job. Saved or completed shifts remain available.</p>'+(next?'<button class="bc-next-recommended" data-bch="next" data-value="'+next.id+'">Jump to recommended shift</button>':'')+BARRIER_TIERS.map(t=>'<h3 class="bl-menu-title" data-career-section="'+t.id+'">'+t.title+'</h3><p>'+t.description+'</p><div class="bc-hub-grid">'+BARRIER_MISSIONS.filter(m=>m.tier===t.id).map(m=>card(m)+(m.id==='ped-3'?pedSpecialist():'')).join('')+'</div>').join('')+'</div>';
  }
  private loadingLogistics=false;
  private async startPedEntry(){if(this.active||this.loadingLogistics||!pedEntryUnlocked(readBarrierProgress()))return;this.loadingLogistics=true;const button=this.menu.querySelector<HTMLButtonElement>('[data-ped-specialist="'+PED_ENTRY_ID+'"]');if(button)button.disabled=true;
@@ -616,20 +743,25 @@ export class BarrierShift {
   catch(error){console.warn('Ped entry unavailable',error);const p=document.createElement('p');p.textContent='Unable to load the entry gate artwork. Retry the shift.';p.setAttribute('role','alert');this.menu.prepend(p);}
   finally{this.loadingLogistics=false;if(button)button.disabled=false;}
  }
- async startWorkingSite(full=false){if(this.active||this.loadingLogistics||full&&!this.career().unlocked)return;this.loadingLogistics=true;const button=this.menu.querySelector<HTMLButtonElement>(full?'[data-bch=full-festival]':'[data-bch=working-site]'),previous=this.menu.querySelector('[data-ws-load-status]');previous?.remove();const status=document.createElement('p');status.dataset.wsLoadStatus='loading';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent='Loading the festival and both vehicles…';button?.insertAdjacentElement('beforebegin',status);if(button){button.disabled=true;button.setAttribute('aria-busy','true');}try{await preloadWorkingSite(full);if(this.abort.signal.aborted)return;this.active=new WorkingSiteShift(this.root,this.audio,()=>this.menuBack(),full);this.menu.hidden=true;status.remove();}catch(error){console.warn('Working site unavailable',error);status.dataset.wsLoadStatus='error';status.setAttribute('role','alert');status.textContent='Could not load the festival artwork. Tap the shift to retry; your saved progress is safe.';}finally{this.loadingLogistics=false;if(button){button.disabled=false;button.removeAttribute('aria-busy');}}}
- private async startArtic(job:ArticJob){if(this.active||this.loadingLogistics)return;this.loadingLogistics=true;try{await preloadArtic();if(this.abort.signal.aborted)return;this.active=new ArticUnloadShift(this.root,this.audio,()=>this.menuBack(),job);this.menu.hidden=true;}catch(err){console.warn('Artic shift unavailable',err);const p=document.createElement('p');p.textContent='Unable to open carrier artwork. Retry the shift.';this.menu.prepend(p);}finally{this.loadingLogistics=false;}}
- private async startLogistics(job:LogisticsJob){if(this.active||this.loadingLogistics)return;this.loadingLogistics=true;const button=this.menu.querySelector<HTMLButtonElement>('[data-logistics-job="'+job.id+'"]');if(button)button.disabled=true;
-  try{await preloadLogistics(job);if(this.abort.signal.aborted)return;this.active=new LogisticsShift(this.root,this.audio,()=>this.menuBack(),job);this.menu.hidden=true;}
+ async startWorkingSite(full=false){if(this.active||this.loadingLogistics)return;const career=this.career(),id=full?'full-festival':'working-site';if(!career.available.includes(id)){
+  this.menu.querySelector('[data-ws-load-status]')?.remove();const button=this.menu.querySelector<HTMLButtonElement>('[data-bch="'+id+'"]');const notice=document.createElement('p');notice.dataset.wsLoadStatus='locked';notice.setAttribute('role','status');notice.textContent=full?'Complete all 30 lead-in shifts to unlock the Big Job.':this.careerRequirementText(career.missing[id])+'. Your existing saved shifts are unchanged.';button?.insertAdjacentElement('beforebegin',notice);notice.scrollIntoView({block:'center'});return;
+ }this.loadingLogistics=true;const button=this.menu.querySelector<HTMLButtonElement>(full?'[data-bch=full-festival]':'[data-bch=working-site]'),previous=this.menu.querySelector('[data-ws-load-status]');previous?.remove();const status=document.createElement('p');status.dataset.wsLoadStatus='loading';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.textContent='Loading the festival and both vehicles…';button?.insertAdjacentElement('beforebegin',status);if(button){button.disabled=true;button.setAttribute('aria-busy','true');}try{await preloadWorkingSite(full);if(this.abort.signal.aborted)return;this.active=new WorkingSiteShift(this.root,this.audio,()=>this.menuBack(),full);this.menu.hidden=true;status.remove();}catch(error){console.warn('Working site unavailable',error);status.dataset.wsLoadStatus='error';status.setAttribute('role','alert');status.textContent='Could not load the festival artwork. Tap the shift to retry; your saved progress is safe.';}finally{this.loadingLogistics=false;if(button){button.disabled=false;button.removeAttribute('aria-busy');}}}
+ private async startArtic(job:ArticJob){if(this.active||this.loadingLogistics||!this.career().available.includes(job.id))return;this.loadingLogistics=true;try{await preloadArtic();if(this.abort.signal.aborted)return;this.active=new ArticUnloadShift(this.root,this.audio,()=>this.menuBack(),job);this.menu.hidden=true;}catch(err){console.warn('Artic shift unavailable',err);const p=document.createElement('p');p.textContent='Unable to open carrier artwork. Retry the shift.';this.menu.prepend(p);}finally{this.loadingLogistics=false;}}
+ private async startLogistics(job:LogisticsJob){if(this.active||this.loadingLogistics||!this.career().available.includes(job.id))return;this.loadingLogistics=true;const pick='[data-logistics-job="'+job.id+'"]',button=this.menu.querySelector<HTMLButtonElement>(pick);if(button){button.disabled=true;button.setAttribute('aria-busy','true');}
+  const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Loading '+job.title+'…';button?.insertAdjacentElement('beforebegin',status);this.returnTo=pick;
+  try{if(job.id==='pit-stillage'){await preloadPitTeam();const shift=await PitTeamShift.create(this.root,this.audio,()=>this.menuBack(),job,this.abort.signal);if(!shift)return;this.active=shift;this.menu.hidden=true;return;}
+   await preloadLogistics(job);if(this.abort.signal.aborted)return;this.active=new LogisticsShift(this.root,this.audio,()=>this.menuBack(),job);this.menu.hidden=true;}
   catch(error){console.warn('Logistics shift unavailable',error);const p=document.createElement('p');p.textContent='Unable to open kit artwork. Retry the shift.';p.setAttribute('role','alert');this.menu.prepend(p);}
-  finally{this.loadingLogistics=false;if(button)button.disabled=false;}
+  finally{this.loadingLogistics=false;status.remove();if(button){button.disabled=false;button.removeAttribute('aria-busy');}}
  }
- private start(job:Job){if(this.active)return;this.audio.play('click');this.menu.hidden=true;this.active=new BarrierJob(this.root,this.audio,()=>this.menuBack(),job);}
- private menuBack(){this.active?.destroy();this.active=null;this.menu.hidden=false;this.renderMenu();this.menu.querySelector<HTMLButtonElement>('button[data-job]')?.focus();}
- update(dt:number,rawDt=dt){if(this.active instanceof WorkingSiteShift||this.active instanceof LogisticsShift)this.active.update(dt,rawDt);else this.active?.update(dt);}
+ private returnTo='';
+ private async start(job:Job){if(this.active||this.loadingLogistics)return;this.audio.play('click');if(job.id==='ped'&&!job.level){this.loadingLogistics=true;const button=this.menu.querySelector<HTMLButtonElement>('[data-job=ped]');if(button){button.disabled=true;button.setAttribute('aria-busy','true');}let fork:FleetGlb|undefined;try{fork=await loadFleetGlb('F25');if(this.abort.signal.aborted){fork.dispose();return;}this.active=new BarrierJob(this.root,this.audio,()=>this.menuBack(),job,fork);this.menu.hidden=true;}catch(err){fork?.dispose();console.warn('Direct PED delivery unavailable',err);const p=document.createElement('p');p.textContent='Could not load the original PED and F25 artwork. Retry the shift.';p.setAttribute('role','alert');this.menu.prepend(p);}finally{this.loadingLogistics=false;if(button){button.disabled=false;button.removeAttribute('aria-busy');}}return;}this.menu.hidden=true;this.active=new BarrierJob(this.root,this.audio,()=>this.menuBack(),job);}
+ private menuBack(){this.active?.destroy();this.active=null;this.menu.hidden=false;this.renderMenu();const back=this.returnTo;this.returnTo='';this.menu.querySelector<HTMLButtonElement>(back||'button[data-job]')?.focus();}
+ update(dt:number,rawDt=dt){if(this.active instanceof WorkingSiteShift||this.active instanceof LogisticsShift||this.active instanceof PitTeamShift)this.active.update(dt,rawDt);else this.active?.update(dt);}
  destroy(){this.abort.abort();this.active?.destroy();this.root.remove();}
 }
 export async function openBarrierShift(host:HTMLElement,audio:AudioEngine,onExit:()=>void):Promise<BarrierShift>{
- const ids=[...Object.values(MODEL),...STAGE_MODELS];await loadKitModels(ids);
+ const ids=[...Object.values(MODEL),...STAGE_MODELS,'review-ped-barrier' as const];await loadKitModels(ids);
  if(!ids.every(id=>kitModel(id)))throw new Error('Barrier art unavailable.');
  return new BarrierShift(host,audio,onExit);
 }

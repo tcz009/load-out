@@ -10,10 +10,10 @@ const HAND_REACH=.40;
 const angleOffsets=[0,Math.PI,.32,-.32,Math.PI-.32,Math.PI+.32,.58,-.58,Math.PI-.58,Math.PI+.58];
 /** Keep hands at the centre of the game mesh; choose an accessible side
  * instead of trying to phase the worker through a rack or an installed panel. */
-export function soloGripAt(centre:T.Vector3,yaw:number,solids:readonly PedestrianSolid[],from:T.Vector3):SoloGrip|null{
+export function soloGripAt(centre:T.Vector3,yaw:number,solids:readonly PedestrianSolid[],from:T.Vector3,reach=HAND_REACH,preferredFacing?:number):SoloGrip|null{
  const start=pedestrianOutside(from,solids);if(!start)return null;let best:SoloGrip|null=null,bestCost=Infinity;
  for(const offset of angleOffsets){
-  const facing=yaw+offset+Math.PI,root=new T.Vector3(centre.x-Math.sin(facing)*HAND_REACH,0,centre.z-Math.cos(facing)*HAND_REACH);
+  const facing=yaw+offset+Math.PI;if(preferredFacing!==undefined&&Math.abs(Math.atan2(Math.sin(facing-preferredFacing),Math.cos(facing-preferredFacing)))>.05)continue;const root=new T.Vector3(centre.x-Math.sin(facing)*reach,0,centre.z-Math.cos(facing)*reach);
   if(!pedestrianClear(root,solids))continue;const route=pedestrianRoute(start,root,solids);if(!route)continue;
   const length=pedestrianRouteLength(route),normalPenalty=Math.abs(Math.sin(offset))*.40,cost=length+normalPenalty;
   if(cost<bestCost){best={root,facing,routeLength:length};bestCost=cost;}

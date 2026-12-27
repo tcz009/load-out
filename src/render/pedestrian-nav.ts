@@ -5,6 +5,7 @@
  * These are game clearances only, not real workplace/crowd instructions.
  */
 export type PedestrianPoint = { x: number; z: number };
+export type PedestrianStepGuard = (from:PedestrianPoint,to:PedestrianPoint)=>boolean;
 export type PedestrianSolid = {
   id: string; x: number; z: number; halfX: number; halfZ: number; yaw?: number
 };
@@ -163,12 +164,13 @@ export class PedestrianWalker {
   constructor(private readonly radius=PEDESTRIAN_RADIUS){}
   get routeSearches(){return this.searches;}
   reset(){this.route=null;this.target=null;this.failedAt=null;this.topology='';this.routeRetrySteps=0;}
-  step(from:PedestrianPoint,desired:PedestrianPoint,solids:readonly PedestrianSolid[],distanceBudget:number,resolved?:{direct:boolean}):PedestrianPoint {
+  step(from:PedestrianPoint,desired:PedestrianPoint,solids:readonly PedestrianSolid[],distanceBudget:number,resolved?:{direct:boolean;allowStep?:PedestrianStepGuard}):PedestrianPoint {
     if(!resolved&&!pedestrianClear(from,solids,this.radius))return {...from};
     const goal=resolved?desired:pedestrianOutside(desired,solids,this.radius);
     if(!goal)return {...from};
     if(resolved?resolved.direct:pedestrianSegmentClear(from,goal,solids,this.radius)){
-      this.reset();return toward(from,goal,distanceBudget);
+      this.reset();const candidate=toward(from,goal,distanceBudget);
+      return resolved?.allowStep&&dist(from,candidate)>1e-7&&!resolved.allowStep(from,candidate)?{...from}:candidate;
     }
     // An unreachable target must not launch a whole-field visibility
     // search on every physics tick just because a distant forklift moved.
@@ -188,8 +190,11 @@ export class PedestrianWalker {
     if(!this.route?.length)return {...from};
     const p=this.route[0],budget=Math.max(0,distanceBudget);
     if(!pedestrianSegmentClear(from,p,solids,this.radius)){this.reset();return {...from};}
-    if(dist(from,p)<=budget){this.route.shift();return {...p};}
-    return toward(from,p,budget);
+    const reaches=dist(from,p)<=budget,candidate=reaches?{...p}:toward(from,p,budget);
+    // A guarded actor may need to turn before taking the already checked
+    // segment. Do not consume the route corner until translation commits.
+    if(resolved?.allowStep&&dist(from,candidate)>1e-7&&!resolved.allowStep(from,candidate))return {...from};
+    if(reaches)this.route.shift();return candidate;
   }
 }
 function toward(from:PedestrianPoint,to:PedestrianPoint,d:number){

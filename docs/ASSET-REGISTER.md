@@ -2,8 +2,8 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
-- **Manifest version:** `3.4.37` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 367 total — 325 production, 1 fallback, 1 placeholder, 40 planned
+- **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
+- **Assets:** 372 total — 330 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -32,7 +32,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 ### Paths and cache busting
 
 - **Registry path** (`path` in the manifest) is relative to the public root: `assets/...` or `icons/...` are files under `public/`; `bundled: true` entries live under `src/` and are hashed by Vite (equipment thumbnails and the Gaffer GLB).
-- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`3.4.37`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
+- **Cache busting:** `assetUrl(id)` appends `?v=<cacheToken>`. The token defaults to the top-level `manifestVersion` (`3.4.42`). Bump `manifestVersion` whenever any shipped file changes; never reuse a version for different bytes. `data:` and `blob:` URLs are never rewritten.
 - **Fallbacks:** resolution order is runtime override → primary file → `fallback` chain → generated labelled placeholder (images) / `available: false` (models). A URL that fails to load is remembered and skipped on the next call.
 - **Per-asset `version`:** content revision of that entry (`0.0.0` while planned). Bump it with `manifestVersion` when the bytes change.
 - **Offline / PWA:** `public/assets/**` is copied as-is and precached through Workbox `globPatterns`. `vite.config.ts` sets `ignoreURLParametersMatching: [/.*/]`, so the `?v=` query still matches the precached URL. When the first **WebP** artwork ships, add `webp` to `workbox.globPatterns` (PNG, SVG and GLB are covered today). The manifest JSON is not fetched at runtime — it is compiled into the JS bundle from `src/assets/asset-manifest.generated.ts`.
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 289 | 289 | 0 | 0 | 0 | P0:0 P1:0 P2:289 P3:0 |
-| Vehicles, liveries & 3D models (`vehicle`) | 25 | 23 | 0 | 0 | 2 | P0:0 P1:10 P2:8 P3:7 |
+| Equipment thumbnails (`equipment`) | 292 | 292 | 0 | 0 | 0 | P0:0 P1:3 P2:289 P3:0 |
+| Vehicles, liveries & 3D models (`vehicle`) | 27 | 25 | 0 | 0 | 2 | P0:0 P1:12 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **367** | **325** | **1** | **1** | **40** | P0:6 P1:26 P2:323 P3:12 |
+| **Total** | **372** | **330** | **1** | **1** | **40** | P0:6 P1:31 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -163,6 +163,11 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.pit-vario-reverse-30` | Vario corner · −30° game preset | `production` | P2 | `public/assets/blueprint-kit/models/pit-vario-reverse-30.glb` | GLB | Under 512 KiB; compact embedded textures and material batches. |
 | `model.equipment.pit-flex-60` | Flex corner · +60° game preset | `production` | P2 | `public/assets/blueprint-kit/models/pit-flex-60.glb` | GLB | Under 512 KiB; compact embedded textures and material batches. |
 | `model.equipment.pit-flex-reverse-60` | Flex corner · −60° game preset | `production` | P2 | `public/assets/blueprint-kit/models/pit-flex-reverse-60.glb` | GLB | Under 512 KiB; compact embedded textures and material batches. |
+| `model.vehicle.plant-lowloader-kit` | Plant transporter kit for SF44 | `production` | P1 | `public/assets/site-service-kit/models/plant-lowloader-kit.glb` | GLB | 20950 triangles, 37 draw calls, 747044 bytes. |
+| `model.equipment.plant-tie-strap` | Plant tie-down strap | `production` | P1 | `public/assets/site-service-kit/models/plant-tie-strap.glb` | GLB | 1376 triangles, 7 draw calls, 64036 bytes. |
+| `model.vehicle.f25-gas-kit` | F25 forklift, gas powered | `production` | P1 | `public/assets/site-service-kit/models/f25-gas-kit.glb` | GLB | 3840 triangles, 11 draw calls, 158780 bytes. |
+| `model.equipment.forklift-gas-cylinder` | Forklift gas cylinder | `production` | P1 | `public/assets/site-service-kit/models/forklift-gas-cylinder.glb` | GLB | 2044 triangles, 4 draw calls, 78192 bytes. |
+| `model.equipment.gas-cylinder-cage` | Gas cylinder cage | `production` | P1 | `public/assets/site-service-kit/models/gas-cylinder-cage.glb` | GLB | 2770 triangles, 8 draw calls, 184084 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1001,6 +1006,9 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.pit-flex-60` | Flex corner · +60° game preset | `production` | P2 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/pit-flex-60.glb` |
 | `equipment.thumb.pit-flex-reverse-60` | Flex corner · −60° game preset | `production` | P2 | 1.0.0 | PNG | `public/assets/blueprint-kit/images/pit-flex-reverse-60.png` |
 | `model.equipment.pit-flex-reverse-60` | Flex corner · −60° game preset | `production` | P2 | 1.0.0 | GLB | `public/assets/blueprint-kit/models/pit-flex-reverse-60.glb` |
+| `model.equipment.plant-tie-strap` | Plant tie-down strap | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/plant-tie-strap.glb` |
+| `model.equipment.forklift-gas-cylinder` | Forklift gas cylinder | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/forklift-gas-cylinder.glb` |
+| `model.equipment.gas-cylinder-cage` | Gas cylinder cage | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/gas-cylinder-cage.glb` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -6800,6 +6808,105 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Budget | Under 512 KiB; compact embedded textures and material batches. |
 | Runtime / consumer | Barrier Logistics, Blueprint, Own Your Event and Showroom. |
 
+### `model.equipment.plant-tie-strap` — Plant tie-down strap
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/site-service-kit/models/plant-tie-strap.glb` (registry path `assets/site-service-kit/models/plant-tie-strap.glb`; served from the public root, 62.5 KB)
+- **Purpose:** Visible tie-down.
+- **Screens:** `plant-drop`
+- **Format / max size:** GLB · max 128.0 KB · shipped 62.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and anchors. File sha256 e943cdd5194384a37abe3e86698b1eef68de1903493293c6eb6dc29bb6fa2a0c.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT asset set 2, approval number 2. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.
+- **Notes:** Ratchet strap that stretches between two points. Origin at the ring end.
+- **Tags:** `site-service-kit`, `plant`, `approval-2`
+
+**3D contract — `model.equipment.plant-tie-strap`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.088 × 0.0641 × 1.0704 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Handle, Webbing, End_B |
+| Materials | Solid and small-texture PBR materials; see metadata. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | Anchor_B, Anchor_A |
+| Connection points | None. |
+| Budget | 1376 triangles, 7 draw calls, 64036 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.forklift-gas-cylinder` — Forklift gas cylinder
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/site-service-kit/models/forklift-gas-cylinder.glb` (registry path `assets/site-service-kit/models/forklift-gas-cylinder.glb`; served from the public root, 76.4 KB)
+- **Purpose:** Counted fuel stock for the gas F25.
+- **Screens:** `plant-drop`
+- **Format / max size:** GLB · max 128.0 KB · shipped 76.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and anchors. File sha256 e70a74d229ceccc39a8acda903dbf7c4c7c402a5d77a6e88f34f130e5b467d89.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT asset set 2, approval number 4. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.
+- **Notes:** Original exchangeable cylinder for the gas F25. One counted stock item, full or empty by game state. No real brand or handling information. Game art only.
+- **Tags:** `site-service-kit`, `plant`, `approval-4`
+
+**3D contract — `model.equipment.forklift-gas-cylinder`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.318 × 0.813 × 0.3173 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | No moving parts. |
+| Materials | Solid and small-texture PBR materials; see metadata. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Anchor_Base |
+| Loading points | None. |
+| Connection points | Anchor_HandCollar |
+| Budget | 2044 triangles, 4 draw calls, 78192 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.equipment.gas-cylinder-cage` — Gas cylinder cage
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/site-service-kit/models/gas-cylinder-cage.glb` (registry path `assets/site-service-kit/models/gas-cylinder-cage.glb`; served from the public root, 179.8 KB)
+- **Purpose:** Where forklift cylinders are kept and counted.
+- **Screens:** `plant-drop`
+- **Format / max size:** GLB · max 256.0 KB · shipped 179.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and anchors. File sha256 795606794f8107833b991a656db25edd501f5d54aedfd5bc5214edc1035e3f44.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT asset set 2, approval number 5. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.
+- **Notes:** Original lockable mesh cage for six counted forklift cylinders. Game art only, not a storage standard.
+- **Tags:** `site-service-kit`, `plant`, `approval-5`
+
+**3D contract — `model.equipment.gas-cylinder-cage`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.36 × 1.3013 × 0.9848 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground centre. |
+| Origin | Ground level at the model origin. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Door, Latch |
+| Materials | Solid and small-texture PBR materials; see metadata. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | Slot_1, Slot_2, Slot_3, Slot_4, Slot_5, Slot_6 |
+| Connection points | Anchor_Crew |
+| Budget | 2770 triangles, 8 draw calls, 184084 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
@@ -6829,6 +6936,8 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.curtainsider44` | 44T Curtainsider 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/vehicles/curtainsider44.glb` |
 | `model.vehicle.crane26` | 26T Flatbed + Loader Crane 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/vehicles/crane26.glb` |
 | `model.vehicle.box26` | 26T Box Van 3D model (GLB) | `production` | P1 | 1.1.0 | GLB | `public/assets/models/vehicles/box26.glb` |
+| `model.vehicle.plant-lowloader-kit` | Plant transporter kit for SF44 | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/plant-lowloader-kit.glb` |
+| `model.vehicle.f25-gas-kit` | F25 forklift, gas powered | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/f25-gas-kit.glb` |
 
 ### `model.vehicle.transit` — Transit Panel Van 3D model (GLB)
 
@@ -7689,6 +7798,72 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Runtime / consumer | Lazy Fleet v1.1 GLB through src/render/fleet-glb.ts, attached as a visual overlay in src/render/vehicle-model.ts; the procedural VehicleRig stays as the fallback (and for showroom entries without a substitute). |
 | Textures | No replacement atlas textures. Solid PBR materials plus vertex colours; paint slot only is tinted; glass/trim/rubber/metallic/lights remain supplied. |
 | Cargo grid | Internal grid is unchanged: — (showroom candidate) (W × H × D). Do not distort the playable bay to match art; cargo and collision rules remain grid-based. |
+
+### `model.vehicle.plant-lowloader-kit` — Plant transporter kit for SF44
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/site-service-kit/models/plant-lowloader-kit.glb` (registry path `assets/site-service-kit/models/plant-lowloader-kit.glb`; served from the public root, 729.5 KB)
+- **Purpose:** Plant delivery and collection trailer.
+- **Screens:** `plant-drop`
+- **Format / max size:** GLB · max 960.0 KB · shipped 729.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and anchors. File sha256 88b19ef34a8181d62ce10267f4ef9e47e95e698a3799eed7501fa7e21bb04dd8.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT asset set 2, approval number 1. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.
+- **Notes:** Original ramps, deck and rigging that attach to the approved SF44 trailer. Game art only.
+- **Tags:** `site-service-kit`, `plant`, `approval-1`
+
+**3D contract — `model.vehicle.plant-lowloader-kit`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.57 × 3.028 × 12.8214 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Fitting: place at its host node, not on the ground: Kingpin. |
+| Origin | Origin of the host node. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Ramp_L, Toe_L, RampRam_L_Rod, RampRam_L_Barrel, RampLatch_L, RearLeg_L, Ramp_R, Toe_R, RampRam_R_Rod, RampRam_R_Barrel, RampLatch_R, RearLeg_R, Ramp_Neck, Winch_Drum, Locker_L, Locker_R |
+| Materials | Solid and small-texture PBR materials; see metadata. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | Anchor_RampRam_L_Tip, Anchor_RampRam_L_Base, Anchor_RampRam_R_Tip, Anchor_RampRam_R_Base, Anchor_WinchLine |
+| Loading points | Tie_L01, Tie_L02, Tie_L03, Tie_L04, Tie_L05, Tie_L06, Tie_L07, Tie_L08, Tie_L09, Tie_L10, Tie_L11, Tie_L12 |
+| Connection points | Anchor_CrewRampL, Anchor_CrewRampR, Anchor_Banksman, Anchor_CrewTieL, Anchor_CrewTieR |
+| Budget | 20950 triangles, 37 draw calls, 747044 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.vehicle.f25-gas-kit` — F25 forklift, gas powered
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/site-service-kit/models/f25-gas-kit.glb` (registry path `assets/site-service-kit/models/f25-gas-kit.glb`; served from the public root, 155.1 KB)
+- **Purpose:** Gas version of the standard counterbalance.
+- **Screens:** `plant-drop`
+- **Format / max size:** GLB · max 256.0 KB · shipped 155.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and anchors. File sha256 286ecddbf380f15e1877fd89c2a179a56202ed2b96d24c2815d75f67b0d6eb67.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT asset set 2, approval number 3. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.
+- **Notes:** Approved F25 counterbalance with a rear gas cylinder on a swing-out cradle. Driving, mast, tilt and side-shift stay exactly as they are. Game art only.
+- **Tags:** `site-service-kit`, `plant`, `approval-3`
+
+**3D contract — `model.vehicle.f25-gas-kit`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 0.918 × 0.4215 × 0.391 m (width × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Fitting: place at its host node, not on the ground: F25. |
+| Origin | Origin of the host node. |
+| Animations | None baked. States set named joints. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Cradle_Swing |
+| Materials | Solid and small-texture PBR materials; see metadata. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | Anchor_CylinderSeat |
+| Connection points | Anchor_CrewExchange |
+| Budget | 3840 triangles, 11 draw calls, 158780 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
 
 ## 10. Badges & rewards (`reward`)
 

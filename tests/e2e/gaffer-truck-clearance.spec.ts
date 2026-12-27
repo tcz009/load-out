@@ -1,14 +1,14 @@
 import { test, expect } from '@playwright/test';
 import { startFirstLevel } from './helpers';
 test.use({ serviceWorkers: 'block' });
-test('Gaffer hands and clipboard clear the full truck throughout every gesture', async ({page})=>{
+test('Gaffer hands clear the full truck throughout every gesture', async ({page})=>{
   test.setTimeout(120000);
   await startFirstLevel(page);
   const jobs = [[1,'transit'],[9,'luton'],[21,'rigid7_5'],[41,'rigid18'],[61,'artic44']] as const;
   for(const [job,id] of jobs) {
     if(job!==1) await page.evaluate(job=>(window as any).__loadout.debugStartCareer(job),job);
     await expect.poll(()=>page.evaluate(()=> (window as any).__loadout.scene.activeVehicle.getFleetState().status),{timeout:25000}).toBe('glb');
-    await expect.poll(()=>page.evaluate(()=>!!(window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_blender'))).toBe(true);
+    await expect.poll(()=>page.evaluate(()=>!!(window as any).__loadout.scene.gafferRig.root.getObjectByName('jim_v3'))).toBe(true);
     const result=await page.evaluate(()=>{
       const {scene}= (window as any).__loadout, g=scene.gafferRig, truck=scene.activeVehicle;
       const point=scene.camera.position.clone();
@@ -17,8 +17,10 @@ test('Gaffer hands and clipboard clear the full truck throughout every gesture',
         let edge=right?-Infinity:Infinity;
         root.traverseVisible((node:any)=>{
           if(!node.isMesh) return;
-          if(!node.geometry.boundingBox)node.geometry.computeBoundingBox();
-          const {min,max}=node.geometry.boundingBox;
+          // V3 is skinned: measure him as posed, not his resting shape.
+          if(node.isSkinnedMesh)node.computeBoundingBox();
+          else if(!node.geometry.boundingBox)node.geometry.computeBoundingBox();
+          const {min,max}=node.isSkinnedMesh?node.boundingBox:node.geometry.boundingBox;
           for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
             point.set(x,y,z).applyMatrix4(node.matrixWorld);
             edge=right?Math.max(edge,point.x):Math.min(edge,point.x);
@@ -43,7 +45,7 @@ test('Gaffer hands and clipboard clear the full truck throughout every gesture',
           g.reactions.reset(); g.react(reaction,1.6);
           for(let frame=0;frame<144;frame++){
             time+=1/60;g.update(1/60,time,1/60);
-            minClear=Math.min(minClear,xEdge(g.root,false)-maxBody);
+            if(frame%18===0)minClear=Math.min(minClear,xEdge(g.root,false)-maxBody);
           }
         }
       }

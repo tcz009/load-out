@@ -1,5 +1,5 @@
 import {test,expect,type Locator,type Page} from '@playwright/test';
-import {boot,openWorkshopJob,skipVisibleGafferCinematic} from './helpers';
+import {boot,openWorkshopJob} from './helpers';
 test.use({serviceWorkers:'block'});
 const wide={width:844,height:390},tall={width:390,height:844};
 async function visibleOnScreen(page:Page,element:Locator){
@@ -11,7 +11,7 @@ async function visibleOnScreen(page:Page,element:Locator){
 }
 async function separate(a:Locator,b:Locator){const x=await a.boundingBox(),y=await b.boundingBox();expect(x&&y).toBeTruthy();expect(x!.x+x!.width<=y!.x+1||y!.x+y!.width<=x!.x+1||x!.y+x!.height<=y!.y+1||y!.y+y!.height<=x!.y+1).toBe(true);}
 test('landscape forklift reserves thumb controls outside the scene and retains shift on rotation',async({page})=>{
- await boot(page);await openWorkshopJob(page,'open-forklift-frenzy');await page.locator('.ff-level[data-index="0"]').click();await skipVisibleGafferCinematic(page);
+ await boot(page);await openWorkshopJob(page,'open-forklift-frenzy');await page.locator('.ff-level[data-index="0"]').click();
  const sample=()=>page.evaluate(()=>{const f=(window as any).__loadout.forklift;return {x:f.fork.x,z:f.fork.z,lift:f.fork.lift,speed:f.fork.speed,level:f.levelIndex}});
  await page.setViewportSize(wide);await page.waitForTimeout(350);
  const stick=page.locator('.ff-stick'),canvas=page.locator('.ff-canvas'),mast=page.locator('.ff-hydraulics'),obj=page.locator('.ff-objective');

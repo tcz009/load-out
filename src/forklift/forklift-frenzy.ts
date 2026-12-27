@@ -1,6 +1,9 @@
+import {JimReactions,frenzyImpactKind,JIM_IDLE_CUE} from '../game/jim-reactions';
 import {thumbAxes,proportionalDriveSpeed} from './drive-input';
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
-import type { GafferCinematic } from '../ui/gaffer-cinematic';
+import { SiteJim } from '../render/site-jim';
+import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-spot';
+import type { CrewKitDef } from '../game/progression';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {surfaceAt,surfaceGrip,SURFACE_LABEL,TERRAIN_BANDS} from './terrain';
 import {markCrew} from '../venues/creative-career';
@@ -113,6 +116,7 @@ export interface ForkliftOptions {
   onExit: () => void;
   onTelehandler?:()=>void;
   reducedMotion?:boolean;
+  crewKit: CrewKitDef;
 }
 
 type YardLoop = ReturnType<AudioEngine['startYardLoop']>;
@@ -182,10 +186,12 @@ export class ForkliftFrenzy {
   private carry: CargoEntity | null = null;
   private carriedTargetTruck = -1;
   private ghost: THREE.Group | null = null;
-  private gaffer: THREE.Group | null = null;
-  private gafferArm: THREE.Group | null = null;
-  private gafferCinematic: GafferCinematic | null = null;
-  private gafferEntryToken=0;
+  private jim: SiteJim | null = null;
+  private jimSpot: Spot = { x: 0, z: 0 };
+  private readonly crewKit: CrewKitDef;
+  /** Seconds of opening brief left; the clock waits for it unless you drive off. */
+  private briefing = 0;
+  private jimClock = 0;
   private introDriving=false;
   private gafferReducedMotion=false;
   private gafferText = '';
@@ -239,6 +245,9 @@ export class ForkliftFrenzy {
   private hydraulicsHeld = false;
   private hydraulicDir: 'up' | 'down' | 'other' = 'other';
   private cueSaid = new Set<string>();
+  private reactions = new JimReactions();
+  private reactionIdle = 0;
+  private easterUnsafeContact = false;
   private lastCueEvent: string | null = null;
   private nextBanterAt = 20;
   private recentOptional: OptionalHistoryEntry[] = [];
@@ -267,7 +276,8 @@ export class ForkliftFrenzy {
 
   constructor(host: HTMLElement, options: ForkliftOptions) {
     this.audio = options.audio;
-    this.gafferReducedMotion=options.reducedMotion===true;
+    this.gafferReducedMotion=options.reducedMotion===true||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.crewKit=options.crewKit;
     this.onExit = options.onExit;
     this.onTelehandler=options.onTelehandler;
     this.root = document.createElement('div');
@@ -381,6 +391,8 @@ export class ForkliftFrenzy {
     if (this.destroyed || this.mode === 'hub' || this.paused || this.manualPause || this.contextLost) return;
     const step = Math.min(0.045, Math.max(0, dt));
     this.updateDropsides(step);
+    this.jimClock += step;
+    this.jim?.update(step, this.jimClock, this.camera);
     if (this.mode === 'result') {
       this.celebrationTime += step;
       for (const item of this.envAnimated) item.obj.rotation[item.axis] = item.base + Math.sin(this.beaconClock * 1.6 + item.phase) * item.amp;
@@ -401,14 +413,13 @@ export class ForkliftFrenzy {
     }
     if (this.keys.size || this.held.size || this.joystick.pointer !== null) this.introDriving=true;
     // Briefing is free while stationary, but real driving always advances time.
-    if (!this.gafferCinematic || this.introDriving) this.elapsed += step;
+    if (this.briefing <= 0 || this.introDriving) this.elapsed += step;
+    this.briefing = Math.max(0, this.briefing - step);
     this.celebrationTime += step;
     this.beaconClock += step;
     this.hitCooldown = Math.max(0, this.hitCooldown - step);
     this.toastTimer = Math.max(0, this.toastTimer - step);
     this.gafferTimer = Math.max(0, this.gafferTimer - step);
-    if (this.gafferArm) this.gafferArm.rotation.z = 1.9 + Math.sin(this.beaconClock * 2.8) * (this.gafferTimer > 0 ? 0.5 : 0.08);
-    if (this.gaffer) this.gaffer.position.y = 5.15 + Math.sin(this.beaconClock * 1.7) * 0.035;
     for (const item of this.envAnimated) {
       const v = Math.sin(this.beaconClock * 1.6 + item.phase) * item.amp;
       if (item.axis === 'y') item.obj.rotation.y = item.base + v;
@@ -699,7 +710,7 @@ export class ForkliftFrenzy {
   private togglePause():void{
     if(this.mode!=='play'||this.finishing||this.destroyed)return;
     this.manualPause=!this.manualPause;this.clearInputs();this.root.dataset.paused=String(this.manualPause);
-    if(this.manualPause){this.stopForkliftAudio({withStopSound:false});this.audio.stopVoice();this.ui.insertAdjacentHTML('beforeend',`<div class="ff-modal-backdrop ff-pause"><section class="ff-modal" role="dialog" aria-modal="true" aria-label="Shift paused"><p class="ff-kicker">SHIFT PAUSED</p><h2>Tea break?</h2><p>The clock and forklift are stopped. Your current load stays in place.</p><div class="ff-modal-actions"><button class="ff-modal-secondary" data-ff="hub">Garage</button><button class="ff-modal-secondary" data-ff="retry">Restart</button><button class="ff-primary" data-ff="resume">Resume shift</button></div></section></div>`);this.ui.querySelector<HTMLElement>('[data-ff=resume]')?.focus();}
+    if(this.manualPause){this.reactionIdle=0;this.stopForkliftAudio({withStopSound:false});this.audio.stopVoice();this.ui.insertAdjacentHTML('beforeend',`<div class="ff-modal-backdrop ff-pause"><section class="ff-modal" role="dialog" aria-modal="true" aria-label="Shift paused"><p class="ff-kicker">SHIFT PAUSED</p><h2>Tea break?</h2><p>The clock and forklift are stopped. Your current load stays in place.</p><div class="ff-modal-actions"><button class="ff-modal-secondary" data-ff="hub">Garage</button><button class="ff-modal-secondary" data-ff="retry">Restart</button><button class="ff-primary" data-ff="resume">Resume shift</button></div></section></div>`);this.ui.querySelector<HTMLElement>('[data-ff=resume]')?.focus();}
     else{this.ui.querySelector('.ff-pause')?.remove();this.lastTime=performance.now();this.startForkliftAudio();this.ui.querySelector<HTMLElement>('[data-ff=pause]')?.focus();}
   }
   private showHub(): void {
@@ -777,6 +788,9 @@ export class ForkliftFrenzy {
     this.introDriving=false;
     this.damage = 0;
     this.hitCooldown = 0;
+    this.reactions.reset();
+    this.reactionIdle = 0;
+    this.easterUnsafeContact = false;
     this.autoAssist = true;
     this.cameraMode = this.preferFreeCamera?'orbit':'follow';
     this.beforeForkView = this.preferFreeCamera?'orbit':'follow';
@@ -806,7 +820,7 @@ export class ForkliftFrenzy {
     this.startForkliftAudio();
     // Telehandler has its own separate playable shifts; standard forklift cue here.
     // Moving to a new shift cuts off the previous shift’s result call.
-    void this.playGafferIntro(++this.gafferEntryToken);
+    this.briefing = this.gafferReducedMotion ? 0 : 3.4;
     const startCue = this.sayCues(['forklift.start'], { force: true });
     if (!startCue && !this.forkliftVoiceActive() && this.audio.getSettings().banterFrequency !== 'off') {
       // Content fallback: deliver the opener as a static Gaffer line if the new cue
@@ -817,8 +831,7 @@ export class ForkliftFrenzy {
   }
 
   private clearLevel(): void {
-    ++this.gafferEntryToken;
-    this.gafferCinematic?.finish();this.gafferCinematic=null;
+    this.jim?.dispose(this.borrowed);this.jim=null;
     this.stopForkliftAudio({ withStopSound: false });
     if (this.mastLoop) {
       this.mastLoop.stop(0.05);
@@ -865,7 +878,7 @@ export class ForkliftFrenzy {
     this.scene.add(sun);
     this.buildEnvironment(env);
 
-    const positions = this.level.trucks.length === 1 ? [6.4] : [2.35, 8.3];
+    const positions = FRENZY_TRUCK_X[this.level.trucks.length === 1 ? 1 : 2];
     this.level.trucks.forEach((truck, index) => {
       const spec = FLATBEDS[truck.flatbedId];
       const rig = buildFlatbed(spec);
@@ -1020,46 +1033,14 @@ export class ForkliftFrenzy {
     });
   }
 
-  private async playGafferIntro(token:number): Promise<void> {
-    if (this.gafferReducedMotion||window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    try {
-      const { GafferCinematic } = await import('../ui/gaffer-cinematic');
-      if (this.destroyed || this.mode !== 'play' || this.gafferCinematic || token!==this.gafferEntryToken) return;
-      const host=document.getElementById('gaffer-subtitle');
-      if(!host)return;
-      // Play inside the reserved radio strip. Never stop or clear driving input.
-      const cine = new GafferCinematic(host, 'intro', () => {
-        if (this.gafferCinematic === cine) this.gafferCinematic = null;
-      }, this.audio.getVoiceState().subtitles);
-      this.gafferCinematic = cine;
-    } catch (error) {
-      console.warn('Gaffer intro cinematic unavailable', error);
-    }
-  }
-
+  /** The one approved Jim, beside the lorry. */
   private buildGaffer(): void {
-    const g = new THREE.Group();
-    g.name = 'Forklift Gaffer guide';
-    g.position.set(-12.9, 5.15, 5.4);
-    addCylinder(g, 0.24, 0.6, [0, 0.7, 0], '#f2d14c', { seg: 10 });
-    addBox(g, [0.5, 0.6, 0.28], [0, 1.35, 0], '#c9f028', { metal: 0.02 });
-    addBox(g, [0.5, 0.15, 0.3], [0, 1.1, 0], '#d8e6ef');
-    addCylinder(g, 0.2, 0.33, [0, 2.0, 0], '#e7ae77', { seg: 12 });
-    addCylinder(g, 0.31, 0.09, [0, 2.3, 0], '#ffcf28', { seg: 12 });
-    addCylinder(g, 0.18, 0.22, [0, 2.43, 0], '#ffcf28', { seg: 12 });
-    // Moustache and eyes.
-    addBox(g, [0.24, 0.055, 0.04], [0, 1.96, 0.2], '#5a3825');
-    for (const sx of [-1, 1]) addBox(g, [0.045, 0.05, 0.04], [sx * 0.09, 2.04, 0.2], '#22314b');
-    const arm = new THREE.Group();
-    arm.position.set(0.3, 1.62, 0);
-    arm.rotation.z = 1.9;
-    addCylinder(arm, 0.065, 0.58, [0, 0.29, 0], '#c9f028', { seg: 8 });
-    addCylinder(arm, 0.08, 0.19, [0, 0.63, 0], '#e7ae77', { seg: 8 });
-    g.add(arm);
-    addCylinder(g, 0.065, 0.58, [-0.3, 1.32, 0], '#c9f028', { seg: 8 });
-    this.gaffer = g;
-    this.gafferArm = arm;
-    this.scene.add(g);
+    const spot = frenzyJimSpot(this.level.trucks.map((truck) => FLATBEDS[truck.flatbedId].grid));
+    this.jimSpot = spot;
+    this.jim = new SiteJim(this.scene, {
+      kit: this.crewKit, x: spot.x, y: 0.045, z: spot.z, reducedMotion: this.gafferReducedMotion,
+      voice: () => this.audio.getVoicePlaybackState(),
+    });
   }
 
   private gameUiHtml(): string {
@@ -1228,6 +1209,7 @@ export class ForkliftFrenzy {
     }
     const nx = fk.x + Math.sin(fk.heading) * fk.speed * dt;
     const nz = fk.z + Math.cos(fk.heading) * fk.speed * dt;
+    let lorryContact = false;
     let blocked = nx < BAY.minX || nx > BAY.maxX || nz < BAY.minZ || nz > BAY.maxZ;
     if (!blocked) {
       for (const truck of this.trucks) {
@@ -1238,20 +1220,27 @@ export class ForkliftFrenzy {
         const rightHw = hw;
         if (nx > truck.x - leftHw && nx < truck.x + rightHw && nz > -halfLen - 0.55 && nz < halfLen + 3.15) {
           blocked = true;
+          lorryContact = true;
           break;
         }
       }
     }
     if (blocked) {
+      if (Math.abs(fk.speed)>.05&&Math.abs(this.input.throttle)>.05)this.easterUnsafeContact=true;
       if (Math.abs(fk.speed) > 1.6 && this.hitCooldown <= 0) {
         this.damage = Math.min(100, this.damage + (this.carry ? 8 : 3));
         this.hitCooldown = 0.9;
         void this.audio.playYard('machine.tyre_squeak', { volume: 0.85, fallback: yardFallback('machine.tyre_squeak') });
         if (this.carry) this.playCargoImpact(this.carry.typeId, 0.9);
         this.toast(this.carry ? 'Whoa! Mind the load — that’s a bump.' : 'Easy, sunshine! Watch the truck.');
-        this.sayCues(this.carry ? ['mistake.bump', 'forklift.drop'] : ['mistake.bump']);
+        if (!this.reactions.impact(frenzyImpactKind(lorryContact,this.carry),this.elapsed,events=>this.sayCues([...events]))) this.sayCues(this.carry ? ['mistake.bump', 'forklift.drop'] : ['mistake.bump']);
       }
       fk.speed = 0;
+    } else if (drivesIntoJim(this.jimSpot, fk, { x: nx, z: nz }, fk.heading, (this.rig?.mastPivot.position.z ?? 1.4) + this.spec.forkLength)) {
+      this.easterUnsafeContact=true;
+      // Jim holds his ground. No damage and no lost points, the truck just stops short of him.
+      fk.speed = 0;
+      this.toast('Mind the Gaffer!');
     } else {
       fk.x = nx;
       fk.z = nz;
@@ -1262,6 +1251,7 @@ export class ForkliftFrenzy {
     fk.tilt = Math.max(-1, Math.min(1, fk.tilt + this.input.tilt * dt * 0.95));
     fk.shift = Math.max(-1, Math.min(1, fk.shift + this.input.shift * dt * 1.2));
     if (this.hitCooldown > 0) this.hitCooldown -= dt;
+    this.reactionIdle = Math.abs(fk.speed)<.05 && Math.abs(this.input.throttle)<.05 && Math.abs(this.input.steer)<.05 && !this.input.lift && !this.input.tilt && !this.input.shift ? this.reactionIdle+dt : 0;
   }
 
   private updateForkRig(dt: number): void {
@@ -1474,7 +1464,7 @@ export class ForkliftFrenzy {
     else cueEligible.push('forklift.delivery');
     if (remaining === 1) cueEligible.push('shift.lastCase');
     if (readyNow) cueEligible.push('shift.straps');
-    this.sayCues(cueEligible);
+    if (readyNow || remaining===1 || m.balance < this.balanceFloor() || !this.reactions.recovered(this.elapsed,events=>this.sayCues([...events]))) this.sayCues(cueEligible);
     this.updateHud();
     if (readyNow) {
       this.toast('All loaded! Tap STRAP & SEND.');
@@ -1638,7 +1628,7 @@ export class ForkliftFrenzy {
     this.audio.play('complete');
     this.audio.play('star');
     this.launchConfetti();
-    this.sayCues(forkliftCompletionCues({
+    if(!this.reactions.plantPraise(this.damage===0&&!this.easterUnsafeContact,this.elapsed,events=>this.sayCues([...events]))&&!this.reactions.completed(this.damage===0,this.elapsed,events=>this.sayCues([...events]))) this.sayCues(forkliftCompletionCues({
       clean: this.damage === 0,
       stars,
       first: previousPlays === 0,
@@ -1924,12 +1914,17 @@ export class ForkliftFrenzy {
       manifestTypes: this.cargos.map((cargo) => cargo.typeId),
       recent: recentOptionalEvents(this.recentOptional, Date.now()),
     });
+    if(this.reactionIdle>=20&&!this.cueSaid.has(JIM_IDLE_CUE))pool.unshift(JIM_IDLE_CUE);
     this.lastBanterPool = pool;
     if (pool.length === 0) {
       this.nextBanterAt = this.elapsed + 8;
       return;
     }
-    const delivery = this.sayCues(pool);
+    const delivery = this.reactions.easterIdle({
+      idleSeconds:this.reactionIdle,safe:!this.carry&&this.fork.lift<=.1&&this.damage===0&&!this.easterUnsafeContact&&this.briefing<=0,
+      workAvailable:!!this.nearestYardCargo()&&!this.isReadyToSend(),paused:this.paused||this.manualPause,
+      timed:!!this.level.timeLimit,
+    },this.elapsed,events=>this.sayCues([...events]))??this.sayCues(pool);
     if (delivery) {
       // Director sets nextJokeAt = start + seconds + 0.35 guard + mode gap.
       this.nextBanterAt = this.elapsed + delivery.seconds + 0.35 + banterGapMs(mode) / 1000 + 0.45;

@@ -1,0 +1,324 @@
+{
+  "baseCommit": "373fa5842c1de2a28cf36d29b18e52cfa27f2db5",
+  "candidateStatus": "isolated game-only prepared service bay; not released",
+  "approvedAssetSource": "libfile_fde3_f-0fb9175f939481918b4545a29e006152_de6f2b3ce2a081918e8c63f35f0c3d77",
+  "models": [
+    {
+      "id": "fuel-depot",
+      "approvalNumber": 70,
+      "sha256": "5254b3959bde15717e16982ec47f628adbc57f4c0b2a4a62693f4c3067ab1273",
+      "bytes": 477100,
+      "anchorMetadata": {
+        "load": [
+          {
+            "name": "Anchor_CanFill",
+            "kind": "slot",
+            "parent": "fuel-depot",
+            "at": [
+              0.06,
+              0.18,
+              0.94
+            ],
+            "accepts": [
+              "fuel-can"
+            ]
+          },
+          {
+            "name": "Anchor_ForkBack",
+            "kind": "fork",
+            "parent": "fuel-depot",
+            "at": [
+              0,
+              0.075,
+              -0.87
+            ],
+            "tines": [
+              -0.29,
+              0.29
+            ]
+          },
+          {
+            "name": "Anchor_ForkFront",
+            "kind": "fork",
+            "parent": "fuel-depot",
+            "at": [
+              0,
+              0.075,
+              1.29
+            ],
+            "tines": [
+              -0.29,
+              0.29
+            ]
+          }
+        ],
+        "people": [
+          {
+            "name": "Anchor_CrewFill",
+            "kind": "crew",
+            "parent": "fuel-depot",
+            "at": [
+              0.35,
+              0,
+              1.75
+            ],
+            "facing": "-Z"
+          }
+        ],
+        "attach": [
+          {
+            "name": "Anchor_FillPoint",
+            "kind": "fuel",
+            "parent": "fuel-depot",
+            "at": [
+              0.75,
+              1.61,
+              -0.14
+            ],
+            "bore": 0.05
+          },
+          {
+            "name": "Anchor_BowserPark",
+            "kind": "vehicle",
+            "parent": "fuel-depot",
+            "at": [
+              -2.6,
+              0,
+              0.3
+            ],
+            "accepts": [
+              "fuel-bowser"
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "name": "Anchor_PumpAudio",
+            "kind": "audio",
+            "parent": "fuel-depot",
+            "at": [
+              0.68,
+              0.7,
+              0.6
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "fuel-can-rack",
+      "approvalNumber": 72,
+      "sha256": "3680aaebd7eec122f44dabc594571ce6b1c29569d7f813ec95cdfb39f05749cd",
+      "bytes": 172620,
+      "anchorMetadata": {
+        "load": [
+          {
+            "name": "Slot_Can_1",
+            "kind": "slot",
+            "parent": "fuel-can-rack",
+            "at": [
+              -0.6,
+              0.217,
+              0.13
+            ],
+            "accepts": [
+              "fuel-can"
+            ]
+          },
+          {
+            "name": "Slot_Can_2",
+            "kind": "slot",
+            "parent": "fuel-can-rack",
+            "at": [
+              -0.2,
+              0.217,
+              0.13
+            ],
+            "accepts": [
+              "fuel-can"
+            ],
+            "order": 1
+          },
+          {
+            "name": "Slot_Can_3",
+            "kind": "slot",
+            "parent": "fuel-can-rack",
+            "at": [
+              0.2,
+              0.217,
+              0.13
+            ],
+            "accepts": [
+              "fuel-can"
+            ],
+            "order": 2
+          },
+          {
+            "name": "Slot_Can_4",
+            "kind": "slot",
+            "parent": "fuel-can-rack",
+            "at": [
+              0.6,
+              0.217,
+              0.13
+            ],
+            "accepts": [
+              "fuel-can"
+            ],
+            "order": 3
+          },
+          {
+            "name": "Slot_Can_5",
+            "kind": "slot",
+            "parent": "fuel-can-rack",
+            "at": [
+              -0.6,
+              0.217,
+              -0.13
+            ],
+            "accepts": [
+              "fuel-can"
+            ],
+            "order": 4
+          },
+          {
+            "name": "Slot_Can_6",
+            "kind": "slot",
+            "parent": "fuel-can-rack",
+            "at": [
+              -0.2,
+              0.217,
+              -0.13
+            ],
+            "accepts": [
+              "fuel-can"
+            ],
+            "order": 5
+          },
+          {
+            "name": "Slot_Can_7",
+            "kind": "slot",
+            "parent": "fuel-can-rack",
+            "at": [
+              0.2,
+              0.217,
+              -0.13
+            ],
+            "accepts": [
+              "fuel-can"
+            ],
+            "order": 6
+          },
+          {
+            "name": "Slot_Can_8",
+            "kind": "slot",
+            "parent": "fuel-can-rack",
+            "at": [
+              0.6,
+              0.217,
+              -0.13
+            ],
+            "accepts": [
+              "fuel-can"
+            ],
+            "order": 7
+          },
+          {
+            "name": "Anchor_ForkBack",
+            "kind": "fork",
+            "parent": "fuel-can-rack",
+            "at": [
+              0,
+              0.05,
+              -0.41
+            ],
+            "tines": [
+              -0.29,
+              0.29
+            ]
+          },
+          {
+            "name": "Anchor_ForkFront",
+            "kind": "fork",
+            "parent": "fuel-can-rack",
+            "at": [
+              0,
+              0.05,
+              0.41
+            ],
+            "tines": [
+              -0.29,
+              0.29
+            ]
+          }
+        ],
+        "people": [
+          {
+            "name": "Anchor_Crew",
+            "kind": "crew",
+            "parent": "fuel-can-rack",
+            "at": [
+              0,
+              0,
+              0.95
+            ],
+            "facing": "-Z"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fuel-can",
+      "approvalNumber": 73,
+      "sha256": "59dd5f37db38708891bf4d0cf4ecbf4a8b030136708351a0598e26189a96e934",
+      "bytes": 95232,
+      "anchorMetadata": {
+        "people": [
+          {
+            "name": "Anchor_Hand",
+            "kind": "hand",
+            "parent": "fuel-can",
+            "at": [
+              -0.045,
+              0.484,
+              0
+            ]
+          }
+        ],
+        "attach": [
+          {
+            "name": "Anchor_Neck",
+            "kind": "fuel",
+            "parent": "fuel-can",
+            "at": [
+              0.112,
+              0.482,
+              0
+            ],
+            "mates": "Nozzle tip",
+            "bore": 0.02
+          }
+        ],
+        "effects": [
+          {
+            "name": "Anchor_Pour",
+            "kind": "effect",
+            "parent": "fuel-can",
+            "at": [
+              0.112,
+              0.482,
+              0
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "existingGenerator": {
+    "id": "power-generator-trailer",
+    "path": "assets/festival-kit/models/power-generator-trailer.glb",
+    "sha256": "fc607e18f952287b06462c0ca9ade3d01fb3880bcbfd75bf338d095fa4251f3a"
+  },
+  "rackVisual": "Eight pre-baked illustration cans disabled from initialization; one exact standalone tracked can remains visible",
+  "notes": "Game charge only; avoid litre/rate/real handling instruction in UI. Supports original slot, native contact audited."
+}

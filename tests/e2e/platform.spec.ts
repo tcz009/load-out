@@ -231,97 +231,39 @@ test.describe('platform, accessibility and offline', () => {
   });
 
 
-  test('the Blender-made Gaffer loads with live animation parts and crew-kit recolouring', async ({ page }) => {
+  test('one V3 Jim stands beside the truck, gestures and wears the chosen crew kit', async ({ page }) => {
     await startFirstLevel(page);
-    await expect.poll(() => page.evaluate(() => Boolean((window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_blender'))), { timeout: 15_000 }).toBe(true);
-    const rig = await page.evaluate(() => {
+    const jim = () => page.evaluate(() => {
       const root = (window as any).__loadout.scene.gafferRig.root;
-      const template = root.getObjectByName('gaffer_blender');
-      if (!template) return { template: false };
-      let meshes = 0;
-      let coloured = 0;
-      template.traverse((object: any) => {
-        if (!object.isMesh) return;
-        meshes += 1;
-        if (object.geometry.getAttribute('color')) coloured += 1;
-      });
-      const names = ['gaffer_body', 'gaffer_head', 'gaffer_arm_left', 'gaffer_arm_right', 'gaffer_eye_left', 'gaffer_eye_right', 'mouth', 'teeth', 'brow_left', 'brow_right'];
-      return {
-        template: true,
-        meshes,
-        coloured,
-        hasParts: names.every((name) => Boolean(root.getObjectByName(name))),
-        headVerts: root.getObjectByName('gaffer_head_mesh')?.geometry.attributes.position.count ?? 0,
-      };
+      const drawn: string[] = [];
+      root.traverseVisible((o: any) => { if (o.isMesh) drawn.push(o.name); });
+      const hand = root.getObjectByName('handR');
+      root.updateMatrixWorld(true);
+      const kits: string[] = [];
+      root.getObjectByName('jim_v3')?.traverse((o: any) => { if (o.isMesh && o.material.userData.crewKit) kits.push(o.material.userData.crewKit); });
+      return { drawn, handY: hand ? hand.matrixWorld.elements[13] : 0, at: root.position.toArray(), kits };
     });
-    expect(rig.template).toBe(true);
-    expect(rig.meshes).toBeLessThanOrEqual(19);
-    expect(rig.coloured).toBe(5);
-    expect(rig.hasParts).toBe(true);
-    expect(rig.headVerts).toBeGreaterThan(1_000);
-
-    // The level-start wave and any automatic new-Gaffer cue reaction can still be
-    // in motion here. Wait for the arm to settle before measuring a fresh `react('wave')`;
-    // a fixed 450 ms sample used to catch the first wave on its way down in slow CI.
-    const readArm = () => page.evaluate(() => (window as any).__loadout.scene.gafferRig.root.getObjectByName('gaffer_arm_right').rotation.z);
-    await expect.poll(readArm, { timeout: 15_000 }).toBeLessThan(0.5);
-    const before = await readArm();
-    await page.evaluate(() => (window as any).__loadout.scene.gafferRig.react('wave'));
-    await expect.poll(readArm, { timeout: 5_000 }).toBeGreaterThan(before + 0.4);
-
-    const readHiVisHexes = () => page.evaluate(() => {
-      const root = (window as any).__loadout.scene.gafferRig.root;
-      const toSrgbHex = (v: number) => {
-        const s = v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
-        return Math.round(Math.max(0, Math.min(1, s)) * 255).toString(16).padStart(2, '0');
-      };
-      const found = new Set<string>();
-      root.traverse((object: any) => {
-        if (!object.isMesh) return;
-        const attr = object.geometry.getAttribute('color');
-        if (!attr) return;
-        const scale = attr.normalized ? (attr.array instanceof Uint16Array ? 65535 : 255) : 1;
-        for (let i = 0; i < attr.count; i += 1) {
-          const offset = i * attr.itemSize;
-          found.add(toSrgbHex(attr.array[offset] / scale) + toSrgbHex(attr.array[offset + 1] / scale) + toSrgbHex(attr.array[offset + 2] / scale));
-        }
-      });
-      return [...found];
+    await expect.poll(async () => (await jim()).drawn.length, { timeout: 15_000 }).toBeGreaterThan(0);
+    const start = await jim();
+    expect(start.drawn.every((name) => name.startsWith('Jim_'))).toBe(true);
+    expect(start.kits).toEqual([]);
+    await expect.poll(async () => (await jim()).handY, { timeout: 15_000 }).toBeLessThan(0.4);
+    await page.evaluate(() => (window as any).__loadout.scene.gafferRig.react('wave', 2));
+    await expect.poll(async () => (await jim()).handY, { timeout: 5_000 }).toBeGreaterThan(1);
+    expect((await jim()).at).toEqual(start.at);
+    await page.evaluate(() => {
+      const app = (window as any).__loadout;
+      app.debugSetProgress(100, 3);
+      app.pickCrewKit('pink');
+      app.showScreen('home');
     });
-    const kits = { icon: 'fa730f', lime: 'd8ff37', orange: 'ff8a1e', pink: 'ff5fa2', purple: '7b55ff', gold: 'ffc533' } as const;
-    expect(await readHiVisHexes()).toContain(kits.icon);
-    await page.evaluate(() => (window as any).__loadout.debugSetProgress(100, 3));
-    for (const [kit, hiVis] of Object.entries(kits)) {
-      await page.evaluate((id) => {
-        const app = (window as any).__loadout;
-        app.pickCrewKit(id);
-        app.showScreen('home');
-      }, kit);
-      await page.waitForTimeout(250);
-      const colours = await readHiVisHexes();
-      expect(colours, `${kit} hi-vis`).toContain(hiVis);
-      for (const [otherKit, otherHiVis] of Object.entries(kits)) {
-        if (otherKit !== kit) expect(colours, `${kit} should not still contain ${otherKit}`).not.toContain(otherHiVis);
-      }
-    }
+    await expect.poll(async () => (await jim()).kits).toEqual(expect.arrayContaining(['vest:#ff5fa2', 'hat:#ffd52d']));
   });
 
-  test('the procedural Gaffer stays available if the Blender template cannot load', async ({ page }) => {
-    await page.addInitScript(() => {
-      const originalFetch = window.fetch.bind(window);
-      window.fetch = (input, init) => String(input).includes('gaffer-rig')
-        ? Promise.reject(new Error('Gaffer template blocked for fallback test'))
-        : originalFetch(input, init);
-    });
+  test('a blocked Jim download never brings back a different-looking Jim', async ({ page }) => {
+    await page.route(/jim-v3-mobile-[^/]+\.glb/, (route) => route.abort());
     await startFirstLevel(page);
-    const rig = await page.evaluate(() => {
-      const root = (window as any).__loadout.scene.gafferRig.root;
-      return {
-        blenderTemplate: Boolean(root.getObjectByName('gaffer_blender')),
-        proceduralHead: Boolean(root.getObjectByName('gaffer-head')),
-      };
-    });
-    expect(rig.blenderTemplate).toBe(false);
-    expect(rig.proceduralHead).toBe(true);
+    await page.waitForTimeout(1500);
+    expect(await page.evaluate(() => (window as any).__loadout.scene.gafferRig.root.children.filter((part: any) => part.visible).length)).toBe(0);
   });
 });

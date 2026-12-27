@@ -1,0 +1,157 @@
+{
+ "slice": "Stage Barriers · The Pit Team",
+ "job": "pit-stillage",
+ "base": "ce41c37ef0308231d3abdbc034e2b932f4899a0a",
+ "rules": "Only the independent QA reviewer sets pass or fail, with an evidence path. Criteria are never loosened to get a pass.",
+ "assets": {
+  "transport": "pit-folded on pit-dolly-empty (stack geometry PIT_DOLLY_VISUAL)",
+  "installed": "pit-straight-1m",
+  "opening": "buildMojoFoldMotion(linked) in src/barrier/pit-variant-art.ts",
+  "hardware": "stage-hardware-tin, truss-spigot-pin",
+  "fence": "training-kit heras + foot",
+  "plant": "fleet F25 via ManualForklift",
+  "truck": "fleet rigid via NativeRigid",
+  "reference": "main Mojo arena mode in src/barrier/logistics-shift.ts"
+ },
+ "criteria": [
+  {
+   "id": "ART-1",
+   "text": "Stock arrives as four approved pit-folded sections stacked flat on pit-dolly-empty, tin on top. Nothing erected in transport.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "ART-2",
+   "text": "Each section opens by a visible two-person hinge action into pit-straight-1m with its plate and rear braces attached; strike is the reverse and restacks flat.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "ART-3",
+   "text": "Every Heras joint and both gate leaves stand on visible feet. Nothing floats or is sunk.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "ART-4",
+   "text": "No intersections, floating props, primitives standing in for approved assets, or bare flat scenery in any normal view.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "ART-5",
+   "text": "Native F25 forklift and native rigid at real scale; wheels, mast, doors and tail lift move as real parts.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "PLANT-1",
+   "text": "Player can complete all four legs by hand (deliver, park, return pickup, load) with no assist, using on-screen controls and using keyboard.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "PLANT-2",
+   "text": "Forks visibly enter the dolly fork channels; load attaches only on real contact and never jumps.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "PLANT-3",
+   "text": "Approach and insertion: both fork tips are in view. Once the tines are enclosed in the dolly: the channel openings, the position of the load and a clear route are in view. A genuine fork or side camera can be selected to check engagement. No see-through dolly and no lengthened forks. Mast or carriage steel does not dominate the picture.",
+   "revised": "26 December 2026, by Manuel, whom Tommy has put in charge of routine design choices. It replaces: Cab view at tail pickup and loaded travel shows tines, load and route; mast or carriage steel does not dominate the picture. Reason: the enclosed tines cannot be seen from any honest angle.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "PLANT-4",
+   "text": "Collisions are solid with no jam that needs a restart; forklift is parked behind the stage before the build.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "CREW-1",
+   "text": "Two crew carry every section with hands on it; no teleport, foot skating, or walking through fences, gates or stock.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "CREW-2",
+   "text": "Bolting and unbolting show hands at the bolt, with the tool sound at the action. Bolts and tin are counted correctly throughout.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "FLOW-1",
+   "text": "Order holds: rigid arrives, unloads, leaves only after unloading, plant parks, build, inspect, show, public leaves, rigid returns BEFORE loading, strike stock loaded, tin aboard, rigid departs, complete.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "FLOW-2",
+   "text": "Public and moving plant are never in the area together.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "FLOW-3",
+   "text": "Reached through the normal menu; leaving part way and returning resumes correctly; other jobs and existing saves unaffected.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "AUDIO-1",
+   "text": "Original Jim lines play at the right moment; no substitute voices; text matches the line.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "AUDIO-2",
+   "text": "Diesel, tail lift, doors, castors, barrier and ratchet sounds follow the action and stop with it.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "AUDIO-3",
+   "text": "Music and ambience are present, and their separate level controls can be reached from this job.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "UX-1",
+   "text": "No control or prompt covers another or the task, desktop and phone size; every touch target at least 44 px.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "UX-2",
+   "text": "Next action is always readable; no forced camera change takes control during manual driving.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "PERF-1",
+   "text": "Measured frame rate at desktop and phone size is stated, with the device it was measured on.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "PROOF-1",
+   "text": "1x recording with the original sound mix from normal menu entry, unedited, for each phase.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "PROOF-2",
+   "text": "Chrome and WebKit manual-play runs pass on the exact committed state.",
+   "status": "not_verified",
+   "evidence": null
+  },
+  {
+   "id": "PROOF-3",
+   "text": "Real iPhone play. Only Tommy can supply this.",
+   "status": "not_verified",
+   "evidence": null
+  }
+ ]
+}

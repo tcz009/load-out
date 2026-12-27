@@ -21,11 +21,12 @@
         "shiftVoices": 4,
         "priorityVoices": 39,
         "operationsVoices": 20,
-        "audioFiles": 326
+        "reactionVoices": 15,
+        "audioFiles": 341
       },
-      "audioCount": 326,
-      "treeSha256": "59cb0b08a5ae85f5af706ec2c15415877f3f2235b0d099e75243b09f28c724bc",
-      "license": "Owner-supplied for LOAD OUT (20 Dec 2026); 39 additional approved Jim takes generated from the two authorized 23 Dec 2026 batches, individually isolated clips and attribution in docs/review/jim-priority-recordings.md and docs/review/jim-active19-recordings.md; 20 operations/show reveal lines replaced with the original v4 Jim on 25 Dec 2026; 105 older v4 single takes gain-only remastered, all original 100 A/B cues untouched. See docs/review/jim-v4-consistency-20261225.md."
+      "audioCount": 341,
+      "treeSha256": "d0d86665dbee2c8e9c3171045dfefd78a6561cf22bf5536ea953a8fc541af446",
+      "license": "Owner-supplied for LOAD OUT (20 Dec 2026); 39 additional approved Jim takes generated from the two authorized 23 Dec 2026 batches, individually isolated clips and attribution in docs/review/jim-priority-recordings.md and docs/review/jim-active19-recordings.md; 20 operations/show reveal lines replaced with the original v4 Jim on 25 Dec 2026; 105 older v4 single takes gain-only remastered, all original 100 A/B cues untouched. 13 additionally approved reactive Jim recordings (25 Dec 2026) verified byte-for-byte, provenance in docs/review/jim-reactive-recordings-20261225.json; two owner-approved optional Tommy Easter eggs added 26 Dec 2026, original v4 bytes and provenance in docs/review/jim-tommy-easter-eggs-20261226.json. See docs/review/jim-v4-consistency-20261225.md."
     },
     {
       "id": "yard-mobile",

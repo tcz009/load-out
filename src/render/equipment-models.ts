@@ -3,6 +3,7 @@ import { equipmentDef } from '../game/equipment';
 import type { EquipmentDef } from '../game/types';
 import { KIT_CARGO_MODEL_IDS } from '../truss/kit-bench';
 import { ModelBuilder } from './model-builder';
+import { EQUIPMENT_MATERIAL } from './materials';
 import {buildPalletArt,PALLET_IDS,type PalletVariant} from './pallet-models';
 
 const SKY_METAL = '#dbe5f1';
@@ -489,23 +490,33 @@ function barrier(b: ModelBuilder, w: number, h: number, d: number, accent: strin
   }
 }
 
-function herasFence(b: ModelBuilder, w: number, h: number, accent: string): void {
+const HERAS_NATIVE_FRAME=0.085,HERAS_NATIVE_POST_INSET=0.07,HERAS_CREW_COLUMNS=42;
+function herasFence(b: ModelBuilder, w: number, h: number, accent: string, standalone=false): void {
   const top = h / 2 - 0.06;
   const bottom = -h / 2 + 0.24;
-  const frame = 0.085;
+  const frame = HERAS_NATIVE_FRAME;
   for (const y of [top, bottom]) b.box([w - 0.08, frame, frame], [0, y, 0], '#c7d1df', 0.025);
-  for (const sx of [-1, 1]) b.box([frame, top - bottom, frame], [sx * (w / 2 - 0.07), (top + bottom) / 2, 0], '#c7d1df', 0.025);
-  const cols = Math.max(5, Math.round(w * 2.2));
+  // The existing loading/showroom preview retains its original stylised
+  // carrying feet. The individually carried panel uses the SAME source frame,
+  // bare round uprights and independently fitted ground blocks instead.
+  const lower=standalone?-h/2+.04:bottom;
+  for (const sx of [-1, 1]) {
+    const p:[number,number,number]=[sx*(w/2-HERAS_NATIVE_POST_INSET),(top+lower)/2,0];
+    if(standalone)b.cylinder(frame/2,top-lower,p,'#c7d1df',[0,0,0],12);
+    else b.box([frame,top-bottom,frame],p,'#c7d1df',0.025);
+  }
+  const cols = standalone?HERAS_CREW_COLUMNS:Math.max(5, Math.round(w * 2.2));
+  const wire=standalone?.018:.042;
   for (let i = 1; i < cols; i += 1) {
     const x = -w / 2 + 0.08 + (i * (w - 0.16)) / cols;
-    b.box([0.042, top - bottom, 0.042], [x, (top + bottom) / 2, 0], '#aeb9ca', 0.015);
+    b.box([wire, top - bottom, wire], [x, (top + bottom) / 2, 0], '#aeb9ca', standalone?0:0.015);
   }
-  const rows = Math.max(3, Math.round(h * 1.3));
+  const rows = standalone?16:Math.max(3, Math.round(h * 1.3));
   for (let j = 1; j < rows; j += 1) {
     const y = bottom + (j * (top - bottom)) / rows;
-    b.box([w - 0.16, 0.04, 0.04], [0, y, 0], '#aeb9ca', 0.015);
+    b.box([w - 0.16, standalone?wire:0.04, standalone?wire:0.04], [0, y, standalone?.008:0], '#aeb9ca', standalone?0:0.015);
   }
-  for (const sx of [-1, 1]) b.box([0.17, 0.16, 0.58], [sx * (w / 2 - 0.28), -h / 2 + 0.1, 0], accent, 0.045);
+  if(!standalone)for (const sx of [-1, 1]) b.box([0.17, 0.16, 0.58], [sx * (w / 2 - 0.28), -h / 2 + 0.1, 0], accent, 0.045);
 }
 
 function pallet(b: ModelBuilder, w: number, h: number, d: number): void {
@@ -642,18 +653,37 @@ function cableProtector(b: ModelBuilder, w: number, h: number, d: number, yellow
   }
 }
 
-function rubberFenceFoot(b: ModelBuilder, w: number, h: number, d: number, accent: string): void {
+type FenceSocket={x:number;z:number};
+const FENCE_SOCKET_RADIUS=.116;
+// Ground-level fitted variant: rounded native rubber profile, with true open
+// socket bores through the upper layers instead of painted disks. The stock
+// preview remains unchanged. These are game art contacts, not installation advice.
+function fenceSocketLayer(b:ModelBuilder,w:number,d:number,height:number,y:number,corner:number,color:string,sockets:readonly FenceSocket[]){
+ const x=w/2,z=d/2,r=Math.min(corner,x*.8,z*.8),shape=new THREE.Shape();
+ shape.moveTo(-x+r,-z);shape.lineTo(x-r,-z);shape.quadraticCurveTo(x,-z,x,-z+r);shape.lineTo(x,z-r);shape.quadraticCurveTo(x,z,x-r,z);shape.lineTo(-x+r,z);shape.quadraticCurveTo(-x,z,-x,z-r);shape.lineTo(-x,-z+r);shape.quadraticCurveTo(-x,-z,-x+r,-z);
+ for(const p of sockets){const hole=new THREE.Path();hole.absarc(p.x,-p.z,FENCE_SOCKET_RADIUS,0,Math.PI*2,true);shape.holes.push(hole);}
+ b.addGeometry(new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,steps:1,curveSegments:10}),color,[0,y,0],[-Math.PI/2,0,0]);
+}
+function rubberFenceFoot(b: ModelBuilder, w: number, h: number, d: number, accent: string, crewSockets?:readonly FenceSocket[]): void {
   const floor = -h / 2;
   const baseH = 0.348;
   const l = w - 0.09;
   const width = d - 0.104;
   b.box([l, 0.076, width], [0, floor + 0.038, 0], '#24292f', 0.033);
-  b.box([l - 0.047, baseH, width - 0.049], [0, floor + baseH / 2 + 0.043, 0], '#414951', 0.082);
-  b.box([l - 0.22, 0.042, width - 0.20], [0, floor + baseH + 0.031, 0], '#515b64', 0.02);
-  for (const x of [-0.365, 0, 0.365]) {
-    const top = floor + baseH + 0.062;
-    b.cylinder(0.103, 0.024, [x, top - 0.004, 0], '#222a31', [0, 0, 0], 14);
-    b.cylinder(0.072, 0.021, [x, top + 0.001, 0], '#10171d', [0, 0, 0], 14);
+  if(crewSockets){
+    // Same native body, inset cap and reflector strips. The fitted cap is
+    // slightly wider across its sockets to keep material around each bore.
+    fenceSocketLayer(b,l-.047,width-.049,baseH,floor+.043,.082,'#414951',crewSockets);
+    fenceSocketLayer(b,l-.22,width-.08,.042,floor+baseH+.01,.02,'#515b64',crewSockets);
+    for(const p of crewSockets)b.cylinder(.108,.004,[p.x,floor+.079,p.z],'#10171d',[0,0,0],14);
+  }else{
+    b.box([l - 0.047, baseH, width - 0.049], [0, floor + baseH / 2 + 0.043, 0], '#414951', 0.082);
+    b.box([l - 0.22, 0.042, width - 0.20], [0, floor + baseH + 0.031, 0], '#515b64', 0.02);
+    for (const x of [-0.365, 0, 0.365]) {
+      const top = floor + baseH + 0.062;
+      b.cylinder(0.103, 0.024, [x, top - 0.004, 0], '#222a31', [0, 0, 0], 14);
+      b.cylinder(0.072, 0.021, [x, top + 0.001, 0], '#10171d', [0, 0, 0], 14);
+    }
   }
   for (const sx of [-1, 1]) {
     b.box([0.237, 0.033, width - 0.194], [sx * (l / 2 - 0.237), floor + baseH + 0.055, 0], accent, 0.009);
@@ -993,6 +1023,39 @@ export function disposeEquipmentPrototypes(): void {
     });
   }
   prototypes.clear();
+}
+
+export type HerasCrewInventoryId='heras_fence'|'fence_foot';
+export type HerasCrewInventoryContact={
+ assetId:HerasCrewInventoryId;source:'native-equipment-model';gripHeight:number;gripHalfSpan:number;
+ posts:readonly [number,number,number][];sockets:readonly [number,number,number][];
+ width:number;height:number;depth:number;socketRadius:number;socketDepth:number;
+};
+/** The standalone inventory panel's outer upright positions, at the game job
+ * width. The native source dimensions are cargo cells, not real measurement. */
+export function herasInventoryPostOffset(width:number){
+ const [w]=equipmentDef('heras_fence').dims;
+ return (w/2-HERAS_NATIVE_POST_INSET)*width/(w-2*HERAS_NATIVE_POST_INSET+HERAS_NATIVE_FRAME);
+}
+/** Owned standalone inventory scene variant. No change to the canonical
+ * loading prototypes or thumbnails: use the existing source renderer,
+ * native palette and hardware, not a second anonymous training shape. */
+export function buildHerasCrewInventory(id:HerasCrewInventoryId,options:{width:number;height:number;depth?:number;socketSpread?:number}):THREE.Group{
+ const def=equipmentDef(id),[w,h,d]=def.dims,b=new ModelBuilder();
+ const depth=options.depth??.30,spread=options.socketSpread??.082;
+ const crewSockets:readonly FenceSocket[]=id==='fence_foot'?[{x:-.365,z:0},{x:.365,z:0},{x:0,z:-spread*(d-.104)/depth},{x:0,z:spread*(d-.104)/depth}]:[];
+ if(id==='heras_fence')herasFence(b,w,h,def.accent,true);else rubberFenceFoot(b,w,h,d,def.accent,crewSockets);
+ const native=b.build('Native inventory · '+def.name,EQUIPMENT_MATERIAL.clone()),bounds=new THREE.Box3().setFromObject(native),size=bounds.getSize(new THREE.Vector3()),centre=bounds.getCenter(new THREE.Vector3());
+ const sx=options.width/size.x,sy=options.height/size.y,sz=id==='fence_foot'?depth/size.z:sx;
+ native.scale.set(sx,sy,sz);native.position.set(-centre.x*sx,-bounds.min.y*sy,-centre.z*sz);
+ const root=new THREE.Group();root.name='Inventory · '+id;root.add(native);root.userData.typeId=id;root.userData.ownedTrainingArt=true;
+ const local=(x:number,y:number,z:number):[number,number,number]=>[(x-centre.x)*sx,(y-bounds.min.y)*sy,(z-centre.z)*sz];
+ const postX=w/2-HERAS_NATIVE_POST_INSET,slotTop=-h/2+.40;
+ const contact:HerasCrewInventoryContact={assetId:id,source:'native-equipment-model',gripHeight:id==='heras_fence'?.94:local(0,slotTop,0)[1],gripHalfSpan:id==='heras_fence'?2*(w-.16)/HERAS_CREW_COLUMNS*sx:.23,
+   posts:id==='heras_fence'?[local(-postX,bounds.min.y,0),local(postX,bounds.min.y,0)]:[],
+   sockets:id==='fence_foot'?crewSockets.map(p=>local(p.x,slotTop,p.z)):[],
+   width:size.x*sx,height:size.y*sy,depth:size.z*sz,socketRadius:id==='fence_foot'?FENCE_SOCKET_RADIUS*Math.min(sx,sz):0,socketDepth:id==='fence_foot'?(.40-.081)*sy:0};
+ root.userData.herasInventoryContact=contact;return root;
 }
 
 /** Small side-on render source for menu cards and manifest chips. */

@@ -2,6 +2,7 @@ import {expect,test} from '@playwright/test';
 import {SITE_KEY,SITE_LOADS,SITE_SLOTS,initialSite} from '../../src/barrier/working-site-plan';
 import {STAGE_PED_SECTIONS,SHOW_PRIMARY_PARK,SHOW_HELPER_PARK} from '../../src/barrier/stage-ped-plan';
 import {openWorkshopJob} from './helpers';
+import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {BARRIER_FAMILIES,barrierKey} from '../../src/barrier/barrier-progression';
 import {LOGISTICS_JOBS} from '../../src/barrier/logistics-plan';
 import {ARTIC_JOBS} from '../../src/barrier/artic-unload-state';
@@ -45,7 +46,7 @@ test('saved post-cleaning get-out resumes solo Ped recovery before moving plant 
 });
 test('fresh Main Mojo Full Auto builds the entire real site before public admission with all carts and plant parked',async({page},info)=>{
  test.setTimeout(1800000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:844,height:390});
- await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();const s=page.locator('.ws-shift');
+ await seedBarrierPrerequisites(page,'working-site');await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();const s=page.locator('.ws-shift');
  await expect(s).toHaveAttribute('data-rendered','true',{timeout:60000});await expect(s).toHaveAttribute('data-fitted','0');await expect(s).toHaveAttribute('data-public-count','0');
  await page.evaluate(()=>{const timer=setInterval(()=>{const r=document.querySelector('.ws-shift');if(!r){clearInterval(timer);return;}console.log('FULL-SITE',JSON.stringify(Object.fromEntries(['phase','fitted','stagePedInstalled','stagePedStack','buggiesParked','buggyBlockedBy','truckState','showPlantParked','handoverStep','auto','x','z','helperX','helperZ'].map(k=>[k,(r as HTMLElement).dataset[k]]))));},10000);});page.on('console',m=>{if(m.text().startsWith('FULL-SITE'))console.log(m.text());});
  await s.evaluate(root=>{const observer=new MutationObserver(()=>{if(root.getAttribute('data-phase')==='show'&&root.getAttribute('data-auto')==='true'){(root.querySelector('[data-ws=auto]') as HTMLButtonElement).click();observer.disconnect();}});observer.observe(root,{attributes:true,attributeFilter:['data-phase']});});

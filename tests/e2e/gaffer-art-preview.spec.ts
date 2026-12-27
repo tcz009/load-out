@@ -1,8 +1,8 @@
-import {openWorkshopJob,skipVisibleGafferCinematic} from './helpers';
+import {openWorkshopJob} from './helpers';
 import { expect, test } from '@playwright/test';
 
 for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
-  test(`compact animated Gaffer comms leave the forklift view clear at ${width}×${height}`, async ({ page }, info) => {
+  test(`Gaffer captions leave the forklift view clear at ${width}×${height}`, async ({ page }, info) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await page.waitForFunction(() => (window as any).__loadoutReady === true);
@@ -21,7 +21,7 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
     if (height === 844) await page.screenshot({ path: info.outputPath('home.png') });
     await openWorkshopJob(page,'open-forklift-frenzy');
     // Capture the actual live comms geometry in one browser turn. On a slow
-    // renderer a short clip can expire between otherwise valid locator reads.
+    // renderer a short line can expire between otherwise valid locator reads.
     await page.evaluate(() => {
       const target = window as any;
       target.__gafferArtProof = null;
@@ -35,21 +35,19 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
       let pending = false;
       const read = () => {
         if (pending) return;
-        const cinematic = find('[data-testid=gaffer-cinematic]');
-        if (!cinematic || !visible(cinematic)) return;
+        const speech = find('.audio-subtitle-layer[data-event="forklift.start"][data-visible=true]');
+        if (!speech || !visible(speech)) return;
         pending = true;
-        // The existing radio CSS has a 140 ms entry transform. Sample the
+        // The caption strip slides in from the side for about 200 ms. Sample the
         // first stable real frame, not its intermediate slide-in geometry.
         window.setTimeout(() => {
         pending = false;
-        if (!cinematic.isConnected || !visible(cinematic)) return;
+        if (!speech.isConnected || !visible(speech)) return;
         const subtitle = find('.audio-subtitle-layer');
         const image = subtitle?.querySelector('img') ?? null;
-        // Measure the real elements, never replace the clip or pause its timer.
+        // Measure the real elements, never replace the line or pause its timer.
         target.__gafferArtProof = {
-          kind: cinematic.getAttribute('data-kind'),
-          parent: cinematic.parentElement?.id,
-          videoWidth: rect(cinematic.querySelector('video'))?.width,
+          cutouts: document.querySelectorAll('.gc-layer, .ff-root video').length,
           oldPortraitHidden: !visible(image),
           oldPortraitSrc: image?.getAttribute('src') ?? '',
           radio: rect(subtitle),
@@ -64,7 +62,7 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
           hydraulics: rect(find('.ff-hydraulics')),
         };
         observer.disconnect();
-        }, 180);
+        }, 450);
       };
       const observer = new MutationObserver(read);
       observer.observe(document.body, { childList: true, subtree: true, attributes: true });
@@ -72,11 +70,9 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
     await page.locator('.ff-level[data-index="0"]').click();
     await expect.poll(() => page.evaluate(() => (window as any).__gafferArtProof), { timeout: 20_000 }).not.toBeNull();
     const proof = await page.evaluate(() => (window as any).__gafferArtProof);
-    expect(proof.kind).toBe('intro');
-    expect(proof.parent).toBe('gaffer-subtitle');
+    expect(proof.cutouts).toBe(0);
     expect(proof.oldPortraitHidden).toBe(true);
     expect(proof.oldPortraitSrc).not.toMatch(/.+/);
-    expect(proof.videoWidth).toBeLessThanOrEqual(54);
     const { radio, canvas, header, controls, prompt, dock, secondary, stick, objective, hydraulics } = proof;
     expect(radio).not.toBeNull();
     expect(canvas).not.toBeNull();
@@ -106,7 +102,6 @@ for (const [width, height] of [[390, 844], [320, 568], [844, 390]]) {
       expect(objective.y + objective.height).toBeLessThanOrEqual(stick.y);
     }
     await page.screenshot({ path: info.outputPath('forklift.png') });
-    await skipVisibleGafferCinematic(page);
     await page.getByRole('button', { name: 'Switch camera' }).click();
     await expect.poll(() => page.evaluate(() => (window as any).__loadout.forklift.cameraMode)).toBe('cab');
   });

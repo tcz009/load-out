@@ -38,3 +38,41 @@
 .bl-sheet-svg{width:100%;max-height:160px;display:block;border:1px solid #a4b4c5;margin:5px 0;background:#f9fafb}
 
 .bl-survey-board{position:absolute;inset:0;padding:5px;background:#f9fafb;display:grid;place-items:center;overflow:hidden}.bl-survey-board .bl-sheet-svg{width:100%;height:100%;max-height:none;margin:0;border:0;object-fit:contain}.bl-shift[data-phase=survey] .bl-view{flex:1;min-height:220px}
+
+/* Avoid duplicating the same line in the ChapterVoice console once the live
+   region is actually docked. Its own visibility/settings remain unchanged. */
+.bl-shift[data-dialogue-docked=true] .bl-voice { display: none; }
+/* Shared delivery/build radio: a measured in-flow gutter above the variable
+   console keeps the persistent caption off both the UI and the playable scene. */
+.bl-shift[data-dialogue-docked=true] .bl-view {
+  min-height: 0;
+  margin-bottom: var(--workshop-radio-gap, 0px);
+}
+#gaffer-subtitle[data-dock=workshop] {
+  top: auto;
+  bottom: var(--workshop-radio-bottom, 12px);
+  left: 50%;
+  right: auto;
+  width: max-content;
+  max-width: min(calc(100vw - 24px), 620px);
+  transform: translateX(-50%);
+  transition-property: opacity;
+  box-sizing: border-box;
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #gaffer-subtitle[data-dock=workshop] { padding: 4px 10px; border-radius: 10px; }
+  #gaffer-subtitle[data-dock=workshop] .audio-subtitle-text { font-size: 13px; }
+  /* Use the available width in landscape, rather than spending half the
+     height on a brief above the buttons. Keep survey's large count sheet
+     unchanged. This arrangement stays stable when a cue ends. */
+  .bl-shift:not([data-phase=survey]) .bl-console {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 5px 12px;
+    padding-block: 6px;
+  }
+  .bl-shift:not([data-phase=survey]) .bl-console > .bl-brief { grid-column: 1; }
+  .bl-shift:not([data-phase=survey]) .bl-console > .bl-voice { grid-column: 1; }
+  .bl-shift:not([data-phase=survey]) .bl-console > .bl-controls { grid-column: 2; grid-row: 1 / span 3; }
+  .bl-shift:not([data-phase=survey]) .bl-console > small { grid-column: 1; }
+}

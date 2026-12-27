@@ -1,0 +1,116 @@
+{
+ "note": "F25 driving nose first up the middle, forks 0.45 m above their rest. Heights checked against the real models. y is the machine origin, pitch is radians nose up.",
+ "state": "rampsDeployed",
+ "machine": "F25",
+ "forkTop": 0.625,
+ "tolerance": {
+  "height": 0.02,
+  "pitch": 0.01
+ },
+ "poses": [
+  { "z": -20, "y": 0, "pitch": 0, "rearAxle": 0.303, "frontAxle": 0.34, "on": [ "ground", "ground" ], "clearance": 0.14
+  },
+  { "z": -19.75, "y": 0, "pitch": 0, "rearAxle": 0.303, "frontAxle": 0.34, "on": [ "ground", "ground" ], "clearance": 0.14
+  },
+  { "z": -19.5, "y": 0, "pitch": 0, "rearAxle": 0.303, "frontAxle": 0.34, "on": [ "ground", "ground" ], "clearance": 0.14
+  },
+  { "z": -19.25, "y": 0, "pitch": 0, "rearAxle": 0.303, "frontAxle": 0.34, "on": [ "ground", "ground" ], "clearance": 0.14
+  },
+  { "z": -19, "y": 0, "pitch": 0, "rearAxle": 0.303, "frontAxle": 0.34, "on": [ "ground", "ground" ], "clearance": 0.14
+  },
+  { "z": -18.75, "y": 0, "pitch": 0, "rearAxle": 0.303, "frontAxle": 0.34, "on": [ "ground", "ground" ], "clearance": 0.14
+  },
+  { "z": -18.5, "y": 0, "pitch": 0, "rearAxle": 0.303, "frontAxle": 0.34, "on": [ "ground", "ground" ], "clearance": 0.0919
+  },
+  { "z": -18.25, "y": 0.0034, "pitch": 0.0044, "rearAxle": 0.303, "frontAxle": 0.3469, "on": [ "ground", "ramp-left" ], "clearance": 0.0575
+  },
+  { "z": -18, "y": 0.0269, "pitch": 0.0343, "rearAxle": 0.303, "frontAxle": 0.3935, "on": [ "ground", "ramp-left" ], "clearance": 0.0763
+  },
+  { "z": -17.75, "y": 0.0483, "pitch": 0.0612, "rearAxle": 0.303, "frontAxle": 0.4353, "on": [ "ground", "ramp-left" ], "clearance": 0.0891
+  },
+  { "z": -17.5, "y": 0.0698, "pitch": 0.0881, "rearAxle": 0.303, "frontAxle": 0.4771, "on": [ "ground", "ramp-left" ], "clearance": 0.0989
+  },
+  { "z": -17.25, "y": 0.0915, "pitch": 0.115, "rearAxle": 0.303, "frontAxle": 0.5188, "on": [ "ground", "ramp-left" ], "clearance": 0.0833
+  },
+  { "z": -17, "y": 0.1173, "pitch": 0.1468, "rearAxle": 0.303, "frontAxle": 0.5677, "on": [ "ground", "ramp-left" ], "clearance": 0.0784
+  },
+  { "z": -16.75, "y": 0.1533, "pitch": 0.1907, "rearAxle": 0.303, "frontAxle": 0.635, "on": [ "ground", "ramp-left" ], "clearance": 0.1
+  },
+  { "z": -16.5, "y": 0.208, "pitch": 0.2128, "rearAxle": 0.3394, "frontAxle": 0.7051, "on": [ "ramp-left", "ramp-left" ], "clearance": 0.111
+  },
+  { "z": -16.25, "y": 0.2662, "pitch": 0.2309, "rearAxle": 0.3827, "frontAxle": 0.7757, "on": [ "ramp-left", "ramp-left" ], "clearance": 0.1202
+  },
+  { "z": -16, "y": 0.3245, "pitch": 0.249, "rearAxle": 0.426, "frontAxle": 0.8462, "on": [ "ramp-left", "ramp-left" ], "clearance": 0.1294
+  },
+  { "z": -15.75, "y": 0.3829, "pitch": 0.267, "rearAxle": 0.4693, "frontAxle": 0.9167, "on": [ "ramp-left", "ramp-left" ], "clearance": 0.138
+  },
+  { "z": -15.5, "y": 0.4415, "pitch": 0.2851, "rearAxle": 0.5129, "frontAxle": 0.9871, "on": [ "ramp-left", "ramp-left" ], "clearance": 0.1459
+  },
+  { "z": -15.25, "y": 0.5147, "pitch": 0.2851, "rearAxle": 0.5861, "frontAxle": 1.0603, "on": [ "ramp-left", "ramp-left" ], "clearance": 0.1459
+  },
+  { "z": -15, "y": 0.588, "pitch": 0.2851, "rearAxle": 0.6594, "frontAxle": 1.1336, "on": [ "ramp-left", "ramp-left" ], "clearance": 0.1347
+  },
+  { "z": -14.75, "y": 0.6655, "pitch": 0.2903, "rearAxle": 0.7326, "frontAxle": 1.2146, "on": [ "ramp-left", "lower" ], "clearance": 0.2074
+  },
+  { "z": -14.5, "y": 0.7179, "pitch": 0.2645, "rearAxle": 0.8064, "frontAxle": 1.25, "on": [ "ramp-left", "lower" ], "clearance": 0.1649
+  },
+  { "z": -14.25, "y": 0.7515, "pitch": 0.2149, "rearAxle": 0.8812, "frontAxle": 1.25, "on": [ "ramp-left", "lower" ], "clearance": 0.1146
+  },
+  { "z": -14, "y": 0.7862, "pitch": 0.1654, "rearAxle": 0.9567, "frontAxle": 1.25, "on": [ "ramp-left", "lower" ], "clearance": 0.089
+  },
+  { "z": -13.75, "y": 0.822, "pitch": 0.116, "rearAxle": 1.0327, "frontAxle": 1.25, "on": [ "ramp-left", "lower" ], "clearance": 0.0925
+  },
+  { "z": -13.5, "y": 0.8589, "pitch": 0.0666, "rearAxle": 1.1093, "frontAxle": 1.25, "on": [ "ramp-left", "lower" ], "clearance": 0.1213
+  },
+  { "z": -13.25, "y": 0.904, "pitch": 0.0076, "rearAxle": 1.2011, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.1427
+  },
+  { "z": -13, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -12.75, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -12.5, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -12.25, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -12, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -11.75, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -11.5, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -11.25, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -11, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -10.75, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -10.5, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -10.25, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -10, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -9.75, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -9.5, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -9.25, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -9, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -8.75, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -8.5, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -8.25, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -8, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -7.75, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -7.5, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  },
+  { "z": -7.25, "y": 0.91, "pitch": 0, "rearAxle": 1.213, "frontAxle": 1.25, "on": [ "lower", "lower" ], "clearance": 0.14
+  }
+ ]
+}

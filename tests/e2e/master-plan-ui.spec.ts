@@ -80,9 +80,11 @@ test('Home, Settings and the Fleet Showroom pass a full WCAG A/AA axe scan', asy
   await boot(page);
   const scan = async (label: string) => {
     await page.waitForTimeout(350);
-    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(results.violations, `${label}: ${results.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', ')}`).toEqual([]);
   };
+  await expect(page.getByTestId('home-flagship')).toHaveAccessibleName(/Field to Festival.*Start show build/);
+  await expect(page.locator('[data-action="open-main-stage-build"]')).toHaveAccessibleName(/Main Stage Full Barrier Build.*Start/);
   await scan('Home');
   await page.locator('[data-nav="settings"]').click();
   await scan('Settings');
@@ -90,5 +92,7 @@ test('Home, Settings and the Fleet Showroom pass a full WCAG A/AA axe scan', asy
   await openWorkshopJob(page,'open-vehicle-showroom');
   await page.waitForFunction(() => (window as any).__loadout.showroom?.getDebugState().ready === true, undefined, { timeout: 120_000 });
   await page.waitForTimeout(700);
+  const vehicle = page.locator('[data-vs-vehicle="compact-electric"]');
+  await expect(vehicle).toHaveAccessibleName(/Compact Electric/i);
   await scan('Fleet Showroom');
 });

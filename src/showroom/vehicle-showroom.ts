@@ -1935,7 +1935,7 @@ export class VehicleShowroom {
           const isNew = vehicle.status !== 'gameplay';
           return `
             <button type="button" class="vs-vehicle" data-vs-vehicle="${vehicle.id}" aria-pressed="false"
-              aria-label="Select ${escapeHtml(vehicle.name)}. ${escapeHtml(vehicle.classLabel)}. ${escapeHtml(statusLabel(vehicle.status))}.${isFleetMapped(vehicle) ? ' Supplied DeepSeek Fleet v1.1 GLB with procedural fallback.' : ' Procedural only.'}">
+              aria-description="${escapeHtml(vehicle.name)}. ${escapeHtml(vehicle.classLabel)}. ${escapeHtml(statusLabel(vehicle.status))}.${isFleetMapped(vehicle) ? ' Supplied DeepSeek Fleet v1.1 GLB with procedural fallback.' : ' Procedural only.'}">
               <span class="vs-vehicle-badge" style="--badge:${vehicle.factoryColour};--badge-ink:${isLightHex(vehicle.factoryColour) ? '#07101f' : '#ffffff'}">${vehicle.badge}</span>
               <span class="vs-vehicle-copy">
                 <span class="vs-vehicle-name">${escapeHtml(vehicle.short)}</span>

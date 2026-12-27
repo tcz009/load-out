@@ -25,7 +25,7 @@ OUTPUT = ROOT / "src/ops-index/media-facts.generated.json"
 AUDIO_DATA = ROOT / "src/game/audio-data"
 MEDIA_SUFFIXES = {".mp3", ".m4a", ".wav", ".ogg", ".mp4", ".webm"}
 VOICE_PACKS = ("cues.json", "crew-voice-cues.json", "shift-voice-cues.json",
-               "priority-voice-cues.json", "operations-voice-cues.json")
+               "priority-voice-cues.json", "operations-voice-cues.json", "reaction-voice-cues.json")
 # Exclude registries/diagnostic references and operational-manual text: those
 # do not constitute a real gameplay caller. Known prefix-generated events
 # below are traced to their actual consuming source.
@@ -34,7 +34,7 @@ EXCLUDED = {
     "src/game/audio-yard.ts", "src/game/audio-music.ts",
     "src/game/voice-clips.ts", "src/game/dialogue.ts",
     "src/game/creative-voice.ts", "src/ui/cue-audit.ts",
-    "src/ui/gaffer-cinematic.ts", "src/game/written-banter.ts",
+    "src/game/written-banter.ts",
 }
 
 def git_base() -> str:

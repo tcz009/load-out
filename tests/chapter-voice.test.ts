@@ -99,4 +99,13 @@ describe('chapter voice mapping', () => {
     expect(stop).toHaveBeenCalledTimes(1);
     expect(node.hidden).toBe(true);
   });
+  it('an immediate reaction cannot displace a pending chapter, queue behind a busy voice, or intercept controls', () => {
+    vi.useFakeTimers();const {state,node,request,stop,voice}=harness();
+    voice.enter('delivery','tutorial.select');expect(voice.react(['gaffer.reaction.lorry'])).toBeNull();expect(request).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(100);expect(request).toHaveBeenCalledTimes(1);expect(voice.react(['gaffer.reaction.lorry'])).toBeNull();
+    Object.assign(state,{busy:false,active:false});vi.advanceTimersByTime(100);expect(node.hidden).toBe(true);
+    expect(voice.react(['gaffer.reaction.lorry'])?.event).toBe('gaffer.reaction.lorry');expect(node.textContent).toContain('GAFFER · Steady!');
+    expect(voice.react(['gaffer.reaction.fence'])).toBeNull();expect(request).toHaveBeenCalledTimes(2);
+    voice.destroy();expect(stop).toHaveBeenCalledTimes(1);expect(node.hidden).toBe(true);
+  });
 });

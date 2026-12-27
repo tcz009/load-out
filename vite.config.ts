@@ -3,11 +3,17 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+// supplied by the release owner from the exact verified tracked source tree
+const suppliedBuildId = process.env.LOADOUT_BUILD_ID?.trim();
+if (suppliedBuildId && !/^[0-9a-f]{40}$/.test(suppliedBuildId)) throw new Error('LOADOUT_BUILD_ID must be the exact 40-character source tree hash');
+const buildId = suppliedBuildId || 'unverified';
+const buildIdentity = { version: pkg.version, buildId };
 
 export default defineConfig({
   base: './',
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_BUILD_ID__: JSON.stringify(buildId),
   },
   plugins: [
     {
@@ -16,13 +22,19 @@ export default defineConfig({
         this.emitFile({
           type: 'asset',
           fileName: 'version.json',
-          source: `${JSON.stringify({ name: 'LOAD OUT – Event Crew Simulator', version: pkg.version })}\n`,
+          source: `${JSON.stringify({ name: 'LOAD OUT – Event Crew Simulator', ...buildIdentity })}\n`,
+        });
+        this.emitFile({
+          type: 'asset',
+          fileName: 'pwa-build-identity.js',
+          source: `self.__LOADOUT_BUILD_IDENTITY__=Object.freeze(${JSON.stringify(buildIdentity)});\n`,
         });
       },
     },
     VitePWA({
-      registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      // Explicit app-controlled registration and safe-menu update acceptance.
+      registerType: 'prompt',
+      injectRegister: null,
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       manifest: {
         name: 'LOAD OUT – Event Crew Simulator',
@@ -42,19 +54,20 @@ export default defineConfig({
         ],
       },
       workbox: {
+        importScripts: ['pwa-build-identity.js', 'pwa-update-guard.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,webmanifest,m4a,mp3,ogg,wav,glb}'],
         // The 23 supplied fleet GLBs (~12 MB) are lazy on-demand art, not app shell.
         // Keep them out of install-time precache; fetch them through the versioned
         // runtime cache below. Before a vehicle is cached, offline use keeps the
-        // procedural rig fallback. Gaffer's smaller bundled GLB stays precached.
+        // procedural rig fallback. The one V3 Jim is precached; his retired rigs are not.
         // The developer diagnostics panel is a lazy, opt-in chunk (?diag=1) and must
         // not be install-time precached: normal players never fetch or execute it.
         // The 11 tiny Help posters are app art, while full films stream only on selection.
-        globIgnores: ['help-videos/*.mp4', 'assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/**', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/**','assets/blueprint-kit/images/pit-*.png','assets/blueprint-kit/images/queue-belt-*.png','assets/prolight-kit/**', 'assets/models/venues/**','assets/venue-previews/**','assets/medical-kit/**','assets/security-kit/**','assets/festival-entrance-kit/**','assets/touring-transport/**', '**/diagnostics-*'],
+        globIgnores: ['pwa-build-identity.js','pwa-update-guard.js','help-videos/*.mp4', 'assets/models/vehicles/**', 'assets/models/forklifts/**', 'assets/models/flatbeds/**', 'assets/models/telehandlers/**', 'assets/models/gaffer/gaffer-cinematics.glb', 'assets/gaffer-rig-*.glb', 'audio/packs/**', 'audio/voice/**', 'assets/festival-kit/**', 'assets/blueprint-kit/models/**','assets/blueprint-kit/images/pit-*.png','assets/blueprint-kit/images/queue-belt-*.png','assets/prolight-kit/**', 'assets/models/venues/**','assets/venue-previews/**','assets/medical-kit/**','assets/site-service-kit/**','assets/security-kit/**','assets/festival-entrance-kit/**','assets/touring-transport/**', '**/diagnostics-*'],
         runtimeCaching: [
           {
             // Venue exteriors, festival welfare/entrance art and thumbnails are on-demand.
-            urlPattern: ({url}) => /\/assets\/(?:models\/venues|venue-previews|(?:medical-kit|security-kit|festival-entrance-kit|touring-transport)\/(?:models|images))\/[^/]+\.(?:glb|png)$/.test(url.pathname),
+            urlPattern: ({url}) => /\/assets\/(?:models\/venues|venue-previews|(?:medical-kit|security-kit|festival-entrance-kit|touring-transport|site-service-kit)\/(?:models|images))\/[^/]+\.(?:glb|png)$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {cacheName:'loadout-venue-exteriors-v1', cacheableResponse:{statuses:[200]},expiration:{maxEntries:32,maxAgeSeconds:30*24*60*60}},
           },
@@ -144,7 +157,7 @@ export default defineConfig({
           {
             // Remastered newer Jim clips use a separate cache so an existing
             // installed PWA cannot keep playing the pre-v4 / pre-level masters.
-            urlPattern: ({ url }) => /\/audio\/packs\/gaffer\/(?:crew|v3|ops)\/.+\.mp3$/.test(url.pathname),
+            urlPattern: ({ url }) => /\/audio\/packs\/gaffer\/(?:crew|v3|ops|reactions)\/.+\.mp3$/.test(url.pathname),
             handler: 'CacheFirst',
             options: {
               cacheName: 'loadout-jim-v4-20261225',
@@ -167,8 +180,9 @@ export default defineConfig({
         ],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
-        clientsClaim: true,
-        skipWaiting: true,
+        // Never activate a waiting update from a running shift; the guard decides.
+        clientsClaim: false,
+        skipWaiting: false,
         // Artwork uses ?v=<manifestVersion> cache tokens from src/assets. Workbox
         // must still match those requests to the unversioned precache entries offline.
         ignoreURLParametersMatching: [/.*/],

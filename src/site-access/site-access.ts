@@ -1,6 +1,7 @@
 import {markCrew,readTraining} from '../venues/creative-career';
 import {SITE_SHIFTS,readSiteShifts,recordSiteShift,siteShiftAvailable,type SiteShiftId} from './site-progression';
 import {openAccessRound,type AccessRound} from './access-round';
+import {openPhysicalAccessRound,type PhysicalAccessRound} from './physical-access-round';
 import {ChippyCrew} from './chippy-crew';
 import './crew-view.css';
 import * as T from 'three';
@@ -82,24 +83,24 @@ class IntroSiteAccess{
  destroy(){this.abort.abort();this.observer.disconnect();const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),tex=new Set<T.Texture>();const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const t of Object.values(m))if(t instanceof T.Texture)tex.add(t);}}});collect(this.scene);for(const m of this.templates.values())collect(m);for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of tex)t.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
 
-type ActiveShift=IntroSiteAccess|AccessRound|ChippyCrew;
+type ActiveShift=IntroSiteAccess|AccessRound|ChippyCrew|PhysicalAccessRound;
 /** The original route still launches directly. "Shifts" opens the ranked jobs menu.
  * A separate Chippy tile may pass mode='chippy' to this same managed overlay. */
 export class SiteAccess{
  readonly root:HTMLElement;private menu:HTMLElement;private active:ActiveShift|null=null;private opening=false;private destroyed=false;private request=0;private abort=new AbortController();
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private mode:'site'|'chippy'){
   this.root=document.createElement('section');this.root.className='bc-hub site-shift-hub';this.menu=document.createElement('div');this.menu.className='bc-hub-menu';this.root.append(this.menu);host.append(this.root);
-  this.menu.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!b||b.disabled)return;const action=b.dataset.shifts;if(action==='exit'){this.exit();return;}if(action==='site'||action==='chippy'){this.mode=action;this.renderMenu();return;}const id=b.dataset.shift as SiteShiftId;if(id)void this.start(id);},{signal:this.abort.signal});
+  this.menu.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button');if(!b||b.disabled)return;const action=b.dataset.shifts;if(action==='exit'){this.exit();return;}if(action==='physical-delivery'){void this.start('delivery',false,true);return;}if(action==='site'||action==='chippy'){this.mode=action;this.renderMenu();return;}const id=b.dataset.shift as SiteShiftId;if(id)void this.start(id);},{signal:this.abort.signal});
   this.menu.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.exit();}},{signal:this.abort.signal});
   this.renderMenu();
  }
  private renderMenu(){
   const results=readSiteShifts(),trained=readTraining().includes('Site access');
   const jobs=SITE_SHIFTS.filter(j=>this.mode==='site'?!j.id.startsWith('chippy'):j.id.startsWith('chippy'));
-  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>'+(this.mode==='site'?'Site Access Crew':'Chippy Crew')+'</h2></div><button type="button" data-shifts="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Pick your shift</h3><p>Earn a clear result to unlock harder jobs. These are fictional game skills, not real qualifications.</p><div class="bc-hub-grid">'+jobs.map(j=>{const allowed=siteShiftAvailable(j.id,results,trained);const stars=results[j.id]??(j.id==='induction'&&trained?3:0);return '<button type="button" data-shift="'+j.id+'"'+(!allowed?' disabled':'')+'><div class="bc-job-copy"><small>'+j.rank+(stars?' · '+'★'.repeat(stars):'')+(!allowed?' · LOCKED':'')+'</small><strong>'+j.title+'</strong><span>'+j.detail+(!allowed?' Finish the previous shift first.':'')+'</span></div></button>';}).join('')+'</div><p><button type="button" data-shifts="'+(this.mode==='site'?'chippy':'site')+'">'+(this.mode==='site'?'Chippy Crew →':'← Site Access Crew')+'</button></p><p data-sa-loadstatus aria-live="polite"></p></div>';
+  this.menu.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>'+(this.mode==='site'?'Site Access Crew':'Chippy Crew')+'</h2></div><button type="button" data-shifts="exit">Back to Home</button></header><div class="bc-hub-body"><h3>Pick your shift</h3><p>Earn a clear result to unlock harder jobs. These are fictional game skills, not real qualifications.</p><div class="bc-hub-grid">'+jobs.map(j=>{const allowed=siteShiftAvailable(j.id,results,trained);const stars=results[j.id]??(j.id==='induction'&&trained?3:0);return '<button type="button" data-shift="'+j.id+'"'+(!allowed?' disabled':'')+'><div class="bc-job-copy"><small>'+j.rank+(stars?' · '+'★'.repeat(stars):'')+(!allowed?' · LOCKED':'')+'</small><strong>'+j.title+'</strong><span>'+j.detail+(!allowed?' Finish the previous shift first.':'')+'</span></div></button>';}).join('')+'</div><p><button type="button" data-shifts="'+(this.mode==='site'?'chippy':'site')+'">'+(this.mode==='site'?'Chippy Crew →':'← Site Access Crew')+'</button></p>'+(this.mode==='site'&&siteShiftAvailable('delivery',results,trained)?'<p><button type="button" data-shifts="physical-delivery">3D Delivery Round (pilot)</button></p>':'')+'<p data-sa-loadstatus aria-live="polite"></p></div>';
  }
  private back(){this.active?.destroy();this.active=null;this.menu.hidden=false;this.renderMenu();this.menu.querySelector<HTMLElement>('button[data-shift]:not([disabled])')?.focus({preventScroll:true});}
- async start(id:SiteShiftId,throwOnError=false){
+ async start(id:SiteShiftId,throwOnError=false,physical=false){
   if(this.active||this.opening||this.destroyed||!siteShiftAvailable(id,readSiteShifts(),readTraining().includes('Site access')))return;
   this.opening=true;const token=++this.request;const status=this.menu.querySelector<HTMLElement>('[data-sa-loadstatus]');if(status)status.textContent='Loading shift…';
   try{
@@ -109,7 +110,8 @@ export class SiteAccess{
     await Promise.all(SITE_PARTS.map(async p=>{const asset=await loader.loadAsync(KIT_MODEL_URLS[p.id]);templates.set(p.id,asset.scene);}));
     if(this.destroyed||token!==this.request)return;
     shift=new IntroSiteAccess(this.root,this.audio,this.exit,templates,()=>this.back());
-   }else if(id==='delivery'||id==='clearance')shift=await openAccessRound(this.root,this.audio,this.exit,()=>this.back(),id);
+   }else if(id==='delivery'&&physical)shift=await openPhysicalAccessRound(this.root,this.audio,this.exit,()=>this.back());
+   else if(id==='delivery'||id==='clearance')shift=await openAccessRound(this.root,this.audio,this.exit,()=>this.back(),id);
    else shift=new ChippyCrew(this.root,this.audio,this.exit,()=>this.back(),id);
    if(this.destroyed||token!==this.request){shift.destroy();return;}
    this.active=shift;this.menu.hidden=true;shift.root.tabIndex=-1;shift.root.focus({preventScroll:true});

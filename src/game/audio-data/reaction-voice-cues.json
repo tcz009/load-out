@@ -1,0 +1,227 @@
+[
+  {
+    "event": "gaffer.reaction.sort_it",
+    "category": "banter",
+    "caption": "Oi, sort it out, mate!",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.sort_it.mp3",
+        "seconds": 2.24,
+        "sha256": "1858d36814beb19189d9f3f5bafe0dcb580cd3f825b375a8109236c6ac17f89a"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.watch_kit",
+    "category": "banter",
+    "caption": "Watch the kit, sunshine. It's not yours!",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.watch_kit.mp3",
+        "seconds": 3.04,
+        "sha256": "79ff0c3442acaee5a572f16ee2e52b0b53636310df59e9ed3ac7ecabb692fd55"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.forklift_not_bumper",
+    "category": "banter",
+    "caption": "That forklift ain't a dodgem, mate!",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.forklift_not_bumper.mp3",
+        "seconds": 2.48,
+        "sha256": "eacc6660ad494fa317659d7106a203bfe8c78d759ad79b91ba3169baf4b0436b"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.fence",
+    "category": "banter",
+    "caption": "We're putting the fence UP, not knocking it down!",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.fence.mp3",
+        "seconds": 3.44,
+        "sha256": "ca2b34229988bf2284d9f95ab6ce8c77910c3fee1fe25672ab3228d4095211ef"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.lorry",
+    "category": "banter",
+    "caption": "Steady! That's the lorry, not a parking sensor.",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.lorry.mp3",
+        "seconds": 3.84,
+        "sha256": "8b6f93a3c73e6ff4168bd3b091d793076ecbd5f5c2266c58d51e16ade705ef0a"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.cases",
+    "category": "banter",
+    "caption": "Easy with the cases! There's expensive stuff in there.",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.cases.mp3",
+        "seconds": 3.84,
+        "sha256": "7acb171a4772e7adadb0769102ef920eda2ad486c0222454d384559c82a28747"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.pallet",
+    "category": "banter",
+    "caption": "Lovely driving, shame about the pallet!",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.pallet.mp3",
+        "seconds": 3.12,
+        "sha256": "eea05003642ac0ec1653b52954c38afbb309647fe8514c9eae8edf727277e803"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.third_bump",
+    "category": "banter",
+    "caption": "Three's a crowd, mate. Especially when it's three dents.",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.third_bump.mp3",
+        "seconds": 3.92,
+        "sha256": "e7be378217ccaf8fadab6f1ed4a7ac606210f1db256c4b7d5745a043d866dc69"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.bollard",
+    "category": "banter",
+    "caption": "The bollard won that round, didn't it?",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.bollard.mp3",
+        "seconds": 2.48,
+        "sha256": "41be20259a71c27217a73ef791786d7e821d46adb874daa7c6a5cf09aac66a44"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.move_plant",
+    "category": "banter",
+    "caption": "Come on, mate, there's work to do.",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.move_plant.mp3",
+        "seconds": 2.32,
+        "sha256": "8aeaf5627cdd3663836c61e8fb0c31b44206757e72494919c73be092adaa6243"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.recover",
+    "category": "banter",
+    "caption": "That's it. Back on the job.",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.recover.mp3",
+        "seconds": 2.24,
+        "sha256": "9dbde13a3d339fd014029c733b6263a6a9fa602bd56d2c755ba96af3400731f3"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.clean",
+    "category": "banter",
+    "caption": "Look at that. Not a scratch on it!",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.clean.mp3",
+        "seconds": 2.96,
+        "sha256": "cea8d580bc1a88981ec8ed65e2580244a119a727800f8a65d186f573a1348f0e"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.reaction.teabreak",
+    "category": "banter",
+    "caption": "That's proper work. Now who's putting the kettle on?",
+    "optional": true,
+    "cooldownSec": 180,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.reaction.teabreak.mp3",
+        "seconds": 3.44,
+        "sha256": "74e8a62515de79efacd50d6a3709941033bc78e67f6864f8dc9c86f63879f434"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.easter.tommy_faster",
+    "category": "banter",
+    "caption": "Cockney Tommy would've had that done by now!",
+    "optional": true,
+    "cooldownSec": 600,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.easter.tommy_faster.mp3",
+        "seconds": 2.847347,
+        "sha256": "17491210f551c1269b83a97cda7b351dac05f0b1343c39fec4b4a58be1e3a996"
+      }
+    ]
+  },
+  {
+    "event": "gaffer.easter.tommy_plant_praise",
+    "category": "banter",
+    "caption": "Nearly as good as Cockney Tommy, that!",
+    "optional": true,
+    "cooldownSec": 600,
+    "priority": 2,
+    "takes": [
+      {
+        "file": "reactions/gaffer.easter.tommy_plant_praise.mp3",
+        "seconds": 2.847347,
+        "sha256": "7a4c344b081db80c949cdc11cf2adc66d12bdeee271febf721e8c0962eacf4cd"
+      }
+    ]
+  }
+]

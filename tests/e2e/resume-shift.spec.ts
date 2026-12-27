@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { applyPlacementHint, boot, debugState, solveByHints, startFirstLevel } from './helpers';
 
 test('save the load, reload and continue to the second job without losing undo', async ({ page }) => {
@@ -52,5 +53,10 @@ test('an unreadable active shift leaves the game launchable', async ({ page }) =
   await page.addInitScript(() => localStorage.setItem('loadout.active-shift.v1', '{"mode":"daily","levelId":"DAILY-2026-99-99","dateKey":"2026-99-99","payload":{}}'));
   await boot(page);
   await expect(page.locator('[data-action="resume-shift"]')).toHaveCount(0);
-  await expect(page.locator('#version-pill')).toHaveText(/^v\d+\.\d+\.\d+$/);
+  const build = await page.evaluate(() => window.__loadoutBuild);
+  if (!build) throw new Error('Running bundle has no compiled build identity');
+  expect(build.version).toBe(readFileSync(new URL('../../VERSION', import.meta.url),'utf8').trim());
+  expect(build.buildId).toMatch(/^(?:[0-9a-f]{40}|unverified)$/);
+  if(process.env.LOADOUT_BUILD_ID) expect(build.buildId).toBe(process.env.LOADOUT_BUILD_ID);
+  await expect(page.locator('#version-pill')).toHaveText(`v${build.version} · ${build.buildId==='unverified'?'local':build.buildId.slice(0,7)}`);
 });

@@ -8,6 +8,7 @@ import {TRUSS_MODES} from '../src/truss/modes';
 import {CONTRACTS} from '../src/crew-contracts/contracts';
 import {CONTRACT_REWARDS,TICKET_REWARDS,MAX_CAREER_AWARD} from '../src/game/career-rewards';
 import {SHIFTS} from '../src/empties/empties-state';
+import {BARRIER_MISSIONS} from '../src/barrier/barrier-career';
 import {LOGISTICS_JOBS} from '../src/barrier/logistics-plan';
 import {TICKETS,STAGES} from '../src/plant/training';
 import {STADIUM_STAGES} from '../src/stadium/stadium-changeover-state';
@@ -36,6 +37,10 @@ describe('Operations Manual canonical job data',()=>{
   for(const j of LOGISTICS_JOBS)expect(ids.has('barrier-logistics:'+j.id)).toBe(true);
   for(const t of TICKETS)for(const stage of STAGES)expect(ids.has('plant:'+t.id+':'+stage)).toBe(true);
   for(const c of [...CREATIVE_CONTRACTS,...EXHIBITION_CONTRACTS])expect(JOBS_INDEX.find(r=>r.id==='event-contract:'+c.id)?.credits).toContain(c.budget.toLocaleString('en-GB'));
+ });
+ it('projects the exact career prerequisites of every barrier job into the Operations Manual',()=>{
+  const ref=(id:string)=>{const m=BARRIER_MISSIONS.find(m=>m.id===id)!;return m.kind==='compact'?'barrier:'+id:m.kind==='logistics'?'barrier-logistics:'+id:m.kind==='artic'?'artic-unload:'+id:'barrier-working-site:'+(id==='working-site'?'main-stage':id);};
+  for(const m of BARRIER_MISSIONS)expect(JOBS_INDEX.find(r=>r.id===ref(m.id))?.related).toEqual(['workshop:open-barrier-shift',...m.requires.map(ref)]);
  });
  it('documents actual first-clear incentives without advertising replay payouts',()=>{
   for(const c of CONTRACTS){const credits=JOBS_INDEX.find(r=>r.id==='crew-contract:'+c.id)?.credits;expect(credits).toContain(CONTRACT_REWARDS[c.level]+'cr');expect(credits).toContain('First valid completion');}

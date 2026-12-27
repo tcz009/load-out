@@ -1,0 +1,126 @@
+{
+  "voice": "Jim - Cockney London",
+  "model": "eleven_v4",
+  "creditsUsed": 138,
+  "approval": "Tommy approved the recorded 13-line audition on 25 Dec 2026 22:41 UTC. Original master files are gain-only edits; no pitch or speed change. Source and mastered SHA-256 verified independently.",
+  "sourceArchiveSha256": "86621bd3a1c77debec27e90fd8b13b27ede6c3b1fdb011bb55f8ae8d4f274589",
+  "takes": [
+    {
+      "event": "gaffer.reaction.sort_it",
+      "caption": "Oi, sort it out, mate!",
+      "file": "gaffer.reaction.sort_it.mp3",
+      "durationSec": 2.24,
+      "sha256": "a206440e7b8c00956e0c5926fd01591e5dc21d4992f74c2684eaf5d743eae234",
+      "sha256Mastered": "1858d36814beb19189d9f3f5bafe0dcb580cd3f825b375a8109236c6ac17f89a",
+      "gainDb": 2.92
+    },
+    {
+      "event": "gaffer.reaction.watch_kit",
+      "caption": "Watch the kit, sunshine. It's not yours!",
+      "file": "gaffer.reaction.watch_kit.mp3",
+      "durationSec": 3.04,
+      "sha256": "be1b17b6bb692c2eef1c45c5412922c343f7a29f07676f7c33b5f283223f8cc2",
+      "sha256Mastered": "79ff0c3442acaee5a572f16ee2e52b0b53636310df59e9ed3ac7ecabb692fd55",
+      "gainDb": 3.88
+    },
+    {
+      "event": "gaffer.reaction.forklift_not_bumper",
+      "caption": "That forklift ain't a dodgem, mate!",
+      "file": "gaffer.reaction.forklift_not_bumper.mp3",
+      "durationSec": 2.48,
+      "sha256": "f49e203e1c17f902bac8162c5cc3abf8cf104cfd44ac7281b19cb4ac9b425a0b",
+      "sha256Mastered": "eacc6660ad494fa317659d7106a203bfe8c78d759ad79b91ba3169baf4b0436b",
+      "gainDb": 4.1
+    },
+    {
+      "event": "gaffer.reaction.fence",
+      "caption": "We're putting the fence UP, not knocking it down!",
+      "file": "gaffer.reaction.fence.mp3",
+      "durationSec": 3.44,
+      "sha256": "6e566bb2b9ba4f106f37ec223e0e8237ef9016cfa85e44388c9e912da15400bb",
+      "sha256Mastered": "ca2b34229988bf2284d9f95ab6ce8c77910c3fee1fe25672ab3228d4095211ef",
+      "gainDb": 4.14
+    },
+    {
+      "event": "gaffer.reaction.lorry",
+      "caption": "Steady! That's the lorry, not a parking sensor.",
+      "file": "gaffer.reaction.lorry.mp3",
+      "durationSec": 3.84,
+      "sha256": "cb5c2bfcf34dcd698d621f7593ecd76923a6f568b26ea60318c84480e3a700d8",
+      "sha256Mastered": "8b6f93a3c73e6ff4168bd3b091d793076ecbd5f5c2266c58d51e16ade705ef0a",
+      "gainDb": 3.95
+    },
+    {
+      "event": "gaffer.reaction.cases",
+      "caption": "Easy with the cases! There's expensive stuff in there.",
+      "file": "gaffer.reaction.cases.mp3",
+      "durationSec": 3.84,
+      "sha256": "3d4835283e3c68c62bcac26ee4f2945e607a0a81e56de119d7e728bbdfaec532",
+      "sha256Mastered": "7acb171a4772e7adadb0769102ef920eda2ad486c0222454d384559c82a28747",
+      "gainDb": 7.81
+    },
+    {
+      "event": "gaffer.reaction.pallet",
+      "caption": "Lovely driving, shame about the pallet!",
+      "file": "gaffer.reaction.pallet.mp3",
+      "durationSec": 3.12,
+      "sha256": "c08b663325f293948c2a2938b0cb746a829be9a96c7675eb2ddfa3587bf586f2",
+      "sha256Mastered": "eea05003642ac0ec1653b52954c38afbb309647fe8514c9eae8edf727277e803",
+      "gainDb": 4.31
+    },
+    {
+      "event": "gaffer.reaction.third_bump",
+      "caption": "Three's a crowd, mate. Especially when it's three dents.",
+      "file": "gaffer.reaction.third_bump.mp3",
+      "durationSec": 3.92,
+      "sha256": "79934999f14dd113f1eb772096ebfdc59014be30e7d6ca4e93af0e15e0398516",
+      "sha256Mastered": "e7be378217ccaf8fadab6f1ed4a7ac606210f1db256c4b7d5745a043d866dc69",
+      "gainDb": 5.71
+    },
+    {
+      "event": "gaffer.reaction.bollard",
+      "caption": "The bollard won that round, didn't it?",
+      "file": "gaffer.reaction.bollard.mp3",
+      "durationSec": 2.48,
+      "sha256": "9e817fa4e68b7c56a9edf7b8b62d1329b37b9cf1f13f657e5bc8e93b63685055",
+      "sha256Mastered": "41be20259a71c27217a73ef791786d7e821d46adb874daa7c6a5cf09aac66a44",
+      "gainDb": 6.23
+    },
+    {
+      "event": "gaffer.reaction.move_plant",
+      "caption": "Come on, mate, there's work to do.",
+      "file": "gaffer.reaction.move_plant.mp3",
+      "durationSec": 2.32,
+      "sha256": "fa1f03dd9cb8ef4fcb8692747a76b4c3e008211f58f235dae89d4d4d5d3558ba",
+      "sha256Mastered": "8aeaf5627cdd3663836c61e8fb0c31b44206757e72494919c73be092adaa6243",
+      "gainDb": 3.28
+    },
+    {
+      "event": "gaffer.reaction.recover",
+      "caption": "That's it. Back on the job.",
+      "file": "gaffer.reaction.recover.mp3",
+      "durationSec": 2.24,
+      "sha256": "ac0e4a0191fb0cf967255dfe6e73130b2469a97a38ce9d7f20a056faebffcf53",
+      "sha256Mastered": "9dbde13a3d339fd014029c733b6263a6a9fa602bd56d2c755ba96af3400731f3",
+      "gainDb": 3.07
+    },
+    {
+      "event": "gaffer.reaction.clean",
+      "caption": "Look at that. Not a scratch on it!",
+      "file": "gaffer.reaction.clean.mp3",
+      "durationSec": 2.96,
+      "sha256": "c4c00f7f80a0759069045cbd55dbd820d40e0186b70805d578a7ac3759a2418b",
+      "sha256Mastered": "cea8d580bc1a88981ec8ed65e2580244a119a727800f8a65d186f573a1348f0e",
+      "gainDb": 5.97
+    },
+    {
+      "event": "gaffer.reaction.teabreak",
+      "caption": "That's proper work. Now who's putting the kettle on?",
+      "file": "gaffer.reaction.teabreak.mp3",
+      "durationSec": 3.44,
+      "sha256": "1c104ab3cca09edc9e9e6fc213ac8a89fbf54e297a1d3922a8a35ca65745c3f1",
+      "sha256Mastered": "74e8a62515de79efacd50d6a3709941033bc78e67f6864f8dc9c86f63879f434",
+      "gainDb": 3.26
+    }
+  ]
+}

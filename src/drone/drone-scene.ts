@@ -6,6 +6,8 @@ import {VehicleRig,GROUND_Y} from '../render/vehicle-model';
 import {vehicleDef} from '../game/vehicles';
 import {TOURING_MODEL_URLS} from '../touring/touring-kit';
 import {bayFor,visualCue,type DroneState} from './drone-state';
+import {CITY_CAMERA,CITY_SKY,GATE_BAYS,MAX_ART_POINTS,bakeByMaterial,cityArtwork,createCityVenue} from './city-venue';
+import {CityYard,baySpot,deckSpot,stagedSpot,type Spot} from './city-yard';
 const mat=(c:number,m=.1,r=.65)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const box=(p:T.Object3D,m:T.Material,w:number,h:number,d:number,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o;};
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -17,18 +19,20 @@ export class DroneScene{
  private van:VehicleRig;private work=new T.Group();private show=new T.Group();private cases:T.Group[]=[];private bays:T.Mesh[]=[];private displayKits:T.Group[]=[];
  private targets:T.Vector3[]= [];private reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;private live=false;private active=true;private showTick=0;private lastFrame=0;private raf=0;private dirty=true;
  private sun=new T.DirectionalLight(0xffe5c7,2.6);private hemi=new T.HemisphereLight(0xe0efff,0x293d46,1.6);
- private points:T.Points;private beamMeshes:T.Mesh[]=[];private positions=new Float32Array(300*3);private pointColors=new Float32Array(300*3);
+ private points:T.Points;private beamMeshes:T.Mesh[]=[];private positions=new Float32Array(MAX_ART_POINTS*3);private pointColors=new Float32Array(MAX_ART_POINTS*3);
  private lastState:DroneState|null=null;
+ // City Celebration only: night venue, framing, rolling cases and the send-off.
+ private city=false;private view:DroneView='crew';private venue=createCityVenue();private gate=new T.Group();private lamps:T.PointLight[]=[];private yard!:CityYard;private artCue=-1;private artAge=9;private fog=new T.Fog(CITY_SKY,40,78);private sky=new T.Color(CITY_SKY);
  private day=new T.Color(0x8cabc7);private night=new T.Color(0x060c1d);
  constructor(private host:HTMLElement){
   this.renderer=new T.WebGLRenderer({antialias:!matchMedia('(max-width:760px)').matches,powerPreference:'high-performance'});
   this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.25));this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;this.renderer.shadowMap.autoUpdate=false;this.renderer.shadowMap.needsUpdate=true;
   this.renderer.domElement.setAttribute('aria-label','3D virtual drone entertainment show and crew bay');host.prepend(this.renderer.domElement);
-  this.world.background=this.day;this.sun.position.set(-12,25,16);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:65});this.sun.shadow.bias=-.0003;this.world.add(this.sun,this.hemi,this.work,this.show);
+  this.world.background=this.day;this.sun.position.set(-12,25,16);this.sun.castShadow=true;this.sun.shadow.mapSize.set(1024,1024);Object.assign(this.sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:65});this.sun.shadow.bias=-.0003;this.world.add(this.sun,this.hemi,this.work,this.show,this.venue.crew,this.venue.show);
   this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.maxPolarAngle=Math.PI*.49;this.orbit.minDistance=6;this.orbit.maxDistance=75;this.orbit.addEventListener('change',()=>this.dirty=true);
   this.van=new VehicleRig(vehicleDef('luton'),{primary:'#efc738',stripe:'#19283e'});this.van.root.position.set(3,-GROUND_Y,-6.5);this.van.setCameraSide(1);this.van.setDoorOpenness(1,true);this.van.setTailLiftTarget(-.7,true);this.work.add(this.van.root);void this.van.loadFleetModel().then(()=>{if(this.active){this.host.dataset.vehicle=this.van.getFleetState().status;this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}).catch(()=>{});
-  this.buildWork();this.buildShow();this.work.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
-  batchStaticMeshes(this.work,new Set(this.bays));batchStaticMeshes(this.show,new Set(this.beamMeshes));
+  this.buildWork();this.buildShow();this.yard=new CityYard(this.van,this.cases,-6.5);this.work.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
+  batchStaticMeshes(this.work,new Set(this.bays));batchStaticMeshes(this.gate);for(const rack of this.displayKits){batchStaticMeshes(rack);for(const kit of rack.children)if(kit instanceof T.Group)batchStaticMeshes(kit);}batchStaticMeshes(this.show,new Set(this.beamMeshes));
   // A single lightweight point pass: a luminous core and soft fall-off, not bloom postprocessing.
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(this.positions,3));geo.setAttribute('color',new T.BufferAttribute(this.pointColors,3));geo.setDrawRange(0,0);
   const pointMaterial=new T.ShaderMaterial({
@@ -56,8 +60,8 @@ export class DroneScene{
   for(let i=0;i<6;i++){const x=-7.5+(i%3)*3.1,z=1+Math.floor(i/3)*3.5;const pad=box(this.work,mat(0x74814d),2.7,.08,2.8,x,.04,z);this.bays.push(pad);const label=document.createElement('canvas');label.width=256;label.height=128;const ctx=label.getContext('2d')!;ctx.fillStyle='#172334';ctx.fillRect(0,0,256,128);ctx.fillStyle='#ffe08a';ctx.font='bold 44px system-ui';ctx.textAlign='center';ctx.fillText(['A','B','C','MEDIA','COMMS','TOOLS'][i],128,77);const tex=new T.CanvasTexture(label);const sign=new T.Mesh(new T.PlaneGeometry(1.7,.85),new T.MeshBasicMaterial({map:tex}));sign.rotation.x=-Math.PI/2;sign.position.set(x,.102,z+1);this.work.add(sign);}
   for(let i=0;i<6;i++){const g=new T.Group();this.work.add(g);this.cases.push(g);this.targets.push(vec());box(g,trim,1.65,.74,1.0,0,.53,0);for(const x of [-.8,.8])box(g,silver,.08,.82,1.04,x,.53,0);for(const z of [-.5,.5])box(g,silver,1.73,.055,.05,0,.88,z);for(const x of [-.55,.55])for(const z of [-.34,.34])box(g,silver,.12,.15,.12,x,.10,z);}
   // Touring loading bay, van body, and crew shelter.
-  const fence=mat(0x7e8e97,.6,.48);
-  for(let i=0;i<14;i++){const x=-20+i*3;box(this.work,fence,.10,2.5,.10,x,1.25,-14);box(this.work,fence,2.9,.06,.08,x+1.45,2.4,-14);box(this.work,fence,2.9,.06,.08,x+1.45,.2,-14);for(let k=0;k<7;k++)box(this.work,fence,.035,2.2,.035,x+.22+k*.4,1.3,-14);}
+  const fence=mat(0x7e8e97,.6,.48);this.work.add(this.gate);
+  for(let i=0;i<14;i++){const x=-20+i*3,post=GATE_BAYS.has(i)&&GATE_BAYS.has(i-1)?this.gate:this.work,bay=GATE_BAYS.has(i)?this.gate:this.work;box(post,fence,.10,2.5,.10,x,1.25,-14);box(bay,fence,2.9,.06,.08,x+1.45,2.4,-14);box(bay,fence,2.9,.06,.08,x+1.45,.2,-14);for(let k=0;k<7;k++)box(bay,fence,.035,2.2,.035,x+.22+k*.4,1.3,-14);}
   for(const x of [-17,14]){box(this.work,trim,.14,5,.14,x,2.5,-11);box(this.work,silver,.78,.23,.46,x,4.93,-10.8);}
   const canopy=mat(0xddd6c6);box(this.work,canopy,7,.18,4,-7,3.3,-6);for(const x of [-10.2,-3.8])for(const z of [-7.7,-4.3])box(this.work,silver,.10,3.3,.10,x,1.65,z);box(this.work,trim,5,.85,1.2,-7,.5,-6.4);
   // Three miniature exhibition props show the kind of kit being inventoried.
@@ -71,7 +75,7 @@ export class DroneScene{
   for(let i=0;i<8;i++)box(this.work,mat(0xffcd68),.28,.05,1.5,10.4,.04,-7+i*1.8);
  }
  private async loadCases(){
-  try{const {scene}=await new GLTFLoader().loadAsync(TOURING_MODEL_URLS['v3-protective-case-large']);if(!this.active){this.disposeObjects(scene);return;}
+  try{const scene=bakeByMaterial((await new GLTFLoader().loadAsync(TOURING_MODEL_URLS['v3-protective-case-large'])).scene);if(!this.active){this.disposeObjects(scene);return;}
   const bounds=new T.Box3().setFromObject(scene),size=bounds.getSize(vec()),center=bounds.getCenter(vec()),k=1.8/Math.max(size.x,size.z);scene.scale.setScalar(k);scene.position.set(-center.x*k,-bounds.min.y*k,-center.z*k);
   scene.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});this.cases.forEach((g,i)=>{for(const c of g.children)c.visible=false;const copy=scene.clone(true);copy.scale.multiplyScalar(i>=3?.78:1);g.add(copy);});this.host.dataset.kit='glb';this.renderer.shadowMap.needsUpdate=true;this.dirty=true;
   }catch{if(this.active)this.host.dataset.kit='fallback';}
@@ -86,7 +90,7 @@ export class DroneScene{
   for(const y of [4.96,5.32])for(const z of [-10.18,-9.82])tube(vec(-8.3,y,z),vec(8.3,y,z),.055);
   for(let i=0;i<24;i++){const x=-8.25+i*.69;for(const z of [-10.18,-9.82])tube(vec(x,4.96,z),vec(x+.67,5.32,z),.028);}
   for(let i=0;i<9;i++){const x=-7+i*1.75;box(this.show,black,.40,.27,.42,x,4.67,-9.9);box(this.show,new T.MeshBasicMaterial({color:COLORS[i%3]}),.24,.16,.05,x,4.65,-9.66);}
-  for(let k=0;k<5;k++){const x=-7+k*3.5;const beamColor=COLORS[k%3];const beam=new T.Mesh(new T.ConeGeometry(.85,9,16,1,true),new T.MeshBasicMaterial({color:beamColor,transparent:true,opacity:.055,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));const source=vec(x,4.55,-9.65),target=vec(x+(k-2)*.7,13,-10);beam.position.copy(source).add(target).multiplyScalar(.5);beam.quaternion.setFromUnitVectors(vec(0,1,0),source.clone().sub(target).normalize());this.show.add(beam);this.beamMeshes.push(beam);if(k%2===0){const lamp=new T.PointLight(beamColor,22,18,1.4);lamp.position.set(x,4.4,-9.4);this.show.add(lamp);}}
+  for(let k=0;k<5;k++){const x=-7+k*3.5;const beamColor=COLORS[k%3];const beam=new T.Mesh(new T.ConeGeometry(.85,9,16,1,true),new T.MeshBasicMaterial({color:beamColor,transparent:true,opacity:.055,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));const source=vec(x,4.55,-9.65),target=vec(x+(k-2)*.7,13,-10);beam.position.copy(source).add(target).multiplyScalar(.5);beam.quaternion.setFromUnitVectors(vec(0,1,0),source.clone().sub(target).normalize());this.show.add(beam);this.beamMeshes.push(beam);if(k%2===0){const lamp=new T.PointLight(beamColor,22,18,1.4);lamp.position.set(x,4.4,-9.4);this.show.add(lamp);if(k!==2)this.lamps.push(lamp);}}
   // Warm footlights and coloured LED strips make the stage deck and audience read at night.
   const trimGlow=new T.MeshBasicMaterial({color:0x23d5ef,toneMapped:false});
   const goldGlow=new T.MeshBasicMaterial({color:0xffca66,toneMapped:false});
@@ -107,14 +111,44 @@ export class DroneScene{
   const festoon=new T.MeshBasicMaterial({color:0xffd38b});for(let i=0;i<22;i++){for(const x of [-10.3,10.3])box(this.show,festoon,.09,.10,.09,x,.95,-4+i*.63);}
   const starG=new T.BufferGeometry(),stars=new Float32Array(180*3);for(let i=0;i<180;i++){stars[i*3]=Math.sin(i*91.31)*42;stars[i*3+1]=7+(Math.sin(i*67.2)+1)*18;stars[i*3+2]=-30-(i%10);}starG.setAttribute('position',new T.BufferAttribute(stars,3));this.show.add(new T.Points(starG,new T.PointsMaterial({color:0x6782a8,size:.07,transparent:true,opacity:.55})));
  }
- private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();(this.points.material as T.ShaderMaterial).uniforms.pointSize!.value=Math.max(7,Math.min(15,Math.min(w,h)*.031))*this.renderer.getPixelRatio();this.dirty=true;}
- focus(view:DroneView){this.work.visible=view==='crew';this.show.visible=view==='show';this.host.dataset.view=view;this.world.background=view==='show'?this.night:this.day;this.sun.intensity=view==='show'?1.05:2.6;this.hemi.intensity=view==='show'?1.22:1.6;this.renderer.shadowMap.enabled=view==='crew';
+ private resize(){const w=Math.max(1,this.host.clientWidth),h=Math.max(1,this.host.clientHeight);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();(this.points.material as T.ShaderMaterial).uniforms.pointSize!.value=(this.city?.55:1)*Math.max(7,Math.min(15,Math.min(w,h)*.031))*this.renderer.getPixelRatio();this.dirty=true;}
+ focus(view:DroneView){this.view=view;const city=this.city;this.venue.crew.visible=city&&view==='crew';this.venue.show.visible=city&&view==='show';this.gate.visible=!city;for(const l of this.lamps)l.visible=!city;this.world.fog=city&&view==='crew'?this.fog:null;this.camera.fov=city?CITY_CAMERA[view].fov:46;this.camera.updateProjectionMatrix();
+  this.work.visible=view==='crew';this.show.visible=view==='show';this.host.dataset.view=view;this.world.background=view==='show'?this.night:this.day;this.sun.intensity=view==='show'?1.05:2.6;this.hemi.intensity=view==='show'?1.22:1.6;this.renderer.shadowMap.enabled=view==='crew';
   if(view==='show'){this.camera.position.set(0,8,31.5);this.orbit.target.set(0,10.5,-9);this.orbit.maxPolarAngle=Math.PI*.57;}else{this.camera.position.set(16,13,18);this.orbit.target.set(-1,0,0);this.orbit.maxPolarAngle=Math.PI*.49;}
+  if(city){const c=CITY_CAMERA[view];this.camera.position.set(...c.at);this.orbit.target.set(...c.look);if(view==='crew'){this.world.background=this.sky;this.sun.intensity=1.75;this.hemi.intensity=.95;}else this.hemi.intensity=.95;}
   this.orbit.update();this.dirty=true;
  }
- sync(s:DroneState,selected=-1){const first=this.lastState===null;this.lastState=s;this.live=s.phase==='show';this.points.visible=this.live&&s.cue>0;
-  this.van.root.visible=s.phase!=='complete';this.van.setDoorOpenness(s.phase==='complete'?0:1,true);this.displayKits.forEach((g,i)=>g.visible=s.stock[i]==='ready');this.cases.forEach((g,i)=>{const p=s.stock[i];g.visible=s.phase!=='complete';const target=this.targets[i];if(p==='truck'||p==='packed')target.set(4+(i%2)*2,-GROUND_Y+.06,-5.5+Math.floor(i/2)*2.1);else if(p==='staged')target.set(-8.4+(i%3)*3.1,.1,-1.6-Math.floor(i/3)*2.0);else {const bay=bayFor(s,i);target.set(-7.5+(bay%3)*3.1,.12,1+Math.floor(bay/3)*3.5);}if(first||this.reduced)g.position.copy(target);g.scale.setScalar(i===selected?1.08:1);(this.bays[bayFor(s,i)].material as T.MeshStandardMaterial).color.set(p==='ready'?0x198467:i===selected?0xd6b34e:0x74814d);});
-  if(this.live&&s.cue>0)this.drawGraphic(visualCue(s)!);this.host.dataset.cue=String(s.cue);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;
+ sync(s:DroneState,selected=-1){const last=this.lastState,first=last===null,city=s.variant==='celebration',changed=city!==this.city;this.lastState=s;if(changed){this.city=city;this.artCue=-1;this.resize();this.focus(this.view);}
+  // A send-off needs this same City shift to have just been sent, and nothing else.
+  const sent=city&&!first&&last.variant==='celebration'&&last.phase==='dispatch'&&s.phase==='complete'&&s.sent;
+  if(city)this.syncCity(s,last,changed||first,sent);else if(changed)this.leaveCity();
+  const going=city&&this.yard.leaving;this.live=s.phase==='show';this.points.visible=this.live&&s.cue>0;
+  this.van.root.visible=s.phase!=='complete'||going;if(!going)this.van.setDoorOpenness(s.phase==='complete'?0:1,true);this.displayKits.forEach((g,i)=>{g.visible=s.stock[i]==='ready';g.position.x=-7.5+i*3.1+(city?3.4:0);});this.cases.forEach((g,i)=>{const p=s.stock[i];if(!(city&&this.yard.sendOff==='drive'))g.visible=s.phase!=='complete'||going;const target=this.targets[i];if(p==='truck'||p==='packed')target.set(4+(i%2)*2,-GROUND_Y+.06,-5.5+Math.floor(i/2)*2.1);else if(p==='staged')target.set(-8.4+(i%3)*3.1,.1,-1.6-Math.floor(i/3)*2.0);else {const bay=bayFor(s,i);target.set(-7.5+(bay%3)*3.1,.12,1+Math.floor(bay/3)*3.5);}if(!city&&(first||this.reduced||changed))g.position.copy(target);g.scale.setScalar(i===selected?1.08:1);(this.bays[bayFor(s,i)].material as T.MeshStandardMaterial).color.set(p==='ready'?0x198467:i===selected?0xd6b34e:0x74814d);});
+  if(this.live&&s.cue>0){if(city)this.drawCity(visualCue(s)!,s.cue);else this.drawGraphic(visualCue(s)!);}this.host.dataset.cue=String(s.cue);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;
+ }
+ /** Follows the City shift with the yard's own marks. A single forward step
+  * rolls; anything else (opening, restart, switching show) is placed at once. */
+ private syncCity(s:DroneState,last:DroneState|null,place:boolean,sent:boolean){
+  const spot=(i:number):Spot=>{const p=s.stock[i];return p==='staged'?stagedSpot(i):p==='ready'?baySpot(bayFor(s,i)):deckSpot(i);};
+  const order=['truck','staged','ready','packed'],moved=place?[]:s.stock.flatMap((p,i)=>p===last!.stock[i]?[]:[i]);
+  const forward=!place&&(!moved.length||moved.length===1&&order.indexOf(s.stock[moved[0]!]!)===order.indexOf(last!.stock[moved[0]!]!)+1);
+  if(this.reduced||!forward){this.yard.snap(s.stock.map((_,i)=>spot(i)));return;}
+  for(const i of moved)this.yard.send(i,spot(i));if(sent)this.yard.leave();
+ }
+ /** Hands the van and cases back to the other shows exactly as they were. */
+ private leaveCity(){this.yard.snap(this.cases.map((_,i)=>deckSpot(i)));this.van.setTailLiftTarget(-.7,true);for(const g of this.cases)g.rotation.set(0,0,0);}
+ private drawCity(index:number,cue:number){
+  const art=cityArtwork(index);art.forEach((p,i)=>{this.positions.set([p.x*.76,12.7+p.y*.76,-12],i*3);this.pointColors.set([p.r,p.g,p.b],i*3);});
+  if(cue!==this.artCue){this.artCue=cue;this.artAge=this.reduced?9:0;}
+  const g=this.points.geometry;g.setDrawRange(0,art.length);g.attributes.position.needsUpdate=true;g.attributes.color.needsUpdate=true;
+ }
+ /** Moves City scenery only. Returns true when a new frame is needed. */
+ private playCity(dt:number){
+  if(this.view==='show')this.yard.settle();
+  let moved=this.yard.tick(dt);if(moved)this.renderer.shadowMap.needsUpdate=true;
+  if(this.view==='crew'&&!this.reduced){this.venue.pose(performance.now()/1000);moved=true;}
+  if(this.live&&this.artAge<1){this.artAge+=dt;moved=true;}
+  return moved;
  }
  private drawGraphic(index:number){
   // Purely decorative screen-space artwork, not positions, flight paths or control code for real UAVs.
@@ -150,7 +184,7 @@ export class DroneScene{
   this.points.geometry.setDrawRange(0,Math.min(dots.length,300));
   this.points.geometry.attributes.position.needsUpdate=true;this.points.geometry.attributes.color.needsUpdate=true;
  }
- private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now();if(document.hidden||now-this.lastFrame<45)return;this.lastFrame=now;this.orbit.update();for(let i=0;i<this.cases.length;i++){const g=this.cases[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.0003){g.position.lerp(target,.3);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}if(this.live&&!this.reduced&&performance.now()-this.showTick>100){this.showTick=performance.now();(this.points.material as T.ShaderMaterial).uniforms.sparkle!.value=.96+.04*Math.sin(performance.now()/550);this.dirty=true;}if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;this.host.dataset.renderedCue=String(this.lastState?.cue??0);}}
+ private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now();if(document.hidden||now-this.lastFrame<45)return;const dt=Math.min(.1,(now-this.lastFrame)/1000);this.lastFrame=now;this.orbit.update();if(this.city){if(this.playCity(dt))this.dirty=true;}else for(let i=0;i<this.cases.length;i++){const g=this.cases[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.0003){g.position.lerp(target,.3);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}if(this.live&&!this.reduced&&performance.now()-this.showTick>100){this.showTick=performance.now();(this.points.material as T.ShaderMaterial).uniforms.sparkle!.value=.96+.04*Math.sin(performance.now()/550);this.dirty=true;}if(this.city)(this.points.material as T.ShaderMaterial).uniforms.sparkle!.value=T.MathUtils.smoothstep(this.artAge,0,.9)*(this.reduced?1:.96+.04*Math.sin(now/550));if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;this.host.dataset.renderedCue=String(this.lastState?.cue??0);}}
  private disposeObjects(root:T.Object3D){const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),ts=new Set<T.Texture>();root.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Points){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)ts.add(v);}}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
  destroy(){this.active=false;cancelAnimationFrame(this.raf);this.ro.disconnect();this.orbit.dispose();this.van.dispose();this.disposeObjects(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }

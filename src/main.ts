@@ -1,10 +1,12 @@
 import './style.css';
 import { LoadOutApp } from './ui/app';
+import { installBuildUpdate } from './ui/build-update';
 
 declare global {
   interface Window {
     __loadout?: LoadOutApp;
     __loadoutReady?: boolean;
+    __loadoutBuild?: Readonly<{version:string;buildId:string}>;
   }
 }
 
@@ -105,10 +107,15 @@ try {
   // Dispatch jobs load their actual manifest models before entering or resuming. Home does not start unrelated GLB requests.
   window.__loadout = app;
   window.__loadoutReady = true;
+  window.__loadoutBuild = Object.freeze({version:__APP_VERSION__,buildId:__APP_BUILD_ID__});
+  // A registration failure must never affect the game or its saved shift.
+  installBuildUpdate(appRoot, () => app.isSafeForBuildUpdate(), window.__loadoutBuild);
+
   try { sessionStorage.removeItem(GL_START_RETRY); } catch { /* storage unavailable */ }
   document.documentElement.classList.add('loadout-ready');
 
   const openPreviewJob = (): void => {
+    if (appRoot.inert) return;
     const action = location.hash === '#barrier-crew' ? 'open-barrier-shift' : location.hash === '#cable-crew' ? 'open-cable-crew' : location.hash === '#led-technician' ? 'open-led-technician' : null;
     if (!action) return;
     const button = appRoot.querySelector<HTMLButtonElement>('[data-action="'+action+'"]');

@@ -1,6 +1,13 @@
+import type {WaterRoundShift} from '../site-service/water-round-shift';
+import type {SignalRoundShift} from '../site-service/signal-round-shift';
+import type {SortCageRoundShift} from '../site-service/sort-cage-round-shift';
+import type {YellowFoldingShift} from '../site-service/yellow-folding-shift';
+import type {RedCanShift} from '../site-service/red-can-shift';
+import type {RestockShift} from '../site-service/restock-shift';
+import type {CarParkShift} from '../site-service/car-park-shift';
+import {isSupportJob,readSupportCompletions,recordSupportCompletion} from '../site-service/support-completions';
 import type {StadiumChangeoverJob} from '../stadium/stadium-changeover-job';
 import type {OperationsIndex} from '../ops-index/operations-index';
-import type { GafferCinematic } from './gaffer-cinematic';
 import type {PontoonJob} from '../pontoon/pontoon-job';
 import type {DroneJob} from '../drone/drone-job';
 import type {NyeJob} from '../nye/nye-job';
@@ -31,6 +38,7 @@ import type { FieldToFestivalJob } from '../festival/field-to-festival';
 import type { FlooringCrew } from '../flooring/flooring-crew';
 import type { ExteriorJob } from '../stadium-exterior/exterior-job';
 import type { EmptiesJob } from '../empties/empties-job';
+import type { PlantDropShift } from '../site-service/plant-drop-shift';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
 import type { PlantYard } from '../plant/plant-yard';
 import type { SeatingCrew } from '../seating/seating-crew';
@@ -136,6 +144,7 @@ import type { GameMode, LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game
 import { VEHICLES, VEHICLE_BY_ID, vehicleDef } from '../game/vehicles';
 import { SceneController, QUALITY_PROFILES, type GhostSpec, type QualityLevel } from '../render/scene-controller';
 import { speechClockFromVoicePlayback, type GafferVoicePlaybackLike } from '../render/gaffer-model';
+import { loadJimV3 } from '../render/jim-v3';
 import { renderEquipmentThumbnails, type ThumbnailMap } from '../render/thumbnails';
 import { assetUrl } from '../assets';
 import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone, forkliftLevelCount } from '../forklift/forklift-frenzy';
@@ -375,9 +384,14 @@ function levelIconBadge(level: LevelDef): string {
   return `JOB ${String(level.number).padStart(3, '0')}`;
 }
 
+/** Longest the results wait for Jim's last line; the longest recording is 3.6 s. */
+const RESULT_LINE_MAX_MS = 5000;
+/** Longest the last line waits for Jim to arrive, on a device too slow to walk him there in time. */
+const JIM_ARRIVES_MAX_MS = 12000;
+
 export class LoadOutApp {
-  private gafferCinematic: GafferCinematic | null = null;
-  private dispatchCinematicDone: Promise<void> = Promise.resolve();
+  private dispatchLineDone: Promise<void> = Promise.resolve();
+  private dispatchLineEnded: (() => void) | null = null;
   private readonly appEl: HTMLElement;
   private readonly storage: StorageLike | null;
   private save: SaveData;
@@ -404,6 +418,12 @@ export class LoadOutApp {
   private tutorialSaid = new Set<string>();
   private tutorialIdleAt = 0;
   private pendingRetryCue: string[] = [];
+  private jimEntrySession: LevelSession|null=null;
+  private jimIntroPending=false;
+  private jimIdleSeconds=0;
+  private jimIdleMoves=0;
+  private jimVisitSpent=false;
+  private jimVisitSpoken=false;
   private nextBanterAt = 0;
   private lastPhoneBanterAt: number | null = null;
   /** Recent optional deliveries (banter/pause/secret) for repetition prevention. */
@@ -434,6 +454,13 @@ export class LoadOutApp {
   private kitShowroom: KitShowroomInstance | null = null;
   private telehandler: TelehandlerSideJob | null = null;
   private barrierShift: BarrierShift | null = null;
+  private restockShift:RestockShift|null=null;
+  private carParkShift:CarParkShift|null=null;
+  private waterRoundShift:WaterRoundShift|null=null;
+  private signalRoundShift:SignalRoundShift|null=null;
+  private sortCageRoundShift:SortCageRoundShift|null=null;
+  private yellowFoldingShift:YellowFoldingShift|null=null;
+  private redCanShift:RedCanShift|null=null;
   private cableCrew: CableCrew | null = null;
   private receivingJob: DeliveryReceiving | null = null;
   private siteAccessJob: SiteAccess | null = null;
@@ -455,10 +482,11 @@ export class LoadOutApp {
   private followspot: FollowspotJob | null = null;
   private crewContracts: CrewContracts | null = null;
   private emptiesJob: EmptiesJob | null = null;
+  private plantDrop: PlantDropShift | null = null;
   private exteriorJob: ExteriorJob | null = null;
   private plantYard: PlantYard | null = null;
   private operationsIndex:OperationsIndex|null=null;
-  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | null = null;
+  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -588,7 +616,7 @@ export class LoadOutApp {
         <div class="menu-chrome">
           <header class="menu-top">
             <div class="menu-brand"><img class="studio-mark" src="${assetUrl('brand.studio.cockney-lockup')}" alt="" width="44" height="39" decoding="async"><span>COCKNEY ENTERTAINMENT</span></div>
-            <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">? Help</button><span class="build-status"><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)}</span><span class="beta-tag" aria-label="Beta release">BETA</span></span></div>
+            <div class="menu-header-actions"><button type="button" class="menu-help-button" data-action="menu-help" aria-label="Help and video guides" title="Help and video guides">? Help</button><span class="build-status"><span class="version-pill" id="version-pill">v${esc(__APP_VERSION__)} · ${esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span><span class="beta-tag" aria-label="Beta release">BETA</span></span></div>
           </header>
           <nav class="menu-nav" aria-label="Main navigation">
             <button type="button" class="nav-item" data-action="nav-home" data-nav="home">${menuIcon('home')}<span>Home</span></button>
@@ -809,6 +837,10 @@ export class LoadOutApp {
   /** Core engine callback: a cue started, or speech ended / failed / was interrupted. */
   private onVoiceDelivery(delivery: VoiceDelivery | null): void {
     this.voiceDelivery = delivery;
+    if (delivery?.event !== 'truck.dispatch') {
+      this.dispatchLineEnded?.();
+      this.dispatchLineEnded = null;
+    }
     if (!delivery) {
       const endedOptional = this.optionalInFlight;
       this.optionalInFlight = null;
@@ -1384,8 +1416,8 @@ export class LoadOutApp {
         </button>
         ${this.parked?feature:''}
         ${this.rankStripHtml()}
-        <button type="button" class="next-job home-loading-secondary" data-action="open-main-stage-build" aria-label="Open Main Stage Full Barrier Build">
-          <span class="next-job-copy"><span class="eyebrow">FINAL MOJO · WORKING FESTIVAL</span><strong>Main Stage Full Barrier Build</strong><small>Drive or Full Auto · 93 barriers · two forklifts</small></span><span class="next-job-go">Start →</span>
+        <button type="button" class="next-job home-loading-secondary" data-action="open-main-stage-build">
+          <span class="next-job-copy"><span class="eyebrow">FINAL STAGE BARRIERS · WORKING FESTIVAL</span><strong>Main Stage Full Barrier Build</strong><small>Drive or Full Auto · 93 barriers · two forklifts</small></span><span class="next-job-go">Start →</span>
         </button>
         ${readDelivery()?'<button type="button" class="next-job home-resume delivery-resume" data-action="resume-delivery"><span class="next-job-copy"><span class="eyebrow">VENUE RECEIVING</span><strong>Resume delivery</strong><small>Continue checking your delivered kit</small></span><span class="next-job-go">Continue →</span></button>':''}
         <div class="section-heading home-more-heading"><div><span class="eyebrow">EXPLORE THE GAME</span><h2>Crew departments</h2></div><span class="tiny-note">Six departments</span></div>
@@ -1405,8 +1437,9 @@ export class LoadOutApp {
     if(j.action==='open-forklift-frenzy')description=`${forkliftLevelsDone()} / ${forkliftLevelCount()} shifts done · ${forkliftStars()} ★`;
     if(j.action==='open-truss-master'){const truss=this.readTrussHomeSummary();description=`${truss.done} / ${V2_META.trussLevels} builds done · ${truss.stars} ★ · Blueprint Studio`;}
     if(j.action==='open-vehicle-showroom')description=`${V2_META.showroomVehicles} vehicles · liveries, mast & boom`;
+    const completed=isSupportJob(j.action)?readSupportCompletions(this.storage)[j.action]??0:0;
     const picture=j.image?(KIT_COMPONENT_THUMBNAILS[j.image]??FESTIVAL_THUMBNAILS[j.image]):undefined;
-    return `<button type="button" class="workshop-job-card" data-action="${esc(j.action)}" style="--department-accent:${accent}"><span class="workshop-job-art">${picture?`<img src="${esc(picture)}" width="80" height="64" alt="" loading="lazy" decoding="async">`:menuIcon(j.icon)}</span><span class="workshop-job-copy"><span class="eyebrow">${esc(j.eyebrow)}</span><strong>${esc(j.title)}</strong><small>${esc(description)}</small></span><span class="workshop-arrow" aria-hidden="true">›</span></button>`;
+    return `<button type="button" class="workshop-job-card" data-action="${esc(j.action)}" style="--department-accent:${accent}"><span class="workshop-job-art">${picture?`<img src="${esc(picture)}" width="80" height="64" alt="" loading="lazy" decoding="async">`:menuIcon(j.icon)}</span><span class="workshop-job-copy"><span class="eyebrow">${esc(j.eyebrow)}</span><strong>${esc(j.title)}</strong><small>${esc(description)}</small>${completed?`<small class="workshop-completion" data-support-completed="${completed}">✓ Completed · ${completed} ${completed===1?'clear':'clears'}</small>`:''}</span><span class="workshop-arrow" aria-hidden="true">›</span></button>`;
   }
 
   private renderWorkshopScreen(): void {
@@ -1654,7 +1687,7 @@ export class LoadOutApp {
       </section>
       <section class="settings-card">
         <h2>About</h2>
-        <p><strong>LOAD OUT – Event Crew Simulator</strong> <span class="version-pill">v${esc(__APP_VERSION__)}</span> <span class="beta-tag">BETA</span></p>
+        <p><strong>LOAD OUT – Event Crew Simulator</strong> <span class="version-pill">v${esc(__APP_VERSION__)} · ${esc(__APP_BUILD_ID__==='unverified'?'local':__APP_BUILD_ID__.slice(0,7))}</span> <span class="beta-tag">BETA</span></p>
         <p class="tiny-note">Beta build: game mechanics and 3D presentation are still being developed. Expect further visual improvements.</p>
         <p>A Cockney Entertainment Game. LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
         <p class="safety-note">Weight, stacking and load-securing are simplified puzzle rules for fun. They are not professional load-planning or safety guidance.</p>
@@ -1766,6 +1799,7 @@ export class LoadOutApp {
 
   private openLevelBrief(level: LevelDef, mode: GameMode, festival?: FestivalState | null, dateKey?: string): void {
     this.pendingBrief = { level, mode, festival: festival ?? null, dateKey };
+    void loadJimV3(); // On site before his first line, not part-way through it.
     const meta = MODE_META[mode];
     const vehicleLabel = levelVehicleLabel(level);
     const loc = locationDef(level.location);
@@ -2102,9 +2136,9 @@ export class LoadOutApp {
   }
 
   private clearPlay(): void {
-    this.gafferCinematic?.finish();
-    this.gafferCinematic=null;
-    this.dispatchCinematicDone=Promise.resolve();
+    this.dispatchLineEnded = null;
+    this.dispatchLineDone = Promise.resolve();
+    this.jimEntrySession=null;this.jimIntroPending=false;this.jimIdleSeconds=0;this.jimVisitSpent=false;this.jimVisitSpoken=false;
     this.cancelTimers();
     if (this.doorShutterLoop) {
       this.doorShutterLoop.stop(0.08);
@@ -2186,6 +2220,7 @@ export class LoadOutApp {
   }
 
   private startLevel(level: LevelDef, mode: GameMode, options: { festival?: FestivalState | null; dateKey?: string; restored?: LevelSession } = {}): void {
+    if (this.overlayOwnsShell()) return;
     this.byId('toast-root').replaceChildren();
     this.cancelTimers();
     this.clearPlay();
@@ -2226,7 +2261,9 @@ export class LoadOutApp {
     if (level.id !== this.lastFailedLevelId) this.failuresThisLevel = 0;
     this.nextBanterAt = performance.now() + firstBanterDelayMs(this.save.settings.banterFrequency);
     const sceneLevel = session.vehicleId === level.vehicleId ? level : { ...level, vehicleId: session.vehicleId };
-    this.scene.showLevel(sceneLevel, activeLivery(this.save), activeCrewKit(this.save));
+    const naturalEntry=mode==='career'&&!options.restored&&level.location==='warehouse'&&!this.save.settings.reducedMotion&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.scene.showLevel(sceneLevel, activeLivery(this.save), activeCrewKit(this.save),true,naturalEntry);
+    if(naturalEntry&&this.scene.jimEntry==='pending'){this.jimEntrySession=session;this.jimIntroPending=true;this.jimIdleMoves=session.moves;}
     this.enterGameShell(level);
     this.updateHudStatic();
     const loc = locationDef(level.location);
@@ -2235,7 +2272,10 @@ export class LoadOutApp {
     if (options.restored) {
       this.tutorial.active = this.tutorial.active && session.state.pieces.length === 0;
       this.showBubble('Back on the job. Your load’s right where you left it.', 3000);
-    } else this.applyInitialGafferLine(mode, level);
+    } else if(this.jimIntroPending){
+      // Written instruction is immediate and controls remain live while Jim walks.
+      this.showBubble(this.tutorial.active?'Grab a flight case. You’re with me.':'Doors open. Let’s shift it!',4500);
+    }else this.applyInitialGafferLine(mode, level);
     this.afterStateChange({ resetChips: true });
   }
 
@@ -2280,6 +2320,7 @@ export class LoadOutApp {
   }
 
   private startTetris(restored?: TetrisSession): void {
+    if (this.overlayOwnsShell()) return;
     this.byId('toast-root').replaceChildren();
     this.cancelTimers();
     this.clearPlay();
@@ -2333,6 +2374,11 @@ export class LoadOutApp {
     }
   }
 
+  /** A pending lazy open reserves the shell; an active overlay owns it. */
+  private overlayOwnsShell(): boolean {
+    return this.overlayOpening !== null || this.appEl.classList.contains('has-overlay');
+  }
+
   /** Modal overlays own the screen: make the shell inert and move focus inside. */
   private activateOverlay(root: HTMLElement | null, label: string, returnAction: string): void {
     this.inertShell = Array.from(this.appEl.children).filter(
@@ -2373,10 +2419,12 @@ export class LoadOutApp {
 
   private async openOperationsIndex():Promise<void>{
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    const origin=this.screen;
     const returnAction=this.modalKind==='help'?'menu-help':'open-operations-index';
     this.closeModalInternal();this.overlayOpening='ops-index';this.clearPendingCues();this.audio.stopVoice();
     try{
       const {OperationsIndex,allowedOpsAction}=await import('../ops-index/operations-index');
+      if(this.screen!==origin||this.appEl.classList.contains('has-overlay'))return;
       const close=()=>{this.operationsIndex?.destroy();this.operationsIndex=null;this.deactivateOverlay();};
       const navigate=(action:string)=>{if(!allowedOpsAction(action))return;close();window.requestAnimationFrame(()=>this.handleAction(action,document.createElement('button'),new MouseEvent('click')));};
       this.operationsIndex=new OperationsIndex(this.appEl,{onExit:close,onAction:navigate,onGuide:id=>{close();window.requestAnimationFrame(()=>{this.openHelp();this.switchHelpMode('videos');if(id)this.selectHelpVideo(id);});},
@@ -2405,6 +2453,16 @@ export class LoadOutApp {
       const job=new EmptiesJob(this.appEl,this.audio,()=>{job.destroy();this.emptiesJob=null;this.deactivateOverlay();});
       this.emptiesJob=job;this.activateOverlay(job.root,'Empties backstage storage','open-empties');
     }catch(error){console.error('Empties could not open',error);this.toast('Empties could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
+  private async openPlantDrop(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='plant-drop';this.audio.stopVoice();
+    try{
+      const {PlantDropShift}=await import('../site-service/plant-drop-shift');
+      const job=await PlantDropShift.create(this.appEl,this.audio,()=>{this.plantDrop?.destroy();this.plantDrop=null;this.deactivateOverlay();});
+      if(job){this.plantDrop=job;this.activateOverlay(job.root,'Plant Drop: Forklift Pair','open-plant-drop');}
+    }catch(error){console.error('Plant Drop could not open',error);this.toast('Plant Drop could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
   private async openAdvancedContracts(group:'site'|'rigging'|'production',contractId?:string): Promise<void> {
@@ -2449,6 +2507,7 @@ export class LoadOutApp {
           this.requestCues([event[cue]], { force: true });
         },
         stopVoice: () => this.audio.stopVoice(),
+        optionalVoice: events => {try{return this.audio.requestVoice(events);}catch{return null;}},
         onExit: () => {
           this.telehandler?.destroy();
           this.telehandler = null;
@@ -2462,6 +2521,69 @@ export class LoadOutApp {
     } finally {
       this.overlayOpening = null;
     }
+  }
+
+  private async openSignalRound():Promise<void>{
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='signal-round';this.audio.stopVoice();
+    try{const {SignalRoundShift}=await import('../site-service/signal-round-shift');
+      this.signalRoundShift=await SignalRoundShift.create(this.appEl,this.audio,()=>{this.signalRoundShift?.destroy();this.signalRoundShift=null;this.deactivateOverlay();},()=>{recordSupportCompletion('open-signal-round',this.storage);});
+      this.activateOverlay(this.signalRoundShift.root,'Signal Check','open-signal-round');
+    }catch(error){console.error('Signal Check could not open',error);this.toast('Signal Check could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
+  private async openSortCageRound():Promise<void>{
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='sort-cage-round';this.audio.stopVoice();
+    try{const {SortCageRoundShift}=await import('../site-service/sort-cage-round-shift');
+      this.sortCageRoundShift=await SortCageRoundShift.create(this.appEl,this.audio,()=>{this.sortCageRoundShift?.destroy();this.sortCageRoundShift=null;this.deactivateOverlay();},()=>{recordSupportCompletion('open-sort-cage-round',this.storage);});
+      this.activateOverlay(this.sortCageRoundShift.root,'Sort It Out','open-sort-cage-round');
+    }catch(error){console.error('Sort It Out could not open',error);this.toast('Sort It Out could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
+  private async openYellowFolding():Promise<void>{
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='yellow-folding';this.audio.stopVoice();
+    try{const {YellowFoldingShift}=await import('../site-service/yellow-folding-shift');
+      this.yellowFoldingShift=await YellowFoldingShift.create(this.appEl,this.audio,()=>{this.yellowFoldingShift?.destroy();this.yellowFoldingShift=null;this.deactivateOverlay();},()=>{recordSupportCompletion('open-yellow-folding',this.storage);});
+      this.activateOverlay(this.yellowFoldingShift.root,'Folding Kit','open-yellow-folding');
+    }catch(error){console.error('Folding Kit could not open',error);this.toast('Folding Kit could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
+  private async openRedCan():Promise<void>{
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='red-can-round';this.audio.stopVoice();
+    try{const {RedCanShift}=await import('../site-service/red-can-shift');this.redCanShift=await RedCanShift.create(this.appEl,this.audio,()=>{this.redCanShift?.destroy();this.redCanShift=null;this.deactivateOverlay();},()=>{recordSupportCompletion('open-red-can-round',this.storage);});this.activateOverlay(this.redCanShift.root,'Red Can Round','open-red-can-round');}
+    catch(error){console.error('Red Can Round could not open',error);this.toast('Red Can Round could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
+  private async openWaterRound():Promise<void>{
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='water-round';this.audio.stopVoice();
+    try{const {WaterRoundShift}=await import('../site-service/water-round-shift');
+      this.waterRoundShift=await WaterRoundShift.create(this.appEl,this.audio,()=>{this.waterRoundShift?.destroy();this.waterRoundShift=null;this.deactivateOverlay();},()=>{recordSupportCompletion('open-water-round',this.storage);});
+      this.activateOverlay(this.waterRoundShift.root,'Water Round','open-water-round');
+    }catch(error){console.error('Water Round could not open',error);this.toast('Water Round could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
+  private async openRestock():Promise<void>{
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='restock';this.audio.stopVoice();
+    try{
+      const {RestockShift}=await import('../site-service/restock-shift');
+      this.restockShift=await RestockShift.create(this.appEl,this.audio,()=>{this.restockShift?.destroy();this.restockShift=null;this.deactivateOverlay();},()=>{recordSupportCompletion('open-fizzy-pop-run',this.storage);});
+      this.activateOverlay(this.restockShift.root,'Fizzy Pop Run','open-fizzy-pop-run');
+    }catch(error){console.error('Fizzy Pop Run could not open',error);this.toast('Fizzy Pop Run could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
+
+  private async openCarPark():Promise<void>{
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='car-park';this.audio.stopVoice();
+    try{
+      const {CarParkShift}=await import('../site-service/car-park-shift');
+      this.carParkShift=await CarParkShift.create(this.appEl,this.audio,()=>{this.carParkShift?.destroy();this.carParkShift=null;this.deactivateOverlay();},()=>{recordSupportCompletion('open-car-park',this.storage);});
+      this.activateOverlay(this.carParkShift.root,'Car Park Open','open-car-park');
+    }catch(error){console.error('Car Park Open could not open',error);this.toast('Car Park Open could not open. Try again.');}finally{this.overlayOpening=null;}
   }
 
   private async openBarrierCrew(direct=false): Promise<void> {
@@ -2664,7 +2786,7 @@ export class LoadOutApp {
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
     try {
       const {TourDayJob}=await import('../touring/tour-day-job');
-      this.tourDayJob=new TourDayJob(this.appEl,this.audio,{onExit:()=>{this.tourDayJob?.destroy();this.tourDayJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu'),reducedMotion:this.save.settings.reducedMotion});
+      this.tourDayJob=new TourDayJob(this.appEl,this.audio,{crewKit:activeCrewKit(this.save),onExit:()=>{this.tourDayJob?.destroy();this.tourDayJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu'),reducedMotion:this.save.settings.reducedMotion});
       this.activateOverlay(this.tourDayJob.root,'The Full Shift career preview','open-tour-day');
     }catch(error){console.error('Full Shift could not open',error);this.toast('Full Shift could not open. Try again.');}
     finally{this.overlayOpening=null;}
@@ -2672,9 +2794,12 @@ export class LoadOutApp {
 
   private async openFieldToFestival(mode:'guided'|'manual'='manual',originAction='open-field-to-festival'): Promise<void> {
     if (this.kitShowroom || this.venueJob || this.festivalJob || this.powerCrew || this.flooringCrew || this.seatingCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.cableCrew || this.barrierShift || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.overlayOpening || this.screen === 'game') return;
+    if (this.overlayOwnsShell()) return;
+    const origin=this.screen;
     this.closeModalInternal(); this.overlayOpening = 'festival'; this.audio.stopVoice();
     try {
       const { FieldToFestivalJob } = await import('../festival/field-to-festival');
+      if(this.screen!==origin||this.appEl.classList.contains('has-overlay'))return;
       const close=()=>{this.festivalJob?.destroy();this.festivalJob=null;this.audio.stopVoice();this.deactivateOverlay();};
       this.festivalJob = new FieldToFestivalJob(this.appEl, this.audio, {
         mode,onExit:close,onNext:()=>{close();window.requestAnimationFrame(()=>void this.openTourDay());},
@@ -2717,9 +2842,11 @@ export class LoadOutApp {
     // The garage/hub is a menu space; Forklift Frenzy switches to the loading
     // bed when a shift starts and back to menu when it returns to the hub.
     this.setMusic('menu');
+    void loadJimV3();
     this.forklift = new ForkliftFrenzy(this.appEl, {
       audio: this.audio,
       reducedMotion: this.save.settings.reducedMotion,
+      crewKit: activeCrewKit(this.save),
       onExit: () => this.closeForkliftFrenzy(),
       onTelehandler:()=>{this.closeForkliftFrenzy();void this.openTelehandler();},
     });
@@ -3144,15 +3271,19 @@ export class LoadOutApp {
     }
 
     const session = play as LevelSession;
+    // The first real kit action can happen between animation frames. Reserve
+    // Jim's required opener BEFORE a same-priority tutorial drag/fit prompt
+    // claims the director. Controls and the written coach still advance.
+    if (this.jimIntroPending && (session.selected || session.moves > 0)) this.tryDeliverJimIntro(session);
     // Advance the tutorial before rendering so the control coach never lags one action behind.
     if (session.status === 'playing' && this.tutorial.active) {
       if (session.selected && !this.tutorial.selectedOnce) {
         this.tutorial.selectedOnce = true;
-        this.requestCues(['tutorial.drag', 'tutorial.snap']);
+        if (!this.jimIntroPending) this.requestCues(['tutorial.drag', 'tutorial.snap']);
       }
       if (session.moves > 0 && !this.tutorial.placedOnce) {
         this.tutorial.placedOnce = true;
-        this.requestCues(['tutorial.firstFit']);
+        if (!this.jimIntroPending) this.requestCues(['tutorial.firstFit']);
       }
     }
     this.scene.syncPieces(play.state.pieces);
@@ -3194,7 +3325,7 @@ export class LoadOutApp {
 
   // ----- Actions ---------------------------------------------------------------
 
-  private onClick = (event: MouseEvent): void => {
+  private onClick = (event: MouseEvent): void => { if (this.appEl.inert) return;
     const target = event.target instanceof Element ? event.target : null;
     const actionEl = target?.closest<HTMLElement>('[data-action]');
     if (!actionEl) return;
@@ -3203,6 +3334,7 @@ export class LoadOutApp {
     // A click inside the dialog is not a backdrop click (including native video controls).
     if (action === 'close-modal' && actionEl.classList.contains('modal-backdrop') && target !== actionEl) return;
     if (actionEl instanceof HTMLButtonElement && actionEl.disabled) return;
+    if (this.overlayOwnsShell()) { event.preventDefault(); return; }
     if (action !== 'close-modal') event.preventDefault();
     void this.audio.unlock();
     if (action !== 'close-modal') {
@@ -3212,6 +3344,7 @@ export class LoadOutApp {
   };
 
   private handleAction(action: string, el: HTMLElement, event: MouseEvent): void {
+    if (this.overlayOwnsShell()) return;
     const dataset = el.dataset;
     switch (action) {
       case 'nav-home':
@@ -3260,6 +3393,8 @@ export class LoadOutApp {
         void this.openAdvancedContracts('rigging',dataset.contract);return;
       case 'open-advanced-production':
         void this.openAdvancedContracts('production',dataset.contract);return;
+      case 'open-plant-drop':
+        void this.openPlantDrop();return;
       case 'open-plant-yard':
         void this.openPlantYard();return;
       case 'career-plant-course':
@@ -3302,6 +3437,20 @@ export class LoadOutApp {
       case 'open-cable-crew':
         void this.openCableCrew();
         return;
+      case 'open-signal-round':
+        void this.openSignalRound();return;
+      case 'open-sort-cage-round':
+        void this.openSortCageRound();return;
+      case 'open-yellow-folding':
+        void this.openYellowFolding();return;
+      case 'open-red-can-round':
+        void this.openRedCan();return;
+      case 'open-water-round':
+        void this.openWaterRound();return;
+      case 'open-fizzy-pop-run':
+        void this.openRestock();return;
+      case 'open-car-park':
+        void this.openCarPark();return;
       case 'open-main-stage-build':
         void this.openBarrierCrew(true);return;
       case 'open-barrier-shift':
@@ -3328,6 +3477,7 @@ export class LoadOutApp {
       case 'open-stadium-changeover':
         void this.openStadiumChangeover();return;
       case 'open-tour-day':
+        void loadJimV3();
         void this.openTourDay();
         return;
       case 'open-flagship': {
@@ -3950,8 +4100,8 @@ export class LoadOutApp {
     this.logAudio('yard', 'kit.ratchet');
     // Send-off line at the doors; the reward cue is queued behind it if it starts.
     this.requestCues(['truck.dispatch']);
-    // Original approval plays in the existing Gaffer comms strip, beside the truck animation.
-    this.dispatchCinematicDone = this.playGafferDispatchCinematic();
+    // Jim says it himself beside the truck: no second Jim in the comms strip.
+    this.dispatchLineDone = this.waitForDispatchLine();
     this.scene.playSuccess(pieces);
     this.haptic([18, 28, 18, 40, 70]);
     const tokenPlay = this.play;
@@ -3973,33 +4123,58 @@ export class LoadOutApp {
     }, timing.completeMs);
   }
 
-  private async playGafferDispatchCinematic(): Promise<void> {
-    if (this.save.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const token = this.play;
-    let timedOut = false;
-    let cine: GafferCinematic | undefined;
-    let timer = 0;
-    const limit = new Promise<void>(resolve => {
-      timer = window.setTimeout(() => { timedOut = true; cine?.finish(); resolve(); }, 3500);
+  /** Let Jim finish his dispatch line beside the truck before the result sheet covers him. */
+  private waitForDispatchLine(): Promise<void> {
+    if (this.save.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+    if (this.voiceDelivery?.event !== 'truck.dispatch') return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      this.dispatchLineEnded = resolve;
+      window.setTimeout(resolve, 3500);
     });
-    const playback = (async () => {
-      try {
-        const { GafferCinematic } = await import('./gaffer-cinematic');
-        if (timedOut || this.play !== token || this.gafferCinematic) return;
-        await new Promise<void>(resolve => {
-          cine = new GafferCinematic(this.byId('gaffer-slot'), 'dispatch', () => {
-            if (this.gafferCinematic === cine) this.gafferCinematic = null;
-            resolve();
-          }, this.save.settings.subtitles);
-          this.gafferCinematic = cine;
-          if (this.play !== token || timedOut) cine.finish();
-        });
-      } catch (error) {
-        console.warn('Gaffer dispatch cinematic unavailable', error);
-      }
-    })();
-    await Promise.race([playback, limit]);
-    window.clearTimeout(timer);
+  }
+
+  /** Jim says his last line in view, before the sheet covers him. Any tap or key opens the results at once. */
+  private waitForResultLine(token: unknown): Promise<void> {
+    if (this.play !== token || this.save.settings.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+    const events = this.resultCueEvents;
+    let asked = false;
+    return new Promise<void>((resolve) => {
+      const started = performance.now();
+      let lineStarted = 0;
+      const finish = (): void => {
+        window.clearInterval(timer);
+        for (const type of ['pointerdown', 'keydown']) window.removeEventListener(type, skip, true);
+        resolve();
+      };
+      const skip = (event: Event): void => {
+        if ((event as KeyboardEvent).repeat || this.play !== token) return;
+        this.scene.cancelJimWalk();
+        this.resultCueEvents = [];
+        window.clearInterval(timer);
+        window.setTimeout(finish, 0);
+      };
+      const timer = window.setInterval(() => {
+        if (this.play !== token) return finish();
+        if (!asked) {
+          const phase = this.scene.jimDispatch;
+          if (phase === 'pending' || phase === 'walking') {
+            if (performance.now() - started < JIM_ARRIVES_MAX_MS) return;
+            this.scene.cancelJimWalk();
+          }
+          if (phase !== 'arrived') {
+            this.resultCueEvents = [];
+            return finish();
+          }
+          asked = true;
+          lineStarted = performance.now();
+          this.queueResultCues();
+          this.resultCueEvents = [];
+        }
+        const speaking = this.pendingCues !== null || (this.voiceDelivery !== null && events.includes(this.voiceDelivery.event));
+        if (!speaking || performance.now() - lineStarted > RESULT_LINE_MAX_MS) finish();
+      }, 60);
+      for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, skip, true);
+    });
   }
 
   private handleCompletedRun(result: import('../game/types').RunResult, session: LevelSession, level: LevelDef, mode: GameMode): void {
@@ -4069,8 +4244,8 @@ export class LoadOutApp {
 
     const token = this.play;
     const delay = Math.max(mode === 'festival' && festivalStage ? 1500 : 1880, dispatchAudioTiming(level.vehicleId).completeMs + 100);
-    const done = this.dispatchCinematicDone;
-    this.later(() => { void done.then(() => { if(this.play === token) this.showResultModal(); }); },delay);
+    const done = this.dispatchLineDone;
+    this.later(() => { void done.then(() => this.waitForResultLine(token)).then(() => { if(this.play === token) this.showResultModal(); }); },delay);
   }
 
   private scheduleTetrisResult(session: TetrisSession): void {
@@ -4111,8 +4286,6 @@ export class LoadOutApp {
   private showResultModal(): void {
     const ctx = this.resultContext;
     if (!ctx) return;
-    // Close the little comms reaction before showing the usual result sheet.
-    this.gafferCinematic?.finish();
     if (ctx.festivalStage && ctx.festival) {
       const html = `
         <p class="modal-kicker">FESTIVAL CHAOS · TRUCK ${ctx.festival.index + 1} OF ${ctx.festival.jobs.length}</p>
@@ -4289,6 +4462,7 @@ export class LoadOutApp {
   // ----- Input: keyboard + pointer ---------------------------------------------
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    if (this.appEl.inert || this.overlayOwnsShell()) return;
     const target = event.target as HTMLElement | null;
     const typing = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
 
@@ -4624,6 +4798,7 @@ export class LoadOutApp {
   }
 
   private layoutStage(): void {
+    if (this.appEl.classList.contains('has-overlay')) return;
     const wrap = this.byId('canvas-wrap');
     if (this.screen === 'home') {
       const slot = this.byId('screen-home').querySelector('.home-scene-gap')?.getBoundingClientRect();
@@ -4676,10 +4851,20 @@ export class LoadOutApp {
       const rawDt = (now - this.lastFrame) / 1000;
       const dt = Math.min(0.05, Math.max(0, rawDt));
       this.lastFrame = now;
-      if (this.exteriorJob || this.stadiumJob || this.emptiesJob || this.plantYard || this.crewContracts || this.pontoonJob || this.droneJob || this.nyeJob || this.tourDayJob || this.venueJob || this.kitShowroom || this.forklift || this.truss || this.showroom || this.telehandler || this.followspot || this.barrierShift || this.cableCrew || this.receivingJob || this.siteAccessJob || this.rigPrepJob || this.patchCrewJob || this.soundcheckJob || this.showControlJob || this.ledTechnician || this.seatingCrew || this.flooringCrew || this.powerCrew) {
+      // Screen ownership, not a manually maintained list of overlay instances.
+      // Field to Festival owns its own rAF; Operations Manual needs no scene render.
+      if (this.appEl.classList.contains('has-overlay')) {
         this.telehandler?.update(dt);
         this.followspot?.update(dt);
         this.barrierShift?.update(dt, rawDt);
+        this.plantDrop?.update(dt, rawDt);
+        this.restockShift?.update(dt,rawDt);
+        this.carParkShift?.update(dt,rawDt);
+        this.waterRoundShift?.update(dt,rawDt);
+        this.signalRoundShift?.update(dt,rawDt);
+        this.sortCageRoundShift?.update(dt,rawDt);
+        this.yellowFoldingShift?.update(dt,rawDt);
+        this.redCanShift?.update(dt,rawDt);
         this.cableCrew?.update(dt);
         this.receivingJob?.update(dt);
         this.siteAccessJob?.update(dt);
@@ -4708,6 +4893,7 @@ export class LoadOutApp {
         }
       }
       this.scene.update(dt, this.timeSec, rawDt);
+      this.tickJimEntrance(dt);
       this.scene.render();
       if (play && this.screen === 'game') this.tickCastorLoop();
       if (this.bubbleHideAt > 0 && performance.now() > this.bubbleHideAt) {
@@ -4720,6 +4906,49 @@ export class LoadOutApp {
       this.rafHandle = window.requestAnimationFrame(frame);
     };
     this.rafHandle = window.requestAnimationFrame(frame);
+  }
+
+  /** Keep the required initial greeting owned by this exact fresh session.
+   * If a real other line is already speaking, retain the reservation through
+   * the director's busy guard. No force/interruption or settings bypass. The
+   * ordinary idle player gets the line at Jim's mark; an early player gets
+   * it when the director is free, before the competing selection cue. */
+  private tryDeliverJimIntro(session:LevelSession):boolean{
+    if(!this.jimIntroPending||this.jimEntrySession!==session||this.play!==session||this.screen!=='game'||session.status!=='playing'||session.paused||this.modalKind||document.hidden)return false;
+    const phase=this.scene.jimEntry;
+    if(phase!=='ready'&&phase!=='fallback'&&session.moves===0&&!session.selected)return false;
+    if(this.voiceDelivery||this.audio.getAudioDebugState().voice.busy)return false;
+    // Consume the reservation once, also for an intentional quiet/off or
+    // text-only setting; normal requestCues/fallback policy remains in charge.
+    this.jimIntroPending=false;
+    this.applyInitialGafferLine(session.mode,session.level);
+    return true;
+  }
+
+  /** Arrival gates only the opening line, never placement, hints or other
+   * required gameplay cues. Later idle banter has its own one-shot visit. */
+  private tickJimEntrance(dt:number):void{
+    const session=this.jimEntrySession;
+    if(!session||this.play!==session||this.screen!=='game'||session.status!=='playing')return;
+    if(session.paused||this.modalKind||document.hidden){this.jimIdleSeconds=0;return;}
+    const phase=this.scene.jimEntry;
+    this.tryDeliverJimIntro(session);
+    if(session.moves!==this.jimIdleMoves){this.jimIdleMoves=session.moves;this.jimIdleSeconds=0;}
+    const safeIdle=!this.jimIntroPending&&!session.selected&&!this.gesture&&!this.activePointers.size&&!this.readyAnnounced&&session.timeLimitSec===null;
+    const normal=this.save.settings.banterFrequency==='normal'||this.save.settings.banterFrequency==='chatty';
+    const noSpeech=!this.voiceDelivery&&!this.pendingCues&&!this.audio.getAudioDebugState().voice.busy;
+    if(!this.jimVisitSpent&&normal&&phase==='ready'){
+      this.jimIdleSeconds=safeIdle&&!this.voiceDelivery?this.jimIdleSeconds+dt:0;
+      if(this.jimIdleSeconds>=35&&noSpeech){
+        this.jimVisitSpent=true; // even a refused optional opportunity cannot spam.
+        this.scene.beginJimConversation();
+      }
+    }
+    if(phase==='conversation'&&!this.jimVisitSpoken){
+      this.jimVisitSpoken=true;
+      const line=safeIdle&&normal&&noSpeech?this.requestCues(['gaffer.easter.tommy_faster']):null;
+      if(!line)this.scene.returnJimConversation();
+    }else if(phase==='conversation'&&this.jimVisitSpoken&&!this.voiceDelivery)this.scene.returnJimConversation();
   }
 
   private updateClockSafely(dt: number): void {
@@ -4749,7 +4978,7 @@ export class LoadOutApp {
 
   /** Tutorial-only prompts, gated on the real first-shift tutorial state. */
   private tickTutorialCues(play: LevelSession): void {
-    if (!this.tutorial.active || this.voiceDelivery) return;
+    if (!this.tutorial.active || this.voiceDelivery || this.jimIntroPending) return;
     const elapsed = play.getElapsedSec();
     if (play.moves === 0 && elapsed > 4.4) {
       if (!play.selected) this.requestCues(['tutorial.select']);
@@ -4955,6 +5184,7 @@ export class LoadOutApp {
       stars: totalStars(this.save),
       unlockedLevel: unlockedLevelNumber(this.save),
       fleet: this.scene.getFleetDebugState(),
+      jimEntry:this.scene.jimEntryDebug,
       performance: this.getPerformanceDebugState(),
       audio: {
         musicCue: audioDebug.music.requestedCue,
@@ -5059,6 +5289,12 @@ export class LoadOutApp {
 
   debugShowDaily(): void {
     this.openDailyBrief();
+  }
+  /** Updates are only allowed after the player has returned to an idle menu. */
+  isSafeForBuildUpdate(): boolean {
+    return (this.screen === 'home' || this.screen === 'workshop') &&
+      !this.overlayOwnsShell() && !this.modalKind && !this.pendingBrief && !this.play &&
+      !this.appEl.querySelector('[aria-busy="true"]');
   }
 }
 

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CREW_KITS, type CrewKitDef } from '../game/progression';
-import { assetUrl } from '../assets';
+import { JIM_V3_SCALE, JimV3, loadJimV3, readyJimV3 } from './jim-v3';
+import { JimWalk, type WalkEnd } from './jim-walk';
 import { ModelBuilder } from './model-builder';
 import {
   LEGACY_TALK_CAPTION,
@@ -51,6 +51,8 @@ export interface GafferRigOptions {
    * Tests that simulate time with `dt` can switch this off for exact control.
    */
   wallClock?: boolean;
+  /** The Home preview hides this rig: defer V3's network/parse work until first visible use. */
+  deferDetailedTemplate?: boolean;
 }
 
 export interface GafferSpeechState {
@@ -150,87 +152,6 @@ function shade(color: string, delta: number): string {
   c.getHSL(hsl);
   c.setHSL(hsl.h, hsl.s, Math.max(0.05, Math.min(0.95, hsl.l + delta)));
   return `#${c.getHexString()}`;
-}
-
-/**
- * The Gaffer GLB is registered as `model.gaffer` so replacement artwork can be
- * pointed at a new file through the manifest without editing this module. The
- * original URL stays as a fail-safe if the registry is unavailable.
- */
-function gafferTemplateUrl(): string {
-  try {
-    return assetUrl('model.gaffer');
-  } catch {
-    return new URL('./gaffer-rig.glb', import.meta.url).href;
-  }
-}
-
-const GAFFER_TEMPLATE_URL = gafferTemplateUrl();
-const GAFFER_TEMPLATE_PARTS = [
-  'gaffer_body', 'gaffer_head', 'gaffer_arm_left', 'gaffer_arm_right',
-  'gaffer_eye_left', 'gaffer_eye_right', 'mouth', 'teeth', 'brow_left', 'brow_right',
-];
-let gafferTemplate: THREE.Group | null = null;
-let gafferTemplateRequest: Promise<void> | null = null;
-
-/** Load the detailed Gaffer once, after first paint. Fail open to the procedural rig. */
-function preloadGafferTemplate(): Promise<void> {
-  if (gafferTemplateRequest) return gafferTemplateRequest;
-  gafferTemplateRequest = (async () => {
-    try {
-      const response = await fetch(GAFFER_TEMPLATE_URL);
-      if (!response.ok) throw new Error(`Gaffer template fetch failed: ${response.status}`);
-      const gltf = await new GLTFLoader().parseAsync(await response.arrayBuffer(), '');
-      const root = gltf.scene.getObjectByName('gaffer');
-      if (!root || GAFFER_TEMPLATE_PARTS.some((name) => !root.getObjectByName(name))) {
-        throw new Error('Gaffer template is missing an animation part');
-      }
-      gafferTemplate = root as THREE.Group;
-    } catch {
-      gafferTemplate = null;
-    }
-  })();
-  return gafferTemplateRequest;
-}
-
-/** Remap only the five workwear swatches; the navy polo, markings and face stay put. */
-function recolourGafferTemplate(root: THREE.Object3D, kit: CrewKitDef): void {
-  const templateKit = CREW_KITS[0];
-  const fromHex = [templateKit.hiVis, templateKit.trim, templateKit.hat,
-    '#b9430d', '#e9d8c1'];
-  if (kit.id === templateKit.id) return;
-  const toHex = [kit.hiVis, kit.trim, kit.hat, shade(kit.hiVis, -0.14), shade(kit.hat, -0.1)];
-  const from = fromHex.map((hex) => new THREE.Color(hex).toArray());
-  const to = toHex.map((hex) => new THREE.Color(hex).toArray());
-  root.traverse((object) => {
-    if (!(object instanceof THREE.Mesh)) return;
-    const attr = object.geometry.getAttribute('color') as THREE.BufferAttribute | undefined;
-    if (!attr) return;
-    const source = attr.array as ArrayLike<number>;
-    const denominator = attr.normalized
-      ? (source instanceof Uint16Array ? 65535 : source instanceof Uint8Array ? 255 : 1)
-      : 1;
-    const colours = new Float32Array(attr.count * 3);
-    let changed = false;
-    for (let i = 0; i < attr.count; i += 1) {
-      const offset = i * attr.itemSize;
-      const r = source[offset] / denominator;
-      const g = source[offset + 1] / denominator;
-      const b = source[offset + 2] / denominator;
-      const match = from.findIndex((c) => Math.abs(c[0] - r) < 1e-4 && Math.abs(c[1] - g) < 1e-4 && Math.abs(c[2] - b) < 1e-4);
-      if (match >= 0) {
-        colours[i * 3] = to[match][0];
-        colours[i * 3 + 1] = to[match][1];
-        colours[i * 3 + 2] = to[match][2];
-        changed = true;
-      } else {
-        colours[i * 3] = r;
-        colours[i * 3 + 1] = g;
-        colours[i * 3 + 2] = b;
-      }
-    }
-    if (changed) object.geometry.setAttribute('color', new THREE.BufferAttribute(colours, 3));
-  });
 }
 
 /** Smooth exponential follow used for expression offsets (no sudden snaps). */
@@ -344,16 +265,20 @@ export class GafferRig {
   private mouthWide = 0;
   private mouthRound = 0;
   private mouthTeeth = 0;
+  private detailedTemplateRequested = false;
+  private v3: JimV3 | null = null;
+  private walk: JimWalk | null = null;
+  /** Head lifted to a player whose view is above him, from the end of a walk until he is next placed. */
+  private lift = 0;
+  private liftGoal = 0;
+  private speechAudible = true;
+  private jaw = 0;
 
   constructor(kit: CrewKitDef, options: GafferRigOptions = {}) {
     this.seed = Number.isFinite(options.seed) ? Number(options.seed) : DEFAULT_GAFFER_SEED;
     this.useWallClock = options.wallClock !== false;
     this.blink = new BlinkScheduler(this.seed);
     this.root.name = 'gaffer';
-    if (gafferTemplate) {
-      this.installTemplate(gafferTemplate, kit);
-      return;
-    }
     const b = new ModelBuilder();
 
     // Boots and trousers — rounded toes and capsule legs instead of squared-off blocks.
@@ -460,23 +385,44 @@ export class GafferRig {
         object.receiveShadow = true;
       }
     });
+    // These parts only carry the speech, blink and reaction timing that V3 performs.
+    // They are never drawn, so a different-looking Jim cannot flash up while V3 loads.
+    for (const part of this.root.children) part.visible = false;
     this.captureBases();
     this.snapMouthShut();
 
-    // Leave first paint to the procedural rig. If this rig was replaced before
-    // download completes (for example, switching crew kit), only upgrade the
-    // attached rig. The visible root and animation clock stay the same.
+    const ready = readyJimV3();
+    if (ready) this.installV3(ready, kit);
+    else if (!options.deferDetailedTemplate) this.requestDetailedTemplate(kit);
+  }
+
+  /** Bring in the approved V3 Jim after his first visible use. */
+  requestDetailedTemplate(kit: CrewKitDef): void {
+    if (this.detailedTemplateRequested || this.v3) return;
+    this.detailedTemplateRequested = true;
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      if (!this.root.parent) return;
-      void preloadGafferTemplate().then(() => {
-        if (!gafferTemplate || !this.root.parent) return;
-        const armLeft = this.armLeft.rotation.z;
-        const armRight = this.armRight.rotation.z;
-        this.installTemplate(gafferTemplate, kit);
-        this.armLeft.rotation.z = armLeft;
-        this.armRight.rotation.z = armRight;
+      // If the rig was replaced before its first paint, do not start work.
+      if (!this.root.parent) {
+        this.detailedTemplateRequested = false;
+        return;
+      }
+      void loadJimV3().then((template) => {
+        if (template && this.root.parent) this.installV3(template, kit);
+        else this.detailedTemplateRequested = false; // the next job asks again
       });
     }));
+  }
+
+  private installV3(template: NonNullable<ReturnType<typeof readyJimV3>>, kit: CrewKitDef): void {
+    // A greeting that began while he was loading still gets its wave.
+    const { current, generation } = this.reactions.snapshot();
+    this.v3 = new JimV3(template, kit, kit.id !== CREW_KITS[0].id, current === 'idle' ? generation : -1);
+    this.root.add(this.v3.root);
+  }
+
+  /** Release what belongs to this Jim alone; the loaded model itself is shared. */
+  dispose(): void {
+    this.v3?.dispose();
   }
 
   private captureBases(): void {
@@ -491,39 +437,6 @@ export class GafferRig {
       armRightY: this.armRight.position.y,
       bodyY: this.body.position.y,
     };
-  }
-
-  private installTemplate(source: THREE.Group, kit: CrewKitDef): void {
-    const template = source.clone(true);
-    template.name = 'gaffer_blender';
-    template.traverse((object) => {
-      if (!(object instanceof THREE.Mesh)) return;
-      // Each Gaffer needs its own geometry because crew-kit changes dispose the outgoing rig.
-      object.geometry = object.geometry.clone();
-      object.castShadow = true;
-      object.receiveShadow = true;
-    });
-    recolourGafferTemplate(template, kit);
-
-    const oldGeometries = new Set<THREE.BufferGeometry>();
-    this.root.traverse((object) => {
-      if (object instanceof THREE.Mesh) oldGeometries.add(object.geometry);
-    });
-    this.root.clear();
-    for (const geometry of oldGeometries) geometry.dispose();
-    this.root.add(template);
-    this.body = template.getObjectByName('gaffer_body') as THREE.Group;
-    this.head = template.getObjectByName('gaffer_head') as THREE.Group;
-    this.armLeft = template.getObjectByName('gaffer_arm_left') as THREE.Group;
-    this.armRight = template.getObjectByName('gaffer_arm_right') as THREE.Group;
-    this.eyeLeft = template.getObjectByName('gaffer_eye_left') as THREE.Group;
-    this.eyeRight = template.getObjectByName('gaffer_eye_right') as THREE.Group;
-    this.mouth = template.getObjectByName('mouth') as THREE.Mesh;
-    this.teeth = template.getObjectByName('teeth') as THREE.Mesh;
-    this.browLeft = template.getObjectByName('brow_left') as THREE.Mesh;
-    this.browRight = template.getObjectByName('brow_right') as THREE.Mesh;
-    this.captureBases();
-    this.snapMouthShut();
   }
 
   private buildArm(arm: THREE.Group, side: -1 | 1, kit: CrewKitDef): void {
@@ -568,6 +481,7 @@ export class GafferRig {
     const plan = planSpeech(source === 'caption' ? text : LEGACY_TALK_CAPTION, safeDuration);
     this.plan = plan;
     this.speechActive = true;
+    this.speechAudible = true;
     this.speechCaption = source === 'caption' ? text : '';
     this.speechSource = source;
     this.speechDuration = safeDuration;
@@ -709,8 +623,29 @@ export class GafferRig {
     return { speech: this.getSpeechState(), animation: this.getAnimationState() };
   }
 
+  /** Boots on this exact spot. Only walkTo takes him off it. */
+  standAt(x: number, groundY: number, z: number): void {
+    this.walk = null;
+    this.lift = this.liftGoal = 0;
+    this.baseY = groundY;
+    this.root.position.set(x, groundY, z);
+  }
+
+  /** Turns him on his spot. While he walks, his path decides which way he faces. */
   setFacing(yaw: number): void {
-    this.root.rotation.y = yaw;
+    if (!this.walk) this.root.rotation.y = yaw;
+  }
+
+  get canWalk(): boolean { return !!this.v3 && !this.walk; }
+  get walking(): boolean { return this.walk !== null; }
+
+  /** Walk to a place and stop there facing `yaw`. Refused until he is on site. */
+  walkTo(end: WalkEnd, lift = 0, path?: ConstructorParameters<typeof JimWalk>[5]): boolean {
+    if (!this.v3 || this.walk) return false;
+    const { x, z } = this.root.position;
+    this.liftGoal = lift;
+    this.walk = new JimWalk(this.v3.gait, { x, z, yaw: this.root.rotation.y }, end, this.baseY, this.root.scale.x * JIM_V3_SCALE, path);
+    return true;
   }
 
   // -------------------------------------------------------------------------
@@ -738,6 +673,44 @@ export class GafferRig {
 
     this.applyMouth(step);
     this.applyPerformance(step, this.time, reaction, this.lastBlink);
+    this.performV3(step, reaction);
+  }
+
+  /** V3 performs the same speech, reactions and blinks, from one fixed spot. */
+  private performV3(step: number, reaction: GafferReaction): void {
+    if (!this.v3) return;
+    // Only a recording that can be heard moves his mouth. Its measured loudness
+    // opens the jaw, so every real silence shuts it whatever the caption says.
+    const talking = this.speechActive && this.speechSource === 'caption' && this.speechAudible;
+    const level = this.speechAmplitude ?? 1;
+    const drive = talking ? clamp((level - 0.012) * 8, 0, 1) : 0;
+    const planned = this.speechViseme === 'rest' ? 0.2 : this.speechRawTarget.open;
+    const target = clamp(planned * drive * 0.92, 0, 0.88);
+    this.jaw = damp(this.jaw, target, step, target > this.jaw ? 38 : 28);
+    const e = this.expr;
+    this.root.position.y = this.baseY;
+    const walk = this.walk;
+    if (walk) {
+      walk.advance(step);
+      this.root.position.set(walk.body.x, this.baseY, walk.body.z);
+      this.root.rotation.y = walk.body.yaw;
+      if (walk.done) this.walk = null;
+    }
+    if (!walk || walk.arriving) this.lift += (this.liftGoal - this.lift) * (1 - Math.exp(-4 * step));
+    this.v3.update(step, {
+      walk,
+      talking,
+      reaction,
+      reactionGeneration: this.reactions.snapshot().generation,
+      jaw: this.jaw < 0.004 ? 0 : this.jaw,
+      narrow: this.mouthRound * drive * 0.75,
+      wide: this.mouthWide * drive,
+      blink: Math.max(this.lastBlink, e.eyeSquint * 0.6),
+      browRaise: e.browRaise,
+      headPitch: e.headPitch + e.nod * Math.sin(this.time * 7) * 0.07 - this.lift,
+      headYaw: e.headYaw + (walk?.look ?? 0),
+      headRoll: e.headRoll,
+    });
   }
 
   /** Advance the speech clock/plan. Ends the cue (and snaps the mouth shut) when done. */
@@ -776,6 +749,7 @@ export class GafferRig {
         this.stopSpeech('ended');
         return;
       }
+      this.speechAudible = clockSample.audible !== false;
       const rawAmplitude = clockSample.amplitude;
       if (typeof rawAmplitude === 'number' && Number.isFinite(rawAmplitude)) {
         this.speechAmplitude = clamp(rawAmplitude, 0, 1);
@@ -869,6 +843,8 @@ export class GafferRig {
     this.mouthWide = 0;
     this.mouthRound = 0;
     this.mouthTeeth = 0;
+    this.jaw = 0;
+    this.v3?.closeMouth();
     if (this.teeth) this.teeth.visible = false;
     if (this.mouth) {
       this.mouth.scale.set(1.12, 0.24, 0.46);
@@ -1025,6 +1001,6 @@ export class GafferRig {
   }
 
   getHeadWorld(target = new THREE.Vector3()): THREE.Vector3 {
-    return this.head.getWorldPosition(target);
+    return (this.v3?.head ?? this.head).getWorldPosition(target);
   }
 }

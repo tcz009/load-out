@@ -14,3 +14,9 @@ export function crewBeat(u:number,reverse:boolean,folded:boolean):CrewBeat{
 export function forkliftBeat(u:number){u=clamp(u);return {stage:u<.16?'Approach carrier':u<.30?'Lift carrier':u<.68?'Travel':u<.82?'Lower carrier':'Withdraw',approach:part(u,0,.16),lift:part(u,.16,.30),travel:part(u,.30,.68),lower:part(u,.68,.82),withdraw:part(u,.82,1)}}
 /** Audience can only appear after the complete fictional build and handover. */
 export function crowdReleased(job:LogisticsJob,state:LogisticsState,busy:boolean){return !busy&&state.phase==='show'&&state.handover&&state.placed.length===job.slots.length&&state.installed.length===job.slots.length&&state.bolts===0&&state.active===null;}
+
+/** Half a stride in metres, and the walk cycle that covers ground at that
+ * length. The standing foot moves back exactly as fast as the body moves on. */
+export const STRIDE=.28;
+export const walkPhase=(metres:number)=>metres*Math.PI/(2*STRIDE);
+export const gaitSwing=(phase:number)=>Math.asin(Math.sin(phase))*2/Math.PI;

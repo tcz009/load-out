@@ -37,13 +37,14 @@ test.describe('Forklift Frenzy — Flatbed Challenge', () => {
     expect(hubMusic.loopEnd).toBeCloseTo(57.31, 1);
     expect(hubMusic.loop).toBe(true);
     await expect(page.locator('.ff-level')).toHaveCount(15);
+    // Jim is fetched while the player picks a shift, so he is there for his first line.
+    await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').some((r) => r.name.includes('jim-v3-mobile')))).toBe(true);
     await expect(page.locator('.ff-fleet-card')).toHaveCount(5);
     await expect(page.locator('.ff-fleet-card').last()).toContainText('OPEN TELEHANDLER CREW');
 
     await page.locator('.ff-level[data-index="0"]').click();
     await expect(page.locator('.ff-canvas')).toBeVisible();
-    const intro = page.getByTestId('gaffer-cinematic');
-    await expect(intro).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('gaffer-cinematic')).toHaveCount(0);
     await expect.poll(() => voiceRequests).toContain('/audio/packs/gaffer/A/forklift.start.mp3');
     await expect(page.locator('#ff-objective')).toContainText('LOAD THE FLATBED');
     let state = await page.evaluate(() => {

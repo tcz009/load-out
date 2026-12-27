@@ -13,6 +13,8 @@ import {
   type GafferSpeechClock,
   type GafferSpeechStopReason,
 } from './gaffer-model';
+import { walkPath } from './jim-walk';
+import {planWarehouseEntrance,planWarehouseVisit} from './jim-entry';
 import { buildEquipmentModel, instantiateEquipment, previewDeckHeight } from './equipment-models';
 import { EnvironmentRig } from './environment-models';
 import { GHOST_BAD_MATERIAL, GHOST_BAD_OUTLINE, GHOST_OK_MATERIAL, GHOST_OK_OUTLINE } from './materials';
@@ -144,6 +146,24 @@ function disposeOwnGeometry(root: THREE.Object3D): void {
   });
 }
 
+const DEPARTURE = 1.4;
+const DEPARTURE_END = 2.4;
+type SendOff = 'idle' | 'pending' | 'walking' | 'arrived' | 'cancelled' | 'reduced';
+
+/** World-space outside of the visible vehicle, including wheels, doors and lift.
+ * Invisible procedural fallback parts must not enlarge the loaded model. */
+function vehicleEnvelope(root: THREE.Object3D): THREE.Box3 {
+  root.updateWorldMatrix(true, true);
+  const hull = new THREE.Box3(), box = new THREE.Box3();
+  root.traverseVisible(node => {
+    if (!(node instanceof THREE.Mesh)) return;
+    const g = node.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    if (g.boundingBox) hull.union(box.copy(g.boundingBox).applyMatrix4(node.matrixWorld));
+  });
+  return hull;
+}
+
 export class SceneController {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -159,6 +179,9 @@ export class SceneController {
   private readonly pieceGroups = new Map<string, THREE.Group>();
   private readonly vehicleRoot = new THREE.Group();
   private readonly gafferRoot = new THREE.Group();
+  // A short-range bounce below the brim. The falloff ends at the edge
+  // of Jim's mark, without changing the truck, sky or camera exposure.
+  private readonly faceFill = new THREE.PointLight(0xfff5ea, 3.4, 3.2, 2);
   private readonly ghostRoot = new THREE.Group();
   private readonly fxRoot = new THREE.Group();
   private readonly gridRoot = new THREE.Group();
@@ -214,6 +237,14 @@ export class SceneController {
   private celebrationElapsed = 0;
   private celebrating = false;
   private confettiSpawned = false;
+  private sendOff: SendOff = 'idle';
+  get jimDispatch(): SendOff { return this.sendOff; }
+  private entryPhase:'off'|'pending'|'entering'|'ready'|'fallback'|'approach'|'conversation'|'returning'='off';
+  private entryAge=0;
+  private entryPathLength=0;
+  get jimEntry(){return this.entryPhase;}
+  get jimEntryDebug(){return {phase:this.entryPhase,age:this.entryAge,pathLength:this.entryPathLength,visible:this.gafferRoot.visible,position:this.gaffer?.root.position.toArray()??null};}
+  private jimWalk: { from: number; to: number } | null = null;
   private confetti: THREE.InstancedMesh | null = null;
   private confettiParticles: ConfettiParticle[] = [];
   private worldTime = 0;
@@ -229,6 +260,7 @@ export class SceneController {
 
     this.scene.add(this.environmentsRoot, this.vehicleRoot, this.piecesRoot, this.gridRoot, this.gafferRoot, this.ghostRoot, this.fxRoot);
     this.ghostRoot.visible = false;
+    this.gafferRoot.add(this.faceFill);
     this.gafferRoot.visible = false;
 
     this.sunLight = new THREE.DirectionalLight(0xfff5dd, 2.4);
@@ -360,13 +392,17 @@ export class SceneController {
     this.floorPick.visible = this.levelActive;
   }
 
-  private ensureGaffer(kit: CrewKitDef): void {
-    if (this.gaffer && this.crewKitId === kit.id) return;
+  private ensureGaffer(kit: CrewKitDef, detailed = true): void {
+    if (this.gaffer && this.crewKitId === kit.id) {
+      if (detailed) this.gaffer.requestDetailedTemplate(kit);
+      return;
+    }
     if (this.gaffer) {
       this.gafferRoot.remove(this.gaffer.root);
+      this.gaffer.dispose();
       disposeOwnGeometry(this.gaffer.root);
     }
-    this.gaffer = new GafferRig(kit);
+    this.gaffer = new GafferRig(kit, { deferDetailedTemplate: !detailed });
     this.crewKitId = kit.id;
     this.gafferRoot.add(this.gaffer.root);
   }
@@ -398,7 +434,7 @@ export class SceneController {
     if (!this.homeFraming) {
       const mark = this.gafferMark(w, d);
       for (const x of [mark.x - .55, mark.x + .55]) {
-        for (const y of [0, 4.0 * mark.scale]) this.fitPoints.push(new THREE.Vector3(x, y, mark.z));
+        for (const y of [GROUND_Y, GROUND_Y + 4.0 * mark.scale]) this.fitPoints.push(new THREE.Vector3(x, y, mark.z));
       }
     }
     this.fitSunLight(dims);
@@ -485,7 +521,8 @@ export class SceneController {
 
   private fitCamera: THREE.PerspectiveCamera | null = null;
 
-  showLevel(level: LevelDef, livery: LiveryDef, kit: CrewKitDef, crewDetail = true): void {
+  showLevel(level: LevelDef, livery: LiveryDef, kit: CrewKitDef, crewDetail = true, naturalEntry=false): void {
+    this.entryPhase='off';this.entryAge=0;this.entryPathLength=0;
     this.resetCelebration();
     this.clearGhost();
     this.crewDetail = crewDetail;
@@ -505,6 +542,7 @@ export class SceneController {
     this.vehicleRig!.setWheelSpin(0);
     this.vehicleRig!.root.position.z = 0;
     this.setCameraTargetFromDims([this.vehicleRig!.W, this.vehicleRig!.H, this.vehicleRig!.D]);
+    this.gridRoot.position.z = 0;
     this.gridRoot.visible = true;
     this.floorPick.visible = true;
     this.gafferRoot.visible = true;
@@ -516,10 +554,13 @@ export class SceneController {
     this.updateCamera();
     this.syncPieces([]);
     this.clearGhost();
-    this.gaffer?.react('point', 1.1);
+    if(naturalEntry&&!this.reducedMotion&&level.location==='warehouse'){
+      this.entryPhase='pending';this.gafferRoot.visible=false;
+    }else this.gaffer?.react('point', 1.1);
   }
 
   showHome(level: LevelDef, livery: LiveryDef, kit: CrewKitDef): void {
+    this.cancelNaturalEntry();this.entryPhase='off';this.entryAge=0;
     this.resetCelebration();
     this.clearGhost();
     this.crewDetail = false;
@@ -532,7 +573,7 @@ export class SceneController {
     this.homeFraming = true;
     this.applyViewFraming();
     this.ensureVehicle(level.vehicleId, livery);
-    this.ensureGaffer(kit);
+    this.ensureGaffer(kit, false);
     this.vehicleRig!.setDoorOpenness(0, true);
     this.vehicleRig!.setTailLiftTarget(-0.86, true);
     this.vehicleRig!.setWheelSpin(0);
@@ -724,20 +765,147 @@ export class SceneController {
     const hero = this.focusMode === 'hero';
     const scale = hero ? 0.78 : 0.95;
     // The right-side strip leaves room for the door hinge and wheel arch, plus
-    // the Gaffer's full yaw-independent arm + clipboard sweep, not just his boots.
+    // Jim's full yaw-independent arm sweep, not just his boots.
     const doorAndBodyOverhang = Math.max(0.68, width * 0.22);
-    const armSweepRadius = 2.45;
-    return { x: width + doorAndBodyOverhang + scale * armSweepRadius + 0.16, z: depth * (hero ? 0.91 : 0.62), scale };
+    const armSweepRadius = 1.95;
+    // He stands on the road, below the truck's deck. Step him back along the opening
+    // view by the same drop, so he keeps his place on screen and the camera stays put.
+    const back = -GROUND_Y / Math.tan(this.baseElevation);
+    return {
+      x: width + doorAndBodyOverhang + scale * armSweepRadius + 0.16,
+      z: depth * (hero ? 0.91 : 0.62) - back * Math.cos(this.baseAzimuth),
+      scale,
+    };
   }
 
   private positionGaffer(): void {
     if (!this.gaffer || !this.vehicleRig) return;
     const mark = this.gafferMark(this.vehicleRig.W, this.vehicleRig.D);
-    // The character origin is at his boots, not the truck's lowered floor datum.
-    this.gaffer.root.position.set(mark.x, 0, mark.z);
+    this.gaffer.standAt(mark.x, GROUND_Y, mark.z);
     this.gaffer.root.scale.setScalar(mark.scale);
     this.gaffer.root.rotation.y = this.azimuth;
+    this.placeFaceFill();
   }
+
+  /** Keep the one original rig and original camera. Geometry is checked
+   * after the actual opening door motion and lazy fleet art have settled. */
+  private tickNaturalEntry(dt:number):void{
+    if(this.entryPhase!=='pending'||!this.vehicleRig||!this.gaffer)return;
+    this.entryAge+=dt;
+    if(this.entryAge<.95||((!this.gaffer.canWalk||this.vehicleRig.getFleetState().status==='loading')&&this.entryAge<4))return;
+    const mark=this.gafferMark(this.vehicleRig.W,this.vehicleRig.D);
+    const route=this.gaffer.canWalk&&this.vehicleRig.getFleetState().status!=='loading'?planWarehouseEntrance(this.camera,vehicleEnvelope(this.vehicleRig.root),mark,GROUND_Y):null;
+    if(!route){
+      this.positionGaffer();this.gafferRoot.visible=true;this.entryPhase='fallback';return;
+    }
+    this.gaffer.standAt(route.start.x,GROUND_Y,route.start.z);this.gaffer.setFacing(route.start.yaw);
+    this.entryPathLength=route.path[route.path.length-1].s;
+    if(this.gaffer.walkTo(route.end,0,route.path)){this.gafferRoot.visible=true;this.entryPhase='entering';}
+    else{this.positionGaffer();this.gafferRoot.visible=true;this.entryPhase='fallback';}
+  }
+
+  beginJimConversation():boolean{
+    if(this.entryPhase!=='ready'||!this.gaffer?.canWalk||!this.vehicleRig||this.reducedMotion)return false;
+    const p=this.gaffer.root.position,scale=this.gaffer.root.scale.x;
+    const route=planWarehouseVisit(this.camera,vehicleEnvelope(this.vehicleRig.root),{x:p.x,z:p.z,scale},GROUND_Y);
+    if(!route)return false;
+    this.gaffer.setFacing(route.start.yaw);
+    if(!this.gaffer.walkTo(route.end,0,route.path))return false;
+    this.entryPhase='approach';return true;
+  }
+
+  returnJimConversation():void{
+    if(this.entryPhase!=='conversation'||!this.gaffer?.canWalk||!this.vehicleRig)return;
+    const p=this.gaffer.root.position,scale=this.gaffer.root.scale.x,mark=this.gafferMark(this.vehicleRig.W,this.vehicleRig.D);
+    const route=planWarehouseVisit(this.camera,vehicleEnvelope(this.vehicleRig.root),{x:p.x,z:p.z,scale},GROUND_Y,mark);
+    if(route){this.gaffer.setFacing(route.start.yaw);if(this.gaffer.walkTo(route.end,0,route.path)){this.entryPhase='returning';return;}}
+    // If the player moved the camera the return no longer fits, stay where he
+    // already stands instead of snapping the actor to a different place.
+    this.entryPhase='ready';
+  }
+
+  private cancelNaturalEntry():void{
+    if(this.entryPhase==='off'||this.entryPhase==='ready'||this.entryPhase==='fallback')return;
+    if(this.gaffer&&this.vehicleRig){
+      if(!this.gafferRoot.visible){this.positionGaffer();this.gafferRoot.visible=true;}
+      else if(this.gaffer.walking){const p=this.gaffer.root.position;this.gaffer.standAt(p.x,GROUND_Y,p.z);this.gaffer.setFacing(this.yawToPlayer(p.x,p.z));}
+    }
+    this.entryPhase='fallback';
+  }
+
+  private placeFaceFill(): void {
+    if (!this.gaffer || !this.gafferRoot.visible) return;
+    const { position, scale } = this.gaffer.root;
+    const angle = this.yawToPlayer(position.x, position.z) + .24;
+    this.faceFill.position.set(position.x + 1.85 * Math.sin(angle),
+      position.y + 3.36 * scale.x, position.z + 1.85 * Math.cos(angle));
+  }
+
+  private yawToPlayer(x: number, z: number): number {
+    return this.yawFor(this.camera, x, z);
+  }
+
+  /** Walk down the outside of this vehicle towards its departing rear corner.
+   * Preview framing on Send. Recompute on the settled camera and closed vehicle
+   * before committing, including after a resize or a delayed model load. */
+  private departureRoute(camera: THREE.PerspectiveCamera, hull: THREE.Box3) {
+    const root = this.gaffer!.root;
+    const { x, z } = root.position, scale = root.scale.x;
+    const start = { x, z, yaw: Math.atan2(camera.position.x - x, camera.position.z - z) };
+    const probe = new THREE.Vector3();
+    const radius = 1.95 * scale + .04; // arms, leaning body and planted boots
+    const reach = Math.min(3.65, Math.max(2.5, this.vehicleRig!.D - DEPARTURE + 1.25 - z));
+    for (const advance of [reach, 2.3, 1.85]) {
+      for (const across of [Math.min(x, hull.max.x + radius + .19), x]) {
+        const end = { x: across, z: z + advance, yaw: this.yawFor(camera, across, z + advance) };
+        const path = walkPath(start, end);
+        if (path.every(q => {
+          const dx = Math.max(0, q.x - hull.max.x, hull.min.x - q.x);
+          const dz = Math.max(0, q.z - hull.max.z, hull.min.z - q.z);
+          if (Math.hypot(dx, dz) < radius) return false;
+          for (const y of [GROUND_Y, GROUND_Y + 4 * scale]) {
+            probe.set(q.x, y, q.z).project(camera);
+            if (Math.abs(probe.z) >= 1 || Math.abs(probe.x) > .86 || probe.y < -.62 || probe.y > .84) return false;
+          }
+          return true;
+        })) return { start, end, path };
+      }
+    }
+    return null;
+  }
+
+  private yawFor(camera: THREE.PerspectiveCamera, x: number, z: number): number {
+    return Math.atan2(camera.position.x - x, camera.position.z - z);
+  }
+
+  private planJimWalk(): void {
+    if (!this.gaffer || !this.gafferRoot.visible || !this.vehicleRig) return;
+    this.autoOrbit = false;
+    this.sendOff = 'pending';
+    const hull = vehicleEnvelope(this.vehicleRig.root).translate(new THREE.Vector3(0, 0, -DEPARTURE));
+    const camera = this.camera.clone(), from = this.distanceScale;
+    for (const pull of [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.65]) {
+      camera.position.copy(this.camera.position).sub(this.target).multiplyScalar(pull).add(this.target);
+      camera.updateMatrixWorld();
+      if (this.departureRoute(camera, hull)) {
+        this.jimWalk = { from, to: from * pull };
+        break;
+      }
+    }
+  }
+
+  cancelJimWalk(): void {
+    if (this.sendOff !== 'pending' && this.sendOff !== 'walking') return;
+    this.sendOff = 'cancelled';
+    this.jimWalk = null;
+    if (this.gaffer?.walking) {
+      const { x, z } = this.gaffer.root.position;
+      this.gaffer.standAt(x, GROUND_Y, z);
+      this.gaffer.setFacing(this.yawToPlayer(x, z));
+    }
+  }
+
+  get gafferWalking(): boolean { return this.gaffer?.walking ?? false; }
 
   private updateCamera(): void {
     const cosEl = Math.cos(this.elevation);
@@ -747,11 +915,7 @@ export class SceneController {
     this.camera.lookAt(this.target);
     this.camera.updateMatrixWorld();
     if (this.vehicleRig) this.vehicleRig.setCameraSide(this.camera.position.x - this.vehicleRig.W / 2);
-    if (this.gaffer && this.vehicleRig) {
-      const gx = this.gaffer.root.position.x;
-      const gz = this.gaffer.root.position.z;
-      this.gaffer.root.rotation.y = Math.atan2(this.camera.position.x - gx, this.camera.position.z - gz);
-    }
+    this.gaffer?.setFacing(this.yawToPlayer(this.gaffer.root.position.x, this.gaffer.root.position.z));
   }
 
   orbitBy(deltaX: number, deltaY: number): void {
@@ -784,6 +948,8 @@ export class SceneController {
   setReducedMotion(value: boolean): void {
     this.reducedMotion = value;
     if (value) {
+      this.cancelJimWalk();
+      this.cancelNaturalEntry();
       this.autoOrbit = false;
       if (this.confetti) this.confetti.visible = false;
       this.straps?.update(1);
@@ -799,6 +965,9 @@ export class SceneController {
     this.straps = null;
     this.celebrating = false;
     this.celebrationElapsed = 0;
+    this.cancelJimWalk();
+    this.sendOff = 'idle';
+    this.jimWalk = null;
     this.confettiSpawned = false;
     this.piecesRoot.position.z = 0;
     if (this.vehicleRig) {
@@ -810,28 +979,29 @@ export class SceneController {
 
   playSuccess(pieces: readonly PlacedPiece[] = []): void {
     if (this.celebrating || this.straps) return;
+    this.cancelNaturalEntry();
     if (this.crewDetail && this.vehicleRig && pieces.length) {
       this.straps = new CargoStraps(this.vehicleRig, pieces, new Map(this.visualBoxes.map(({ uid, surfaceY }) => [uid, surfaceY])));
       this.straps.update(this.reducedMotion ? 1 : 0);
     }
     if (this.reducedMotion) {
+      this.sendOff = 'reduced';
       if (this.vehicleRig) {
         this.vehicleRig.setDoorOpenness(0, true);
         this.vehicleRig.setTailLiftTarget(-0.86, true);
       }
       this.gaffer?.react('cheer', 2.6);
-      this.gaffer?.say(2.0);
       return;
     }
     this.celebrating = true;
     this.celebrationElapsed = 0;
+    if (pieces.length) this.planJimWalk();
     this.confettiSpawned = false;
     if (this.vehicleRig) {
       this.vehicleRig.setDoorOpenness(0);
       this.vehicleRig.setTailLiftTarget(-0.86);
     }
     this.gaffer?.react('cheer', 2.6);
-    this.gaffer?.say(2.0);
   }
 
   private spawnConfetti(): void {
@@ -901,13 +1071,33 @@ export class SceneController {
       this.spawnConfetti();
       this.gaffer?.react('cheer', 2.6);
     }
+    const walk = this.jimWalk;
+    if (walk && walk.to !== walk.from) {
+      const t = Math.min(1, Math.max(0, (this.celebrationElapsed - 0.35) / 1.2));
+      this.distanceScale = walk.from + (walk.to - walk.from) * t * t * (3 - 2 * t);
+      if (t === 1) this.jimWalk = null;
+      this.updateCamera();
+    }
     if (this.vehicleRig) {
       if (this.celebrationElapsed > 0.55) this.vehicleRig.setWheelSpin(7.5);
       const since = Math.max(0, this.celebrationElapsed - 0.95);
-      const eased = Math.min(1, since / 1.45);
-      const departureZ = -(eased * eased * (3 - 2 * eased)) * 1.4;
+      const eased = Math.min(1, since / (DEPARTURE_END - .95));
+      const departureZ = -(eased * eased * (3 - 2 * eased)) * DEPARTURE;
       this.vehicleRig.root.position.z = departureZ;
       this.piecesRoot.position.z = departureZ;
+      this.gridRoot.position.z = departureZ;
+      if (eased === 1 && this.sendOff === 'pending') {
+        if (this.gaffer?.canWalk && this.gafferRoot.visible) {
+          const route = this.departureRoute(this.camera, vehicleEnvelope(this.vehicleRig.root));
+          if (!route) { this.cancelJimWalk(); return; }
+          this.gaffer.setFacing(route.start.yaw);
+          if (this.gaffer.walkTo(route.end, Math.min(.32, this.elevation * .65), route.path)) {
+            this.sendOff = 'walking';
+            this.jimWalk = null;
+          }
+        }
+        if (this.sendOff === 'pending' && this.celebrationElapsed > DEPARTURE_END + 3) this.cancelJimWalk();
+      }
     }
   }
 
@@ -944,7 +1134,15 @@ export class SceneController {
     this.tickCelebration(dt);
     this.activeEnvironment?.update(dt, time);
     this.vehicleRig?.update(dt);
+    this.tickNaturalEntry(dt);
     this.gaffer?.update(dt, time, reactionDt);
+    if(this.gaffer&&!this.gaffer.walking){
+      if(this.entryPhase==='entering')this.entryPhase='ready';
+      else if(this.entryPhase==='approach')this.entryPhase='conversation';
+      else if(this.entryPhase==='returning')this.entryPhase='ready';
+    }
+    this.placeFaceFill();
+    if (this.sendOff === 'walking' && this.gaffer && !this.gaffer.walking) this.sendOff = 'arrived';
     this.updateConfetti(dt);
     if (this.autoOrbit) {
       this.azimuth = this.baseAzimuth + Math.sin(time * 0.14) * 0.27;

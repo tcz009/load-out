@@ -1,13 +1,6 @@
 import { expect, test, vi } from 'vitest';
-import { supportedCinematicFormats } from '../src/ui/gaffer-cinematic';
 import { createTour } from '../src/touring/tour-day';
 import { requestShiftForecast } from '../src/touring/tour-day-voice';
-
-test('prefer one supported cinematic codec and allow WebM-only playback', () => {
-  expect(supportedCinematicFormats(() => 'probably').map(x => x.ext)).toEqual(['mp4','webm']);
-  expect(supportedCinematicFormats(type => type === 'video/webm' ? 'probably' : '').map(x => x.ext)).toEqual(['webm']);
-  expect(supportedCinematicFormats(() => '')).toEqual([]);
-});
 
 test('forecast voice remains pending until delivered and never repeats', () => {
   const state = {...createTour(), phase: 'headliner-ready' as const, manual:20};

@@ -360,7 +360,7 @@ export const ACCESS_REFERENCES = [
  {"id": "v3-heavy-mobile-crane-travel", "name": "Heavy crane road transport state", "dims": [3.3034, 3.9315, 15.32], "notes": "Alternate transport visual only, no additional plant stock.", "stockParent": "v3-heavy-mobile-crane"}
 ] as const;
 export const TOURING_MODEL_URLS = {
- 'v3-heavy-mobile-crane':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-heavy-mobile-crane.glb',
+ 'v3-heavy-mobile-crane':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-heavy-mobile-crane.glb?v=38b3691e',
  'v3-heavy-mobile-crane-travel':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-heavy-mobile-crane-travel.glb',
  'v3-combination-ladder':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-combination-ladder.glb',
  'v3-combination-ladder-aframe':PUBLIC_BASE_URL+'assets/festival-kit/models/v3-combination-ladder-aframe.glb',

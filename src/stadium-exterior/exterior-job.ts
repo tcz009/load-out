@@ -1,7 +1,14 @@
 import type {AudioEngine} from '../game/audio';
 import {ExteriorScene,preloadExterior} from './exterior-scene';
-import {BATCHES,TOTAL,crossingFor,SEGMENTS,IN_SEGMENTS,CHANGES,OUT_SEGMENTS,initialExterior,readExterior,writeExterior,readExteriorRecord,recordExterior,exteriorStep,panelsInstalled,panelsAvailable,scoreExterior,type ExteriorState,type Batch,type Action,type Turn} from './exterior-plan';
+import {BATCHES,TOTAL,crossingFor,SEGMENTS,IN_SEGMENTS,CHANGES,OUT_SEGMENTS,initialExterior,writeExterior,readExteriorRecord,recordExterior,exteriorStep,panelsInstalled,panelsAvailable,scoreExterior,type ExteriorState,type Batch,type Action,type Turn} from './exterior-plan';
 import './exterior.css';
+import '../barrier/pit-team-shift.css';
+import {DRIVE_PAD,DriveControls,driveGauge} from '../plant/drive-controls';
+import {StationDrive,bayFor,approachFor,type StationSave} from './station-drive';
+import {RecoveryDrive,parkStation,readStation,saveStation,type RecoverySave} from './station-recovery';
+const DRIVE_KEY='loadout.stadium-first-delivery.v1';
+function readDrive():StationSave|null{try{return JSON.parse(localStorage.getItem(DRIVE_KEY)??'null');}catch{return null;}}
+const PAD=DRIVE_PAD.replace(' hidden','').replace('<button type="button" data-pt="assist" aria-pressed="false">Assist<kbd>B</kbd></button>','');
 const descriptions:Record<ExteriorState['phase'],string>={
  delivery:'Match the next yard tag. Fork it onto the flatbed, dispatch to the arena, then unload to the virtual crew bay.',
  'arrival-build':'Read the numbered game drawing. Match each segment’s count and arrow; all delivered panels must be used.',
@@ -14,26 +21,124 @@ const descriptions:Record<ExteriorState['phase'],string>={
 };
 const phases=['delivery','arrival-build','arrival','change','egress','clear','return','complete'];
 export class ExteriorJob{
- readonly root:HTMLElement;private s=readExterior();private record=readExteriorRecord();private scene:ExteriorScene|null=null;
- private abort=new AbortController();private batch:Batch|null=null;private count=2;private turn:Turn='along';private issue='';private loading=true;
+ readonly root:HTMLElement;
+ private s:ExteriorState;
+ private recovery:RecoverySave|null;
+ private record=readExteriorRecord();private scene:ExteriorScene|null=null;
+ private abort=new AbortController();private driveAbort:AbortController|null=null;private driveControls:DriveControls|null=null;private manual:StationDrive|null=null;private manualReady=false;private frame=0;private lastFrame=0;private lastSaved=0;private lastVehicle='';private batch:Batch|null=null;private count=2;private turn:Turn='along';private issue='';private loading=true;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void){
+  const restored=readStation();
+  this.s=restored.state;this.recovery=restored.recovery;
   this.root=document.createElement('section');this.root.className='stadium-exterior';host.append(this.root);
+  const prior=readDrive();
+  if(this.s.phase==='delivery'&&(this.s.delivered.length===0||prior?.version===3)||
+    this.s.phase==='arrival-build'&&!this.recovery&&prior?.version===3&&prior.done){
+   this.manual=new StationDrive(this.s,prior);
+  }
+  if(this.s.phase==='return'){
+   this.manual=RecoveryDrive.resume(this.s,this.recovery);
+   if(this.manual&&this.s.banksmanReady)this.batch=this.manual.activeTag;
+  }
   this.root.addEventListener('click',this.click,{signal:this.abort.signal});window.addEventListener('keydown',this.key,{signal:this.abort.signal,capture:true});this.render();
-  void preloadExterior().then(()=>{if(this.abort.signal.aborted)return;try{this.scene=new ExteriorScene();}catch{this.issue='3D view unavailable; drawing cards still play.';}this.loading=false;this.render();}).catch(()=>{if(!this.abort.signal.aborted){this.loading=false;this.issue='3D view unavailable; drawing cards still play.';this.render();}});
+  void preloadExterior().then(()=>{if(this.abort.signal.aborted)return;try{this.scene=new ExteriorScene();}catch{this.issue='3D view unavailable; drawing cards still play.';}this.loading=false;this.render();if(this.manual)void this.beginManual();}).catch(()=>{if(!this.abort.signal.aborted){this.loading=false;this.issue='3D view unavailable; drawing cards still play.';this.render();}});
  }
+ private selectedTag(){return (this.s.active??this.batch)===(this.manual?.activeTag??'01');}
+ private saveManual(){
+  if(!this.manual)return;
+  if(this.manual instanceof RecoveryDrive){
+   this.recovery=this.manual.checkpoint(this.s);
+   if(!saveStation(this.s,this.recovery)){
+    const warning=this.root.querySelector('.sx-issue');
+    if(warning)warning.textContent='Recovery could not be saved. Keep this shift open.';
+   }
+   return;
+  }
+  try{localStorage.setItem(DRIVE_KEY,JSON.stringify(this.manual.snapshot(this.s)));}catch{/* local storage unavailable */}}
+ private clearManual(){this.driveAbort?.abort();this.driveAbort=null;this.driveControls=null;cancelAnimationFrame(this.frame);this.frame=0;this.scene?.endManual();this.manualReady=false;this.manual=null;try{localStorage.removeItem(DRIVE_KEY);}catch{/* optional save */}}
+ private async beginManual(){
+  if(!this.manual||!this.scene||this.abort.signal.aborted)return;
+  this.manualReady=false;this.issue='Loading native single F25 and DS35…';this.render();
+  try{await this.scene.beginManual(this.audio);if(this.abort.signal.aborted||!this.manual)return;
+   const scene=this.scene;this.driveAbort=new AbortController();this.driveControls=new DriveControls(this.root,scene.root,scene.root.querySelector('canvas')!,this.driveAbort.signal,{
+    driving:()=>!!this.manual?.canDrive(this.s,this.selectedTag()),manual:()=>{},press:(a)=>{if(!this.manual)return;if(a==='view'){scene.cycleManual(this.manual,this.s);this.driveControls?.resetLook();}else if(a==='creep'&&this.driveControls){this.driveControls.creep=!this.driveControls.creep;}else if(a==='horn')scene.manualHorn(this.manual,this.s);},escape:()=>this.exit(),leaving:()=>{scene.stopManual();this.saveManual();}
+   });
+   this.issue='';this.manualReady=true;this.lastFrame=performance.now();this.render();this.frame=requestAnimationFrame(this.tick);
+  }catch(error){if(!this.abort.signal.aborted){this.issue='Native machinery unavailable. Exit and reopen to retry.';this.render();}}
+ }
+ private tick=(now:number)=>{
+  const d=this.manual,c=this.driveControls,scene=this.scene;if(!d||!c||!scene||this.abort.signal.aborted)return;
+  const dt=Math.min(.05,(now-this.lastFrame)/1000);this.lastFrame=now;
+  if(document.hidden){scene.stopManual();this.frame=requestAnimationFrame(this.tick);return;}
+  const v=d.vehicle(this.s);if(v!==this.lastVehicle){c.clear();c.resetLook();this.lastVehicle=v;}
+  const enabled=d.canDrive(this.s,this.selectedTag()),input=enabled?c.read():{throttle:0,steer:0,lift:0};
+  const priorStage=d instanceof RecoveryDrive?d.stage:null;
+  const action=d.step(this.s,this.selectedTag(),input,dt);
+  if(action)this.apply(action);
+  if(this.manual!==d)return; // completion disposed the rig and its animation loop
+  if(d instanceof RecoveryDrive){
+   this.root.dataset.recovery=d.stage;
+   if(!action&&priorStage!==d.stage)this.saveManual();
+  }
+  scene.manualFrame(d,this.s,input,dt,c.look,enabled);const after=d.vehicle(this.s);
+  this.root.dataset.manualVehicle=after;this.root.dataset.manualNative=scene.nativeManual;this.root.dataset.manualLoaded=String(d.loaded);this.root.dataset.manualCarrying=String(d.forklift.carrying);
+  this.root.dataset.manualPose=JSON.stringify({fork:d.forklift.pose,truck:d.truck,cargo:d.cargo,event:d.event,motion:d.motion,loaded:d.loaded,done:d.done,board:d.board,closing:d.closing,arrived:d.arrived,followGap:d.localGap,tip:d.forklift.tip,geometry:scene.manualGeometry,tag:d.activeTag,bay:bayFor(d.activeTag),approach:approachFor(d.activeTag),issue:d.issue,pocket:d.pocket(this.s),returning:d.returning,returnStage:d.returnStage,racks:d.racks});
+  const status=this.root.querySelector<HTMLElement>('.sx-manual-status');if(status){const message=d.issue||d.prompt(this.s,this.selectedTag());status.classList.toggle('sx-blocked',!!d.issue);if(status.textContent!==message)status.textContent=message;}
+  const pad=this.root.querySelector<HTMLElement>('.pt-drive');if(pad)pad.hidden=!d.canDrive(this.s,this.selectedTag());
+  const view=this.root.querySelector<HTMLElement>('[data-pt=view]');if(view)view.textContent='View: '+scene.manualView;
+  const creep=this.root.querySelector('[data-pt=creep]');if(creep)creep.setAttribute('aria-pressed',String(c.creep));
+  const gauge=this.root.querySelector<HTMLElement>('.pt-gauge');if(gauge){const p=d.forklift.pose;gauge.innerHTML=after==='truck'?'<span>FLATBED '+Math.abs(d.truck.speed).toFixed(1)+' m/s</span>':driveGauge(p,false,false);}
+  this.root.classList.toggle('sx-truck-drive',after==='truck');
+  // Arrival after a real crossing hold changes the active input machine
+  // without changing the underlying ten-run game ledger.
+  if(after!==v&&!action)this.render();
+  if(now-this.lastSaved>600){this.lastSaved=now;this.saveManual();}
+  this.frame=requestAnimationFrame(this.tick);
+ };
  private key=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();this.exit();}};
- private apply(a:Action){const old=this.s.phase,result=exteriorStep(this.s,a);this.s=result.state;writeExterior(this.s);this.issue=result.issue??'';if(result.issue)this.audio.play('invalid');else this.audio.play('select');
+ private apply(a:Action){
+  const old=this.s.phase,result=exteriorStep(this.s,a);
+  this.s=result.state;
+  const entering=old==='clear'&&this.s.phase==='return';
+  const physical=this.manual instanceof RecoveryDrive;
+  let saved=true;
+  if(entering)this.manual=RecoveryDrive.resume(this.s,this.recovery);
+  if(this.manual instanceof RecoveryDrive){
+   if(!result.issue&&a.type==='return')this.manual.acceptReturn(this.s);
+   if(this.s.phase==='complete'){
+    this.recovery=null;
+    saved=saveStation(this.s,null);
+    this.clearManual();
+    delete this.root.dataset.recovery;
+   }else this.saveManual();
+  }else{
+   saved=saveStation(this.s,this.recovery);
+   this.saveManual();
+  }
+  this.issue=result.issue??(saved?'':'Storage unavailable. This progress was not saved.');
+  if(result.issue)this.audio.play('invalid');else this.audio.play('select');
   if(!result.issue&&(a.type==='deliver'||a.type==='return'||a.type==='assist'||a.type==='assist-return'))this.batch=null;
-  if(old!=='complete'&&this.s.phase==='complete'){this.record=recordExterior(this.s);this.audio.play('complete');}
-  this.render(result.issue?undefined:a);
+  if(old!=='complete'&&this.s.phase==='complete'){if(saved)this.record=recordExterior(this.s);this.audio.play('complete');}
+  this.render(result.issue||physical?undefined:a);
+  if(entering&&this.manual&&this.scene)void this.beginManual();
  }
  private click=(e:Event)=>{const b=(e.target as Element).closest<HTMLButtonElement>('button[data-sx]');if(!b||b.disabled)return;const a=b.dataset.sx,id=b.dataset.id;
-  if(a==='exit')return this.exit();if(a==='replay'){this.s=initialExterior();this.batch=null;this.issue='';writeExterior(this.s);this.render();return;}
+  if(a==='exit')return this.exit();if(a==='return-next'){if(this.manual?.startReturn(this.s)){this.batch=null;this.saveManual();this.render();}return;}if(a==='assist-legacy'){if(this.s.delivered.length>=2){this.clearManual();this.apply({type:'assist'});}return;}
+  if(a==='next-first'){
+   if(this.manual?.done&&this.s.phase==='arrival-build'){
+    this.recovery=parkStation(this.manual,this.s);
+    if(!saveStation(this.s,this.recovery)){
+     this.issue='Cannot save rack positions. Keep this checkpoint open and retry.';
+     this.render();return;
+    }
+   }
+   this.clearManual();this.render();return;
+  }
+  if(a==='replay'){this.recovery=null;this.clearManual();this.s=initialExterior();this.manual=new StationDrive(this.s);this.batch=null;this.issue='';writeExterior(this.s);this.render();void this.beginManual();return;}
   if(a==='batch'){this.batch=id as Batch;this.issue='';this.render();return;}
   if(a==='count'){this.count=Number(id);this.issue='';this.render();return;}
   if(a==='turn'){this.turn=id as Turn;this.issue='';this.render();return;}
-  if(a==='assist'||a==='assist-return'||a==='advance'||a==='hold'||a==='rush'||a==='spot')return this.apply({type:a});
-  if(a==='load'||a==='travel'||a==='deliver'||a==='return'){const batch=this.s.active??this.batch;if(batch&&id)return this.apply({type:a,batch,bay:id as Batch});}
+  if(a==='assist'||a==='assist-return'||a==='advance'||a==='hold'||a==='rush'||a==='spot'){if(this.manual&&(a==='assist'||a==='assist-return'||a==='spot'&&(!this.manualReady||!this.manual.canSpot(this.s)||!this.selectedTag())||(a==='hold'||a==='rush')&&this.manual.vehicle(this.s)!=='hold'))return;return this.apply({type:a});}
+  if(a==='load'||a==='travel'||a==='deliver'||a==='return'){if(this.manual)return;const batch=this.s.active??this.batch;if(batch&&id)return this.apply({type:a,batch,bay:id as Batch});}
   if(a==='fit'&&id)return this.apply({type:'fit',id,count:this.count,turn:this.turn});
   if(a==='remove'&&id)return this.apply({type:'remove',id});
  };
@@ -43,7 +148,21 @@ export class ExteriorJob{
   const btn=(label:string,act:string,id='',disabled=false,pressed?:boolean)=>'<button data-sx="'+act+'" data-id="'+id+'" '+(disabled?'disabled ':'')+(pressed!==undefined?'aria-pressed="'+pressed+'" ':'')+'>'+label+'</button>';
   const batches=(selection:Batch|null,done:Batch[])=>'<div class="sx-tags">'+BATCHES.map(b=>btn(done.includes(b)?'✓ '+b:b,'batch',b,done.includes(b),selection===b)).join('')+'</div>';
   let panel='';
-  if(s.phase==='delivery'){
+  if(this.manual){
+   const v=this.manual.vehicle(s),right=this.selectedTag();
+   const recovering=this.manual instanceof RecoveryDrive;
+   if(recovering){
+    panel='<div class="sx-job-head"><b>RETURN '+(s.returned.length+1)+' / 10 · '+(v==='truck'?'DS35':'F25')+'</b><span>Tag '+this.manual.activeTag+'</span></div><p class="sx-manual-status" aria-live="polite">'+this.manual.prompt(s,right)+'</p>';
+   }else panel='<div class="sx-job-head"><b>RUN '+(BATCHES.indexOf(this.manual.activeTag)+1)+' / 10 · '+(v==='yard'?'YARD F25':v==='truck'?(this.manual.returning?'EMPTY VAN RETURN':'DS35 VAN'):v==='hold'?'CROSSING HOLD':v==='arena'?'SAME F25 · ARENA':'DELIVERY COMPLETE')+'</b><span>Tag '+this.manual.activeTag+'</span></div><p class="sx-manual-status" aria-live="polite">'+this.manual.prompt(s,right)+'</p>';
+   if(v==='done'){if(s.delivered.length<10){panel+=btn('Return empty van and same F25 for next tag','return-next');if(s.delivered.length>=2)panel+=btn('Use original crew assist (simplified)','assist-legacy');}else panel+=btn('Continue to drawing','next-first');}
+   else{
+    if(recovering&&v==='arena'&&!right)panel+=batches(this.batch,s.returned);
+    if(!recovering&&v==='yard'&&!right)panel+=batches(this.batch,s.delivered);
+    if((v==='yard'||v==='arena')&&!s.banksmanReady)panel+=btn('Banksman out · ready check','spot','',!right||!this.manualReady);
+    if(v==='hold')panel+='<div class="sx-bays">'+btn('Hold for marker','hold')+btn('Try to proceed','rush')+'</div>';
+    panel+='<button type="button" data-pt="view">View: Yard / chase</button>'+PAD;
+   }
+  }else if(s.phase==='delivery'){
    const next=BATCHES[s.delivered.length],selected=s.active??this.batch;
    panel='<div class="sx-job-head"><b>RUN '+(s.delivered.length+1)+'/10 · '+(s.transport==='yard'?'YARD LOAD':s.transport==='flatbed'?'FLATBED DISPATCH':s.transport==='crossing'?'CROSSING HOLD':'ARENA UNLOAD')+'</b><span>Next tag '+next+'</span></div>';
    if(s.transport==='yard')panel+=batches(this.batch,s.delivered)+btn(s.banksmanReady?'✓ Banksman ready':'Banksman out · ready check','spot','',s.banksmanReady)+btn('Fork stillage onto flatbed','load',this.batch??next,!this.batch||!s.banksmanReady);
@@ -57,11 +176,13 @@ export class ExteriorJob{
    panel+='<div class="sx-choice"><small>SELECT GAME PANEL COUNT</small><div class="sx-bays">'+[2,4,6,8].map(n=>btn(String(n),'count',String(n),false,this.count===n)).join('')+'</div><small>SELECT DRAWING ARROW</small><div class="sx-bays">'+btn('↔ Across','turn','across',false,this.turn==='across')+btn('↕ Along','turn','along',false,this.turn==='along')+'</div></div><div class="sx-drawing">'+wanted.map(t=>btn((s.installed.includes(t.id)?'✓ ':'')+t.label+' · '+t.count+' '+(t.turn==='across'?'↔':'↕'),'fit',t.id,s.installed.includes(t.id))).join('')+'</div>';
   }else if(s.phase==='arrival'||s.phase==='egress')panel=btn(s.phase==='arrival'?'Call egress drawing change':'Show finished · collect all','advance');
   else if(s.phase==='clear')panel='<div class="sx-drawing">'+OUT_SEGMENTS.map(t=>btn('Collect '+t.label+' · '+t.count,'remove',t.id,!s.installed.includes(t.id))).join('')+'</div>';
-  else if(s.phase==='return'){panel='<div class="sx-job-head"><b>RETURN STILLAGES · '+s.returned.length+'/10</b></div>'+batches(this.batch,s.returned)+btn(s.banksmanReady?'✓ Banksman ready':'Banksman out · ready check','spot','',s.banksmanReady)+btn('Fork '+(this.batch??'tagged batch')+' onto flatbed and return','return',this.batch??'',!this.batch||!s.banksmanReady)+(s.returned.length>=2?btn('Crew assist · two returns','assist-return'):'');}
+  else if(s.phase==='return'){panel='<div class="sx-job-head"><b>CREW RETURN · SIMPLIFIED · '+s.returned.length+'/10</b></div>'+batches(this.batch,s.returned)+btn(s.banksmanReady?'✓ Banksman ready':'Banksman out · ready check','spot','',s.banksmanReady)+btn('Fork '+(this.batch??'tagged batch')+' onto flatbed and return','return',this.batch??'',!this.batch||!s.banksmanReady)+(s.returned.length>=2?btn('Crew assist · two returns','assist-return'):'');}
   else panel='<div class="sx-result"><b>SHIFT COMPLETE · '+scoreExterior(s)+'/100</b><p>10/10 deliveries and returns · '+TOTAL+' panels returned · '+s.mistakes+' corrections</p><small>Best '+this.record.best+'/100 · '+this.record.plays+' completed shift'+(this.record.plays===1?'':'s')+'</small></div>'+btn('Replay full shift','replay');
-  this.root.innerHTML='<header class="sx-head"><div><small>LOAD OUT · STADIUM SITE CREW</small><h2>Station to Stadium</h2></div>'+btn('Exit','exit')+'</header><main class="sx-main"><div class="sx-stats"><div><b>'+s.delivered.length+'/10</b><small>RUNS IN</small></div><div><b>'+panelsInstalled(s)+'/'+TOTAL+'</b><small>FITTED</small></div><div><b>'+panelsAvailable(s)+'</b><small>STAGED</small></div><div><b>'+s.returned.length+'/10</b><small>RUNS OUT</small></div></div><div class="sx-progress"><i style="width:'+((phases.indexOf(s.phase)+1)/phases.length*100)+'%"></i></div><div class="sx-map"><span>YARD PICKUP '+(s.active??BATCHES[Math.min(s.delivered.length,9)])+'</span><i>▸ ▸ ▸</i><span>ARENA BAY '+(s.active??BATCHES[Math.min(s.delivered.length,9)])+'</span></div><div class="sx-view" data-testid="exterior-visual">'+(this.loading?'Loading actual game kit…':!this.scene?'Drawing-only mode':'')+'</div><section class="sx-panel"><div class="sx-phase">'+s.phase.replace('-',' ').toUpperCase()+'</div><p>'+descriptions[s.phase]+'</p><p class="sx-issue" aria-live="polite" data-testid="exterior-feedback">'+this.issue+'</p>'+panel+'</section><p class="sx-note">Fictional numbered game board; not a real station/stadium map, crowd plan, route design or forklift operating instruction. Four virtual panels per tagged stillage batch.</p></main>';
+  this.root.classList.toggle('sx-manual',!!this.manual);
+  this.root.innerHTML='<header class="sx-head"><div><small>LOAD OUT · STADIUM SITE CREW</small><h2>Station to Stadium</h2></div>'+btn('Exit','exit')+'</header><main class="sx-main"><div class="sx-stats"><div><b>'+s.delivered.length+'/10</b><small>RUNS IN</small></div><div><b>'+panelsInstalled(s)+'/'+TOTAL+'</b><small>FITTED</small></div><div><b>'+panelsAvailable(s)+'</b><small>STAGED</small></div><div><b>'+s.returned.length+'/10</b><small>RUNS OUT</small></div></div><div class="sx-progress"><i style="width:'+((phases.indexOf(s.phase)+1)/phases.length*100)+'%"></i></div><div class="sx-map"><span>YARD PICKUP '+(this.manual?.activeTag??s.active??BATCHES[Math.min(s.delivered.length,9)])+'</span><i>▸ ▸ ▸</i><span>ARENA BAY '+(this.manual?.activeTag??s.active??BATCHES[Math.min(s.delivered.length,9)])+'</span></div><div class="sx-view" data-testid="exterior-visual">'+(this.loading?'Loading actual game kit…':!this.scene?'Drawing-only mode':'')+'</div><section class="sx-panel"><div class="sx-phase">'+s.phase.replace('-',' ').toUpperCase()+'</div><p>'+(this.manual instanceof RecoveryDrive?'Bring each tagged rack home, starting with 10.':this.manual?'One F25 follows the native DS35 van · individual physical stock tags, return lane and rear board.':descriptions[s.phase])+'</p><p class="sx-issue" aria-live="polite" data-testid="exterior-feedback">'+this.issue+'</p>'+panel+'</section><p class="sx-note">Fictional numbered game board; not a real station/stadium map, crowd plan, route design or forklift operating instruction. Four virtual panels per tagged stillage batch.</p></main>';
   if(this.scene){this.root.querySelector('.sx-view')!.append(this.scene.root);this.scene.update(s,action);}
+  if(this.manual){const pad=this.root.querySelector<HTMLElement>('.pt-drive');if(pad)pad.hidden=!this.manualReady||!this.manual.canDrive(s,this.selectedTag());}
   this.root.querySelector<HTMLElement>('.sx-main')!.scrollTop=scroll;
  }
- destroy(){this.abort.abort();this.scene?.destroy();this.root.remove();}
+ destroy(){this.saveManual();this.abort.abort();this.driveAbort?.abort();cancelAnimationFrame(this.frame);this.scene?.destroy();this.root.remove();}
 }

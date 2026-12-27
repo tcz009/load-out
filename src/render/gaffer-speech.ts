@@ -127,6 +127,8 @@ export interface GafferSpeechClockSample {
   amplitudeSource?: string;
   /** Alias read when `amplitudeSource` is absent (the engine's `source`). */
   source?: string;
+  /** False => a caption-only cue: nothing can be heard, so nobody should mouth it. Default true. */
+  audible?: boolean;
   /** False => the cue ended/failed: the rig closes the mouth. Default true. */
   playing?: boolean;
   event?: string | null;
@@ -141,6 +143,7 @@ export interface GafferVoicePlaybackLike {
   currentTime: number;
   duration: number;
   playing: boolean;
+  audible?: boolean;
   amplitude: number;
   source?: string;
   token?: number;
@@ -174,6 +177,7 @@ export function speechClockFromVoicePlayback(
       duration: state.duration > 0 ? state.duration : undefined,
       amplitude: state.amplitude,
       amplitudeSource: state.source,
+      ...(state.audible === undefined ? {} : { audible: state.audible }),
       playing: true,
       event: state.event,
       token: state.token,

@@ -1,3 +1,16 @@
+## 3.4.42 — Site Access 3D delivery pilot
+
+- Add an optional native-scale 3D utility-cart delivery shift with continuous manual controls, physical stock handoffs and saved checkpoints. Existing delivery and route-clearance puzzles remain available.
+
+## 3.4.41 — Lossless native crane asset and City send-off
+
+- Reduce the crane asset by 51.98% with exactly identical decoded geometry and retain the logical model ID; use a versioned model URL for ordinary cache refresh.
+- City Celebration: separate sequential case loading, native moving tail lift and visible dispatch gate.
+
+## 3.4.40 — Recover the original Followspot headset calls
+
+- Restore seven silent original Gaffer headset cue assets from the exact approved local audition and its timed cue manifest. Existing briefing is byte-identical; no replacement voice or new paid recordings.
+
 ## 3.4.37 — Complete festival access and backstage logistics (beta candidate)
 
 - Add three native gated public entry lanes, working stewards, distinct full-field OUT and actual rigid vehicle gates, with a site-specific saved access lifecycle.

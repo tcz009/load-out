@@ -1,41 +1,47 @@
 import {expect,test} from '@playwright/test';
-import {boot,openWorkshopJob,solveByHints,skipVisibleGafferCinematic} from './helpers';
+import {boot,openWorkshopJob,solveByHints} from './helpers';
 test.use({serviceWorkers:'block'});
-const root='[data-testid="gaffer-cinematic"]';
-test('Forklift briefing is one compact original clip, drives without obstruction, and replays at fresh entry',async({page},info)=>{
+test('Forklift Frenzy has only the one Jim: he briefs from his spot by the lorry on every entry',async({page},info)=>{
  test.setTimeout(180000);
- const old:string[]=[];page.on('request',r=>{if(r.url().includes('/characters/cinematics/')||r.url().includes('/jim-reactions/'))old.push(r.url());});
+ const cutouts:string[]=[];page.on('request',r=>{if(/\/characters\/(fullframe|cinematics)\/|\/jim-reactions\//.test(r.url()))cutouts.push(r.url());});
  await boot(page);await page.locator('[data-action=nav-settings]').click();await page.locator('[data-action=set-quality][data-quality=low]').click();await openWorkshopJob(page,'open-forklift-frenzy');
+ const jim=()=>page.evaluate(()=>{const scene=(window as any).__loadout.forklift.scene,actors:any[]=[];let jaw=0,blocky=0;scene.traverse((o:any)=>{if(o.name==='jim_v3')actors.push(o);if(o.name==='Forklift Gaffer guide')blocky++;if(o.morphTargetDictionary&&o.morphTargetInfluences)jaw=Math.max(jaw,o.morphTargetInfluences[o.morphTargetDictionary.jawOpen]??0);});
+  return {count:actors.length,blocky,jaw,at:actors[0]?actors[0].parent.parent.position.toArray():null};});
  for(let i=0;i<2;i++){
   await page.locator('.ff-level[data-index="0"]').click();
-  const clip=page.locator(root+'[data-state=playing]');await expect(clip).toBeVisible({timeout:20000});
-  await expect(clip).toHaveAttribute('data-clip','jim_original_brief');
-  await expect(clip).toHaveAttribute('data-medium','video');
-  expect(await clip.evaluate(e=>{const b=e.getBoundingClientRect(),v=e.querySelector('video')!;return {insideRadio:e.parentElement?.id==='gaffer-subtitle',compact:b.height<=64,portrait:v.getBoundingClientRect().width<=54,decoded:v.videoWidth===720,notModal:e.getAttribute('aria-modal')===null,oldPanel:!!e.querySelector('.gc-panel')};})).toEqual({insideRadio:true,compact:true,portrait:true,decoded:true,notModal:true,oldPanel:false});
-  await expect(page.locator('.ff-canvas')).toBeVisible();
-  await page.screenshot({path:info.outputPath('forklift-original-'+i+'.png')});
+  await expect.poll(async()=>(await jim()).count,{timeout:20000}).toBe(1);
+  await expect.poll(async()=>(await jim()).jaw,{timeout:10000,intervals:[40]}).toBeGreaterThan(.1);
+  await page.screenshot({path:info.outputPath('forklift-one-jim-'+i+'.png')});
+  const start=await jim();expect(start.blocky).toBe(0);
   const before=await page.evaluate(()=>(window as any).__loadout.forklift.fork.x);
   await page.keyboard.down('w');await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.forklift.fork.x),{timeout:10000}).not.toBe(before);await page.keyboard.up('w');
-  await skipVisibleGafferCinematic(page);
+  expect((await jim()).at).toEqual(start.at);
   await page.locator('[data-ff=hub]').click();
  }
- expect(old).toEqual([]);
+ expect(cutouts).toEqual([]);
 });
-test('Strap & Send uses one small approval in the existing comms slot without hiding the truck',async({page},info)=>{
+test('Strap & Send shows only the one Jim beside the truck, from dispatch to the result sheet',async({page},info)=>{
  test.setTimeout(180000);
  await boot(page);await page.locator('[data-action=nav-settings]').click();await page.locator('[data-action=set-quality][data-quality=low]').click();
  await page.evaluate(()=>(window as any).__loadout.debugSetProgress(1));await page.locator('[data-action=nav-home]').click();await page.locator('[data-action=open-next]').click();await page.locator('[data-action=confirm-start]').click();await page.waitForFunction(()=>(window as any).__loadout.getDebugState().screen==='game');
  expect(await page.evaluate(()=>(window as any).__loadout.scene.gafferRig.root.parent.visible)).toBe(true);
  await solveByHints(page);
- // Observe the real painted compact video before it expires even on a slow CI
- // renderer. The snapshot is taken in the page on the 'playing' transition.
- await page.evaluate(()=>{(window as any).__sendClipProof=null;const observer=new MutationObserver(()=>{
-  const el=document.querySelector('[data-testid=gaffer-cinematic][data-state=playing]');if(!el)return;
-  const video=el.querySelector('video')!;const canvas=document.getElementById('game-canvas')!;const b=canvas.getBoundingClientRect();
-  (window as any).__sendClipProof={parent:el.parentElement?.id,videoWidth:video.getBoundingClientRect().width,modal:el.getAttribute('aria-modal'),clip:el.getAttribute('data-clip'),canvasVisible:b.width>0&&b.height>0,duplicate:!!document.querySelector('.gc-panel,.jim-reaction,.result-modal')};observer.disconnect();
- });observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-state']});});
+ await page.evaluate(()=>{const seen={cutouts:0,resultJims:0,moved:0,talked:false};(window as any).__oneJim=seen;const r=(window as any).__loadout.scene.gafferRig.root,start=r.position.clone();
+  const look=()=>{seen.cutouts=Math.max(seen.cutouts,document.querySelectorAll('[data-testid=gaffer-cinematic],.gc-layer').length);seen.resultJims=Math.max(seen.resultJims,document.querySelectorAll('.result-modal canvas,.result-modal video,.result-modal img').length);seen.moved=Math.max(seen.moved,r.position.distanceTo(start));
+   r.traverse((o:any)=>{if(o.morphTargetDictionary&&o.morphTargetInfluences[o.morphTargetDictionary.jawOpen]>.1)seen.talked=true;});requestAnimationFrame(look);};look();});
  await page.locator('[data-action=send]').click();
- await expect.poll(()=>page.evaluate(()=>(window as any).__sendClipProof),{timeout:20000}).toMatchObject({parent:'gaffer-slot',videoWidth:54,modal:null,clip:'jim_original_send',canvasVisible:true,duplicate:false});
- if(await page.locator(root).isVisible())await page.screenshot({path:info.outputPath('send-compact.png')});
- await expect(page.locator(root)).toHaveCount(0,{timeout:15000});await expect(page.locator('.result-modal')).toBeVisible({timeout:15000});
+ await expect(page.locator('.result-modal')).toBeVisible({timeout:15000});
+ await page.waitForTimeout(3000);
+ expect(await page.evaluate(()=>(window as any).__oneJim)).toEqual({cutouts:0,resultJims:0,moved:0,talked:true});
+ await page.screenshot({path:info.outputPath('one-jim-result.png')});
+});
+test('a tap opens the results at once while Jim is still on his last line',async({page})=>{
+ test.setTimeout(180000);
+ await boot(page);await page.evaluate(()=>(window as any).__loadout.debugSetProgress(1));await page.locator('[data-action=nav-home]').click();await page.locator('[data-action=open-next]').click();await page.locator('[data-action=confirm-start]').click();await page.waitForFunction(()=>(window as any).__loadout.getDebugState().screen==='game');
+ await solveByHints(page);await page.locator('[data-action=send]').click();
+ await page.waitForFunction(()=>String((window as any).__loadout.audio.getVoicePlaybackState().event).startsWith('reward.')||String((window as any).__loadout.audio.getVoicePlaybackState().event)==='level.threeStars',null,{timeout:12000});
+ await expect(page.locator('.result-modal')).toHaveCount(0);
+ await page.keyboard.press('Enter');
+ await expect(page.locator('.result-modal')).toBeVisible({timeout:1000});
+ expect(await page.evaluate(()=>(window as any).__loadout.audio.getVoicePlaybackState().playing)).toBe(true);
 });

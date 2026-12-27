@@ -1,6 +1,7 @@
 import {expect,test,type Page} from '@playwright/test';
+import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {SITE_KEY,SITE_LOADS,initialSite} from '../../src/barrier/working-site-plan';
-async function start(page:Page){await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();const shift=page.locator('.ws-shift');await expect(shift).toHaveAttribute('data-rendered','true',{timeout:60000});return shift;}
+async function start(page:Page){await seedBarrierPrerequisites(page,'working-site');await page.goto('/');await page.locator('#screen-home [data-action="open-main-stage-build"]').click();const shift=page.locator('.ws-shift');await expect(shift).toHaveAttribute('data-rendered','true',{timeout:60000});return shift;}
 test('site crew tow lights into place and paired crews assemble four mesh enclosures',async({page},info)=>{
  test.setTimeout(900000);await page.emulateMedia({reducedMotion:'no-preference'});
  const shift=await start(page);await shift.locator('[data-ws="crewcam"]').click();

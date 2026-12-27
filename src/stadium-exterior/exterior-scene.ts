@@ -1,4 +1,8 @@
 import * as T from 'three';
+import type {AudioEngine} from '../game/audio';
+import type {ForkInput} from '../plant/forklift-motion';
+import {StationVisuals} from './station-visuals';
+import {STATION,stockFor,type StationDrive} from './station-drive';
 import {human,pose} from '../barrier/barrier-shift';
 import {kitModel,loadKitModels} from '../truss/kit-models';
 import {buildForklift,buildFlatbed} from '../forklift/forklift-rigs';
@@ -26,6 +30,7 @@ export class ExteriorScene{
  private room=new T.Group();private segmentObjects=new Map<string,T.Group>();private markers=new Map<string,T.Mesh>();
  private racks=new Map<Batch,T.Group>();private fork=buildForklift(FORKLIFTS[0]);private truck=buildFlatbed(FLATBEDS.dropside35);
  private walkers:T.InstancedMesh;private crossing=new T.Group();private bike=new T.Group();private crewPerson=human('#ff9d27','#d8b08a',true);private banksman=this.crewPerson.root;private spotMotion:number|null=null;private ownedGeo=new Set<T.BufferGeometry>();private ownedMat=new Set<T.Material>();
+ private manualArt:StationVisuals|null=null;
  private observer:ResizeObserver;private frame=0;private destroyed=false;private state:ExteriorState|null=null;private travel:{start:number;from:T.Vector3;to:T.Vector3}|null=null;private motion:{from:T.Vector3;to:T.Vector3;start:number;batch:Batch;returning:boolean}|null=null;
  constructor(){
   this.root.className='sx-scene';this.root.dataset.testid='stadium-exterior-scene';
@@ -64,15 +69,44 @@ export class ExteriorScene{
  private box(x:number,y:number,z:number,w:number,h:number,d:number,color:number){const g=new T.BoxGeometry(w,h,d),m=new T.MeshStandardMaterial({color,roughness:.84});this.ownedGeo.add(g);this.ownedMat.add(m);const mesh=new T.Mesh(g,m);mesh.position.set(x,y,z);this.room.add(mesh);return mesh;}
  private cylinder(r:number,h:number,color:number){const g=new T.CylinderGeometry(r,r,h,40),m=new T.MeshStandardMaterial({color,roughness:.7});this.ownedGeo.add(g);this.ownedMat.add(m);return new T.Mesh(g,m);}
  private sign(x:number,y:number,z:number,w:number,h:number,label:string,color:number){const c=document.createElement('canvas');c.width=512;c.height=128;const ctx=c.getContext('2d');if(!ctx)return;ctx.fillStyle='#'+color.toString(16).padStart(6,'0');ctx.fillRect(0,0,512,128);ctx.fillStyle='#f7f8eb';ctx.font='bold 58px sans-serif';ctx.textAlign='center';ctx.fillText(label,256,85);const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;const g=new T.PlaneGeometry(w,h),m=new T.MeshBasicMaterial({map});this.ownedGeo.add(g);this.ownedMat.add(m);const sign=new T.Mesh(g,m);sign.position.set(x,y,z);this.room.add(sign);}
- private resize(){if(this.destroyed)return;const w=Math.max(1,this.root.clientWidth),h=Math.max(1,this.root.clientHeight),aspect=w/h;this.renderer.setSize(w,h,false);const transport=this.state?.phase==='delivery'||this.state?.phase==='return';const half=transport?6.8:8.9,cx=transport?-3.4:0;this.camera.left=-half*Math.max(1,aspect);this.camera.right=-this.camera.left;this.camera.top=half/Math.min(1,aspect);this.camera.bottom=-this.camera.top;this.camera.position.set(cx+9,13,21);this.camera.lookAt(cx,0,0);this.camera.updateProjectionMatrix();this.render();}
- update(s:ExteriorState,action?:Action){this.state=s;this.banksman.visible=s.banksmanReady||action?.type==='load'||action?.type==='deliver'||action?.type==='return'||action?.type==='assist'||action?.type==='assist-return';if(this.banksman.visible){this.banksman.position.set(-5.65,0,s.transport==='stadium'?1.9:-.2);if(action?.type==='spot'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)this.spotMotion=performance.now();}if(action){this.motion=null;this.travel=null;}
+ async beginManual(audio:AudioEngine){
+  if(this.manualArt)return;
+  const art=await StationVisuals.create(audio);if(this.destroyed){art.destroy();return;}
+  this.manualArt=art;this.scene.add(art.root);this.room.scale.set(3,1,2.5);this.room.position.y=-.1;
+  this.fork.root.visible=this.truck.root.visible=false;this.walkers.visible=false;this.motion=this.travel=null;cancelAnimationFrame(this.frame);this.frame=0;
+  for(const [i,b] of BATCHES.entries()){const r=this.racks.get(b)!;r.visible=false;r.scale.setScalar(r.scale.x*2.42);r.position.set(-10.8,0,-9+i*2.05);}
+  for(const marker of this.markers.values())marker.visible=false;for(const seg of this.segmentObjects.values())seg.visible=false;
+  this.resize();
+ }
+ get nativeManual(){return this.manualArt?.native??'loading';}
+ get manualGeometry(){return this.manualArt?.geometry??null;}
+ get manualView(){return this.manualArt?.viewName??'Yard / chase';}
+ cycleManual(d:StationDrive,s:ExteriorState){this.manualArt?.cycle(d.vehicle(s));}
+ manualHorn(d:StationDrive,s:ExteriorState){this.manualArt?.horn(d.vehicle(s));}
+ stopManual(){this.manualArt?.stop();}
+ endManual(){
+  if(!this.manualArt)return;this.manualArt.destroy();this.manualArt=null;this.room.scale.setScalar(1);this.room.position.y=0;this.fork.root.visible=this.truck.root.visible=true;
+  for(const r of this.racks.values())r.scale.divideScalar(2.42);
+  this.crossing.position.set(-6.2,0,.3);this.bike.position.set(-6.2,0,.3);
+  this.resize();
+ }
+ manualFrame(d:StationDrive,s:ExteriorState,input:ForkInput,dt:number,look:{yaw:number;pitch:number;zoom:number},canDrive:boolean){
+  const art=this.manualArt;if(this.destroyed||!art)return;
+  const v=d.vehicle(s);this.state=s;this.banksman.visible=s.banksmanReady&&(v==='yard'||v==='arena');
+  if(this.banksman.visible){this.banksman.position.set(STATION.truckX+2.4,0,(s.phase==='return'?d.truck.z-3.2:v==='yard'?stockFor(d.activeTag).z:d.truck.z-3.2)+.65);pose(this.crewPerson,0);}
+  this.crossing.visible=v==='hold'&&crossingFor(s.active)==='Fan marker';this.bike.visible=v==='hold'&&crossingFor(s.active)==='Delivery bike marker';
+  this.crossing.position.set(STATION.truckX-1.65,0,STATION.crossZ+5.5);this.bike.position.copy(this.crossing.position);
+  art.update(d,s,input,dt,look,canDrive);this.renderer.render(this.scene,art.camera);
+ }
+ private resize(){if(this.destroyed)return;const w=Math.max(1,this.root.clientWidth),h=Math.max(1,this.root.clientHeight),aspect=w/h;this.renderer.setSize(w,h,false);if(this.manualArt){this.manualArt.resize(w,h);return;}const transport=this.state?.phase==='delivery'||this.state?.phase==='return';const half=transport?6.8:8.9,cx=transport?-3.4:0;this.camera.left=-half*Math.max(1,aspect);this.camera.right=-this.camera.left;this.camera.top=half/Math.min(1,aspect);this.camera.bottom=-this.camera.top;this.camera.position.set(cx+9,13,21);this.camera.lookAt(cx,0,0);this.camera.updateProjectionMatrix();this.render();}
+ update(s:ExteriorState,action?:Action){this.state=s;if(this.manualArt){this.resize();return;}this.banksman.visible=s.banksmanReady||action?.type==='load'||action?.type==='deliver'||action?.type==='return'||action?.type==='assist'||action?.type==='assist-return';if(this.banksman.visible){this.banksman.position.set(-5.65,0,s.transport==='stadium'?1.9:-.2);if(action?.type==='spot'&&!matchMedia('(prefers-reduced-motion: reduce)').matches)this.spotMotion=performance.now();}if(action){this.motion=null;this.travel=null;}
   for(const p of SEGMENTS){this.segmentObjects.get(p.id)!.visible=s.installed.includes(p.id);this.markers.get(p.id)!.visible=(s.phase==='arrival-build'||s.phase==='arrival')?!p.replacement:s.phase==='change'||s.phase==='egress'||s.phase==='clear';}
   for(const b of BATCHES){const r=this.racks.get(b)!;const inYard=!s.delivered.includes(b)||s.returned.includes(b),carried=s.active===b&&s.transport!=='yard';r.position.copy(carried?truckPos(s.transport==='stadium'):inYard?yardPos(b):bayPos(b));r.visible=carried||inYard||s.phase==='delivery'||s.phase==='return'||panelsAvailable(s)>0;}
   if(action&&(action.type==='load'||action.type==='deliver'||action.type==='return')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){const from=action.type==='load'?yardPos(action.batch):action.type==='deliver'?truckPos(true):bayPos(action.batch),to=action.type==='deliver'?bayPos(action.batch):action.type==='return'?yardPos(action.batch):truckPos();this.motion={from,to,start:performance.now(),batch:action.batch,returning:action.type==='return'};}
   this.crossing.visible=s.transport==='crossing'&&crossingFor(s.active)==='Fan marker';this.bike.visible=s.transport==='crossing'&&crossingFor(s.active)==='Delivery bike marker';this.truck.root.position.set(s.transport==='stadium'?-6.15:-7.1,0,s.transport==='stadium'?1.4:s.transport==='crossing'?-1:-2.5);if(action?.type==='travel'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){this.travel={start:performance.now(),from:new T.Vector3(-7.1,0,-2.5),to:new T.Vector3(-6.15,0,s.transport==='crossing'?-1:1.4)};}this.walkers.visible=s.phase==='arrival'||s.phase==='egress';
   this.resize();this.animate(performance.now());
  }
- private animate=(now:number)=>{if(this.destroyed)return;cancelAnimationFrame(this.frame);this.frame=0;let active=false;
+ private animate=(now:number)=>{if(this.destroyed||this.manualArt)return;cancelAnimationFrame(this.frame);this.frame=0;let active=false;
   if(this.spotMotion!==null){const t=Math.min(1,(now-this.spotMotion)/450);this.banksman.position.x=-7.0+t*1.35;pose(this.crewPerson,t*14);if(t>=1){this.spotMotion=null;pose(this.crewPerson,0);}else active=true;}
   if(this.travel){const t=Math.min(1,(now-this.travel.start)/1450),p=this.travel.from.clone().lerp(this.travel.to,t);this.truck.root.position.copy(p);if(this.state?.active)this.racks.get(this.state.active)!.position.set(p.x,.65,p.z);this.fork.root.position.set(p.x-.30,0,p.z-1.6);this.fork.root.rotation.y=0;if(t>=1)this.travel=null;else active=true;}
   if(this.motion){const m=this.motion,t=Math.min(1,(now-m.start)/850),f=t*t*(3-2*t),p=m.from.clone().lerp(m.to,f);this.racks.get(m.batch)!.position.copy(p);this.racks.get(m.batch)!.visible=true;
@@ -82,5 +116,5 @@ export class ExteriorScene{
   this.render();if(active)this.frame=requestAnimationFrame(this.animate);
  };
  private render(){if(!this.destroyed)this.renderer.render(this.scene,this.camera);}
- destroy(){this.destroyed=true;cancelAnimationFrame(this.frame);this.observer.disconnect();this.fork.dispose();this.truck.dispose();for(const g of this.ownedGeo)g.dispose();for(const m of this.ownedMat){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}this.walkers.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){this.destroyed=true;this.manualArt?.destroy();this.manualArt=null;cancelAnimationFrame(this.frame);this.observer.disconnect();this.fork.dispose();this.truck.dispose();for(const g of this.ownedGeo)g.dispose();for(const m of this.ownedMat){if(m instanceof T.MeshBasicMaterial)m.map?.dispose();m.dispose();}this.walkers.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }

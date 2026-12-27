@@ -1,9 +1,10 @@
 import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,STAGE_PED_SECTIONS} from '../../src/barrier/stage-ped-plan';
 import {test,expect,type Page} from '@playwright/test';
 import {openWorkshopJob} from './helpers';
+import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {FESTIVAL_GUESTS} from '../../src/barrier/working-site-visuals';
 import {TRUCK_ORDER,SITE_LOADS,SITE_SLOTS,SITE_KEY,initialSite} from '../../src/barrier/working-site-plan';
-async function start(page:Page){await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');await page.locator('[data-bch=working-site]').click();const shift=page.locator('.ws-shift');await expect(shift).toHaveAttribute('data-machine-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-helper-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-truck-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-rendered','true');await expect(shift).toHaveAttribute('data-production','soundcheck');return shift;}
+async function start(page:Page){await seedBarrierPrerequisites(page,'working-site');await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');await page.locator('[data-bch=working-site]').click();const shift=page.locator('.ws-shift');await expect(shift).toHaveAttribute('data-machine-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-helper-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-truck-art','glb',{timeout:60000});await expect(shift).toHaveAttribute('data-rendered','true');await expect(shift).toHaveAttribute('data-production','soundcheck');return shift;}
 const button=(page:Page,key:string)=>page.locator(`.ws-shift [data-ws="${key}"]`);
 async function go(page:Page,to:'pickup'|'drop'){const shift=page.locator('.ws-shift');if(!await button(page,to).isEnabled()){await button(page,'route').click();await expect(button(page,to)).toBeEnabled({timeout:150000});}await expect(shift).toHaveAttribute('data-driving','false');}
 async function job(page:Page,i:number){const shift=page.locator('.ws-shift'),select=shift.locator('[data-ws-select]');await expect.poll(async()=>await select.locator(`option[value="${i}"]`).count(),{timeout:65000}).toBe(1);await select.selectOption(String(i));await go(page,'pickup');await button(page,'pickup').click();await expect(shift).toHaveAttribute('data-carried',String(i),{timeout:15000});await go(page,'drop');await button(page,'drop').click();await expect(shift).toHaveAttribute('data-carried','-1',{timeout:15000});console.log('carrier job',i,await shift.getAttribute('data-loads'),'fitted',await shift.getAttribute('data-fitted'));}
@@ -170,8 +171,8 @@ test('dual driver truck-lane crossing resumes without losing the loaded carrier'
 });
 
 
-test('Home directly opens the main stage build without searching workshops',async({page})=>{
- await page.goto('/');
+test('Home directly opens the earned main stage build without searching workshops',async({page})=>{
+ await seedBarrierPrerequisites(page,'working-site');await page.goto('/');
  const card=page.locator('#screen-home [data-action="open-main-stage-build"]');
  await expect(card).toBeVisible();await card.click();
  const site=page.locator('.ws-shift');await expect(site).toHaveAttribute('data-rendered','true',{timeout:120000});

@@ -4275,6 +4275,7 @@ html:has(.app.is-menu) body {
 .workshop-job-copy .eyebrow{color:var(--department-accent,#ffd43b);font-size:9px;font-weight:900;letter-spacing:.07em;}
 .workshop-job-copy strong{font-size:17px;line-height:1.12;font-weight:900;}
 .workshop-job-copy small{font-size:12px;line-height:1.3;color:#bfcfe8;}
+.workshop-job-copy .workshop-completion{color:#9be0b1;font-weight:800;}
 .workshop-arrow{font-size:22px;color:var(--department-accent,#ffd43b);}
 .led-menu-card{border-color:#4ca6de;background:linear-gradient(130deg,#173653,#182b50);}
 .workshop-resume,.locker-showroom-link{display:block;width:100%;margin:10px 0;}

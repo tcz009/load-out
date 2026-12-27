@@ -1,5 +1,5 @@
 import {expect,test} from '@playwright/test';
-import {openWorkshopJob} from './helpers';
+import {openWorkshopJob,prepareBasePedStock} from './helpers';
 test('Mojo progresses from training through real drag/build, inspection and full strike',async({page},info)=>{
  // A full three-tier build/strike and reload took 247s on CI software WebGL.
  // Keep every real interaction and assertion; allow this lifecycle ample runner headroom.
@@ -39,7 +39,7 @@ for(const [family,base,medium,stadium] of [['ped',4,5,7],['chapter',4,6,8],['met
   const hub=page.locator('.bc-hub'),shift=hub.locator('.bc-shift');
   for(const level of [1,2,3]){
    const card=hub.locator('[data-job='+family+(level===1?'':'-'+level)+']');await expect(card).toBeEnabled();await card.click();
-   const stock=level===1?base:level===2?medium:stadium;await expect(shift).toHaveAttribute('data-stock-count',String(stock));
+   const stock=level===1?base:level===2?medium:stadium;await expect(shift).toHaveAttribute('data-stock-count',String(stock));if(family==='ped'&&level===1)await prepareBasePedStock(shift);
    for(let i=1;i<=stock;i++){
     const view=shift.locator('.bc-view'),a=await view.boundingBox();const x=Number(await view.getAttribute('data-target-x')),y=Number(await view.getAttribute('data-target-y'));expect(x).toBeGreaterThan(0);expect(x).toBeLessThan(a!.width);expect(y).toBeGreaterThan(0);expect(y).toBeLessThan(a!.height);
     await shift.locator('[data-bc=pick]').click();

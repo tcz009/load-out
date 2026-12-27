@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {FOLD,foldLinkage} from './pit-fold-linkage';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {PIT_VARIANT_BY_ID,pitBend,PIT_DOLLY_VISUAL,type PitVariantId} from './pit-variant-kit';
@@ -356,10 +357,29 @@ function compact(root:T.Group){
 }
 /** One reusable, visual-only folded-to-upright game prop. The ground plate
  * remains flat and the perforated leaf rotates independently about its hinge. */
-export function buildMojoFoldMotion(){
+export function buildMojoFoldMotion(linked=false){
  const root=new T.Group(),floor=new T.Group(),leaf=new T.Group(),p=createPalette();
  groundPlate(floor,p,[[-.5,0],[.5,0]]);frame(leaf,p,1);compact(floor);compact(leaf);root.add(floor,leaf);
- function setOpen(t:number){leaf.rotation.x=(1-T.MathUtils.clamp(t,0,1))*Math.PI/2;leaf.position.y=.065;}
+ // Linked version: rigid rear braces pivot on the plate, the foot of the leaf
+ // slides in its track and the step rides level. Nothing stretches or swaps.
+ const brace=new T.Group(),step=new T.Group(),B=FOLD.base,R=FOLD.reach;
+ if(linked){
+  leaf.children.forEach(o=>{o.position.y-=.065;});
+  for(const x of [-.35,.35]){
+   bead(floor,p.rails,[x,.085,-.05],[x,.064,-.51],.044,.043);
+   bead(brace,p.metal,[x,R,.455],[x,0,0],.044,.048);box(brace,p.hinge,[.07,.056,.07],[x,R,.455],.004);
+   bead(step,p.rails,[x,0,0],[x,0,-.255],.037,.037);
+  }
+  const tread=box(step,p.plate,[.9,.045,.24],[0,.015,-.225],.004);scaleUV(tread.geometry,.9,.24);
+  for(const z of [-.11,-.345])box(step,p.rails,[.925,.018,.026],[0,.039,z],.003);
+  compact(brace);compact(step);brace.position.set(0,B.y,B.z);root.add(brace,step);
+ }
+ function setOpen(t:number){
+  t=T.MathUtils.clamp(t,0,1);leaf.rotation.x=(1-t)*Math.PI/2;leaf.position.y=.065;if(!linked)return;
+  const {angle:a,hinge:h,rise,run}=foldLinkage(t);
+  leaf.position.z=h;brace.rotation.x=Math.atan2(R,.455)-Math.atan2(rise,run);
+  step.position.set(0,.065+.325*Math.sin(a)+.055*Math.cos(a),h+.325*Math.cos(a)-.055*Math.sin(a));
+ }
  function dispose(){root.traverse(o=>{if(o instanceof T.Mesh)o.geometry.dispose();});const textures=new Set<T.Texture>();for(const m of Object.values(p)){for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v);m.dispose();}for(const t of textures)t.dispose();root.removeFromParent();}
  setOpen(0);return {root,setOpen,dispose};
 }

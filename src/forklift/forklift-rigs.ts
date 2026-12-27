@@ -196,7 +196,11 @@ export interface ForkliftRig {
   dispose(): void;
 }
 
-export function buildForklift(spec: ForkliftSpec): ForkliftRig {
+export function buildForklift(spec: ForkliftSpec, visual?: {counterbalanceForkHalfSpread?:number}): ForkliftRig {
+  // Fictional visual fit for the existing compact game dolly's paired channels.
+  // Does not modify machine physics or the authored default art for other jobs.
+  const adjustedSpread=spec.id==='counterbalance'?visual?.counterbalanceForkHalfSpread:undefined;
+  const proceduralSpread=adjustedSpread??.3;
   const root = new THREE.Group();
   root.name = `forklift-${spec.id}`;
   const heavy = spec.kind === 'heavy';
@@ -291,9 +295,9 @@ export function buildForklift(spec: ForkliftSpec): ForkliftRig {
   addBox(carriage, [railX * 2 + 0.2, 0.4, 0.09], [0, 0.16, 0], '#33415e', { metal: 0.25 });
   for (let i = -2; i <= 2; i += 1) addBox(carriage, [0.085, 0.47, 0.035], [i * 0.16, 0.16, 0.075], '#dce7f4', { metal: 0.25 });
   for (const sx of [-1, 1]) {
-    addBox(carriage, [0.105, 0.075, spec.forkLength], [sx * 0.3, -0.18, spec.forkLength / 2], '#cdd9e5', { metal: 0.65, rough: 0.3 });
-    addBox(carriage, [0.105, 0.2, 0.13], [sx * 0.3, -0.06, 0.02], '#c8d6e5', { metal: 0.6, rough: 0.35 });
-    addBox(carriage, [0.05, 0.075, spec.forkLength * 0.8], [sx * 0.3, -0.13, spec.forkLength / 2], '#9bafc5', { metal: 0.5 });
+    addBox(carriage, [0.105, 0.075, spec.forkLength], [sx * proceduralSpread, -0.18, spec.forkLength / 2], '#cdd9e5', { metal: 0.65, rough: 0.3 });
+    addBox(carriage, [0.105, 0.2, 0.13], [sx * proceduralSpread, -0.06, 0.02], '#c8d6e5', { metal: 0.6, rough: 0.35 });
+    addBox(carriage, [0.05, 0.075, spec.forkLength * 0.8], [sx * proceduralSpread, -0.13, spec.forkLength / 2], '#9bafc5', { metal: 0.5 });
   }
   const chains: THREE.Mesh[] = [];
   for (const sx of [-1, 0, 1]) {
@@ -368,6 +372,23 @@ export function buildForklift(spec: ForkliftSpec): ForkliftRig {
     glb.root.position.set(0, 0, 0);
     glb.root.rotation.set(0, 0, 0);
     glb.root.scale.set(1, 1, 1);
+    // F25 has a single Tines mesh containing both disconnected blades, centred
+    // at ±.29 in the supplied art. Translate the individual blades, not the
+    // whole fork frame. FleetGlb owns this instance's geometry.
+    if(adjustedSpread!==undefined&&code==='F25'){
+      const seen=new Set<THREE.BufferGeometry>();
+      glb.node('Tines')?.traverse(o=>{
+        const m=o as THREE.Mesh;
+        if(!m.isMesh||seen.has(m.geometry))return;
+        seen.add(m.geometry);
+        const position=m.geometry.getAttribute('position');
+        for(let i=0;i<position.count;i++){
+          const x=position.getX(i);
+          position.setX(i,x+Math.sign(x)*(adjustedSpread-.29));
+        }
+        position.needsUpdate=true;m.geometry.computeBoundingBox();m.geometry.computeBoundingSphere();
+      });
+    }
     glb.setShadows(true, true);
     glb.setPaint(spec.color);
     fleetBeacons = beaconMaterials(glb.root);

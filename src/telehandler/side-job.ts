@@ -1,4 +1,6 @@
 import {markCrew} from '../venues/creative-career';
+import {JimReactions,telehandlerUnsafeAttempt} from '../game/jim-reactions';
+import type {VoiceDelivery} from '../game/audio';
 
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -12,7 +14,7 @@ import {stickAxes,smoothDrive,neutralDrive,PRECISION_FACTORS,type DriveAxes} fro
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
 import './telehandler.css';
 
-type Options={onExit:()=>void;voice:(cue:'start'|'reach'|'target'|'return'|'foh-brief'|'foh-complete')=>void;stopVoice:()=>void};
+type Options={onExit:()=>void;voice:(cue:'start'|'reach'|'target'|'return'|'foh-brief'|'foh-complete')=>void;stopVoice:()=>void; optionalVoice?:(events:readonly string[])=>VoiceDelivery|null};
 const titles={collect:'01 · Pick up',carry:'02 · Reach and land',retract:'03 · Retract',return:'04 · Return to yard',handover:'04 · Crew handover',complete:'✓ Shift complete'};
 const hints={collect:'Steer around the yard and line the low forks up with the pallet. Press Pick up.',carry:'Steer into the yellow approach lane with the boom retracted. Raise above the barrier, extend over it, then lower onto the landing bay.',retract:'Take the forks out of the pallet. As the empty forks approach the barrier, raise them, then retract all the way.',return:'Return the empty machine to the painted bay.',handover:'Both receiving crew are ready. Confirm handover.',complete:'Load landed and boom retracted. Nice one.'};
 const keys:Record<string,string>={KeyW:'forward',ArrowUp:'forward',KeyS:'reverse',ArrowDown:'reverse',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',KeyR:'raise',KeyF:'lower',KeyE:'extend',KeyQ:'retract'};
@@ -39,6 +41,12 @@ export class TelehandlerSideJob {
   private scenario=TELE_SCENARIOS[0];
   private progress=readTeleProgress();
   private elapsed=0;
+  private reactions=new JimReactions();
+  private unsafeAttempt=false;
+  private idleSeconds=0;
+  private resultAge=0;
+  private praisePending=false;
+  private nextOptionalAttempt=0;
   private manuallyPaused=false;
   private stickPointer:number|null=null;private axes:DriveAxes={...neutralDrive};private smooth:DriveAxes={...neutralDrive};private precision=false;private motion='stopped';
   private held=new Map<number|string,string>();
@@ -201,8 +209,9 @@ export class TelehandlerSideJob {
   private setJob(next:Job) {
     const old=this.replay;
     this.replay=next;
+    if(next.phase===old.phase&&telehandlerUnsafeAttempt(next.message))this.unsafeAttempt=true;
     if(next.message&&next.message!==old.message)this.setMessage(next.message);
-    if(next.phase==='complete'&&old.phase!=='complete'){if(this.scenario.surface==='foh'){this.options.stopVoice();this.cue('foh-complete');}markCrew('Telehandler');recordTeleProgress(this.scenario.id,this.elapsed);this.progress=readTeleProgress();this.updateChooser();}if(next.phase!==old.phase){this.neutralize();this.drawPending=true;}
+    if(next.phase==='complete'&&old.phase!=='complete'){this.praisePending=!this.unsafeAttempt;this.resultAge=0;this.nextOptionalAttempt=0;if(this.scenario.surface==='foh'){this.options.stopVoice();this.cue('foh-complete');}markCrew('Telehandler');recordTeleProgress(this.scenario.id,this.elapsed);this.progress=readTeleProgress();this.updateChooser();}if(next.phase!==old.phase){this.neutralize();this.drawPending=true;}
     if(next.cue&&next.cue!==old.cue)this.cue(next.cue);
     if(next.pose!==old.pose){
       const dz=next.pose.z-old.pose.z,dx=(next.pose.x??0)-(old.pose.x??0);this.wheel-=Math.hypot(dx,dz)*Math.sign(dx*Math.sin(next.pose.heading??0)+dz*Math.cos(next.pose.heading??0))/.53;
@@ -228,7 +237,7 @@ export class TelehandlerSideJob {
     this.setMotion(moved?(throttle<0?'reverse':'forward'):'blocked');this.setJob(next);this.drawPending=true;
   }
   private restart(){
-    this.neutralize();this.options.stopVoice();this.cuePlayed.clear();this.fohTransfer=[0,0];this.receivingProgress=0;this.cabLook=0;this.replay=initialJob(this.scenario.id);this.manuallyPaused=false;this.elapsed=0;this.setMessage(this.replay.message);
+    this.neutralize();this.options.stopVoice();this.cuePlayed.clear();this.fohTransfer=[0,0];this.receivingProgress=0;this.cabLook=0;this.replay=initialJob(this.scenario.id);this.manuallyPaused=false;this.elapsed=0;this.reactions.reset();this.unsafeAttempt=false;this.idleSeconds=0;this.resultAge=0;this.praisePending=false;this.nextOptionalAttempt=0;this.setMessage(this.replay.message);
     this.wheel=0;this.steerAngle=0;this.orbit=.34;this.zoom=1;this.drawPending=true;if(this.fleet)this.cue('start');this.renderHud();
   }
   private updateChooser(){const select=this.root.querySelector<HTMLSelectElement>('[data-tel-scenario]')!;select.replaceChildren();for(const s of TELE_CHALLENGES){const o=document.createElement('option');o.value=s.id;o.textContent=(this.progress[s.id]?'✓ ':'')+s.title;select.append(o);}select.value=this.scenario.id;this.field('[data-tel-title]').textContent=this.scenario.title;this.field('[data-tel-progress]').textContent=Object.keys(this.progress).length+' / '+TELE_CHALLENGES.length+' complete';}
@@ -441,7 +450,7 @@ export class TelehandlerSideJob {
     this.renderer.setSize(w,h,false);this.drawPending=true;
   }
   update(dt:number){
-    if(this.done||document.hidden)return;
+    if(this.done||document.hidden){this.idleSeconds=0;return;}
     if(!this.manuallyPaused&&this.fleet&&this.replay.phase!=='complete'){this.elapsed+=dt;this.field('[data-tel-time]').textContent=Math.floor(this.elapsed/60)+':'+String(Math.floor(this.elapsed%60)).padStart(2,'0')+' · par '+this.scenario.par+'s';}
     if(this.canOperate()&&(this.held.size||this.stickPointer!==null)){
       const now=performance.now(),actions=new Set([...this.held].filter(([k])=>typeof k==='number'||now>=(this.validAt.get(k)??0)).map(([,a])=>a));
@@ -458,7 +467,28 @@ export class TelehandlerSideJob {
       }
       for(const a of actions)if(!['forward','reverse','left','right'].includes(a))this.step(a,dt);
     }else this.stopMotion();
-    const j=this.replay;if(this.scenario.surface==='foh'&&!this.manuallyPaused){for(let i=0;i<2;i++)if((j.delivered??0)>i&&(j.phase!=='retract'||(j.delivered??0)>i+1)&&this.fohTransfer[i]<1){this.fohTransfer[i]=Math.min(1,this.fohTransfer[i]+dt*1.8);this.drawPending=true;}}
+    const j=this.replay;
+    // Optional speech never replaces or interrupts the original required cues.
+    // Only a short, bounded post-completion window can offer the clean praise.
+    if(!this.manuallyPaused&&this.options.optionalVoice){
+      const play=this.options.optionalVoice;
+      if(j.phase==='complete'&&this.praisePending){
+        this.resultAge+=dt;
+        if(this.resultAge>12)this.praisePending=false;
+        else if(this.resultAge>=3&&this.resultAge>=this.nextOptionalAttempt){
+          this.nextOptionalAttempt=this.resultAge+1;
+          if(this.reactions.plantPraise(!this.unsafeAttempt,this.elapsed+this.resultAge,play))this.praisePending=false;
+        }
+      }else{
+        const safe=this.canOperate()&&j.phase==='collect'&&!this.unsafeAttempt&&j.pose.lift<2&&j.pose.extension<.025&&!this.held.size&&this.stickPointer===null;
+        this.idleSeconds=safe?this.idleSeconds+dt:0;
+        if(this.elapsed>=this.nextOptionalAttempt&&this.idleSeconds>=35){
+          this.nextOptionalAttempt=this.elapsed+5;
+          this.reactions.easterIdle({idleSeconds:this.idleSeconds,safe,workAvailable:j.phase==='collect',paused:false,timed:false},this.elapsed,play);
+        }
+      }
+    }else this.idleSeconds=0;
+    if(this.scenario.surface==='foh'&&!this.manuallyPaused){for(let i=0;i<2;i++)if((j.delivered??0)>i&&(j.phase!=='retract'||(j.delivered??0)>i+1)&&this.fohTransfer[i]<1){this.fohTransfer[i]=Math.min(1,this.fohTransfer[i]+dt*1.8);this.drawPending=true;}}
     if(this.scenario.cargo==='mojo'&&this.replay.phase==='complete'&&this.receivingProgress<1&&!this.manuallyPaused){this.receivingProgress=Math.min(1,this.receivingProgress+dt*.75);this.drawPending=true;}
     if(!this.drawPending)return;
     this.drawPending=false;

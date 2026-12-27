@@ -4,6 +4,7 @@ import crewCues from '../game/audio-data/crew-voice-cues.json';
 import shiftCues from '../game/audio-data/shift-voice-cues.json';
 import priorityCues from '../game/audio-data/priority-voice-cues.json';
 import operationsCues from '../game/audio-data/operations-voice-cues.json';
+import reactionCues from '../game/audio-data/reaction-voice-cues.json';
 import yardSounds from '../game/audio-data/sounds.json';
 import musicTracks from '../game/audio-data/tracks.json';
 import { GAFFER_VOICE_CLIPS } from '../game/voice-clips';
@@ -89,6 +90,7 @@ const packs = [
   { data: shiftCues, path:'src/game/audio-data/shift-voice-cues.json', group:'Full Shift forecast' },
   { data: priorityCues, path:'src/game/audio-data/priority-voice-cues.json', group:'Event and Blueprint' },
   { data: operationsCues, path:'src/game/audio-data/operations-voice-cues.json', group:'Operations' },
+  { data: reactionCues, path:'src/game/audio-data/reaction-voice-cues.json', group:'Reactive Jim' },
 ] as const;
 const registered = new Set(packs.flatMap(p => p.data.map(c=>c.event)));
 const voiceRows: MediaRecord[] = packs.flatMap(p => p.data.map(c => {
@@ -191,25 +193,25 @@ const synthRows: MediaRecord[]=synthEvents.map(([id,description])=>({
   source:'src/game/audio.ts · playSynthSfx',related:['src/game/audio.ts · SfxName / DEFAULT_LEGACY_SFX_MAP','src/game/audio-fallbacks.ts'],
 }));
 const reactionClips=[
-  ['intro','Shift brief','Forklift Frenzy entry and Full Shift morning opening','Wired'],
-  ['approval','Load secured / early finish','Truck load completion and Full Shift early-finish forecast share this silent video','Wired'],
-  ['overtime','Shift forecast','Full Shift staying-back / overtime / extra-hour forecast','Wired'],
-  ['depart','Next venue','Full Shift dispatch transition to complete','Wired'],
+  ['intro','Shift brief','Earlier Forklift Frenzy and Full Shift opening','Legacy · inactive'],
+  ['approval','Load secured / early finish','Earlier truck completion and Full Shift early-finish forecast','Legacy · inactive'],
+  ['overtime','Shift forecast','Earlier Full Shift staying-back / overtime / extra-hour forecast','Legacy · inactive'],
+  ['depart','Next venue','Earlier Full Shift dispatch','Legacy · inactive'],
 ] as const;
 const reactionRows=reactionClips.map(([file,title,usage,status])=>{
   const base='public/assets/characters/fullframe/'+file;
   return withFiles({
     id:'gaffer-video:'+file,title,category:'Gaffer videos',status,
-    description:`${usage}. Silent reaction footage; separate approved voice delivery/caption belongs to the audio mixer. MP4 and WebM are codec alternatives, not two performances. ${duration(facts.files[base+'.mp4']?.seconds)}.`,
-    related:['src/ui/gaffer-cinematic.ts · CLIPS','src/forklift/forklift-frenzy.ts','src/ui/app.ts','src/touring/tour-day-job.ts'],
+    description:`${usage}. Silent cut-out footage, kept in the repository but no longer played: the one 3D Jim performs these lines in the scene. MP4 and WebM are codec alternatives, not two performances. ${duration(facts.files[base+'.mp4']?.seconds)}.`,
+    related:['src/render/site-jim.ts · current Jim','public/assets/characters/fullframe/'],
   },[variant(base+'.mp4','MP4'),variant(base+'.webm','WebM')]);
 });
 const archivedReactions=['intro','dispatch'].map(file=>{
   const base='public/assets/characters/cinematics/gaffer-'+file;
   return withFiles({
     id:'gaffer-video:archived-'+file,title:'Earlier Gaffer '+file+' film',category:'Gaffer videos',status:'Legacy · inactive',
-    description:'Earlier cinematic retained in repository. Current GafferCinematic uses the fullframe/ cut-ins instead; no active player reference confirmed. Two encodes of one archival shot.',
-    related:['src/ui/gaffer-cinematic.ts · current fullframe root','public/assets/characters/cinematics/'],
+    description:'Earlier cinematic retained in repository. No active player. Two encodes of one archival shot.',
+    related:['public/assets/characters/cinematics/'],
   },[variant(base+'.mp4','MP4',undefined,false),variant(base+'.webm','WebM',undefined,false)]);
 });
 const filmRows=HELP_VIDEOS.map(f=>{

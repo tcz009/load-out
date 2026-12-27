@@ -8,7 +8,7 @@ import type { AssetManifest } from './types';
 
 export const ASSET_MANIFEST: AssetManifest = {
   "schemaVersion": 1,
-  "manifestVersion": "3.4.37",
+  "manifestVersion": "3.4.42",
   "game": "LOAD OUT – Event Crew Simulator",
   "targetGameVersion": "2.2.0",
   "cacheBustParam": "v",
@@ -14784,6 +14784,216 @@ export const ASSET_MANIFEST: AssetManifest = {
         "preview",
         "actual-gameplay"
       ]
+    },
+    {
+      "id": "model.vehicle.plant-lowloader-kit",
+      "displayName": "Plant transporter kit for SF44",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 983040,
+      "screens": [
+        "plant-drop"
+      ],
+      "purpose": "Plant delivery and collection trailer.",
+      "replacement": "Preserve game dimensions, named moving parts and anchors. File sha256 88b19ef34a8181d62ce10267f4ef9e47e95e698a3799eed7501fa7e21bb04dd8.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT asset set 2, approval number 1. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.",
+      "tags": [
+        "site-service-kit",
+        "plant",
+        "approval-1"
+      ],
+      "notes": "Original ramps, deck and rigging that attach to the approved SF44 trailer. Game art only.",
+      "model": {
+        "physicalDimensions": "2.57 × 3.028 × 12.8214 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Fitting: place at its host node, not on the ground: Kingpin.",
+        "origin": "Origin of the host node.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Ramp_L, Toe_L, RampRam_L_Rod, RampRam_L_Barrel, RampLatch_L, RearLeg_L, Ramp_R, Toe_R, RampRam_R_Rod, RampRam_R_Barrel, RampLatch_R, RearLeg_R, Ramp_Neck, Winch_Drum, Locker_L, Locker_R",
+        "materials": "Solid and small-texture PBR materials; see metadata.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Anchor_RampRam_L_Tip, Anchor_RampRam_L_Base, Anchor_RampRam_R_Tip, Anchor_RampRam_R_Base, Anchor_WinchLine",
+        "loadingPoints": "Tie_L01, Tie_L02, Tie_L03, Tie_L04, Tie_L05, Tie_L06, Tie_L07, Tie_L08, Tie_L09, Tie_L10, Tie_L11, Tie_L12",
+        "connectionPoints": "Anchor_CrewRampL, Anchor_CrewRampR, Anchor_Banksman, Anchor_CrewTieL, Anchor_CrewTieR",
+        "budget": "20950 triangles, 37 draw calls, 747044 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/site-service-kit/models/plant-lowloader-kit.glb"
+    },
+    {
+      "id": "model.equipment.plant-tie-strap",
+      "displayName": "Plant tie-down strap",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 131072,
+      "screens": [
+        "plant-drop"
+      ],
+      "purpose": "Visible tie-down.",
+      "replacement": "Preserve game dimensions, named moving parts and anchors. File sha256 e943cdd5194384a37abe3e86698b1eef68de1903493293c6eb6dc29bb6fa2a0c.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT asset set 2, approval number 2. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.",
+      "tags": [
+        "site-service-kit",
+        "plant",
+        "approval-2"
+      ],
+      "notes": "Ratchet strap that stretches between two points. Origin at the ring end.",
+      "model": {
+        "physicalDimensions": "0.088 × 0.0641 × 1.0704 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Handle, Webbing, End_B",
+        "materials": "Solid and small-texture PBR materials; see metadata.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "Anchor_B, Anchor_A",
+        "connectionPoints": "None.",
+        "budget": "1376 triangles, 7 draw calls, 64036 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/site-service-kit/models/plant-tie-strap.glb"
+    },
+    {
+      "id": "model.vehicle.f25-gas-kit",
+      "displayName": "F25 forklift, gas powered",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "plant-drop"
+      ],
+      "purpose": "Gas version of the standard counterbalance.",
+      "replacement": "Preserve game dimensions, named moving parts and anchors. File sha256 286ecddbf380f15e1877fd89c2a179a56202ed2b96d24c2815d75f67b0d6eb67.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT asset set 2, approval number 3. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.",
+      "tags": [
+        "site-service-kit",
+        "plant",
+        "approval-3"
+      ],
+      "notes": "Approved F25 counterbalance with a rear gas cylinder on a swing-out cradle. Driving, mast, tilt and side-shift stay exactly as they are. Game art only.",
+      "model": {
+        "physicalDimensions": "0.918 × 0.4215 × 0.391 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Fitting: place at its host node, not on the ground: F25.",
+        "origin": "Origin of the host node.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Cradle_Swing",
+        "materials": "Solid and small-texture PBR materials; see metadata.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "Anchor_CylinderSeat",
+        "connectionPoints": "Anchor_CrewExchange",
+        "budget": "3840 triangles, 11 draw calls, 158780 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/site-service-kit/models/f25-gas-kit.glb"
+    },
+    {
+      "id": "model.equipment.forklift-gas-cylinder",
+      "displayName": "Forklift gas cylinder",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 131072,
+      "screens": [
+        "plant-drop"
+      ],
+      "purpose": "Counted fuel stock for the gas F25.",
+      "replacement": "Preserve game dimensions, named moving parts and anchors. File sha256 e70a74d229ceccc39a8acda903dbf7c4c7c402a5d77a6e88f34f130e5b467d89.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT asset set 2, approval number 4. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.",
+      "tags": [
+        "site-service-kit",
+        "plant",
+        "approval-4"
+      ],
+      "notes": "Original exchangeable cylinder for the gas F25. One counted stock item, full or empty by game state. No real brand or handling information. Game art only.",
+      "model": {
+        "physicalDimensions": "0.318 × 0.813 × 0.3173 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "No moving parts.",
+        "materials": "Solid and small-texture PBR materials; see metadata.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Anchor_Base",
+        "loadingPoints": "None.",
+        "connectionPoints": "Anchor_HandCollar",
+        "budget": "2044 triangles, 4 draw calls, 78192 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/site-service-kit/models/forklift-gas-cylinder.glb"
+    },
+    {
+      "id": "model.equipment.gas-cylinder-cage",
+      "displayName": "Gas cylinder cage",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "plant-drop"
+      ],
+      "purpose": "Where forklift cylinders are kept and counted.",
+      "replacement": "Preserve game dimensions, named moving parts and anchors. File sha256 795606794f8107833b991a656db25edd501f5d54aedfd5bc5214edc1035e3f44.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT asset set 2, approval number 5. Accepted by the owner on 2026-12-26 for gameplay testing only; not accepted for release.",
+      "tags": [
+        "site-service-kit",
+        "plant",
+        "approval-5"
+      ],
+      "notes": "Original lockable mesh cage for six counted forklift cylinders. Game art only, not a storage standard.",
+      "model": {
+        "physicalDimensions": "1.36 × 1.3013 × 0.9848 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Door, Latch",
+        "materials": "Solid and small-texture PBR materials; see metadata.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "Slot_1, Slot_2, Slot_3, Slot_4, Slot_5, Slot_6",
+        "connectionPoints": "Anchor_Crew",
+        "budget": "2770 triangles, 8 draw calls, 184084 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/site-service-kit/models/gas-cylinder-cage.glb"
     }
   ]
 };

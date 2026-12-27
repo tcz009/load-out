@@ -1,0 +1,75 @@
+import * as T from 'three';
+import type {ForkInput,ForkPose} from './forklift-motion';
+
+export type GameLever='lift'|'tilt'|'shift';
+const order:readonly GameLever[]=['lift','tilt','shift'];
+/** Measured baked knob centres in the supplied F25 GLB. This is a visual
+ * mapping for the game's existing controls, NOT a real Samuk lever diagram. */
+const zByLever:Record<GameLever,number>={lift:.328,tilt:.249,shift:.170};
+const kinds=['wheel',...order] as const;
+type Part=typeof kinds[number];
+const wheelCentre=new T.Vector3(0,1.45,.27);
+const pivotFor=(kind:Part)=>kind==='wheel'?wheelCentre.clone():new T.Vector3(-.32,.825,zByLever[kind]);
+function contains(kind:Part,material:string,x:number,y:number,z:number){
+ if(kind==='wheel')return material==='rubber'&&Math.abs(x)<=.19&&y>=1.425&&y<=1.475&&z>=.08&&z<=.46;
+ return (material==='rubber'||material==='metallic')&&x>=-.36&&x<=-.28&&y>=.82&&y<=1.26&&Math.abs(z-zByLever[kind])<=.039;
+}
+function compact(g:T.BufferGeometry,indices:number[],offset?:T.Vector3){
+ const map=new Map<number,number>(),old:number[]=[],out:number[]=[];
+ for(const i of indices){let next=map.get(i);if(next===undefined){next=old.length;map.set(i,next);old.push(i);}out.push(next);}
+ const result=new T.BufferGeometry();for(const [name,attr] of Object.entries(g.attributes)){
+  const a=new Float32Array(old.length*attr.itemSize);
+  for(let i=0;i<old.length;i++)for(let c=0;c<attr.itemSize;c++)a[i*attr.itemSize+c]=attr.getComponent(old[i],c);
+  if(name==='position'&&offset)for(let i=0;i<old.length;i++){a[i*3]-=offset.x;a[i*3+1]-=offset.y;a[i*3+2]-=offset.z;}
+  result.setAttribute(name,new T.BufferAttribute(a,attr.itemSize));
+ }result.setIndex(out);result.computeBoundingBox();result.computeBoundingSphere();return result;
+}
+
+/** Detach exactly the existing ring and three right-hand baked levers from
+ * this F25 runtime instance. All remaining triangles, left-bank geometry,
+ * colours and normals are unchanged. If the asset geometry ever changes,
+ * return null BEFORE editing it, so the existing forklift can still run. */
+export function articulateF25Controls(body:T.Object3D):F25CabControls|null{
+ const plans:{mesh:T.Mesh;remain:number[];pieces:Record<Part,number[]>}[]=[];
+ for(const child of body.children){if(!(child instanceof T.Mesh)||Array.isArray(child.material))continue;
+  const material=child.material.name;if(material!=='rubber'&&material!=='metallic')continue;
+  if(child.position.lengthSq()>1e-8||child.quaternion.angleTo(new T.Quaternion())>1e-6||child.scale.distanceTo(new T.Vector3(1,1,1))>1e-6)return null;
+  const pos=child.geometry.getAttribute('position'),idx=child.geometry.getIndex();if(!pos||!idx||Object.values((child.geometry as T.BufferGeometry).attributes).some(a=>a.itemSize>4))return null;
+  const remain:number[]=[],pieces={wheel:[],lift:[],tilt:[],shift:[]} as Record<Part,number[]>;
+  for(let i=0;i<idx.count;i+=3){const tri=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];const kind=kinds.find(k=>tri.every(v=>contains(k,material,pos.getX(v),pos.getY(v),pos.getZ(v))));(kind?pieces[kind]:remain).push(...tri);}
+  plans.push({mesh:child,remain,pieces});
+ }
+ const rubber=plans.find(p=>(p.mesh.material as T.Material).name==='rubber'),metal=plans.find(p=>(p.mesh.material as T.Material).name==='metallic');
+ // The exact approved native source has 60 wheel triangles and 28 + 28
+ // shaft/knob triangles per lever. Never detach arbitrary cab body surfaces.
+ if(!rubber||!metal||rubber.pieces.wheel.length!==180||metal.pieces.wheel.length!==0||order.some(k=>rubber.pieces[k].length!==84||metal.pieces[k].length!==84))return null;
+ const groups=Object.fromEntries(kinds.map(kind=>{const group=new T.Group();group.name='F25_game_'+kind;group.position.copy(pivotFor(kind));return [kind,group];})) as Record<Part,T.Group>;
+ let moved=0;for(const p of plans){const source=p.mesh.geometry,remaining=compact(source,p.remain);for(const k of kinds){const part=p.pieces[k];if(!part.length)continue;
+  moved+=part.length/3;const m=new T.Mesh(compact(source,part,pivotFor(k)),p.mesh.material);m.name='F25_native_'+k+'_'+(p.mesh.material as T.Material).name;m.castShadow=p.mesh.castShadow;m.receiveShadow=p.mesh.receiveShadow;groups[k].add(m);
+ }p.mesh.geometry=remaining;source.dispose();}
+ for(const k of kinds)body.add(groups[k]);
+ // The source ring has no spokes. These three small game-visual spokes and
+ // centre cap make actual wheel rotation legible without another ring.
+ const trim=new T.MeshStandardMaterial({color:0x303438,roughness:.8});
+ for(let i=0;i<3;i++){const a=2*Math.PI*i/3,m=new T.Mesh(new T.BoxGeometry(.028,.022,.144),trim);m.position.set(Math.sin(a)*.072,0,Math.cos(a)*.072);m.rotation.y=a;m.castShadow=true;groups.wheel.add(m);}
+ const hub=new T.Mesh(new T.CylinderGeometry(.042,.045,.03,10),trim);hub.position.y=.004;hub.castShadow=true;groups.wheel.add(hub);
+ return new F25CabControls(groups,moved);
+}
+
+export function visualLever(input:ForkInput):GameLever|null{
+ // Single visible right hand: lift takes precedence if several game keys
+ // are held; this NEVER changes the physical input passed to ForkliftMotion.
+ return Math.abs(input.lift)>.05?'lift':Math.abs(input.tilt??0)>.05?'tilt':Math.abs(input.shift??0)>.05?'shift':null;
+}
+export class F25CabControls{
+ active:GameLever|null=null;
+ readonly wheel:T.Group;
+ constructor(readonly joints:Record<Part,T.Group>,readonly movedTriangles:number){this.wheel=joints.wheel;}
+ sync(p:Pick<ForkPose,'steer'>,input:ForkInput,dt:number){
+  this.wheel.rotation.y=T.MathUtils.clamp(p.steer,-1,1)*.72;this.active=visualLever(input);const a=1-Math.exp(-Math.max(0,Math.min(.3,dt))*12);
+  for(const k of order){const value=k===this.active?(input[k]??0):0,target=T.MathUtils.clamp(value,-1,1)*.20,j=this.joints[k];j.rotation.x=T.MathUtils.lerp(j.rotation.x,target,a);if(Math.abs(j.rotation.x-target)<.0005)j.rotation.x=target;}
+ }
+ wheelGrip(side:-1|1){return new T.Vector3(side*.15,.022,-.07).applyQuaternion(this.wheel.quaternion).add(this.wheel.position);}
+ leverGrip(k:GameLever){const j=this.joints[k];return new T.Vector3(0,.405,0).applyQuaternion(j.quaternion).add(j.position);}
+ snapshot(){return {wheel:this.wheel.rotation.y,levers:{lift:this.joints.lift.rotation.x,tilt:this.joints.tilt.rotation.x,shift:this.joints.shift.rotation.x},active:this.active,movedTriangles:this.movedTriangles};}
+}

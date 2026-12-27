@@ -1,0 +1,30 @@
+{
+  "voice": "Jim - Cockney London",
+  "model": "eleven_v4",
+  "creditsUsed": 60,
+  "approval": "Tommy approved these two specific optional Easter egg lines on 26 Dec 2026; each generated once with original voice. Original provider bytes preserved as runtime. Measured active speech is ~2 dB below existing mastered reactions, with ample peak headroom; no pitch, speed or gain alteration or further provider call.",
+  "takes": [
+    {
+      "event": "gaffer.easter.tommy_faster",
+      "caption": "Cockney Tommy would've had that done by now!",
+      "file": "gaffer.easter.tommy_faster.mp3",
+      "durationSec": 2.847347,
+      "sha256": "17491210f551c1269b83a97cda7b351dac05f0b1343c39fec4b4a58be1e3a996",
+      "sha256Mastered": "17491210f551c1269b83a97cda7b351dac05f0b1343c39fec4b4a58be1e3a996",
+      "gainDb": 0,
+      "activeRmsDbfs": -20.05,
+      "peakDbfs": -3.99
+    },
+    {
+      "event": "gaffer.easter.tommy_plant_praise",
+      "caption": "Nearly as good as Cockney Tommy, that!",
+      "file": "gaffer.easter.tommy_plant_praise.mp3",
+      "durationSec": 2.847347,
+      "sha256": "7a4c344b081db80c949cdc11cf2adc66d12bdeee271febf721e8c0962eacf4cd",
+      "sha256Mastered": "7a4c344b081db80c949cdc11cf2adc66d12bdeee271febf721e8c0962eacf4cd",
+      "gainDb": 0,
+      "activeRmsDbfs": -20.68,
+      "peakDbfs": -7.2
+    }
+  ]
+}

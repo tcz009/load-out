@@ -1,8 +1,10 @@
 /** Fictional practice operations, not guidance for managing an actual event. */
-export type ManagerRole='Gaffer'|'Stage manager'|'Safety officer'|'Security lead'|'Sound chief'|'Welfare lead'|'Cleaning lead';
+export type ManagerRole='Gaffer'|'Stage manager'|'Safety officer'|'Security lead'|'Sound chief'|'Welfare lead'|'Cleaning lead'|'Site crew'|'Delivery driver'|'Forklift driver'|'Bar crew';
 export type ManagerJob={
  id:string;title:string;detail:string;role:ManagerRole;destination:'show'|'patrol'|'entry'|'welfare'|'cleanup'|'waste';release:number;deadline:number;
  status:'scheduled'|'open'|'assigned'|'on-site'|'complete'|'missed';personId?:string;completedAt?:number;
+ /** Actual support operations are not completed or timed out by preview dwell. */
+ physical?:true;
 };
 export type ManagerCommand={tick:number;jobId:string;personId:string};
 export type ManagerState={jobs:ManagerJob[];commands:ManagerCommand[]};
@@ -24,7 +26,7 @@ export function newManager(hasEntry:boolean,hasWelfare:boolean,hasCleaning=false
  return {jobs:specs.map(j=>({...j,status:j.release===0?'open':'scheduled'})),commands:[]};
 }
 export function advanceManager(m:ManagerState,tick:number){
- for(const j of m.jobs){if(!TERMINAL.has(j.status)&&tick>=j.deadline)j.status='missed';else if(j.status==='scheduled'&&tick>=j.release)j.status='open';}
+ for(const j of m.jobs){if(j.physical)continue;if(!TERMINAL.has(j.status)&&tick>=j.deadline)j.status='missed';else if(j.status==='scheduled'&&tick>=j.release)j.status='open';}
 }
 export function activeJob(m:ManagerState|undefined,personId:string){
  return m?.jobs.find(j=>j.personId===personId&&(j.status==='assigned'||j.status==='on-site'));
@@ -35,7 +37,7 @@ export function assignManager(m:ManagerState,tick:number,jobId:string,personId:s
  if(activeJob(m,personId))return 'That crew member is already on a job.';
  j.personId=personId;j.status='assigned';if(record)m.commands.push({tick,jobId,personId});return '';
 }
-export function finishManagerJob(j:ManagerJob,tick:number){if(j.status==='on-site'&&tick<j.deadline){j.status='complete';j.completedAt=tick;}}
+export function finishManagerJob(j:ManagerJob,tick:number){if(!j.physical&&j.status==='on-site'&&tick<j.deadline){j.status='complete';j.completedAt=tick;}}
 export function managerResult(m:ManagerState){
  const complete=m.jobs.filter(j=>j.status==='complete').length,missed=m.jobs.filter(j=>j.status==='missed').length;
  return {complete,missed,total:m.jobs.length,score:Math.round(100*complete/m.jobs.length),finished:complete+missed===m.jobs.length};

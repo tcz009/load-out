@@ -54,8 +54,10 @@ export class SubtitleLayer {
   private until = 0;
   private hideTimer = 0;
   private shownAt = 0;
+  private workshopDock: { shift: HTMLElement; scene: HTMLElement; controls: HTMLElement } | null = null;
+  private workshopObserver: ResizeObserver | null = null;
 
-  constructor(host: HTMLElement) {
+  constructor(private readonly host: HTMLElement) {
     this.el = document.createElement('div');
     this.el.id = 'gaffer-subtitle';
     this.el.className = 'audio-subtitle-layer';
@@ -76,6 +78,7 @@ export class SubtitleLayer {
       this.clearTimer();
       this.visible = false;
       this.el.dataset.visible = 'false';
+      this.clearWorkshopDock();
       return;
     }
     // Re-enabling mid-cue: bring the active caption back if it is still running.
@@ -126,6 +129,68 @@ export class SubtitleLayer {
     this.el.dataset.audible = options.audible === false ? 'false' : 'true';
     this.el.dataset.visible = 'true';
     this.visible = true;
+    this.dockWorkshopCaption();
+  }
+
+  /**
+   * The delivery/build logistics jobs use a variable-height scrollable control
+   * console, not the older fixed footer. Reserve a real radio strip between
+   * their scene and console rather than covering buttons or in-world bays.
+   * The persistent live region stays attached to the app (no reparenting).
+   */
+  private dockWorkshopCaption(): void {
+    const shift = this.host.querySelector<HTMLElement>('.bl-shift');
+    const scene = shift?.querySelector<HTMLElement>(':scope > .bl-view');
+    const controls = shift?.querySelector<HTMLElement>(':scope > .bl-console');
+    if (!shift || !scene || !controls || !controls.getClientRects().length) {
+      this.clearWorkshopDock();
+      return;
+    }
+
+    if (this.workshopDock?.shift !== shift) {
+      this.clearWorkshopDock();
+      this.workshopDock = { shift, scene, controls };
+      this.el.dataset.dock = 'workshop';
+      shift.dataset.dialogueDocked = 'true';
+      this.workshopObserver = new ResizeObserver(() => this.resizeWorkshopDock());
+      for (const element of [shift, scene, controls, this.el]) this.workshopObserver.observe(element);
+    }
+    this.resizeWorkshopDock();
+  }
+
+  private resizeWorkshopDock(): void {
+    const dock = this.workshopDock;
+    if (!dock) return;
+    if (!this.visible || !dock.shift.isConnected || !dock.controls.getClientRects().length) {
+      this.clearWorkshopDock();
+      return;
+    }
+
+    // Read the real wrapped caption height. Setting the gap first moves the
+    // canvas edge, not the console. Read the console top after layout so both
+    // portrait/landscape resize and changing controls stay clear.
+    const gap = Math.ceil(this.el.getBoundingClientRect().height) + 16;
+    const gapValue = gap + 'px';
+    if (dock.shift.style.getPropertyValue('--workshop-radio-gap') !== gapValue) {
+      dock.shift.style.setProperty('--workshop-radio-gap', gapValue);
+    }
+    const bottom = Math.max(0, window.innerHeight - dock.controls.getBoundingClientRect().top) + 8;
+    const bottomValue = bottom + 'px';
+    if (this.el.style.getPropertyValue('--workshop-radio-bottom') !== bottomValue) {
+      this.el.style.setProperty('--workshop-radio-bottom', bottomValue);
+    }
+  }
+
+  private clearWorkshopDock(): void {
+    this.workshopObserver?.disconnect();
+    this.workshopObserver = null;
+    if (this.workshopDock) {
+      delete this.workshopDock.shift.dataset.dialogueDocked;
+      this.workshopDock.shift.style.removeProperty('--workshop-radio-gap');
+    }
+    this.workshopDock = null;
+    delete this.el.dataset.dock;
+    this.el.style.removeProperty('--workshop-radio-bottom');
   }
 
   /** Hide immediately (speech ended, failed, interrupted, or settings turned off). */
@@ -136,6 +201,7 @@ export class SubtitleLayer {
     this.visible = false;
     this.el.dataset.visible = 'false';
     this.el.dataset.event = '';
+    this.clearWorkshopDock();
     // Clear the live region so screen readers do not re-announce a stale caption.
     this.textEl.textContent = '';
     this.speakerEl.textContent = '';

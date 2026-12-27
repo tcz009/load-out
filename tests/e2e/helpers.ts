@@ -1,5 +1,5 @@
 import {groupForAction,LED_JOBS} from '../../src/ui/workshop-menu';
-import { errors, expect, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 export async function boot(page: Page): Promise<void> {
   await page.goto('/');
@@ -74,18 +74,13 @@ export async function workshopJob(page: Page, action:string) {
 }
 export async function openWorkshopJob(page: Page,action:string){await (await workshopJob(page,action)).click();}
 
-/** Skip a brief genuine cinematic while it is still visible. A slow runner can
- * lose the clip between visibility and click, so bound only that action and
- * accept only actual removal. An obstructed control still fails if it remains. */
-export async function skipVisibleGafferCinematic(page: Page): Promise<void> {
-  const cinematic = page.getByTestId('gaffer-cinematic');
-  const skip = cinematic.getByTestId('gaffer-cinematic-skip');
-  if (await cinematic.isVisible()) {
-    try {
-      await skip.click({ timeout: 2000 });
-    } catch (error) {
-      if (!(error instanceof errors.TimeoutError) || await cinematic.count() !== 0) throw error;
-    }
-  }
-  await expect(cinematic).toHaveCount(0, { timeout: 15000 });
+/** Standard PED direct-stock candidate: follow the player's explicit assisted
+ * delivery and strap release, not a debug hook or bypass of scene state. */
+export async function prepareBasePedStock(shift:import('@playwright/test').Locator){
+  await expect(shift).toHaveAttribute('data-direct-ped-phase','delivery-ready',{timeout:60000});
+  await shift.getByRole('button',{name:'Signal PED delivery',exact:true}).click();
+  await expect(shift).toHaveAttribute('data-direct-ped-phase','release-ready',{timeout:60000});
+  await shift.getByRole('button',{name:'Release orange strap',exact:true}).click();
+  await expect(shift).toHaveAttribute('data-direct-ped-phase','work',{timeout:60000});
+  await expect(shift).toHaveAttribute('data-ped-strapped','false');
 }

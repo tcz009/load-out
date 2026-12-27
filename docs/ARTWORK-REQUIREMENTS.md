@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.37` · 367 assets (40 planned slots + 327 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 372 assets (40 planned slots + 332 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.37` · 367 assets (40 planned slots + 327 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 26 | 11 | 15 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 31 | 11 | 20 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,8 +34,8 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 289 | 0 | 0 | 289 | 0 |
-| Vehicles, liveries & 3D models | `vehicle.*` | 25 | 0 | 10 | 8 | 7 |
+| Equipment icons / thumbnails | `equipment.*` | 292 | 0 | 3 | 289 | 0 |
+| Vehicles, liveries & 3D models | `vehicle.*` | 27 | 0 | 12 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
 | Environment backdrops | `environment.*` | 12 | 0 | 0 | 12 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*26 assets · 11 planned slots · 15 optional upgrades of shipped assets.*
+*31 assets · 11 planned slots · 20 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -330,6 +330,51 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Goes to:** replace `public/assets/ui/field-to-festival-preview.png` or add the new file at the path in the register
 - **Why:** Compact actual game scene preview for the direct guided Field to Festival launch card.
 - **Art brief:** Compact actual game scene preview for the direct guided Field to Festival launch card.
+
+#### `model.vehicle.plant-lowloader-kit` — Plant transporter kit for SF44
+
+- **Today:** production shipped — optional upgrade (`public/assets/site-service-kit/models/plant-lowloader-kit.glb`) · **Version:** 1.0.0 · **Screens:** `plant-drop`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 960.0 KB
+- **Goes to:** replace `public/assets/site-service-kit/models/plant-lowloader-kit.glb` or add the new file at the path in the register
+- **Why:** Plant delivery and collection trailer.
+- **Art brief:** Plant delivery and collection trailer.
+- **Notes:** Original ramps, deck and rigging that attach to the approved SF44 trailer. Game art only.
+
+#### `model.equipment.plant-tie-strap` — Plant tie-down strap
+
+- **Today:** production shipped — optional upgrade (`public/assets/site-service-kit/models/plant-tie-strap.glb`) · **Version:** 1.0.0 · **Screens:** `plant-drop`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 128.0 KB
+- **Goes to:** replace `public/assets/site-service-kit/models/plant-tie-strap.glb` or add the new file at the path in the register
+- **Why:** Visible tie-down.
+- **Art brief:** Visible tie-down.
+- **Notes:** Ratchet strap that stretches between two points. Origin at the ring end.
+
+#### `model.vehicle.f25-gas-kit` — F25 forklift, gas powered
+
+- **Today:** production shipped — optional upgrade (`public/assets/site-service-kit/models/f25-gas-kit.glb`) · **Version:** 1.0.0 · **Screens:** `plant-drop`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/site-service-kit/models/f25-gas-kit.glb` or add the new file at the path in the register
+- **Why:** Gas version of the standard counterbalance.
+- **Art brief:** Gas version of the standard counterbalance.
+- **Notes:** Approved F25 counterbalance with a rear gas cylinder on a swing-out cradle. Driving, mast, tilt and side-shift stay exactly as they are. Game art only.
+
+#### `model.equipment.forklift-gas-cylinder` — Forklift gas cylinder
+
+- **Today:** production shipped — optional upgrade (`public/assets/site-service-kit/models/forklift-gas-cylinder.glb`) · **Version:** 1.0.0 · **Screens:** `plant-drop`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 128.0 KB
+- **Goes to:** replace `public/assets/site-service-kit/models/forklift-gas-cylinder.glb` or add the new file at the path in the register
+- **Why:** Counted fuel stock for the gas F25.
+- **Art brief:** Counted fuel stock for the gas F25.
+- **Notes:** Original exchangeable cylinder for the gas F25. One counted stock item, full or empty by game state. No real brand or handling information. Game art only.
+
+#### `model.equipment.gas-cylinder-cage` — Gas cylinder cage
+
+- **Today:** production shipped — optional upgrade (`public/assets/site-service-kit/models/gas-cylinder-cage.glb`) · **Version:** 1.0.0 · **Screens:** `plant-drop`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/site-service-kit/models/gas-cylinder-cage.glb` or add the new file at the path in the register
+- **Why:** Where forklift cylinders are kept and counted.
+- **Art brief:** Where forklift cylinders are kept and counted.
+- **Notes:** Original lockable mesh cage for six counted forklift cylinders. Game art only, not a storage standard.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 

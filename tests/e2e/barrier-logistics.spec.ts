@@ -1,16 +1,19 @@
 import {expect,test} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {LOGISTICS_JOBS} from '../../src/barrier/logistics-plan';
 
 test('Mojo and SteelShield use real delivery, paired build, matching plan, inspection, strike and saved state',async({page},info)=>{
- // Three complete model-heavy shifts (18 sections; every delivery, pair, fit,
+ // Two complete model-heavy shifts (the Pit Team is played in pit-team.spec; every delivery, pair, fit,
  // bolt, return and dispatch) plus a cold reopen exceed 180s on CI WebKit.
  // Keep each individual assertion bounded; allow the full real sequence 300s.
- test.setTimeout(300000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});await boot(page);await openWorkshopJob(page,'open-barrier-shift');
+ test.setTimeout(300000);await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:390,height:844});
+ // Seed completed earlier shifts for this focused delivery/build regression.
+ await seedBarrierPrerequisites(page,'surge-stillage','shield-stillage');await boot(page);await openWorkshopJob(page,'open-barrier-shift');
  const hub=page.locator('.bc-hub'),shift=hub.locator('.bl-shift');
  const action=(key:string,value?:string)=>shift.locator('.bl-console [data-bl='+key+']'+(value?'[data-value="'+value+'"]':''));
  const settled=async()=>await expect(shift).toHaveAttribute('data-busy','false',{timeout:20000});
- for(const job of LOGISTICS_JOBS.filter(j=>!j.mode)){
+ for(const job of LOGISTICS_JOBS.filter(j=>!j.mode&&j.id!=='pit-stillage')){
   await hub.locator('[data-logistics-job="'+job.id+'"]').click();await expect(shift).toHaveAttribute('data-phase','delivery');
   await action('delivery',job.truck==='Rigid'?'Artic':'Rigid').click();await expect(shift.locator('.bl-brief')).toContainText('wrong delivery');
   await action('delivery',job.truck).click();await settled();

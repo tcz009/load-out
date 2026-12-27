@@ -1,5 +1,6 @@
 import {expect,test} from '@playwright/test';
-import {openWorkshopJob} from './helpers';
+import {openWorkshopJob,prepareBasePedStock} from './helpers';
+import {seedBarrierPrerequisites} from './barrier-career-fixtures';
 import {SITE_KEY,initialSite} from '../../src/barrier/working-site-plan';
 import {LOGISTICS_JOBS} from '../../src/barrier/logistics-plan';
 
@@ -18,13 +19,14 @@ test('main working-site crew carries actual delivered barrier stock under the so
 });
 
 test('compact ped and logistics crew use the common solid-surface rule without preventing stock work',async({page},info)=>{
- test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');
+ test.setTimeout(180000);await page.emulateMedia({reducedMotion:'reduce'});await seedBarrierPrerequisites(page,'surge-stillage');await page.goto('/');await openWorkshopJob(page,'open-barrier-shift');
  const hub=page.locator('.bc-hub');
- await hub.locator('.bc-hub-grid button[data-job=ped]').click();const compact=hub.locator('.bc-shift');
+ await hub.locator('.bc-hub-grid button[data-job=ped]').click();const compact=hub.locator('.bc-shift');await prepareBasePedStock(compact);
  for(let n=1;n<=4;n++){await compact.getByRole('button',{name:'Pick up barrier',exact:true}).click();await compact.getByRole('button',{name:'Hook it on',exact:true}).click();await expect(compact).toHaveAttribute('data-placed',String(n));}
  await expect(compact).toHaveAttribute('data-phase','open');await expect(compact).toHaveAttribute('data-pedestrian-rule','solid-surfaces');await expect(compact).toHaveAttribute('data-pedestrian-violations','0');await expect.poll(async()=>Number(await compact.getAttribute('data-pedestrian-samples'))).toBeGreaterThan(0);
  await page.screenshot({path:info.outputPath('ped-rule-show.png')});await compact.getByRole('button',{name:'Back to shifts'}).click();
- const job=LOGISTICS_JOBS.find(j=>!j.mode)!;await hub.locator('[data-logistics-job="'+job.id+'"]').click();const logistics=hub.locator('.bl-shift');
+ // Pit Team now has a different dedicated manual overlay; test the regular logistics solver.
+ const job=LOGISTICS_JOBS.find(j=>j.id==='surge-stillage')!;await hub.locator('[data-logistics-job="'+job.id+'"]').click();const logistics=hub.locator('.bl-shift');
  const action=(key:string,value?:string)=>logistics.locator('.bl-console [data-bl='+key+']'+(value?'[data-value="'+value+'"]':''));
  await action('delivery',job.truck).click();await expect(logistics).toHaveAttribute('data-busy','false',{timeout:30000});await action('pair','2').click();
  for(const slot of job.slots.slice(0,3)){await action('select',slot.kind).click();if(slot.turn)await action('rotate').click();await action('fit',slot.id).click();await expect(logistics).toHaveAttribute('data-busy','false',{timeout:30000});await action('bolt').click();}

@@ -12,6 +12,7 @@ import { equipmentSnapshotGroup } from '../render/equipment-models';
 import { KIT_MODEL_URLS } from '../truss/kit-bench';
 import { FESTIVAL_MODEL_URLS } from './festival-kit';
 import {fairgroundMotion} from './fairground-motion';
+import {createStagePerformers} from './stage-performers';
 import {fieldTemplateIdsThrough} from './festival-load-plan';
 import {rememberBorrowedResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
 import { ALL_FIELD_PARTS, FIELD_LAYOUT, MAIN, LOUNGE, LOUNGE_SEATS, PIT_Z, FIELD_BOUNDS,FIELD_ENTRY_X,FIELD_SERVICE_GATE_X,FIELD_HARDWARE_STEP,STAGE_HARDWARE_TIN,MEDICAL_FIELD_CHECKPOINT,type Placement } from './festival-layout';
@@ -81,7 +82,7 @@ export class FestivalVisuals{
  private templates=new Map<string,Template>();private hardwarePreview?:T.Group;private instances:Inst[]=[];private fairRides:{object:T.Group;part:TimedPart;template:Template;motion:ReturnType<typeof fairgroundMotion>}[]=[];private signage:Sign[]=[];private screens:T.Mesh[]=[];
  private beams:Beam[]=[];private pools:T.Mesh[]=[];private glows:T.Sprite[]=[];private bulbs:T.Mesh[]=[];private haze:T.Sprite[]=[];private crowdHead?:T.InstancedMesh;private crowdBody?:T.InstancedMesh;
  private people:{x:number;y:number;z:number;seated:boolean;phase:number;color:T.Color;skin:T.Color}[]=[];
- private stagePeople:T.Group[]=[];private achieved=0;private age=5;private animating=false;private dummy=new T.Object3D();private lights:T.PointLight[]=[];
+ private stagePeople:T.Group[]=[];private performers?:ReturnType<typeof createStagePerformers>;private achieved=0;private age=5;private animating=false;private dummy=new T.Object3D();private lights:T.PointLight[]=[];
  private disposables:{dispose:()=>void}[]=[];private env?:T.WebGLRenderTarget;private borrowed=new Set<Owned>();private disposed=false;
  private day=new T.Color('#a3c3dd');private night=new T.Color('#040b1c');private fogDay=new T.Fog(this.day,105,190);private fogNight=new T.Fog(this.night,130,280);
  private sun?:T.DirectionalLight;private hemi?:T.HemisphereLight;private rim?:T.DirectionalLight;
@@ -230,8 +231,7 @@ export class FestivalVisuals{
    }
    for(let i=0;i<32;i++){const side=i%2?-1:1;add(-7+side*(1.2+rnd()*.25),0,9+Math.floor(i/2)*1.35);}
    this.audience=audienceMesh(this.people.map(p=>({position:V(p.x,p.y,p.z),seated:p.seated,yaw:Math.PI})),46368,'field');this.crowd.add(this.audience.group);this.disposables.push(...this.audience.owned);this.crowd.visible=false;
-   const performer=(x:number,y:number,z:number)=>{const g=new T.Group();const b=new T.Mesh(new T.CapsuleGeometry(.23,.38,4,8),material('#e8b751'));b.position.y=1;g.add(b);const h=new T.Mesh(new T.SphereGeometry(.18,10,8),material('#d39d72'));h.position.y=1.45;g.add(h);for(const a of [-1,1]){const leg=new T.Mesh(new T.BoxGeometry(.15,.62,.20),material('#273748'));leg.position.set(a*.1,.4,0);g.add(leg);const arm=new T.Mesh(new T.CapsuleGeometry(.065,.3,4,6),material('#e5b17d'));arm.position.set(a*.28,1.1,0);g.add(arm);}g.position.set(x,y,z);g.visible=false;this.stagePeople.push(g);this.group.add(g);g.traverse(o=>{if(o instanceof T.Mesh){this.disposables.push(o.geometry);if(o.material instanceof T.Material)this.borrowed.add(o.material);}});};
-   performer(MAIN.x,MAIN.deck+.16,MAIN.z+3.98);performer(MAIN.x-3,MAIN.deck+.16,MAIN.z+2.7);performer(MAIN.x+3,MAIN.deck+.16,MAIN.z+3.2);performer(LOUNGE.x,LOUNGE.deck+.02,LOUNGE.z+2.1);
+   const performers=this.performers=createStagePerformers();performers.group.visible=false;this.stagePeople.push(performers.group);this.group.add(performers.group);this.disposables.push(...performers.owned);
  }
  makeCarry(id:string):T.Group|undefined{
   const t=this.templates?.get(id);if(!t)return;const g=new T.Group();
@@ -294,12 +294,12 @@ export class FestivalVisuals{
    if(this.sky)this.sky.mat.opacity=dusk*.82;
    for(const o of this.screens)(o.material as T.MeshBasicMaterial).opacity=screen;
    for(const o of this.bulbs)o.visible=power>.1;for(const o of this.stagePeople)o.visible=power>.1;
-   for(const [i,l]of this.lights.entries())l.intensity=power*(i<4?17:i===6?62:i===4?100:88);
+   for(const [i,l]of this.lights.entries())l.intensity=power*(i<4?17:i===6?18:i===4?100:88);
    for(const [i,pool] of this.pools.entries())(pool.material as T.MeshBasicMaterial).opacity=power*(i<7?.38:.25);
    this.glows.forEach((g,i)=>g.material.opacity=power*(.85+.08*Math.cos(motion*1.2+i)));
    for(const b of this.beams){b.mesh.visible=true;const dest=b.to.clone();dest.x+=Math.sin(motion*.68+b.phase)*b.sweep;dest.z+=Math.cos(motion*.51+b.phase)*b.sweep*.4;const d=b.from.clone().sub(dest);b.mesh.position.copy(b.from).lerp(dest,.5);b.mesh.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());b.mesh.scale.set(b.width,d.length(),b.width);(b.mesh.material as T.MeshBasicMaterial).opacity=beams*(.325+.025*Math.sin(motion*1.15+b.phase));}
    for(let i=0;i<this.haze.length;i++){const h=this.haze[i];h.position.set(MAIN.x-4+i*1.7,MAIN.deck+.55+Math.sin(motion*.8+i)*.13,MAIN.z+1.1+Math.sin(motion*.33+i)*.40);h.scale.set(4.0,1.58,1);h.material.opacity=beams*.29;}
-   for(let i=0;i<this.stagePeople.length;i++)this.stagePeople[i].rotation.z=this.reduced?0:.04*Math.sin(t*3.7+i);
+   this.performers?.equip(id=>this.makeCarry(id));this.performers?.pose(motion,this.reduced);
   }else for(const b of this.beams)b.mesh.visible=false;
   return changed;
  }

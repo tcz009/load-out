@@ -1,4 +1,5 @@
 import {initialGuest,isGuestKind,guestPriority,guestMood,advanceGuestNeeds,arriveGuest,serviceGuest,type GuestExperience} from './guest-experience';
+import {SHOW_CONTROL_CORE} from './crew-roster';
 import {newManager,advanceManager,activeJob,assignManager,finishManagerJob,type ManagerState,type ManagerCommand,type ManagerJob} from './manager';
 /** Game-only autonomous people. No real-world crowd or security planning. */
 import {CREATIVE_BY_ID,itemFootprint,itemQuantity,partsFor,type CreativeDraft} from '../venues/creative-plan';
@@ -94,7 +95,7 @@ export function createLiving(d:CreativeDraft,managerMode=false,admissionMode=tru
  add('patrol','Site round B',{x:show.cell.x+5,z:show.cell.z+5});
  add('patrol','Site round C',{x:show.cell.x,z:show.cell.z+10});
  const spawn=s.destinations.find(p=>p.kind==='entry')?.cell??nearest(s,{x:show.cell.x,z:show.cell.z+9})??show.cell;
- const cast=[['Jim','Gaffer'],['Maya','Stage manager'],['Sam','Safety officer'],['Lee','Security lead']];
+ const cast:string[][]=SHOW_CONTROL_CORE.map(p=>[p.name,p.role]);
  if(managerMode){cast.push(['Ravi','Sound chief'],['Nia','Welfare lead']);s.manager=newManager(s.destinations.some(d=>d.kind==='entry'),s.destinations.some(d=>d.kind==='welfare'),!!s.cleaning,!!s.admission);}
  if(s.cleaning)cast.push(['Alex','Cleaning lead'],['Jo','Cleaning attendant']);
  for(let i=0;i<cast.length+12;i++){
