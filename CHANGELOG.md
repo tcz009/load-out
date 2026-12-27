@@ -3,6 +3,7 @@
 - Jim walks from a real person's recorded steps: heels land, toes push off, boots stay planted, and he settles into a stop. On the spot he steps round to face you.
 - On some shifts Jim has his own mug of tea. In the career he carries it in; in Forklift Frenzy it stands on his kit case and he picks it up for a sip.
 - On every third Forklift Frenzy shift Jim walks out to his own forklift behind the yard, climbs up, drives a lap, parks and comes back. With the controls left alone the follow view turns to watch him. Not under reduced motion.
+- Jim's face, hair, moustache, skin and hat finish are rebuilt to match him on the app icon, with the cocked brow at rest, the grin on a thumbs up, and soft reflections that follow each job's light.
 - Hands-on barrier shifts: textured ground, trees, perspective camera, seated guests and new lights in place of the flat view.
 - Front of Stage, all three shifts: folded sections come off the black wheeled dolly between two people, open on their mark and bolt to the next one from a counted hardware tin. The strike is the reverse. Sections are drawn at their true 1 m width.
 - Peds, second and third shifts: the strapped pack comes in on the F25 and is strapped up and collected afterwards, as in the first.

@@ -135,6 +135,20 @@ describe('one Jim: the approved V3 rig beside the truck', () => {
     run(1, () => expect(morph('jawOpen')).toBe(0));
   });
 
+  it('wears the look off the app icon: a cocked brow at rest, and the full grin only with his thumbs up', async () => {
+    const { rig, morph, run } = await jim();
+    run(1);
+    let cocked = 0;
+    run(2, () => { cocked = Math.max(cocked, morph('cock')); });
+    expect(cocked).toBeCloseTo(0.5, 1);
+    expect(morph('grin')).toBe(0);
+    rig.react('cheer', 2.6);
+    run(1.2);
+    expect(morph('grin')).toBeGreaterThan(0.9);
+    run(4);
+    expect(morph('grin')).toBe(0);
+  });
+
   it('is a standing pose, not a T-pose, when reduced motion freezes updates', async () => {
     const { at } = await jim();
     expect(Math.abs(at('handR').x)).toBeLessThan(1.1);

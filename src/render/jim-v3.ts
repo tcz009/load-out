@@ -7,11 +7,12 @@ import type { GafferReactionName } from './gaffer-animation';
 import { readJimGait, type JimGait } from './jim-gait';
 import { JimTea } from './jim-mug';
 import { JimRide } from './jim-ride';
+import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type JimWalk } from './jim-walk';
 
 /** The one approved 3D Jim. Nothing else may draw a second one. */
-export const JIM_V3_FILENAME = 'jim-v3-mobile-cbe752d8.glb';
-export const JIM_V3_SHA256 = 'cbe752d81728b0e415fd09bcce4e78a23bef78093355c74baf24352455b22394';
+export const JIM_V3_FILENAME = 'jim-v3-mobile-e0eb7304.glb';
+export const JIM_V3_SHA256 = 'e0eb7304075135d7244e8ae8d32f07c7ef494664d508a27dac6ab2eed328348a';
 /** Authored at 1.79 m; the bay is drawn larger than life, so match the height the camera already frames. */
 export const JIM_V3_SCALE = 2.156;
 /** Authored body clips in use. Walk gives his own carriage; the recorded gait (jim-gait.ts) moves it, only ever under planned footsteps. */
@@ -114,6 +115,8 @@ export class JimV3 {
   private readonly stops = {} as Record<JimMove, THREE.AnimationAction>;
   private readonly faces: THREE.Mesh[] = [];
   private readonly ownMaterials: THREE.Material[] = [];
+  private readonly surfaces = new Set<THREE.MeshStandardMaterial>();
+  private skylight: THREE.HemisphereLight | null = null;
   private readonly headPose = new THREE.Quaternion();
   private readonly beat = new THREE.Quaternion();
   private readonly euler = new THREE.Euler();
@@ -139,6 +142,9 @@ export class JimV3 {
         object.material = kitMaterial(object.material, part, part === 'vest' ? kit.hiVis : kit.hat);
         this.ownMaterials.push(object.material);
       }
+      object.material.envMap = jimSkyTexture();
+      object.material.envMapIntensity = 0.25;
+      this.surfaces.add(object.material);
     });
     this.head = model.getObjectByName('head') ?? model;
     this.model = model;
@@ -204,11 +210,29 @@ export class JimV3 {
     this.tea?.update(step, { talking: now.talking, busy: !!now.walk || this.gesture !== null });
     const sip = this.tea?.drinking ?? 0;
 
+    // The look off the front of the app: one brow up and one eye narrowed, with the full grin saved for a thumbs up.
+    const grin = this.weights.cheer * (now.talking ? 0.35 : 1);
+    this.morph('grin', grin);
+    this.morph('cock', (now.talking ? 0.3 : 0.5 + this.weights.cheer * 0.5) * (1 - now.blink) * (1 - sip));
     this.morph('jawOpen', now.jaw);
     this.morph('mouthNarrow', Math.max(now.narrow, sip * 0.45));
-    this.morph('smile', 0.12 + now.wide * 0.25 + (this.gesture === 'cheer' || this.gesture === 'wave' ? 0.22 : 0));
+    this.morph('smile', (0.3 + now.wide * 0.25 + this.weights.wave * 0.3) * (1 - grin));
     this.morph('blink', Math.max(now.blink, sip > 0.4 ? (sip - 0.4) * 1.3 : 0));
     this.morph('browUp', now.browRaise * 5);
+    this.matchLight();
+  }
+
+  /** His reflections follow the job's own sky, so he shines in the day yard and does not glow on a night site. */
+  private matchLight(): void {
+    if (!this.skylight?.parent) {
+      let top: THREE.Object3D = this.root;
+      while (top.parent) top = top.parent;
+      this.skylight = (top.getObjectByProperty('isHemisphereLight', true) as THREE.HemisphereLight | undefined) ?? null;
+    }
+    if (!this.skylight) return;
+    const { r, g, b } = this.skylight.color;
+    const day = THREE.MathUtils.smoothstep((0.2126 * r + 0.7152 * g + 0.0722 * b) * this.skylight.intensity, 0, 0.5);
+    for (const surface of this.surfaces) surface.envMapIntensity = 0.14 + 0.16 * day;
   }
 
   closeMouth(): void {
