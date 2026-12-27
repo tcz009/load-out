@@ -38,29 +38,25 @@ ZF=prof([(1.18,.122),(1.25,.112),(1.272,.116),(1.286,.146),(1.300,.177),(1.318,.
 ZB=prof([(1.18,.138),(1.30,.119),(1.353,.1165),(1.40,.130),(1.46,.150),(1.50,.160),(1.56,.165),(1.62,.160)])
 slim=lambda y:1.0
 def radius(a,y):s,c=np.abs(np.sin(a)),np.cos(a);return np.where(c>0,((s/WD(y))**2.35+(np.maximum(c,0)/ZF(y))**2.35)**(-1/2.35),((s/WD(y))**2.15+(np.maximum(-c,0)/ZB(y))**2.15)**(-1/2.15))
+GD=os.environ.get('JIM_GUIDE',os.path.join(HERE,'../../guide3d'));SM=np.load(os.path.join(GD,'skinmap.npz'))['S'] # the guide's bare skin: distance from the axis by height (1 mm) and direction (half a degree)
+def skinmap(a,y):
+  u=np.clip(np.degrees(np.abs(a))/.5,0,359.999);v=np.clip((y-1.19)/.001,0,469.999);i,k=v.astype(int),u.astype(int);f,h=v-i,u-k
+  return (SM[i,k]*(1-h)+SM[i,k+1]*h)*(1-f)+(SM[i+1,k]*(1-h)+SM[i+1,k+1]*h)*f
 def shell(p):
-  a=np.arctan2(p[:,0],p[:,2]);y=p[:,1];X=.17*np.abs(a);r=radius(a,y)
-  r=r+.0095*g2(X,y,.104,1.464,.042,.034)+.0060*g2(X,y,.072,1.4760,.040,.0180)                                  # apple cheeks
-  r=r-.0036*seg(X,y,SMILE,.0100)*ss(1.380,1.40,y)+.004*g2(X,y,.066,1.425,.02,.03)     # smile lines, and the muzzle inside them
-  r=r+.0040*g2(X,y,.080,1.396,.046,.036)                                  # full lower cheeks
-  r=r-.0050*g2(X,y,0,1.3740,.040,.0075)+.0050*g2(X,y,0,1.3440,.036,.0170)     # dent under the lip, chin
-  r=r-.0045*np.exp(-(X/.0046)**2)*g2(X*0,y,0,1.342,1,.012)                  # cleft
-  d=np.hypot((X-.0715)/np.where(X>.0715,.0440,.0455),(y-1.5265)/np.where(y>1.5265,.0385,.0350));r=r-np.where(y>1.5265,.0170,.0150)*(1-ss(.62,1.12,d))      # sockets: the lids stand in these
-  r=r+.0085*g2(X,y,.070,1.5760,.050,.0110)-.0010*np.exp(-(X/.010)**2)*g2(X*0,y,0,1.572,1,.012) # brow ridge and the frown pinch
-  for i,(yy,c) in enumerate(((1.5945,.004),(1.6050,.003),(1.6150,.002))):r=r-.0005*np.exp(-((y-yy-c*np.cos(X*36))/.0032)**2)*ss(.105,.07,X)
-  for yy,sl in((1.545,.42),(1.5305,.04),(1.516,-.36)):r=r-.0005*np.exp(-((y-yy-sl*(X-.118))/.0021)**2)*ss(.112,.120,X)*ss(.152,.136,X)
+  a=np.arctan2(p[:,0],p[:,2]);y=p[:,1];X=.17*np.abs(a);r=skinmap(a,y)
+  d=np.hypot((X-.0715)/np.where(X>.0715,.0440,.0455),(y-1.5265)/np.where(y>1.5265,.0385,.0350));r=r-np.where(y>1.5265,.0150,.0130)*(1-ss(.62,1.12,d))      # sockets: the lids stand in these
+  r=r+.0024*g2(X,y,.0135,1.3440,.0115,.0150)-.0062*np.exp(-(X/.0050)**2)*np.exp(-((y-1.3400)/np.where(y>1.3400,.0170,.0130))**2)   # the dimple in his chin, a pad either side
+  r=r-.0026*np.exp(-((y-1.3760-9*X**2)/.0060)**2)*ss(.050,.020,X)+.0014*g2(X,y,0,1.3620,.030,.0080)                                 # hollow under the lower lip
   return np.hypot(p[:,0],p[:,2])-r
 def smin(a,b,k):h=np.clip(.5+.5*(b-a)/k,0,1);return b+(a-b)*h-k*h*(1-h)
 def ball(p,c,r):r=np.array(r)*np.ones(3);d=p-np.array(c);k=np.linalg.norm(d/r,axis=1);return (k-1)*r.min()*np.maximum(k,.3)/np.maximum(np.linalg.norm(d/r**2,axis=1)*r.min(),1e-6)*1.0 if 0 else (k-1)*r.mean()
 def capsule(p,a,b,ra,rb):a,b=np.array(a),np.array(b);v=b-a;t=np.clip(((p-a)@v)/(v@v),0,1);return np.linalg.norm(p-a-t[:,None]*v,axis=1)-(ra+(rb-ra)*t)
-NOSE=np.array([0,1.4740,.2110]);NR=np.array([.0420,.0395,.0430])
+NOSE=np.array([0,1.4750,.2030]);NR=np.array([.0415,.0395,.0410])
 def surface(p):
   f=shell(p);s=p*[1,1,1];s[:,0]=np.abs(s[:,0])
-  n=capsule(p,(0,1.560,.143),(0,1.500,.168),.0150,.0230);f=smin(f,n,.022)
-  f=smin(f,ball(s,(.0385,1.4640,.1840),(.0200,.0185,.0240)),.0210)
   f=smin(f,ball(p,NOSE,NR*.990),.0175) # the root the ball of the nose sits on
   return -smin(-f,ball(s,(.0190,1.4335,.2080),(.0095,.0075,.0110)),.006)
-def grad(p,e=.0006):
+def grad(p,e=.0014):
   o=np.zeros_like(p)
   for k in range(3):d=np.zeros(3);d[k]=e;o[:,k]=(surface(p+d)-surface(p-d))/2/e
   return o
@@ -152,16 +148,9 @@ def mirror(x):p,n,u,t=x;return p*MX,n*MX,u,t[:,::-1]
 px=lambda x0,y0,x1,y1:(x0/1024,y0/1024,x1/1024,y1/1024)
 R_EYE,R_TASH,R_HAIR,R_EAR,R_LID,R_TEETH,R_GUM=px(4,868,156,1020),px(166,868,310,1020),px(320,868,536,1020),px(546,868,676,1020),px(686,868,796,1020),px(806,868,1018,940),px(806,950,1018,1020)
 # ---- moustache: a thick combed body that sits up under the nose, off the lip
-mp=spline([(-.0030,1.4285,.2050,.0004),(.0020,1.4280,.2070,.0135),(.0160,1.4270,.2090,.0190),(.0340,1.4280,.2065,.0240),(.0560,1.4295,.1990,.0264),(.0800,1.4265,.1850,.0236),(.1030,1.4240,.1650,.0176),(.1220,1.4310,.1440,.0156),(.1340,1.4470,.1290,.0132),(.1365,1.4640,.1220,.0116),(.1290,1.4780,.1210,.0102),(.1160,1.4815,.1260,.0086),(.1060,1.4750,.1330,.0068),(.1050,1.4665,.1370,.0050),(.1095,1.4630,.1370,.0016)],36)
-mp[:,1]+=.0040;mp[:,0]*=1-.050*ss(.05,.13,mp[:,0]);fz=[(lambda zz:zz[surface(np.c_[np.full(80,x_),np.full(80,y_),zz])<0].max(initial=0))(np.linspace(.0,.24,80)) for x_,y_ in mp[:,:2]];mp[:,2]=np.where(mp[:,0]>.03,np.maximum(mp[:,2],np.array(fz)+.55*mp[:,3]),mp[:,2]);mp[4:-1,2]=(mp[3:-2,2]+2*mp[4:-1,2]+mp[5:,2])/4
-rid=lambda a,t:1+.030*np.cos(3*(a-1.2*t)+1)-.200*(1-t*.6)*np.abs(np.cos(3.5*(a+1.5*t)))**6
-tash=[loft(mp[:,:3],mp[:,3],mp[:,3]*.90,[0,0,1],30,R_TASH,rid)]
-pass
 def tashmoves(p):
   mid=np.exp(-(p[:,0]/.060)**2)[:,None];out=ss(.05,.12,np.abs(p[:,0]))[:,None];sg=np.sign(p[:,0])[:,None]
   return {'jawOpen':np.array([0,.0030,.0010])*mid+np.array([0,-.0035,0])*out,'smile':np.array([0,.0030,0])*mid+np.c_[sg*.0050,np.full(len(p),.0070),np.zeros(len(p))]*out,'mouthNarrow':np.c_[-p[:,0]*.09,np.full(len(p),.001),.005*mid],'grin':np.array([0,.0090,.0025])*mid+np.c_[sg*.0090,np.full(len(p),.0140),np.full(len(p),.002)]*out,'wink':np.array([0,.0050,0])*ss(.05,.12,-p[:,0])[:,None]}
-for x in tash:
-  for y in(x,mirror(x)):new.append([*y,'tash',tashmoves(y[0])])
 # ---- brows: thick, S-shaped and tapered, built of overlapping hairs
 bp=spline([(.0170,1.5945,0,.0080),(.0178,1.5945,0,.0132),(.0300,1.5955,0,.0146),(.0470,1.5960,0,.0148),(.0650,1.5935,0,.0142),(.0820,1.5860,0,.0124),(.0960,1.5740,0,.0088),(.1055,1.5600,0,.0044),(.1100,1.5500,0,.0008)],23)
 zz=onface(np.arctan2(bp[:,0],.15)*RT,bp[:,1]);ob=lambda x,y:np.array([(lambda a:outer(np.array([a]),np.array([yy]))[0])(np.arctan2(xx,.145)) for xx,yy in zip(x,y)])
@@ -241,51 +230,12 @@ for i in range(6):
 tg=np.array(tg);t_=np.array([x for i in range(5) for k in range(8) for a in[i*9+k] for x in([a,a+9,a+1],[a+1,a+9,a+10])]);nn=smooth_normals(tg,t_,np.arange(len(tg)))
 if nn[:,1].sum()<0:t_=t_[:,::-1];nn=-nn
 new.append([tg,nn,np.array(tu_),t_,'tongue',{'jawOpen':jaw(tg,np.ones(len(tg)))*.92}])
-# ---- ears: helix, fold, bowl and lobe
-def ear():
-  nrm=unit(np.array([.78,.03,.62]));up=unit(np.array([-.02,1,-.14]));up=unit(up-nrm*(up@nrm));sd=np.cross(up,nrm);sd=sd if sd[2]<0 else -sd # sd: out and back
-  c0=np.array([.1560,1.4735,-.0330])+sd*.0190;ka,kr=30,12;pp=[];uu=[]
-  prof=lambda r,a:0
-  def h(x,y): # relief of the front face, x back(+), y up, unit ear
-    r=np.hypot(x,y);a=np.arctan2(y,x);edge=.86;z=.0
-    hel=np.exp(-((r-.84)/.115)**2)*ss(-2.55,-2.0,-np.abs(a-.45)) # rolled rim, open at the front low corner
-    anti=np.exp(-((np.hypot(x+.10,y+.02)-.50)/.105)**2)*ss(-.05,.40,x+.12*y+.25*np.maximum(0,y-.35))
-    bowl=np.exp(-(((x+.14)/.40)**2+((y+.08)/.40)**2)**1.8);tri=np.exp(-(((x+.02)/.24)**2+((y-.56)/.14)**2));tragus=np.exp(-(((x+.62)/.13)**2+((y+.12)/.17)**2));lobe=np.exp(-(((x+.10)/.34)**2+((y+.80)/.22)**2))
-    return .0135*hel+.0095*anti-.0205*bowl-.0060*tri+.0105*tragus+.0060*lobe
-  rad=lambda a:1.08*np.c_[.0385*np.cos(a)*(1+.10*np.sin(a)),.0590*np.sin(a)*(1-.05*np.cos(a))]
-  aa=np.linspace(0,2*np.pi,ka+1);rows=[]
-  for j,r in enumerate(np.linspace(.0,1,kr)):
-    e=rad(aa)*r;x,y=np.cos(aa)*r,np.sin(aa)*r;rows.append(c0+sd*e[:,:1]+up*e[:,1:]+nrm*(h(x,y)-.010*r**6)[:,None]);uu.append(np.c_[R_EAR[0]+(R_EAR[2]-R_EAR[0])*(.5-.48*np.cos(aa)*r),R_EAR[1]+(R_EAR[3]-R_EAR[1])*(.5-.48*np.sin(aa)*r)])
-  for r,z in((.98,-.0145),(.82,-.0230),(.62,-.0420)):e=rad(aa)*r;rows.append(c0+sd*e[:,:1]+up*e[:,1:]+nrm*z);uu.append(np.c_[R_EAR[0]+(R_EAR[2]-R_EAR[0])*(.5-.495*np.cos(aa)),R_EAR[1]+(R_EAR[3]-R_EAR[1])*(.5-.495*np.sin(aa))])
-  pp=np.concatenate(rows);uu=np.concatenate(uu);t_=[]
-  for i in range(len(rows)-1):
-    for k in range(ka):a=i*(ka+1)+k;b=a+ka+1;t_+=[[a,b,a+1],[a+1,b,b+1]]
-  t_=np.array(t_);nn=smooth_normals(pp,t_,weld(pp))
-  if nn[:len(aa)*6]@nrm @ np.ones(len(aa)*6)<0:t_=t_[:,::-1];nn=-nn
-  return pp,nn,uu,t_
-er=ear();new.append([*er,'ear',{}]);new.append([*mirror(er),'ear',{}])
-# ---- hair: one full wavy mass from the sideburn, over and behind the ear, down to the collar, with curls on its edge
-YBOT=lambda a:np.interp(a,[70,74,82,90,95,100,122,130,142,160,172,180],[1.470,1.461,1.460,1.470,1.500,1.530,1.530,1.440,1.392,1.368,1.360,1.352])
-THK=lambda a:np.interp(a,[70,76,92,110,128,150,180],[.0070,.0110,.0170,.0220,.0300,.0350,.0360])
-def flow(a,y): # which strand a point lies on, and how far along it: back over the ear, then down in waves to the nape
-  dx=(a-103)*.00285;dy=y-1.478;up=np.maximum(dy,0);dn=np.maximum(-dy,0);side=np.where(dx>0,1,-1);ps=np.hypot(dx,up*1.20)-np.where(dx>0,.38,.10)*dn;al=np.where(dx>0,dx-dy,dx*.6-dy*.8)
-  return ps+.0070*np.sin(al/.0165+ps*16)*ss(-.02,.05,np.hypot(dx,dy)-.02)*np.where(dx>0,1,.45),al
-def lockshape(ps,al):w_=ps/.0205+.35*np.sin(al*31+1.3)+.2*np.sin(ps*90);f=w_-np.floor(w_);return np.abs(np.sin(np.pi*f))**.62,np.floor(w_)
-def hairpoint(a,t,bump=0):
-  a=np.clip(a,70,180.0);yb=YBOT(a);y=1.622+(yb-1.622)*t;T_=THK(a);end=np.sqrt(np.maximum(0,1-(np.maximum(t-.84,0)/.16)**2));fr_=ss(70,75,a);r_=np.linalg.norm(outer(np.radians(a),y)[:,[0,2]],axis=1)+T_*(.62+.42*np.sin(np.pi*np.minimum(1,.10+t)))*(.05+.95*end)*(.10+.90*fr_)-.0035*(1-end*fr_);r_=r_+bump*np.minimum(1,T_/.022)*(.3+.7*end)*(.3+.7*fr_);an=np.radians(a);return np.c_[np.sin(an)*r_,y,np.cos(an)*r_]
-rng0=np.random.default_rng(11)
-def hair():
-  out=[];m,nr=43,29;a0=70+110*np.linspace(0,1,m)**1.0;tt=np.linspace(0,1,nr);tt=.5*tt+.5*np.sin(tt*np.pi/2);A0,T0=np.meshgrid(a0,tt);A0,T0=A0.ravel(),T0.ravel();y0=1.622+(YBOT(A0)-1.622)*T0;ps,al=flow(A0,y0);lk,_=lockshape(ps,al)
-  p=hairpoint(A0,T0,.0135*(lk-.62)+.0035*np.sin(al/.0165+ps*16+.8)*ss(103,125,A0));t_=gridt_(nr,m);nn=smooth_normals(p,t_,weld(p))
-  if (nn*(p*[1,0,1])).sum()<0:t_=t_[:,::-1];nn=-nn
-  out.append((p,nn,np.c_[R_HAIR[0]+.002+(R_HAIR[2]-R_HAIR[0]-.004)*(A0-70)/110,R_HAIR[1]+.002+(R_HAIR[3]-R_HAIR[1]-.004)*T0],t_,'hair'))
-  for a1,t0,t1,cu,w_ in [(a,.62,1.02,1.0,.0170) for a in(128,139,150,161,172)]+[(a,.45,.90,1.0,.0165) for a in(126,134,143)]+[(76,.60,.99,.2,.0070),(85,.62,.99,.2,.0075)]:
-    j=rng0.uniform(-1,1);n=9;t=np.linspace(0,1,n);tm=t0+(t1-t0)*t;C=hairpoint(np.full(n,a1+1.5*j)+(9*cu*np.sin(t*4.4+j)-3)*t,np.minimum(tm,1.0),.001);rd=unit(C*[1,0,1]);big=ss(100,125,a1);C=C+rd*((-.0085+.0070*np.sin(np.pi*t)*cu)+big*(.022 if t1<1 else .009)*cu*t**3)[:,None]+np.c_[np.zeros(n),big*.012*cu*t**5-.010*np.maximum(tm-1,0)/.03*t,np.zeros(n)]
-    ww=w_*(1+.15*j)*np.sin(np.pi*np.clip(.30+.70*t,0,1))**.60+.0005;out.append((*loft(C,ww,ww*.60,rd[0],6,R_TASH),'curl'))
-  return out
-gridt_=lambda n,m:np.array([x for i in range(n-1) for k in range(m-1) for a in[i*m+k] for x in([a,a+m,a+1],[a+1,a+m,a+m+1])])
-for x in hair():
-  for y in(x[:4],mirror(x[:4])):new.append([*y,x[4],{}])
+# ---- ears, hat, hair, strap and moustache: cut from the guide, thinned and laid out by bake.py
+FT=np.load(os.path.join(GD,'fit.npz'));gridt_=lambda n,m:np.array([x for i in range(n-1) for k in range(m-1) for a in[i*m+k] for x in([a,a+m,a+1],[a+1,a+m,a+m+1])])
+def fitted(k,pull):
+  p,n,u,t=(FT[k+'_'+q].astype(float) if q!='t' else FT[k+'_t'].astype(int) for q in 'pnut');w_=weld(p);e=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]);_,i,c_=np.unique(np.sort(w_[e],1),axis=0,return_index=True,return_counts=True);b=e[i[c_==1]];b=b[~(np.abs(p[b,0])<1e-5).all(1)] # open edge: tuck it into the head
+  v=np.unique(b);re={a:len(p)+m for m,a in enumerate(v)};t=np.concatenate([t,np.array([x for a,c1 in b for x in([a,re[a],c1],[c1,re[a],re[c1]])])]);p=np.concatenate([p,p[v]+pull(p[v])]);n=np.concatenate([n,n[v]]);u=np.concatenate([u,u[v]]);return p,n,u,t
+er=fitted('ear',lambda p:np.c_[np.full(len(p),-.012),np.zeros(len(p)),np.zeros(len(p))]);er=(er[0],er[1],np.c_[R_EAR[0]+(R_EAR[2]-R_EAR[0])*er[2][:,0],R_EAR[1]+(R_EAR[3]-R_EAR[1])*er[2][:,1]],er[3]);new.append([*er,'ear',{}]);new.append([*mirror(er),'ear',{}])
 # ================================================================ put together: hat and scalp stay on the old sheet, all the rest on the new one
 nm=[g.j['nodes'][k]['name'] for k in g.j['skins'][0]['joints']];hj=nm.index('head');names2=[n for n in names]+['wink','grin'];full=1 if W.dtype==np.float32 else np.iinfo(W.dtype).max
 aP,aN,aU,aT,aK,aJ,aW=[],[],[],[],[],[],[];ex={k:[] for k in names2};n=0;of=np.where(lab==FACE)[0]
@@ -380,6 +330,8 @@ def prim(P,N,U,T,J_,W_,X,mat):
   g.j['accessors'][r['attributes']['WEIGHTS_0']]['normalized']=True
   r['indices']=g.add(T.ravel(),'SCALAR',5123,34963);return r
 zero={k:np.zeros_like(HP) for k in names2}
+tm=HK=='tash';mv_=tashmoves(HP)
+for k in mv_:zero[k][tm]=mv_[k][tm]
 me['primitives']=[prim(HP,HN,HU,HT,np.tile([hj,0,0,0],(len(HP),1)).astype(J.dtype),np.tile([full,0,0,0],(len(HP),1)).astype(W.dtype),zero,1),prim(P1,N1,U1,T1,J1,W1,X1,SKIN_MAT)];me['extras']['targetNames']=names2
 if 'weights' in me:me['weights']=[0]*len(names2)
 for an in g.j['animations']:
