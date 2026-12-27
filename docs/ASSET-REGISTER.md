@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 372 total — 330 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 373 total — 331 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -44,7 +44,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Brand & logos (`brand`) | 3 | 2 | 1 | 0 | 0 | P0:1 P1:2 P2:0 P3:0 |
 | App & UI icons (`icon`) | 7 | 6 | 0 | 0 | 1 | P0:0 P1:2 P2:4 P3:1 |
 | Menu & mode cards (`menu`) | 9 | 0 | 0 | 0 | 9 | P0:0 P1:9 P2:0 P3:0 |
-| Backgrounds (`background`) | 4 | 1 | 0 | 0 | 3 | P0:1 P1:1 P2:2 P3:0 |
+| Backgrounds (`background`) | 5 | 2 | 0 | 0 | 3 | P0:1 P1:2 P2:2 P3:0 |
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
@@ -55,7 +55,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **372** | **330** | **1** | **1** | **40** | P0:6 P1:31 P2:323 P3:12 |
+| **Total** | **373** | **331** | **1** | **1** | **40** | P0:6 P1:32 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -501,6 +501,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `bg.results.podium` | Results celebration backdrop | `planned` | P2 | 0.0.0 | WEBP | target `public/assets/backgrounds/results-celebration.webp` |
 | `bg.career.map` | Career map chapter backdrop | `planned` | P2 | 0.0.0 | WEBP | target `public/assets/backgrounds/career-map.webp` |
 | `ui.home.flagship-preview` | Field to Festival featured preview | `production` | P1 | 1.0.0 | PNG | `public/assets/ui/field-to-festival-preview.png` |
+| `ui.job.nye-riverside` | New Year's Eve Pyro Crew job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/nye-riverside.webp` |
 
 ### `bg.menu.home` — Home screen hero backdrop
 
@@ -561,6 +562,20 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** Actual Chromium game canvas from the v3.4.14 visual staging test before final beam attenuation; reduced resolution for UI.
 - **Tags:** `home`, `festival`, `preview`, `actual-gameplay`
+
+### `ui.job.nye-riverside` — New Year's Eve Pyro Crew job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/nye-riverside.webp` (registry path `assets/ui/jobs/nye-riverside.webp`; served from the public root, 13.2 KB)
+- **Purpose:** Small picture of the finished New Year's Eve riverside show for its Home and Workshop cards.
+- **Screens:** `home`, `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 13.2 KB)
+- **Replacement instructions:** Recapture the finished show from the actual game, crop to the wheel and flames, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game canvas of the riverside Pyro Crew finale, 27 December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
 
 ## 5. Controls & buttons (`control`)
 
