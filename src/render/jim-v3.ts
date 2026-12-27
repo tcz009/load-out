@@ -7,12 +7,13 @@ import type { GafferReactionName } from './gaffer-animation';
 import { readJimGait, type JimGait } from './jim-gait';
 import { JimTea } from './jim-mug';
 import { JimRide } from './jim-ride';
+import { dressJim, jimStudio } from './jim-skin';
 import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type JimWalk } from './jim-walk';
 
 /** The one approved 3D Jim. Nothing else may draw a second one. */
-export const JIM_V3_FILENAME = 'jim-v3-mobile-e0eb7304.glb';
-export const JIM_V3_SHA256 = 'e0eb7304075135d7244e8ae8d32f07c7ef494664d508a27dac6ab2eed328348a';
+export const JIM_V3_FILENAME = 'jim-v3-mobile-989f778a.glb';
+export const JIM_V3_SHA256 = '989f778a6c9e29b22f1e3ad9f78939504002ce76ff5449cedcd93c81e9d258b2';
 /** Authored at 1.79 m; the bay is drawn larger than life, so match the height the camera already frames. */
 export const JIM_V3_SCALE = 2.156;
 /** Authored body clips in use. Walk gives his own carriage; the recorded gait (jim-gait.ts) moves it, only ever under planned footsteps. */
@@ -58,32 +59,6 @@ export function loadJimV3(): Promise<JimTemplate | null> {
   return request;
 }
 
-/** Crew kits recolour only the orange vest cloth and the pale hard hat (rest height above the brows). */
-function kitMaterial(source: THREE.MeshStandardMaterial, part: 'vest' | 'hat', colour: string): THREE.MeshStandardMaterial {
-  const material = source.clone();
-  const kit = new THREE.Color(colour);
-  material.userData.crewKit = `${part}:${colour}`;
-  material.customProgramCacheKey = () => `jim-v3-${part}`;
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.jimKit = { value: kit };
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vJimRestY;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvJimRestY = position.y;');
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 jimKit;\nvarying float vJimRestY;')
-      .replace('#include <map_fragment>', part === 'vest'
-        ? `#include <map_fragment>
-{ vec3 c = diffuseColor.rgb; float r = max(c.r, 0.0001);
-  float cloth = (1.0 - smoothstep(0.04, 0.07, c.b / r)) * (1.0 - smoothstep(0.19, 0.27, c.g / r)) * smoothstep(0.08, 0.2, c.r);
-  diffuseColor.rgb = mix(c, jimKit * c.r, cloth); }`
-        : `#include <map_fragment>
-{ vec3 c = diffuseColor.rgb; float top = max(c.r, max(c.g, c.b)), low = min(c.r, min(c.g, c.b));
-  float shell = step(1.575, vJimRestY) * (1.0 - smoothstep(0.2, 0.35, (top - low) / max(top, 0.0001))) * smoothstep(0.12, 0.22, top);
-  diffuseColor.rgb = mix(c, jimKit * min(1.0, c.g / 0.64), shell); }`);
-  };
-  return material;
-}
-
 export interface JimPerformance {
   /** A real recording is being heard now. */
   talking: boolean;
@@ -116,7 +91,10 @@ export class JimV3 {
   private readonly faces: THREE.Mesh[] = [];
   private readonly ownMaterials: THREE.Material[] = [];
   private readonly surfaces = new Set<THREE.MeshStandardMaterial>();
+  private readonly studio = jimStudio();
   private skylight: THREE.HemisphereLight | null = null;
+  private sun: THREE.DirectionalLight | null = null;
+  private readonly beatOf = { loud: 0, wait: 0, brow: 0, blink: 0, count: 0 };
   private readonly headPose = new THREE.Quaternion();
   private readonly beat = new THREE.Quaternion();
   private readonly euler = new THREE.Euler();
@@ -138,10 +116,8 @@ export class JimV3 {
       object.frustumCulled = false; // bones move him outside the resting bounds
       if (object.morphTargetDictionary && object.morphTargetInfluences) this.faces.push(object);
       const part = object.material.name === 'Jim_Body' ? 'vest' : object.material.name === 'Jim_Head' ? 'hat' : null;
-      if (recolour && part) {
-        object.material = kitMaterial(object.material, part, part === 'vest' ? kit.hiVis : kit.hat);
-        this.ownMaterials.push(object.material);
-      }
+      object.material = dressJim(object.material, this.studio, recolour && part ? { part, colour: part === 'vest' ? kit.hiVis : kit.hat } : undefined);
+      this.ownMaterials.push(object.material);
       object.material.envMap = jimSkyTexture();
       object.material.envMapIntensity = 0.25;
       this.surfaces.add(object.material);
@@ -210,29 +186,54 @@ export class JimV3 {
     this.tea?.update(step, { talking: now.talking, busy: !!now.walk || this.gesture !== null });
     const sip = this.tea?.drinking ?? 0;
 
-    // The look off the front of the app: one brow up and one eye narrowed, with the full grin saved for a thumbs up.
-    const grin = this.weights.cheer * (now.talking ? 0.35 : 1);
+    // The look off the front of the app. At rest both eyes are bright, with one brow a touch up and a warm closed smile;
+    // the wink and the full grin are kept for a greeting, a thumbs up and praise.
+    const stress = this.stress(step, now), { cheer, wave } = this.weights;
+    const speech = now.talking ? 1 - 0.65 * cheer : 1;
+    const grin = Math.max(cheer * speech, wave * 0.55 * speech, now.talking ? 0.14 + now.wide * 0.22 : 0);
+    const wink = Math.max(cheer, wave * this.winkOf(this.actions.wave)) * (1 - sip);
     this.morph('grin', grin);
-    this.morph('cock', (now.talking ? 0.3 : 0.5 + this.weights.cheer * 0.5) * (1 - now.blink) * (1 - sip));
+    this.morph('wink', Math.max(0.1, wink));
     this.morph('jawOpen', now.jaw);
     this.morph('mouthNarrow', Math.max(now.narrow, sip * 0.45));
-    this.morph('smile', (0.3 + now.wide * 0.25 + this.weights.wave * 0.3) * (1 - grin));
-    this.morph('blink', Math.max(now.blink, sip > 0.4 ? (sip - 0.4) * 1.3 : 0));
-    this.morph('browUp', now.browRaise * 5);
+    this.morph('smile', (0.32 + now.wide * 0.3 + now.jaw * 0.2) * (1 - grin));
+    this.morph('blink', Math.max(now.blink, stress.blink, sip > 0.4 ? (sip - 0.4) * 1.3 : 0) * (1 - wink));
+    this.morph('browUp', now.browRaise * 5 + stress.brow);
     this.matchLight();
   }
 
-  /** His reflections follow the job's own sky, so he shines in the day yard and does not glow on a night site. */
+  /** One quick wink inside a longer gesture. */
+  private winkOf(action: THREE.AnimationAction): number {
+    return THREE.MathUtils.smoothstep(action.time, 0.55, 0.7) * (1 - THREE.MathUtils.smoothstep(action.time, 1.05, 1.3));
+  }
+
+  /** A word he leans on lifts his brows, and every other one gets a blink, the way people punctuate their own talk. */
+  private stress(step: number, now: JimPerformance): { brow: number; blink: number } {
+    const b = this.beatOf;
+    const jump = now.talking ? now.jaw - b.loud : 0;
+    b.loud += (now.jaw - b.loud) * (1 - Math.exp(-3 * step));
+    b.wait -= step; b.blink = Math.max(0, b.blink - step);
+    if (jump > 0.2 && b.wait <= 0) { b.wait = 0.85; b.count += 1; b.brow = 1; if (b.count % 2 === 0) b.blink = 0.17; }
+    b.brow *= Math.exp(-3.2 * step);
+    return { brow: b.brow * 0.5, blink: Math.sin((b.blink / 0.17) * Math.PI) };
+  }
+
+  /** His key light, edge light and shine follow the job's own lamps, so he is as clear at night as by day and still belongs there. */
   private matchLight(): void {
     if (!this.skylight?.parent) {
       let top: THREE.Object3D = this.root;
       while (top.parent) top = top.parent;
       this.skylight = (top.getObjectByProperty('isHemisphereLight', true) as THREE.HemisphereLight | undefined) ?? null;
+      this.sun = (top.getObjectByProperty('isDirectionalLight', true) as THREE.DirectionalLight | undefined) ?? null;
     }
     if (!this.skylight) return;
     const { r, g, b } = this.skylight.color;
     const day = THREE.MathUtils.smoothstep((0.2126 * r + 0.7152 * g + 0.0722 * b) * this.skylight.intensity, 0, 0.5);
-    for (const surface of this.surfaces) surface.envMapIntensity = 0.14 + 0.16 * day;
+    for (const surface of this.surfaces) surface.envMapIntensity = 0.18 + 0.12 * day;
+    this.studio.key.value.setRGB(1, 0.9, 0.76);
+    if (this.sun) this.studio.key.value.lerp(this.sun.color, 0.3);
+    this.studio.key.value.multiplyScalar(1.45 - 0.35 * day);
+    this.studio.rim.value.setRGB(0.95 - 0.35 * day, 1.15 - 0.45 * day, 1.6 - 0.7 * day);
   }
 
   closeMouth(): void {
