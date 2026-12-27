@@ -22,8 +22,17 @@ import {CLEANING_KIT} from '../festival/cleaning-kit';
 import { FESTIVAL_BLUEPRINTS, FESTIVAL_MODEL_URLS, FESTIVAL_THUMBNAILS, FESTIVAL_TRANSPORT } from '../festival/festival-kit';
 
 export function blueprintKitAsset(relativePath: string): string {
-  return `${PUBLIC_BASE_URL}assets/blueprint-kit/${relativePath}`;
+  const revision = REVISED_KIT_MODELS[relativePath];
+  return `${PUBLIC_BASE_URL}assets/blueprint-kit/${relativePath}${revision ? `?v=${revision}` : ''}`;
 }
+
+/** Models redrawn since a public release, keyed to the start of their SHA-256.
+ * Phones keep a model by its address, so without this a returning player would
+ * get the old shape with the new code. tests/kit-model-revisions.test.ts checks them. */
+export const REVISED_KIT_MODELS: Readonly<Record<string, string>> = {
+  'models/review-met-barrier.glb': '563a1ac8',
+  'models/review-met-stillage.glb': '131838e5',
+};
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
 export const KIT_COMPONENT_THUMBNAILS: Readonly<Record<string, string>> = {
