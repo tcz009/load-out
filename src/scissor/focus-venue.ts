@@ -43,13 +43,13 @@ export class LampRig{
  grip(out:T.Vector3){return this.tilt.localToWorld(out.set(0,-.02,-.24));}
  /** `open` 0 is a tight focus on the deck; 1 is opened out over whoever stands on the mark. */
  aim(a:Aim,open=0){
-  const l=this.lamp;if(open){const q=landing(l,a);a={pan:a.pan,tilt:Math.atan2(l.y-l.deck-.85*open,Math.hypot(q.x-l.x,q.z-l.z))};}this.pan.rotation.y=Math.PI-a.pan;this.tilt.rotation.x=a.tilt;this.pan.updateMatrixWorld(true);
+  const l=this.lamp;if(open){const q=landing(l,a);a={pan:a.pan,tilt:Math.atan2(l.y-l.deck-1.05*open,Math.hypot(q.x-l.x,q.z-l.z))};}this.pan.rotation.y=Math.PI-a.pan;this.tilt.rotation.x=a.tilt;this.pan.updateMatrixWorld(true);
   const from=this.tilt.localToWorld(V(0,0,.21)),hit=landing(l,a),dir=V(Math.sin(a.pan)*Math.cos(a.tilt),-Math.sin(a.tilt),-Math.cos(a.pan)*Math.cos(a.tilt)),deck=Math.abs(hit.x)<STAGE.x&&hit.z>STAGE.z0+.05&&hit.z<STAGE.z1;
   // Off the stage the light goes on to the backcloth or the floor, as it would.
-  const back=(STAGE.z0+.06-from.z)/dir.z,floor=(.02-from.y)/dir.y,far=deck?(STAGE.y+.03-from.y)/dir.y:hit.z<STAGE.z1&&back>0&&Math.abs(from.x+dir.x*back)<STAGE.x+.4?back:floor,to=from.clone().addScaledVector(dir,far),r=(.055+.062*open)*far,on=this.level;
+  const back=(STAGE.z0+.06-from.z)/dir.z,floor=(.02-from.y)/dir.y,far=deck?(STAGE.y+.03-from.y)/dir.y:hit.z<STAGE.z1&&back>0&&Math.abs(from.x+dir.x*back)<STAGE.x+.4?back:floor,to=from.clone().addScaledVector(dir,far),r=.055*far*(1-open)+1.15*open,on=this.level;
   this.cone.visible=this.pool.visible=on>.01;this.cone.position.copy(from).lerp(to,.5);this.cone.quaternion.setFromUnitVectors(V(0,1,0),dir.clone().negate());this.cone.scale.set(r,far,r);glow(this.cone,(.5-.12*open)*on);
   const wall=!deck&&far===back;this.pool.rotation.set(wall?0:-Math.PI/2,wall?0:-a.pan,0);this.pool.position.copy(to).addScaledVector(wall?V(0,0,1):V(0,1,0),.012);this.pool.scale.set(r*1.25,r*1.25/(wall?Math.max(.4,Math.cos(a.tilt)):Math.max(.3,Math.sin(a.tilt))),1);(this.pool.material as T.MeshBasicMaterial).opacity=(.85-.45*open)*on;
-  this.spot.position.copy(from);this.spot.target.position.copy(to);this.spot.angle=.07+.07*open;this.spot.intensity=on*(3.6+1.6*open);this.lens.emissiveIntensity=on*3.2;
+  this.spot.position.copy(from);this.spot.target.position.copy(to);this.spot.angle=.07*(1-open)+Math.atan(1.3/far)*open;this.spot.intensity=on*(3.6+1.6*open);this.lens.emissiveIntensity=on*3.2;
  }
 }
 /** A round beam with a clean edge: a focused lamp, not a glow. */
@@ -119,7 +119,7 @@ export class FocusVenue{
  /** That night: the floor the player drove across, full of people. Two shapes, drawn once each. */
  private people(){
   const part=(g:T.BufferGeometry,x:number,y:number,z:number,tilt=0)=>{const q=g.index?g.toNonIndexed():g;q.rotateZ(tilt);q.translate(x,y,z);return q;},shape=(up:boolean)=>mergeGeometries([part(new T.CapsuleGeometry(.19,.62,3,10).scale(1.15,1,.72),0,1.06,0),part(new T.SphereGeometry(.115,10,8),0,1.66,0),part(new T.BoxGeometry(.3,.8,.2),0,.4,0),...[-1,1].map(k=>part(new T.CapsuleGeometry(.05,.5,2,6),k*(up?.3:.27),up?1.68:1.12,up?.05:0,up?-k*.22:k*.1))])!;
-  const mat=new T.MeshStandardMaterial({color:0x2a3040,roughness:.9});let n=[0,0];for(let row=0;row<9;row++)for(let k=0;k<17;k++){const a=Math.sin(row*127.1+k*311.7)*43758.5,q=a-Math.floor(a),set=q>.62?1:0;this.heads.push({x:-7.4+k*.92+(row%2)*.44+(q-.5)*.34,z:-1.5+row*.86+(q*7%1-.5)*.3,y:.93+q*.13,at:q*6.28,turn:(q-.5)*.5,set,i:n[set]++});}
+  const mat=new T.MeshStandardMaterial({color:0x3a445c,roughness:.9});let n=[0,0];for(let row=0;row<9;row++)for(let k=0;k<17;k++){const a=Math.sin(row*127.1+k*311.7)*43758.5,q=a-Math.floor(a),set=q>.62?1:0;this.heads.push({x:-7.4+k*.92+(row%2)*.44+(q-.5)*.34,z:-1.5+row*.86+(q*7%1-.5)*.3,y:.93+q*.13,at:q*6.28,turn:(q-.5)*.5,set,i:n[set]++});}
   for(const up of [false,true]){const m=new T.InstancedMesh(shape(up),mat,n[up?1:0]);m.frustumCulled=false;m.visible=false;this.crowd.push(m);this.root.add(m);}this.bounce(0,0);
  }
  private bounce(time:number,level:number){const m=new T.Matrix4(),q=new T.Quaternion(),y=new T.Vector3(0,1,0);for(const h of this.heads){q.setFromAxisAngle(y,Math.PI+h.turn);m.compose(new T.Vector3(h.x,Math.max(0,Math.sin(time*7.2+h.at*.35))*.07*level*(h.set?1.6:1),h.z),q,new T.Vector3(1,h.y,1));this.crowd[h.set].setMatrixAt(h.i,m);}for(const c of this.crowd)c.instanceMatrix.needsUpdate=true;}
