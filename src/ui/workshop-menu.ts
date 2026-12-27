@@ -14,6 +14,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-lighting-rig','After Hours: Lighting Rig','BONUS LOAD','Luton box van · truss, ladders and DJ kit','rigging'),
   job('open-scenic-shift','Scenic Shift: The Get-In','BONUS LOAD','Luton box van · set flats, stage weights and touring subs','truck'),
   job('open-plant-yard','Plant Training Yard','CAREER TICKETS','Six game-only tickets · training, assessments and advanced shifts','forklift'),
+  job('open-lamp-focus','Lamp Focus: Scissor Lift','LIGHTS-UP DAY','Drive the scissor lift, go up to each lamp, swing it on to its mark and clamp it','rigging','site-scissor-lift'),
   job('open-plant-drop','Plant Drop: Forklift Pair','SITE SERVICES','Low-loader in · straps, ramps, gas change, two loads and all three machines home','forklift'),
   job('open-forklift-frenzy','Flatbed Challenge','FORKLIFT FRENZY','15 shifts · indoor yards and rough terrain','forklift'),
   job('open-telehandler','Telehandler Crew','TELEHANDLER','Six driving and lift shifts · includes FOH and stage barrier handover','forklift'),

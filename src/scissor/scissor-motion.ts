@@ -10,7 +10,7 @@ export type LiftPose={x:number;z:number;heading:number;/** front wheel speed, + 
 /** Every value runs from -1 to 1, so a lever moved a little asks for a little. */
 export type LiftInput={throttle:number;steer:number;lift:number;creep?:boolean};
 /** Measured from the supplied model. `rail` and `head` are above the platform floor. */
-export const LIFT={half:.587,long:1.065,axle:.73,wheelbase:1.46,down:1.19,top:5.6,rail:1.075,head:1.82,maxSteer:1.28,steerRate:2.1,forward:1.5,reverse:1.05,creepForward:.42,creepReverse:.36,accel:1.15,brake:2.6,up:.62,lower:.68,liftAccel:1.1,travel:.02} as const;
+export const LIFT={half:.587,long:1.065,axle:.73,wheelbase:1.46,down:1.19,top:4.9,rail:1.075,head:1.82,maxSteer:1.28,steerRate:2.1,forward:1.5,reverse:1.05,creepForward:.42,creepReverse:.36,accel:1.15,brake:2.6,up:.62,lower:.68,liftAccel:1.1,travel:.02} as const;
 /** Where the person stands on the platform while it is up, in the machine's own space. */
 export const WORKER={x:0,z:.1,half:.2} as const;
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));

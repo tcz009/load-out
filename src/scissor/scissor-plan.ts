@@ -20,6 +20,8 @@ export const LAMPS:readonly Lamp[]=[
  lamp(5,'C',3.2,3.9,-5.3,-.26,.06,1),lamp(6,'B',1.4,0,-7,.33,.07,-1),
 ];
 export const lampById=(id:number)=>LAMPS[id-1];
+/** Colour washes already hung on the trusses: nobody touches them, but they are up there. */
+export const WASHES:readonly {truss:TrussId;x:number;color:number}[]=([['A',-4.9,0x4d7dff],['A',-.9,0xb060ff],['A',.9,0xb060ff],['A',4.9,0x4d7dff],['B',-5,0xff7a3c],['B',5,0xff7a3c],['C',-3.6,0x36c6d8],['C',5.4,0x36c6d8]] as const).map(([truss,x,color])=>({truss,x,color}));
 /** GUESS: the lift stands square to the stage, just behind the lamp. */
 export const REACH={ahead:.75,low:1.78,best:1.55,high:1.38,across:.3,along:.3,yaw:.25} as const;
 export const lampSpot=(l:Lamp):Spot=>({x:l.x,z:l.z+REACH.ahead,heading:Math.PI});
@@ -27,25 +29,28 @@ export const lampSpot=(l:Lamp):Spot=>({x:l.x,z:l.z+REACH.ahead,heading:Math.PI})
 export const BAY:Spot={x:9.35,z:6,heading:-Math.PI/2};
 export const BAY_ROOM={across:.45,along:.55,yaw:.4} as const;
 export const onSpot=(p:{x:number;z:number;heading:number},m:Spot,r:{across:number;along:number;yaw:number}=REACH)=>{const e=lineUp(p,m);return Math.abs(e.across)<=r.across&&Math.abs(e.along)<=r.along&&Math.abs(e.yaw)<=r.yaw;};
+/** Home on charge, either way round. */
+export const inBay=(p:{x:number;z:number;heading:number})=>onSpot(p,BAY,BAY_ROOM)||onSpot(p,{...BAY,heading:BAY.heading+Math.PI},BAY_ROOM);
 /** -1 too low, 0 in reach, 1 too high. */
 export const reachSide=(floor:number,l:Lamp)=>floor<l.y-REACH.low?-1:floor>l.y-REACH.high?1:0;
 // ---- Shifts ---------------------------------------------------------------
-export type Block={kind:'case'|'tall'|'truss'|'low'|'sub';x:number;z:number;yaw?:number};
+export type BlockKind='case'|'tall'|'truss'|'low'|'sub';
+export type Block={kind:BlockKind;x:number;z:number;yaw?:number};
 /** Visible footprints of the props, half sizes in metres. */
-export const BLOCK_SIZE:Record<Block['kind'],{hx:number;hz:number;h:number}>={case:{hx:.527,hz:.466,h:1.27},tall:{hx:.392,hz:.346,h:1.55},truss:{hx:1.5,hz:.34,h:.95},low:{hx:.661,hz:.316,h:.52},sub:{hx:.614,hz:.482,h:1.62}};
+export const BLOCK_SIZE:Record<BlockKind,{hx:number;hz:number;h:number}>={case:{hx:.765,hz:.47,h:.945},tall:{hx:.415,hz:.277,h:1.02},truss:{hx:1.5,hz:.35,h:.76},low:{hx:.765,hz:.47,h:.475},sub:{hx:.615,hz:.485,h:1.62}};
 export type Walkway={from:{x:number;z:number};to:{x:number;z:number};wait:number;start:number};
 export type ShiftPlan=FocusRule&{id:1|2|3;name:string;brief:string;lamps:readonly number[];blocks:readonly Block[];walk:Walkway|null;/** seconds until doors */doors:number|null};
 const row=(kind:Block['kind'],x:number,z0:number,n:number,gap:number,yaw=0):Block[]=>Array.from({length:n},(_,i)=>({kind,x,z:z0+i*gap,yaw}));
 export const SHIFTS:readonly ShiftPlan[]=[
  {id:1,name:'First focus',brief:'Two lamps on the front truss. Drive over, line up, go up and point them at their marks.',lamps:[1,2],ring:.62,spot:.2,creep:0,doors:null,walk:null,
-  blocks:[...row('case',-7.4,3,3,.98),{kind:'low',x:-7.4,z:6.1},{kind:'case',x:5.9,z:10.6},{kind:'case',x:4.75,z:10.6},{kind:'tall',x:6.95,z:10.6},{kind:'truss',x:-3,z:11.4},{kind:'truss',x:.4,z:11.4},{kind:'sub',x:7.6,z:.2}]},
- {id:2,name:'Tight lane',brief:'The floor is full of cases and the crew are carrying across. Give way, and nudge the lamp as the clamp bites.',lamps:[3,4],ring:.55,spot:.2,creep:.05,doors:null,
+  blocks:[...row('case',-7.8,3,3,.98),{kind:'low',x:-7.8,z:6.1},{kind:'case',x:6.6,z:10.8},{kind:'case',x:4.95,z:10.8},{kind:'tall',x:8,z:10.8},{kind:'truss',x:-3.2,z:11.4},{kind:'truss',x:.2,z:11.4},{kind:'sub',x:8.2,z:.2}]},
+ {id:2,name:'Tight lane',brief:'The floor is full of cases and the crew are carrying across. Give way, and nudge the lamp as the clamp bites.',lamps:[3,4],ring:.55,spot:.2,creep:.014,doors:null,
   walk:{from:{x:1.35,z:1},to:{x:1.35,z:12.4},wait:4.5,start:0},
   // Two walls of cases with one 1.95 m gap between them. The long way round the back is open too.
-  blocks:[...row('case',4.1,-.2,6,.97),...row('case',5.2,-.2,6,.97),...row('case',4.1,7.54,5,.97),...row('case',5.2,7.54,5,.97),{kind:'tall',x:-6.7,z:9.3},{kind:'tall',x:-7.5,z:9.3},{kind:'sub',x:-7,z:2.2},{kind:'truss',x:-6.2,z:12}]},
- {id:3,name:'Doors at seven',brief:'Last two lamps, and the doors are about to open. Smaller marks, the crew still crossing, and the clock is running.',lamps:[5,6],ring:.5,spot:.17,creep:.075,doors:165,
+  blocks:[...row('case',4.6,-.2,6,.97),...row('case',4.6,7.55,5,.97),{kind:'tall',x:-6.7,z:9.3},{kind:'tall',x:-7.7,z:9.3},{kind:'sub',x:-7,z:2.2},{kind:'truss',x:-6.2,z:12}]},
+ {id:3,name:'Doors at seven',brief:'Last two lamps, and the doors are about to open. Smaller marks, the crew still crossing, and the clock is running.',lamps:[5,6],ring:.5,spot:.17,creep:.02,doors:150,
   walk:{from:{x:5.2,z:1.6},to:{x:5.2,z:10.8},wait:2.6,start:.3},
-  blocks:[...row('case',6.95,7.8,4,.97),...row('case',6.95,1.2,4,.97),{kind:'truss',x:.2,z:10.7},{kind:'low',x:2.4,z:10.75},{kind:'sub',x:-1.9,z:3.4},{kind:'sub',x:-1.9,z:2.3},{kind:'tall',x:-2.3,z:9.2},{kind:'tall',x:3.5,z:3.4},{kind:'case',x:-5.9,z:9.6}]},
+  blocks:[...row('case',6.95,7.8,4,.97),...row('case',6.95,1.2,4,.97),{kind:'truss',x:.2,z:10.7},{kind:'low',x:2.7,z:10.7},{kind:'sub',x:-1.9,z:3.4},{kind:'sub',x:-1.9,z:2.3},{kind:'tall',x:-2.3,z:9.2},{kind:'tall',x:3.5,z:3.4},{kind:'case',x:-5.9,z:9.6}]},
 ];
 const wall=(id:string,x:number,z:number,hx:number,hz:number):Solid=>({id,x,z,hx,hz});
 /** Everything the lift can meet, at the size it is drawn. */
@@ -53,7 +58,8 @@ export function solidsOf(shift:ShiftPlan):Solid[]{
  const {x0,x1,z0,z1}=HALL,cx=(x0+x1)/2,cz=(z0+z1)/2,out:Solid[]=[wall('wall-w',x0-.4,cz,.5,20),wall('wall-e',x1+.4,cz,.5,20),wall('wall-n',cx,z0-.4,20,.5),wall('wall-s',cx,z1+.4,20,.5),
   {id:'stage',x:0,z:(STAGE.z0+STAGE.z1)/2,hx:STAGE.x,hz:(STAGE.z1-STAGE.z0)/2},{id:'steps',...STEPS},{id:'desk',...DESK},{id:'charger',...CHARGER}];
  for(const t of ['A','B','C'] as const){out.push({id:'truss-'+t,x:0,z:TRUSSES[t].z,hx:TRUSS_HALF,hz:TRUSS_SIZE/2,y0:TRUSSES[t].bottom});}
- for(const l of LAMPS)out.push({id:'lamp-'+l.id,x:l.x,z:l.z,hx:.16,hz:.2,y0:l.y-.2});
+ for(const l of LAMPS)out.push({id:'lamp-'+l.id,x:l.x,z:l.z,hx:.18,hz:.22,y0:l.y-.2});
+ for(const [i,w] of WASHES.entries())out.push({id:'wash-'+i,x:w.x,z:TRUSSES[w.truss].z,hx:.2,hz:.2,y0:TRUSSES[w.truss].bottom-.5});
  shift.blocks.forEach((b,i)=>{const s=BLOCK_SIZE[b.kind];out.push({id:'case-'+i,x:b.x,z:b.z,hx:s.hx,hz:s.hz,yaw:b.yaw??0,y1:s.h});});return out;
 }
 /** Fixed things on the floor in every shift. */

@@ -24,8 +24,8 @@ export function* findWay(from:{x:number;z:number;heading:number},to:Spot,solids:
  const start:Node={...from,gear:1,cost:0,from:null,turn:0,rank:ahead(from)};open.push(start);let count=0,end:Node|null=null;
  while(open.size){
   const n=open.pop(),k=key(n)*2+(n.gear>0?1:0);if(closed.has(k))continue;closed.add(k);if(++count%260===0)yield;if(count>60000)break;
-  // Straight on to the mark from anywhere on the line behind it.
-  const e=lineUp(n,to);if(Math.abs(e.across)<.13&&Math.abs(e.yaw)<.17&&e.along<=.02&&e.along>-3.2){let ok=true;for(let s=e.along;s<0&&ok;s+=.2)ok=fits({x:to.x+f.x*s,z:to.z+f.z*s,heading:to.heading},floor,.05);if(ok&&(e.along<-.55||n===start)){end=n;break;}}
+  // Straight on to the mark, or straight back on to it, from anywhere on its line.
+  const e=lineUp(n,to),run=Math.abs(e.along),easy=Math.min(1,run/1.6);if(run<3.2&&Math.abs(e.across)<.05+.1*easy&&Math.abs(e.yaw)<.06+.12*easy){let ok=true;for(let s=0;s<run&&ok;s+=.2)ok=fits({x:to.x+f.x*s*Math.sign(e.along),z:to.z+f.z*s*Math.sign(e.along),heading:to.heading},floor,Math.min(room,.05));if(ok&&(run>.5||n===start)){end=n;break;}}
   for(const gear of [1,-1] as const)for(const turn of TURNS){
    const m=roll(n,gear*STEP,turn);if(!fits(m,floor,room)||!fits(roll(n,gear*STEP/2,turn),floor,room))continue;
    const cost=n.cost+STEP*(gear<0?1.7:1)*(1+Math.abs(turn)*.22)+(gear!==n.gear&&n.from?1.1:0)+Math.abs(turn-n.turn)*.12+(fits(m,floor,room+.16)?0:.14),kk=key(m)*2+(gear>0?1:0);
@@ -35,7 +35,7 @@ export function* findWay(from:{x:number;z:number;heading:number},to:Spot,solids:
  if(!end)return null;
  const nodes:Node[]=[];for(let n:Node|null=end;n;n=n.from)nodes.unshift(n);
  const legs:Leg[]=[];nodes.forEach((n,i)=>{const gear=i?n.gear:nodes[1]?.gear??1;let l=legs[legs.length-1];if(!l||l.gear!==gear){const last=l?.points[l.points.length-1];l={gear,points:last?[last]:[]};legs.push(l);}l.points.push({x:n.x,z:n.z,heading:n.heading});});
- const last={x:to.x,z:to.z,heading:to.heading},tail=line([end,to],.3).slice(1).map(p=>({x:p.x,z:p.z,heading:to.heading}));if(Math.hypot(end.x-to.x,end.z-to.z)>.03){const l=legs[legs.length-1];if(l.gear===1)l.points.push(...tail,last);else legs.push({gear:1,points:[{x:end.x,z:end.z,heading:end.heading},...tail,last]});}
+ const last={x:to.x,z:to.z,heading:to.heading},tail=line([end,to],.3).slice(1).map(p=>({x:p.x,z:p.z,heading:to.heading}));if(Math.hypot(end.x-to.x,end.z-to.z)>.03){const gear:1|-1=lineUp(end,to).along>0?-1:1,l=legs[legs.length-1];if(l&&(l.gear===gear||l.points.length<2)){l.gear=gear;l.points.push(...tail,last);}else legs.push({gear,points:[{x:end.x,z:end.z,heading:end.heading},...tail,last]});}
  return legs;
 }
 export function findWayNow(from:LiftPose,to:Spot,solids:readonly Solid[],gap?:number){const g=findWay(from,to,solids,gap);for(;;){const r=g.next();if(r.done)return r.value;}}
@@ -62,12 +62,14 @@ export class WayDriver{
 }
 export type AssistTask={spot:Spot;hand:LampHand|null;shift:ShiftPlan;solids:readonly Solid[];/** the crew member crossing, when there is one */crosser:{x:number;z:number;blocked:boolean;ahead(d:number):{x:number;z:number}}|null};
 export type AssistOut={input:LiftInput;swing:{pan:number;tilt:number};clamp:boolean;thinking:boolean;lost:boolean};
+/** The bay is as good nose in as nose out. */
+export const turned=(m:Spot):Spot=>({x:m.x,z:m.z,heading:m.heading+Math.PI});
 /** Does one task from start to finish: lower, drive, line up, raise, point, clamp, lower. */
 export class ScissorAssist{
  private think:ReturnType<typeof findWay>|null=null;private way:WayDriver|null=null;private tries=0;private slack=0;private lost=false;
  private drop(){this.think=null;this.way=null;}
  next(dt:number,m:ScissorMotion,t:AssistTask):AssistOut{
-  const out:AssistOut={input:{throttle:0,steer:0,lift:0},swing:{pan:0,tilt:0},clamp:false,thinking:false,lost:this.lost},p=m.pose,e=lineUp(p,t.spot),home=!t.hand,there=Math.abs(e.across)<=(home?.3:REACH.across*.6)&&Math.abs(e.along)<=(home?.35:REACH.along*.6)&&Math.abs(e.yaw)<=(home?.3:REACH.yaw*.55);
+  const out:AssistOut={input:{throttle:0,steer:0,lift:0},swing:{pan:0,tilt:0},clamp:false,thinking:false,lost:this.lost},p=m.pose,home=!t.hand,spot=home&&Math.abs(lineUp(p,t.spot).yaw)>Math.PI/2?turned(t.spot):t.spot,e=lineUp(p,spot),there=Math.abs(e.across)<=(home?.3:REACH.across*.6)&&Math.abs(e.along)<=(home?.35:REACH.along*.6)&&Math.abs(e.yaw)<=(home?.3:REACH.yaw*.7);
   if(!there&&!m.lowered){out.input.lift=-1;return out;}
   if(there&&m.stopped||there&&!m.lowered){this.drop();
    if(!t.hand){if(!m.lowered)out.input.lift=-1;return out;}
@@ -75,8 +77,8 @@ export class ScissorAssist{
    if(Math.abs(p.rise)>.02)return out;const want=aimAt(l),dp=want.pan-t.hand.want.pan,dt2=want.tilt-t.hand.want.tilt,lim=.24*dt,near=t.hand.miss;
    out.swing={pan:Math.max(-lim,Math.min(lim,dp)),tilt:Math.max(-lim,Math.min(lim,dt2))};out.clamp=near<t.shift.spot*.7||t.hand.clamp>0&&near<t.shift.ring;return out;
   }
-  if(this.lost)return out;
-  if(!this.way){this.think??=findWay(p,t.spot,t.solids,[.13,.07,.03][Math.min(2,this.tries)]);out.thinking=true;const r=this.think.next();if(!r.done)return out;this.think=null;if(!r.value){if(++this.tries>3)this.lost=out.lost=true;return out;}this.way=new WayDriver(r.value,t.spot);this.slack=0;}
+  if(this.lost||there&&!this.way)return out;
+  if(!this.way){this.think??=findWay(p,spot,t.solids,[.13,.07,.03][Math.min(2,this.tries)]);out.thinking=true;const r=this.think.next();if(!r.done)return out;this.think=null;if(!r.value){if(++this.tries>3)this.lost=out.lost=true;return out;}this.way=new WayDriver(r.value,spot);this.slack=0;}
   out.input=this.way.input(p);if(this.way.done){if(++this.tries>6)this.lost=out.lost=true;this.way=null;return out;}
   // Give way: anyone walking through the next two metres goes first.
   const c=t.crosser;if(c&&!c.blocked&&out.input.throttle){const dir=Math.sign(out.input.throttle),near=(q:{x:number;z:number},far:number)=>{const s=Math.sin(p.heading),k=Math.cos(p.heading),dx=q.x-p.x,dz=q.z-p.z,x=dx*k-dz*s,z=(dx*s+dz*k)*dir;return Math.abs(x)<1.15&&z>-.5&&z<far;};if([0,.6,1.2,1.9].some(d=>near(c.ahead(d),2.75))&&!near(c,-.2))out.input={...out.input,throttle:0};}

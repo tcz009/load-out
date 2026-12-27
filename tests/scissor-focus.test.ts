@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {LIFT,ScissorMotion,liftRect,lineUp,roll,type LiftInput} from '../src/scissor/scissor-motion';
 import {CLAMP_TIME,LampHand,aimAt,found,landing,miss} from '../src/plant/lamp-focus';
-import {BAY,BAY_ROOM,Crosser,LAMPS,PERSON,REACH,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,lampById,lampSpot,onSpot,parked,reachSide,readSave,score,solidsOf,unlocked} from '../src/scissor/scissor-plan';
+import {BAY,Crosser,LAMPS,PERSON,REACH,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,inBay,lampById,lampSpot,parked,reachSide,readSave,score,solidsOf,unlocked} from '../src/scissor/scissor-plan';
 import {ScissorAssist,findWayNow} from '../src/scissor/scissor-assist';
 import {overlaps,type Solid} from '../src/plant/forklift-motion';
 const go=(m:ScissorMotion,s:number,i:Partial<LiftInput>,solids:readonly Solid[]=[])=>{for(let t=0;t<s;t+=1/60)m.step(1/60,{throttle:0,steer:0,lift:0,...i},solids);};
@@ -35,7 +35,7 @@ describe('crew does it',()=>{
   for(const id of [...s.lamps,0]){const hand=id?new LampHand(lampById(id)):null,spot=id?lampSpot(lampById(id)):BAY,a=new ScissorAssist();let done=false;
    for(let i=0;i<40*150&&!done;i++){const dt=1/40,o=a.next(dt,m,{spot,hand,shift:s,solids,crosser:c});expect(o.lost,'lost on lamp '+id).toBe(false);m.step(dt,o.input,[...solids,...c?[c.solid()]:[]]);if(c&&c.step(dt,(x,z,g)=>overlaps(liftRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0})))cuts++;
     for(const e of m.events)if(e.kind!=='landed')bad.push(e.kind+' '+e.id+' lamp '+id);m.events=[];time+=dt;
-    if(hand){hand.swing(o.swing.pan,o.swing.tilt);if(hand.step(dt,o.clamp,s,time)){done=true;misses.push(hand.miss);const e=lineUp(m.pose,spot);marks.push(Math.hypot(e.across,e.along));}}else done=m.lowered&&m.stopped&&onSpot(m.pose,BAY,BAY_ROOM);}
+    if(hand){hand.swing(o.swing.pan,o.swing.tilt);if(hand.step(dt,o.clamp,s,time)){done=true;misses.push(hand.miss);const e=lineUp(m.pose,spot);marks.push(Math.hypot(e.across,e.along));}}else done=m.lowered&&m.stopped&&inBay(m.pose);}
    expect(done,'finished '+id+' at '+JSON.stringify(m.pose)).toBe(true);}
   console.log('shift',s.id,'time',time.toFixed(1),'miss',misses.map(n=>n.toFixed(3)),'mark',marks.map(n=>n.toFixed(2)),'cuts',cuts,bad);
   expect(bad).toEqual([]);expect(score(s,misses,{...emptyTally(),cuts,time}).stars).toBe(3);
