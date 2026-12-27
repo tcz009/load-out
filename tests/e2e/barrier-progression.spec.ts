@@ -39,7 +39,7 @@ for(const [family,base,medium,stadium] of [['ped',4,5,7],['chapter',4,6,8],['met
   const hub=page.locator('.bc-hub'),shift=hub.locator('.bc-shift');
   for(const level of [1,2,3]){
    const card=hub.locator('[data-job='+family+(level===1?'':'-'+level)+']');await expect(card).toBeEnabled();await card.click();
-   const stock=level===1?base:level===2?medium:stadium;await expect(shift).toHaveAttribute('data-stock-count',String(stock));if(family==='ped'&&level===1)await prepareBasePedStock(shift);
+   const stock=level===1?base:level===2?medium:stadium;await expect(shift).toHaveAttribute('data-stock-count',String(stock));if(family==='ped')await prepareBasePedStock(shift);
    for(let i=1;i<=stock;i++){
     const view=shift.locator('.bc-view'),a=await view.boundingBox();const x=Number(await view.getAttribute('data-target-x')),y=Number(await view.getAttribute('data-target-y'));expect(x).toBeGreaterThan(0);expect(x).toBeLessThan(a!.width);expect(y).toBeGreaterThan(0);expect(y).toBeLessThan(a!.height);
     await shift.locator('[data-bc=pick]').click();
@@ -55,7 +55,8 @@ for(const [family,base,medium,stadium] of [['ped',4,5,7],['chapter',4,6,8],['met
     await page.waitForTimeout(650);await page.screenshot({path:info.outputPath(family+'-stadium-built.png')});
     await shift.locator('[data-challenge=strike]').click();
     for(let i=stadium-1;i>=0;i--){await shift.locator('[data-challenge=return][data-correct=yes]').click();await expect(shift).toHaveAttribute('data-placed',String(i));}
-    await expect(shift).toHaveAttribute('data-phase','complete');
+    if(family==='ped'){await shift.getByRole('button',{name:'Secure returned pack',exact:true}).click();await shift.getByRole('button',{name:'Collect PED pack',exact:true}).click();}
+    await expect(shift).toHaveAttribute('data-phase','complete',{timeout:60000});
    }
    await shift.getByRole('button',{name:'Back to shifts'}).click();await expect(card).toContainText('COMPLETE');
   }

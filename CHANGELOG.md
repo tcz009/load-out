@@ -1,3 +1,12 @@
+## Unreleased — Barrier shifts follow the real job order
+
+- Hands-on barrier shifts: textured ground, trees, perspective camera, seated guests and new lights in place of the flat view.
+- Front of Stage, all three shifts: folded sections come off the black wheeled dolly between two people, open on their mark and bolt to the next one from a counted hardware tin. The strike is the reverse. Sections are drawn at their true 1 m width.
+- Peds, second and third shifts: the strapped pack comes in on the F25 and is strapped up and collected afterwards, as in the first.
+- Mets, all three shifts: the barrier and stillage from Tommy's photos. Each one slides off the side of the stack and is carried in by one person. No leg, body or bar passes through another.
+- Fix: Undo on the first Ped of a shift strapped the pack up again and left no way to carry on.
+- Fix: the delivery and strap buttons were rewritten every frame, so a mouse click could be lost.
+
 ## 3.4.42 — Site Access 3D delivery pilot
 
 - Add an optional native-scale 3D utility-cart delivery shift with continuous manual controls, physical stock handoffs and saved checkpoints. Existing delivery and route-clearance puzzles remain available.

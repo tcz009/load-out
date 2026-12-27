@@ -6,8 +6,9 @@ import type {AudioEngine} from '../game/audio';
 import type {PedestrianActors} from '../render/pedestrian-actors';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
 
-const D=4,RACK=new T.Vector3(-3.4,0,2.8),READY_Z=4.35,FORK_PARK_Z=-3.85;
-const attachOffset=directPedForkAttachment(D).offset,DROP_Z=RACK.z-(2.072+attachOffset[2]),DROP_LIFT=-.175-attachOffset[1];
+const READY_Z=4.35,FORK_PARK_Z=-3.85;
+/** Where the pack lands. The queue jobs need the room beside it for their second line. */
+export const pedBay=(level:number)=>new T.Vector3(level>1?-4.05:-3.4,0,2.8);
 const CENTRE=(INVERT_Y-GROUND_Y)/2,UP=new T.Vector3(0,1,0);
 const eased=(n:number)=>n*n*(3-2*n);
 export type DirectPedPhase='delivery-ready'|'delivery-approach'|'delivery-lower'|'delivery-withdraw'|'release-ready'|'release'|'work'|'extract'|'repack'|'strap-ready'|'strap'|'collect-ready'|'collect-spotter'|'collect-approach'|'collect-lift'|'collect-withdraw'|'complete';
@@ -21,8 +22,10 @@ export class PedDirectStockScene{
  readonly panels:T.Group[]=[];readonly ids:string[];
  readonly pack:PedBundleView;readonly driver=makeMojoCrew('crew',1);
  readonly bank=new T.Vector3(-1.63,0,.83);
- readonly crewRest=new T.Vector3(RACK.x,0,5.03);
- readonly stage=RACK.clone();
+ readonly crewRest:T.Vector3;
+ private readonly D:number;private readonly attachOffset:readonly [number,number,number];private readonly dropZ:number;private readonly dropLift:number;
+ /** True once the get-out has begun: only then is a full stack strapped up again. */
+ closing=false;
  phase:DirectPedPhase='delivery-ready';
  readonly onRack=new Set<number>();
  private micro:Micro|null=null;private t=0;private movement=0;
@@ -30,9 +33,10 @@ export class PedDirectStockScene{
  private loop:ReturnType<AudioEngine['startYardLoop']>|null=null;
  private strapRoll:T.Group;
  private oldGripError=0;private pathSteps=0;private reparentError=0;private maxVehicleStep=0;
- private readonly layout=layoutPedBundle(D);
+ private readonly layout:ReturnType<typeof layoutPedBundle>;
  private readonly socket:T.Object3D;
- constructor(private scene:T.Scene,canonical:T.Object3D,private fork:FleetGlb,private audio:AudioEngine){
+ constructor(private scene:T.Scene,canonical:T.Object3D,private fork:FleetGlb,private audio:AudioEngine,count=4,readonly bay=pedBay(1)){
+  const D=this.D=count;this.layout=layoutPedBundle(D);this.attachOffset=directPedForkAttachment(D).offset as [number,number,number];this.dropZ=bay.z-(2.072+this.attachOffset[2]);this.dropLift=-.175-this.attachOffset[1];this.crewRest=new T.Vector3(bay.x,0,5.03);
   this.ids=Array.from({length:D},(_,i)=>'ped-slot-'+(D-i)); // stack order: outermost is first game drawing slot
   this.source=flattenPedSource(canonical);
   this.pack=createNestedPedBundle(canonical,this.ids,{strapped:true});
@@ -46,7 +50,7 @@ export class PedDirectStockScene{
   const d=this.driver.actors[0];d.root.scale.setScalar(.70);d.root.position.set(0,.64,-.44);d.pose(0,false,1,.85,.96);fork.root.add(d.root);
   const strap=new T.Group();strap.name='Released orange stock strap';const orange=new T.MeshStandardMaterial({color:0xf78a19,roughness:.8});
   const ring=new T.Mesh(new T.TorusGeometry(.082,.012,8,24),orange);ring.rotation.x=Math.PI/2;ring.position.y=.023;strap.add(ring);
-  const zinc=new T.Mesh(new T.BoxGeometry(.048,.021,.035),new T.MeshStandardMaterial({color:0x656c70,metalness:.5,roughness:.45}));zinc.position.set(.062,.025,0);strap.add(zinc);strap.position.set(RACK.x+1.33,.03,RACK.z+.12);scene.add(strap);this.strapRoll=strap;
+  const zinc=new T.Mesh(new T.BoxGeometry(.048,.021,.035),new T.MeshStandardMaterial({color:0x656c70,metalness:.5,roughness:.45}));zinc.position.set(.062,.025,0);strap.add(zinc);strap.position.set(bay.x+1.33,.03,bay.z+.12);scene.add(strap);this.strapRoll=strap;
   this.reset();
  }
  get activePanel(){return this.micro?this.panels[this.micro.index]:undefined;}
@@ -61,23 +65,23 @@ export class PedDirectStockScene{
  get vehicleStep(){return this.maxVehicleStep;}
  get visibleInstances(){return this.pack.mesh.visible?this.pack.mesh.count:0;}
  get visibleIndividuals(){return this.panels.filter(p=>p.visible).length;}
- getFocus(){if(this.phase.startsWith('delivery')||this.phase.startsWith('collect'))return this.fork.root.position.clone().lerp(this.location,.55);if(this.micro)return this.panels[this.micro.index].position.clone();return RACK.clone();}
- packedPose(i:number){const p=this.layout[i];return {x:RACK.x+p.position[0],z:RACK.z+p.position[2],y:i%2?INVERT_Y-GROUND_Y:0,a:i%2?Math.PI:0};}
+ getFocus(){if(this.phase.startsWith('delivery')||this.phase.startsWith('collect'))return this.fork.root.position.clone().lerp(this.location,.55);if(this.micro)return this.panels[this.micro.index].position.clone();return this.bay.clone();}
+ packedPose(i:number){const p=this.layout[i];return {x:this.bay.x+p.position[0],z:this.bay.z+p.position[2],y:i%2?INVERT_Y-GROUND_Y:0,a:i%2?Math.PI:0};}
  readyPosition(i:number){return new T.Vector3(this.packedPose(i).x,0,READY_Z);}
  private posePacked(i:number){const p=this.panels[i],k=this.packedPose(i);p.position.set(k.x,k.y,k.z);p.rotation.set(k.a,0,0);}
- private attachPack(){this.socket.add(this.pack.root);this.pack.root.position.set(...attachOffset);this.pack.root.rotation.set(0,0,0);}
+ private attachPack(){this.socket.add(this.pack.root);this.pack.root.position.set(...this.attachOffset);this.pack.root.rotation.set(0,0,0);}
  private exactReparent(to:T.Object3D){const world=this.pack.root.getWorldPosition(new T.Vector3());to.attach(this.pack.root);const next=this.pack.root.getWorldPosition(new T.Vector3());this.reparentError=Math.max(this.reparentError,world.distanceTo(next));}
  reset(){
-  this.stopLoop();this.phase='delivery-ready';this.t=0;this.movement=0;this.micro=null;this.pathSteps=0;this.oldGripError=0;this.reparentError=0;this.maxVehicleStep=0;
-  this.onRack.clear();for(let i=0;i<D;i++){this.onRack.add(i);this.posePacked(i);this.panels[i].visible=false;}
+  this.stopLoop();this.phase='delivery-ready';this.closing=false;this.t=0;this.movement=0;this.micro=null;this.pathSteps=0;this.oldGripError=0;this.reparentError=0;this.maxVehicleStep=0;
+  this.onRack.clear();for(let i=0;i<this.D;i++){this.onRack.add(i);this.posePacked(i);this.panels[i].visible=false;}
   this.pack.setStrapped(false);this.pack.setStock(this.ids);this.pack.setStrapped(true);this.pack.root.visible=true;this.strapRoll.visible=false;
-  this.fork.root.position.set(RACK.x,0,FORK_PARK_Z);this.fork.root.rotation.y=0;this.fork.translate('Carriage','y',.24);this.attachPack();
+  this.fork.root.position.set(this.bay.x,0,FORK_PARK_Z);this.fork.root.rotation.y=0;this.fork.translate('Carriage','y',.24);this.attachPack();
  }
  private motor(reverse=false){this.stopLoop();this.loop=this.audio.startYardLoop('machine.diesel_pull',{volume:.30,fadeIn:.12});if(reverse)void this.audio.playYard('machine.reverse_beep',{volume:.2});}
  private stopLoop(){this.loop?.stop(.12);this.loop=null;}
  startDelivery(){if(this.phase!=='delivery-ready')return false;this.phase='delivery-approach';this.motor();return true;}
  startRelease(){if(this.phase!=='release-ready')return false;this.phase='release';this.t=0;return true;}
- startStrap(){if(this.phase!=='strap-ready'||this.onRack.size!==D)return false;this.phase='strap';this.t=0;return true;}
+ startStrap(){if(this.phase!=='strap-ready'||this.onRack.size!==this.D)return false;this.phase='strap';this.t=0;return true;}
  startCollect(){if(this.phase!=='collect-ready'||!this.pack.strapped)return false;this.phase='collect-spotter';return true;}
  /** One existing stock identity moves continuously out of the nested pack. */
  startExtract(i:number){if(this.phase!=='work'||this.pack.strapped||!this.onRack.has(i)||i!==Math.max(...this.onRack))return false;this.phase='extract';this.micro={index:i,reverse:false,leg:0,t:0,fromYaw:0};return true;}
@@ -99,12 +103,12 @@ export class PedDirectStockScene{
   return true;
  }
  updateVehicle(dt:number):boolean{
-  if(this.phase==='delivery-approach'){if(this.drive(DROP_Z,dt)){this.stopLoop();this.phase='delivery-lower';void this.audio.playYard('machine.mast_up',{volume:.3});}return true;}
-  if(this.phase==='delivery-lower'){if(this.lift(DROP_LIFT,dt)){this.exactReparent(this.scene);this.phase='delivery-withdraw';this.motor(true);void this.audio.playYard('machine.forks_out',{volume:.55});}return true;}
+  if(this.phase==='delivery-approach'){if(this.drive(this.dropZ,dt)){this.stopLoop();this.phase='delivery-lower';void this.audio.playYard('machine.mast_up',{volume:.3});}return true;}
+  if(this.phase==='delivery-lower'){if(this.lift(this.dropLift,dt)){this.exactReparent(this.scene);this.phase='delivery-withdraw';this.motor(true);void this.audio.playYard('machine.forks_out',{volume:.55});}return true;}
   if(this.phase==='delivery-withdraw'){if(this.lift(0,dt)&&this.drive(FORK_PARK_Z,dt)){this.stopLoop();this.phase='release-ready';}return true;}
-  if(this.phase==='collect-approach'){if(this.drive(DROP_Z,dt)){this.stopLoop();this.phase='collect-lift';this.t=0;}return true;}
+  if(this.phase==='collect-approach'){if(this.drive(this.dropZ,dt)){this.stopLoop();this.phase='collect-lift';this.t=0;}return true;}
   if(this.phase==='collect-lift'){
-   if(this.t===0&&this.lift(DROP_LIFT,dt)){const pre=this.pack.root.getWorldPosition(new T.Vector3());this.exactReparent(this.socket);this.reparentError=Math.max(this.reparentError,pre.distanceTo(this.pack.root.getWorldPosition(new T.Vector3())));this.t=1;void this.audio.playYard('machine.forks_in',{volume:.55});}
+   if(this.t===0&&this.lift(this.dropLift,dt)){const pre=this.pack.root.getWorldPosition(new T.Vector3());this.exactReparent(this.socket);this.reparentError=Math.max(this.reparentError,pre.distanceTo(this.pack.root.getWorldPosition(new T.Vector3())));this.t=1;void this.audio.playYard('machine.forks_in',{volume:.55});}
    if(this.t===1&&this.lift(.24,dt)){this.phase='collect-withdraw';this.motor(true);}return true;
   }
   if(this.phase==='collect-withdraw'){if(this.drive(FORK_PARK_Z,dt)){this.stopLoop();this.phase='complete';}return true;}
@@ -126,13 +130,13 @@ export class PedDirectStockScene{
  }
  updateStrap(actor:Actor,people:PedestrianActors,solids:readonly PedestrianSolid[],dt:number){
   if(this.phase!=='release'&&this.phase!=='strap')return false;
-  const release=this.pack.root.getObjectByName('Anchor_StrapRelease');const hand=release?.getWorldPosition(new T.Vector3())??new T.Vector3(RACK.x+.075,.71,RACK.z+.165);const goal=new T.Vector3(hand.x,0,hand.z+.53);
+  const release=this.pack.root.getObjectByName('Anchor_StrapRelease');const hand=release?.getWorldPosition(new T.Vector3())??new T.Vector3(this.bay.x+.075,.71,this.bay.z+.165);const goal=new T.Vector3(hand.x,0,hand.z+.53);
   if(this.t===0){if(!this.crewMove(actor,goal,people,solids,dt,Math.PI,undefined))return true;this.t=.0001;}
   this.t+=dt;this.crewMove(actor,goal,people,solids,dt,Math.PI,hand);
   const mesh=this.pack.root.getObjectByName('Ratchet_WindingGrip');if(mesh)mesh.rotation.x=eased(Math.min(1,this.t/(fast()?.03:.38)))*.45;
   if(this.t>=(fast()?.06:.68)){
    if(this.phase==='release'){
-    this.pack.setStrapped(false);this.pack.mesh.visible=false;for(let i=0;i<D;i++){this.posePacked(i);this.panels[i].visible=true;}this.strapRoll.visible=true;this.phase='work';
+    this.pack.setStrapped(false);this.pack.mesh.visible=false;for(let i=0;i<this.D;i++){this.posePacked(i);this.panels[i].visible=true;}this.strapRoll.visible=true;this.phase='work';
    }else{
     this.pack.setStrapped(true);this.pack.mesh.visible=true;for(const p of this.panels)p.visible=false;this.strapRoll.visible=false;this.phase='collect-ready';
    }
@@ -186,7 +190,7 @@ export class PedDirectStockScene{
   if(q===1){m.leg++;m.t=0;complete=m.reverse?m.leg>5:m.leg>4;}
   if(!complete)return null;
   this.micro=null;this.phase='work';
-  if(m.reverse){this.posePacked(m.index);this.onRack.add(m.index);if(this.onRack.size===D)this.phase='strap-ready';return 'repacked';}
+  if(m.reverse){this.posePacked(m.index);this.onRack.add(m.index);if(this.closing&&this.onRack.size===this.D)this.phase='strap-ready';return 'repacked';}
   p.position.copy(this.readyPosition(m.index));p.rotation.set(0,0,0);this.onRack.delete(m.index);return 'extracted';
  }
  dispose(){this.stopLoop();this.scene.remove(this.strapRoll);this.strapRoll.traverse(o=>{if(o instanceof T.Mesh){o.geometry.dispose();(o.material as T.Material).dispose();}});this.pack.dispose();this.pack.root.removeFromParent();for(const p of this.panels)this.scene.remove(p);this.source.geometry.dispose();this.source.material.dispose();this.driver.dispose();this.fork.dispose();}

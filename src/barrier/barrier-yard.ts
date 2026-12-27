@@ -17,7 +17,7 @@ export const SITE_CAMERA={tall:{fov:50,offset:[-3.4,8.6,10]},wide:{fov:42,offset
  * compound jobs also stack touring trunks on the pallets already in the way there. */
 const compoundTrunks=(xs:readonly number[]):YardPlace[]=>xs.flatMap(x=>[-.55,1.15].flatMap((z,i)=>[.085,.43].map((y,k):YardPlace=>['trunk',x,y,z,Math.PI/2+(i+k-1)*.05])));
 /** Where the pallets stand; the crew walk round the same ones. */
-export const kitCaseX=(family:BarrierFamily,level:number):readonly number[]=>family==='met'&&level===3?[2.3,2.9]:[2.7,3.9];
+export const kitCaseX=(family:BarrierFamily,level:number):readonly number[]=>family==='met'&&level>1?[2.575]:[2.7,3.9];
 const PROPS:Record<BarrierFamily,readonly YardPlace[]>={
  ped:[['van',8.4,0,-2.2,0],['bin',5.35,0,-5.3,.04],['bin',6.15,0,-5.35,-.05],['fire',7.1,0,-5.2,0]],
  mojo:[['trunk',4.75,0,-4.7,.06],['trunk',5.65,0,-4.75,-.08],['trunk',4.78,.345,-4.71,-.04],['fire',-6.1,0,-1.9,Math.PI/2],['van',8.7,0,-2.4,0]],
@@ -34,7 +34,7 @@ export function barrierYard(family:BarrierFamily,level:1|2|3,venue:BarrierVenue)
  // The kit compound beside the lane.
  if(family==='met'||family==='heras')ground.push({w:3.4,d:6.5,top:.005,x:3.45,z:.28,kind:'track',tint:'#8b969d',tile:3.4});
  // Where the stock carrier stands.
- ground.push({w:3.05,d:3.35,top:.006,x:-3.58,z:2.9,kind:'track',tint:'#8d989a',tile:3.35});
+ ground.push({w:3.05,d:3.35,top:.006,x:family==='ped'&&level>1?-4.05:-3.58,z:family==='met'?2.3:2.9,kind:'track',tint:'#8d989a',tile:3.35});
  return {
   name:venue.name+' yard',ground,
   lines:family==='mojo'?[]:[-2.08,1.04].map(x=>[.05,20,x,3.6] as const),
