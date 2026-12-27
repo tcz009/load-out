@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CREW_KITS, type CrewKitDef } from '../game/progression';
 import { JIM_V3_SCALE, JimV3, loadJimV3, readyJimV3 } from './jim-v3';
+import type { JimRide } from './jim-ride';
 import { JimWalk, type WalkEnd } from './jim-walk';
 import { ModelBuilder } from './model-builder';
 import {
@@ -268,6 +269,12 @@ export class GafferRig {
   private detailedTemplateRequested = false;
   private v3: JimV3 | null = null;
   private walk: JimWalk | null = null;
+  /** Which way he would like to face, how long he has not, and how far his head makes up for it. */
+  private facing: number | null = null;
+  private tea: 'in hand' | THREE.Object3D | null = null;
+  private truck: { x: number; y: number; z: number; yaw: number } | null = null;
+  private askew = 0;
+  private glance = 0;
   /** Head lifted to a player whose view is above him, from the end of a walk until he is next placed. */
   private lift = 0;
   private liftGoal = 0;
@@ -418,6 +425,7 @@ export class GafferRig {
     const { current, generation } = this.reactions.snapshot();
     this.v3 = new JimV3(template, kit, kit.id !== CREW_KITS[0].id, current === 'idle' ? generation : -1);
     this.root.add(this.v3.root);
+    if (this.tea) this.setTea(this.tea);
   }
 
   /** Release what belongs to this Jim alone; the loaded model itself is shared. */
@@ -626,6 +634,7 @@ export class GafferRig {
   /** Boots on this exact spot. Only walkTo takes him off it. */
   standAt(x: number, groundY: number, z: number): void {
     this.walk = null;
+    this.facing = null;
     this.lift = this.liftGoal = 0;
     this.baseY = groundY;
     this.root.position.set(x, groundY, z);
@@ -633,7 +642,47 @@ export class GafferRig {
 
   /** Turns him on his spot. While he walks, his path decides which way he faces. */
   setFacing(yaw: number): void {
+    this.facing = null;
     if (!this.walk) this.root.rotation.y = yaw;
+  }
+
+  /** Keeps him turned to somebody who moves: eyes and head first, then he steps round. His boots never swivel. */
+  faceTo(yaw: number): void {
+    if (!this.v3) this.setFacing(yaw);
+    else this.facing = yaw;
+  }
+
+  /** His mug: in his hand as he turns up, or standing on his case for him to pick up. Null and he goes without. */
+  setTea(tea: 'in hand' | THREE.Object3D | null): void {
+    this.tea = tea;
+    if (!this.v3) return;
+    if (tea === 'in hand') this.v3.brew().carry();
+    else if (tea) this.v3.brew().standOn(tea);
+    else this.v3.tea?.leave();
+  }
+  /** He has turned away from the case he wants his mug from, or wants to put it back on. */
+  get wantsCase(): boolean { return this.v3?.tea?.wantsCase ?? false; }
+  get reaching(): boolean { return this.v3?.tea?.reaching ?? false; }
+
+  /** Puts him in the space of the truck he is getting into; null once both boots are back on the ground. */
+  rideIn(truck: { x: number; y: number; z: number; yaw: number } | null): JimRide | null {
+    if (!this.v3) return null;
+    this.truck = truck;
+    if (truck) { this.facing = null; this.baseY = truck.y; this.root.position.set(truck.x, truck.y, truck.z); this.root.rotation.y = truck.yaw; }
+    return this.v3.mount();
+  }
+
+  private stepRound(step: number): void {
+    const wanted = this.facing;
+    const off = wanted === null ? 0 : Math.atan2(Math.sin(wanted - this.root.rotation.y), Math.cos(wanted - this.root.rotation.y));
+    const glance = this.walk ? 0 : clamp(off, -0.6, 0.6);
+    this.glance += (glance - this.glance) * (1 - Math.exp(-6 * step));
+    if (wanted === null || this.walk || this.reaching) return;
+    this.askew = Math.abs(off) > 0.16 ? this.askew + step : 0;
+    if (Math.abs(off) < 0.5 && this.askew < 1.6) return;
+    const { x, z } = this.root.position;
+    this.askew = 0;
+    this.walkTo({ x, z, yaw: wanted });
   }
 
   get canWalk(): boolean { return !!this.v3 && !this.walk; }
@@ -644,6 +693,7 @@ export class GafferRig {
     if (!this.v3 || this.walk) return false;
     const { x, z } = this.root.position;
     this.liftGoal = lift;
+    this.facing = null;
     this.walk = new JimWalk(this.v3.gait, { x, z, yaw: this.root.rotation.y }, end, this.baseY, this.root.scale.x * JIM_V3_SCALE, path);
     return true;
   }
@@ -689,6 +739,7 @@ export class GafferRig {
     this.jaw = damp(this.jaw, target, step, target > this.jaw ? 38 : 28);
     const e = this.expr;
     this.root.position.y = this.baseY;
+    this.stepRound(step);
     const walk = this.walk;
     if (walk) {
       walk.advance(step);
@@ -699,6 +750,7 @@ export class GafferRig {
     if (!walk || walk.arriving) this.lift += (this.liftGoal - this.lift) * (1 - Math.exp(-4 * step));
     this.v3.update(step, {
       walk,
+      riding: this.truck !== null,
       talking,
       reaction,
       reactionGeneration: this.reactions.snapshot().generation,
@@ -708,7 +760,7 @@ export class GafferRig {
       blink: Math.max(this.lastBlink, e.eyeSquint * 0.6),
       browRaise: e.browRaise,
       headPitch: e.headPitch + e.nod * Math.sin(this.time * 7) * 0.07 - this.lift,
-      headYaw: e.headYaw + (walk?.look ?? 0),
+      headYaw: e.headYaw + (walk?.look ?? 0) + (this.truck ? this.v3.ride?.feel.look ?? 0 : 0) + this.glance,
       headRoll: e.headRoll,
     });
   }

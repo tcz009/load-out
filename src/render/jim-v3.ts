@@ -4,16 +4,20 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { PUBLIC_BASE_URL } from '../assets/public-base';
 import type { CrewKitDef } from '../game/progression';
 import type { GafferReactionName } from './gaffer-animation';
-import { JimLegs, readJimGait, type JimGait, type JimWalk } from './jim-walk';
+import { readJimGait, type JimGait } from './jim-gait';
+import { JimTea } from './jim-mug';
+import { JimRide } from './jim-ride';
+import { JimLegs, type JimWalk } from './jim-walk';
 
 /** The one approved 3D Jim. Nothing else may draw a second one. */
 export const JIM_V3_FILENAME = 'jim-v3-mobile-cbe752d8.glb';
 export const JIM_V3_SHA256 = 'cbe752d81728b0e415fd09bcce4e78a23bef78093355c74baf24352455b22394';
 /** Authored at 1.79 m; the bay is drawn larger than life, so match the height the camera already frames. */
 export const JIM_V3_SCALE = 2.156;
-/** Authored body clips in use. Walk only ever plays under planned footsteps (jim-walk.ts), never on its own. */
+/** Authored body clips in use. Walk gives his own carriage; the recorded gait (jim-gait.ts) moves it, only ever under planned footsteps. */
 export const JIM_V3_CLIPS = { idle: 'Idle', talk: 'Talk', wave: 'Wave', cheer: 'ThumbsUp', point: 'Point', walk: 'Walk' } as const;
 type JimClip = keyof typeof JIM_V3_CLIPS;
+type JimMove = 'stopL' | 'stopR';
 
 const URL_V3 = `${PUBLIC_BASE_URL}assets/models/gaffer/${JIM_V3_FILENAME}`;
 const RETRY_MS = [800, 4000];
@@ -89,6 +93,8 @@ export interface JimPerformance {
   headPitch: number; headYaw: number; headRoll: number;
   /** Set while he is walking somewhere; its feet are in world space. */
   walk?: JimWalk | null;
+  /** He is getting into, driving or getting out of his forklift. */
+  riding?: boolean;
 }
 
 /** Skinned Jim V3: authored body clips, with the face and small head beats driven live. */
@@ -96,10 +102,16 @@ export class JimV3 {
   readonly root = new THREE.Group();
   readonly head: THREE.Object3D;
   readonly gait: JimGait;
+  /** Made the first time he has a brew. */
+  tea: JimTea | null = null;
+  /** Made the first time he gets into a forklift. */
+  ride: JimRide | null = null;
   private readonly legs: JimLegs;
+  private readonly model: THREE.Object3D;
   private readonly mixer: THREE.AnimationMixer;
   private readonly actions = {} as Record<JimClip, THREE.AnimationAction>;
   private readonly weights: Record<JimClip, number> = { idle: 1, talk: 0, wave: 0, cheer: 0, point: 0, walk: 0 };
+  private readonly stops = {} as Record<JimMove, THREE.AnimationAction>;
   private readonly faces: THREE.Mesh[] = [];
   private readonly ownMaterials: THREE.Material[] = [];
   private readonly headPose = new THREE.Quaternion();
@@ -129,18 +141,26 @@ export class JimV3 {
       }
     });
     this.head = model.getObjectByName('head') ?? model;
+    this.model = model;
     this.legs = new JimLegs(model);
     this.mixer = new THREE.AnimationMixer(model);
     for (const key of Object.keys(JIM_V3_CLIPS) as JimClip[]) {
-      const action = this.mixer.clipAction(source.clips.get(JIM_V3_CLIPS[key])!);
+      const action = this.mixer.clipAction(key === 'walk' ? source.gait.clips.walk : source.clips.get(JIM_V3_CLIPS[key])!);
       if (key === 'walk') action.timeScale = 0; // his steps set its time
       else if (key !== 'idle' && key !== 'talk') { action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; }
       action.play().setEffectiveWeight(this.weights[key]);
       this.actions[key] = action;
     }
+    for (const key of ['stopL', 'stopR'] as const) {
+      this.stops[key] = this.mixer.clipAction(source.gait.clips[key]).play().setEffectiveWeight(0);
+      this.stops[key].timeScale = 0;
+    }
     this.mixer.update(0); // a natural stance from the very first frame, even when motion is frozen
     this.headPose.copy(this.head.quaternion);
   }
+
+  mount(): JimRide { return (this.ride ??= new JimRide(this.model, this.legs, this.gait)); }
+  brew(): JimTea { return (this.tea ??= new JimTea(this.model)); }
 
   update(step: number, now: JimPerformance): void {
     if (now.reactionGeneration !== this.seenGeneration) {
@@ -162,23 +182,32 @@ export class JimV3 {
       total += this.weights[key];
     }
     // Walking takes over from whatever he was doing, and hands back, at the pace of his first and last steps.
-    const stride = now.walk?.weight ?? 0;
-    for (const key of Object.keys(this.weights) as JimClip[]) this.actions[key].setEffectiveWeight((this.weights[key] / (total || 1)) * (1 - stride));
+    const stride = now.walk?.weight ?? 0, stop = now.walk?.stopping ?? 0;
+    for (const key of Object.keys(this.weights) as JimClip[]) this.actions[key].setEffectiveWeight((this.weights[key] / (total || 1)) * (1 - stride - stop));
     this.actions.walk.setEffectiveWeight(stride);
+    for (const key of ['stopL', 'stopR'] as const) {
+      this.stops[key].setEffectiveWeight(now.walk && key === `stop${now.walk.last}` ? stop : 0);
+      if (now.walk) this.stops[key].time = now.walk.stopPhase;
+    }
     if (now.walk) this.actions.walk.time = now.walk.phase * this.actions.walk.getClip().duration;
 
     // Head beats sit on top of the clip, so take the last one off before the mixer blends the next frame.
     this.head.quaternion.copy(this.headPose);
     this.legs.release();
+    this.tea?.release();
+    this.ride?.release();
     this.mixer.update(step);
     this.headPose.copy(this.head.quaternion);
     this.head.quaternion.multiply(this.beat.setFromEuler(this.euler.set(now.headPitch, now.headYaw, now.headRoll)));
-    if (now.walk) this.legs.place(now.walk.feet, step);
+    if (now.riding) this.mount().pose(step, this.gesture !== null);
+    else if (now.walk) this.legs.place(now.walk.feet, step);
+    this.tea?.update(step, { talking: now.talking, busy: !!now.walk || this.gesture !== null });
+    const sip = this.tea?.drinking ?? 0;
 
     this.morph('jawOpen', now.jaw);
-    this.morph('mouthNarrow', now.narrow);
+    this.morph('mouthNarrow', Math.max(now.narrow, sip * 0.45));
     this.morph('smile', 0.12 + now.wide * 0.25 + (this.gesture === 'cheer' || this.gesture === 'wave' ? 0.22 : 0));
-    this.morph('blink', now.blink);
+    this.morph('blink', Math.max(now.blink, sip > 0.4 ? (sip - 0.4) * 1.3 : 0));
     this.morph('browUp', now.browRaise * 5);
   }
 
@@ -189,6 +218,7 @@ export class JimV3 {
 
   dispose(): void {
     this.mixer.stopAllAction();
+    this.tea?.dispose();
     this.root.traverse((object) => { if (object instanceof THREE.SkinnedMesh) object.skeleton.dispose(); });
     for (const material of this.ownMaterials) material.dispose();
   }

@@ -2,7 +2,9 @@ import {JimReactions,frenzyImpactKind,JIM_IDLE_CUE} from '../game/jim-reactions'
 import {thumbAxes,proportionalDriveSpeed} from './drive-input';
 import {leverValue,placeStick,showLever} from '../plant/drive-controls';
 import {disposeSceneResources,releaseBorrowedResources,type Owned} from '../render/dispose-scene';
+import { teaShift } from '../render/jim-mug';
 import { SiteJim } from '../render/site-jim';
+import { JimDrive, YARD_KERB, driveShift } from './jim-truck';
 import { FRENZY_TRUCK_X, drivesIntoJim, frenzyJimSpot, type Spot } from './jim-spot';
 import type { CrewKitDef } from '../game/progression';
 import {PUBLIC_BASE_URL} from '../assets/public-base';
@@ -189,6 +191,11 @@ export class ForkliftFrenzy {
   private ghost: THREE.Group | null = null;
   private jim: SiteJim | null = null;
   private jimSpot: Spot = { x: 0, z: 0 };
+  /** On some shifts he has a truck of his own to move. */
+  private jimDrive: JimDrive | null = null;
+  /** How far the follow view has turned to watch him, 0 to 1, and how long the controls have been left alone. */
+  private watching = 0;
+  private handsOff = 0;
   private readonly crewKit: CrewKitDef;
   /** Seconds of opening brief left; the clock waits for it unless you drive off. */
   private briefing = 0;
@@ -843,6 +850,8 @@ export class ForkliftFrenzy {
       this.fork.z - Math.cos(this.fork.heading) * 7,
     );
     this.camLook.set(this.fork.x + Math.sin(this.fork.heading) * 2.3, 1.2, this.fork.z + Math.cos(this.fork.heading) * 2.3);
+    // Jim takes up his mark facing the player, so the real camera has to be there from the first frame.
+    this.camera.position.copy(this.camPos);
     this.resize();
     this.startForkliftAudio();
     // Telehandler has its own separate playable shifts; standard forklift cue here.
@@ -859,6 +868,7 @@ export class ForkliftFrenzy {
 
   private clearLevel(): void {
     this.jim?.dispose(this.borrowed);this.jim=null;
+    this.jimDrive?.dispose();this.jimDrive=null;this.watching=0;this.handsOff=0;
     this.stopForkliftAudio({ withStopSound: false });
     if (this.mastLoop) {
       this.mastLoop.stop(0.05);
@@ -1066,8 +1076,25 @@ export class ForkliftFrenzy {
     this.jimSpot = spot;
     this.jim = new SiteJim(this.scene, {
       kit: this.crewKit, x: spot.x, y: 0.045, z: spot.z, reducedMotion: this.gafferReducedMotion,
-      voice: () => this.audio.getVoicePlaybackState(),
+      voice: () => this.audio.getVoicePlaybackState(), tea: teaShift(this.level.number),
     });
+    if (!driveShift(this.level.number)) return;
+    this.openBackGate(spot.x);
+    const drive = this.jimDrive = new JimDrive(this.scene, spot);
+    // He leaves once the shift is moving, and only when the way to his truck is clear.
+    this.jim.errand = (rig, dt, talking) => drive.update(rig, dt, talking, this.mode === 'play' && !this.finishing && Math.min(...[0, 1.5, 3].map((d) => Math.hypot(this.fork.x - spot.x, this.fork.z - spot.z + d))) > 4.5);
+  }
+
+  /** A gap in the back kerb and the road behind it, for Jim's truck. The player's own yard is the same size as ever. */
+  private openBackGate(x: number): void {
+    const kerb = this.world.children.find((o) => o.position.z === YARD_KERB && o instanceof THREE.Mesh);
+    kerb?.removeFromParent();
+    if (kerb instanceof THREE.Mesh) kerb.geometry.dispose();
+    const left = -13.9, right = 14.2, gap = 1.1;
+    for (const [a, b] of [[left, x - gap], [x + gap, right]]) addBox(this.world, [b - a, 0.42, 0.16], [(a + b) / 2, 0.21, YARD_KERB], '#ffd94e');
+    const env = ENV[this.level.environment];
+    addBox(this.world, [46, 0.06, 11.4], [x + 11, 0.015, -14.85], env.pad, { rough: 0.95, shadow: false });
+    for (let n = 0; n < 14; n += 1) addBox(this.world, [1.4, 0.02, 0.08], [x - 9 + n * 3, 0.055, -15.9], '#fff5cf', { shadow: false });
   }
 
   private gameUiHtml(): string {
@@ -1263,7 +1290,7 @@ export class ForkliftFrenzy {
         if (!this.reactions.impact(frenzyImpactKind(lorryContact,this.carry),this.elapsed,events=>this.sayCues([...events]))) this.sayCues(this.carry ? ['mistake.bump', 'forklift.drop'] : ['mistake.bump']);
       }
       fk.speed = 0;
-    } else if (drivesIntoJim(this.jimSpot, fk, { x: nx, z: nz }, fk.heading, (this.rig?.mastPivot.position.z ?? 1.4) + this.spec.forkLength)) {
+    } else if ([this.jimDrive?.away ? this.jim!.at : this.jimSpot, this.jim?.caseSpot, ...(this.jimDrive?.path ?? [])].some((at) => at && drivesIntoJim(at, fk, { x: nx, z: nz }, fk.heading, (this.rig?.mastPivot.position.z ?? 1.4) + this.spec.forkLength))) {
       this.easterUnsafeContact=true;
       // Jim holds his ground. No damage and no lost points, the truck just stops short of him.
       fk.speed = 0;
@@ -1726,6 +1753,11 @@ export class ForkliftFrenzy {
   }
 
   private updateCamera(dt: number): void {
+    // While his hands are off the controls the player watches Jim take his truck round; touching anything ends it.
+    const { throttle, steer, lift, tilt, shift } = this.input;
+    this.handsOff = throttle || steer || lift || tilt || shift || this.joystick.pointer !== null ? 0 : this.handsOff + dt;
+    const watch = this.jimDrive?.away && this.handsOff > 1.2 && this.mode === 'play' && !this.finishing;
+    this.watching = THREE.MathUtils.clamp(this.watching + (watch ? dt / 1.8 : -dt / 0.4), 0, 1);
     const fk = this.fork;
     const forward = new THREE.Vector3(Math.sin(fk.heading), 0, Math.cos(fk.heading));
     const pos = new THREE.Vector3(fk.x, 0, fk.z);
@@ -1746,6 +1778,12 @@ export class ForkliftFrenzy {
       goalPos.y = closeUp ? 4.2 : 5.2;
       goalLook = pos.clone().addScaledVector(forward, closeUp ? 1.7 : 2.3).setY(1.2);
       goalFov = closeUp ? 42 : 49;
+      if (this.watching > 0 && this.jim) {
+        const { x, z } = this.jim.at, w = THREE.MathUtils.smootherstep(this.watching, 0, 1);
+        goalLook.lerp(new THREE.Vector3(x, 0.5, z), w);
+        const near = THREE.MathUtils.radToDeg(2 * Math.atan(4.4 / Math.hypot(x - goalPos.x, z - goalPos.z)));
+        goalFov += (THREE.MathUtils.clamp(near, 16, goalFov) - goalFov) * w;
+      }
     } else if (this.cameraMode === 'forks') {
       const side = new THREE.Vector3(forward.z, 0, -forward.x);
       const base = this.rig?.mastPivot.position.z ?? 1.4;

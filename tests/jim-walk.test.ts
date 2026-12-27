@@ -23,7 +23,20 @@ async function walkingJim(frame = STEP) {
   const tick = () => { time += frame; rig.update(frame, time); rig.root.updateMatrixWorld(true); };
   for (let i = 0; i < 30; i += 1) tick();
   expect(rig.walkTo({ x: 2.3, z: 5.6, yaw: 0.45 })).toBe(true);
-  return { rig, at, tick };
+  const soles = () => {
+    const out = new Map<string, THREE.Vector3>();
+    model.traverse((o) => {
+      if (!(o instanceof THREE.SkinnedMesh)) return;
+      const { position, skinIndex } = o.geometry.attributes;
+      for (let i = 0; i < position.count; i += 1) {
+        if (position.getY(i) > 0.006) continue;
+        const name = o.skeleton.bones[skinIndex.getX(i)].name;
+        out.set(`${name.endsWith('L') ? 'L' : 'R'}${i}`, o.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(o.matrixWorld));
+      }
+    });
+    return out;
+  };
+  return { rig, at, soles, tick };
 }
 
 describe('Jim walks with planted feet', () => {
@@ -36,29 +49,55 @@ describe('Jim walks with planted feet', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each([60, 20])('keeps each boot where it lands and always has one down, at %i frames a second', async (fps) => {
-    const { rig, at, tick } = await walkingJim(1 / fps);
-    const flat = { L: at('toeL').y, R: at('toeR').y };
-    const down: Record<Side, THREE.Vector3 | null> = { L: null, R: null }, landings: Record<Side, number> = { L: 0, R: 0 };
-    let slide = 0, sunk = 0;
+  it.each([60, 20])('keeps every part of each sole where it touched, on the ground and never through it, at %i frames a second', async (fps) => {
+    const { rig, soles, tick } = await walkingJim(1 / fps);
+    const held = new Map<string, { x: number; z: number }>(), landings: Record<Side, number> = { L: 0, R: 0 };
+    let worst = 0, sunk = 0, moved = 0, touches = 0;
+    let before = new Map<string, THREE.Vector3>(), wasDown = { L: true, R: true };
     while (rig.walking) {
       tick();
-      let planted = 0;
-      for (const side of ['L', 'R'] as const) {
-        const toe = at(`toe${side}`);
-        sunk = Math.max(sunk, flat[side] - toe.y);
-        if (toe.y - flat[side] > 0.008 * SIZE) { down[side] = null; continue; }
-        planted += 1;
-        if (!down[side]) { down[side] = toe.clone(); landings[side] += 1; }
-        slide = Math.max(slide, Math.hypot(toe.x - down[side]!.x, toe.z - down[side]!.z));
+      const now = soles(), down = { L: false, R: false };
+      for (const [key, p] of now) {
+        const height = (p.y - GROUND) / SIZE, side = key[0] as Side;
+        sunk = Math.max(sunk, -height);
+        if (height > 0.002) { held.delete(key); continue; }
+        down[side] = true;
+        const was = before.get(key);
+        if (was && held.has(key)) { moved += Math.hypot(p.x - was.x, p.z - was.z) / SIZE; touches += 1; }
+        if (!held.has(key)) held.set(key, { x: p.x, z: p.z });
+        const from = held.get(key)!;
+        worst = Math.max(worst, Math.hypot(p.x - from.x, p.z - from.z) / SIZE);
       }
-      expect(planted).toBeGreaterThan(0);
+      for (const side of ['L', 'R'] as const) if (down[side] && !wasDown[side]) landings[side] += 1;
+      expect(down.L || down.R).toBe(true);
+      before = now; wasDown = down;
     }
-    expect(landings.L).toBeGreaterThan(3);
-    expect(landings.R).toBeGreaterThan(3);
-    // Toe joint, over a whole footfall, on a 1.79 m man: the toe lifting off and settling is inside this.
-    expect(slide / SIZE).toBeLessThan(0.05);
-    expect(sunk / SIZE).toBeLessThan(0.02);
+    expect(landings.L).toBeGreaterThan(2);
+    expect(landings.R).toBeGreaterThan(2);
+    // On a 1.79 m man: no part of a sole drifts a centimetre while it is down, and on average it holds still.
+    expect(worst).toBeLessThan(0.012);
+    expect((moved / touches) * fps).toBeLessThan(0.005);
+    expect(sunk).toBeLessThan(0.0005);
+  });
+
+  it('straightens the standing knee, rolls off the toe, and moves unevenly like a person', async () => {
+    const { rig, at, tick } = await walkingJim();
+    const knees: number[] = [], heels: number[] = [], speeds: number[] = [];
+    let last = at('hips');
+    for (let i = 0; rig.walking; i += 1) {
+      tick();
+      const knee = at('shinL'), hips = at('hips');
+      if (i > 70 && i < 200) {
+        knees.push(180 - THREE.MathUtils.radToDeg(at('thighL').sub(knee).angleTo(at('footL').sub(knee))));
+        heels.push((at('footL').y - GROUND) / SIZE);
+        speeds.push(Math.hypot(hips.x - last.x, hips.z - last.z) / STEP / SIZE);
+      }
+      last = hips;
+    }
+    expect(Math.min(...knees)).toBeLessThan(20);
+    expect(Math.max(...knees)).toBeGreaterThan(65);
+    expect(Math.max(...heels) - Math.min(...heels)).toBeGreaterThan(0.1);
+    expect(Math.max(...speeds) - Math.min(...speeds)).toBeGreaterThan(0.2);
   });
 
   it('gathers speed, stops exactly on his mark facing the player, and nothing pops', async () => {
@@ -78,11 +117,11 @@ describe('Jim walks with planted feet', () => {
         last.set(bone, { p, d });
       }
     }
-    expect(speeds[2]).toBeLessThan(0.1);
+    expect(speeds[2]).toBeLessThan(0.2); // his weight goes over one boot first
     expect(top).toBeGreaterThan(0.65);
     expect(top).toBeLessThan(1.1);
     expect(jerk).toBeLessThan(0.04);
-    expect(seconds).toBeLessThan(4.8);
+    expect(seconds).toBeLessThan(5);
     expect(rig.root.position.x).toBeCloseTo(2.3, 2);
     expect(rig.root.position.z).toBeCloseTo(5.6, 2);
     expect(rig.root.rotation.y).toBeCloseTo(0.45, 2);
@@ -97,6 +136,32 @@ describe('Jim walks with planted feet', () => {
     for (let i = 0; i < 170; i += 1) tick();
     expect(rig.root.rotation.y).toBeLessThan(0.2);
     expect(face()).toBeGreaterThan(rig.root.rotation.y + 0.15);
+  });
+
+  it('looks round at a player who moves, then steps round to them without swivelling on his boots', async () => {
+    const { rig, soles, tick } = await walkingJim();
+    rig.standAt(0, GROUND, 0); rig.setFacing(0); tick();
+    rig.faceTo(0.3);
+    for (let i = 0; i < 30; i += 1) tick();
+    expect(rig.walking).toBe(false); // his head is enough for a small move
+    expect(rig.root.rotation.y).toBe(0);
+    rig.faceTo(1.9);
+    let before = soles(), moved = 0, touches = 0, turned = false;
+    for (let i = 0; i < 200; i += 1) {
+      tick(); turned ||= rig.walking;
+      const now = soles();
+      for (const [key, p] of now) {
+        const was = before.get(key)!;
+        if (p.y - GROUND > 0.002 * SIZE || was.y - GROUND > 0.002 * SIZE) continue;
+        moved += Math.hypot(p.x - was.x, p.z - was.z) / SIZE; touches += 1;
+      }
+      before = now;
+    }
+    expect(turned).toBe(true);
+    expect(rig.walking).toBe(false);
+    expect(rig.root.rotation.y).toBeCloseTo(1.9, 2);
+    expect(Math.hypot(rig.root.position.x, rig.root.position.z)).toBeLessThan(0.001);
+    expect((moved / touches) * 60).toBeLessThan(0.002);
   });
 
   it('a new job puts him straight back on his spot', async () => {
