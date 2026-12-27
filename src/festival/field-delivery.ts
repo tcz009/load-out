@@ -14,3 +14,5 @@ export function fieldDeliveryDrive(pose:FieldDeliveryPose,axes:DriveAxes,dt:numb
   return {x:limit(pose.x+Math.sin(mid)*speed*seconds,36.5,44),z:limit(pose.z+Math.cos(mid)*speed*seconds,-23,27),heading};
 }
 export function fieldDeliveryDistance(x:number,z:number){return Math.hypot(x-FIELD_DELIVERY_TARGET[0],z-FIELD_DELIVERY_TARGET[2]);}
+/** The landing is behind the machine, so driving on only takes it further away. */
+export function fieldDeliveryBehind(x:number,z:number,heading:number){return (FIELD_DELIVERY_TARGET[0]-x)*Math.sin(heading)+(FIELD_DELIVERY_TARGET[2]-z)*Math.cos(heading)<0;}

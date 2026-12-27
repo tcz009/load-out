@@ -1327,7 +1327,7 @@ export class TrussMaster {
     this.hubEl.innerHTML = `
       <div class="tm-hub-panel">
         <div class="tm-hub-hero">
-          <span class="tm-eyebrow">CONSTRUCTION PUZZLES · LOAD OUT v2.0</span>
+          <span class="tm-eyebrow">CONSTRUCTION PUZZLES</span>
           <h1>Build it.<br /><span>Blueprints to glory.</span></h1>
           <p class="tm-hub-lead">Base plates. Spigots. Corners. Clamps, lights and LED walls. Assemble real trusses by hand across 20 blueprints, nine ways to play — then design your own rig in Blueprint Studio.</p>
           <div class="tm-hub-stats">
