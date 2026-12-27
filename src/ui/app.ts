@@ -142,6 +142,7 @@ import { LevelSession, totalManifestItems, type GhostInfo, type ManifestRow } fr
 import { readShift, writeShift } from '../game/shift-storage';
 import { AdaptiveQualityMonitor } from '../game/adaptive-quality';
 import { setJobQuality } from '../render/job-quality';
+import { setFxQuality } from '../fx/fx-core';
 import { TetrisSession } from '../game/tetris';
 import type { GameMode, LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game/types';
 import { VEHICLES, VEHICLE_BY_ID, vehicleDef } from '../game/vehicles';
@@ -1040,6 +1041,7 @@ export class LoadOutApp {
     this.adaptiveQuality.setSetting(this.save.settings.quality, performance.now());
     setJobQuality(this.save.settings.quality);
     this.scene.setQuality(quality, window.devicePixelRatio || 1);
+    setFxQuality(quality);
     this.scene.setAutoOrbit(this.screen !== 'game');
   }
 

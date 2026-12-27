@@ -8,6 +8,9 @@ import {TOURING_MODEL_URLS} from '../touring/touring-kit';
 import {bayFor,visualCue,type DroneState} from './drone-state';
 import {CITY_CAMERA,CITY_SKY,GATE_BAYS,MAX_ART_POINTS,bakeByMaterial,cityArtwork,createCityVenue} from './city-venue';
 import {CityYard,baySpot,deckSpot,stagedSpot,type Spot} from './city-yard';
+import {ShowFx} from '../fx/show-fx';
+import {fxQuality} from '../fx/fx-core';
+import {DRONE_SHOW} from '../fx/drone-show';
 const mat=(c:number,m=.1,r=.65)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const box=(p:T.Object3D,m:T.Material,w:number,h:number,d:number,x=0,y=0,z=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o;};
 const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -19,7 +22,7 @@ export class DroneScene{
  private van:VehicleRig;private work=new T.Group();private show=new T.Group();private cases:T.Group[]=[];private bays:T.Mesh[]=[];private displayKits:T.Group[]=[];
  private targets:T.Vector3[]= [];private reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;private live=false;private active=true;private showTick=0;private lastFrame=0;private raf=0;private dirty=true;
  private sun=new T.DirectionalLight(0xffe5c7,2.6);private hemi=new T.HemisphereLight(0xe0efff,0x293d46,1.6);
- private points:T.Points;private beamMeshes:T.Mesh[]=[];private positions=new Float32Array(MAX_ART_POINTS*3);private pointColors=new Float32Array(MAX_ART_POINTS*3);
+ private points:T.Points;private fx?:ShowFx;private fxTime=0;private fxPower=0;private positions=new Float32Array(MAX_ART_POINTS*3);private pointColors=new Float32Array(MAX_ART_POINTS*3);
  private lastState:DroneState|null=null;
  // City Celebration only: night venue, framing, rolling cases and the send-off.
  private city=false;private view:DroneView='crew';private venue=createCityVenue();private gate=new T.Group();private lamps:T.PointLight[]=[];private yard!:CityYard;private artCue=-1;private artAge=9;private fog=new T.Fog(CITY_SKY,40,78);private sky=new T.Color(CITY_SKY);
@@ -32,7 +35,7 @@ export class DroneScene{
   this.orbit=new OrbitControls(this.camera,this.renderer.domElement);this.orbit.enableDamping=true;this.orbit.maxPolarAngle=Math.PI*.49;this.orbit.minDistance=6;this.orbit.maxDistance=75;this.orbit.addEventListener('change',()=>this.dirty=true);
   this.van=new VehicleRig(vehicleDef('luton'),{primary:'#efc738',stripe:'#19283e'});this.van.root.position.set(3,-GROUND_Y,-6.5);this.van.setCameraSide(1);this.van.setDoorOpenness(1,true);this.van.setTailLiftTarget(-.7,true);this.work.add(this.van.root);void this.van.loadFleetModel().then(()=>{if(this.active){this.host.dataset.vehicle=this.van.getFleetState().status;this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}).catch(()=>{});
   this.buildWork();this.buildShow();this.yard=new CityYard(this.van,this.cases,-6.5);this.work.traverse(o=>{if(o instanceof T.Mesh){o.castShadow=true;o.receiveShadow=true;}});
-  batchStaticMeshes(this.work,new Set(this.bays));batchStaticMeshes(this.gate);for(const rack of this.displayKits){batchStaticMeshes(rack);for(const kit of rack.children)if(kit instanceof T.Group)batchStaticMeshes(kit);}batchStaticMeshes(this.show,new Set(this.beamMeshes));
+  batchStaticMeshes(this.work,new Set(this.bays));batchStaticMeshes(this.gate);for(const rack of this.displayKits){batchStaticMeshes(rack);for(const kit of rack.children)if(kit instanceof T.Group)batchStaticMeshes(kit);}batchStaticMeshes(this.show);if(this.fx)this.show.add(this.fx.group);
   // A single lightweight point pass: a luminous core and soft fall-off, not bloom postprocessing.
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(this.positions,3));geo.setAttribute('color',new T.BufferAttribute(this.pointColors,3));geo.setDrawRange(0,0);
   const pointMaterial=new T.ShaderMaterial({
@@ -90,7 +93,7 @@ export class DroneScene{
   for(const y of [4.96,5.32])for(const z of [-10.18,-9.82])tube(vec(-8.3,y,z),vec(8.3,y,z),.055);
   for(let i=0;i<24;i++){const x=-8.25+i*.69;for(const z of [-10.18,-9.82])tube(vec(x,4.96,z),vec(x+.67,5.32,z),.028);}
   for(let i=0;i<9;i++){const x=-7+i*1.75;box(this.show,black,.40,.27,.42,x,4.67,-9.9);box(this.show,new T.MeshBasicMaterial({color:COLORS[i%3]}),.24,.16,.05,x,4.65,-9.66);}
-  for(let k=0;k<5;k++){const x=-7+k*3.5;const beamColor=COLORS[k%3];const beam=new T.Mesh(new T.ConeGeometry(.85,9,16,1,true),new T.MeshBasicMaterial({color:beamColor,transparent:true,opacity:.055,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));const source=vec(x,4.55,-9.65),target=vec(x+(k-2)*.7,13,-10);beam.position.copy(source).add(target).multiplyScalar(.5);beam.quaternion.setFromUnitVectors(vec(0,1,0),source.clone().sub(target).normalize());this.show.add(beam);this.beamMeshes.push(beam);if(k%2===0){const lamp=new T.PointLight(beamColor,22,18,1.4);lamp.position.set(x,4.4,-9.4);this.show.add(lamp);if(k!==2)this.lamps.push(lamp);}}
+  for(let k=0;k<5;k++){const x=-7+k*3.5;const beamColor=COLORS[k%3];if(k%2===0){const lamp=new T.PointLight(beamColor,22,18,1.4);lamp.position.set(x,4.4,-9.4);this.show.add(lamp);if(k!==2)this.lamps.push(lamp);}}
   // Warm footlights and coloured LED strips make the stage deck and audience read at night.
   const trimGlow=new T.MeshBasicMaterial({color:0x23d5ef,toneMapped:false});
   const goldGlow=new T.MeshBasicMaterial({color:0xffca66,toneMapped:false});
@@ -108,6 +111,7 @@ export class DroneScene{
    dummy.scale.setScalar(h);dummy.rotation.set(0,0,0);dummy.position.set(x,.72*h,z);dummy.updateMatrix();torso.setMatrixAt(i,dummy.matrix);torso.setColorAt(i,col);dummy.position.set(x,1.09*h,z);dummy.updateMatrix();heads.setMatrixAt(i,dummy.matrix);heads.setColorAt(i,new T.Color().setHSL(.07+(i%5)*.009,.25,.37+(i%4)*.11));
    for(let j=0;j<2;j++){let sign=j===0?-1:1;dummy.position.set(x+sign*.075,.235*h,z);dummy.rotation.set(0,0,sign*.05);dummy.updateMatrix();legs.setMatrixAt(i*2+j,dummy.matrix);dummy.position.set(x+sign*.18,.75*h,z);dummy.rotation.set(i%9===0?-1.6:.13,0,sign*(i%9===0?.38:.13));dummy.updateMatrix();arms.setMatrixAt(i*2+j,dummy.matrix);arms.setColorAt(i*2+j,col);}
   }this.show.add(torso,heads,legs,arms);
+  this.fx=new ShowFx(DRONE_SHOW,this.reduced,fxQuality());for(const m of [clothes,skin,jeans])this.fx.light(m);
   const festoon=new T.MeshBasicMaterial({color:0xffd38b});for(let i=0;i<22;i++){for(const x of [-10.3,10.3])box(this.show,festoon,.09,.10,.09,x,.95,-4+i*.63);}
   const starG=new T.BufferGeometry(),stars=new Float32Array(180*3);for(let i=0;i<180;i++){stars[i*3]=Math.sin(i*91.31)*42;stars[i*3+1]=7+(Math.sin(i*67.2)+1)*18;stars[i*3+2]=-30-(i%10);}starG.setAttribute('position',new T.BufferAttribute(stars,3));this.show.add(new T.Points(starG,new T.PointsMaterial({color:0x6782a8,size:.07,transparent:true,opacity:.55})));
  }
@@ -184,7 +188,12 @@ export class DroneScene{
   this.points.geometry.setDrawRange(0,Math.min(dots.length,300));
   this.points.geometry.attributes.position.needsUpdate=true;this.points.geometry.attributes.color.needsUpdate=true;
  }
- private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now();if(document.hidden||now-this.lastFrame<45)return;const dt=Math.min(.1,(now-this.lastFrame)/1000);this.lastFrame=now;this.orbit.update();if(this.city){if(this.playCity(dt))this.dirty=true;}else for(let i=0;i<this.cases.length;i++){const g=this.cases[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.0003){g.position.lerp(target,.3);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}if(this.live&&!this.reduced&&performance.now()-this.showTick>100){this.showTick=performance.now();(this.points.material as T.ShaderMaterial).uniforms.sparkle!.value=.96+.04*Math.sin(performance.now()/550);this.dirty=true;}if(this.city)(this.points.material as T.ShaderMaterial).uniforms.sparkle!.value=T.MathUtils.smoothstep(this.artAge,0,.9)*(this.reduced?1:.96+.04*Math.sin(now/550));if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;this.host.dataset.renderedCue=String(this.lastState?.cue??0);}}
+ /** Beams wait low until the first cue is called, then come up and move. */
+ private playFx(dt:number){
+  if(!this.fx||this.view!=='show')return;const to=this.live?1:.4,settling=Math.abs(to-this.fxPower)>.005;if(!settling&&(!this.live||this.reduced))return;
+  this.fxPower=settling&&!this.reduced?this.fxPower+(to-this.fxPower)*Math.min(1,dt*2):to;this.fxTime+=dt;this.fx.setQuality(fxQuality());this.fx.update(this.fxTime,this.fxPower);this.dirty=true;
+ }
+ private loop(){if(!this.active)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now();if(document.hidden||now-this.lastFrame<45)return;const dt=Math.min(.1,(now-this.lastFrame)/1000);this.lastFrame=now;this.orbit.update();if(this.city){if(this.playCity(dt))this.dirty=true;}else for(let i=0;i<this.cases.length;i++){const g=this.cases[i],target=this.targets[i];if(g.position.distanceToSquared(target)>.0003){g.position.lerp(target,.3);this.renderer.shadowMap.needsUpdate=true;this.dirty=true;}}if(this.live&&!this.reduced&&performance.now()-this.showTick>100){this.showTick=performance.now();(this.points.material as T.ShaderMaterial).uniforms.sparkle!.value=.96+.04*Math.sin(performance.now()/550);this.dirty=true;}if(this.city)(this.points.material as T.ShaderMaterial).uniforms.sparkle!.value=T.MathUtils.smoothstep(this.artAge,0,.9)*(this.reduced?1:.96+.04*Math.sin(now/550));this.playFx(dt);if(this.dirty){this.renderer.render(this.world,this.camera);this.dirty=false;this.host.dataset.renderedCue=String(this.lastState?.cue??0);}}
  private disposeObjects(root:T.Object3D){const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),ts=new Set<T.Texture>();root.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.Points){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)ts.add(v);}}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());ts.forEach(t=>t.dispose());}
- destroy(){this.active=false;cancelAnimationFrame(this.raf);this.ro.disconnect();this.orbit.dispose();this.van.dispose();this.disposeObjects(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
+ destroy(){this.active=false;cancelAnimationFrame(this.raf);this.fx?.dispose();this.ro.disconnect();this.orbit.dispose();this.van.dispose();this.disposeObjects(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
 }
