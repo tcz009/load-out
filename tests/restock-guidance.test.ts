@@ -1,53 +1,71 @@
-import {expect,it} from 'vitest';
+import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import * as T from 'three';
 import {RestockHints} from '../src/site-service/restock-advice';
 import {RestockShift} from '../src/site-service/restock-shift';
 import {ManualForklift} from '../src/plant/manual-forklift';
 import {ForkliftMotion,F25,POP_CARGO} from '../src/plant/forklift-motion';
+import {DriveControls} from '../src/plant/drive-controls';
+
+beforeEach(()=>{vi.stubGlobal('window',new EventTarget());vi.stubGlobal('document',new EventTarget());});
+afterEach(()=>{vi.unstubAllGlobals();});
+/** The real shared controls, worked by the key and touch events a player makes. */
+function player(){
+ const send=(to:EventTarget,type:string,data:object)=>to.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),data));
+ const plain={classList:{add(){},remove(){},toggle(){}}},part={...plain,children:[plain,plain],style:{setProperty(){}},dataset:{},setAttribute(){},querySelector:()=>null,setPointerCapture(){},getBoundingClientRect:()=>({top:0,height:100})};
+ let act='';
+ const button={...part,get dataset(){return {ptHold:act};},closest:(q:string)=>q==='.pt-lift'&&(act==='up'||act==='down')?part:null};
+ const root=Object.assign(new EventTarget(),{classList:{contains:()=>false},closest:(q:string)=>q==='[data-pt-hold]'?button:null,querySelector:(q:string)=>q==='.pt-lift'?part:null});
+ const controls=new DriveControls(root as never,new EventTarget() as never,new EventTarget() as never,new AbortController().signal,{driving:()=>true,manual(){},press(){},escape(){},leaving(){}});
+ const key=(type:string,k:string)=>send(window,type,{key:k,code:'Key'+k.toUpperCase()});
+ return {controls,down:(k:string)=>key('keydown',k),up:(k:string)=>key('keyup',k),
+  touch:(name:string)=>{act=name;send(root,'pointerdown',{pointerId:7,pointerType:'touch',clientX:0,clientY:name==='down'?75:25});},
+  lift:()=>send(window,'pointerup',{pointerId:7})};
+}
 
 // Use the real update, input, camera and collision code without mounting WebGL or playing audio.
 function delivery(z=1.24,height=.236){
  const motion=new ForkliftMotion(0,z,Math.PI,POP_CARGO);motion.pose.fork=height;
  const camera=new T.PerspectiveCamera(48,390/844,.08,120);
  const fork=Object.assign(Object.create(ManualForklift.prototype),{sync(){},sound(){},seated:true,seatedActor:{root:{},setFirstPerson(){}}});
+ const hands=player();
  const shift=Object.assign(Object.create(RestockShift.prototype),{
+  controls:hands.controls,creep:false,
   motion,camera,fork,hints:new RestockHints(),time:2,carryView:0,view:'chase',liftY:.139,solids:[],pallets:[],stageIndex:0,
   cargo:{x:0,z:-.905,y:.139,yaw:Math.PI},room:{stores:{truck:{}},pallets:{},jobs:{one:{picked:true}}},job:'one',
-  keys:new Set<string>(),held:new Map<number,string>(),thumb:{id:-1,steer:0,throttle:0},
   renderer:{render(){}},audio:{playYard(){}},publish(){}
  });
  shift.phaseTo('pickup','Line up');
  const tick=(frames=1)=>{for(let i=0;i<frames;i++)shift.update(1/60)};
- return {shift,motion,tick,camera};
+ return {shift,motion,tick,camera,hands};
 }
 it('clears a real obstruction when reversing away',()=>{
- const {shift,tick}=delivery(4);shift.solids.push({id:'wall',x:0,z:1,hx:2,hz:.2,y1:3});
+ const {shift,tick,hands}=delivery(4);shift.solids.push({id:'wall',x:0,z:1,hx:2,hz:.2,y1:3});
  const hint=()=>shift.hints.text(shift.time,shift.note,shift.waitingEntry,false);
- shift.keys.add('w');tick(60);expect(hint()).toContain('in the way');
- shift.keys.clear();shift.keys.add('s');tick(12);expect(hint()).not.toContain('in the way');
+ hands.down('w');tick(60);expect(hint()).toContain('in the way');
+ hands.up('w');hands.down('s');tick(12);expect(hint()).not.toContain('in the way');
 });
 for(const control of ['keyboard','touch'])it('keeps '+control+' lift through pickup until release',()=>{
- const {shift,tick,motion}=delivery();
- if(control==='keyboard')shift.keys.add('r');else shift.held.set(7,'up');
+ const {shift,tick,motion,hands}=delivery();
+ if(control==='keyboard')hands.down('r');else hands.touch('up');
  tick(45);expect(motion.carrying).toBe(true);expect(motion.pose.fork).toBeGreaterThan(.40);
- shift.keys.delete('r');shift.held.delete(7);const h=motion.pose.fork;tick(10);expect(motion.pose.fork).toBe(h);
- shift.keys.add('r');shift.phaseTo('clear');expect(shift.readInput().lift).toBe(0);
+ hands.up('r');hands.lift();const h=motion.pose.fork;tick(10);expect(motion.pose.fork).toBe(h);
+ hands.down('r');expect(shift.readInput().lift).toBe(1);shift.phaseTo('clear');expect(shift.readInput().lift).toBe(0);
 });
 for(const loaded of [false,true])it.each([
  {key:'z',button:'shift-left',sign:1},
  {key:'c',button:'shift-right',sign:-1},
 ])((loaded?'loaded':'empty')+' F25 moves $button relative to the driver',({key,button,sign})=>{
  for(const touch of [false,true]){
-  const {shift,motion,tick}=delivery(loaded?1.24:4);
-  if(loaded){shift.keys.add('r');tick(45);shift.keys.clear();}
+  const {shift,motion,tick,hands}=delivery(loaded?1.24:4);
+  if(loaded){hands.down('r');tick(45);hands.up('r');}
   expect(motion.carrying).toBe(loaded);
   const startX=shift.cargo.x;
-  if(touch)shift.held.set(7,button);else shift.keys.add(key);
+  if(touch)hands.touch(button);else hands.down(key);
   tick(10);
   // This fixture faces -Z, so driver-left (+shift) moves a held pallet toward -X.
   expect.soft(motion.pose.shift*sign,touch?button:key).toBeGreaterThan(0);
   expect(shift.cargo.x-startX).toBeCloseTo(loaded?-motion.pose.shift:0,6);
-  shift.keys.clear();shift.held.clear();
+  hands.up(key);hands.lift();
   const held=motion.pose.shift;tick(10);
   expect(motion.pose.shift).toBe(held);
  }

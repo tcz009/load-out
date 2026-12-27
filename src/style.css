@@ -3633,10 +3633,12 @@ html:has(.app.is-menu) body {
 
 /* Truss Master: inside the free canvas area, below the HUD chips and left of
    the vertical toolbar (8 px gutter, 66 px reserved on the right). */
+/* In the Blueprint Studio the step panel is up there: it says where the free
+   strip starts (truss-master.ts, syncCaption). */
 .app.overlay-truss .audio-subtitle-layer {
-  top: calc(env(safe-area-inset-top, 0px) + 88px);
+  top: var(--truss-caption-top, calc(env(safe-area-inset-top, 0px) + 88px));
   bottom: auto;
-  left: 8px;
+  left: var(--truss-caption-left, 8px);
   right: 66px;
   width: auto;
   max-width: none;

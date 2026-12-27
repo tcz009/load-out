@@ -448,7 +448,7 @@ export function buildRunConfig(modeId: TrussModeId, level: LevelDef, options: Ru
   }
 }
 
-/** The level used for a "Play challenge" run generated from a Studio design. */
+/** The level used for a "Build it" run generated from a Studio design. */
 export function studioChallengeLevel(design: {
   id: string;
   name: string;

@@ -37,7 +37,7 @@ test('landscape drawing desk places and measures with no page scrolling; rotatio
  await page.setViewportSize(wide);await page.waitForTimeout(300);await expect(root).toBeVisible();
  const paper=root.locator('.ds-paper'),controls=root.locator('.ds-controls'),summary=root.locator('.ds-summary');await separate(paper,controls);await separate(paper,summary);
  expect(await root.evaluate(e=>e.scrollHeight<=e.clientHeight+1)).toBe(true);
- await visibleOnScreen(page,root.getByTestId('drawing-kit'));await visibleOnScreen(page,root.getByTestId('drawing-measure'));await visibleOnScreen(page,root.getByTestId('drawing-save'));await visibleOnScreen(page,root.getByTestId('drawing-pack'));
+ await visibleOnScreen(page,root.getByTestId('drawing-kit'));await visibleOnScreen(page,root.getByTestId('drawing-measure'));await visibleOnScreen(page,root.getByTestId('drawing-save'));await visibleOnScreen(page,root.getByTestId('drawing-more'));
  await root.getByTestId('drawing-kit').selectOption('room-banquet-table');
  const plan=root.getByTestId('drawing-plan');async function point(x:number,z:number){await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>r())));const p=await plan.evaluate((svg,xy)=>{const el=svg as unknown as SVGSVGElement;const rect=el.getBoundingClientRect(),vb=el.viewBox.baseVal,k=Math.min(rect.width/vb.width,rect.height/vb.height);return {x:rect.left+(rect.width-vb.width*k)/2+(xy.x-vb.x)*k,y:rect.top+(rect.height-vb.height*k)/2+(xy.z-vb.y)*k}},{x,z});await page.mouse.click(p.x,p.y);}
  await point(13,10);const count=()=>page.evaluate(()=>(window as any).__loadout.truss.engine.pieces.length);await expect.poll(count).toBe(1);

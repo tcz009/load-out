@@ -76,6 +76,7 @@ import {
   equipmentSummary,
   type ViewId,
 } from './drawings';
+import { designKind, stepsHtml, tryDesign, whyNotBuild, type BlueprintTry } from './blueprint-steps';
 import { diffPlacement, keyOfCanonical, normalizedPieces, placementExtent, validateStructure } from './placement';
 import { TrussScene, type CinematicPropSpec, type RayHit } from './scene';
 import { KIT_COMPONENT_THUMBNAILS, blueprintKitAsset } from './kit-bench';
@@ -124,6 +125,8 @@ export interface TrussMasterOptions {
   audio: AudioEngine;
   /** Optional existing Gaffer voice. Without it, Gaffer lines still show as subtitles. */
   onExit: () => void;
+  /** Take a saved design out to Own Your Event. */
+  onEvent?: (design: DesignDef) => void;
   /** Injectable storage for tests; defaults to window.localStorage. */
   storage?: StorageLike | null;
   /** Injectable clock for deterministic daily tests. */
@@ -452,6 +455,9 @@ export class TrussMaster {
   private studioSelectedKey: string | null = null;
   private studioLibraryOpen = false;
   private studioCollapsed = false;
+  private studioMoreOpen = false;
+  /** The last try, and exactly what it was of: any change makes it old news. */
+  private tried: { of: string; result: BlueprintTry } | null = null;
   private roomPickerOpen=false;
   private roomShow=false;
   private roomVoiceAccepted=new Set<string>();
@@ -618,6 +624,7 @@ export class TrussMaster {
     this.drawingSchool?.dispose();this.drawingSchool=null;
     if (this.destroyed) return;
     this.destroyed = true;
+    for(const side of ['top','left'])document.documentElement.style.removeProperty('--truss-caption-'+side);
     this.roomFilmAbort?.abort();this.roomFilmPanel?.remove();
     this.root.removeEventListener('click', this.onRootClick);
     this.root.removeEventListener('input', this.onRootInput);
@@ -924,6 +931,7 @@ export class TrussMaster {
     this.revealEl.querySelector('span')!.textContent = manual ? 'BLUEPRINT STUDIO' : 'BLUEPRINT COMPLETE';
     this.revealEl.hidden = false;
     this.root.classList.add('is-power-on');
+    this.syncRoomFrame();
     this.revealFocus = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     this.revealEl.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
     return true;
@@ -934,6 +942,7 @@ export class TrussMaster {
     this.scene.stopPowerOn();
     this.revealEl.hidden = true;
     this.root.classList.remove('is-power-on');
+    this.syncRoomFrame();
     if (skipped && this.screen === 'studio') this.revealFocus?.focus({ preventScroll: true });
     if (skipped && this.screen === 'play' && !this.blueprintOpen && this.phase === 'result') {
       this.resultEl.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true });
@@ -1351,8 +1360,8 @@ export class TrussMaster {
         <div class="tm-studio-cta">
           <div>
             <span class="tm-eyebrow">BLUEPRINT STUDIO</span>
-            <h3>Design your own rig. Then make it a challenge.</h3>
-            <p>Place, move and rotate parts on the grid with real connection rules. Save locally, preview in 3D and 2D drawings, generate an equipment list with weights, export or import JSON, and play your design as a Build It challenge.</p>
+            <h3>Design it. Try it. Build it.</h3>
+            <p>Draw your own rig flat or in 3D. Try it to see if it stands up and switch the show on. Then build it for stars, or take it to your own event.</p>
           </div>
           <button class="tm-btn tm-btn-primary tm-btn-big" data-action="open-studio" data-testid="truss-open-studio">Open Blueprint Studio ✏️</button><button class="tm-btn tm-btn-big" data-action="open-drawing-school" data-testid="truss-open-drawing-school">📐 Drawing School</button><button class="tm-btn tm-btn-big" data-action="studio-festival-site" data-testid="truss-festival-site">Festival site Blueprint · 32 × 28 m</button>
         </div>
@@ -2898,7 +2907,7 @@ export class TrussMaster {
     const errors = validation.errors;
     const errHtml = errors.length
       ? `<ul class="tm-val-errors">${errors.slice(0, 5).map((e) => `<li>${esc(e)}</li>`).join('')}${errors.length > 5 ? `<li>…and ${errors.length - 5} more</li>` : ''}</ul>`
-      : `<p class="tm-val-ok">${room?'✓ Room layout ready to preview · game-only checks.':'✓ Valid rig — ready to play as a challenge.'}</p>`;
+      : `<p class="tm-val-ok">${room?'✓ Room layout ready to preview · game-only checks.':'✓ Stands up and connects — ready to build.'}</p>`;
     const libHtml = this.studioDesigns
       .map((saved) => {
         const st = (() => {
@@ -2925,6 +2934,7 @@ export class TrussMaster {
           <span class="tm-studio-dirty ${this.studioDirty ? 'is-dirty' : ''}">${this.studioDirty ? '● Unsaved' : '✓ Saved'}</span>
           <span class="tm-palette-chev" aria-hidden="true">${this.studioCollapsed ? '▴' : '▾'}</span>
         </button>
+        ${stepsHtml(d, this.triedNow(), 'data-action', 'blueprint')}
       </div>
       <div class="tm-studio-body" ${this.studioCollapsed ? 'hidden' : ''}>
         ${room?`<div class="tm-room-info" data-testid="truss-room-info"><strong>${room.label} · ${d.grid.width/2} × ${d.grid.depth/2} m</strong><small>${room.description} Marked paths stay clear. Kit-by-kit placement; this is not a real venue approval.</small></div>`:''}
@@ -2938,11 +2948,8 @@ export class TrussMaster {
         </div>
         <div class="tm-studio-actions tm-studio-actions-main">
           <button class="tm-btn tm-btn-primary tm-btn-sm" data-action="studio-save" data-testid="truss-studio-save">💾 Save</button>
-          <button class="tm-btn tm-btn-sm" data-action="studio-validate" data-testid="truss-studio-validate">✓ Validate</button>
           <button class="tm-btn tm-btn-sm" data-action="studio-preview" data-testid="truss-studio-preview">👁 Preview</button><button class="tm-btn tm-btn-sm" data-action="open-drawing-school" data-testid="truss-studio-drawing">📐 Draw in 2D</button>
           ${room?`<button class="tm-btn tm-btn-sm" data-action="studio-room-show" data-testid="truss-room-show" ${validation.ok&&roomHasLighting(d.pieces)?'':'disabled'}>${this.roomShow?'Return to work lights':'Room show preview'}</button>`:''}
-          <button class="tm-btn tm-btn-sm" data-action="studio-power-on" data-testid="truss-studio-power-on" ${validation.ok && canPowerOn(d.pieces) ? '' : 'disabled'}>⚡ Power on</button>
-          <button class="tm-btn tm-btn-accent tm-btn-sm" data-action="studio-play" data-testid="truss-studio-play" ${validation.canPlay ? '' : 'disabled'}>▶ Play challenge</button>
         </div>
         <div class="tm-studio-actions tm-studio-actions-sub">
           <button class="tm-linkbtn" data-action="studio-room-picker" data-testid="truss-room-picker">＋ Room Blueprint</button>
@@ -2951,13 +2958,14 @@ export class TrussMaster {
           <button class="tm-linkbtn" data-action="studio-library" data-testid="truss-studio-library" aria-expanded="${this.studioLibraryOpen}">📚 Designs (${this.studioDesigns.length})</button>
           <button class="tm-linkbtn" data-action="studio-duplicate" data-testid="truss-studio-duplicate">⧉ Duplicate</button>
           <button class="tm-linkbtn" data-action="studio-delete" data-testid="truss-studio-delete">🗑 Delete</button>
-          <button class="tm-linkbtn" data-action="studio-import" data-testid="truss-studio-import">⇧ Import JSON</button>
-          <button class="tm-linkbtn" data-action="studio-barrier-review" data-testid="truss-studio-barrier-review">Barrier kit review</button>
           <button class="tm-linkbtn" data-action="studio-led-wall" data-testid="truss-studio-led-wall">▦ LED wall kit (8 cabinets)</button>
           <button class="tm-linkbtn" data-action="studio-pipe-drape-bay" data-testid="truss-studio-pipe-drape-bay">▥ Pipe &amp; drape bay (6 pieces)</button>
-          <button class="tm-linkbtn" data-action="studio-export-design" data-testid="truss-studio-export-design">⇩ Design JSON</button>
-          <button class="tm-linkbtn" data-action="studio-export-level" data-testid="truss-studio-export-level">⇩ Level JSON</button>
-          <button class="tm-linkbtn" data-action="studio-export-csv" data-testid="truss-studio-export-csv">⇩ Equipment CSV</button>
+          <button class="tm-linkbtn" data-action="studio-more" data-testid="truss-studio-more" aria-expanded="${this.studioMoreOpen}">More ${this.studioMoreOpen ? '▴' : '▾'}</button>
+          ${this.studioMoreOpen ? `<button class="tm-linkbtn" data-action="studio-import" data-testid="truss-studio-import">⇧ Import design</button>
+          <button class="tm-linkbtn" data-action="studio-export-design" data-testid="truss-studio-export-design">⇩ Design file</button>
+          <button class="tm-linkbtn" data-action="studio-export-level" data-testid="truss-studio-export-level">⇩ Level file</button>
+          <button class="tm-linkbtn" data-action="studio-export-csv" data-testid="truss-studio-export-csv">⇩ Kit list</button>
+          <button class="tm-linkbtn" data-action="studio-barrier-review" data-testid="truss-studio-barrier-review">Barrier kit review</button>` : ''}
         </div>
         ${room?`<details class="tm-room-film-form" ${this.roomFilmOpen?'open':''}><summary>Personalised aftermovie</summary><div class="tm-room-film-fields">
           <label>Event name<input id="tm-room-film-event" data-testid="truss-room-film-event" maxlength="70" value="${esc(this.roomFilmEvent)}" /></label>
@@ -3003,7 +3011,12 @@ export class TrussMaster {
       undo: () => this.doUndo(), redo: () => this.doRedo(), save: () => this.studioSave(),
       rename: name => { if(!this.studioDesign)return; if(this.roomFilmEvent===this.studioDesign.name)this.roomFilmEvent=name;this.studioDesign.name=name;this.studioDirty=true;this.renderStudio();this.updateStudioTitle(); },
       annotate: notes => {if(!this.studioDesign)return;this.studioDesign.drawingNotes=notes.slice(0,1200);this.studioDirty=true;this.updateStudioTitle();},
-      play: () => this.studioPlay(), download: (f,d,m) => this.downloadText(f,d,m),
+      steps: () => stepsHtml(this.currentDesign()!, this.triedNow(), 'data-ds', 'drawing-step'),
+      // The show is worth seeing in 3D; a list of faults is best read on the drawing.
+      tryIt: () => { if (tryDesign(this.currentDesign()!).show) this.closeDrawingSchool(); this.studioTry(); },
+      designIt: () => this.studioDesignAgain(), takeIt: () => this.studioTakeToEvent(),
+      buildIt: () => { const why = whyNotBuild(this.currentDesign()!); if (!why) { this.closeDrawingSchool(); this.studioPlay(); } return why; },
+      download: (f,d,m) => this.downloadText(f,d,m),
       close: () => this.closeDrawingSchool(),
     });
   }
@@ -3011,6 +3024,56 @@ export class TrussMaster {
     this.drawingSchool?.dispose(); this.drawingSchool=null;
     this.scene.setView('iso');
     this.root.querySelector<HTMLButtonElement>('[data-testid="truss-studio-drawing"]')?.focus();
+  }
+
+  private toggleRoomShow(): void {
+    const d=this.currentDesign();
+    if(d&&roomPreset(d.tags)&&validateDesign(d).ok&&roomHasLighting(d.pieces)){
+      this.audio.stopVoice();this.roomShow=!this.roomShow;this.scene.setRoomShow(this.roomShow,d.pieces);
+      if(hasClubStarter(roomPreset(d.tags))){this.paletteOpen=!this.roomShow;if(this.roomShow)this.scene.fitClubShow(d.grid);else this.scene.fitRoom(d.grid);}
+      if(this.roomShow){const preset=roomPreset(d.tags);this.roomBrief(['retro','bagleys-main','bagleys-gold'].includes(clubProfile(preset)??'')?'gaffer.v3.contract.rave_reveal':isClubRoom(preset)?'gaffer.v3.club.modern_reveal':'gaffer.v3.room.preview');}this.studioCollapsed=true;this.renderStudio();this.renderPalette();
+    }
+  }
+  private triedOf(d: DesignDef): string { return JSON.stringify([d.id, d.name, d.pieces]); }
+  private triedNow(): BlueprintTry | null {
+    const d = this.currentDesign();
+    return d && this.tried?.of === this.triedOf(d) ? this.tried.result : null;
+  }
+  /** Step 2: does it stand, does it connect, and what does it look like lit? */
+  private studioTry(): void {
+    const d = this.currentDesign();
+    if (this.screen !== 'studio' || !d || !this.engine) return;
+    const result = tryDesign(d);
+    this.tried = { of: this.triedOf(d), result };
+    if (!result.ok && designKind(d) === 'rig') {
+      // Point at the part that is wrong as well as naming the trouble.
+      const placed = new Set(this.engine.pieces.map(keyOfCanonical));
+      const fault = validateStructure(d.pieces, d.grid).issues.find((i) => i.severity === 'error' && i.pieceKey && placed.has(i.pieceKey));
+      if (fault?.pieceKey) this.selectStudioPiece(fault.pieceKey);
+    }
+    // It passed, so clear the view to the rig; Design it brings the tools back.
+    // A design with faults keeps them out: they are what puts it right.
+    if (result.ok) { this.studioCollapsed = true; this.paletteOpen = false; }
+    this.renderPalette();
+    this.renderStudio();
+    this.sfx(result.ok ? 'select' : 'invalid');
+    if (!result.show) return;
+    if (designKind(d) === 'room') { if (!this.roomShow) this.toggleRoomShow(); }
+    else this.beginPowerOn(true, this.root.querySelector<HTMLElement>('[data-testid="blueprint-try"]') ?? undefined);
+  }
+  /** Save the design and carry it out to the player's own event. */
+  private studioTakeToEvent(): void {
+    if (!this.studioSave() || !this.studioDesign) return;
+    this.options.onEvent?.(cloneDesign(this.studioDesign));
+  }
+  /** Step 1 again: work lights on, results put away. */
+  private studioDesignAgain(): void {
+    this.tried = null;
+    if (this.roomShow) this.toggleRoomShow();
+    this.studioCollapsed = false;
+    this.paletteOpen = true;
+    this.renderPalette();
+    this.renderStudio();
   }
 
   private studioSave(): boolean {
@@ -3101,7 +3164,8 @@ export class TrussMaster {
       this.roomBriefSeen.add(gate);if(this.roomBriefSeen.size>1200)this.roomBriefSeen.delete(this.roomBriefSeen.values().next().value!);
       try{this.storage?.setItem('loadout.room-briefs.v1',JSON.stringify([...this.roomBriefSeen]));}catch{}
       const result=requestCreativeVoice(this.audio,{hook,gate,accepted:this.roomVoiceAccepted,filmActive:!!this.roomFilmAbort});
-      if(settings.subtitles){if(result.delivery)this.say(result.delivery.caption,{duration:Math.max(2.8,Math.min(8,(result.delivery.seconds??4.2)+.2))});else this.showToast('Crew brief: '+result.brief,'info',3.8);}
+      // A line he speaks brings its own caption; only a silent brief needs showing here.
+      if(settings.subtitles&&!result.delivery)this.showToast('Crew brief: '+result.brief,'info',3.8);
     }catch{/* voice remains optional */}
   }
   private roomBrief(hook:CreativeVoiceHook):void{this.roomCue(hook);}
@@ -3151,7 +3215,7 @@ export class TrussMaster {
     this.renderToolbar();
     this.renderStudio();
     this.updateStudioTitle();
-    this.showToast('Loaded 8 led-cabinet-500 units from the LED dolly. Save to keep this wall.', 'success', 3.4);
+    this.showToast('8 LED cabinets off the dolly and up on the goalpost.', 'success', 3.4);
     this.sfx('place');
   }
 
@@ -3398,7 +3462,7 @@ export class TrussMaster {
     this.renderToolbar();
     this.renderStudio();
     this.updateStudioTitle();
-    this.showToast(`Imported level “${level.name}” as a Studio design — hit Play challenge to run it.`, 'success', 4.5);
+    this.showToast(`Imported level “${level.name}” as a Studio design — press Build it to run it.`, 'success', 4.5);
     this.sfx('place');
   }
 
@@ -3691,28 +3755,26 @@ export class TrussMaster {
       case 'studio-save':
         this.studioSave();
         return;
-      case 'studio-validate': {
-        const d = this.currentDesign();
-        if (!d) return;
-        const v = validateDesign(d);
+      case 'studio-more':
+        this.studioMoreOpen = !this.studioMoreOpen;
         this.renderStudio();
-        this.showToast(v.ok ? (roomPreset(d.tags)?'✓ Room layout ready for preview.':'✓ Valid rig — every part is grounded, connected and stable.') : v.errors[0] ?? 'Not valid yet.', v.ok ? 'success' : 'error', 3.4);
-        this.sfx(v.ok ? 'select' : 'invalid');
+        return;
+      case 'blueprint-design': this.studioDesignAgain(); return;
+      case 'blueprint-try': this.studioTry(); return;
+      case 'blueprint-event': this.studioTakeToEvent(); return;
+      case 'blueprint-build': {
+        const d = this.currentDesign(), why = d && whyNotBuild(d);
+        if (!d) return;
+        if (!why) this.studioPlay();
+        else if (designKind(d) === 'rig') this.studioTry();
+        else this.showToast(why, 'info', 4);
         return;
       }
       case 'power-on-skip':
         this.endPowerOn(true);
         return;
-      case 'studio-power-on': {
-        const d = this.currentDesign();
-        if (this.screen === 'studio' && d && validateDesign(d).ok && canPowerOn(d.pieces)) this.beginPowerOn(true, el);
-        return;
-      }
       case 'studio-preview':
         this.openBlueprint();
-        return;
-      case 'studio-play':
-        this.studioPlay();
         return;
       case 'studio-room-film-record': void this.recordRoomFilm();return;
       case 'studio-room-film-cancel': this.roomFilmAbort?.abort();return;
@@ -3727,15 +3789,7 @@ export class TrussMaster {
         }
         return;
       }
-      case 'studio-room-show': {
-        const d=this.currentDesign();
-        if(d&&roomPreset(d.tags)&&validateDesign(d).ok&&roomHasLighting(d.pieces)){
-          this.audio.stopVoice();this.roomShow=!this.roomShow;this.scene.setRoomShow(this.roomShow,d.pieces);
-          if(hasClubStarter(roomPreset(d.tags))){this.paletteOpen=!this.roomShow;if(this.roomShow)this.scene.fitClubShow(d.grid);else this.scene.fitRoom(d.grid);}
-          if(this.roomShow){const preset=roomPreset(d.tags);this.roomBrief(['retro','bagleys-main','bagleys-gold'].includes(clubProfile(preset)??'')?'gaffer.v3.contract.rave_reveal':isClubRoom(preset)?'gaffer.v3.club.modern_reveal':'gaffer.v3.room.preview');}this.studioCollapsed=true;this.renderStudio();this.renderPalette();
-        }
-        return;
-      }
+      case 'studio-room-show': this.toggleRoomShow(); return;
       case 'studio-room-picker':
         this.roomPickerOpen=!this.roomPickerOpen;this.renderStudio();return;
       case 'studio-room-blank': {const room=roomPreset(this.studioDesign?.tags);if(room)this.openRoomStudio(room,true);return;}
@@ -3827,7 +3881,7 @@ export class TrussMaster {
         if (!d) return;
         const v = validateDesign(d);
         if (!v.canPlay) {
-          this.showToast(v.errors[0] ?? 'Validate the design before exporting a playable level.', 'error', 3.4);
+          this.showToast(v.errors[0] ?? 'Try the design before saving a level file.', 'error', 3.4);
           this.sfx('invalid');
           return;
         }
@@ -4171,10 +4225,33 @@ export class TrussMaster {
     this.syncImportViewport();
   }
 
+  /** Jim's words go in the free strip under the step panel, or beside it when that is where the room is. */
+  private syncCaption():void{
+    const style=document.documentElement.style,c=this.canvas.getBoundingClientRect(),r=this.studioEl.getBoundingClientRect(),on=this.screen==='studio'&&!this.blueprintOpen&&r.height>0;
+    const under=on&&this.paletteEl.getBoundingClientRect().top-r.bottom>90,beside=on&&!under&&c.right-r.right>280;
+    if(under)style.setProperty('--truss-caption-top',Math.round(r.bottom+8)+'px');else if(beside)style.setProperty('--truss-caption-top','58px');else style.removeProperty('--truss-caption-top');
+    if(beside)style.setProperty('--truss-caption-left',Math.round(r.right+8)+'px');else style.removeProperty('--truss-caption-left');
+  }
+  private rigFramed=false;
+  /** On a phone held sideways the step panel stands beside the rig: centre the rig in what is left. */
+  private syncRigFrame():void{
+    const c=this.canvas.getBoundingClientRect(),beside=this.screen==='studio'&&!roomPreset(this.studioDesign?.tags)&&this.studioCollapsed&&!this.root.classList.contains('is-power-on')&&c.width>c.height&&c.height<=550;
+    if(!beside){if(this.rigFramed){this.rigFramed=false;this.scene.setViewerFrame();}return;}
+    const left=this.studioEl.getBoundingClientRect().right-c.left+8,right=c.width-10,top=56,bottom=Math.max(top+60,this.paletteEl.getBoundingClientRect().top-c.top-6);
+    this.rigFramed=true;this.scene.setViewerFrame({x:(left+right)/2,y:(top+bottom)/2,width:Math.max(100,right-left),height:bottom-top,zoom:1.4});
+  }
   private syncRoomFrame():void{
-    if(this.roomFilmAbort||this.blueprintOpen||this.screen!=='studio'||!roomPreset(this.studioDesign?.tags))return;
+    this.syncCaption();
+    if(this.roomFilmAbort||this.blueprintOpen)return;
+    this.syncRigFrame();
+    if(this.screen!=='studio'||!roomPreset(this.studioDesign?.tags))return;
     const c=this.canvas.getBoundingClientRect(),studio=this.studioEl.getBoundingClientRect(),palette=this.paletteEl.getBoundingClientRect();
     if(c.width<1||c.height<1)return;
+    if(c.width>c.height&&c.height<=550){
+      // Phone sideways: the space left is under the step panel, beside the parts list.
+      const top=Math.min(c.height*.5,studio.bottom-c.top+6),right=Math.max(160,palette.left-c.left-6);
+      this.scene.setViewerFrame({x:(4+right)/2,y:(top+c.height-6)/2,width:right-4,height:c.height-6-top});return;
+    }
     const wide=c.width>1000;
     const left=wide?studio.right-c.left+10:4;
     const right=Math.min(c.width-58,this.toolbarEl.getBoundingClientRect().left-c.left-4);

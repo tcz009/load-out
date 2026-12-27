@@ -1,3 +1,4 @@
+import type {DesignDef} from '../truss/studio';
 import type {WaterRoundShift} from '../site-service/water-round-shift';
 import type {SignalRoundShift} from '../site-service/signal-round-shift';
 import type {SortCageRoundShift} from '../site-service/sort-cage-round-shift';
@@ -140,6 +141,7 @@ import {
 import { LevelSession, totalManifestItems, type GhostInfo, type ManifestRow } from '../game/session';
 import { readShift, writeShift } from '../game/shift-storage';
 import { AdaptiveQualityMonitor } from '../game/adaptive-quality';
+import { setJobQuality } from '../render/job-quality';
 import { TetrisSession } from '../game/tetris';
 import type { GameMode, LevelDef, PlacedPiece, UpAxis, Vec3, Yaw } from '../game/types';
 import { VEHICLES, VEHICLE_BY_ID, vehicleDef } from '../game/vehicles';
@@ -1036,6 +1038,7 @@ export class LoadOutApp {
     // current level, not a new ceiling (only configureAuto / an explicit Auto pick
     // sets the ceiling). Passing it here would make recovery impossible.
     this.adaptiveQuality.setSetting(this.save.settings.quality, performance.now());
+    setJobQuality(this.save.settings.quality);
     this.scene.setQuality(quality, window.devicePixelRatio || 1);
     this.scene.setAutoOrbit(this.screen !== 'game');
   }
@@ -2756,11 +2759,11 @@ export class LoadOutApp {
     }catch(error){console.error('Power Crew could not open',error);this.toast('Power Crew could not open. Try again.');}
     finally{this.overlayOpening=null;}
   }
-  private async openVenueTakeover(seed?:number,family?:VenueFamily,creative=false,originAction?:string):Promise<void>{
+  private async openVenueTakeover(seed?:number,family?:VenueFamily,creative=false,originAction?:string,blueprint?:DesignDef):Promise<void>{
     if(this.venueJob||this.kitShowroom||this.festivalJob||this.telehandler||this.followspot||this.barrierShift||this.cableCrew||this.powerCrew||this.flooringCrew||this.seatingCrew||this.receivingJob||this.siteAccessJob||this.rigPrepJob||this.patchCrewJob||this.soundcheckJob||this.showControlJob||this.ledTechnician||this.truss||this.forklift||this.showroom||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
     try{const {VenueTakeover}=await import('../venues/venue-job');const close=()=>{this.venueJob?.destroy();this.venueJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();};
-      if(creative){const {CreativeEvent}=await import('../venues/creative-event');this.venueJob=new CreativeEvent(this.appEl,this.audio,{onExit:close,onShow:live=>this.setMusic(live?'timed':'menu'),exhibitionContracts:originAction==='open-exhibition-contracts'});}else this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f,false,originAction);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
+      if(creative){const {CreativeEvent}=await import('../venues/creative-event');this.venueJob=new CreativeEvent(this.appEl,this.audio,{onExit:close,onShow:live=>this.setMusic(live?'timed':'menu'),exhibitionContracts:originAction==='open-exhibition-contracts',blueprint});}else this.venueJob=new VenueTakeover(this.appEl,this.audio,{onExit:close,onChange:(s,f)=>{close();void this.openVenueTakeover(s,f,false,originAction);},onFollowspot:()=>{close();void this.openFollowspot();},onShow:()=>this.setMusic('timed')},seed,family);
       this.activateOverlay(this.venueJob.root,creative?'Own Your Event creative builder':'Generated event venue build',originAction??(creative?'open-own-event':'open-venue-takeover'));
     }catch(error){console.error('Venue takeover could not open',error);this.toast('Venue takeover could not open. Try again.');}finally{this.overlayOpening=null;}
   }
@@ -2898,6 +2901,7 @@ export class LoadOutApp {
       this.truss = new TrussMaster(this.appEl, {
         audio: this.audio,
         onExit: () => this.closeTrussMaster(),
+        onEvent: design => { this.closeTrussMaster(); void this.openVenueTakeover(undefined, undefined, true, undefined, design); },
       });
       this.activateOverlay(this.appEl.querySelector<HTMLElement>('.tm-root'), 'Truss Master and Blueprint Studio', 'open-truss-master');
       if(delivery)this.truss.openDeliveredStudio(delivery.name,delivery.stock);

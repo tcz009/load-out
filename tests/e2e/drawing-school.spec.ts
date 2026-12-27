@@ -20,7 +20,7 @@ test('draw a ballroom from the real 2D workspace, measure, save, export and prev
  await point(18,25);await point(20,25);await expect.poll(count).toBe(10);
  await page.getByTestId('drawing-name').fill('Tommy’s Ballroom');await page.getByTestId('drawing-save').click();await expect(desk.locator('.ds-sheet-head')).toContainText('Tommy’s Ballroom');await expect(desk.locator('.ds-quantity')).toContainText('game hire credits');await expect(desk.locator('.ds-caption')).toContainText('saved');
  await desk.evaluate(el=>{el.scrollTop=0;el.scrollLeft=0;});await page.screenshot({path:info.outputPath('drawing-mobile.png')});
- const down=page.waitForEvent('download');await page.getByTestId('drawing-svg').click();expect((await down).suggestedFilename()).toMatch(/drawing.svg$/);
+ await page.getByTestId('drawing-more').click();const down=page.waitForEvent('download');await page.getByTestId('drawing-svg').click();expect((await down).suggestedFilename()).toMatch(/drawing.svg$/);
  await page.setViewportSize({width:1440,height:900});await page.screenshot({path:info.outputPath('drawing-desk.png')});
  await page.getByTestId('drawing-close').click();await expect.poll(count).toBe(10);await expect(page.getByTestId('truss-studio-validation')).toHaveAttribute('data-valid','true');
  await page.getByTestId('truss-studio-toggle').click();await page.screenshot({path:info.outputPath('drawing-3d.png')});
@@ -36,5 +36,5 @@ test('drawing desk uses the rig engine and plays the same validated design',asyn
  await page.getByTestId('drawing-x').fill('2');await page.getByTestId('drawing-z').fill('2');
  await page.getByTestId('drawing-place').click();await expect.poll(count).toBe(before+1);
  await desk.locator('[data-ds=undo]').click();await expect.poll(count).toBe(before);
- await page.getByTestId('drawing-play').click();await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.truss.getDebugState().screen)).toBe('play');
+ await page.getByTestId('drawing-step-build').click();await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.truss.getDebugState().screen)).toBe('play');
 });

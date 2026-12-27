@@ -16,6 +16,7 @@ import {CRATES,HANDOFF,CrewHandoff,bedPose,slotPose,waitPose,parked,type CrateId
 import {APRON,OBSTACLE,WORK,CartDrive,freshStock,readPhysicalSave,writePhysicalSave,stockOnBed,siteCount,terminal,resultStars,transferAllowed,type WorkId,type Snapshot,type Transfer} from './physical-cart-state';
 import '../barrier/pit-team-shift.css';
 import './physical-access-round.css';
+import {JobQuality} from '../render/job-quality';
 const H=HANDOFF, IDS=Object.keys(WORK) as WorkId[], V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z), Y=V(0,1,0);
 const label=(id:CrateId)=>id==='signs'?'Exit signs':'Fence clamps';
 const yard:EventYard={name:'Site Access delivery yard',ground:[{w:90,d:90,top:-.018,x:0,z:0,kind:'grass',tint:'#b9c9a2'},{w:30,d:38,top:0,x:0,z:0,kind:'track',tint:'#b7bbb4',tile:5}],lines:[[.08,38,-14.94,0],[.08,38,14.94,0],[30,.08,0,-18.94],[30,.08,0,18.94]],
@@ -67,7 +68,7 @@ export class PhysicalAccessRound{
   this.root.innerHTML='<header class="bc-head sc-head"><div><small>LOAD OUT / SITE ACCESS CREW</small><h2>The Delivery Round · 3D</h2></div><div class="sc-head-actions"><button data-pt="view">View</button><button data-pt="shifts">Shifts</button><button data-pt="exit">Back</button></div></header><div class="bc-view rp-view physical-cart-view"><div class="physical-cart-markers" aria-hidden="true"><span data-bay="depot">DEPOT</span><span data-bay="signs">SIGNS</span><span data-bay="clamps">CLAMPS</span></div><div class="rp-plan"><small data-cart-target></small><strong data-cart-state></strong></div></div><footer class="bc-footer sc-footer"><div class="bc-brief"><small data-cart-result></small><p data-cart-note aria-live="polite"></p></div><div class="physical-cart-console"><div class="pt-stick" role="group" aria-label="Drag to drive and steer, or use W A S D"><i>▲</i><i>▼</i><i>◀</i><i>▶</i><b></b></div><div class="physical-cart-buttons"><button data-pt="creep" aria-pressed="false">Creep</button><button data-pt="load-signs">Load signs</button><button data-pt="load-clamps">Load clamps</button><button data-pt="unload">Deliver cargo</button><button data-pt="restart" hidden>Play again</button><button data-pt="recover" hidden>Save checkpoint &amp; return</button></div></div></footer>';
   this.view=this.root.querySelector('.physical-cart-view')!;
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
-  yardLight(this.scene,yard.light,this.renderer);makeYardScene(this.scene);this.scene.add(dressing);
+  yardLight(this.scene,yard.light,this.renderer);this.quality=new JobQuality('access-round',this.renderer,this.scene,1.5,()=>this.resize());makeYardScene(this.scene);this.scene.add(dressing);
   this.cart=cart;this.cart.name='site-utility-cart';this.wheels=rollingWheels(cart,{rear:{z:-.91,r:.33,x:[.4875,.7725]},front:{z:.91,r:.33,x:[.4875,.7725]}});
   if(this.wheels.length!==4||this.wheels.some(w=>!w.children.length))throw Error('Cart wheels did not separate.');
   for(const w of this.wheels){const roll=new T.Group();for(const child of [...w.children])roll.add(child);w.add(roll);this.rolls.push(roll);}
@@ -116,7 +117,8 @@ export class PhysicalAccessRound{
   if(act==='unload'){const id=stockOnBed(this.stock);if(!id){this.error('No cargo on the cart.');return;}this.begin({kind:'unload',id,work:this.workAt()});}
  }
  private leave(shifts:boolean){this.controls.clear();this.drive.stop();this.save();this.audioOff();if(shifts)this.back();else this.exit();}
- private resize(){const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));this.renderer.setSize(w,h,false);}
+ private quality:JobQuality;
+ private resize(){const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);}
  private viewCamera(){const p=this.drive.pose,h=p.heading,abs=Math.abs;let boxes:ViewBox[],offset:T.Vector3;
   if(this.overview){boxes=[[0,0,APRON.halfX,APRON.maxZ,2.1]];offset=V(15,40,-31);}
   else{const cart:ViewBox=[p.x,p.z,abs(Math.cos(h))*.815+abs(Math.sin(h))*1.60,abs(Math.sin(h))*.815+abs(Math.cos(h))*1.60,2.0];
@@ -150,9 +152,9 @@ export class PhysicalAccessRound{
    else if(Math.abs(u.throttle)<.05||travel>.015)this.contactLatch=false;this.syncCart();this.completeIfReady();
    if(travel>.001)this.audioOn();if(this.engine)this.engine.setVolume(.09+.28*Math.min(1,Math.abs(this.drive.pose.speed)/3.3));}
   this.savedTimer+=dt;if(this.savedTimer>=1){this.savedTimer=0;this.save();}
-  this.publish();this.viewCamera();this.renderer.render(this.scene,this.camera);
+  this.publish();this.viewCamera();this.quality.frame();this.renderer.render(this.scene,this.camera);
  }
- destroy(){if(this.dead)return;this.dead=true;this.save();this.audioOff();this.abort.abort();this.observer.disconnect();for(const c of this.crews)c.dispose();this.scene.environment?.dispose();disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){if(this.dead)return;this.dead=true;this.save();this.audioOff();this.abort.abort();this.observer.disconnect();for(const c of this.crews)c.dispose();this.quality.end();this.scene.environment?.dispose();disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
 export async function openPhysicalAccessRound(host:HTMLElement,audio:AudioEngine,exit:()=>void,back:()=>void){
  const cart=(await new GLTFLoader().loadAsync(KIT_MODEL_URLS['site-utility-cart'])).scene;

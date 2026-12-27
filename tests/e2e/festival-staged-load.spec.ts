@@ -4,7 +4,7 @@ test.use({serviceWorkers:'block'});
 test('starts with five real models; interrupted later kit cannot advance the crew and can retry',async({page})=>{
  test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});
  let blocked=0,allow=false;
- await page.route('**/steelshield-vehicle-gate.glb',async route=>{
+ await page.route('**/steelshield-vehicle-gate.glb*',async route=>{
    if(!allow){blocked++;await route.abort('failed');}else await route.continue();
  });
  await boot(page);await openWorkshopJob(page,'open-field-to-festival');

@@ -29,7 +29,7 @@ test('historical Printworks rooms retain real dimensions, distinct cutaways, edi
    await page.getByTestId('drawing-x').fill('3');await page.getByTestId('drawing-z').fill('114');
    await page.getByTestId('drawing-place').click();
    await expect(desk.locator('.ds-caption')).toContainText('114.0 m');
-   const down=page.waitForEvent('download');await page.getByTestId('drawing-svg').click();expect((await down).suggestedFilename()).toMatch(/drawing.svg$/);
+   await page.getByTestId('drawing-more').click();const down=page.waitForEvent('download');await page.getByTestId('drawing-svg').click();expect((await down).suggestedFilename()).toMatch(/drawing.svg$/);
    await page.getByTestId('drawing-save').click();await page.getByTestId('drawing-close').click();
   }
   await page.getByTestId('truss-hub-btn').click();

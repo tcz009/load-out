@@ -14,15 +14,25 @@ Open **Drawing School** from Truss Master, or **Draw in 2D** in any Studio proje
 
 ## 1. At a glance
 
+**Design it → Try it → Build it.** One bar carries the three steps on both the 3D Studio and the flat drawing desk (`src/truss/blueprint-steps.ts`). All of it happens in the game.
+
+1. **Design it**: place kit in 3D, or draw it flat (**Draw in 2D** / **3D view**). Same design either way.
+2. **Try it**: `tryDesign` says in plain words whether it stands up and connects. A design with lights or screens then switches its show on; a faulty part is picked out. The answer goes away as soon as the design changes.
+3. **Build it**: a rig becomes a build job with stars (section 7). Room and festival-site plans do not turn into build jobs yet.
+
+A design that passes also offers **Take it to your event**: it is saved, then handed to Own Your Event as one set of kit under "Your Blueprint designs" (`src/venues/blueprint-rigs.ts`), in any park, field, stadium, arena or hall the venue seeds make. The event keeps its own copy, so changing or deleting the drawing later never changes a saved event.
+
+Files, imports and the barrier kit review live under **More**.
+
 - **Build** with the full 52-part palette on a half-metre lattice (default grid 30 × 24 × 16 cells = 15 × 12 × 8 m; configurable through JSON import: 10–48 wide/deep, 8–28 high).
 - **Select / drag / rotate / delete** pieces with snapping; Undo/Redo stack.
 - **Name + theme** (Warehouse, Festival, Expo, Arena, Night, Outdoor).
 - **Save** locally to `loadout.truss.studio.v1` (separate from progression and from existing LOAD OUT saves).
-- **Validate** live against the real construction rules and show exactly what is wrong.
+- **Try it** live against the real construction rules and show exactly what is wrong.
 - **Preview** in the blueprint viewer (full-colour / ghost / exploded, iso/front/side/plan, labels, dimensions, SVG drawing sheet, equipment list).
 - **Equipment list** with quantities, unit weights, totals, lights/LED/hoops/clamps/braces counts and ballast — also exportable as CSV.
 - **Export / import JSON**: design files (`loadout.truss.design` v1) and playable level definitions (`loadout.truss.level` v1).
-- **Play challenge**: converts the validated design into a Build It challenge with stars, score, hints, ghost, the works.
+- **Build it**: converts the validated design into a Build It challenge with stars, score, hints, ghost, the works.
 - **Designs library**: multiple saved designs, duplicate, delete, copy a career blueprint into the Studio.
 
 ---
@@ -36,7 +46,7 @@ Opening the Studio when there are no saved designs creates a **Starter Goalpost*
 | Region | What it does |
 |---|---|
 | **Top bar** | back to hub, `BLUEPRINT STUDIO` + design name, stars summary, close overlay |
-| **Studio panel** (left on wide screens, top sheet on narrow) | collapsible header (✏️ Blueprint Studio · name · parts · Unsaved/Saved), name field, theme select, Save / Validate / Preview / ▶ Play challenge, New / Designs (n) / Duplicate / Delete / Import JSON / Design JSON / Level JSON / Equipment CSV, validation box, selection helper, equipment list, designs library |
+| **Studio panel** (left on wide screens, top sheet on narrow) | collapsible header (✏️ Blueprint Studio · name · parts · Unsaved/Saved), name field, the three steps (always visible, even collapsed), theme select, Save / Preview / Draw in 2D, New / Designs (n) / Duplicate / Delete, More (import, design file, level file, kit list, barrier kit review), validation box, selection helper, equipment list, designs library |
 | **3D canvas** | the design; tap a part to select; drag a part (>7 px) to move it with snapping; with a palette part selected, tap a valid spot to place |
 | **Palette** (bottom) | same 6 tabs and parts as the puzzle; unlimited stock; selecting a part deselects the current piece |
 | **Toolbar** (right, becomes a bottom row in short landscape) | Undo, Redo, Turn L, Turn R (selected piece), Delete, View (camera reset) |
@@ -62,8 +72,8 @@ Every placement, move, rotation and delete goes through `ConstructionEngine.plac
 ### 2.2 Live validation & save state
 
 - The panel shows `● Unsaved` / `✓ Saved` in the header and a validation box: **✓ Ready** (green) or **● Needs attention** (orange) with up to five error lines and "+n more".
-- The validation box also shows parts, overall envelope (W × D × H m) and weight; **▶ Play challenge** is disabled until `validateDesign(...).canPlay` is true.
-- **Save** is allowed for drafts (in-progress designs) — it stores the current pieces, name, theme, grid and timestamps; Validate reports what's missing. The name is required (toast "Give the design a name before saving."). Saving updates/creates the library entry, writes `loadout.truss.studio.v1`, records the `studio-designer` achievement on first save and shows a toast.
+- The validation box also shows parts, overall envelope (W × D × H m) and weight; **Build it** says what is wrong instead of starting until `validateDesign(...).canPlay` is true.
+- **Save** is allowed for drafts (in-progress designs) — it stores the current pieces, name, theme, grid and timestamps; Try it reports what's missing. The name is required (toast "Give the design a name before saving."). Saving updates/creates the library entry, writes `loadout.truss.studio.v1`, records the `studio-designer` achievement on first save and shows a toast.
 - The library list (Designs) is newest-first with name, parts, valid/draft tag and date; open (click row) or delete (✕) per row. **Duplicate** saves and opens a copy named `… copy`; **Delete** removes the current design from the library (or discards an unsaved draft) and opens the next saved design or a fresh blank one.
 - **New** creates a blank design on the current grid/theme.
 - Theme changes recolour the 3D environment immediately and are saved in the design.
@@ -186,7 +196,7 @@ Studio's **Export level JSON** runs the equivalent of `designToLevel(design)`: i
 ## 4. Validation — the rules an import / Studio design must pass
 
 `validateDesign(design)` → `{ ok, errors, warnings, pieceCount, canPlay, summary: { widthM, depthM, heightM, weightKg, lights, leds, stock } }`.
-`canPlay = ok && pieces.length >= 2`. The validation box in the Studio calls the same function; **Play challenge** requires `canPlay`.
+`canPlay = ok && pieces.length >= 2`. The validation box in the Studio calls the same function; **Build it** requires `canPlay`.
 
 1. **Schema** — `schema === 'loadout.truss.design'`, `version === 1`; the grid within 10–48 × 10–48 × 8–28 cells.
 2. **Name** — non-empty, ≤60 characters.
@@ -260,7 +270,7 @@ If the browser blocks the download (rare), a toast says `Download is not availab
 
 ## 7. Playing a Studio design
 
-**▶ Play challenge** (enabled only when validation passes):
+**Build it** (starts only when the design passes):
 
 1. Saves the current design to the library (so the result "Back to Studio" returns to it).
 2. Builds `designToLevel(design)` → a `LevelDef` with `id: studio-<designId>`, `name`, `description`, same theme/grid/ordered pieces, `par.timeSec = max(60, 30 + 6 × parts)`, `kind: 'studio'`.
@@ -309,7 +319,7 @@ duplicateDesign(designs, id, now?): DesignDef[]
 
 `studioChallengeLevel({ id, name, description?, grid, pieces, theme? })` (from `modes.ts`) builds a `LevelDef` for any piece list; `designToLevel` uses it.
 
-**Library storage:** `loadout.truss.studio.v1` → `{ version: 1, designs: DesignDef[] }`. Written on Save, Play challenge, Duplicate, Delete and imports. Storage failures are non-fatal: a toast `Design updated for this session — storage is unavailable.` and the design stays editable in memory. The library is capped at 100 designs on load/save.
+**Library storage:** `loadout.truss.studio.v1` → `{ version: 1, designs: DesignDef[] }`. Written on Save, Build it, Take it to your event, Duplicate, Delete and imports. Storage failures are non-fatal: a toast `Design updated for this session — storage is unavailable.` and the design stays editable in memory. The library is capped at 100 designs on load/save.
 
 ---
 
@@ -351,7 +361,7 @@ Suggested browser flow: hub → `truss-open-studio` → (optionally `truss-studi
 
 ## 11. Limitations & notes
 
-- **Draft saving is allowed**; "valid" only matters for Play challenge/Export level. Invalid designs are saved as drafts and labelled `draft` in the library.
+- **Draft saving is allowed**; "valid" only matters for Build it, Take it to your event and Export level. Invalid designs are saved as drafts and labelled `draft` in the library.
 - **No undo after reload / no version history:** one Undo/Redo stack per Studio session; saving overwrites the design in place (Duplicate makes a copy first). No autosave — closing the overlay with an unsaved draft loses it.
 - **Moving a piece that supports others** (e.g. a tower leg or a base) removes it first; pieces above it become ungrounded and may fail validation until moved/rebuilt. The drag preview only accepts a snap if the moved piece itself can be validly connected/grounded in that state, otherwise it returns to its original spot. Moving a base plate of a multi-tower rig can therefore fail until other pieces are adjusted; use Delete + rebuild or move smaller parts (beams, fixtures) first.
 - **Rotation:** Turn cycles the 24 cube orientations for junctions; most rotations won't fit in a constrained spot (toast shown, original restored). Trusses are axis-aligned only (X/Z/Y), fixtures yaw in 90° steps.

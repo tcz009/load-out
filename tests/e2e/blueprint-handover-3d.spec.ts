@@ -32,6 +32,7 @@ test('handover 3D kit: legacy LED save opens; the 22-piece design imports, valid
   expect(state.studio?.name).toBe(legacy.name);
 
   // The new 22-piece handover design arrives through the real import sheet.
+  await page.locator('[data-testid="truss-studio-more"]').click();
   await page.locator('[data-testid="truss-studio-import"]').click();
   await page.locator('[data-testid="truss-import-text"]').fill(handover22);
   await page.locator('[data-testid="truss-import-submit"]').click();

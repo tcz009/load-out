@@ -249,8 +249,14 @@ test.describe('platform, accessibility and offline', () => {
     expect(start.drawn.every((name) => name.startsWith('Jim_'))).toBe(true);
     expect(start.kits).toEqual([]);
     await expect.poll(async () => (await jim()).handY, { timeout: 15_000 }).toBeLessThan(0.4);
-    await page.evaluate(() => (window as any).__loadout.scene.gafferRig.react('wave', 2));
-    await expect.poll(async () => (await jim()).handY, { timeout: 5_000 }).toBeGreaterThan(1);
+    // Watched on every drawn frame: a slow machine can draw the whole wave between two outside checks.
+    await page.evaluate(() => {
+      const rig = (window as any).__loadout.scene.gafferRig, hand = rig.root.getObjectByName('handR');
+      (window as any).__wave = 0;
+      const look = () => { (window as any).__wave = Math.max((window as any).__wave, hand.matrixWorld.elements[13]); requestAnimationFrame(look); };
+      look(); rig.react('wave', 2);
+    });
+    await expect.poll(() => page.evaluate(() => (window as any).__wave), { timeout: 15_000 }).toBeGreaterThan(1);
     expect((await jim()).at).toEqual(start.at);
     await page.evaluate(() => {
       const app = (window as any).__loadout;

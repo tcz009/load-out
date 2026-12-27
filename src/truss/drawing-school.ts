@@ -39,7 +39,9 @@ const colour=(group:string)=>({lighting:'#f2b94b',audio:'#8ed6f5',stage:'#f4a77a
 type Host={
  root:HTMLElement;design:()=>DesignDef;engine:()=>ConstructionEngine;place:(p:PlacedPiece)=>boolean;
  select:(key:string|null)=>void;rotate:()=>void;remove:()=>void;undo:()=>void;redo:()=>void;
- save:()=>boolean;rename:(name:string)=>void;annotate:(notes:string)=>void;play:()=>void;download:(file:string,data:string,mime:string)=>void;close:()=>void;
+ save:()=>boolean;rename:(name:string)=>void;annotate:(notes:string)=>void;
+ /** The shared step bar, and what each step does. `buildIt` says why when it cannot. */
+ steps:()=>string;designIt:()=>void;tryIt:()=>void;buildIt:()=>string|null;takeIt:()=>void;download:(file:string,data:string,mime:string)=>void;close:()=>void;
 };
 export class DrawingSchool {
  readonly el=document.createElement('section');
@@ -49,7 +51,7 @@ export class DrawingSchool {
  constructor(private h:Host){
   this.el.className='tm-drawing-school';this.el.setAttribute('role','dialog');this.el.setAttribute('aria-label','Blueprint Drawing School');this.el.setAttribute('aria-modal','true');this.el.dataset.testid='truss-drawing-school';
   const d=h.design(),room=roomPreset(d.tags);this.id=room?roomKitFor(room)[0]:'base-plate';
-  this.el.innerHTML=`<header class="ds-header"><div><small>LOAD OUT · BLUEPRINT SCHOOL</small><h2>Drawing desk</h2></div><button data-ds="close" data-testid="drawing-close">3D view →</button></header>
+  this.el.innerHTML=`<header class="ds-header"><div><small>LOAD OUT · BLUEPRINT SCHOOL</small><h2>Drawing desk</h2></div><div class="ds-steps"></div><button data-ds="close" data-testid="drawing-close">3D view →</button></header>
    <div class="ds-workspace"><aside class="ds-controls"><div class="ds-lesson"></div><label>Drawing name<input data-ds-input="name" data-testid="drawing-name" maxlength="60" value="${esc(d.name)}"></label><label>Kit to draw<select data-ds-input="kit" data-testid="drawing-kit"></select></label>
     <div class="ds-row"><label>Elevation (m)<select data-ds-input="height" data-testid="drawing-height"></select></label><label>Orientation<button data-ds="turn" data-testid="drawing-turn">Turn option 1</button></label></div>
     <div class="ds-row"><label>X (m)<input data-ds-input="x" data-testid="drawing-x" type="number" min="0" step=".5" value="1"></label><label>Z (m)<input data-ds-input="z" data-testid="drawing-z" type="number" min="0" step=".5" value="1"></label><button data-ds="place" data-testid="drawing-place">Place</button></div>
@@ -59,7 +61,7 @@ export class DrawingSchool {
     <div class="ds-row"><button data-ds="undo">Undo</button><button data-ds="redo">Redo</button><button data-ds="delete" data-testid="drawing-delete">Delete</button></div>
    </aside><main class="ds-paper"><div class="ds-sheet-head"><strong></strong><span></span></div><div class="ds-scroll"></div><div class="ds-caption" role="status" aria-live="polite"></div></main>
    <aside class="ds-summary"><h3>Kit schedule</h3><div class="ds-quantity"></div><div class="ds-equipment"></div><div class="ds-validation"></div><label class="ds-notes">Crew notes (game only)<textarea data-ds-input="notes" data-testid="drawing-notes" maxlength="1200" rows="3" placeholder="Write notes for your virtual crew">${esc(d.drawingNotes??'')}</textarea></label></aside></div>
-   <footer class="ds-footer"><span>Game drawings only · not certified construction plans</span><div><button data-ds="save" data-testid="drawing-save">Save design</button><button data-ds="pack" data-testid="drawing-pack">Print / PDF pack</button><button data-ds="svg" data-testid="drawing-svg">Drawing sheet SVG</button><button data-ds="csv">Kit CSV</button><button data-ds="play" data-testid="drawing-play">Play challenge</button></div></footer>`;
+   <footer class="ds-footer"><span>Game drawings only · not certified construction plans</span><div><button data-ds="save" data-testid="drawing-save">Save design</button><button data-ds="more" data-testid="drawing-more" aria-expanded="false">More ▾</button><button class="ds-more" hidden data-ds="pack" data-testid="drawing-pack">Print the plan</button><button class="ds-more" hidden data-ds="svg" data-testid="drawing-svg">Save as picture</button><button class="ds-more" hidden data-ds="csv">Kit list</button></div></footer>`;
   this.scroll=this.el.querySelector('.ds-scroll')!;
   this.el.addEventListener('click',this.click);
   this.el.addEventListener('input',this.coordinateInput);
@@ -128,7 +130,11 @@ export class DrawingSchool {
       this.h.download(d.id+'-drawing.svg',new XMLSerializer().serializeToString(copy),'image/svg+xml');
      }else this.h.download(d.id+'-drawing.svg',drawingSheetSvg(d.pieces,d.name),'image/svg+xml');this.message='Drawing sheet exported. Open or print from a browser.';break;}
     case 'csv':{const d=this.h.design();this.h.download(d.id+'-equipment.csv',equipmentCsv(d.pieces),'text/csv');break;}
-    case 'play':this.h.close();this.h.play();return;
+    case 'more':{const open=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',String(open));b.textContent=open?'Less ▴':'More ▾';this.el.querySelectorAll<HTMLElement>('.ds-more').forEach(e=>e.hidden=!open);break;}
+    case 'blueprint-design':this.h.designIt();this.message='Choose kit, then a grid point. Every square is 0.5 m.';break;
+    case 'blueprint-try':this.h.tryIt();if(!this.el.isConnected)return;break;
+    case 'blueprint-event':this.h.takeIt();if(!this.el.isConnected)return;break;
+    case 'blueprint-build':{const why=this.h.buildIt();if(!why)return;this.h.tryIt();if(!this.el.isConnected)return;this.message=why;break;}
    }
    this.refresh();return;
   }
@@ -162,7 +168,7 @@ export class DrawingSchool {
   this.el.querySelector('.ds-quantity')!.textContent=d.pieces.length+' parts · '+dim.widthM.toFixed(1)+' × '+dim.depthM.toFixed(1)+(room?'':' × '+dim.heightM.toFixed(1))+' m · '+hire.toLocaleString('en-GB')+' game hire credits';
   this.el.querySelector('.ds-equipment')!.innerHTML=eq.map((l,i)=>`<div><span class="ds-symbol">${String(i+1).padStart(2,'0')}</span> <b>${l.quantity}×</b> ${esc(l.name)} <small>· ${(CREATIVE_BY_ID[l.componentId]?.price??0)*l.quantity}cr</small></div>`).join('')||'<small>No kit yet.</small>';
   this.el.querySelector('.ds-validation')!.textContent=v.ok?'Game layout ready.':v.errors[0]??'Draft not yet validated.';
-  this.el.querySelector<HTMLButtonElement>('[data-ds=play]')!.disabled=!v.canPlay;
+  this.el.querySelector('.ds-steps')!.innerHTML=this.h.steps();
   this.el.querySelector<HTMLButtonElement>('[data-ds=delete]')!.disabled=!this.selected;
   this.el.querySelector<HTMLButtonElement>('[data-ds=undo]')!.disabled=!this.h.engine().canUndo;
   this.el.querySelector<HTMLButtonElement>('[data-ds=redo]')!.disabled=!this.h.engine().canRedo;

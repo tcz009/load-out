@@ -40,6 +40,7 @@ import {ARTIC_JOBS,articDone,type ArticJob} from './artic-unload-state';
 import {LOGISTICS_JOBS,logisticsDone,type LogisticsJob} from './logistics-plan';
 import {KIT_COMPONENT_THUMBNAILS,KIT_MODEL_URLS,type KitModelId} from '../truss/kit-bench';
 import {barrierKey,barrierOrientation,readBarrierProgress,recordBarrierProgress,validBarrierPlacement,type BarrierLevel,type BayChoice} from './barrier-progression';
+import {JobQuality} from '../render/job-quality';
 
 const RACK = new T.Vector3(-3.4,0,2.8);
 type Kind='ped'|'mojo'|'met'|'chapter'|'heras'|'foot';
@@ -203,7 +204,7 @@ class BarrierJob {
   this.renderer.domElement.setAttribute('aria-label','3D '+job.kit+' · '+job.title);
   this.view.prepend(this.renderer.domElement);host.append(this.root);
   this.renderer.toneMappingExposure=1.25;
-  const yard=barrierYard(job.id,job.level??1,venue);const light=yardLight(this.scene,yard.light,this.renderer);
+  const yard=barrierYard(job.id,job.level??1,venue);const light=yardLight(this.scene,yard.light,this.renderer);this.quality=new JobQuality('barrier',this.renderer,this.scene,1.65,()=>this.resize());
   const setting=buildBarrierYard(yard,venue);this.scene.add(setting);this.root.dataset.venueArt=String(setting.userData.venuePieces);
   void dressing?.then(props=>{if(this.abort.signal.aborted)disposePlantTree(props);else this.scene.add(props);});
   const base=(size:[number,number,number],pos:[number,number,number],col:string)=>addBox(this.scene,size,pos,col,{shadow:false});
@@ -371,9 +372,10 @@ class BarrierJob {
   this.fitted=[];this.move=undefined;this.walkBack=undefined;this.preparedPed=null;this.directPed?.reset();this.pit?.reset();this.met?.reset();this.selected=false;this.open=false;this.inspection=false;this.striking=false;this.finished=false;this.bay=null;this.orientation='along';this.correction='';this.time=0;
   this.gate.forEach(g=>g.rotation.y=0);this.delivery?.place(DELIVERY_FROM);for(const l of this.stageLights){const m=l.material as T.MeshStandardMaterial;m.emissive.set('#000000');m.emissiveIntensity=0;}this.guests.root.visible=false;this.restock();this.sync();this.audio.requestVoice([this.job.level?'gaffer.festival.plan':'gaffer.barrier.'+this.job.id+'_intro'],{force:true});this.pick.focus({preventScroll:true});
  }
+ private quality:JobQuality;
  private resize(){
   const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;
-  this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.65));this.renderer.setSize(w,h,false);this.frameCamera();this.renderer.render(this.scene,this.camera);
+  this.renderer.setPixelRatio(this.quality.ratio);this.renderer.setSize(w,h,false);this.frameCamera();this.renderer.render(this.scene,this.camera);
   const foot=this.root.querySelector('.bc-footer')!.getBoundingClientRect().height,challenge=this.root.querySelector('.bc-challenge')!.getBoundingClientRect().height;
   document.documentElement.style.setProperty('--bc-caption-offset',String(Math.round(foot+challenge))+'px');
  }
@@ -678,7 +680,7 @@ class BarrierJob {
   const inFrame=this.crew.actors.filter(a=>[0,1.7].every(y=>{const point=a.root.position.clone().add(new T.Vector3(0,y,0)).project(this.camera);return Math.abs(point.x)<.98&&Math.abs(point.y)<.98;})).length;
   if(this.root.dataset.crewInFrame!==String(inFrame))this.root.dataset.crewInFrame=String(inFrame);
   if(this.directPed)this.syncDirect();
-  this.renderer.render(this.scene,this.camera);
+  this.quality.frame();this.renderer.render(this.scene,this.camera);
  }
  /** Guests walk in from beyond the near edge: through the gate, or up to the
   * pit line where they stay for the show. */
@@ -707,7 +709,7 @@ class BarrierJob {
   this.scene.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});
   for(const g of geos)g.dispose();
   for(const m of mats){if(m instanceof T.MeshBasicMaterial||m instanceof T.MeshStandardMaterial)m.map?.dispose();m.dispose();}
-  this.scene.environment?.dispose();
+  this.quality.end();this.scene.environment?.dispose();
   this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();
  }
 }
