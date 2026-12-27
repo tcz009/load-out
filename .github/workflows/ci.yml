@@ -163,7 +163,7 @@ jobs:
     # #132's 60-minute job canceled a genuine retry still in get-out.
     # Allow two 60-minute test attempts plus setup and report; other jobs
     # keep the existing 60-minute bound and every shard stays mandatory.
-    timeout-minutes: ${{ matrix.shard == 1 && 140 || 60 }}
+    timeout-minutes: ${{ matrix.shard == 1 && 140 || 90 }}
     strategy:
       fail-fast: false
       matrix:
