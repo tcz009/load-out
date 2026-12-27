@@ -23,8 +23,9 @@ import {trainingKitArt} from './training-kit-art';
 import {buildMojoFoldMotion} from './pit-variant-art';
 import {dressSurface} from './working-site-visuals';
 import {makeMojoCrew} from './mojo-crew-actor';
-import {STRIDE,smooth,walkPhase} from './mojo-motion';
-import {foldLinkage} from './pit-fold-linkage';
+import {smooth} from './mojo-motion';
+import {tidyTin} from './hardware-tin';
+import {CrewWalk,leafHold,lowCrouch,sectionEdge,sectionFaces,sectionPlaces,wrists} from './section-carry';
 import {woodland} from '../render/event-scenery';
 import {logisticsBarrierVenue,buildBarrierVenue} from './barrier-venues';
 import {logisticsStep,newLogisticsState,readLogistics,writeLogistics,type LogisticsAction,type LogisticsJob,type LogisticsSlot,type LogisticsState} from './logistics-plan';
@@ -66,11 +67,6 @@ type Script=Generator<void,void,number>;
 type Actor=ReturnType<typeof makeMojoCrew>['actors'][number];
 const lerp=T.MathUtils.lerp,clamp=T.MathUtils.clamp,V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z);
 const kit=(id:string)=>{const m=kitModel(id as KitModelId);if(!m)throw new Error('Approved kit art unavailable: '+id);const root=new T.Group();root.add(m.clone(true));root.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=o.receiveShadow=true;});return root;};
-/** The tin's model has three loose bolts in front of it, heads apart from their
- * shanks, that would hang in the air as soon as it is picked up. Here it is just the tin. */
-export const tidyTin=(tin:T.Object3D)=>{const own:T.BufferGeometry[]=[];tin.traverse(o=>{if(!(o instanceof T.Mesh))return;const g=o.geometry as T.BufferGeometry,p=g.getAttribute('position'),n=g.index?.count??p.count,v=(i:number)=>g.index?g.index.getX(i):i,keep:number[]=[];
- for(let i=0;i<n;i+=3){const t=[v(i),v(i+1),v(i+2)];if(Math.min(...t.map(k=>p.getZ(k)))<.169)keep.push(...t);}
- if(keep.length===n)return;if(!keep.length){o.visible=false;return;}const c=g.clone();c.setIndex(keep);o.geometry=c;own.push(c);});return own;};
 /** Height of the shut desk case the front-of-house desks stand on. */
 const DESK_CASE=.47;
 /** High enough for the lift, or already over it and coming down: nothing to raise. */
@@ -100,7 +96,6 @@ const WINGS=[[-.5,-6.6],[-2.7,-6.6],[-2.7,-5.2],[-2.3,-5.2],[-1.45,-5.2]] as con
 /** Jim's approved recordings, chosen for what this job really shows: a dolly,
  * a front-of-stage line and a store behind the stage. */
 const JIM:Partial<Record<LogisticsState['phase'],string>>={delivery:'gaffer.v3.blueprint.delivery',pair:'gaffer.barrier.mojo_intro',build:'gaffer.v3.ops.mojo.bolts',inspect:'gaffer.v3.ops.mojo.handover',show:'gaffer.barrier.mojo_done',strike:'gaffer.v3.ops.mojo.strike',complete:'gaffer.v3.ops.festival.dispatch'};
-type Walker={x:number;z:number;phase:number;dx:number;dz:number};
 const spin=(a:number,b:number,u:number)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*u;
 /** Playable shift built on the shared manual forklift and native fleet truck. */
 export class PitTeamShift{
@@ -111,7 +106,7 @@ export class PitTeamShift{
  private motion=new ForkliftMotion(PARK.x,PARK.z,PARK.yaw);private stillage:StillagePose={...ON_LIFT};private stillageArt=new T.Group();private dolly=kit('pit-dolly-empty');private stock:T.Group[]=[];
  private panels=new Map<string,T.Group>();private pins=new Map<string,T.Group>();private fold=buildMojoFoldMotion(true);/** The same hinged section, shut: what the pair carry is what they open. */private load=buildMojoFoldMotion(true);private carried=this.load.root;private tin=kit('stage-hardware-tin');private tinOwn=tidyTin(this.tin);
  private crew=makeMojoCrew();private driver=makeMojoCrew('steward',1);private band=makeMojoCrew('performer',2);private people=new PedestrianActors();private audience=new PitAudience();
- private gates:T.Group[]=[];private gateOpen=1;private beams:T.Mesh[]=[];private spots:T.SpotLight[]=[];private marker=new T.Group();private evening=0;private dt=0;private walkers=new Map<T.Object3D,Walker>();private handsFull=false;private tool=new T.Group();private truckMoving=false;private byKey=false;private soundOpen=false;private heardPickup=false;
+ private gates:T.Group[]=[];private gateOpen=1;private beams:T.Mesh[]=[];private spots:T.SpotLight[]=[];private marker=new T.Group();private evening=0;private dt=0;private gait=new CrewWalk();private handsFull=false;private tool=new T.Group();private truckMoving=false;private byKey=false;private soundOpen=false;private heardPickup=false;
  private leg:Leg|null=null;private truckHere=false;private truckReady=false;private truckScripted=false;private driving=false;private released=false;
  private scripts:Script[]=[];private busy=false;private assist:ForkliftAssist|null=null;private assistPart='';private assistOn=false;
  private viewMode:ForkView='chase';private carryView=0;private get look(){return this.controls.look;}private eye=V(-3,5,12);private target=V(-9,1,-3);private cut=true;private shot:(()=>{eye:T.Vector3;target:T.Vector3;fov:number})|null=null;
@@ -361,40 +356,23 @@ export class PitTeamShift{
  }
  /** Feet stand on the plate of a barrier that is already up, not through it. */
  private ground(x:number,z:number){return this.job.slots.some(s=>this.panels.get(s.id)!.visible&&Math.abs(x-s.x)<.52&&z>s.z-.57&&z<s.z+.66)?.065:0;}
- /** Poses a person from how far they really moved since the last step, in
-  * whatever direction that was, so the standing foot stays put. */
- private walk(a:Actor,crouch=0,reach=0,grip=.76,hands?:T.Vector3[]){
-  const p=a.root.position;let w=this.walkers.get(a.root);if(!w){w={x:p.x,z:p.z,phase:0,dx:0,dz:0};this.walkers.set(a.root,w);}
-  let mx=p.x-w.x,mz=p.z-w.z,d=Math.hypot(mx,mz);w.x=p.x;w.z=p.z;if(d>.4)d=0;const on=d>1e-5&&this.dt>0;if(!on)mx=mz=0;w.phase+=walkPhase(d);
-  const c=Math.cos(a.root.rotation.y),n=Math.sin(a.root.rotation.y),k=Math.min(1,this.dt*9),gx=on?(mx*c-mz*n)/d*STRIDE:0,gz=on?(mx*n+mz*c)/d*STRIDE:0;w.dx+=(gx-w.dx)*k;w.dz+=(gz-w.dz)*k;
-  a.pose(w.phase,on||Math.hypot(w.dx,w.dz)>.02,crouch,reach,grip,{gait:{x:w.dx,z:w.dz},...hands?{hands}:{}});
- }
- /** Two world points as this person's left and right wrist targets. */
- private wrists(a:Actor,points:[T.Vector3,T.Vector3]):T.Vector3[]{const y=a.root.rotation.y,c=Math.cos(y),n=Math.sin(y),l=points.map(p=>{const q=p.clone().sub(a.root.position);return V(q.x*c-q.z*n,q.y,q.x*n+q.z*c);});return l[0].x<l[1].x?l:[l[1],l[0]];}
- /** Where person i stands round a flat section, in its own frame. End -1 is
-  * the leading edge, 0 is one person each side, +1 is the crowd-side edge. */
- private stand(i:number,end:number){
-  const s=i?1:-1,k=Math.abs(end),m=end<0?-1:1,u=1-k,q=(a:number,c:number,b:number)=>a*u*u+2*c*u*k+b*k*k;
-  const facing=(from:number,to:number)=>s*lerp(from,to,k);
-  return {x:s*q(.83,1.18,.3),z:q(m<0?.23:.23,m*.95,m*1.0),yaw:m<0?facing(-2.52,0):facing(-2.52,-Math.PI)};
- }
- private places(at:T.Vector3,yaw:number,end:number){const c=Math.cos(yaw),n=Math.sin(yaw);return [0,1].map(i=>{const p=this.stand(i,end);return V(at.x+p.x*c+p.z*n,0,at.z-p.x*n+p.z*c);});}
- private faces(yaw:number,end:number){return [0,1].map(i=>yaw+this.stand(i,end).yaw);}
- /** Both wrists on the edge of the section, walking round its corner on a regrip. */
- private edge(i:number,end:number,h:number,at:T.Vector3,yaw:number){const s=i?1:-1,k=Math.abs(end),m=end<0?-1:1,u=1-k,q=(a:number,c:number,b:number)=>a*u*u+2*c*u*k+b*k*k,x=s*q(.48,.48,.29+h*.13),z=q(.23-h*.17*m,m*.57,m*.58),c=Math.cos(yaw),n=Math.sin(yaw);return V(at.x+x*c+z*n,at.y+.06,at.z-x*n+z*c);}
+ private walk(a:Actor,crouch=0,reach=0,grip=.76,hands?:T.Vector3[]){this.gait.dt=this.dt;this.gait.pose(a,crouch,reach,grip,hands);}
+ private wrists(a:Actor,points:[T.Vector3,T.Vector3]):T.Vector3[]{return wrists(a,points);}
+ private places(at:T.Vector3,yaw:number,end:number){return sectionPlaces(at,yaw,end);}
+ private faces(yaw:number,end:number){return sectionFaces(yaw,end);}
  /** The section and both people are one carry: hands stay on its edges. */
  private hold(at:T.Vector3,yaw:number,end:number,reach=1,show=true){
-  this.carried.visible=show;this.carried.position.copy(at);this.carried.rotation.y=yaw;const p=this.places(at,yaw,end),f=this.faces(yaw,end),low=1-smooth((at.y-.12)/.5);
-  this.crew.actors.forEach((a,i)=>{a.root.position.copy(p[i]);a.root.position.y=this.ground(p[i].x,p[i].z);a.root.rotation.y=f[i];this.walk(a,low,reach,.8,this.wrists(a,[this.edge(i,end,-1,at,yaw),this.edge(i,end,1,at,yaw)]));});
+  this.carried.visible=show;this.carried.position.copy(at);this.carried.rotation.y=yaw;const p=this.places(at,yaw,end),f=this.faces(yaw,end),low=lowCrouch(at.y);
+  this.crew.actors.forEach((a,i)=>{a.root.position.copy(p[i]);a.root.position.y=this.ground(p[i].x,p[i].z);a.root.rotation.y=f[i];this.walk(a,low,reach,.8,this.wrists(a,[sectionEdge(i,end,-1,at,yaw),sectionEdge(i,end,1,at,yaw)]));});
  }
  private *travel(from:T.Vector3,to:T.Vector3,yaw:number,end=0,speed=1.3):Script{const d=from.distanceTo(to);yield* this.tween(d/speed+.25,u=>this.hold(from.clone().lerp(to,u),yaw,end));}
  private *pivot(at:T.Vector3,a:number,b:number):Script{const turn=Math.abs(Math.atan2(Math.sin(b-a),Math.cos(b-a)));yield* this.tween(turn/1.35,u=>this.hold(at,spin(a,b,u),0));}
  private *regrip(at:T.Vector3,yaw:number,from:number,to:number):Script{yield* this.tween(1.35,u=>this.hold(at,yaw,lerp(from,to,u)));}
  /** Two people at the crowd edge raise or lower the hinged leaf together. */
  private leaf(slot:LogisticsSlot,open:number,reach=1){
-  const l=foldLinkage(open),r=1.08,z=slot.z+l.hinge+r*Math.cos(l.angle),y=.065+r*Math.sin(l.angle);
+  const hold=leafHold({...slot,yaw:0},open);
   this.fold.setOpen(open);this.fold.root.position.set(slot.x,0,slot.z);
-  this.crew.actors.forEach((a,i)=>{const x=slot.x+(i?.3:-.3),pz=z+.44;a.root.position.set(x,.065*smooth((slot.z+.74-pz)/.12),pz);a.root.rotation.y=Math.PI;this.walk(a,1-smooth((y-.12)/.5),reach,.8,this.wrists(a,[V(x-.13,y,z),V(x+.13,y,z)]));});
+  this.crew.actors.forEach((a,i)=>{const p=hold.people[i];a.root.position.copy(p.at);a.root.rotation.y=p.yaw;this.walk(a,lowCrouch(hold.y),reach,.8,wrists(a,p.hands));});
  }
  private atPanel(slot:LogisticsSlot){return [-.42,.3].map(x=>V(slot.x+x,0,slot.z+.42));}
  /** Folded stack to drawing bay, opened there; or folded and the exact reverse.

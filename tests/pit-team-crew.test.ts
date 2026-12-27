@@ -3,6 +3,7 @@ import {describe,expect,it} from 'vitest';
 import {LOGISTICS_JOBS,logisticsStep,newLogisticsState} from '../src/barrier/logistics-plan';
 import {BAYS,LAYDOWN,PARK,STORE,delivered} from '../src/barrier/pit-team-plan';
 import {PitTeamShift} from '../src/barrier/pit-team-shift';
+import {CrewWalk} from '../src/barrier/section-carry';
 import {PedestrianActors} from '../src/render/pedestrian-actors';
 import {pedestrianClear,pedestrianSegmentClear,pedestrianWall,type PedestrianSolid} from '../src/render/pedestrian-nav';
 /** The shift's own crew scripts, run without a screen: real walking, real
@@ -17,7 +18,7 @@ function site(over:Record<string,unknown>={}){
  const actor=()=>({root:new T.Group(),pose(){}}),parts=()=>new Map(all.map(id=>[id,new T.Group()] as const)),legs:Leg[]=[],issues:string[]=[],said:string[]=[];
  const s:any=Object.create(proto);
  Object.assign(s,{job,state:logisticsStep(job,newLogisticsState(job),{type:'delivery',truck:job.truck}).state,scene:new T.Scene(),dolly:new T.Group(),tin:new T.Group(),carried:new T.Group(),tool:new T.Group(),stock:all.map(()=>new T.Group()),panels:parts(),pins:parts(),
-  fold:{root:new T.Group(),setOpen(){}},crew:{actors:[actor(),actor()]},people:new PedestrianActors(),walkers:new Map(),motion:{pose:{x:PARK.x,z:PARK.z,heading:PARK.yaw}},stillage:{x:LAYDOWN.x,z:LAYDOWN.z,y:0,yaw:LAYDOWN.yaw},
+  fold:{root:new T.Group(),setOpen(){}},crew:{actors:[actor(),actor()]},people:new PedestrianActors(),gait:new CrewWalk(),motion:{pose:{x:PARK.x,z:PARK.z,heading:PARK.yaw}},stillage:{x:LAYDOWN.x,z:LAYDOWN.z,y:0,yaw:LAYDOWN.yaw},
   gateOpen:1,handsFull:false,dt,note:'',noteTime:0,shot:null,cut:false,busy:true,root:{dataset:{}},audio:{playYard(){}},hud(){},stockLine(){},
   act(a:any){const r=logisticsStep(job,s.state,a);if(r.issue)issues.push(r.issue);s.state=r.state;},say(t:string){said.push(t);proto.say.call(s,t);},
   // Every step anybody takes while walking is checked against what is really standing there.
