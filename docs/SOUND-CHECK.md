@@ -79,6 +79,7 @@ One fault was found this way and fixed: holding a boom key cut the hydraulics af
 
 Seventeen other changed jobs, and the Plant Yard and Empties, were opened and left: the right place bed each time, nothing playing after.
 Their contacts are checked by code and unit tests only, not played through. The Venue and Festival shows were not played to the end.
+The three LED jobs, Touring Deliveries and Exhibition Contracts were not opened in this check.
 
 ## Recordings the game does not have
 
