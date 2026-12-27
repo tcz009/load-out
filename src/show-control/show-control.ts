@@ -5,6 +5,7 @@ import { CONTROL_RACKS,CONTROL_UNITS,controlSlots,CONTROL_U,type ControlFamily,t
 import { rackChassis } from '../truss/show-control-art';
 import { KIT_MODEL_URLS,KIT_COMPONENT_THUMBNAILS,blueprintKitAsset } from '../truss/kit-bench';
 import type { AudioEngine } from '../game/audio';
+import {JobSound} from '../game/job-sound';
 import '../barrier/barrier-shift.css';
 import './show-control.css';
 type Phase='fit'|'patch'|'power'|'ready';
@@ -34,7 +35,9 @@ export class ShowControl{
  private actions:HTMLElement;
  private plan:HTMLElement;
  private time=0;
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>,private logo:T.Texture){
+  this.sound=new JobSound(audio);
   this.root=document.createElement('section');this.root.className='bc-shift sc-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Show Control</h2></div><button data-sc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view sc-view"><div class="sc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="sc-count"></small><p data-testid="sc-message" aria-live="polite"></p></div><div class="sc-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.sc-view')!;this.actions=this.root.querySelector('.sc-actions')!;this.plan=this.root.querySelector('.sc-plan')!;
@@ -73,7 +76,7 @@ export class ShowControl{
   const slot=this.slot();if(id!==slot.unit.id){this.warning='Check the rack plan. That module belongs in another slot.';this.audio.play('invalid');this.refresh();return;}
   const model=this.templates.get(id)!.clone(true),to=new T.Vector3(this.racks[this.active].position.x,slot.at,0),from=to.clone().add(new T.Vector3(0,.19,.62));model.position.copy(from);model.userData.rackIdx=this.active;this.scene.add(model);this.warning='';this.audio.play('pickup');
   this.move={model,from,to,t:0,duration:matchMedia('(prefers-reduced-motion: reduce)').matches?.08:.75,done:()=>{
-   model.position.copy(to);this.installed.push(model);this.index++;this.total++;this.audio.play('rotate');
+   model.position.copy(to);this.installed.push(model);this.index++;this.total++;this.sound.land('flight_case',.55);this.sound.after(.2,()=>this.sound.hit('kit.truss_pin',.4));
    if(this.index===controlSlots(this.rack()).length){this.phase='patch';this.clearGhost();}else this.prepareGhost();
    this.refresh();
   }};this.refresh();
@@ -82,7 +85,7 @@ export class ShowControl{
   if(family!==this.rack().family){this.warning='Wrong destination. Match the colour and the show-control plan.';this.audio.play('invalid');this.refresh();return;}
   const x=this.racks[this.active].position.x;
   const curve=new T.CatmullRomCurve3([new T.Vector3(x+.14,.10,-.26),new T.Vector3(x+.30,.04,.11),new T.Vector3(x+.36,.025,-.22),new T.Vector3(x+.35,.03,-.62)]);
-  const line=new T.Mesh(new T.TubeGeometry(curve,18,.009,8,false),new T.MeshStandardMaterial({color:colors[family]}));line.userData.rackIdx=this.active;this.scene.add(line);this.patchLines.push(line);this.patched++;this.warning='';this.audio.play('click');
+  const line=new T.Mesh(new T.TubeGeometry(curve,18,.009,8,false),new T.MeshStandardMaterial({color:colors[family]}));line.userData.rackIdx=this.active;this.scene.add(line);this.patchLines.push(line);this.patched++;this.warning='';this.sound.hit('kit.butterfly_latch',.5);
   if(this.patched===CONTROL_RACKS.length){this.phase='power';this.displayRig.visible=true;}
   else{this.active++;this.index=0;this.phase='fit';this.prepareGhost();}
   this.refresh();this.resize();
@@ -126,6 +129,7 @@ export class ShowControl{
   this.renderer.render(this.scene,this.camera);
  }
  destroy(){
+  this.sound.dispose();
   this.abort.abort();this.observer.disconnect();this.clearGhost();
   const all=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();
   const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){all.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v);}}});

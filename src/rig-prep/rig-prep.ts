@@ -6,6 +6,7 @@ import { liftingCaseShell } from '../truss/lifting-art';
 import { KIT_MODEL_URLS,KIT_COMPONENT_THUMBNAILS } from '../truss/kit-bench';
 import type { AudioEngine } from '../game/audio';
 import '../barrier/barrier-shift.css';
+import {JobSound} from '../game/job-sound';
 import './rig-prep.css';
 type Phase='pack'|'close'|'closing'|'ready';
 type Motion={t:number;duration:number;frame:(t:number)=>void;done:()=>void};
@@ -20,8 +21,9 @@ export class RigPrep{
  private observer:ResizeObserver;private abort=new AbortController();private view:HTMLElement;private actions:HTMLElement;private plan:HTMLElement;
  private zones:T.Group[]=[];private cases:T.Group[]=[];private pieces:T.Group[]=[];private ghost?:T.LineSegments;
  private caseIndex=0;private packed=0;private slotIndex=0;private closed=0;private phase:Phase='pack';private motion?:Motion;private warning='';
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>){
-  this.root=document.createElement('section');this.root.className='bc-shift rp-shift';
+  this.sound=new JobSound(audio);this.root=document.createElement('section');this.root.className='bc-shift rp-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Rigging Prep</h2></div><button data-rp="exit" aria-label="Back to Home">Back</button></header><div class="bc-view rp-view"><div class="rp-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="rp-count"></small><p data-testid="rp-message" aria-live="polite"></p></div><div class="rp-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.rp-view')!;this.actions=this.root.querySelector('.rp-actions')!;this.plan=this.root.querySelector('.rp-plan')!;
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.view.prepend(this.renderer.domElement);
@@ -56,13 +58,13 @@ export class RigPrep{
   const wrapper=new T.Group();wrapper.add(model);wrapper.scale.setScalar(Math.min(.95,slot.cw/Math.max(.001,size.x),slot.cd/Math.max(.001,size.z),slot.height/Math.max(.001,size.y)));
   const to=new T.Vector3(slot.x,.054,slot.z),from=to.clone().add(new T.Vector3(0,.25,.32));wrapper.position.copy(from);this.cases[this.caseIndex].add(wrapper);this.pieces.push(wrapper);this.warning='';this.audio.play('pickup');
   this.animate(.64,t=>wrapper.position.lerpVectors(from,to,ease(t)),()=>{
-   this.packed++;this.slotIndex++;this.audio.play('rotate');if(this.slotIndex===liftingCaseSlots(this.currentCase().id).length){this.phase='close';this.clearGhost();}else this.prepareGhost();this.refresh();
+   this.packed++;this.slotIndex++;this.sound.hit(/chain/.test(id)?'kit.truss_1':/sling/.test(id)?'kit.strap_pull':/clamp|coupler/.test(id)?'kit.truss_2':'kit.truss_pin',.55);if(this.slotIndex===liftingCaseSlots(this.currentCase().id).length){this.phase='close';this.clearGhost();}else this.prepareGhost();this.refresh();
   });
  }
  private closeCase(){
   const lid=this.cases[this.caseIndex].getObjectByName('case-lid')!;const start=lid.rotation.x;this.phase='closing';
   this.animate(.72,t=>{lid.rotation.x=start*(1-ease(t));},()=>{
-   lid.rotation.x=0;this.closed++;this.audio.play('click');this.warning='';
+   lid.rotation.x=0;this.closed++;this.sound.land('flight_case',.7);this.sound.after(.22,()=>this.sound.hit('kit.butterfly_latch',.7));this.warning='';
    if(this.closed===LIFTING_CASES.length){this.phase='ready';markCrew('Rigging');this.zones.forEach(z=>z.visible=true);this.audio.play('complete');}
    else{this.caseIndex++;this.slotIndex=0;this.phase='pack';this.zones.forEach((z,i)=>z.visible=i===this.caseIndex);this.prepareGhost();}
    this.refresh();this.resize();
@@ -87,11 +89,12 @@ export class RigPrep{
   this.camera.position.set(x+.55,1.70,1.95);this.camera.lookAt(x,.68,-.04);Object.assign(this.camera,{left:-hh*a,right:hh*a,top:hh,bottom:-hh});this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(w,h,false);
  }
  private reset(){
+  this.sound.hush();
   this.clearGhost();for(const p of this.pieces)p.removeFromParent();this.pieces=[];this.caseIndex=0;this.slotIndex=0;this.closed=0;this.packed=0;this.phase='pack';this.warning='';
   this.cases.forEach(c=>c.getObjectByName('case-lid')!.rotation.x=-Math.PI*.54);this.zones.forEach((z,i)=>z.visible=i===0);this.prepareGhost();this.refresh();
  }
  update(dt:number){if(this.motion){const m=this.motion;m.t+=dt;const t=Math.min(1,m.t/m.duration);m.frame(t);if(t===1){this.motion=undefined;m.done();}}this.renderer.render(this.scene,this.camera);}
- destroy(){this.abort.abort();this.observer.disconnect();this.clearGhost();const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),tex=new Set<T.Texture>();const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const x of Object.values(m))if(x instanceof T.Texture)tex.add(x);}}});collect(this.scene);for(const m of this.templates.values())collect(m);for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of tex)t.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){this.sound.dispose();this.abort.abort();this.observer.disconnect();this.clearGhost();const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),tex=new Set<T.Texture>();const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const x of Object.values(m))if(x instanceof T.Texture)tex.add(x);}}});collect(this.scene);for(const m of this.templates.values())collect(m);for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of tex)t.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
 export async function openRigPrep(host:HTMLElement,audio:AudioEngine,exit:()=>void){
  const loader=new GLTFLoader(),templates=new Map<string,T.Group>();await Promise.all(LIFTING_PARTS.map(async p=>{const g=await loader.loadAsync(KIT_MODEL_URLS[p.id]);templates.set(p.id,g.scene);}));
