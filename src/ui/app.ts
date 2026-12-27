@@ -147,7 +147,7 @@ import { SceneController, QUALITY_PROFILES, type GhostSpec, type QualityLevel } 
 import { speechClockFromVoicePlayback, type GafferVoicePlaybackLike } from '../render/gaffer-model';
 import { loadJimV3 } from '../render/jim-v3';
 import { renderEquipmentThumbnails, type ThumbnailMap } from '../render/thumbnails';
-import { assetUrl } from '../assets';
+import { assetUrl, hasAsset } from '../assets';
 import { ForkliftFrenzy, forkliftStars, forkliftLevelsDone, forkliftLevelCount } from '../forklift/forklift-frenzy';
 import type { TrussMaster as TrussMasterInstance } from '../truss';
 import type { KitShowroom as KitShowroomInstance } from '../showroom/kit-showroom';
@@ -1461,8 +1461,10 @@ export class LoadOutApp {
     if(j.action==='open-truss-master'){const truss=this.readTrussHomeSummary();description=`${truss.done} / ${V2_META.trussLevels} builds done · ${truss.stars} ★ · Blueprint Studio`;}
     if(j.action==='open-vehicle-showroom')description=`${V2_META.showroomVehicles} vehicles · liveries, mast & boom`;
     const completed=isSupportJob(j.action)?readSupportCompletions(this.storage)[j.action]??0:0;
-    const picture=j.image?(KIT_COMPONENT_THUMBNAILS[j.image]??FESTIVAL_THUMBNAILS[j.image]):undefined;
-    return `<button type="button" class="workshop-job-card" data-action="${esc(j.action)}" style="--department-accent:${accent}"><span class="workshop-job-art">${picture?`<img src="${esc(picture)}" width="80" height="64" alt="" loading="lazy" decoding="async">`:menuIcon(j.icon)}</span><span class="workshop-job-copy"><span class="eyebrow">${esc(j.eyebrow)}</span><strong>${esc(j.title)}</strong><small>${esc(description)}</small>${completed?`<small class="workshop-completion" data-support-completed="${completed}">✓ Completed · ${completed} ${completed===1?'clear':'clears'}</small>`:''}</span><span class="workshop-arrow" aria-hidden="true">›</span></button>`;
+    // A photograph of the job itself first, then its kit, then the plain icon.
+    const scene=`ui.job.${j.action.replace('open-','')}`,photo=hasAsset(scene);
+    const picture=photo?assetUrl(scene):j.image?(KIT_COMPONENT_THUMBNAILS[j.image]??FESTIVAL_THUMBNAILS[j.image]):undefined;
+    return `<button type="button" class="workshop-job-card" data-action="${esc(j.action)}" style="--department-accent:${accent}"><span class="workshop-job-art${photo?' is-scene':''}">${picture?`<img src="${esc(picture)}" width="80" height="64" alt="" loading="lazy" decoding="async">`:menuIcon(j.icon)}</span><span class="workshop-job-copy"><span class="eyebrow">${esc(j.eyebrow)}</span><strong>${esc(j.title)}</strong><small>${esc(description)}</small>${completed?`<small class="workshop-completion" data-support-completed="${completed}">✓ Completed · ${completed} ${completed===1?'clear':'clears'}</small>`:''}</span><span class="workshop-arrow" aria-hidden="true">›</span></button>`;
   }
 
   private renderWorkshopScreen(): void {

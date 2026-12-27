@@ -4276,6 +4276,7 @@ html:has(.app.is-menu) body {
 .workshop-job-card{min-width:0;min-height:104px;display:grid;grid-template-columns:68px minmax(0,1fr) 13px;align-items:center;gap:10px;text-align:left;padding:10px;border:1px solid #415c82;border-radius:13px;background:#14294e;color:#fff7e0;box-shadow:0 3px 0 #051027;cursor:pointer;}
 .workshop-job-art{display:grid;place-items:center;width:68px;height:64px;border-radius:10px;color:var(--department-accent,#ffd43b);background:#0b1d3c;border:1px solid #415b80;}
 .workshop-job-art img{width:64px;height:60px;object-fit:contain;}
+.screen-workshop .workshop-job-art.is-scene img{width:100%;height:100%;object-fit:cover;border-radius:9px;}
 .workshop-job-art svg{width:36px;height:36px;}
 .workshop-job-copy{display:flex;flex-direction:column;min-width:0;gap:4px;}
 .workshop-job-copy .eyebrow{color:var(--department-accent,#ffd43b);font-size:9px;font-weight:900;letter-spacing:.07em;}
@@ -4390,44 +4391,50 @@ html:has(.app.is-menu) body {
 .home-flagship-art img{width:100%;height:100%;object-fit:cover;display:block;object-position:50% 55%}
 @media(min-width:366px){.home-flagship{grid-template-columns:80px minmax(0,1fr) auto}.home-flagship-art{height:65px}}
 
-/* Short landscape forklift cockpit. Reserve distinct left and right thumb
-   zones, and keep the scene centered between them rather than under HUD. */
+/* Sideways phones: the yard fills the screen and everything else floats over it.
+   Left thumb drives, right thumb works the mast, the two big buttons sit between. */
 @media(orientation:landscape) and (max-height:500px) and (min-width:568px){
  .app.overlay-forklift:has(.ff-root[data-mode='play']) {
-   --ff-radio-top:calc(max(5px,env(safe-area-inset-top)) + 48px);
-   --ff-radio-height:30px;
-   --ff-footer:calc(78px + env(safe-area-inset-bottom));
-   --ff-prompt-bottom:calc(62px + env(safe-area-inset-bottom));
-   --ff-side:clamp(146px,19.5vw,172px);
+   --ff-radio-top:calc(max(5px,env(safe-area-inset-top)) + 49px);
+   --ff-radio-height:32px;
+   --ff-prompt-bottom:calc(max(8px,env(safe-area-inset-bottom)) + 54px);
+   --ff-left:max(10px,env(safe-area-inset-left));
+   --ff-right:max(10px,env(safe-area-inset-right));
+   --ff-side:clamp(138px,20vw,168px);
+   --ff-tools:clamp(196px,29vw,250px);
  }
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-gamebar {padding-block:max(4px,env(safe-area-inset-top)) 2px;}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-caption,
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .audio-subtitle-layer {min-height:28px;max-height:30px;padding:2px 8px;}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .audio-subtitle-layer .audio-subtitle-text {font-size:11px;line-height:1.05}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-canvas {left:calc(var(--ff-side) + env(safe-area-inset-left));right:calc(var(--ff-side) + env(safe-area-inset-right));width:calc(100% - 2 * var(--ff-side) - env(safe-area-inset-left) - env(safe-area-inset-right));top:calc(var(--ff-radio-top) + var(--ff-radio-height) + 45px);height:calc(100% - var(--ff-radio-top) - var(--ff-radio-height) - 45px - var(--ff-footer));}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective {left:max(5px,env(safe-area-inset-left));width:calc(var(--ff-side) - 10px);top:calc(var(--ff-radio-top) + var(--ff-radio-height) + 4px);max-height:max(30px,calc(100dvh - var(--ff-radio-top) - var(--ff-radio-height) - 238px - env(safe-area-inset-bottom)));font-size:9px;padding:5px;}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-controls {left:max(5px,env(safe-area-inset-left));right:max(5px,env(safe-area-inset-right));bottom:calc(79px + env(safe-area-inset-bottom));}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone {width:calc(var(--ff-side) - 10px);flex:0 0 calc(var(--ff-side) - 10px);}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone .ff-stick,
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-direction-buttons {width:85px;height:85px;flex:none}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone .ff-knob {width:48px;height:48px}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hydraulics {width:calc(var(--ff-side) - 10px);padding:0;gap:4px;justify-content:flex-end}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-controls .pt-lift {flex:1 1 0;min-width:44px;max-width:66px}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-controls .pt-lift button {width:100%;height:56px}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .pt-lever-knob {left:7px;right:7px}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-secondary {left:calc(var(--ff-side) + env(safe-area-inset-left));right:calc(var(--ff-side) + env(safe-area-inset-right));top:calc(var(--ff-radio-top) + var(--ff-radio-height));display:flex;flex-direction:row;justify-content:center;gap:3px;background:transparent;}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-secondary button {min-width:0;flex:1;min-height:44px;padding:4px;font-size:9px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-canvas {inset:0;width:100%;height:100%}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-gamebar {padding:max(4px,env(safe-area-inset-top)) var(--ff-right) 2px var(--ff-left)}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-game-title {padding-right:100px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-pause-btn {left:auto;right:calc(var(--ff-right) + 138px);top:max(5px,env(safe-area-inset-top));min-height:44px;transform:none}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) :is(.ff-caption,.audio-subtitle-layer) {inset:var(--ff-radio-top) calc(var(--ff-right) + 6px) auto calc(var(--ff-left) + var(--ff-side) + 6px);min-height:28px;max-height:var(--ff-radio-height);padding:2px 10px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .audio-subtitle-layer .audio-subtitle-text {font-size:11px;line-height:1.1}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-caption:not(:has(p:not(:empty))) {display:none}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective {left:var(--ff-left);width:var(--ff-side);top:var(--ff-radio-top);max-height:calc(100dvh - var(--ff-radio-top) - 188px - env(safe-area-inset-bottom));font-size:9px;padding:6px 8px;opacity:.94}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-secondary {left:auto;right:var(--ff-right);width:var(--ff-tools);top:calc(var(--ff-radio-top) + var(--ff-radio-height) + 5px);display:flex;flex-direction:row;gap:4px;background:none}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-secondary button {min-width:0;flex:1;min-height:44px;padding:4px 2px;font-size:9px;border-radius:22px}
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-camera-zoom {display:flex}
  .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-camera-zoom[hidden] {display:none}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-pause-btn {left:auto;right:calc(max(5px,env(safe-area-inset-right)) + 138px);top:max(5px,env(safe-area-inset-top));min-height:44px;transform:none;}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-game-title {padding-right:100px}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-primary,
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-send {min-height:44px;}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-controls {left:var(--ff-left);right:var(--ff-right);bottom:max(8px,env(safe-area-inset-bottom))}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone {width:var(--ff-side);flex:0 0 var(--ff-side)}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone .ff-stick,
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-direction-buttons {width:118px;height:118px;flex:none}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone .ff-knob {width:54px;height:54px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hydraulics {padding:0;gap:8px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row button {width:48px;height:44px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-controls .pt-lift button {width:66px;height:62px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-action-dock {left:calc(var(--ff-left) + var(--ff-side) + 10px);right:calc(var(--ff-right) + 182px);bottom:max(8px,env(safe-area-inset-bottom));max-width:380px;margin-inline:auto}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) :is(.ff-primary,.ff-send) {min-height:46px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) :is(.ff-prompt,.ff-toast) {left:calc(var(--ff-left) + var(--ff-side) + 10px);right:calc(var(--ff-right) + 182px)}
 }
-@media(orientation:landscape) and (max-height:500px) and (min-width:568px){
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective {max-height:max(30px,calc(100dvh - var(--ff-radio-top) - var(--ff-radio-height) - 225px - env(safe-area-inset-bottom)));}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row button {width:44px;height:44px;min-width:44px;min-height:44px}
- .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row span {font-size:7px;letter-spacing:0}
+@media(orientation:landscape) and (max-height:500px) and (min-width:568px) and (max-width:700px),(orientation:landscape) and (max-height:350px) and (min-width:568px){
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-drive-zone .ff-stick,
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-direction-buttons {width:96px;height:96px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-hold-row button {width:44px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-controls .pt-lift button {width:54px;height:56px}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-objective {max-height:calc(100dvh - var(--ff-radio-top) - 166px - env(safe-area-inset-bottom))}
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) .ff-action-dock,
+ .app.overlay-forklift:has(.ff-root[data-mode='play']) :is(.ff-prompt,.ff-toast) {right:calc(var(--ff-right) + 160px)}
 }
 
 

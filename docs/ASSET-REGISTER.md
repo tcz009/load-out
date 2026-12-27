@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 373 total — 331 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 387 total — 345 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -44,7 +44,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Brand & logos (`brand`) | 3 | 2 | 1 | 0 | 0 | P0:1 P1:2 P2:0 P3:0 |
 | App & UI icons (`icon`) | 7 | 6 | 0 | 0 | 1 | P0:0 P1:2 P2:4 P3:1 |
 | Menu & mode cards (`menu`) | 9 | 0 | 0 | 0 | 9 | P0:0 P1:9 P2:0 P3:0 |
-| Backgrounds (`background`) | 5 | 2 | 0 | 0 | 3 | P0:1 P1:2 P2:2 P3:0 |
+| Backgrounds (`background`) | 19 | 16 | 0 | 0 | 3 | P0:1 P1:16 P2:2 P3:0 |
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
@@ -55,7 +55,7 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **373** | **331** | **1** | **1** | **40** | P0:6 P1:32 P2:323 P3:12 |
+| **Total** | **387** | **345** | **1** | **1** | **40** | P0:6 P1:46 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -502,6 +502,20 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `bg.career.map` | Career map chapter backdrop | `planned` | P2 | 0.0.0 | WEBP | target `public/assets/backgrounds/career-map.webp` |
 | `ui.home.flagship-preview` | Field to Festival featured preview | `production` | P1 | 1.0.0 | PNG | `public/assets/ui/field-to-festival-preview.png` |
 | `ui.job.nye-riverside` | New Year's Eve Pyro Crew job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/nye-riverside.webp` |
+| `ui.job.signal-round` | Signal Check job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/signal-round.webp` |
+| `ui.job.sort-cage-round` | Sort It Out job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/sort-cage-round.webp` |
+| `ui.job.yellow-folding` | Folding Kit job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/yellow-folding.webp` |
+| `ui.job.red-can-round` | Red Can Round job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/red-can-round.webp` |
+| `ui.job.water-round` | Water Round job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/water-round.webp` |
+| `ui.job.cable-crew` | Cable Crew job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/cable-crew.webp` |
+| `ui.job.nye-crew` | London Eye NYE job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/nye-crew.webp` |
+| `ui.job.drone-crew` | Drone Show Crew job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/drone-crew.webp` |
+| `ui.job.pontoon-crew` | Pontoon Crew job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/pontoon-crew.webp` |
+| `ui.job.stadium-changeover` | Stadium Summer Changeover job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/stadium-changeover.webp` |
+| `ui.job.telehandler` | Telehandler Crew job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/telehandler.webp` |
+| `ui.job.plant-drop` | Plant Drop job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/plant-drop.webp` |
+| `ui.job.fizzy-pop-run` | Fizzy Pop Run job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/fizzy-pop-run.webp` |
+| `ui.job.field-to-festival` | Field to Festival job picture | `production` | P1 | 1.0.0 | WEBP | `public/assets/ui/jobs/field-to-festival.webp` |
 
 ### `bg.menu.home` — Home screen hero backdrop
 
@@ -566,15 +580,211 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `ui.job.nye-riverside` — New Year's Eve Pyro Crew job picture
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/ui/jobs/nye-riverside.webp` (registry path `assets/ui/jobs/nye-riverside.webp`; served from the public root, 13.2 KB)
+- **Location / filename:** `public/assets/ui/jobs/nye-riverside.webp` (registry path `assets/ui/jobs/nye-riverside.webp`; served from the public root, 17.5 KB)
 - **Purpose:** Small picture of the finished New Year's Eve riverside show for its Home and Workshop cards.
 - **Screens:** `home`, `workshop`
 - **Dimensions / aspect:** 240 × 224 px · 15:14
 - **Recommended resolution:** 240 × 224 px
-- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 13.2 KB)
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 17.5 KB)
 - **Replacement instructions:** Recapture the finished show from the actual game, crop to the wheel and flames, and update the manifest.
 - **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
 - **Source:** Actual Chromium game canvas of the riverside Pyro Crew finale, 27 December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.signal-round` — Signal Check job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/signal-round.webp` (registry path `assets/ui/jobs/signal-round.webp`; served from the public root, 11.1 KB)
+- **Purpose:** Real view of Signal Check from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 11.1 KB)
+- **Replacement instructions:** Capture Signal Check from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Signal Check, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.sort-cage-round` — Sort It Out job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/sort-cage-round.webp` (registry path `assets/ui/jobs/sort-cage-round.webp`; served from the public root, 9.2 KB)
+- **Purpose:** Real view of Sort It Out from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 9.2 KB)
+- **Replacement instructions:** Capture Sort It Out from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Sort It Out, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.yellow-folding` — Folding Kit job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/yellow-folding.webp` (registry path `assets/ui/jobs/yellow-folding.webp`; served from the public root, 8.4 KB)
+- **Purpose:** Real view of Folding Kit from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 8.4 KB)
+- **Replacement instructions:** Capture Folding Kit from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Folding Kit, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.red-can-round` — Red Can Round job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/red-can-round.webp` (registry path `assets/ui/jobs/red-can-round.webp`; served from the public root, 12.4 KB)
+- **Purpose:** Real view of Red Can Round from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 12.4 KB)
+- **Replacement instructions:** Capture Red Can Round from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Red Can Round, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.water-round` — Water Round job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/water-round.webp` (registry path `assets/ui/jobs/water-round.webp`; served from the public root, 8.6 KB)
+- **Purpose:** Real view of Water Round from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 8.6 KB)
+- **Replacement instructions:** Capture Water Round from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Water Round, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.cable-crew` — Cable Crew job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/cable-crew.webp` (registry path `assets/ui/jobs/cable-crew.webp`; served from the public root, 4.0 KB)
+- **Purpose:** Real view of Cable Crew from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 4.0 KB)
+- **Replacement instructions:** Capture Cable Crew from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Cable Crew, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.nye-crew` — London Eye NYE job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/nye-crew.webp` (registry path `assets/ui/jobs/nye-crew.webp`; served from the public root, 8.9 KB)
+- **Purpose:** Real view of London Eye NYE from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 8.9 KB)
+- **Replacement instructions:** Capture London Eye NYE from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of London Eye NYE, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.drone-crew` — Drone Show Crew job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/drone-crew.webp` (registry path `assets/ui/jobs/drone-crew.webp`; served from the public root, 7.8 KB)
+- **Purpose:** Real view of Drone Show Crew from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 7.8 KB)
+- **Replacement instructions:** Capture Drone Show Crew from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Drone Show Crew, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.pontoon-crew` — Pontoon Crew job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/pontoon-crew.webp` (registry path `assets/ui/jobs/pontoon-crew.webp`; served from the public root, 5.9 KB)
+- **Purpose:** Real view of Pontoon Crew from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 5.9 KB)
+- **Replacement instructions:** Capture Pontoon Crew from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Pontoon Crew, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.stadium-changeover` — Stadium Summer Changeover job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/stadium-changeover.webp` (registry path `assets/ui/jobs/stadium-changeover.webp`; served from the public root, 8.9 KB)
+- **Purpose:** Real view of Stadium Summer Changeover from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 8.9 KB)
+- **Replacement instructions:** Capture Stadium Summer Changeover from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Stadium Summer Changeover, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.telehandler` — Telehandler Crew job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/telehandler.webp` (registry path `assets/ui/jobs/telehandler.webp`; served from the public root, 6.2 KB)
+- **Purpose:** Real view of Telehandler Crew from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 6.2 KB)
+- **Replacement instructions:** Capture Telehandler Crew from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Telehandler Crew, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.plant-drop` — Plant Drop job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/plant-drop.webp` (registry path `assets/ui/jobs/plant-drop.webp`; served from the public root, 10.0 KB)
+- **Purpose:** Real view of Plant Drop from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 10.0 KB)
+- **Replacement instructions:** Capture Plant Drop from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Plant Drop, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.fizzy-pop-run` — Fizzy Pop Run job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/fizzy-pop-run.webp` (registry path `assets/ui/jobs/fizzy-pop-run.webp`; served from the public root, 9.6 KB)
+- **Purpose:** Real view of Fizzy Pop Run from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 9.6 KB)
+- **Replacement instructions:** Capture Fizzy Pop Run from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Fizzy Pop Run, December 2026; cropped and reduced for UI.
+- **Tags:** `home`, `job`, `preview`, `actual-gameplay`
+
+### `ui.job.field-to-festival` — Field to Festival job picture
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/ui/jobs/field-to-festival.webp` (registry path `assets/ui/jobs/field-to-festival.webp`; served from the public root, 12.9 KB)
+- **Purpose:** Real view of Field to Festival from the game, used on its job card.
+- **Screens:** `workshop`
+- **Dimensions / aspect:** 240 × 224 px · 15:14
+- **Recommended resolution:** 240 × 224 px
+- **Format / transparency / max size:** WEBP · transparency opaque · 40.0 KB max (shipped 12.9 KB)
+- **Replacement instructions:** Capture Field to Festival from the actual game, crop to the main kit, and update the manifest.
+- **License:** Original LOAD OUT game render © Cockney Entertainment — project-owned.
+- **Source:** Actual Chromium game view of Field to Festival, December 2026; cropped and reduced for UI.
 - **Tags:** `home`, `job`, `preview`, `actual-gameplay`
 
 ## 5. Controls & buttons (`control`)

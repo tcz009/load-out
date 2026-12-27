@@ -10,13 +10,16 @@ async function visibleOnScreen(page:Page,element:Locator){
  expect(await element.evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !!hit&&(e===hit||e.contains(hit))})).toBe(true);
 }
 async function separate(a:Locator,b:Locator){const x=await a.boundingBox(),y=await b.boundingBox();expect(x&&y).toBeTruthy();expect(x!.x+x!.width<=y!.x+1||y!.x+y!.width<=x!.x+1||x!.y+x!.height<=y!.y+1||y!.y+y!.height<=x!.y+1).toBe(true);}
-test('landscape forklift reserves thumb controls outside the scene and retains shift on rotation',async({page})=>{
+test('landscape forklift fills the screen, keeps its controls apart and retains the shift on rotation',async({page})=>{
  await boot(page);await openWorkshopJob(page,'open-forklift-frenzy');await page.locator('.ff-level[data-index="0"]').click();
  const sample=()=>page.evaluate(()=>{const f=(window as any).__loadout.forklift;return {x:f.fork.x,z:f.fork.z,lift:f.fork.lift,speed:f.fork.speed,level:f.levelIndex}});
  await page.setViewportSize(wide);await page.waitForTimeout(350);
  const stick=page.locator('.ff-stick'),canvas=page.locator('.ff-canvas'),mast=page.locator('.ff-hydraulics'),obj=page.locator('.ff-objective');
  await visibleOnScreen(page,stick);await visibleOnScreen(page,page.getByRole('button',{name:'Raise forks'}));await visibleOnScreen(page,page.getByRole('button',{name:'Pause shift'}));await visibleOnScreen(page,page.locator('#ff-primary'));
- await separate(stick,canvas);await separate(mast,canvas);await separate(stick,obj);
+ // The yard fills the screen; the controls float over it without covering each other.
+ const yard=(await canvas.boundingBox())!;expect(yard.width).toBeGreaterThanOrEqual(wide.width-1);expect(yard.height).toBeGreaterThanOrEqual(wide.height-1);
+ const dock=page.locator('.ff-action-dock'),tools=page.locator('.ff-secondary'),pad=page.locator('.ff-drive-zone');
+ for(const [a,b] of [[pad,obj],[pad,dock],[mast,dock],[mast,tools],[obj,tools],[pad,mast]] as const)await separate(a,b);
  const before=await sample();await page.keyboard.down('w');try{await expect.poll(async()=>Math.abs((await sample()).speed)).toBeGreaterThan(.1)}finally{await page.keyboard.up('w')}
  await expect.poll(async()=>Math.abs((await sample()).speed)).toBe(0);
  const moved=await sample();expect(Math.hypot(moved.x-before.x,moved.z-before.z)).toBeGreaterThan(0);
