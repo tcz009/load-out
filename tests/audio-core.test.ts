@@ -2133,6 +2133,33 @@ describe('AudioEngine yard loops and ambience', () => {
     expect(dbg.yard.rain).toBe(true);
   });
 
+  it('holds the place bed while a job is paused, through a hidden tab too, and says when anyone is talking', async () => {
+    const h = createHarness();
+    await h.start();
+    h.engine.setAmbience('venue.arena');
+    await flush();
+    h.engine.holdAmbience(true);
+    expect(h.engine.getAudioDebugState().yard.ambience).toBeNull();
+    await h.engine.suspendForVisibility();
+    await h.engine.resumeForVisibility();
+    await flush();
+    expect(h.engine.getAudioDebugState().yard.ambience).toBeNull();
+    h.engine.holdAmbience(false);
+    await flush();
+    expect(h.engine.getAudioDebugState().yard.ambience).toBe('venue.arena');
+    // Leaving a paused job must not leave the next job's bed held.
+    h.engine.holdAmbience(true);
+    h.engine.setAmbience(null);
+    h.engine.setAmbience('venue.backstage');
+    await flush();
+    expect(h.engine.getAudioDebugState().yard.ambience).toBe('venue.backstage');
+    expect(h.engine.speaking).toBe(false);
+    h.engine.setVoiceActive(true);
+    expect(h.engine.speaking).toBe(true);
+    h.engine.setVoiceActive(false);
+    expect(h.engine.speaking).toBe(false);
+  });
+
   it('drops a stale ambience load when the venue changes before its decode finishes', async () => {
     const slow = makeDeferred();
     const h = createHarness({ 'venue/warehouse.wav': { deferred: slow } });

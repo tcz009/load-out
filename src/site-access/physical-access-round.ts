@@ -103,7 +103,7 @@ export class PhysicalAccessRound{
   if(!handoff.begin({...t,cart:{...this.drive.pose},work:WORK[t.work]})){this.placeStock();this.error('Crew could not confirm stock at its exact game support.');return;}
   this.active=handoff;this.activeWork=t.work;this.note='Crew handling '+label(t.id)+' · cart locked';this.save();this.publish();
  }
- private settle(){const h=this.active;if(!h||h.busy||h.phase==='blocked')return;this.stock=h.checkpoint();this.active=null;this.activeWork=null;this.placeStock();this.audio.play('pickup');this.note=stockOnBed(this.stock)?'Cargo on cart. Drive to its labelled bay.':siteCount(this.stock)===2?'Both crates delivered. Return the empty cart to the depot.':'Cargo checked in. Return to the depot for the other crate.';this.save();this.publish();}
+ private settle(){const h=this.active;if(!h||h.busy||h.phase==='blocked')return;this.stock=h.checkpoint();this.active=null;this.activeWork=null;this.placeStock();void this.audio.playYard(siteCount(this.stock)%2?'kit.pallet_2':'kit.pallet_1',{volume:.7});this.note=stockOnBed(this.stock)?'Cargo on cart. Drive to its labelled bay.':siteCount(this.stock)===2?'Both crates delivered. Return the empty cart to the depot.':'Cargo checked in. Return to the depot for the other crate.';this.save();this.publish();}
  private completeIfReady(){if(this.complete||this.active||!terminal(this.stock,this.drive.pose)||this.drive.distance<96)return;this.complete=true;this.drive.stop();this.controls.clear();this.audioOff();recordSiteShift('delivery',resultStars(this.mistakes));markCrew('Site access');this.audio.play('complete');this.note='Both original crates delivered; empty cart returned and parked.';this.save();this.publish();}
  private press(act:string){
   if(act==='view'){this.overview=!this.overview;this.controls.resetLook();this.publish();return;}
@@ -112,7 +112,7 @@ export class PhysicalAccessRound{
   if(act==='restart'&&this.complete){this.stock=freshStock();this.drive=new CartDrive();this.mistakes=0;this.complete=false;this.contactLatch=false;this.syncCart();this.placeStock();this.note='New delivery round.';this.save();this.publish();return;}
   if(this.active||this.complete)return;
   if(act==='creep'){this.controls.creep=!this.controls.creep;this.publish();return;}
-  if(act==='horn'){this.audio.play('click');return;}
+  if(act==='horn'){void this.audio.playYard('machine.van_horn',{volume:.7,dedupeMs:400});return;}
   if(act==='load-signs'||act==='load-clamps'){this.begin({kind:'load',id:act==='load-signs'?'signs':'clamps',work:this.workAt()});return;}
   if(act==='unload'){const id=stockOnBed(this.stock);if(!id){this.error('No cargo on the cart.');return;}this.begin({kind:'unload',id,work:this.workAt()});}
  }

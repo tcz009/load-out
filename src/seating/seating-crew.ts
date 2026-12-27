@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { addBox, addCylinder } from '../forklift/forklift-rigs';
 import { human, pose } from '../barrier/barrier-shift';
 import type { AudioEngine } from '../game/audio';
+import {JobSound} from '../game/job-sound';
 import './seating-crew.css';
 type Job='conference'|'grandstand'|'vip';
 type Part='chairs'|'tier'|'rail'|'steps';
@@ -55,7 +56,9 @@ export class SeatingCrew {
  private scene?:T.Scene;private camera?:T.OrthographicCamera;private renderer?:T.WebGLRenderer;private observer:ResizeObserver;private abort=new AbortController();
  private job:Job='conference';private slots:Slot[]=[];private next=0;private picked=false;private move?:Moving;private complete=false;private worker=human('#d9e547','#be865f',true);
  private stock=new T.Group();private stockChairs:T.Group[]=[];private people:T.Group[]=[];private viewAngle=0;private time=0;private unlocked=false;private map?:T.Texture;private warning='';
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void){
+  this.sound=new JobSound(audio);
   this.host=host;this.root=document.createElement('section');this.root.className='bc-shift se-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / SEATING CREW</small><h2 data-se-title>Choose your shift</h2></div><button data-se="exit">Home</button></header><div class="se-menu"></div><div class="bc-view se-view" hidden><div class="se-badge"><small>LIVE SITE PLAN</small><b data-se-phase>STOCK</b></div><div class="se-targets"></div><div class="se-plan"><small>FLOOR PLAN</small><div data-se-map></div><span>Centre aisle stays clear.</span></div></div><footer class="bc-footer se-footer" hidden><div><small data-se-progress aria-live="polite"></small><p data-se-instruction aria-live="polite"></p></div><div class="se-actions"><button data-se="pick">Collect</button><button data-se="undo">Undo</button><button data-se="replay">Play again</button><button data-se="menu">Shifts</button></div></footer>';
   this.menu=this.root.querySelector('.se-menu')!;this.view=this.root.querySelector('.se-view')!;this.footer=this.root.querySelector('.se-footer')!;host.append(this.root);
@@ -123,11 +126,11 @@ export class SeatingCrew {
  this.align();
  }
  private finish(){markCrew('Seating');this.complete=true;this.unlocked=true;try{localStorage.setItem('loadout-seating-conference','1');}catch{}this.audio.play('complete');this.audio.requestVoice(['gaffer.seating.'+this.job+'_complete']);for(const slot of this.slots.filter(s=>s.kind==='chairs'))for(let j=0;j<4;j++){const p=human(['#e1b66c','#779fbe','#d26b69','#769780'][this.people.length%4],['#c99063','#a87352','#deb393'][this.people.length%3]);p.root.scale.setScalar(.7);p.root.position.copy(slot.pos).add(v((j-1.5)*.69,this.job==='grandstand'?-.045:.025,.09));p.root.rotation.y=Math.PI;p.legs.forEach(l=>l.rotation.x=-Math.PI/2);this.scene!.add(p.root);p.root.visible=false;this.people.push(p.root);}}
- update(dt:number){if(!this.scene||!this.camera||!this.renderer)return;if(this.move){const m=this.move,t=Math.min(1,(m.t+=dt)/m.duration),u=smooth(t);m.slot.root.position.lerpVectors(m.from,m.to,u);m.slot.root.position.y+=Math.sin(u*Math.PI)*.7;m.slot.root.scale.setScalar(.72+.28*u);this.worker.root.position.copy(m.slot.root.position).add(v(-.65,0,.40));this.worker.root.position.y=0;pose(this.worker,t*20,true);if(t===1){m.slot.root.position.copy(m.to);m.slot.ghost.visible=false;this.next++;this.move=undefined;pose(this.worker,0);this.worker.root.position.set(-2.75,0,2.7);this.audio.play('select');const count=this.slots.slice(0,this.next).filter(s=>s.kind==='chairs').length;this.stockChairs.forEach((c,i)=>c.visible=i>=count);if(this.next===this.slots.length)this.finish();this.refresh();}}
+ update(dt:number){if(!this.scene||!this.camera||!this.renderer)return;if(this.move){const m=this.move,t=Math.min(1,(m.t+=dt)/m.duration),u=smooth(t);m.slot.root.position.lerpVectors(m.from,m.to,u);m.slot.root.position.y+=Math.sin(u*Math.PI)*.7;m.slot.root.scale.setScalar(.72+.28*u);this.worker.root.position.copy(m.slot.root.position).add(v(-.65,0,.40));this.worker.root.position.y=0;pose(this.worker,t*20,true);if(t===1){m.slot.root.position.copy(m.to);m.slot.ghost.visible=false;this.next++;this.move=undefined;pose(this.worker,0);this.worker.root.position.set(-2.75,0,2.7);this.sound.land(m.slot.kind==='chairs'||m.slot.kind==='rail'?'barrier':'steeldeck',m.slot.kind==='chairs'?.5:.75);const count=this.slots.slice(0,this.next).filter(s=>s.kind==='chairs').length;this.stockChairs.forEach((c,i)=>c.visible=i>=count);if(this.next===this.slots.length)this.finish();this.refresh();}}
  if(this.complete){this.time+=dt;for(let i=0;i<this.people.length;i++)this.people[i].visible=this.time>.3+i*.05;if(this.time<3.2){this.viewAngle=-.44*smooth(Math.min(1,this.time/3.2));this.resize();}}
  this.renderer.render(this.scene,this.camera);}
  private clearScene(){if(!this.scene)return;const geos=new Set<T.BufferGeometry>(), mats=new Set<T.Material>(), texs=new Set<T.Texture>();this.scene.traverse(o=>{if(o instanceof T.Mesh||o instanceof T.LineSegments){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);if('map'in m&&m.map instanceof T.Texture)texs.add(m.map);}}});for(const g of geos)if(![...geometryCache.values()].includes(g))g.dispose();for(const m of mats)m.dispose();for(const t of texs)t.dispose();this.renderer?.dispose();this.renderer?.forceContextLoss();this.renderer?.domElement.remove();this.scene=undefined;this.renderer=undefined;this.camera=undefined;this.view.querySelector('.se-targets')!.innerHTML='';}
- destroy(){this.abort.abort();this.observer.disconnect();this.clearScene();for(const g of geometryCache.values())g.dispose();geometryCache.clear();this.root.remove();}
+ destroy(){this.sound.dispose();this.abort.abort();this.observer.disconnect();this.clearScene();for(const g of geometryCache.values())g.dispose();geometryCache.clear();this.root.remove();}
 }
 export async function openSeatingCrew(host:HTMLElement,audio:AudioEngine,onExit:()=>void){return new SeatingCrew(host,audio,onExit);}
 

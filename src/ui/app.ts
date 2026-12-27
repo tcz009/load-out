@@ -59,6 +59,8 @@ import {
   BANTER_OPTIONS,
   ONCE_PER_RUN_CUES,
   ambienceForLocation,
+  bedForJob,
+  JOB_BED,
   banterAttemptAt,
   banterGapMs,
   banterPoolForContext,
@@ -2429,6 +2431,8 @@ export class LoadOutApp {
     this.overlayReturnAction = returnAction;
     this.overlayReturnScreen=this.screen==='game'?'workshop':this.screen;
     if(this.overlayReturnScreen==='workshop'){this.workshopGroup=groupForAction(returnAction)??this.workshopGroup;this.workshopLed=LED_JOBS.some(j=>j.action===returnAction);}
+    const bed = bedForJob(returnAction);
+    if (bed) this.audio.setAmbience(bed, JOB_BED);
     if (!root) return;
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
@@ -2444,6 +2448,7 @@ export class LoadOutApp {
     const action = this.overlayReturnAction;
     this.overlayReturnAction = null;
     if (!action) return;
+    this.audio.setAmbience(null, { fade: 0.4 });
     this.showScreen(this.overlayReturnScreen);
     window.requestAnimationFrame(() => {
       const target=[...this.appEl.querySelectorAll<HTMLElement>(`[data-action="${action}"]`)].find(el=>el.offsetParent!==null)??this.appEl.querySelector<HTMLElement>('.nav-item.is-active');target?.focus({preventScroll:false});
@@ -2514,7 +2519,7 @@ export class LoadOutApp {
     try{
       const {PlantYard}=await import('../plant/plant-yard');
       const close=()=>{yard.destroy();this.plantYard=null;this.deactivateOverlay();};
-      const yard=new PlantYard(this.appEl,{reducedMotion:this.save.settings.reducedMotion,onExit:close,onPractice:id=>{close();if(id==='forklift')this.openForkliftFrenzy();else void this.openTelehandler();},initialCourse:ticket&&stage?{id:ticket,stage}:undefined});
+      const yard=new PlantYard(this.appEl,{audio:this.audio,reducedMotion:this.save.settings.reducedMotion,onExit:close,onPractice:id=>{close();if(id==='forklift')this.openForkliftFrenzy();else void this.openTelehandler();},initialCourse:ticket&&stage?{id:ticket,stage}:undefined});
       this.plantYard=yard;
       this.activateOverlay(yard.root,'Plant Training Yard',ticket&&stage?'career-plant-course':'open-plant-yard');
     }catch(error){console.error('Plant Training Yard could not open',error);this.toast('Plant Training Yard could not open. Try again.');}finally{this.overlayOpening=null;}
@@ -2539,6 +2544,7 @@ export class LoadOutApp {
           } as const;
           this.requestCues([event[cue]], { force: true });
         },
+        audio: this.audio,
         stopVoice: () => this.audio.stopVoice(),
         optionalVoice: events => {try{return this.audio.requestVoice(events);}catch{return null;}},
         onExit: () => {

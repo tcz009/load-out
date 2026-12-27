@@ -24,6 +24,7 @@ import {disposePlantTree,loadPlantArt} from '../plant/native-plant';
 import { addBox, addCylinder } from '../forklift/forklift-rigs';
 import { kitModel, loadKitModels } from '../truss/kit-models';
 import type { AudioEngine } from '../game/audio';
+import {JobSound} from '../game/job-sound';
 import './barrier-shift.css';
 import {LogisticsShift,preloadLogistics} from './logistics-shift';
 import {PitTeamShift,preloadPitTeam} from './pit-team-shift';
@@ -182,7 +183,9 @@ class BarrierJob {
  private time=0;
  private abort=new AbortController();
  private observer:ResizeObserver;
+ private readonly sound:JobSound;private buggyAt=DELIVERY_FROM;
  constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void,private job:Job,private directFork?:FleetGlb,dressing?:Promise<T.Group>,private delivery?:DeliveryBuggy){
+  this.sound=new JobSound(audio);
   const venue=compactBarrierVenue(job.id,job.level??1);
   this.crew=makeMojoCrew('crew',job.id==='mojo'?2:1);
   this.root=document.createElement('section');this.root.className='bc-shift';this.root.dataset.job=barrierKey(job.id,job.level??1);this.root.dataset.crewCount=String(this.crew.actors.length);this.root.dataset.kitArt=job.id==='mojo'?'articulated-pit':job.id==='ped'||job.id==='heras'?'detailed-native':'review-glb';this.root.dataset.venue=venue.id;this.root.dataset.venueScale=String(venue.scale);this.root.dataset.venueProfile=venue.profile;this.root.dataset.stockCount=String(job.slots.length);if(directFork)this.root.dataset.kitArt='canonical-direct-ped';
@@ -370,7 +373,7 @@ class BarrierJob {
  private crewRest(i:number){if(this.directPed)return this.directPed.crewRest.clone();if(this.pit)return this.pit.rest(i);if(this.met)return this.met.rest();return RACK.clone().add(new T.Vector3(this.crew.actors.length===1?0:i?1.02:-1.02,0,this.job.id==='met'||this.job.id==='heras'?2.35:1.78));}
  private reset(){
   this.fitted=[];this.move=undefined;this.walkBack=undefined;this.preparedPed=null;this.directPed?.reset();this.pit?.reset();this.met?.reset();this.selected=false;this.open=false;this.inspection=false;this.striking=false;this.finished=false;this.bay=null;this.orientation='along';this.correction='';this.time=0;
-  this.gate.forEach(g=>g.rotation.y=0);this.delivery?.place(DELIVERY_FROM);for(const l of this.stageLights){const m=l.material as T.MeshStandardMaterial;m.emissive.set('#000000');m.emissiveIntensity=0;}this.guests.root.visible=false;this.restock();this.sync();this.audio.requestVoice([this.job.level?'gaffer.festival.plan':'gaffer.barrier.'+this.job.id+'_intro'],{force:true});this.pick.focus({preventScroll:true});
+  this.sound.hush();this.gate.forEach(g=>g.rotation.y=0);this.delivery?.place(DELIVERY_FROM);for(const l of this.stageLights){const m=l.material as T.MeshStandardMaterial;m.emissive.set('#000000');m.emissiveIntensity=0;}this.guests.root.visible=false;this.restock();this.sync();this.audio.requestVoice([this.job.level?'gaffer.festival.plan':'gaffer.barrier.'+this.job.id+'_intro'],{force:true});this.pick.focus({preventScroll:true});
  }
  private quality:JobQuality;
  private resize(){
@@ -543,7 +546,8 @@ class BarrierJob {
   return solids;
  }
  private completeBuild(){
-  this.open=true;markCrew('Barriers');this.time=0;this.audio.play('complete');this.audio.requestVoice([this.job.level?'gaffer.v3.ops.mojo.handover':'gaffer.barrier.'+this.job.id+'_done'],{force:true});
+  this.open=true;markCrew('Barriers');this.time=0;this.audio.play('complete');
+  if(this.job.id==='mojo')this.sound.cheer(1.2);else this.sound.after(.75,()=>this.sound.hit('kit.barrier_2',.4));this.audio.requestVoice([this.job.level?'gaffer.v3.ops.mojo.handover':'gaffer.barrier.'+this.job.id+'_done'],{force:true});
   if(this.job.level!==3)recordBarrierProgress(this.job.id,this.job.level??1);
  }
  private syncChallenge(){
@@ -559,12 +563,14 @@ class BarrierJob {
   this.challengeControls.innerHTML=html;this.challengeMessage.textContent=message;
   this.root.querySelector<HTMLElement>('.bc-challenge')!.hidden=!html&&!message;
  }
+ /** Rubber fence feet thud; panels and barrier sections ring. */
+ private landed(i:number){this.sound.land(this.job.slots[i]?.kind==='foot'?'rubber_ramp':'barrier',1);}
  private finishMove(m:Move){
   if(m.solo){m.panel.rotation.y=m.solo.toYaw;this.root.dataset.soloGripActive='false';}
     if(!m.run)m.panel.position.copy(m.to);this.move=undefined;
-    if(m.reverse){this.fitted.pop();this.audio.play('undo');if(this.directPed){this.directPed.startRepack(this.stack.length-1-m.index);}else if(this.striking&&!this.fitted.length){this.striking=false;this.finished=true;recordBarrierProgress(this.job.id,this.job.level??1);this.audio.play('complete');}}
+    if(m.reverse){this.fitted.pop();this.landed(m.index);if(this.directPed){this.directPed.startRepack(this.stack.length-1-m.index);}else if(this.striking&&!this.fitted.length){this.striking=false;this.finished=true;recordBarrierProgress(this.job.id,this.job.level??1);this.audio.play('complete');}}
     else{
-     this.fitted.push(m.panel);void this.audio.playYard(this.fitted.length%2?'kit.barrier_1':'kit.barrier_2');
+     this.fitted.push(m.panel);this.landed(m.index);
      if(this.fitted.length===this.job.slots.length){if(this.job.level)this.inspection=true;else this.completeBuild();}
     }
     const here=this.crew.actors.map(a=>a.root.position.clone().setY(0));
@@ -675,6 +681,7 @@ class BarrierJob {
    this.delivery?.place(Math.max(DELIVERY_TO,DELIVERY_FROM-t*2.2));
    if(this.job.id!=='met'&&this.job.id!=='heras')this.moveGuests(t,dt);
   }
+  if(this.delivery){const z=this.delivery.root.position.z;this.sound.loop('buggy','machine.diesel_idle',Math.abs(z-this.buggyAt)>.0005,{volume:.35,rate:1.1});this.buggyAt=z;}
   this.show?.update(dt,this.open,this.time,reduce());
   if(this.closeView&&(this.move||this.walkBack))this.frameCamera();
   const inFrame=this.crew.actors.filter(a=>[0,1.7].every(y=>{const point=a.root.position.clone().add(new T.Vector3(0,y,0)).project(this.camera);return Math.abs(point.x)<.98&&Math.abs(point.y)<.98;})).length;
@@ -700,7 +707,7 @@ class BarrierJob {
   this.guests.commit();
  }
  destroy(){
-  this.abort.abort();this.observer.disconnect();
+  this.sound.dispose();this.abort.abort();this.observer.disconnect();
   this.directPed?.dispose();this.guests.dispose();this.delivery?.dispose();this.show?.dispose();
   this.pit?.dispose();this.met?.dispose();
   for(const m of this.stack)if(!m.userData.ownedTrainingArt)this.scene.remove(m); // Shared model resources belong to the game kit cache.

@@ -8,6 +8,8 @@ import { buildBlueprintInspectionModel } from '../truss/scene';
 import { buildLedStageFrame } from './led-stage-frame';
 import { blueprintKitAsset,type KitModelId } from '../truss/kit-bench';
 import { human,pose } from '../barrier/barrier-shift';
+import {JobSound,SPEECH_CONTACT} from '../game/job-sound';
+import {kitFamilyOf} from '../ui/audio-mapping';
 import type { AudioEngine } from '../game/audio';
 import './led-technician.css';
 import {LED_CONTRACTS,newContract,contractStep,correctMappings,feedPlan,activeFault,routeCount,readLedProgress,recordLedProgress,ledUnlocked,type LedContractId,type ContractState,type ContractAction} from './led-contracts';
@@ -102,6 +104,7 @@ export class LedTechnician{
  private labelTex:T.CanvasTexture[]=[];
  private t=0;
  constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void,logo:T.Texture,private rigMode:LedRigMode='classic'){
+  this.sound=new JobSound(audio);
   this.root=document.createElement('section');this.root.className='bc-shift lt-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>LED Technician · Wall Build</h2></div><button data-lt="exit" aria-label="Back to Home">Back</button></header><div class="bc-view lt-view"><div class="lt-pins"></div><div class="lt-plan" data-testid="led-plan"></div><div class="lt-key" hidden><i></i> Test pattern · spot the tile that doesn’t match</div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="led-count" aria-live="polite"></small><p data-testid="led-comms" aria-live="polite"></p></div><div class="lt-actions"></div></footer>';
   this.root.dataset.rigMode=rigMode;this.root.dataset.ledArt=kitModel('led-cabinet-500')?'glb':'fallback';
@@ -184,9 +187,10 @@ export class LedTechnician{
  private align(){
   for(let i=0;i<this.pins.length;i++){const p=pos(i);p.z+=(this.phase==='link'||this.mode==='contract'&&this.contract?.phase==='route')?-.28:.13;p.project(this.cam);const b=this.pins[i];b.style.left=(p.x*.5+.5)*100+'%';b.style.top=(.5-p.y*.5)*100+'%';}
  }
+ private readonly sound:JobSound;
  private spot(id:'led-panel-snap'|'rig-power-on',volume:number){
   try{const debug=this.audio.getAudioDebugState();if(debug.settings.muteAll)return;const gain=debug.gainsBase?.sfx??debug.gains?.sfx??1;
-   const a=new Audio(blueprintKitAsset('audio/'+id+'.wav'));a.volume=Math.max(0,Math.min(1,volume*gain));if(!a.volume)return;this.spotSounds.push(a);void a.play().catch(()=>{});
+   const a=new Audio(blueprintKitAsset('audio/'+id+'.wav'));a.volume=Math.max(0,Math.min(1,volume*gain*(this.audio.speaking?SPEECH_CONTACT:1)));if(!a.volume)return;this.spotSounds.push(a);void a.play().catch(()=>{});
   }catch{/* optional game effect */}
  }
  private stockPosition(i:number):T.Vector3{
@@ -229,8 +233,9 @@ export class LedTechnician{
   const step=this.supportSteps[this.supportCount],model=this.supportCurrent;if(!step||!model)return;
   if(id!==step.id){this.warning='Check the highlighted part on the plan. '+step.name+'.';this.audio.play('invalid');this.refresh();return;}
   const from=model.position.clone(),to=new T.Vector3(...step.at);this.audio.play('pickup');
-  this.animate(.65,u=>model.position.lerpVectors(from,to,ease(u)),()=>{
-   this.clearSupportGhost();this.fitted.push(model);this.supportCurrent=undefined;this.supportCount++;this.spot('led-panel-snap',.7);
+  const hoisted=step.id.includes('chain-motor');
+  this.animate(.65,u=>{model.position.lerpVectors(from,to,ease(u));this.sound.loop('hoist','kit.chain_run',hoisted&&u<1,{volume:.6});},()=>{
+   this.clearSupportGhost();this.fitted.push(model);this.supportCurrent=undefined;this.supportCount++;if(/eye|connector/.test(step.id))this.sound.hit('kit.truss_pin',.6);else this.sound.land(kitFamilyOf(step.id)==='pallet'?'pallet':'truss',.7);
    if(this.rigMode==='ground'&&this.supportCount===10){this.audio.requestVoice(['gaffer.led.build_intro'],{force:true});this.turnAround(0,'build');}
    else if(this.supportCount===this.supportSteps.length){if(this.rigMode==='flown'){this.phase='build';this.angle=0;}else{this.phase='link';this.angle=Math.PI;}}
    else this.prepareSupport();
@@ -253,13 +258,14 @@ export class LedTechnician{
   const g=new T.TubeGeometry(curve,24,.040,8,false);
   const line=new T.Mesh(g,new T.MeshStandardMaterial({color:'#29bcdf',metalness:.12,roughness:.64}));line.castShadow=true;this.cables.push(line);this.scene.add(line);
   const end=g.index?.count??g.attributes.position.count;g.setDrawRange(0,0);
-  this.animate(.47,u=>{g.setDrawRange(0,Math.min(end,Math.floor((end*u)/3)*3));},()=>{
+  this.animate(.47,u=>{g.setDrawRange(0,Math.min(end,Math.floor((end*u)/3)*3));this.sound.loop('cable','kit.cable_reel',u<1,{volume:.4});},()=>{
    g.setDrawRange(0,end);const plug=addBox(this.scene,[.115,.102,.12],[b.x,b.y,b.z],'#97e7f9',{metal:.32});this.connectors.push(plug);
-   this.audio.play('rotate');this.links++;
+   this.sound.hit('kit.butterfly_latch',.5);this.links++;
    if(this.links===8){this.audio.requestVoice(['gaffer.led.power'],{force:true});this.turnAround(0,'power');}
   });
  }
  private resetBuild(silent=false){
+  this.sound.hush();
   if(this.retired&&this.selected>=0){this.spare.root.position.copy(SPARE);this.tiles[this.selected]=this.retired;this.retired=null;}
   this.spare.root.visible=false;this.mode='build';if(!silent)this.layout++;this.buildCount=0;this.links=0;this.angle=0;this.phase='build';this.selected=-1;this.warning='';this.resetSupports();if(this.rigMode==='classic'){if(!silent)this.audio.requestVoice(['gaffer.led.build_intro'],{force:true});}else{this.phase='support';this.angle=this.rigMode==='ground'?Math.PI:0;this.prepareSupport();}
   this.tiles.forEach((tile,i)=>{tile.root.position.copy(this.stockPosition(i));tile.root.rotation.y=0;this.ghosts[i].visible=true;});
@@ -418,6 +424,7 @@ export class LedTechnician{
   this.renderer.render(this.scene,this.cam);
  }
  destroy(){
+  this.sound.dispose();
   document.body.style.removeProperty('--led-footer-h');this.abort.abort();this.observer.disconnect();this.spotSounds.forEach(a=>{a.pause();a.src=''});this.clearSupportGhost();this.shared.forEach(m=>m.removeFromParent());
   const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>();
   this.scene.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])mats.add(m);}});

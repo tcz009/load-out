@@ -13,6 +13,7 @@
  */
 import type { GameMode } from '../game/types';
 import type { SfxName } from '../game/audio';
+import type { KitFamily } from '../game/job-sound';
 import type { TrussModeId } from '../truss/modes';
 
 /* -------------------------------------------------------------------------- */
@@ -116,6 +117,62 @@ export function ambienceForTrussTheme(theme: string): AmbiencePlan {
 /* -------------------------------------------------------------------------- */
 /* Equipment impacts                                                          */
 /* -------------------------------------------------------------------------- */
+
+/**
+ * Quiet place bed under the crew jobs whose place never changes. Jobs that open
+ * to a crowd, change location or already own a bed (Site Crew, Forklift Frenzy,
+ * Truss Master, the pit shift, NYE) set theirs themselves and are left out.
+ */
+const BED_FOR_JOB: Readonly<Record<string, string>> = {
+  'open-empties': 'venue.backstage',
+  'open-dispatch-picker': 'venue.loading_bay',
+  'resume-delivery': 'venue.loading_bay',
+  'resume-delivery-workshop': 'venue.loading_bay',
+  'open-plant-yard': 'venue.loading_bay',
+  'career-plant-course': 'venue.loading_bay',
+  'open-stadium-exterior': 'venue.london_street',
+  'open-site-access': 'venue.loading_bay',
+  'open-chippy-crew': 'venue.warehouse',
+  'open-flooring-crew': 'venue.loading_bay',
+  'open-barrier-shift': 'venue.loading_bay',
+  'open-seating-crew': 'venue.arena',
+  'open-advanced-site': 'venue.warehouse',
+  'open-rig-prep': 'venue.warehouse',
+  'open-advanced-rigging': 'venue.warehouse',
+  'open-cable-crew': 'venue.backstage',
+  'open-patch-crew': 'venue.backstage',
+  'open-soundcheck': 'venue.arena',
+  'open-show-control': 'venue.backstage',
+  'open-advanced-production': 'venue.backstage',
+  'open-followspot': 'venue.arena',
+  'open-led-technician': 'venue.arena',
+  'open-led-ground-stack': 'venue.arena',
+  'open-led-flown': 'venue.arena',
+  'open-stadium-changeover': 'venue.arena',
+};
+export const JOB_BED = { fade: 0.6, volume: 0.8 } as const;
+
+export function bedForJob(action: string): string | null {
+  return BED_FOR_JOB[action] ?? null;
+}
+
+/** What a festival or venue component is made of, where Blueprint Studio's table does not say. */
+const MATERIALS: readonly (readonly [KitFamily, RegExp])[] = [
+  ['pallet', /pallet|ballast|weighted|-wc$|-van$|food-stall|dirt/],
+  ['rubber_ramp', /trackway|flooring-|matting|carpet|cable-cover/],
+  ['cable_trunk', /festoon-string/],
+  ['barrier', /steelshield|^pit-|turnstile|line-up/],
+  ['flight_case', /flight|(?:^|-)(?:case|rack|desk|console|laptop|tin)(?:-|$)/],
+  ['speaker', /combo|wedge|-amp|cabinet-/],
+  ['truss', /(?:^|-)(?:truss|scaffold|ledger|standard|diagonal|brace|node|tower|rafter|pole|mast|profile)/],
+];
+
+/** Kit family a component lands as: its material, else the table Blueprint Studio uses. */
+export function kitFamilyOf(componentId: string): KitFamily | 'drape' {
+  for (const [family, match] of MATERIALS) if (match.test(componentId)) return family;
+  const id = blueprintPlacementSound(componentId, undefined, 1);
+  return id === 'kit.drape_drop' ? 'drape' : (id.slice(4, -2) as KitFamily);
+}
 
 export type ImpactBase =
   | 'kit.flight_case'

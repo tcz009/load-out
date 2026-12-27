@@ -662,6 +662,7 @@ export class AudioEngine {
   private voiceCounters: VoiceCounters = { deliveries: 0, ended: 0, interrupted: 0, errors: 0, fallbacks: 0, auditions: 0 };
 
   // Yard state
+  private ambienceHeld = false;
   private desiredAmbience: { id: string; options: AmbienceOptions } | null = null;
   private synthLoopFallbacks = new Set<YardFallbackLoop>();
 
@@ -872,7 +873,7 @@ export class AudioEngine {
   private onResumed(): void {
     if (this.hiddenForVisibility || this.disposed || !this.ctx) return;
     if (this.musicPlayingCue !== this.musicRequestedCue && !this.musicLoading) void this.selectMusic();
-    if (this.desiredAmbience) this.yard.setAmbience(this.desiredAmbience.id, this.desiredAmbience.options);
+    if (this.desiredAmbience && !this.ambienceHeld) this.yard.setAmbience(this.desiredAmbience.id, this.desiredAmbience.options);
   }
 
   /** Call from a real user gesture. Safe to call repeatedly; creates the single AudioContext once. */
@@ -1838,6 +1839,11 @@ export class AudioEngine {
     this.applyGains();
   }
 
+  /** True while anyone is talking, so a job can keep its loud contacts under Jim. */
+  get speaking(): boolean {
+    return this.speechHolders.size > 0;
+  }
+
   // -------------------------------------------------------------------------
   // Gaffer voice director
   // -------------------------------------------------------------------------
@@ -2772,6 +2778,7 @@ export class AudioEngine {
    */
   setAmbience(id: string | null, options: AmbienceOptions = {}): void {
     if (this.disposed) return;
+    this.ambienceHeld = false;
     if (id === null) {
       this.desiredAmbience = null;
       this.yard.setAmbience(null, options);
@@ -2781,6 +2788,14 @@ export class AudioEngine {
     this.desiredAmbience = row ? { id: row.id, options: { ...options } } : null;
     if (!this.ctx || this.hiddenForVisibility) return;
     this.yard.setAmbience(row ? row.id : id, options);
+  }
+
+  /** Pause the place bed without forgetting it; false brings the same bed back. */
+  holdAmbience(on: boolean): void {
+    if (this.disposed || this.ambienceHeld === on) return;
+    this.ambienceHeld = on;
+    if (on) this.yard.setAmbience(null, { fade: 0.3 });
+    else if (this.desiredAmbience && this.ctx && !this.hiddenForVisibility) this.yard.setAmbience(this.desiredAmbience.id, this.desiredAmbience.options);
   }
 
   /** Stop all yard loops, one-shots and ambience; releases decoded buffers unless `release:false`. */

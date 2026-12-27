@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import type {AudioEngine} from '../game/audio';
+import {JobSound} from '../game/job-sound';
 import {KIT_MODEL_URLS} from '../truss/kit-bench';
 import {markCrew} from '../venues/creative-career';
 import {CrewView,cube,sign} from './crew-view';
@@ -11,7 +12,9 @@ const key=(c:Cell)=>c.x+':'+c.z;
 export class AccessRound{
  readonly root:HTMLElement;private view:CrewView;private state:AccessState;private cart:T.Group;private grid=new Map<string,T.Mesh>();private blocks=new Map<string,T.Group>();private items=new Map<Cargo,T.Group>();private load:T.Group;private target=new T.Group();
  private motion?:{from:T.Vector3,to:T.Vector3,t:number};private reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private back:()=>void,private job:AccessJob,cart:T.Group){
+  this.sound=new JobSound(audio);
   this.state=startAccess(job);this.view=new CrewView(host,{department:'SITE ACCESS CREW',title:job==='delivery'?'The Delivery Round':'Last Route Check',exit,back,width:9.4,height:12.5,className:'access-round',mapView:true});this.root=this.view.root;this.view.scene.background=new T.Color(0x70865b);
   const scene=this.view.scene;cube(scene,[32,.08,32],[0,-.08,0],0x75885f);cube(scene,[9,.06,12.4],[0,-.015,0],0x4f5b61);
   for(let z=0;z<ROW_COUNT;z++)for(let x=0;x<CELL_COUNT;x++){
@@ -57,9 +60,9 @@ export class AccessRound{
   if(!s.cargo)for(const item of workItems(s.job).filter(i=>!s.returned.includes(i)))this.view.button('load',(s.job==='delivery'?'Load ':'Recover ')+SITE_LOAD[item].label,item);
   else this.view.button('unload',this.job==='delivery'?'Deliver cargo':'Return to depot');
  }
- update(dt:number){if(this.motion){const m=this.motion;m.t+=dt;const n=Math.min(1,m.t/(this.reduced?.07:.25));this.cart.position.lerpVectors(m.from,m.to,n*n*(3-2*n));if(n===1){this.motion=undefined;this.refresh();}}
+ update(dt:number){this.sound.loop('cart','machine.diesel_idle',!this.state.complete,{volume:this.motion?.34:.12,rate:this.motion?1.1:.95,fadeIn:.2});if(this.motion){const m=this.motion;m.t+=dt;const n=Math.min(1,m.t/(this.reduced?.07:.25));this.cart.position.lerpVectors(m.from,m.to,n*n*(3-2*n));if(n===1){this.motion=undefined;this.refresh();}}
   this.load.position.copy(this.cart.position).add(new T.Vector3(0,.25,-.30).applyAxisAngle(new T.Vector3(0,1,0),this.cart.rotation.y));this.load.rotation.y=this.cart.rotation.y;this.view.render();
  }
- destroy(){this.view.destroy();}
+ destroy(){this.sound.dispose();this.view.destroy();}
 }
 export async function openAccessRound(host:HTMLElement,audio:AudioEngine,exit:()=>void,back:()=>void,job:AccessJob){const asset=await new GLTFLoader().loadAsync(KIT_MODEL_URLS['site-utility-cart']);return new AccessRound(host,audio,exit,back,job,asset.scene);}

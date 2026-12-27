@@ -3,6 +3,8 @@ import {TICKETS,STAGES,ticketDef,courseFor,stageAllowed,readPlantProgress,savePl
 import {PlantYardScene} from './yard-scene';
 import {KIT_COMPONENT_THUMBNAILS} from '../truss/kit-bench';
 import {TOURING_THUMBNAILS} from '../touring/touring-kit';
+import {JobSound} from '../game/job-sound';
+import type {AudioEngine} from '../game/audio';
 import './plant-yard.css';
 const names={practice:'Training',assessment:'Practical assessment',contract:'Advanced shift'};
 const direction=['North','East','South','West'];
@@ -11,13 +13,26 @@ const button=(act:Action,label:string,cls='')=>'<button type="button" data-plant
 export class PlantYard{
  readonly root:HTMLElement;
  private progress=readPlantProgress();private course?:Course;private run?:Run;private scene?:PlantYardScene;private lifetime=new AbortController();private saved=true;private reward=0;
- constructor(container:HTMLElement,private opts:{onExit:()=>void;reducedMotion:boolean;onPractice?:(id:'forklift'|'telehandler')=>void;initialCourse?:{id:TicketId;stage:Stage}}){
-  this.root=document.createElement('section');this.root.className='plant-yard';this.root.tabIndex=-1;
+ private readonly sound:JobSound;
+ constructor(container:HTMLElement,private opts:{audio:AudioEngine;onExit:()=>void;reducedMotion:boolean;onPractice?:(id:'forklift'|'telehandler')=>void;initialCourse?:{id:TicketId;stage:Stage}}){
+  this.sound=new JobSound(opts.audio);this.root=document.createElement('section');this.root.className='plant-yard';this.root.tabIndex=-1;
   container.append(this.root);this.hub();
   this.root.addEventListener('click',this.click,{signal:this.lifetime.signal});
   window.addEventListener('keydown',this.key,{signal:this.lifetime.signal,capture:true});const initial=opts.initialCourse;if(initial&&TICKETS.some(t=>t.id===initial.id)&&STAGES.includes(initial.stage)&&stageAllowed(this.progress,initial.id,initial.stage))this.launch(initial.id,initial.stage);
  }
+ /** One marked step at a time, so each sound lasts as long as the step is seen. */
+ private hear(from:Run,to:Run){
+  const id=this.course!.id,a=from.pose,b=to.pose,electric=id==='scissor',still=this.opts.reducedMotion,run=(sound:string,rate=1)=>{if(!still)this.sound.run(sound,.32,{volume:.6,rate,fadeIn:.04});};
+  if(to.index>from.index&&to.index===this.course!.goals.length){this.sound.hush();if(id!=='height'&&!electric)this.sound.hit('machine.engine_stop',.7);return;}
+  if(id!=='height')this.sound.loop('idle',electric?'machine.electric_drive':'machine.diesel_idle',true,{volume:electric?.08:.4,rate:electric?.72:.95,fadeIn:.3});
+  if((a.x!==b.x||a.z!==b.z)&&id!=='height'){run(electric?'machine.electric_drive':'machine.diesel_pull',.95);if(b.z>a.z&&!electric)this.sound.hit('machine.reverse_beep',.6,{dedupeMs:700});}
+  if(a.height!==b.height){if(id!=='height')run(id==='crane'?'machine.winch':'machine.mast_up',b.height>a.height?1:.8);if(b.height===0)this.sound.after(still?0:.3,()=>this.sound.hit('machine.lift_stop',.5));}
+  if(a.reach!==b.reach)run('machine.boom_extend',b.reach>a.reach?1:.84);
+  if(a.heading!==b.heading&&id!=='height')run(id==='crane'?'machine.crane_slew':'machine.diesel_pull',.85);
+  if(to.index>from.index){const kind=this.course!.goals[from.index]?.kind;if(kind==='pickup')this.sound.hit('machine.forks_in',.7);else if(kind==='drop')this.sound.land('pallet',.7);}
+ }
  private hub(){
+  this.sound.hush();
   this.scene?.destroy();this.scene=undefined;this.course=undefined;this.run=undefined;this.root.dataset.mode='hub';
   const count=TICKETS.filter(t=>this.progress[t.id]?.assessment).length;
   this.root.innerHTML='<header class="plant-header"><div><span>LOAD OUT / CREW CAREER</span><h2>Plant training yard</h2></div><button data-plant-ui="exit" type="button">Back to Home</button></header><div class="plant-hub"><div class="plant-intro"><p><strong>'+count+' / 6 game tickets earned</strong><br>Learn the game controls, pass an assessment, then unlock the advanced job. Practice is always replayable.</p><p class="plant-warning">Fictional game qualifications only. These do not certify or teach real machinery operation or working at height.</p></div><div class="plant-ticket-grid">'+TICKETS.map(t=>{
@@ -30,7 +45,7 @@ export class PlantYard{
  private launch(id:TicketId,stage:Stage){
   if(!TICKETS.some(t=>t.id===id)||!STAGES.includes(stage)||!stageAllowed(this.progress,id,stage))return;
   this.reward=0;this.saved=true;
-  this.scene?.destroy();this.course=courseFor(id,stage);this.run=begin(this.course);this.root.dataset.mode='course';
+  this.sound.hush();this.scene?.destroy();this.course=courseFor(id,stage);this.run=begin(this.course);this.root.dataset.mode='course';
   const t=ticketDef(id);
   this.root.innerHTML='<header class="plant-header"><div><span>TRAINING YARD / '+names[stage].toUpperCase()+'</span><h2>'+this.course.title+'</h2></div><button data-plant-ui="hub" type="button">Courses</button></header><div class="plant-course"><div class="plant-field"><span class="plant-field-label">NATIVE 3D YARD · <b data-plant-view>Isometric</b></span><span class="plant-target-badge" data-plant-target-badge data-status="target">TARGET</span><button type="button" data-plant-ui="camera">Change view</button><p class="plant-loading" data-plant-loading role="status">Loading native site and machine…</p></div><aside class="plant-desk"><div class="plant-objective"><span data-plant-phase></span><strong data-plant-goal></strong><p data-plant-message role="status" aria-live="polite"></p><p data-plant-reward class="plant-reward" hidden></p><button type="button" data-plant-ui="next" hidden>Next course →</button></div><div class="plant-readouts" aria-label="Current and target positions"><div>BASE <b data-plant-pos></b><b data-plant-target></b></div><div>'+(id==='height'?'GAME LEVEL':'TOOL LEVEL')+' <b data-plant-height></b><b data-plant-th></b></div><div>REACH / TURN <b data-plant-reach></b><b data-plant-tr></b></div></div><div class="plant-controls" aria-label="Game controls">'+(t.drive?'<section class="plant-drive-pad" aria-label="Move game base one step"><small>MOVE BASE · ONE STEP</small>'+button('forward','▲')+button('left','◀')+'<span class="plant-drive-center">BASE</span>'+button('right','▶')+button('back','▼')+'</section>':'')+'<section class="plant-tool-pad" aria-label="Separate game tool control"><small>'+(id==='height'?'LEVEL':'TOOL / PLATFORM')+'</small>'+(t.lift?button('raise',id==='height'?'▲ Level up':'▲ Raise')+button('lower',id==='height'?'▼ Level down':'▼ Lower'):'')+(t.reach?button('retract','− Reach')+button('extend','+ Reach')+button('turn-left','↶ Turn')+button('turn-right','Turn ↷'):'')+'</section>'+'</div><div class="plant-actions">'+button('check','Inspect station')+button('clear','Request green signal')+button('confirm','Confirm target','plant-confirm')+'</div><div class="plant-footer"><span data-plant-mistakes></span><button type="button" data-plant-ui="restart">Restart</button></div><details><summary>Game briefing</summary><p>'+this.course.brief+'</p><small>Arrow keys move; R/F change height; E/Q reach; Z/X turn. Game units, not real measurements.</small></details><p class="plant-warning">Game-only assessment. No real operator qualification.</p></aside></div>';
   try{this.scene=new PlantYardScene(this.root.querySelector<HTMLElement>('.plant-field')!,this.opts.reducedMotion||window.matchMedia('(prefers-reduced-motion: reduce)').matches,(ok)=>{if(!ok)this.root.dataset.mode='error';this.update();});this.scene.setCourse(this.course);}catch(err){this.root.querySelector<HTMLElement>('.plant-field')!.innerHTML='<p class="plant-render-error">The 3D training yard could not start. Return to courses and try again.</p>';this.root.dataset.mode='error';console.warn('Plant yard render unavailable',err);}
@@ -60,7 +75,7 @@ export class PlantYard{
  }
  private doAction(action:Action){
   if(!this.course||!this.run||this.root.dataset.mode!=='course'||!this.scene?.artReady)return;
-  const previous=this.run;this.run=step(this.course,previous,action);
+  const previous=this.run;this.run=step(this.course,previous,action);this.hear(previous,this.run);
   if(previous.index<this.course.goals.length&&this.run.index===this.course.goals.length){
    const next=recordPlantProgress(this.progress,this.course,this.run);
    if(next!==this.progress){const already=earnedTicket(readCareerAwards(),this.course.id,this.course.stage);this.progress=next;this.saved=savePlantProgress(next);this.reward=this.saved&&!already&&earnedTicket(readCareerAwards(),this.course.id,this.course.stage)?ticketAward(this.course.stage):0;}
@@ -83,5 +98,5 @@ export class PlantYard{
   const map:Record<string,Action>={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'forward',ArrowDown:'back',KeyR:'raise',KeyF:'lower',KeyE:'extend',KeyQ:'retract',KeyZ:'turn-left',KeyX:'turn-right'};
   if(this.course&&map[e.code]){e.preventDefault();e.stopImmediatePropagation();const action=map[e.code];const b=this.root.querySelector<HTMLButtonElement>('[data-plant-action="'+action+'"]');if(b&&!b.disabled)this.doAction(action);}
  };
- destroy(){this.lifetime.abort();this.scene?.destroy();this.root.remove();}
+ destroy(){this.sound.dispose();this.lifetime.abort();this.scene?.destroy();this.root.remove();}
 }

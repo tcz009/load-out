@@ -1,5 +1,6 @@
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
 import type {AudioEngine} from '../game/audio';
+import {JobSound,type KitFamily} from '../game/job-sound';
 import {ChapterVoice, CHAPTER_CUES} from '../game/chapter-voice';
 import {PontoonScene,type View} from './pontoon-scene';
 import {initialPontoon,load,save,unload,place,start,strike,pack,send,label,MODULES,N,PONTOON_VARIANTS,variantOf,isPontoonVariant,batchesFor,nextBatch,nextReturnBatch,slotOf,accessSlots,type Phase,type PontoonState} from './pontoon-state';
@@ -18,23 +19,34 @@ const briefs:Record<Phase,[string,string,string]> = {
 };
 export class PontoonJob{
  readonly root:HTMLElement;private voice:ChapterVoice;private scene!:PontoonScene;private ready=false;private state=load();private message='';private ac=new AbortController();
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private options:{onExit:()=>void;onShow:(live:boolean)=>void}){
  this.root=document.createElement('section');this.root.className='vt-job pontoon-job';this.root.dataset.testid='pontoon-job';
- this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / BUILD AN EVENT</small><h2>Pontoon Crew · Riverside Live</h2><label class="pontoon-shift-select">SHIFT <select data-pontoon="variant" aria-label="Pontoon shift"></select></label></div><button data-pontoon-action="exit">Save &amp; exit</button></header><main class="vt-body pontoon-body"><div class="vt-view pontoon-view"><div class="vt-viewtag"><b data-pontoon="view">RIVERSIDE OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><div class="pontoon-views"><button data-pontoon-action="overview">Overview</button><button data-pontoon-action="plan">Plan view</button><button data-pontoon-action="audience">River view</button></div></div><aside class="vt-panel pontoon-panel"><div class="vt-phase"><small data-pontoon="phase"></small><strong data-pontoon="progress"></strong></div><div class="vt-bar"><i data-pontoon="bar"></i></div><h3 data-pontoon="title"></h3><p class="vt-comms" data-pontoon="caption"></p><p class="vt-comms" data-pontoon="spoken" aria-live="polite" hidden></p><div class="pontoon-counts" data-pontoon="counts"></div><div data-pontoon="controls" class="pontoon-controls"></div><p data-pontoon="message" class="pontoon-message" aria-live="polite"></p><details class="vt-manifest"><summary>Wagon manifest · 11 pieces</summary><div data-pontoon="manifest"></div></details><p class="pontoon-notice">Fictional venue, simplified game mechanics only. Not real pontoon installation guidance.</p><button data-pontoon-action="restart">Restart preview</button></aside></main>';
+ this.sound=new JobSound(audio);this.root.innerHTML='<header class="vt-head"><div><small>LOAD OUT / BUILD AN EVENT</small><h2>Pontoon Crew · Riverside Live</h2><label class="pontoon-shift-select">SHIFT <select data-pontoon="variant" aria-label="Pontoon shift"></select></label></div><button data-pontoon-action="exit">Save &amp; exit</button></header><main class="vt-body pontoon-body"><div class="vt-view pontoon-view"><div class="vt-viewtag"><b data-pontoon="view">RIVERSIDE OVERVIEW</b><small>Drag to orbit · pinch to zoom</small></div><div class="pontoon-views"><button data-pontoon-action="overview">Overview</button><button data-pontoon-action="plan">Plan view</button><button data-pontoon-action="audience">River view</button></div></div><aside class="vt-panel pontoon-panel"><div class="vt-phase"><small data-pontoon="phase"></small><strong data-pontoon="progress"></strong></div><div class="vt-bar"><i data-pontoon="bar"></i></div><h3 data-pontoon="title"></h3><p class="vt-comms" data-pontoon="caption"></p><p class="vt-comms" data-pontoon="spoken" aria-live="polite" hidden></p><div class="pontoon-counts" data-pontoon="counts"></div><div data-pontoon="controls" class="pontoon-controls"></div><p data-pontoon="message" class="pontoon-message" aria-live="polite"></p><details class="vt-manifest"><summary>Wagon manifest · 11 pieces</summary><div data-pontoon="manifest"></div></details><p class="pontoon-notice">Fictional venue, simplified game mechanics only. Not real pontoon installation guidance.</p><button data-pontoon-action="restart">Restart preview</button></aside></main>';
  host.append(this.root);(this.get('variant') as HTMLSelectElement).innerHTML=PONTOON_VARIANTS.map(v=>'<option value="'+v.id+'">'+v.name+'</option>').join('');document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(this.audio,this.get('spoken'));this.render();const loading=sceneLoading(this.root.querySelector('.pontoon-view')!);const buttons=[...this.root.querySelectorAll<HTMLButtonElement>('button:not([data-pontoon-action=exit]):not(:disabled)')];buttons.forEach(b=>b.disabled=true);
- void afterSceneShell().then(async()=>{if(this.ac.signal.aborted)return;try{this.scene=new PontoonScene(this.root.querySelector('.pontoon-view')!,i=>this.act('place',i));this.scene.sync(this.state);this.focus(this.state.phase==='show'?'show':this.state.phase==='platform'?'plan':'overview');if(!await this.scene.prepare()||this.ac.signal.aborted)return;this.ready=true;this.root.dataset.ready='true';this.options.onShow(this.state.phase==='show');buttons.forEach(b=>b.disabled=false);loading.remove();this.render();}catch(error){if(this.ac.signal.aborted)return;this.scene?.destroy();console.error('3D scene could not load',error);loading.textContent='Unable to load 3D scene. Save & exit, then reopen.';}});
+ void afterSceneShell().then(async()=>{if(this.ac.signal.aborted)return;try{this.scene=new PontoonScene(this.root.querySelector('.pontoon-view')!,i=>this.act('place',i));this.scene.sync(this.state);this.focus(this.state.phase==='show'?'show':this.state.phase==='platform'?'plan':'overview');if(!await this.scene.prepare()||this.ac.signal.aborted)return;this.ready=true;this.placeBed();this.root.dataset.ready='true';this.options.onShow(this.state.phase==='show');buttons.forEach(b=>b.disabled=false);loading.remove();this.render();}catch(error){if(this.ac.signal.aborted)return;this.scene?.destroy();console.error('3D scene could not load',error);loading.textContent='Unable to load 3D scene. Save & exit, then reopen.';}});
  this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-pontoon-action]');if(b&&!b.disabled)this.act(b.dataset.pontoonAction!,Number(b.dataset.id));},{signal:this.ac.signal});
  this.root.addEventListener('change',e=>{const select=e.target as HTMLSelectElement;if(select.dataset.pontoon!=='variant'||!this.ready||!isPontoonVariant(select.value)||select.value===variantOf(this.state))return;save(this.state);this.voice.reset();this.message='Shift loaded.';this.commit(load(select.value));this.focus(this.state.phase==='show'?'show':this.state.phase==='platform'?'plan':'overview');},{signal:this.ac.signal});
  this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();this.options.onExit();}},{signal:this.ac.signal});
  }
  private get(name:string){return this.root.querySelector<HTMLElement>('[data-pontoon="'+name+'"]')!;}
  private focus(v:View){this.scene.focus(v);this.get('view').textContent=v==='overview'?'RIVERSIDE OVERVIEW':v==='plan'?'FLOATING PLATFORM PLAN':'RIVER VIEW';}
- private commit(s:PontoonState){const old=this.state;this.state=s;save(s);this.scene.sync(s);if(old.phase!==s.phase){this.options.onShow(s.phase==='show');this.focus(s.phase==='show'?'show':s.phase==='platform'?'plan':'overview');}this.render();}
+ /** The river bank while the crew works, the crowd while the show is on. */
+ private placeBed(){this.audio.setAmbience(this.state.phase==='show'?'venue.festival':'venue.london_street',{fade:.8,volume:.8});}
+ /** Pieces take about half a second to settle, so the contact waits for them. */
+ private settle(kit:KitFamily,volume=.7){this.sound.after(matchMedia('(prefers-reduced-motion: reduce)').matches?0:.42,()=>this.sound.land(kit,volume));}
+ private hear(action:string,id:number,from:PontoonState,to:PontoonState){
+  if(action==='start'){this.sound.cheer();return;}
+  if(action==='send'&&to.phase==='complete'){this.sound.hit('kit.barn_doors',.8);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)this.sound.run('machine.diesel_pull',2.1,{volume:.75});return;}
+  if(action==='unload'||action==='send'){this.settle('steeldeck',.75);return;}
+  if(action==='place'||action==='pack')this.settle(id<MODULES?'steeldeck':(['steeldeck','barrier','barrier','speaker','truss'] as const)[id-MODULES]??'steeldeck',id<MODULES?.85:.65);
+ }
+ private commit(s:PontoonState){const old=this.state;this.state=s;save(s);this.scene.sync(s);if((old.phase==='show')!==(s.phase==='show'))this.placeBed();if(old.phase!==s.phase){this.options.onShow(s.phase==='show');this.focus(s.phase==='show'?'show':s.phase==='platform'?'plan':'overview');}this.render();}
  private act(action:string,id:number){
  const s=this.state;
  if(action==='exit'){this.options.onExit();return;}if(!this.ready)return;
  if(action==='overview'||action==='plan'||action==='audience'){this.focus(action==='audience'?'show':action);return;}
- if(action==='restart'){if(confirm('Restart Pontoon Crew?')){this.voice.reset();this.message='Shift restarted.';this.commit(initialPontoon(variantOf(s)));this.focus('overview');}return;}
+ if(action==='restart'){if(confirm('Restart Pontoon Crew?')){this.sound.hush();this.voice.reset();this.message='Shift restarted.';this.commit(initialPontoon(variantOf(s)));this.focus('overview');}return;}
  let next=s;
  if(action==='unload'){next=unload(s,id);this.message=next.mistakes>s.mistakes?'Wrong delivery batch. Check the scheduled manifest.':'Batch received.';}
  if(action==='place'){next=place(s,id);this.message=next.mistakes>s.mistakes?(s.phase==='platform'?'Not connected to the marked quay access yet. Choose an adjacent space.':variantOf(s)==='night-turnaround'?'Access and rails first; lighting before PA.':'Access and rails first.') :label(id)+' placed.';}
@@ -42,7 +54,7 @@ export class PontoonJob{
  if(action==='strike'){next=strike(s);this.message='Show complete. Recover the kit.';}
  if(action==='pack'){next=pack(s,id);this.message=next.mistakes>s.mistakes?'Remove the dressing first, then keep the remaining platform connected.':label(id)+' packed.';}
  if(action==='send'){next=send(s,id);this.message=next.mistakes>s.mistakes?'Wrong return manifest. Check the reverse delivery order.':next.sent?'11/11 pieces returned. Wagon sent.':'Return manifest confirmed.';}
- if(next===s)return;this.audio.play(next.mistakes>s.mistakes?'invalid':'place');this.commit(next);
+ if(next===s)return;if(next.mistakes>s.mistakes)this.audio.play('invalid');else this.hear(action,id,s,next);this.commit(next);
  }
  private render(){
  const s=this.state,{phase,stock}=s,variant=variantOf(s),batches=batchesFor(variant),built=stock.filter(p=>p==='built').length,packed=stock.filter(p=>p==='packed').length;
@@ -64,5 +76,5 @@ export class PontoonJob{
  else html='<h3>11/11 pieces returned</h3><p>Corrections: '+s.mistakes+' · Wagon dispatched</p>';
  this.get('controls').innerHTML=html;this.get('message').textContent=this.message;
  }
- destroy(){this.ac.abort();save(this.state);this.scene?.destroy();this.voice.destroy();this.audio.stopVoice();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
+ destroy(){this.sound.dispose();this.ac.abort();save(this.state);this.scene?.destroy();this.voice.destroy();this.audio.stopVoice();this.options.onShow(false);document.body.classList.remove('has-vt-job');this.root.remove();}
 }

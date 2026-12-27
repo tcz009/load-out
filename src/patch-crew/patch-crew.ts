@@ -6,6 +6,7 @@ import { CONTROL_RACKS,CONTROL_UNITS,controlSlots } from '../truss/show-control-
 import { rackChassis } from '../truss/show-control-art';
 import { KIT_MODEL_URLS,KIT_COMPONENT_THUMBNAILS,blueprintKitAsset } from '../truss/kit-bench';
 import type { AudioEngine } from '../game/audio';
+import {JobSound} from '../game/job-sound';
 import '../barrier/barrier-shift.css';
 import './patch-crew.css';
 type Phase='pick'|'patch'|'route'|'ready';
@@ -30,7 +31,9 @@ export class PatchCrew {
  private zones:T.Group[]=[];private racks:T.Group[]=[];private portLights:T.Mesh[][]=[];
  private finale=new T.Group();private finaleCables:T.Mesh[]=[];private route?:Route;private routes:T.Mesh<T.TubeGeometry,T.MeshStandardMaterial>[]=[];private picked?:T.Group;
  private step=0;private phase:Phase='pick';private warning='';private time=0;
+ private readonly sound:JobSound;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>,private logo:T.Texture){
+  this.sound=new JobSound(audio);
   this.root=document.createElement('section');this.root.className='bc-shift pc-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Patch Crew</h2></div><button data-pc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view pc-view"><div class="pc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="pc-count"></small><p data-testid="pc-message" aria-live="polite"></p></div><div class="pc-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.pc-view')!;this.plan=this.root.querySelector('.pc-plan')!;this.actions=this.root.querySelector('.pc-actions')!;
@@ -97,7 +100,7 @@ export class PatchCrew {
  private connect(target:string){
   const step=this.current(),f=this.familyIndex(),ports=PATCH_PLAN.filter(p=>p.family===step.family),i=ports.findIndex(p=>p.target===target);
   if(target!==step.target){this.warning='That is not the matching virtual patch point. Look at the plan.';this.audio.play('invalid');this.refresh();return;}
-  this.warning='';this.phase='route';this.audio.stopVoice();this.audio.play('rotate');
+  this.warning='';this.phase='route';this.audio.stopVoice();this.sound.run('kit.cable_reel',matchMedia('(prefers-reduced-motion: reduce)').matches?.08:.85,{volume:.4});
   // Game-only path: a visible jacket follows the protected route and then
   // rises to the named destination marker. No real pinout or power instruction.
   const level=.055+i*.016,y=portY(i),start=new T.Vector3(-.39,.23+i*.022,.025),end=new T.Vector3(.81,y,-.103);
@@ -106,7 +109,7 @@ export class PatchCrew {
   const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:lead.color,roughness:.64,metalness:.10}));const count=geo.index?.count??geo.attributes.position.count;geo.setDrawRange(0,0);this.zones[f].add(mesh);this.routes.push(mesh);
   this.route={mesh,time:0,length:matchMedia('(prefers-reduced-motion: reduce)').matches?.08:.85,count,done:()=>{
    if(this.picked){this.picked.removeFromParent();this.picked=undefined;}
-   const mat=this.portLights[f][i].material as T.MeshStandardMaterial;mat.emissive.set('#75f0b2');mat.emissiveIntensity=1.5;this.audio.play('select');this.step++;
+   const mat=this.portLights[f][i].material as T.MeshStandardMaterial;mat.emissive.set('#75f0b2');mat.emissiveIntensity=1.5;this.sound.hit('kit.butterfly_latch',.5);this.step++;
    if(this.step===PATCH_PLAN.length){this.phase='ready';markCrew('Patch');this.audio.play('complete');this.finale.visible=true;for(const zone of this.zones)zone.visible=false;}
    else {this.phase='pick';this.zones.forEach((z,n)=>z.visible=n===this.familyIndex());}
    this.refresh();this.resize();
@@ -136,7 +139,7 @@ export class PatchCrew {
   if(this.phase==='ready'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){this.time=Math.min(2.2,this.time+dt);this.camera.position.x=.32-.55*(this.time/2.2);this.camera.lookAt(0,.69,-.02);}
   this.renderer.render(this.scene,this.camera);
  }
- destroy(){document.body.style.removeProperty('--pc-footer-h');this.audio.stopVoice();this.abort.abort();this.observer.disconnect();const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),ts=new Set<T.Texture>();const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const x of Object.values(m))if(x instanceof T.Texture)ts.add(x);}}});collect(this.scene);for(const m of this.templates.values())collect(m);for(const g of gs)g.dispose();for(const m of ms)m.dispose();ts.add(this.logo);for(const t of ts)t.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){document.body.style.removeProperty('--pc-footer-h');this.audio.stopVoice();this.sound.dispose();this.abort.abort();this.observer.disconnect();const gs=new Set<T.BufferGeometry>(),ms=new Set<T.Material>(),ts=new Set<T.Texture>();const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){gs.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){ms.add(m);for(const x of Object.values(m))if(x instanceof T.Texture)ts.add(x);}}});collect(this.scene);for(const m of this.templates.values())collect(m);for(const g of gs)g.dispose();for(const m of ms)m.dispose();ts.add(this.logo);for(const t of ts)t.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
 export async function openPatchCrew(host:HTMLElement,audio:AudioEngine,exit:()=>void){
  const loader=new GLTFLoader(),templates=new Map<string,T.Group>();const ids=[...SIGNAL_LEADS.map(x=>x.id),...CONTROL_UNITS.map(x=>x.id)];
