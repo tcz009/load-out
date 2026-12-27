@@ -1,7 +1,7 @@
 import { EQUIPMENT } from '../../src/game/equipment';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { boot, debugState, startFirstLevel } from './helpers';
+import { jimOnHisMark, boot, debugState, startFirstLevel } from './helpers';
 
 test.describe('platform, accessibility and offline', () => {
   test('portrait game becomes a usable side-dock layout in landscape', async ({ page }) => {
@@ -244,6 +244,7 @@ test.describe('platform, accessibility and offline', () => {
       return { drawn, handY: hand ? hand.matrixWorld.elements[13] : 0, at: root.position.toArray(), kits };
     });
     await expect.poll(async () => (await jim()).drawn.length, { timeout: 15_000 }).toBeGreaterThan(0);
+    await jimOnHisMark(page);
     const start = await jim();
     expect(start.drawn.every((name) => name.startsWith('Jim_'))).toBe(true);
     expect(start.kits).toEqual([]);
