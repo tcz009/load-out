@@ -39,7 +39,7 @@ test('guided festival uses seven signature tasks and real crew batches, resumes 
  const after=await page.evaluate(()=>{const j=(window as any).__loadout.festivalJob;return {camera:j.camera.position.toArray(),size:[j.renderer.domElement.width,j.renderer.domElement.height],save:localStorage.getItem('loadout.field-to-festival.v1'),results:localStorage.getItem('loadout.field-to-festival.results.v1')};});// OrbitControls can round the same camera position by ~1e-15 on WebKit.
  expect(after.size).toEqual(before.size);expect(after.save).toEqual(before.save);expect(after.results).toEqual(before.results);after.camera.forEach((v:number,i:number)=>expect(v).toBeCloseTo(before.camera[i],9));
  await press(action('continue'));const tour=page.getByTestId('tour-day');await expect(tour).toBeVisible({timeout:90000});await expect(tour.locator('[data-tour=heading]')).toHaveText('The Full Shift');await tour.locator('[data-tour-action=exit]').click();await openWorkshopJob(page,'open-field-to-festival');await step(45);await expect(job).toHaveAttribute('data-visual-kit-ready','true',{timeout:120000});expect((await saved()).completions).toBe(1);
- await press(action('restart'));await step(0);expect((await saved()).completions).toBe(1);
+ page.once('dialog',d=>d.accept());await press(action('restart'));await step(0);expect((await saved()).completions).toBe(1);
  await press(action('manual'));await expect(next).toHaveText(/Pick up kit/);await pick();await step(1);await expect(job).toHaveAttribute('data-manual-steps','1');
  expect(errors).toEqual([]);
 });
