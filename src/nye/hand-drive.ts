@@ -7,7 +7,7 @@ export type HandInput={throttle:number;steer:number;spray:boolean};
 export type Body={x:number;z:number;yaw:number;speed:number};
 export type Round=Readonly<{x:number;z:number;r:number}>;
 export type Gait=Readonly<{forward:number;back:number;turn:number}>;
-export const PUSH:Gait={forward:2.7,back:1.3,turn:1.9},CARRY:Gait={forward:2.7,back:1.2,turn:2.5},RUN:Gait={forward:4,back:1.6,turn:3};
+export const PUSH:Gait={forward:2.7,back:1.3,turn:1.9},CARRY:Gait={forward:2.7,back:1.2,turn:2.5},RUN:Gait={forward:3.7,back:1.6,turn:2.7};
 /** One step of steering. It will turn on the spot, slower at full pace. */
 export function drive(b:Body,input:HandInput,g:Gait,dt:number):Body{
  const speed=proportionalDriveSpeed(b.speed,input.throttle,dt,5.5,7,g.forward,g.back,false),yaw=turned(b.yaw-input.steer*g.turn*(1-.3*Math.abs(speed)/g.forward)*dt);
