@@ -84,7 +84,7 @@ test('Home, Settings and the Fleet Showroom pass a full WCAG A/AA axe scan', asy
     expect(results.violations, `${label}: ${results.violations.map((v) => `${v.id} (${v.nodes.length})`).join(', ')}`).toEqual([]);
   };
   await expect(page.getByTestId('home-flagship')).toHaveAccessibleName(/Field to Festival.*Start show build/);
-  await expect(page.locator('[data-action="open-main-stage-build"]')).toHaveAccessibleName(/Main Stage Full Barrier Build.*Start/);
+  await expect(page.locator('[data-action="open-main-stage-build"]')).toHaveAccessibleName(/Main Stage Full Barrier Build.*Unlocks after 15 more Barrier Crew shifts.*Next shift/);
   await scan('Home');
   await page.locator('[data-nav="settings"]').click();
   await scan('Settings');

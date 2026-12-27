@@ -3595,6 +3595,10 @@ html:has(.app.is-menu) body {
   transform: translate(-50%, 0);
 }
 
+/* Job overlays without a slot of their own: subtitles.ts measures the job's
+   real controls and picks a strip that covers none of them. */
+.audio-subtitle-layer[data-dock='clear'] { top: var(--caption-clear-top); bottom: auto; }
+
 /*
  * In-game: sit over the lower canvas, 10 px above the dock (dock height comes
  * from --dock-h, set in layoutStage). Shifting the centre 22 px left keeps the

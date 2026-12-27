@@ -10,6 +10,8 @@
  * future captions stay hidden, while spoken audio may continue.
  */
 
+import { captionTop, type CaptionBox } from './caption-placement';
+
 export type GafferPortrait = "welcome" | "cheeky" | "thinking" | "grumpy" | "victory" | "tea";
 
 export interface SubtitleShowOptions {
@@ -43,6 +45,13 @@ export interface SubtitleState {
   until: number;
 }
 
+/** Overlays whose own stylesheet reserves a caption slot. */
+const OWN_CAPTION_SLOT = ['overlay-forklift', 'overlay-truss', 'overlay-showroom', 'overlay-telehandler'];
+const CAPTION_CONTROLS = 'button,a[href],input,select,textarea,summary,[role="button"],[role="slider"],[class*="stick"]';
+const CAPTION_TEXT = 'h1,h2,h3,p,b,strong,small,span,i,li,label,output,[role="status"]';
+/** A job builds its screen in the first moments; follow it frame by frame. */
+const CAPTION_SETTLE_MS = 1500;
+
 export class SubtitleLayer {
   readonly el: HTMLElement;
   private readonly speakerEl: HTMLElement;
@@ -56,6 +65,9 @@ export class SubtitleLayer {
   private shownAt = 0;
   private workshopDock: { shift: HTMLElement; scene: HTMLElement; controls: HTMLElement } | null = null;
   private workshopObserver: ResizeObserver | null = null;
+  private clearTimerId = 0;
+  private clearTop: number | undefined;
+  private settleUntil = 0;
 
   constructor(private readonly host: HTMLElement) {
     this.el = document.createElement('div');
@@ -79,6 +91,7 @@ export class SubtitleLayer {
       this.visible = false;
       this.el.dataset.visible = 'false';
       this.clearWorkshopDock();
+      this.releaseClearSpot();
       return;
     }
     // Re-enabling mid-cue: bring the active caption back if it is still running.
@@ -130,6 +143,80 @@ export class SubtitleLayer {
     this.el.dataset.visible = 'true';
     this.visible = true;
     this.dockWorkshopCaption();
+    this.settle();
+  }
+
+  /** The caption, or the job screen under it, has just appeared. */
+  settle(): void {
+    this.settleUntil = performance.now() + CAPTION_SETTLE_MS;
+    if (this.visible) this.keepClearOfControls();
+  }
+
+  /**
+   * Every other job overlay: sit in a strip that hides none of its controls.
+   * Jobs swap and scroll their buttons while Jim is talking, so the spot is
+   * checked each frame while a screen settles, then four times a second.
+   */
+  private keepClearOfControls(): void {
+    window.clearTimeout(this.clearTimerId);
+    this.clearTimerId = 0;
+    if (!this.visible) {
+      this.releaseClearSpot();
+      return;
+    }
+    // Jim often starts talking a moment before the job's overlay is marked
+    // open, so keep looking for as long as the caption is up.
+    this.clearTimerId = window.setTimeout(() => this.keepClearOfControls(), performance.now() < this.settleUntil ? 16 : 250);
+    const classes = this.host.classList;
+    if (this.workshopDock || !classes.contains('has-overlay') || OWN_CAPTION_SLOT.some((name) => classes.contains(name))) {
+      this.dropClearSpot();
+      return;
+    }
+    const size = this.el.getBoundingClientRect(), style = getComputedStyle(this.host), left = (window.innerWidth - size.width) / 2;
+    const inset = (name: string) => Number.parseFloat(style.getPropertyValue(name)) || 0;
+    const top = Math.round(captionTop({ left, right: left + size.width, height: size.height }, {
+      height: window.innerHeight,
+      safeTop: inset('--app-safe-top'),
+      safeBottom: inset('--app-safe-bottom'),
+      controls: this.boxesOnScreen(CAPTION_CONTROLS, true),
+      text: this.boxesOnScreen(CAPTION_TEXT, false),
+    }, this.clearTop));
+    if (top !== this.clearTop) {
+      this.clearTop = top;
+      this.el.dataset.dock = 'clear';
+      this.el.style.setProperty('--caption-clear-top', top + 'px');
+    }
+  }
+
+  private boxesOnScreen(selector: string, tappable: boolean): CaptionBox[] {
+    const boxes: CaptionBox[] = [];
+    for (const el of this.host.querySelectorAll<HTMLElement>(selector)) {
+      if (this.el.contains(el) || el.closest('[inert]')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= window.innerHeight || el.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) continue;
+      if (tappable) {
+        // Skip a control scrolled out of its own panel and under something
+        // else. Status panels let taps through, so this cannot judge text.
+        const x = Math.min(window.innerWidth - 1, Math.max(0, (r.left + r.right) / 2)), y = Math.min(window.innerHeight - 1, Math.max(0, (Math.max(0, r.top) + Math.min(window.innerHeight, r.bottom)) / 2));
+        const hit = document.elementFromPoint(x, y);
+        if (hit && !el.contains(hit) && !hit.contains(el)) continue;
+      } else if (!Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())) continue;
+      boxes.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+    }
+    return boxes;
+  }
+
+  private releaseClearSpot(): void {
+    window.clearTimeout(this.clearTimerId);
+    this.clearTimerId = 0;
+    this.dropClearSpot();
+  }
+
+  private dropClearSpot(): void {
+    if (this.clearTop === undefined) return;
+    this.clearTop = undefined;
+    if (this.el.dataset.dock === 'clear') delete this.el.dataset.dock;
+    this.el.style.removeProperty('--caption-clear-top');
   }
 
   /**
@@ -202,6 +289,7 @@ export class SubtitleLayer {
     this.el.dataset.visible = 'false';
     this.el.dataset.event = '';
     this.clearWorkshopDock();
+    this.releaseClearSpot();
     // Clear the live region so screen readers do not re-announce a stale caption.
     this.textEl.textContent = '';
     this.speakerEl.textContent = '';

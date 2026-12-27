@@ -1417,7 +1417,7 @@ export class LoadOutApp {
         ${this.parked?feature:''}
         ${this.rankStripHtml()}
         <button type="button" class="next-job home-loading-secondary" data-action="open-main-stage-build">
-          <span class="next-job-copy"><span class="eyebrow">FINAL STAGE BARRIERS · WORKING FESTIVAL</span><strong>Main Stage Full Barrier Build</strong><small>Drive or Full Auto · 93 barriers · two forklifts</small></span><span class="next-job-go">Start →</span>
+          <span class="next-job-copy"><span class="eyebrow">FINAL STAGE BARRIERS · WORKING FESTIVAL</span><strong>Main Stage Full Barrier Build</strong><small data-main-stage-note>Drive or Full Auto · 93 barriers · two forklifts</small></span><span class="next-job-go" data-main-stage-go>Open →</span>
         </button>
         ${readDelivery()?'<button type="button" class="next-job home-resume delivery-resume" data-action="resume-delivery"><span class="next-job-copy"><span class="eyebrow">VENUE RECEIVING</span><strong>Resume delivery</strong><small>Continue checking your delivered kit</small></span><span class="next-job-go">Continue →</span></button>':''}
         <div class="section-heading home-more-heading"><div><span class="eyebrow">EXPLORE THE GAME</span><h2>Crew departments</h2></div><span class="tiny-note">Six departments</span></div>
@@ -1426,6 +1426,25 @@ export class LoadOutApp {
         <div class="mode-grid home-mode-grid">${this.modeCardsHtml()}</div>
         <p class="home-footnote">No compulsory ads. No pay-to-win. Just trucks, tea and very serious stacking.</p>
       </div>`;
+    void this.showMainStageProgress();
+  }
+
+  /** Home opens before the Barrier Crew career is loaded, so the card starts
+   * neutral and is then told whether Main Stage is earned yet. */
+  private async showMainStageProgress(): Promise<void> {
+    try {
+      const { readBarrierCareer } = await import('../barrier/barrier-career-state');
+      const { status } = readBarrierCareer(), missing = status.missing['working-site']?.length ?? 0;
+      const card = this.byId('screen-home').querySelector<HTMLElement>('[data-action="open-main-stage-build"]');
+      const note = card?.querySelector('[data-main-stage-note]'), go = card?.querySelector('[data-main-stage-go]');
+      if (!card || !note || !go) return;
+      const ready = status.available.includes('working-site');
+      card.dataset.mainStage = ready ? 'ready' : 'locked';
+      if (!ready) note.textContent = `Unlocks after ${missing} more Barrier Crew shift${missing === 1 ? '' : 's'}`;
+      go.textContent = ready ? 'Start →' : 'Next shift →';
+    } catch (error) {
+      console.warn('Main Stage progress is unavailable', error);
+    }
   }
 
   private departmentCardsHtml(): string {
@@ -2393,6 +2412,7 @@ export class LoadOutApp {
     else if (root?.matches('.vs-root')) this.appEl.classList.add('overlay-showroom');
     else if (root?.matches('.tele-job')) this.appEl.classList.add('overlay-telehandler');
     else if (root?.matches('.fs-job')) this.appEl.classList.add('overlay-followspot');
+    this.subtitles?.settle();
     this.overlayReturnAction = returnAction;
     this.overlayReturnScreen=this.screen==='game'?'workshop':this.screen;
     if(this.overlayReturnScreen==='workshop'){this.workshopGroup=groupForAction(returnAction)??this.workshopGroup;this.workshopLed=LED_JOBS.some(j=>j.action===returnAction);}
