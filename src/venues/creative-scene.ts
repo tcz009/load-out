@@ -77,6 +77,7 @@ export class CreativeScene{
   }
  }
  logisticsFocus(key:number){return this.logistics.focus(key);}
+ logisticsMoving(){return this.logistics.moving;}
  updateLogistics(state:LogisticsState,draft:CreativeDraft){for(const j of state.jobs)this.setInstalled(j.key,j.installed);this.logistics.update(state,draft);}
  private disposeInstances(g:T.Group){g.traverse(m=>{if(m instanceof T.InstancedMesh)m.dispose();});g.removeFromParent();g.clear();}
  remove(key:number){this.revisions.delete(key);this.desired.delete(key);const o=this.items.get(key);if(o){this.disposeInstances(o.group);this.items.delete(key);}}
