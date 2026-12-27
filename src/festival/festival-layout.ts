@@ -50,7 +50,7 @@ for(let x=-36;x<=32;x+=3.35)put(g3,'flooring-pedestrian-sheet',x,.02,7.6,[3.3,.0
 const p1=job('perimeter','SteelShield north perimeter',[-6,.08,FIELD_BOUNDS.north],wideFocus,wideCam);
 const p2=job('perimeter','Build SteelShield side runs',[FIELD_BOUNDS.west,.08,1],wideFocus,wideCam);
 const p3=job('perimeter','Complete south perimeter, entry lanes and security point',[FIELD_ENTRY_X,.08,FIELD_BOUNDS.south],wideFocus,wideCam);
-// Native 2.4m tall green game panels, no stretched mesh or duplicate loose feet.
+// Native tall green game panels, no stretched mesh. Props stand inside the site.
 // Repeated real-sized assets are instanced. The 1.2m and 3.6m gate art fills
 // their corresponding nominal visual slots in the south line.
 const shield=(t:FieldTaskLayout,x:number,z:number,r=0,id='steelshield-panel-high')=>put(t,id,x,0,z,undefined,yRot(r));
@@ -58,10 +58,10 @@ const panelStep=2.4;
 for(let i=0;i<37;i++)shield(p1,FIELD_BOUNDS.west+(i+.5)*panelStep,FIELD_BOUNDS.north);
 for(let i=0;i<30;i++){
  const z=FIELD_BOUNDS.north+(i+.5)*panelStep;
- shield(p2,FIELD_BOUNDS.west,z,Math.PI/2);shield(p2,FIELD_BOUNDS.east,z,Math.PI/2);
+ shield(p2,FIELD_BOUNDS.west,z,Math.PI/2);shield(p2,FIELD_BOUNDS.east,z,-Math.PI/2);
 }
 let cursor:number=FIELD_BOUNDS.west;
-function southRun(id:string,span:number,count:number){for(let i=0;i<count;i++){shield(p3,cursor+span/2,FIELD_BOUNDS.south,0,id);cursor+=span;}}
+function southRun(id:string,span:number,count:number){for(let i=0;i<count;i++){shield(p3,cursor+span/2,FIELD_BOUNDS.south,id.includes('gate')?0:Math.PI,id);cursor+=span;}}
 southRun('steelshield-panel-high',2.4,15);
 southRun('steelshield-pedestrian-gate',1.2,1);
 southRun('steelshield-panel-high',2.4,19);

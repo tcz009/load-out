@@ -10,41 +10,61 @@ export function logisticsArt(id:LogisticsKitId,options:{width?:number;articulate
  const add=(geo:T.BufferGeometry,c:string,p:[number,number,number],m=.4,rz=0,rx=0,ry=0)=>{const o=new T.Mesh(geo,mat(c,m));o.position.set(...p);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;};
  const box=(s:[number,number,number],p:[number,number,number],c:string,m=.4,rz=0,ry=0)=>add(new T.BoxGeometry(...s),c,p,m,rz,0,ry);
  const bolt=(x:number,y:number,z:number)=>add(new T.CylinderGeometry(.024,.024,.028,6),'#7d8b8a',[x,y,z],.75,0,Math.PI/2);
- const steel='#8f9b99',dark='#536362',green='#225b3c',crease='#2e6b46',ridge='#367a50';
+ const steel='#8f9b99',dark='#536362';
  const def=LOGISTICS_KIT.find(p=>p.id===id)!;const [nativeWidth,h,d]=def.dims,w=options.width??nativeWidth;const articulated=options.articulated===true&&id==='steelshield-vehicle-gate';const pivots:T.Group[]=[];
+ const rod=(a:[number,number,number],b:[number,number,number],r:number,c:string,m=.7)=>{const p=new T.Vector3(...a),q=new T.Vector3(...b),v=q.clone().sub(p),o=add(new T.CylinderGeometry(r,r,v.length(),8),c,[0,0,0],m);o.position.copy(p).addScaledVector(v,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o;};
  if(id.startsWith('steelshield-')&&!id.endsWith('stillage')){
-  const isGate=id.includes('gate'),pair=id.includes('vehicle'),n=pair?2:1;
-  for(const x of [-w/2+.035,w/2-.035]){
-   box([.075,h,.075],[x,h/2,0],steel,.7);
-   box([.2,.1,d],[x,.05,.01],dark,.62);
-   for(const yy of [h*.25,h*.76])bolt(x,yy,.05);
+  // Flat dark green sheet, flanged and bolted edge to edge, propped from behind
+  // (+z) down to the ground. No ribs and no block feet: that is solid Heras.
+  const isGate=id.includes('gate'),pair=id.includes('vehicle'),n=pair?2:1,sheet='#31503a',flange='#26402e',worn='#8b9a8e';
+  for(const s of [-1,1]){
+   const x=s*(w/2-.03);
+   box([isGate?.06:.05,h,.08],[isGate?x:s*(w/2-.035),h/2,0],isGate?dark:flange,.42);
+   if(!isGate)box([.01,h-.004,.086],[s*(w/2-.005),h/2,0],worn,.42);
+   box([.14,.03,d],[x-s*.04,.015,0],dark,.62);
+   if(isGate){rod([x-s*.04,h*.5,.04],[x-s*.04,.03,d/2-.05],.022,steel);rod([x-s*.04,h*.5,-.04],[x-s*.04,.03,-d/2+.05],.022,steel);}
+   for(const yy of [h*.12,h*.36,h*.62,h*.88])bolt(x,yy,.05);
   }
   for(let leaf=0;leaf<n;leaf++){
    const fw=w/n-.12,cx=(leaf+.5)*w/n-w/2;
-   if(articulated){parent=new T.Group();parent.name=leaf===0?'VehicleLeftLeaf':'VehicleRightLeaf';parent.position.x=(leaf===0?-1:1)*(w/2-.035);pivots.push(parent);g.add(parent);parent.position.x=0;}
-   box([fw-.105,h-.18,.044],[cx,h/2,0],green,.38);
-   const count=Math.floor(fw/.115);
-   for(let j=0;j<count;j++){
-    const x=cx-fw/2+.06+(j+.5)*(fw-.12)/count;
-    box([.034,h-.22,.025],[x,h/2,.036],ridge,.27);
-    box([.015,h-.21,.014],[x+.022,h/2,.034],crease,.25);
-    box([.034,h-.22,.025],[x,h/2,-.036],crease,.27);
-   }
-   for(const sign of [-1,1]){
-    box([.055,h-.1,.09],[cx+sign*(fw/2-.028),h/2,0],isGate?dark:steel,.67);
-    box([fw,.07,.09],[cx,sign===1?h-.04:.095,0],steel,.72);
-   }
+   if(articulated){parent=new T.Group();parent.name=leaf===0?'VehicleLeftLeaf':'VehicleRightLeaf';pivots.push(parent);g.add(parent);}
+   box([fw,h-(isGate?.16:.02),.03],[cx,h/2+(isGate?.03:0),-.012],sheet,.3);
+   // Seams on the outside face, frame rails on the inside.
+   for(const yy of [h/3,h*2/3]){box([fw,.012,.006],[cx,yy,-.030],flange,.3);box([fw,.055,.06],[cx,yy,.032],flange,.42);}
+   if(fw>1.4)box([.012,h-.18,.006],[cx,h/2+.02,-.030],flange,.3);
+   box([.05,h-.2,.05],[cx,h/2+.02,.028],flange,.42);
+   box([fw,.06,.078],[cx,h-.032,0],isGate?dark:flange,.42);box([fw,.06,.078],[cx,isGate?.12:.05,0],isGate?dark:flange,.42);
    if(isGate){
+    for(const s of [-1,1])box([.05,h-.14,.075],[cx+s*(fw/2-.025),h/2+.04,0],dark,.62);
     const hx=cx+(pair&&leaf===1?-1:1)*(fw/2-.15);
-    box([.19,.13,.06],[hx,h*.46,.075],dark,.58);
-    box([.21,.035,.04],[hx-.035,h*.46,.119],steel,.72);
-    for(const yy of [h*.18,h*.79])add(new T.CylinderGeometry(.038,.038,.13,10),dark,[cx+(pair&&leaf===1?1:-1)*fw/2,yy,.037],.72);
-    box([.08,.08,.12],[cx,h*.33,-.063],steel,.58);
+    box([.19,.13,.06],[hx,h*.46,.055],steel,.58);
+    box([.21,.035,.04],[hx-.035,h*.46,.095],steel,.72);
+    for(const yy of [h*.18,h*.79])add(new T.CylinderGeometry(.038,.038,.13,10),steel,[cx+(pair&&leaf===1?1:-1)*fw/2,yy,.037],.72);
+    box([.08,.08,.06],[cx,h*.33,-.045],steel,.58);
    }
   }
   if(articulated){for(const [i,pivot] of pivots.entries()){const x=(i===0?-1:1)*(w/2-.035);for(const child of pivot.children)child.position.x-=x;pivot.position.x=x;}parent=g;}
-  // Rear brace visual adds silhouette without implying a real fixing layout.
-  if(!isGate)for(const side of [-1,1])box([.065,h*.39,.065],[side*(w/2-.1),h*.185,.16],dark,.68,0,0).rotation.x=-.24;
+  // Long galvanised props off the frame, each to its own ground plate.
+  if(!isGate)for(const s of [-1,1]){const x=s*w*.27;box([.12,.09,.05],[x,h*.72,.06],steel,.7);rod([x,h*.72,.08],[x,.05,d/2-.05],.028,steel);box([.2,.035,.14],[x,.0175,d/2-.07],dark,.62);}
+ }else if(id==='heras-solid-panel'){
+  // A Heras frame and block feet with a ribbed sheet in place of the mesh.
+  const tube='#a7b2b5',sheet='#b9c3c4',rib='#cdd5d5',shade='#95a1a4',rubber='#22272a',y0=.10,x1=w/2-.13,r=.021;
+  for(const s of [-1,1]){rod([s*x1,.03,0],[s*x1,h-.1,0],r,tube);rod([s*x1,h-.1,0],[s*(x1-.1),h-r,0],r,tube);box([.22,.13,d],[s*x1,.065,0],rubber,0);box([.16,.014,d*.32],[s*x1,.135,d*.25],rubber,0);box([.16,.014,d*.32],[s*x1,.135,-d*.25],rubber,0);
+   box([.075,.05,.075],[s*(x1+.03),h*.72,0],steel,.7);bolt(s*(x1+.045),h*.72,.045);}
+  rod([-x1+.1,h-r,0],[x1-.1,h-r,0],r,tube);rod([-x1,y0+.1,0],[x1,y0+.1,0],r,tube);
+  box([x1*2-.03,h-.32,.012],[0,(h+.15)/2-.01,0],sheet,.5);const count=14,step=(x1*2-.1)/count;
+  for(let i=0;i<count;i++){const x=-x1+.05+(i+.5)*step;box([step*.42,h-.34,.022],[x,(h+.15)/2-.01,.012],rib,.5);box([step*.42,h-.34,.022],[x+step/2,(h+.15)/2-.01,-.012],shade,.5);}
+  for(const yy of [h*.3,h*.8])for(const x of [-x1*.8,-x1*.27,x1*.27,x1*.8])bolt(x,yy,.026);
+ }else if(id==='heras-clip-bag'){
+  // A slumped woven sack, mouth rolled down, with the clips heaped in it.
+  const sack='#d9d6c8',fold='#c4c0af',zinc='#aeb8ba',slump=(o:T.Mesh)=>{const q=o.geometry.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),a=Math.atan2(z,x),k=1+.05*Math.sin(a*3+y*9)+.035*Math.sin(a*7-y*14);q.setXYZ(i,x*k,y+(y>.3?.018*Math.sin(a*4):0),z*k*.88);}o.geometry.computeVertexNormals();o.material=(o.material as T.MeshStandardMaterial).clone();(o.material as T.MeshStandardMaterial).side=T.DoubleSide;return o;};
+  slump(add(new T.LatheGeometry([[0,.004],[.17,.004],[.225,.05],[.245,.14],[.235,.25],[.215,.34],[.212,.385]].map(([x,y])=>new T.Vector2(x,y)),36),sack,[0,0,0],0));
+  slump(add(new T.LatheGeometry([[.208,.36],[.212,.40],[.232,.412],[.25,.39],[.247,.335]].map(([x,y])=>new T.Vector2(x,y)),36),fold,[0,0,0],0));
+  add(new T.CylinderGeometry(.195,.2,.02,24),'#5d676a',[0,.335,0],.5).scale.z=.88;
+  // Each clip: two pressed jaws, a waist and the bolt through it.
+  for(let i=0;i<17;i++){const t=i*2.4,r=i<3?.035:i<9?.095:.155,y=.365+(i<3?.085:i<9?.045:.012),holder=new T.Group();holder.position.set(Math.cos(t)*r,y,Math.sin(t)*r*.88);holder.rotation.set(i*1.3,t*1.7,i*.9);const keep=parent;g.add(holder);parent=holder;
+   for(const s of [-1,1]){box([.095,.007,.034],[0,s*.012,0],zinc,.72);for(const e of [-1,1])add(new T.CylinderGeometry(.017,.017,.034,8,1,true,s>0?0:Math.PI,Math.PI),zinc,[e*.036,s*.013,0],.72,0,Math.PI/2);}
+   add(new T.CylinderGeometry(.006,.006,.062,6),steel,[0,.004,0],.8);add(new T.CylinderGeometry(.013,.013,.011,6),steel,[0,.036,0],.8);parent=keep;holder.updateMatrixWorld(true);for(const o of [...holder.children])g.attach(o);g.remove(holder);}
  }else if(id.endsWith('stillage')){
   box([w,.12,d],[0,.12,0],dark,.63);
   for(const x of [-w/2+.06,w/2-.06])for(const z of [-d/2+.06,d/2-.06]){

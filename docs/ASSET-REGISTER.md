@@ -3557,12 +3557,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `equipment.thumb.steelshield-panel-high` — SteelShield-style high panel
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-panel-high.png` (registry path `assets/blueprint-kit/images/steelshield-panel-high.png`; served from the public root, 7.3 KB)
+- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-panel-high.png` (registry path `assets/blueprint-kit/images/steelshield-panel-high.png`; served from the public root, 180.2 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
 - **Dimensions / aspect:** 360 × 280 px · 9:7
 - **Recommended resolution:** 360 × 280 px
-- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 7.3 KB)
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 180.2 KB)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game-native procedural kit authored for Barrier Logistics
@@ -3572,10 +3572,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.steelshield-panel-high` — SteelShield-style high panel
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-panel-high.glb` (registry path `assets/blueprint-kit/models/steelshield-panel-high.glb`; served from the public root, 94.5 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-panel-high.glb` (registry path `assets/blueprint-kit/models/steelshield-panel-high.glb`; served from the public root, 51.7 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
-- **Format / max size:** GLB · max 256.0 KB · shipped 94.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 256.0 KB · shipped 51.7 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game-native procedural kit authored for Barrier Logistics
@@ -3605,12 +3605,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `equipment.thumb.steelshield-panel-low` — SteelShield-style low panel
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-panel-low.png` (registry path `assets/blueprint-kit/images/steelshield-panel-low.png`; served from the public root, 8.3 KB)
+- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-panel-low.png` (registry path `assets/blueprint-kit/images/steelshield-panel-low.png`; served from the public root, 193.9 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
 - **Dimensions / aspect:** 360 × 280 px · 9:7
 - **Recommended resolution:** 360 × 280 px
-- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 8.3 KB)
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 193.9 KB)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game-native procedural kit authored for Barrier Logistics
@@ -3620,10 +3620,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.steelshield-panel-low` — SteelShield-style low panel
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-panel-low.glb` (registry path `assets/blueprint-kit/models/steelshield-panel-low.glb`; served from the public root, 94.5 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-panel-low.glb` (registry path `assets/blueprint-kit/models/steelshield-panel-low.glb`; served from the public root, 51.7 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
-- **Format / max size:** GLB · max 256.0 KB · shipped 94.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 256.0 KB · shipped 51.7 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game-native procedural kit authored for Barrier Logistics
@@ -3653,12 +3653,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `equipment.thumb.steelshield-pedestrian-gate` — SteelShield-style pedestrian gate
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-pedestrian-gate.png` (registry path `assets/blueprint-kit/images/steelshield-pedestrian-gate.png`; served from the public root, 6.8 KB)
+- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-pedestrian-gate.png` (registry path `assets/blueprint-kit/images/steelshield-pedestrian-gate.png`; served from the public root, 163.4 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
 - **Dimensions / aspect:** 360 × 280 px · 9:7
 - **Recommended resolution:** 360 × 280 px
-- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 6.8 KB)
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 163.4 KB)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game-native procedural kit authored for Barrier Logistics
@@ -3668,10 +3668,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.steelshield-pedestrian-gate` — SteelShield-style pedestrian gate
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-pedestrian-gate.glb` (registry path `assets/blueprint-kit/models/steelshield-pedestrian-gate.glb`; served from the public root, 71.1 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-pedestrian-gate.glb` (registry path `assets/blueprint-kit/models/steelshield-pedestrian-gate.glb`; served from the public root, 64.8 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
-- **Format / max size:** GLB · max 256.0 KB · shipped 71.1 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 256.0 KB · shipped 64.8 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game-native procedural kit authored for Barrier Logistics
@@ -3701,12 +3701,12 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `equipment.thumb.steelshield-vehicle-gate` — SteelShield-style vehicle gate
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-vehicle-gate.png` (registry path `assets/blueprint-kit/images/steelshield-vehicle-gate.png`; served from the public root, 8.0 KB)
+- **Location / filename:** `public/assets/blueprint-kit/images/steelshield-vehicle-gate.png` (registry path `assets/blueprint-kit/images/steelshield-vehicle-gate.png`; served from the public root, 199.4 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
 - **Dimensions / aspect:** 360 × 280 px · 9:7
 - **Recommended resolution:** 360 × 280 px
-- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 8.0 KB)
+- **Format / transparency / max size:** PNG · transparency required · 64.0 KB max (shipped 199.4 KB)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game-native procedural kit authored for Barrier Logistics
@@ -3716,10 +3716,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.equipment.steelshield-vehicle-gate` — SteelShield-style vehicle gate
 
 - **Status:** `production` · **Priority:** P2 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-vehicle-gate.glb` (registry path `assets/blueprint-kit/models/steelshield-vehicle-gate.glb`; served from the public root, 151.8 KB)
+- **Location / filename:** `public/assets/blueprint-kit/models/steelshield-vehicle-gate.glb` (registry path `assets/blueprint-kit/models/steelshield-vehicle-gate.glb`; served from the public root, 89.2 KB)
 - **Purpose:** Fictional playable barrier logistics equipment and Blueprint catalogue artwork.
 - **Screens:** `blueprint-studio`, `kit-showroom`, `barrier-logistics`
-- **Format / max size:** GLB · max 256.0 KB · shipped 151.8 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 256.0 KB · shipped 89.2 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Keep the appearance and exact model scale; regenerate matching inventory artwork and asset register.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned; not for redistribution.
 - **Source:** Original game-native procedural kit authored for Barrier Logistics

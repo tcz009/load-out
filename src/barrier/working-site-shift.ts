@@ -174,8 +174,8 @@ export class WorkingSiteShift {
   // hundreds of independent detailed draw calls.
   const transforms:T.Matrix4[]=[];const m=new T.Matrix4(),q=new T.Quaternion(),scale=new T.Vector3(1,1,1);
   const fence=(x:number,z:number,angle:number)=>{q.setFromAxisAngle(new T.Vector3(0,1,0),angle);transforms.push(m.compose(new T.Vector3(x,0,z),q,scale).clone());};
-  for(let x=-46;x<=42;x+=2.4){if(!festivalRigidFenceOpening(x))fence(x,-39,0);fence(x,39,0);}
-  for(let z=-36;z<=36;z+=2.4){if(!festivalFenceOpening(z))fence(44,z,Math.PI/2);fence(-48,z,Math.PI/2);}
+  for(let x=-46;x<=42;x+=2.4){if(!festivalRigidFenceOpening(x))fence(x,-39,0);fence(x,39,Math.PI);}
+  for(let z=-36;z<=36;z+=2.4){if(!festivalFenceOpening(z))fence(44,z,-Math.PI/2);fence(-48,z,Math.PI/2);}
   const panel=makeKit('steelshield-panel-high');panel.updateMatrixWorld(true);panel.traverse(o=>{if(!(o instanceof T.Mesh))return;const inst=new T.InstancedMesh(o.geometry,o.material,transforms.length);transforms.forEach((t,i)=>inst.setMatrixAt(i,new T.Matrix4().multiplyMatrices(t,o.matrixWorld)));inst.instanceMatrix.needsUpdate=true;inst.receiveShadow=true;inst.userData.sharedWorkingKit=true;scene.add(inst);this.fenceInstances.push(inst);});
   this.root.dataset.perimeterPanels=String(transforms.length);
   this.pedestrianPerimeter=transforms.map((transform,i)=>{const origin=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3();transform.decompose(origin,rotation,scale);return {id:'steelshield-'+i,x:origin.x,z:origin.z,halfX:1.2,halfZ:.12,yaw:new T.Euler().setFromQuaternion(rotation).y};});

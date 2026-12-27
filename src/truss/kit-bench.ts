@@ -26,12 +26,25 @@ export function blueprintKitAsset(relativePath: string): string {
   return `${PUBLIC_BASE_URL}assets/blueprint-kit/${relativePath}${revision ? `?v=${revision}` : ''}`;
 }
 
-/** Models redrawn since a public release, keyed to the start of their SHA-256.
+/** Models and pictures redrawn since a public release, keyed to the start of their SHA-256.
  * Phones keep a model by its address, so without this a returning player would
  * get the old shape with the new code. tests/kit-model-revisions.test.ts checks them. */
 export const REVISED_KIT_MODELS: Readonly<Record<string, string>> = {
   'models/review-met-barrier.glb': '563a1ac8',
   'models/review-met-stillage.glb': '131838e5',
+  'models/steelshield-panel-high.glb': '735bdd97',
+  'models/steelshield-panel-low.glb': 'e885afa7',
+  'models/steelshield-pedestrian-gate.glb': '6c35e9cb',
+  'models/steelshield-vehicle-gate.glb': '3f1a2abd',
+  'images/steelshield-panel-high.png': '7fb2b26c',
+  'images/steelshield-panel-low.png': 'c8ebbf39',
+  'images/steelshield-pedestrian-gate.png': '8c5d18e8',
+  'images/steelshield-vehicle-gate.png': 'edc2bbb8',
+  'images/review-ped-barrier.png': '4e78b907',
+  'images/review-chapter-8.png': 'fc209709',
+  'images/review-met-barrier.png': 'c5692c50',
+  'images/review-ped-stack.png': '95a83fa0',
+  'images/review-met-stillage.png': 'e3b1cf88',
 };
 
 /** Thumbnails shown on the Blueprint build-bench part buttons. */
