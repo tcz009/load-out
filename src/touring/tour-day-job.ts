@@ -276,8 +276,8 @@ export class TourDayJob {
    if(!this.active||rig!==this.van){resolve();return;}
    const f=Math.max(0,Math.min(1,(performance.now()-started-doorDelay)/travel)),e=f*f*(3-2*f);
    rig.root.position.z=arriving?YARD_EXIT_Z-(YARD_EXIT_Z-YARD_Z)*e:YARD_Z+(YARD_EXIT_Z-YARD_Z)*e;rig.setWheelSpin(f>0&&f<1?(arriving?-8:8):0);this.dirty=true;const now=performance.now(),dt=(now-was)/1000;was=now;
-   // Eased travel peaks at one and a half times its average speed.
-   engine.drive(dt,pace.read(dt,f>0&&f<1?6*f*(1-f)*Math.abs(gap)/(travel/1000)*dt:0),1.5*Math.abs(gap)/(travel/1000));
+   // Eased travel peaks at one and a half times its average speed. Trucks back in, so arriving is reverse.
+   engine.drive(dt,pace.read(dt,f>0&&f<1?(arriving?-1:1)*6*f*(1-f)*Math.abs(gap)/(travel/1000)*dt:0),1.5*Math.abs(gap)/(travel/1000));
    if(f>=1){resolve();return;}requestAnimationFrame(tick);
   };tick();});
   if(this.engine===engine){engine.stop(arriving&&this.active);this.engine=undefined;if(arriving&&this.active){this.sound.hit('machine.air_brake',.7);this.sound.after(.5,()=>this.sound.hit('kit.barn_doors',.7));}}
