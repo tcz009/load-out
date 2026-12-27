@@ -261,10 +261,19 @@ test.describe('platform, accessibility and offline', () => {
     await expect.poll(async () => (await jim()).kits).toEqual(expect.arrayContaining(['vest:#ff5fa2', 'hat:#ffd52d']));
   });
 
-  test('a blocked Jim download never brings back a different-looking Jim', async ({ page }) => {
-    await page.route(/jim-v3-mobile-[^/]+\.glb/, (route) => route.abort());
-    await startFirstLevel(page);
-    await page.waitForTimeout(1500);
-    expect(await page.evaluate(() => (window as any).__loadout.scene.gafferRig.root.children.filter((part: any) => part.visible).length)).toBe(0);
+  test.describe('without the offline copy', () => {
+    // The game's own offline store would answer for him and the block would block nothing.
+    test.use({ serviceWorkers: 'block' });
+    test('a blocked Jim download never brings back a different-looking Jim', async ({ page }) => {
+      await page.route(/jim-v3-mobile-[^/]+\.glb/, (route) => route.abort());
+      await startFirstLevel(page);
+      await page.waitForTimeout(1500);
+      // No Jim yet means no body at all, never the plain timing parts behind him.
+      expect(await page.evaluate(() => {
+        const drawn: string[] = [];
+        (window as any).__loadout.scene.gafferRig.root.traverseVisible((part: any) => { if (part.isMesh || part.isSprite) drawn.push(part.name); });
+        return drawn;
+      })).toEqual([]);
+    });
   });
 });
