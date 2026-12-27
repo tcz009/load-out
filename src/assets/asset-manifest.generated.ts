@@ -14786,6 +14786,42 @@ export const ASSET_MANIFEST: AssetManifest = {
       ]
     },
     {
+      "id": "ui.job.nye-riverside",
+      "displayName": "New Year's Eve Pyro Crew job picture",
+      "category": "background",
+      "kind": "image",
+      "format": "webp",
+      "status": "production",
+      "priority": "P1",
+      "path": "assets/ui/jobs/nye-riverside.webp",
+      "dimensions": {
+        "width": 240,
+        "height": 224
+      },
+      "aspect": "15:14",
+      "recommendedResolution": {
+        "width": 240,
+        "height": 224
+      },
+      "transparency": "opaque",
+      "maxBytes": 40960,
+      "screens": [
+        "home",
+        "workshop"
+      ],
+      "purpose": "Small picture of the finished New Year's Eve riverside show for its Home and Workshop cards.",
+      "replacement": "Recapture the finished show from the actual game, crop to the wheel and flames, and update the manifest.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT game render © Cockney Entertainment — project-owned.",
+      "source": "Actual Chromium game canvas of the riverside Pyro Crew finale, 27 December 2026; cropped and reduced for UI.",
+      "tags": [
+        "home",
+        "job",
+        "preview",
+        "actual-gameplay"
+      ]
+    },
+    {
       "id": "model.vehicle.plant-lowloader-kit",
       "displayName": "Plant transporter kit for SF44",
       "category": "vehicle",
