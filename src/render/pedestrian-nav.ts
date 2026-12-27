@@ -72,63 +72,112 @@ export function pedestrianOutside(target:PedestrianPoint,solids:readonly Pedestr
   }
   return null;
 }
-/** Local spatial broadphase for a route query. Exact swept slab checks
- * remain authoritative; buckets only reduce the candidate work. */
-function indexedSolids(solids:readonly PedestrianSolid[],radius:number){
-  const cell=4,cells=new Map<string,PedestrianSolid[]>();
-  for(const b of solids){const extent=b.halfX+b.halfZ+2*radius;
-    for(let x=Math.floor((b.x-extent)/cell);x<=Math.floor((b.x+extent)/cell);x++)for(let z=Math.floor((b.z-extent)/cell);z<=Math.floor((b.z+extent)/cell);z++){
-      const key=x+','+z,list=cells.get(key)??[];if(!cells.has(key))cells.set(key,list);list.push(b);
-    }
+/** Spatial index for one route query. Uses the same swept slab test as
+ * `hits`; the grid only skips solids that cannot touch the segment. Numbers
+ * live in typed arrays because a festival query makes many thousand tests. */
+function routeIndex(solids:readonly PedestrianSolid[],radius:number){
+  const n=solids.length,cell=3,cx=new Float64Array(n),cz=new Float64Array(n),cos=new Float64Array(n),sin=new Float64Array(n),hx=new Float64Array(n),hz=new Float64Array(n);
+  let minX=Infinity,minZ=Infinity,maxX=-Infinity,maxZ=-Infinity;
+  solids.forEach((b,i)=>{
+    cx[i]=b.x;cz[i]=b.z;cos[i]=Math.cos(b.yaw??0);sin[i]=Math.sin(b.yaw??0);hx[i]=b.halfX+radius;hz[i]=b.halfZ+radius;
+    const extent=hx[i]+hz[i];minX=Math.min(minX,b.x-extent);maxX=Math.max(maxX,b.x+extent);minZ=Math.min(minZ,b.z-extent);maxZ=Math.max(maxZ,b.z+extent);
+  });
+  const columns=Math.floor((maxX-minX)/cell)+1,rows=Math.floor((maxZ-minZ)/cell)+1;
+  const cells:number[][]=Array.from({length:columns*rows},()=>[]);
+  const column=(x:number)=>Math.max(0,Math.min(columns-1,Math.floor((x-minX)/cell))),row=(z:number)=>Math.max(0,Math.min(rows-1,Math.floor((z-minZ)/cell)));
+  for(let i=0;i<n;i++){const extent=hx[i]+hz[i];
+    for(let x=column(cx[i]-extent);x<=column(cx[i]+extent);x++)for(let z=row(cz[i]-extent);z<=row(cz[i]+extent);z++)cells[x*rows+z].push(i);
   }
-  const point=(p:PedestrianPoint)=>!(cells.get(Math.floor(p.x/cell)+','+Math.floor(p.z/cell))??[]).some(b=>contains(p,b,radius));
-  const segment=(a:PedestrianPoint,b:PedestrianPoint)=>{
-    // Include segment's entire bounding box, so even a diagonal at high
-    // playback pace cannot miss a thin fence between two cell samples.
-    const visited=new Set<PedestrianSolid>();
-    for(let x=Math.floor(Math.min(a.x,b.x)/cell);x<=Math.floor(Math.max(a.x,b.x)/cell);x++)for(let z=Math.floor(Math.min(a.z,b.z)/cell);z<=Math.floor(Math.max(a.z,b.z)/cell);z++){
-      for(const solid of cells.get(x+','+z)??[]){if(visited.has(solid))continue;visited.add(solid);if(hits(a,b,solid,radius))return false;}
+  const point=(px:number,pz:number)=>{
+    if(px<minX||px>maxX||pz<minZ||pz>maxZ)return true;
+    for(const i of cells[column(px)*rows+row(pz)]){const x=px-cx[i],z=pz-cz[i];
+      if(Math.abs(x*cos[i]-z*sin[i])<=hx[i]&&Math.abs(x*sin[i]+z*cos[i])<=hz[i])return false;}
+    return true;
+  };
+  const slab=(i:number,ax:number,az:number,bx:number,bz:number)=>{
+    const c=cos[i],s=sin[i],x0=ax-cx[i],z0=az-cz[i],x1=bx-cx[i],z1=bz-cz[i];
+    const px=x0*c-z0*s,pz=x0*s+z0*c,dx=x1*c-z1*s-px,dz=x1*s+z1*c-pz;let enter=0,leave=1;
+    if(Math.abs(dx)<1e-9){if(Math.abs(px)>hx[i])return false;}
+    else{const t0=(-hx[i]-px)/dx,t1=(hx[i]-px)/dx;enter=Math.max(enter,Math.min(t0,t1));leave=Math.min(leave,Math.max(t0,t1));if(enter>leave)return false;}
+    if(Math.abs(dz)<1e-9)return Math.abs(pz)<=hz[i];
+    const t0=(-hz[i]-pz)/dz,t1=(hz[i]-pz)/dz;return Math.max(enter,Math.min(t0,t1))<=Math.min(leave,Math.max(t0,t1));
+  };
+  const seen=new Uint32Array(n);let stamp=0;
+  const segment=(ax:number,az:number,bx:number,bz:number)=>{
+    const lowX=Math.min(ax,bx),highX=Math.max(ax,bx),lowZ=Math.min(az,bz),highZ=Math.max(az,bz);
+    if(highX<minX||lowX>maxX||highZ<minZ||lowZ>maxZ)return true;
+    stamp++;const first=column(lowX),last=column(highX),slope=highX-lowX>1e-9?(bz-az)/(bx-ax):0;
+    for(let x=first;x<=last;x++){
+      // Only the cells the segment itself crosses in this column, padded so
+      // rounding cannot step over a cell. End columns also hold anything
+      // clamped in from outside the grid.
+      let z0=lowZ,z1=highZ;
+      if(first!==last){
+        const left=x===first?lowX:minX+x*cell,right=x===last?highX:minX+(x+1)*cell,a=az+(left-ax)*slope,b=az+(right-ax)*slope;
+        z0=Math.max(lowZ,Math.min(a,b)-1e-6);z1=Math.min(highZ,Math.max(a,b)+1e-6);
+      }
+      for(let z=row(z0),end=row(z1);z<=end;z++)for(const i of cells[x*rows+z]){
+        if(seen[i]===stamp)continue;seen[i]=stamp;if(slab(i,ax,az,bx,bz))return false;
+      }
     }
     return true;
   };
-  return {point,segment};
+  /** A corner whose wall carries straight on through its neighbour is not a
+   * turning point: a walker passes it in a straight line. Only an exactly
+   * flush neighbour counts, so gentle curves keep every one of their corners. */
+  const flush=(i:number,sx:number,sz:number,px:number,pz:number)=>{
+    for(const k of cells[column(px)*rows+row(pz)]){if(k===i)continue;
+      const c=cos[k]*cos[i]+sin[k]*sin[i],s=sin[k]*cos[i]-cos[k]*sin[i],square=Math.abs(s)<1e-9;if(!square&&Math.abs(c)>1e-9)continue;
+      const ox=cx[k]-cx[i],oz=cz[k]-cz[i],x=(ox*cos[i]-oz*sin[i])*sx,z=(ox*sin[i]+oz*cos[i])*sz,kx=square?hx[k]:hz[k],kz=square?hz[k]:hx[k];
+      if(Math.abs(z+kz-hz[i])<1e-7&&x-kx<=hx[i]&&x+kx>hx[i]+2*EPS)return true;
+      if(Math.abs(x+kx-hx[i])<1e-7&&z-kz<=hz[i]&&z+kz>hz[i]+2*EPS)return true;
+    }
+    return false;
+  };
+  return {point,segment,flush};
 }
 /** Shortest visible polyline through inflated obstacle corners. No route
  * means wait for the next opening; it does not mean walk straight through. */
 export function pedestrianRoute(from:PedestrianPoint,to:PedestrianPoint,solids:readonly PedestrianSolid[],radius=PEDESTRIAN_RADIUS):PedestrianPoint[]|null {
   if(!pedestrianClear(from,solids,radius)||!pedestrianClear(to,solids,radius))return null;
   if(pedestrianSegmentClear(from,to,solids,radius))return [{...from},{...to}];
-  // Lazy A* visibility graph. Corners inside neighbouring panels are dropped.
-  // Direct visibility checks include every solid (even outside this corridor).
-  const index=solids.length>25?indexedSolids(solids,radius):null;
-  const clear=(p:PedestrianPoint)=>index?index.point(p):pedestrianClear(p,solids,radius),segment=(a:PedestrianPoint,b:PedestrianPoint)=>index?index.segment(a,b):pedestrianSegmentClear(a,b,solids,radius);
-  const length=dist(from,to);
-  for(const margin of [3,12,Infinity]){
-    const nodes=[{...from},{...to}];
-    for(const b of solids){
-      if(dist(b,from)+dist(b,to)>length+margin*2)continue;
-      const dx=b.halfX+radius+EPS,dz=b.halfZ+radius+EPS;
-      for(const x of [-dx,dx])for(const z of [-dz,dz]){
-        const p=world({x,z},b);
-        if(clear(p))nodes.push(p);
-      }
+  // A* over the corner visibility graph. Corners inside neighbouring panels
+  // are dropped. Every visibility check still covers every solid, including
+  // those outside this corridor.
+  const index=routeIndex(solids,radius),length=dist(from,to);
+  const corners:PedestrianPoint[]=[],detour:number[]=[];
+  solids.forEach((b,i)=>{
+    const reach=dist(b,from)+dist(b,to),dx=b.halfX+radius+EPS,dz=b.halfZ+radius+EPS;
+    for(const x of [-dx,dx])for(const z of [-dz,dz]){
+      const p=world({x,z},b);
+      if(index.point(p.x,p.z)&&!index.flush(i,Math.sign(x),Math.sign(z),p.x,p.z)){corners.push(p);detour.push(reach);}
     }
-    const costs=nodes.map(()=>Infinity),prev=nodes.map(()=>-1),closed=nodes.map(()=>false);
+  });
+  for(const margin of [3,12,Infinity]){
+    const nodes=[from,to,...corners.filter((_,i)=>detour[i]<=length+margin*2)],n=nodes.length;
+    const costs=new Float64Array(n).fill(Infinity),left=Float64Array.from(nodes,p=>dist(p,to)),prev=new Int32Array(n).fill(-1),closed=new Uint8Array(n);
+    // A second flood grows outward from the goal, one node per search step.
+    // A goal inside a closed fence runs out within a few steps, so the
+    // walker learns there is no way in without searching the whole field.
+    const flooded=new Uint8Array(n);let flood:number[]|null=[1];flooded[1]=1;
     costs[0]=0;
-    for(let iteration=0;iteration<nodes.length;iteration++){
-      let n=-1,best=Infinity;
-      for(let i=0;i<nodes.length;i++)if(!closed[i]){
-        const score=costs[i]+dist(nodes[i],to);
-        if(score<best){best=score;n=i;}
+    for(;;){
+      let at=-1,best=Infinity;
+      for(let i=0;i<n;i++)if(!closed[i]&&costs[i]+left[i]<best){best=costs[i]+left[i];at=i;}
+      if(at<0)break;
+      if(at===1){const path:PedestrianPoint[]=[];for(let k=at;k>=0;k=prev[k])path.push({...nodes[k]});return path.reverse();}
+      closed[at]=1;const p=nodes[at];
+      for(let i=1;i<n;i++){
+        if(closed[i])continue;
+        const cost=costs[at]+dist(p,nodes[i]);
+        if(cost<costs[i]&&index.segment(p.x,p.z,nodes[i].x,nodes[i].z)){costs[i]=cost;prev[i]=at;}
       }
-      if(n<0||!Number.isFinite(best))break;
-      if(n===1){const path:PedestrianPoint[]=[];for(let k=n;k>=0;k=prev[k])path.push(nodes[k]);return path.reverse();}
-      closed[n]=true;
-      for(let i=1;i<nodes.length;i++){
-        if(closed[i]||i===n)continue;
-        const candidate=costs[n]+dist(nodes[n],nodes[i]);
-        if(candidate>=costs[i])continue;
-        if(segment(nodes[n],nodes[i])){costs[i]=candidate;prev[i]=n;}
+      if(!flood)continue;
+      const next=flood.pop();if(next===undefined)break;
+      const q=nodes[next];
+      for(let i=0;i<n;i++)if(!flooded[i]&&index.segment(q.x,q.z,nodes[i].x,nodes[i].z)){
+        if(closed[i]||costs[i]<Infinity){flood=null;break;}
+        flooded[i]=1;flood.push(i);
       }
     }
   }
