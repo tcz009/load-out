@@ -2,7 +2,6 @@ import { canPowerOn } from './power-on';
 import { roomHasLighting, roomPreset } from './room-blueprint';
 import { validateDesign, type DesignDef } from './studio';
 import { FESTIVAL_SITE_TAG } from '../festival/entrance-kit';
-import './blueprint-steps.css';
 
 /** Blueprint in three steps, the same on the 3D rig and the flat drawing:
  * design it, try it, build it. All of it happens in the game. */

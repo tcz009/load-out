@@ -9,6 +9,7 @@ import type { ConstructionEngine } from './engine';
 import type { PlacedPiece } from './types';
 import { CREATIVE_BY_ID } from '../venues/creative-plan';
 import './drawing-school.css';
+import './blueprint-steps.css';
 
 const esc=(v:unknown)=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 export const drawingDistance=(a:readonly [number,number],b:readonly [number,number])=>Math.hypot(a[0]-b[0],a[1]-b[1])*.5;

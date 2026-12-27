@@ -22,6 +22,7 @@ import { remainingDeliveryStock } from './studio';
  */
 import { canPowerOn } from './power-on';
 import './truss.css';
+import './blueprint-steps.css';
 import type { AudioEngine, SfxName } from '../game/audio';
 import { ambienceForTrussTheme, blueprintPlacementSound, analyseTrussTarget, classifyTrussPlacement, freshCues, impactVolume, musicCueForTrussMode, nextImpactVariant, trussCompletionCue, yardFallback } from '../ui/audio-mapping';
 import {

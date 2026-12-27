@@ -1,5 +1,5 @@
 {
-  "baseCommit": "7e47f807040a76d44bc7862e26205a1b6f2033cf",
+  "baseCommit": "working-tree based on 76609cdd160b7e514b6ff4525697cb39d6348ffb",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -2069,10 +2069,10 @@
       "src/ui/audio-mapping.ts:820"
     ],
     "truss.hint": [
-      "src/truss/truss-master.ts:2381"
+      "src/truss/truss-master.ts:2382"
     ],
     "truss.complete": [
-      "src/truss/truss-master.ts:1857",
+      "src/truss/truss-master.ts:1858",
       "src/ui/audio-mapping.ts:582",
       "src/ui/audio-mapping.ts:793"
     ],
@@ -2092,7 +2092,7 @@
       "src/ui/audio-mapping.ts:772"
     ],
     "level.retry": [
-      "src/truss/truss-master.ts:2038",
+      "src/truss/truss-master.ts:2039",
       "src/ui/app.ts:4458",
       "src/ui/audio-mapping.ts:561",
       "src/ui/audio-mapping.ts:805"
@@ -2256,32 +2256,32 @@
     ],
     "truss.start": [
       "src/game/chapter-voice.ts:31",
-      "src/truss/truss-master.ts:1520",
+      "src/truss/truss-master.ts:1521",
       "src/ui/audio-mapping.ts:581",
       "src/ui/audio-mapping.ts:802"
     ],
     "truss.short": [
-      "src/truss/truss-master.ts:818",
+      "src/truss/truss-master.ts:819",
       "src/ui/audio-mapping.ts:583"
     ],
     "truss.long": [
-      "src/truss/truss-master.ts:812",
-      "src/truss/truss-master.ts:820",
+      "src/truss/truss-master.ts:813",
+      "src/truss/truss-master.ts:821",
       "src/ui/audio-mapping.ts:584",
       "src/ui/audio-mapping.ts:825"
     ],
     "truss.turn": [
-      "src/truss/truss-master.ts:814",
+      "src/truss/truss-master.ts:815",
       "src/ui/audio-mapping.ts:585"
     ],
     "truss.mirror": [
-      "src/truss/truss-master.ts:816",
+      "src/truss/truss-master.ts:817",
       "src/ui/audio-mapping.ts:586"
     ],
     "truss.match": [
       "src/game/chapter-voice.ts:14",
       "src/game/chapter-voice.ts:24",
-      "src/truss/truss-master.ts:811",
+      "src/truss/truss-master.ts:812",
       "src/ui/audio-mapping.ts:587",
       "src/ui/audio-mapping.ts:824"
     ],
@@ -2294,20 +2294,20 @@
       "src/ui/audio-mapping.ts:794"
     ],
     "truss.cross": [
-      "src/truss/truss-master.ts:824",
+      "src/truss/truss-master.ts:825",
       "src/ui/audio-mapping.ts:590"
     ],
     "truss.missing": [
-      "src/truss/truss-master.ts:826",
+      "src/truss/truss-master.ts:827",
       "src/ui/audio-mapping.ts:591"
     ],
     "truss.join": [
-      "src/truss/truss-master.ts:2327",
+      "src/truss/truss-master.ts:2328",
       "src/ui/audio-mapping.ts:592"
     ],
     "truss.half": [
       "src/barrier/working-site-shift.ts:219",
-      "src/truss/truss-master.ts:825",
+      "src/truss/truss-master.ts:826",
       "src/ui/audio-mapping.ts:593",
       "src/ui/audio-mapping.ts:826"
     ],
@@ -2346,7 +2346,7 @@
     ],
     "mistake.timeout": [
       "src/forklift/forklift-frenzy.ts:1666",
-      "src/truss/truss-master.ts:2038",
+      "src/truss/truss-master.ts:2039",
       "src/ui/app.ts:5144",
       "src/ui/audio-mapping.ts:570",
       "src/ui/audio-mapping.ts:812"
@@ -2741,28 +2741,28 @@
       "src/venues/creative-event.ts:264"
     ],
     "gaffer.v3.room.conference": [
-      "src/truss/truss-master.ts:3177"
+      "src/truss/truss-master.ts:3178"
     ],
     "gaffer.v3.room.gala": [
-      "src/truss/truss-master.ts:3177"
+      "src/truss/truss-master.ts:3178"
     ],
     "gaffer.v3.room.free": [
-      "src/truss/truss-master.ts:3177"
+      "src/truss/truss-master.ts:3178"
     ],
     "gaffer.v3.room.preview": [
-      "src/truss/truss-master.ts:3034"
+      "src/truss/truss-master.ts:3035"
     ],
     "gaffer.v3.room.save": [
-      "src/truss/truss-master.ts:3101"
+      "src/truss/truss-master.ts:3102"
     ],
     "gaffer.v3.contract.rave": [
-      "src/truss/truss-master.ts:3177"
+      "src/truss/truss-master.ts:3178"
     ],
     "gaffer.v3.contract.soundclub": [
-      "src/truss/truss-master.ts:3177"
+      "src/truss/truss-master.ts:3178"
     ],
     "gaffer.v3.director.saved": [
-      "src/truss/truss-master.ts:3149",
+      "src/truss/truss-master.ts:3150",
       "src/venues/creative-event.ts:258"
     ],
     "gaffer.v3.blueprint.drag": [
@@ -2807,10 +2807,10 @@
       "src/venues/creative-event.ts:363"
     ],
     "gaffer.v3.contract.rave_reveal": [
-      "src/truss/truss-master.ts:3034"
+      "src/truss/truss-master.ts:3035"
     ],
     "gaffer.v3.club.modern_reveal": [
-      "src/truss/truss-master.ts:3034"
+      "src/truss/truss-master.ts:3035"
     ],
     "gaffer.v3.event.cancel_order": [
       "src/venues/creative-event.ts:324"
@@ -2822,7 +2822,7 @@
       "src/venues/creative-event.ts:71"
     ],
     "gaffer.v3.director.cancel": [
-      "src/truss/truss-master.ts:3143",
+      "src/truss/truss-master.ts:3144",
       "src/venues/creative-event.ts:258"
     ],
     "gaffer.v3.ops.banter.phone": [
@@ -3326,12 +3326,12 @@
     ],
     "kit.truss_1": [
       "src/rig-prep/rig-prep.ts:61",
-      "src/truss/truss-master.ts:757",
+      "src/truss/truss-master.ts:758",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.truss_2": [
       "src/rig-prep/rig-prep.ts:61",
-      "src/truss/truss-master.ts:757",
+      "src/truss/truss-master.ts:758",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.barrier_1": [
@@ -3451,8 +3451,8 @@
       "src/site-access/site-access.ts:64",
       "src/site-service/red-can-shift.ts:27",
       "src/site-service/red-can-shift.ts:53",
-      "src/truss/truss-master.ts:757",
-      "src/truss/truss-master.ts:802",
+      "src/truss/truss-master.ts:758",
+      "src/truss/truss-master.ts:803",
       "src/ui/audio-mapping.ts:433"
     ],
     "kit.spigot": [
@@ -3461,16 +3461,16 @@
       "src/site-service/signal-round-shift.ts:57",
       "src/site-service/water-round-shift.ts:40",
       "src/site-service/water-round-shift.ts:117",
-      "src/truss/truss-master.ts:757",
-      "src/truss/truss-master.ts:799",
+      "src/truss/truss-master.ts:758",
+      "src/truss/truss-master.ts:800",
       "src/ui/audio-mapping.ts:432"
     ],
     "kit.tape_rip": [],
     "kit.drape_drop": [
       "src/game/job-sound.ts:32",
       "src/stadium/stadium-changeover-job.ts:30",
-      "src/truss/truss-master.ts:757",
-      "src/truss/truss-master.ts:787",
+      "src/truss/truss-master.ts:758",
+      "src/truss/truss-master.ts:788",
       "src/ui/audio-mapping.ts:174",
       "src/ui/audio-mapping.ts:256",
       "src/venues/creative-delivery-sound.ts:37"
