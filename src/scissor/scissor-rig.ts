@@ -3,6 +3,7 @@ import type {AudioEngine} from '../game/audio';
 import {wrists,type CrewActor} from '../barrier/section-carry';
 import {STRIDE,walkPhase} from '../barrier/mojo-motion';
 import {PLANT_NATIVE_ASSETS,disposePlantTree,loadPlantArt} from '../plant/native-plant';
+import {PlatformSounds} from '../plant/platform-sounds';
 import {rollingWheels} from '../site-service/rolling-wheels';
 import {LIFT,WORKER,type LiftInput,type LiftPose} from './scissor-motion';
 /** The supplied scissor lift, able to move: the wheels roll and steer, the arms
@@ -12,11 +13,10 @@ const STAGES=4,ARM=1.86,BACK=-.93,BASE=.6,V=(x:number,y:number,z:number)=>new T.
 const smooth=(n:number)=>{n=Math.max(0,Math.min(1,n));return n*n*(3-2*n);};
 /** Where the driver stands to reach the control box on the front rail. GUESS: they ride on the platform. */
 const DRIVER={x:.3,z:.44},BOX=V(.35,.93,.78);
-type Loop=ReturnType<AudioEngine['startYardLoop']>;
 export class ScissorRig{
  readonly root=new T.Group();/** everything that goes up */readonly platform=new T.Group();
  private wheels:T.Group[]=[];private arms:T.InstancedMesh;private pins:T.InstancedMesh;private shadow:T.Mesh;private feet=V(DRIVER.x,0,DRIVER.z);private step=0;private work=0;private grip=0;
- private hum:Loop|null=null;private pump:Loop|null=null;private dir=0;private beep=0;private sway=0;
+ private noise=new PlatformSounds(LIFT);private sway=0;
  private constructor(private model:T.Group,readonly person:CrewActor){
   this.root.add(model,this.platform);const up:T.Mesh[]=[];const bars:{dark?:T.Material;metal?:T.Material}={};model.updateMatrixWorld(true);
   model.traverse(o=>{if(!(o instanceof T.Mesh)||Array.isArray(o.material))return;o.castShadow=o.receiveShadow=true;o.geometry.computeBoundingBox();const b=o.geometry.boundingBox!;if(b.min.y>1.14){up.push(o);return;}
@@ -52,16 +52,7 @@ export class ScissorRig{
   a.root.rotation.y+=(yaw-a.root.rotation.y)*Math.min(1,dt*6);
   a.pose(this.step,moving,0,smooth(reach),.95,{gait:{x:0,z:STRIDE*.4},hands:wrists(a,hands)});
  }
- // ---- Sound: every noise follows what the machine is really doing ------------
- sound(audio:AudioEngine,dt:number,p:LiftPose){
-  const k=Math.min(1,Math.abs(p.speed)/LIFT.forward);
-  if(k>.02&&!this.hum)this.hum=audio.startYardLoop('machine.electric_drive',{volume:.2,rate:.8,fadeIn:.08});
-  this.hum?.setRate(.72+k*.5);this.hum?.setVolume(k>.02?.22+k*.5:0);
-  if(p.speed<-.08){this.beep+=dt;if(this.beep>=.85){this.beep=0;void audio.playYard('machine.reverse_beep',{volume:.55});}}else this.beep=.6;
-  const dir=Math.abs(p.rise)>.03?Math.sign(p.rise):0;
-  if(dir!==this.dir){this.pump?.stop(.1);this.pump=null;if(dir)this.pump=audio.startYardLoop('machine.mast_up',{volume:.6,rate:dir>0?1.05:.82,fadeIn:.06});else void audio.playYard(this.dir<0&&p.floor<=LIFT.down+.01?'machine.lift_stop':'machine.hydraulic_release',{volume:.5});this.dir=dir;}
-  if(dir)this.pump?.setRate((dir>0?.9:.72)+Math.min(1,Math.abs(p.rise)/LIFT.up)*.22);
- }
- quiet(){for(const l of [this.hum,this.pump])l?.stop(.15);this.hum=this.pump=null;this.dir=0;}
+ sound(audio:AudioEngine,dt:number,p:LiftPose){this.noise.sync(audio,dt,p);}
+ quiet(){this.noise.quiet();}
  dispose(){this.quiet();this.person.root.removeFromParent();this.arms.dispose();this.pins.dispose();disposePlantTree(this.root);disposePlantTree(this.model);}
 }

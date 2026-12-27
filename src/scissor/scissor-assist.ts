@@ -6,7 +6,7 @@ import {PERSON,REACH,reachSide,type ShiftPlan} from './scissor-plan';
  * controls the player has, no faster and with no way through anything. */
 type Node={x:number;z:number;heading:number;gear:1|-1;cost:number;from:Node|null;turn:number;rank:number};
 export type Leg={gear:1|-1;points:{x:number;z:number;heading:number}[]};
-const STEP=.36,CELL=.32,TURNS=[0,-.32,.32,-.75,.75,-1.12,1.12],HEADS=24;
+const STEP=.36,CELL=.32,TURNS=[0,-.32,.32,-.75,.75,-1.12,1.12],HEADS=24,/** how hard it heads for the mark: more is quicker to work out, less is a shorter drive */LEAN=1.8,/** milliseconds of route finding in one step, so the picture never stutters */THINK=4;
 class Heap{private a:Node[]=[];get size(){return this.a.length;}
  push(n:Node){const a=this.a;let i=a.length;a.push(n);while(i){const p=i-1>>1;if(a[p].rank<=n.rank)break;a[i]=a[p];i=p;}a[i]=n;}
  pop(){const a=this.a,top=a[0],n=a.pop()!;if(a.length){let i=0;for(;;){let c=i*2+1;if(c>=a.length)break;if(c+1<a.length&&a[c+1].rank<a[c].rank)c++;if(a[c].rank>=n.rank)break;a[i]=a[c];i=c;}a[i]=n;}return top;}}
@@ -23,13 +23,13 @@ export function* findWay(from:{x:number;z:number;heading:number},to:Spot,solids:
  const room=fits(from,floor,gap)?gap:fits(from,floor,.04)?.04:0;
  const start:Node={...from,gear:1,cost:0,from:null,turn:0,rank:ahead(from)};open.push(start);let count=0,end:Node|null=null;
  while(open.size){
-  const n=open.pop(),k=key(n)*2+(n.gear>0?1:0);if(closed.has(k))continue;closed.add(k);if(++count%260===0)yield;if(count>60000)break;
+  const n=open.pop(),k=key(n)*2+(n.gear>0?1:0);if(closed.has(k))continue;closed.add(k);if(++count%30===0)yield;if(count>60000)break;
   // Straight on to the mark, or straight back on to it, from anywhere on its line.
   const e=lineUp(n,to),run=Math.abs(e.along),easy=Math.min(1,run/1.6);if(run<3.2&&Math.abs(e.across)<.05+.1*easy&&Math.abs(e.yaw)<.06+.12*easy){let ok=true;for(let s=0;s<run&&ok;s+=.2)ok=fits({x:to.x+f.x*s*Math.sign(e.along),z:to.z+f.z*s*Math.sign(e.along),heading:to.heading},floor,Math.min(room,.05));if(ok&&(run>.5||n===start)){end=n;break;}}
   for(const gear of [1,-1] as const)for(const turn of TURNS){
    const m=roll(n,gear*STEP,turn);if(!fits(m,floor,room)||!fits(roll(n,gear*STEP/2,turn),floor,room))continue;
    const cost=n.cost+STEP*(gear<0?1.7:1)*(1+Math.abs(turn)*.22)+(gear!==n.gear&&n.from?1.1:0)+Math.abs(turn-n.turn)*.12+(fits(m,floor,room+.16)?0:.14),kk=key(m)*2+(gear>0?1:0);
-   if(closed.has(kk)||(best.get(kk)??Infinity)<=cost)continue;best.set(kk,cost);open.push({...m,gear,turn,cost,from:n,rank:cost+ahead(m)});
+   if(closed.has(kk)||(best.get(kk)??Infinity)<=cost)continue;best.set(kk,cost);open.push({...m,gear,turn,cost,from:n,rank:cost+LEAN*ahead(m)});
   }
  }
  if(!end)return null;
@@ -80,7 +80,7 @@ export class ScissorAssist{
    out.swing={pan:Math.max(-lim,Math.min(lim,dp)),tilt:Math.max(-lim,Math.min(lim,dt2))};out.clamp=near<t.shift.spot*.7||t.hand.clamp>0&&near<t.shift.ring;return out;
   }
   if(this.lost||there&&!this.way)return out;
-  if(!this.way){this.think??=findWay(p,spot,t.solids,[.13,.07,.03][Math.min(2,this.tries)]);out.thinking=true;const r=this.think.next();if(!r.done)return out;this.think=null;if(!r.value){if(++this.tries>3)this.lost=out.lost=true;return out;}this.way=new WayDriver(r.value,spot);this.slack=0;}
+  if(!this.way){this.think??=findWay(p,spot,t.solids,[.13,.07,.03][Math.min(2,this.tries)]);out.thinking=true;const until=performance.now()+THINK;let r=this.think.next();while(!r.done&&performance.now()<until)r=this.think.next();if(!r.done)return out;this.think=null;if(!r.value){if(++this.tries>3)this.lost=out.lost=true;return out;}this.way=new WayDriver(r.value,spot);this.slack=0;}
   out.input=this.way.input(p);if(this.way.done){if(++this.tries>6)this.lost=out.lost=true;this.way=null;return out;}
   // Give way: whoever is about to walk through the next two metres goes first.
   const c=t.crosser;if(c&&out.input.throttle){const man=(q:{x:number;z:number})=>({x:q.x,z:q.z,hx:PERSON,hz:PERSON,yaw:0}),meets=(q:{x:number;z:number;heading:number})=>[0,.5,1,1.5,2,2.5,3,3.6,4.2].some(d=>overlaps(liftRect(q,.3),man(c.ahead(d)))),next=this.way.coming(2);

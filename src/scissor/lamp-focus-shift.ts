@@ -6,6 +6,7 @@ import {CrewWalk} from '../barrier/section-carry';
 import {DRIVE_PAD,DriveControls,NEW_SHOT,placeSoundPanel} from '../plant/drive-controls';
 import {at,overlaps,type Solid} from '../plant/forklift-motion';
 import {LampHand,type Aim} from '../plant/lamp-focus';
+import {WayMarker,blendShot,overShoulder,type Shot} from '../plant/platform-view';
 import {FocusVenue,loadFocusArt,type FocusArt} from './focus-venue';
 import {ScissorAssist} from './scissor-assist';
 import {LIFT,ScissorMotion,liftRect,lineUp,type LiftInput} from './scissor-motion';
@@ -17,7 +18,7 @@ import './lamp-focus-shift.css';
 /** Lamp Focus: lights-up day. The player drives the scissor lift across a busy
  * hall, goes up beside each lamp, swings it on to its mark and clamps it. */
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
-type View='chase'|'platform'|'top';type Shot={eye:T.Vector3;target:T.Vector3;fov:number};
+type View='chase'|'platform'|'top';
 const VIEWS:View[]=['chase','platform','top'],CLOSE_UP=7.5;
 const STARS=(n:number)=>'★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n);
 const clock=(s:number)=>{const n=Math.max(0,Math.ceil(s));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');};
@@ -27,7 +28,7 @@ export class LampFocusShift{
  private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.08,90);private renderer:T.WebGLRenderer;private view:HTMLElement;private venue:FocusVenue;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private walk=new CrewWalk();private carried=new T.Group();
  private input:LiftInput={throttle:0,steer:0,lift:0};private holding=false;private pointers=new Set<number>();private focusing=false;private clampSound=0;private lastClamp=0;
  private viewMode:View='chase';private eye=V(4,5,12);private target=V(9,1,6);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private high=0;
- private note='';private noteTime=0;private words='';private gauge='';private stock='';private time=0;private publish=0;private keepIn=1;private soundOpen=false;private dead=false;private mark=V(0,0,0);private way:HTMLElement;
+ private note='';private noteTime=0;private words='';private gauge='';private stock='';private time=0;private publish=0;private keepIn=1;private soundOpen=false;private dead=false;private way:WayMarker;
  /** Seconds into the payoff; below zero when it is not running. */
  private finale=-1;private told=new Set<string>();private pick:1|2|3;private reduced:boolean;private calls=0;private lit=new Map<number,number>();private house=1;private grip={at:V(0,0,0),yaw:0};
  private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,art:FocusArt,private rig:ScissorRig,private crew:ReturnType<typeof makeMojoCrew>){
@@ -37,8 +38,8 @@ export class LampFocusShift{
   this.root.innerHTML='<div class="pt-view"></div><header class="pt-head"><button type="button" data-pt="exit" aria-label="Back to workshop">‹ Back</button><div><small>LIGHTS-UP DAY · SCISSOR LIFT</small><h2>Lamp Focus</h2></div><button type="button" data-pt="sound" aria-label="Sound levels" aria-expanded="false">♪</button><button type="button" data-pt="view">VIEW</button></header>'
    +'<div class="pt-sound" role="group" aria-label="Sound levels" hidden>'+([['musicVolume','Music'],['ambienceVolume','Venue'],['sfxVolume','Machines'],['voiceVolume','Jim']] as const).map(([k,t])=>{const v=Math.round(audio.getSettings()[k]*100);return '<label><span>'+t+'</span><input type="range" min="0" max="100" step="1" value="'+v+'" data-setting="'+k+'" aria-label="'+t+' volume"/><output data-output="'+k+'">'+v+'%</output></label>';}).join('')+'</div>'
    +'<div class="pt-top"><p class="pt-step" aria-live="polite"></p><p class="pt-stock"></p><p class="pt-voice" aria-live="polite" hidden></p></div>'+DRIVE_PAD
-   +'<button type="button" class="sl-clamp" data-sl="clamp" aria-label="Hold to tighten the clamp" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="sl-turn" cx="50" cy="50" r="45" pathLength="100"/></svg><b>CLAMP</b><small>HOLD<kbd>SPACE</kbd></small></button><p class="sl-way" aria-hidden="true" hidden><i></i><b></b></p><div class="sl-card" hidden></div>';
-  const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=q('.sl-way');this.voice=new ChapterVoice(audio,q('.pt-voice'));
+   +'<button type="button" class="sl-clamp" data-sl="clamp" aria-label="Hold to tighten the clamp" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/><circle class="sl-turn" cx="50" cy="50" r="45" pathLength="100"/></svg><b>CLAMP</b><small>HOLD<kbd>SPACE</kbd></small></button><div class="sl-card" hidden></div>';
+  const q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!;this.view=q('.pt-view');this.way=new WayMarker(this.root);this.voice=new ChapterVoice(audio,q('.pt-voice'));
   q('.pt-stick').setAttribute('aria-label','Drive and steer, or nudge the lamp when you are up at it. Drag from where you touch. Keyboard W A S D');q('.pt-levers .pt-mast:not(.pt-trim)')?.setAttribute('aria-label','Platform lever');q('[data-pt-hold=up]')?.setAttribute('aria-label','Raise platform');q('[data-pt-hold=down]')?.setAttribute('aria-label','Lower platform');q('[data-pt=assist]').firstChild!.textContent='Crew does it';
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.4;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFShadowMap;this.renderer.domElement.setAttribute('aria-label','3D venue with a scissor lift, lighting trusses and a stage');this.view.append(this.renderer.domElement);
   this.venue=new FocusVenue(this.scene,art);this.scene.add(rig.root);
@@ -145,7 +146,7 @@ export class LampFocusShift{
   const e=lineUp(p,this.spot),side=reachSide(p.floor,l);
   if(onSpot(p,this.spot)){
    if(this.focusing&&this.hand){const m=this.hand.miss;return m>this.shift.ring?'Drag to swing lamp '+l.id+' on to mark '+l.id+'.':m>this.shift.spot&&this.hand.clamp===0?'Nearly there. A touch more, then hold CLAMP.':this.hand.clamp>0&&this.shift.creep?'It creeps as it bites. Nudge it back.':'On the mark. Hold CLAMP.';}
-   return this.motion.lowered?'Lined up. Raise the platform to lamp '+l.id+'.':side<0?'Up a bit more, until the lamp is in reach.':'Too high. Come down to the lamp.';
+   return this.motion.lowered?'Lined up. Raise the platform to lamp '+l.id+'.':side<0?'Up a bit more, until the lamp is in reach.':side>0?'Too high. Come down to the lamp.':'Drag to swing lamp '+l.id+' on to mark '+l.id+'.';
   }
   if(!this.motion.lowered)return 'Lower right down before you move.';
   const d=Math.hypot(e.across,e.along);if(d<1.5)return Math.abs(e.yaw)>REACH.yaw?'Turn square to the stage.':Math.abs(e.across)>REACH.across?'A bit too far '+(e.across>0?'left':'right')+' of the box.':e.along<0?'Forward a little.':'Back a little.';
@@ -168,7 +169,9 @@ export class LampFocusShift{
  private resize(){if(this.dead)return;const w=this.view.clientWidth,h=this.view.clientHeight;if(!w||!h)return;this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));this.renderer.setSize(w,h,false);}
  private shot():Shot{
   const p=this.motion.pose,tall=this.camera.aspect<.8,o=(x:number,y:number,z:number)=>{const q=at(p,x,z);return V(q.x,y,q.z);},look=this.controls.look;
-  if(this.save.phase==='result'){const u=this.reduced?.5:clamp((this.finale-1)/9,0,1),x=this.reduced?0:Math.sin(this.finale*.16)*1.6;return {eye:V(x,tall?3.5:3.2,tall?lerp(11,9.8,u):lerp(8.4,6,u)),target:V(tall?0:1.6,tall?.4:2.2,-5),fov:tall?64:50};}
+  if(this.save.phase==='result'){
+   // Upright, stand just far enough back to have every performer in the picture.
+   const lit=LAMPS.filter(l=>this.save.aims[l.id]),wide=clamp(Math.max(...lit.map(l=>l.mark.z+(Math.abs(l.mark.x)+1.1)/(Math.tan(32*Math.PI/180)*this.camera.aspect))),4,11),u=this.reduced?.5:clamp((this.finale-1)/9,0,1),x=this.reduced?0:Math.sin(this.finale*.16)*1.6;return {eye:V(x,tall?3.5:3.2,tall?lerp(wide+1.2,wide,u):lerp(8.4,6,u)),target:V(tall?0:1.6,tall?.7:2.2,-5),fov:tall?64:50};}
   if(this.save.phase==='brief'){const a=this.reduced?.4:this.time*.09;return tall?{eye:V(-3+Math.sin(a)*1.2,4.4,13.4),target:V(7.3,.4,3.2),fov:62}:{eye:V(-1+Math.sin(a)*1.4,4.6,14.2),target:V(12,1.5,5.2),fov:54};}
   // Stay with the lamp just set until the platform starts down from it.
   const set=this.save.done?lampById(this.shift.lamps[this.save.done-1]):null,l=set&&!this.motion.lowered&&onSpot(p,lampSpot(set))?set:this.lamp??set;let low:Shot;
@@ -177,24 +180,16 @@ export class LampFocusShift{
   else{const d=(tall?6.3:5.2)*look.zoom,h=p.heading+Math.PI+look.yaw+.3,e=clamp(.4+look.pitch,.08,1.35),f=o(0,1.25,.5);low={eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.55,f.z+Math.cos(h)*d*Math.cos(e)),target:o(0,tall?1:1.15,tall?1.5:1.8),fov:tall?60:50};}
   // Up at the lamp: over the shoulder, under the truss, on to the stage.
   const top=(l?l.y-REACH.low:3)-.15,up=clamp((p.floor-LIFT.down-.25)/Math.max(.5,top-LIFT.down-.25),0,1);this.high=up;if(!up||!l||this.viewMode==='top')return low;
-  const m=V(l.mark.x,STAGE.y,l.mark.z),far=Math.hypot(m.x-p.x,m.z-p.z),back=clamp(lerp(.85,1.4,(far-5.5)/6),.85,1.4),face=o(tall?-.92:-.95,p.floor+2.35,-back),square=onSpot(p,lampSpot(l)),flat=Math.hypot(m.x-face.x,m.z-face.z),yaw=Math.atan2(m.x-face.x,m.z-face.z)+(tall?.085:.13),drop=face.y-m.y;
-  // The mark sits right of the middle and the lamp left of it, so the beam runs between them.
-  const ahead=square?V(face.x+Math.sin(yaw)*flat,m.y+drop*(tall?.1:.12),face.z+Math.cos(yaw)*flat):o(0,p.floor+.4,4),s=up*up*(3-2*up);
-  return {eye:low.eye.clone().lerp(face,s),target:low.target.clone().lerp(ahead,s),fov:lerp(low.fov,((tall?70:50)-(far-6)*1.1)*look.zoom,s)};
+  return blendShot(low,overShoulder(p,{x:l.mark.x,y:STAGE.y,z:l.mark.z},onSpot(p,lampSpot(l)),tall,look.zoom),up);
  }
  private frame(dt:number){
   const v=this.shot(),e=v.eye,out=Math.max(0,Math.abs(e.x)-(HALL.x1+5),e.z-(HALL.z1-.7),HALL.z0+.7-e.z);if(out>0){e.x=clamp(e.x,HALL.x0-5,HALL.x1+5);e.z=clamp(e.z,HALL.z0+.7,HALL.z1-.7);e.y+=out*.35;}e.y=Math.min(e.y,this.viewMode==='top'?14:HALL.h-.5);
   if(!this.controls.looking&&Math.max(this.wanted.eye.distanceTo(e),this.wanted.target.distanceTo(v.target))>NEW_SHOT)this.cut=true;this.wanted.eye.copy(e);this.wanted.target.copy(v.target);
   const k=this.cut||this.reduced&&!this.active?1:1-Math.exp(-dt*(this.viewMode==='platform'?14:6));this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.venue.cutaway(this.eye.x);this.camera.position.copy(this.eye);this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
  }
- /** Points to the next box: over it when it is in the picture, at the edge when it is not. */
  private pointer(){
-  const el=this.way;if(!this.active||this.focusing||!this.motion.lowered||onSpot(this.motion.pose,this.spot)){el.hidden=true;return;}
-  const s=this.spot,p=this.motion.pose,w=this.view.clientWidth,h=this.view.clientHeight,q=this.mark.set(s.x,.5,s.z),tall=w<h;this.camera.updateMatrixWorld();q.applyMatrix4(this.camera.matrixWorldInverse);const behind=q.z>-.1;if(behind)q.z=-.1;q.applyMatrix4(this.camera.projectionMatrix);
-  // Kept clear of the header, the prompt and both thumbs.
-  let x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*h;const x0=58,x1=w-58,y0=tall?h*.17:h*.25,y1=tall?h*.62:h*.56,cx=w/2,cy=(y0+y1)/2,off=behind||x<x0||x>x1||y<y0||y>y1;let turn=90;
-  if(off){let dx=x-cx,dy=y-cy;if(behind&&Math.abs(dx)<1&&Math.abs(dy)<1)dy=1;const k=Math.min(Math.abs(dx)>1e-3?((dx>0?x1:x0)-cx)/dx:1e9,Math.abs(dy)>1e-3?((dy>0?y1:y0)-cy)/dy:1e9);x=cx+dx*k;y=cy+dy*k;turn=Math.atan2(dy,dx)*180/Math.PI;}
-  el.hidden=false;el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-50%)';(el.firstElementChild as HTMLElement).style.transform='rotate('+turn.toFixed(0)+'deg)';const t=(this.lamp?this.lamp.id+' · ':'Bay · ')+Math.max(1,Math.round(Math.hypot(s.x-p.x,s.z-p.z)))+' m';if(el.lastElementChild!.textContent!==t)el.lastElementChild!.textContent=t;
+  const s=this.spot,p=this.motion.pose;if(!this.active||this.focusing||!this.motion.lowered||onSpot(p,s))this.way.hide();
+  else this.way.show(s,(this.lamp?this.lamp.id+' · ':'Bay · ')+Math.max(1,Math.round(Math.hypot(s.x-p.x,s.z-p.z)))+' m',this.camera,this.view.clientWidth,this.view.clientHeight);
  }
  private lights(dt:number){
   const still=this.reduced,result=this.save.phase==='result',t=this.finale,ids=LAMPS.filter(l=>this.save.aims[l.id]).map(l=>l.id);

@@ -139,7 +139,7 @@ export class FocusVenue{
  house(level:number){this.worklight=level;const k=clamp(level,0,1);this.hemi.intensity=.42+2.5*k;this.sun.intensity=.02+2.5*k;this.sky.setRGB(.012+.03*k,.016+.04*k,.026+.05*k);(this.scene.fog as T.Fog).color.copy(this.sky);this.tubes.color.setScalar(.004+.996*k*k);this.sun.shadow.autoUpdate=k>.2;}
  get light(){return this.worklight;}
  /** Colour washes, one after another across the rig. */
- wash(level:number){this.washes.forEach((w,i)=>{const o=clamp(level*this.washes.length*.6-i*.6,0,1);w.cone.visible=o>.01;glow(w.cone,.34*o);w.pool.visible=o>.01;(w.pool.material as T.MeshBasicMaterial).opacity=.2*o;});this.hemi.color.setHex(level>.05?0x9fb4ff:0xe3ecf8);}
+ wash(level:number){this.washes.forEach((w,i)=>{const o=clamp(level*this.washes.length*.6-i*.6,0,1);w.cone.visible=o>.01;glow(w.cone,.52*o);w.pool.visible=o>.01;(w.pool.material as T.MeshBasicMaterial).opacity=.34*o;});this.hemi.color.setHex(level>.05?0x9fb4ff:0xe3ecf8);}
  /** Bring on the players whose lamps are focused. */
  show(ids:readonly number[]){for(const m of this.crowd)m.visible=ids.length>0;if(ids.length)for(const list of this.blocks.values())for(const m of list)m.visible=false;if(ids.length)this.walk.visible=false;this.band.visible=ids.length>0;for(const l of LAMPS){const g=this.band.getObjectByName('act-'+l.id);if(g)g.visible=ids.includes(l.id);}for(const g of this.marks.values())g.visible=ids.length===0;for(const g of this.spots.values())g.visible=false;}
  dance(time:number,level:number){this.bounce(time,level);this.players.flatMap(p=>p.actors).forEach((a,i)=>{const l=LAMPS[i];if(l.id===6)return;const base=STAGE.y;a.root.position.y=base+Math.abs(Math.sin(time*3.6+i))*.025*level;a.root.rotation.y=Math.sin(time*.9+i*1.7)*.18*level;});}

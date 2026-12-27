@@ -1,5 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import {LIFT,ScissorMotion,liftRect,lineUp,roll,type LiftInput} from '../src/scissor/scissor-motion';
+import {Contacts,depths,near,raiseSpeed} from '../src/plant/platform-lift';
 import {CLAMP_TIME,LampHand,aimAt,found,landing,miss} from '../src/plant/lamp-focus';
 import {BAY,Crosser,LAMPS,PERSON,REACH,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,inBay,lampById,lampSpot,parked,reachSide,readSave,score,solidsOf,unlocked} from '../src/scissor/scissor-plan';
 import {ScissorAssist,findWayNow} from '../src/scissor/scissor-assist';
@@ -40,4 +41,10 @@ describe('crew does it',()=>{
   expect(bad).toEqual([]);expect(cuts).toBe(0);expect(Math.max(...marks)).toBeLessThan(.25);expect(score(s,misses,{...emptyTally(),cuts,time}).stars).toBe(3);
  },60000);
  it('knows when there is no way through',()=>{const s:Solid[]=[{id:'a',x:0,z:3,hx:9,hz:.3},{id:'b',x:0,z:-3,hx:9,hz:.3},{id:'c',x:4,z:0,hx:.3,hz:9},{id:'d',x:-4,z:0,hx:.3,hz:9}];expect(findWayNow(parked(),{x:0,z:0,heading:0},s)).toBeNull();},60000);
+});
+describe('shared platform lift parts',()=>{
+ const low={id:'case',x:0,z:0,hx:.5,hz:.5,y0:0,y1:1},steel={id:'truss',x:0,z:0,hx:2,hz:.2,y0:4,y1:4.6},rect={x:0,z:0,hx:.4,hz:.4,yaw:0};
+ it('a basket in the air goes over low things and meets steel overhead',()=>{expect(depths([{rect,top:3,bottom:2}],[low,steel]).size).toBe(0);expect([...depths([{rect,top:4.2,bottom:3}],[low,steel]).keys()]).toEqual(['truss']);expect([...depths([{rect,top:3}],[low,steel]).keys()]).toEqual(['case']);expect([...near([{rect,top:3.98,bottom:3}],[steel],.05)]).toEqual(['truss']);});
+ it('stops a move that goes deeper, lets one that backs out, and tells a contact once',()=>{const c=new Contacts(),part=(x:number)=>[{rect:{...rect,x},top:2}];expect(c.stops(part(-1),part(-.85),[low])).toBe('case');expect(c.stops(part(-.85),part(-.88),[low])).toBeNull();expect(c.fresh('case')).toBe(true);expect(c.fresh('case')).toBe(false);c.settle(part(-3),[low]);expect(c.fresh('case')).toBe(true);});
+ it('raises in proportion to the lever and eases off at the top',()=>{const rule={down:1,top:10,up:.6,lower:.6,liftAccel:1},run=(lift:number,floor=5)=>{const p={floor,rise:0};for(let i=0;i<60;i++)p.rise=raiseSpeed(p,lift,1/30,rule,false);return p.rise;};expect(run(1)).toBeCloseTo(.6);expect(run(.5)).toBeCloseTo(.3);expect(run(1,9.95)).toBeLessThan(.2);expect(run(-1)).toBeCloseTo(-.6);});
 });
