@@ -4,8 +4,8 @@ import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {articulateF25Controls,type F25CabControls} from './f25-cab-controls';
 import {F25SeatedOperator} from './f25-seated-operator';
 import type {AudioEngine} from '../game/audio';
+import {MachineSound} from '../game/job-sound';
 import {F25,mastPoint,type ForkInput,type ForkPose,type Lie} from './forklift-motion';
-type Loop=ReturnType<AudioEngine['startYardLoop']>;
 export type ForkView='chase'|'cab'|'forks'|'top';
 /** Approved F25 counterbalance driven directly from ForkliftMotion, with the
  * same machine recordings as Forklift Frenzy. Shared by any manual job. */
@@ -14,8 +14,9 @@ export class ManualForklift{
  /** Actual fitted native tine geometry in its own machine coordinate frame. */
  readonly measuredTip:number;
  private operator:ReturnType<typeof makeMojoCrew>|null=null;private seatedActor:F25SeatedOperator|null=null;private controls:F25CabControls|null=null;private beacon=0;private spread:T.BufferGeometry[]=[];
- private idle:Loop|null=null;private pull:Loop|null=null;private mast:Loop|null=null;private beep=0;private dir=0;private last=0;private lie:Lie={y:0,pitch:0,roll:0};private trim={tilt:0,shift:0};
- private constructor(private glb:FleetGlb,private audio:AudioEngine,tineAt:number,private forkTip:number){
+ private readonly engine:MachineSound;private dir=0;private last=0;private lie:Lie={y:0,pitch:0,roll:0};private trim={tilt:0,shift:0};
+ private constructor(private glb:FleetGlb,audio:AudioEngine,tineAt:number,private forkTip:number){
+  this.engine=new MachineSound(audio);this.engine.duck=false;
   for(const n of ['MastTilt','SlideRails','Carriage','SideShift','ForkSocket'])if(!glb.node(n))throw new Error('Forklift part unavailable: '+n);
   glb.setShadows(true,true);this.root.add(glb.root);this.spreadForks(tineAt-.29,tineAt);this.measuredTip=new T.Box3().setFromObject(glb.node('Tines')!).max.z;
   const body=glb.node('F25');this.controls=body?articulateF25Controls(body):null;
@@ -90,25 +91,18 @@ export class ManualForklift{
   const back=f.clone().multiplyScalar(-6*look.zoom*far).applyAxisAngle(up,look.yaw-.42);
   return {eye:base.clone().add(back).setY((3.9+look.pitch*4)*look.zoom*far),target:base.clone().addScaledVector(f,1.7*Math.cos(look.yaw)).setY(.75+p.fork*.45),fov:50};
  }
- /** Pitch of the engine recording. The library has one engine; a gas machine runs
-  * it lighter, so two working together can be told apart. */
- note=1;
- start(){if(this.idle)return;void this.audio.playYard('machine.ignition',{volume:.8});this.idle=this.audio.startYardLoop('machine.diesel_idle',{volume:.8,rate:.95*this.note,fadeIn:.3});this.pull=this.audio.startYardLoop('machine.diesel_pull',{volume:.0001,rate:.8*this.note,fadeIn:.15});}
+ /** Pitch of the engine recording, so two machines working together can be told apart. */
+ get note(){return this.engine.note;}
+ set note(n:number){this.engine.note=n;}
+ start(){this.engine.start();}
  sound(dt:number,p:ForkPose,input:ForkInput){
-  if(!this.idle)return;const k=Math.min(1,Math.abs(p.speed)/F25.forward);
-  this.idle.setRate((.86+k*.24+(input.lift>0?.08:0))*this.note);this.idle.setVolume(Math.max(.25,.9-k*.5));this.pull?.setRate((.75+k*.65)*this.note);this.pull?.setVolume(k>.05?.25+k*.8:0);
-  if(p.speed<-.12){this.beep+=dt;if(this.beep>=.85){this.beep=0;void this.audio.playYard('machine.reverse_beep',{volume:.9});}}else this.beep=.6;
+  if(!this.engine.running)return;this.engine.drive(dt,p.speed,F25.forward,input.lift>0);
   // Follows the forks, not the lever: silent when they are at either stop.
   const rate=dt>0?(p.fork-this.last)/dt:0,trimming=!!(input.tilt||input.shift)&&(p.tilt!==this.trim.tilt||p.shift!==this.trim.shift),dir=input.lift&&Math.abs(rate)>.03?Math.sign(rate):trimming?2:0;this.last=p.fork;this.trim={tilt:p.tilt,shift:p.shift};
-  if(dir!==this.dir){
-   this.mast?.stop(.08);this.mast=null;
-   if(dir)this.mast=this.audio.startYardLoop('machine.mast_up',{volume:.75,rate:dir===2?.84:dir>0?1:.8,fadeIn:.05});
-   else void this.audio.playYard(this.dir<0&&p.fork<=F25.minTop+.01?'machine.lift_stop':'machine.hydraulic_release',{volume:.6});
-   this.dir=dir;
-  }
+  this.engine.hydraulics(dir?dir===2?.84:dir>0?1:.8:null,this.dir<0&&p.fork<=F25.minTop+.01?'machine.lift_stop':'machine.hydraulic_release');this.dir=dir;
  }
- horn(){void this.audio.playYard('machine.van_horn',{volume:.9});}
- stop(sound=true){const on=!!this.idle;for(const l of [this.idle,this.pull,this.mast])l?.stop(.15);this.idle=this.pull=this.mast=null;this.dir=0;if(on&&sound)void this.audio.playYard('machine.engine_stop',{volume:.85});}
+ horn(){this.engine.horn();}
+ stop(sound=true){this.engine.stop(sound);this.dir=0;}
  operatorState(){return this.seatedActor?.snapshot()??null;}
  dispose(){this.stop(false);this.operator?.dispose();this.seatedActor?.dispose();for(const g of this.spread)g.dispose();this.glb.dispose();this.root.removeFromParent();}
 }
