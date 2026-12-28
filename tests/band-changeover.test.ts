@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {ChangeAssist,RiserPilot,clearRun} from '../src/changeover/changeover-assist';
-import {BAY,BLOCK_SIZE,MC,PIECES,SHIFTS,SOCKETS,socketName,type ShiftPlan} from '../src/changeover/changeover-plan';
-import {SAVE_KEY,TIP,activeRiser,beginShift,calling,freshSave,itemsOf,pushing,readSave,riserMiss,score,shiftOf,solidsNow,targets,tipFor,touch,unlocked,type ChangeSave} from '../src/changeover/changeover-state';
+import {BAY,BLOCK_SIZE,MC,PIECES,SHIFTS,SOCKETS,WALLS,fixedSolids,socketName,type ShiftPlan} from '../src/changeover/changeover-plan';
+import {SAVE_KEY,TIP,activeRiser,beginShift,CLEAR,calling,freshSave,itemsOf,pushing,readSave,riserMiss,score,shiftOf,solidsNow,targets,tipFor,touch,unlocked,type ChangeSave} from '../src/changeover/changeover-state';
 import {MARK,RISER,RiserMotion,markGrade,markMiss,pusherSpot,still,type RiserInput} from '../src/changeover/riser-motion';
 import {StageWalk,WALK,walkable} from '../src/changeover/stage-walk';
 import {Follower,MANAGER,STANDING,SecondHand,actRoles,doorSpot,person,rollingRiser} from '../src/changeover/stage-crew';
@@ -110,8 +110,9 @@ describe('nobody walks through anything solid',()=>{
  for(const p of SHIFTS)it(p.name+': player and second stagehand, start to finish',()=>{const seen=new Map<string,string>(),was=new Map<string,{x:number;z:number}>();
   const {s}=crewRun(p,(q,people,solid)=>{for(const [who,w] of people){for(const id of inside(w,solid))seen.set(who+' in '+id,q.phase+' at '+w.x.toFixed(2)+','+w.z.toFixed(2));const o=was.get(who);if(o&&Math.hypot(w.x-o.x,w.z-o.z)>3.3*DT+.001)seen.set(who+' jumped '+Math.hypot(w.x-o.x,w.z-o.z).toFixed(2)+' m',q.phase);was.set(who,{x:w.x,z:w.z});}});
   expect(s.phase).toBe('result');expect([...seen]).toEqual([]);});
- for(const p of SHIFTS)it(p.name+': the act have a clear way from the wing to every place',()=>{const s=clean(begin(p.id),q=>q.phase==='strip'||q.phase==='result'),solid=[...walkable(solidsNow(s)),...STANDING],roles=actRoles(s,p);expect(roles.length).toBeGreaterThan(1);
+ for(const p of SHIFTS)it(p.name+': the act have a clear way from the wing to every place',()=>{const s=clean(begin(p.id),q=>q.phase==='strip'||q.phase==='result'),solid=[...walkable(solidsNow(s)),...STANDING,person('me',CLEAR),person('second',{x:8.4,z:.3})],roles=actRoles(s,p);expect(roles.length).toBeGreaterThan(1);
   roles.forEach((r,i)=>{const w=new StageWalk(doorSpot(i)),to=r.path[0];expect(w.goTo(to,null,solid),r.part+' '+i).toBe(true);for(let t=0;t<40&&!w.arrived;t+=DT){w.step(DT,{x:0,z:0},solid,.62);expect(inside(w,solid),r.part+' '+i).toEqual([]);}expect(w.arrived,r.part+' '+i).toBe(true);});});
+ it('no two things that stay put stand in each other',()=>{for(const p of SHIFTS){const all=fixedSolids(p).filter(o=>!WALLS.includes(o));for(const a of all)for(const b of all)if(a.id<b.id&&!a.yaw&&!b.yaw)expect(Math.abs(a.x-b.x)<a.hx+b.hx-.01&&Math.abs(a.z-b.z)<a.hz+b.hz-.01,p.name+': '+a.id+' in '+b.id).toBe(false);}});
  it('no riser is pushed through the stage manager',()=>{for(const p of SHIFTS)for(const r of [...p.risersOff,...p.risersOn,...p.prop?[p.prop]:[]])for(let i=1;i<r.route.length;i++)for(let u=0;u<=1;u+=.02){const a=r.route[i-1],b=r.route[i],q={x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,heading:a.heading};expect(inside(MANAGER,rollingRiser(begin(p.id),r,q)),p.name+' '+r.id).toEqual([]);}});
 });
 describe('crew does it',()=>{for(const p of SHIFTS)it(p.name+' from start to finish, on time and without a bump',()=>{const {s,time,bumps}=crewRun(p);expect(s.phase).toBe('result');expect(bumps).toBe(0);s.tally.time=0;expect(score(s).total).toBeGreaterThanOrEqual(97);console.log(p.name,Math.round(time)+' s');});});

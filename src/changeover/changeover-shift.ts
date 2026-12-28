@@ -15,7 +15,7 @@ import {ChangeProps,holdHands} from './changeover-props';
 import {SAVE_KEY,activeRiser,beginShift,calling,castorSpot,itemsOf,landing,readSave,riserMiss,score,shiftOf,solidsNow,targets,touch,unlocked,type ChangeSave,type Cue,type Target} from './changeover-state';
 import {ChangeVenue,Stock,V,loadChangeArt,socketSpot,type ChangeArt} from './changeover-venue';
 import {PUSHER,RiserMotion,pusherSpot,still,type RiserInput} from './riser-motion';
-import {Follower,SecondHand,rollingRiser} from './stage-crew';
+import {Follower,SecondHand,person,rollingRiser} from './stage-crew';
 import {ELBOW,HANDS,StageWalk,WALK,inReach,standFor,walkable} from './stage-walk';
 import {CHANGE_SHOW,actName} from './changeover-show';
 import '../barrier/barrier-shift.css';
@@ -215,8 +215,8 @@ export class ChangeoverShift{
  private people(dt:number){
   const s=this.save,[a,b]=this.cast.crew.actors,h=this.me.hands();this.cast.gait.dt=dt;const r=activeRiser(s),m=this.motion;a.root.position.set(this.me.x,0,this.me.z);a.root.rotation.y=this.me.heading;b.root.position.set(this.second.walk.x,0,this.second.walk.z);b.root.rotation.y=this.second.walk.heading;
   const item=s.hold?.kind==='item'?itemsOf(this.plan).find(o=>o.key===s.hold!.id)!.item.kind:null,own={x:this.me.x,z:this.me.z,heading:this.me.heading},hands=holdHands(s.hold?.kind??null,item,own);this.grip+=((hands||m?1:0)-this.grip)*Math.min(1,dt*7);
-  if(m&&r){const y=r.load==='cart'?1.02:DECK.h-.03,p=m.pose,edge=(x:number,z:number)=>{const q=at(p,x,z);return V(q.x,y,q.z);},push=clamp(this.controls.read().throttle||(m.speed>.2?.6:0),-1,1);this.cast.hold(a,[edge(PUSHER.x+.2,-r.body.hz),edge(PUSHER.x-.2,-r.body.hz)],.12,this.grip,.1+.1*Math.abs(push));
-   const l=(this.second.walk.x-p.x)*Math.cos(p.heading)-(this.second.walk.z-p.z)*Math.sin(p.heading),f=(this.second.walk.x-p.x)*Math.sin(p.heading)+(this.second.walk.z-p.z)*Math.cos(p.heading),back=f<-r.body.hz;const near=Math.hypot(Math.max(0,Math.abs(l)-r.body.hx),Math.max(0,Math.abs(f)-r.body.hz))<.75;this.cast.hold(b,near?back?[edge(l+.2,-r.body.hz),edge(l-.2,-r.body.hz)]:[edge(Math.sign(l)*r.body.hx,f+.2),edge(Math.sign(l)*r.body.hx,f-.1)]:null,.06,1);}
+  if(m&&r){const y=r.load==='cart'?1.02:DECK.h-.03,p=m.pose,edge=(x:number,z:number)=>{const q=at(p,x,z);return V(q.x,y,q.z);},push=clamp(this.controls.read().throttle||(m.speed>.2?.6:0),-1,1);/* Hands go on once they are there, not while they are still walking round. */if(this.gripped)this.cast.hold(a,[edge(PUSHER.x+.2,-r.body.hz),edge(PUSHER.x-.2,-r.body.hz)],.12,this.grip,.1+.1*Math.abs(push));else this.cast.hold(a,null);
+   const l=(this.second.walk.x-p.x)*Math.cos(p.heading)-(this.second.walk.z-p.z)*Math.sin(p.heading),f=(this.second.walk.x-p.x)*Math.sin(p.heading)+(this.second.walk.z-p.z)*Math.cos(p.heading),back=f<-r.body.hz;const near=back?Math.abs(l)<r.body.hx&&-f-r.body.hz<.75:Math.abs(f)<r.body.hz&&Math.abs(l)-r.body.hx<.75;this.cast.hold(b,near?back?[edge(l+.2,-r.body.hz),edge(l-.2,-r.body.hz)]:[edge(Math.sign(l)*r.body.hx,f+.2),edge(Math.sign(l)*r.body.hx,f-.1)]:null,.06,1);}
   else{const t=this.ready(),low=t?.thing.startsWith('brake')?.8:0;this.crouch+=(low-this.crouch)*Math.min(1,dt*6);this.cast.hold(a,hands,s.hold?.06:this.crouch,this.grip);const n=r&&s.risers[r.id],kneel=n&&this.second.kneeling?.85:0;this.mateLow+=(kneel-this.mateLow)*Math.min(1,dt*6);this.cast.hold(b,null,this.mateLow);}
   this.wrist.set(h.x,.9,h.z);this.cast.cue(dt,this.showing>=0&&this.showing<4);
  }
@@ -226,7 +226,7 @@ export class ChangeoverShift{
  update(_dt:number,raw=_dt){
   if(this.dead||document.hidden||!Number.isFinite(raw))return;const total=clamp(raw,0,.3);let left=total;while(left>1e-4){const d=Math.min(1/40,left);this.step(d);if(this.dead)return;left-=d;}
   const s=this.save,h=this.me.hands(),r=activeRiser(s);this.people(total);const lid=this.props.sync(total,s,{...h,heading:this.me.heading},this.motion&&r?{id:r.id,pose:this.motion.pose}:null,this.wrist);this.venue.openLid(lid);this.venue.sockets(this.props.used(s),calling(s)?.socket??null,this.time);
-  const on=this.showing>=0;this.light+=((on?1:0)-this.light)*Math.min(1,total*1.2);this.venue.light(this.light);this.fx.update(Math.max(0,this.showing),on?Math.min(1,this.showing/3)*(s.shift===1?.35:s.shift===2?.8:1):0);if(on)this.cast.show(total,this.time,this.ground,this.showing>50&&!this.told.has('act'),this.reduced);if(on)this.told.add('act');else if(s.phase==='stand'){if(!this.cast.called)this.cast.layout(s,this.plan);this.cast.ready(this.time,this.reduced);}
+  const on=this.showing>=0;this.light+=((on?1:0)-this.light)*Math.min(1,total*1.2);this.venue.light(this.light);this.fx.update(Math.max(0,this.showing),on?Math.min(1,this.showing/3)*(s.shift===1?.35:s.shift===2?.8:1):0);if(on)this.cast.show(total,this.time,[...this.ground,person('me',this.me),person('second',this.second.walk)],this.showing>50&&!this.told.has('act'),this.reduced);if(on)this.told.add('act');else if(s.phase==='stand'){if(!this.cast.called)this.cast.layout(s,this.plan);this.cast.ready(this.time,this.reduced);}
   if(s.phase==='result'&&this.showing>=CLOSE_UP&&!this.told.has('card')){this.told.add('card');this.hud();}this.venue.step(total,this.camera.position,s.phase==='result'?{x:0,z:0}:this.me);
   const words=this.noteTime>0?this.note:this.guide();if(words!==this.words){this.words=words;this.root.querySelector('.pt-step')!.textContent=words;}if(this.soundOpen)placeSoundPanel(this.root);
   const t=this.active&&!this.assistOn?this.ready():null,key=t?t.verb+'|'+t.label:'';if(key!==this.actKey){this.actKey=key;const b=this.root.querySelector<HTMLElement>('.co-act')!;b.hidden=!t;if(t){b.children[0].textContent=t.verb;b.children[1].textContent=t.label;}}

@@ -41,7 +41,7 @@ export class ChangeCast{
    if(!p.on){if((p.wait-=dt)>0){a.pose(0,false,0,0);continue;}
     if(p.leg<0){p.walk.x=o.position.x;p.walk.z=o.position.z;
      // No clear way just now: wait for one. Nobody walks through the kit to get there.
-     if(!p.walk.goTo(r.path[0],null,around)){p.wait=.5;a.pose(0,false,0,0);continue;}p.leg=0;}
+     if(!p.walk.goTo(r.path[0],null,around)){p.walk.step(.1,{x:0,z:0},around);o.position.set(p.walk.x,0,p.walk.z);p.wait=.1;a.pose(0,false,0,0);continue;}p.leg=0;}
     if(!p.leg){p.walk.step(dt,{x:0,z:0},around,.62);o.position.set(p.walk.x,0,p.walk.z);o.rotation.y=p.walk.heading;if(p.walk.arrived){p.leg=1;if(r.path.length===1)p.on=true;}else if(!p.walk.route)p.leg=-1;}
     else{const q=r.path[p.leg],d=V(q.x-o.position.x,q.y-o.position.y,q.z-o.position.z),l=d.length(),go=1.1*dt;if(l<=go){o.position.set(q.x,q.y,q.z);if(++p.leg>=r.path.length)p.on=true;}else{o.position.addScaledVector(d,go/l);if(Math.hypot(d.x,d.z)>.05)o.rotation.y=Math.atan2(d.x,d.z);}}
     this.gait.pose(a);continue;}

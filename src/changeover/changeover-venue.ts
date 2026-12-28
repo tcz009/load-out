@@ -6,7 +6,7 @@ import {compactPlantProp,disposePlantTree,loadPlantArt} from '../plant/native-pl
 import {audienceMesh,type AudiencePosition} from '../render/event-scenery';
 import {weldStatic} from '../render/scene-performance';
 import {blueprintKitAsset} from '../truss/kit-bench';
-import {BAY,BLOCK_SIZE,BOX,CASES,KIT_CASES,MC,OPENING,SOCKETS,STAGE,WING,type ShiftPlan,type SocketId} from './changeover-plan';
+import {DISTRO,FANS,BAY,BLOCK_SIZE,BOX,CASES,KIT_CASES,MC,OPENING,SOCKETS,STAGE,WING,type ShiftPlan,type SocketId} from './changeover-plan';
 import {at} from '../plant/forklift-motion';
 import {actName} from './changeover-show';
 /** The festival stage from the crew's side: deck, wing, front of house and the
@@ -71,7 +71,7 @@ export class ChangeVenue{
   // The wing's crowd side is a rail and a low skirt, so daylight comes in and the show can be seen from it.
   for(let x=WING.x0+.2;x<=WING.x1+.2;x+=1.75)box([.05,1.1,.05],[x,.55,WING.z1+.1],'#8d979f',{metal:.7,rough:.35});for(const y of [.55,1.08])box([WING.x1-WING.x0,.05,.05],[(WING.x0+WING.x1)/2,y,WING.z1+.1],'#aab3ba',{metal:.7,rough:.35});
   // ---- cable run, distro, stage box
-  put('distro',7.65,0,3.35,-Math.PI/2);box([.6,.5,.42],[BOX.x,.25,BOX.z],'#1b1f24',{rough:.7});for(const s of [-1,1])box([.02,.5,.44],[BOX.x+s*.3,.25,BOX.z],'#aab3ba',{metal:.7,rough:.35});still.add(stock.put('stagebox',BOX.x,.5,BOX.z-.1,0,1.1,1,.55));
+  put('distro',DISTRO.x,0,DISTRO.z,DISTRO.yaw);box([.6,.5,.42],[BOX.x,.25,BOX.z],'#1b1f24',{rough:.7});for(const s of [-1,1])box([.02,.5,.44],[BOX.x+s*.3,.25,BOX.z],'#aab3ba',{metal:.7,rough:.35});still.add(stock.put('stagebox',BOX.x,.5,BOX.z-.1,0,1.1,1,.55));
   const plate=canvasTexture(1024,544,c=>{c.fillStyle='#12161b';c.fillRect(0,0,1024,544);c.strokeStyle='#59626c';c.lineWidth=10;c.strokeRect(8,8,1008,528);c.textAlign='center';SOCKETS.forEach((s,i)=>{const x=512+(i%4-1.5)*241,y=272-(.5-(i>>2))*241-18;c.fillStyle='#3a424b';c.beginPath();c.arc(x,y,62,0,7);c.fill();c.fillStyle='#050608';c.beginPath();c.arc(x,y,44,0,7);c.fill();c.fillStyle='#d9b45a';for(const a of [1.57,3.7,5.7]){c.beginPath();c.arc(x+Math.cos(a)*20,y+Math.sin(a)*20,8,0,7);c.fill();}c.fillStyle=s.id==='M1'?'#ff8f7a':'#f3f6fa';c.font='800 46px system-ui';c.fillText(s.id==='M1'?'MC · LIVE':s.name,x,y+108);});});this.textures.push(plate);
   this.plate=new T.Mesh(new T.PlaneGeometry(PLATE.w,PLATE.h),new T.MeshStandardMaterial({map:plate,roughness:.6}));this.plate.position.set(BOX.x,PLATE.y,BOX.z+.02);this.plate.rotation.x=-PLATE.tilt;this.root.add(this.plate);
   SOCKETS.forEach((s,i)=>{const p=socketSpot(i),led=new T.MeshBasicMaterial({color:0x223}),dot=new T.Mesh(new T.CircleGeometry(.008,12),led);dot.rotation.x=-PLATE.tilt;dot.position.copy(p).add(V(.055,.034,.012));this.leds.set(s.id,led);const plug=new T.Mesh(new T.CylinderGeometry(.026,.03,.07,14).translate(0,.035,0),new T.MeshStandardMaterial({color:0xb9c2ca,metalness:.8,roughness:.3}));plug.position.copy(p);plug.rotation.x=Math.PI/2-PLATE.tilt;plug.visible=false;this.plugs.set(s.id,plug);this.root.add(dot,plug);});
@@ -89,7 +89,7 @@ export class ChangeVenue{
   // Leave lights glowing where the lamps are, so the rig reads as live from the deck.
   const lens=new T.InstancedMesh(new T.CircleGeometry(.1,14),this.lamps,16),m=new T.Matrix4(),q=new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,0));for(let i=0;i<16;i++){m.compose(V(-5.6+(i>>1)*1.6,5.8,i%2?3.1:-4.7),q,V(1,1,1));lens.setMatrixAt(i,m);}this.rig.add(lens);
   // Blowers either side of the drum mark, turned in on the act.
-  put('fan',-3.95,0,-4.7,.5);put('fan',5.6,0,2.55,-2.2);
+  for(const f of FANS)put('fan',f.x,0,f.z,f.yaw);
   this.root.add(still);weldStatic([still],this.root);
  }
  private tape(g:T.Object3D,x:number,z:number,w:number,d:number,color:string,yaw=0){const m=addBox(g as T.Group,[w,.006,d],[x,.006,z],color);m.rotation.y=yaw;m.castShadow=false;m.receiveShadow=true;return m;}

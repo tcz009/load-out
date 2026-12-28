@@ -99,9 +99,13 @@ export const SHIFTS:readonly ShiftPlan[]=[
 ];
 export const allRisers=(s:ShiftPlan):RiserPlan[]=>[...s.risersOff,...s.risersOn,...s.prop?[s.prop]:[]];
 const solid=(id:string,o:{x:number;z:number;hx:number;hz:number;yaw?:number},h:number):Solid=>({id,x:o.x,z:o.z,hx:o.hx,hz:o.hz,yaw:o.yaw??0,y1:h});
+/** GUESS: a blower either side, turned in on the act. Drawn and solid from the same list. */
+export const FANS:readonly {x:number;z:number;yaw:number}[]=[{x:-3.95,z:-4.7,yaw:.5},{x:5.12,z:3.4,yaw:-2.5}];
+/** GUESS: the power distro stands upstage in the wing, out of the way of the risers. */
+export const DISTRO={x:7.42,z:-5.3,yaw:0} as const;
 /** Everything that never moves during a shift. */
 export function fixedSolids(s:ShiftPlan):Solid[]{
- return [...WALLS,solid('box',BOX,.5),...CASES.map(c=>solid('case-'+c.kind,c,.7)),...s.risersOff.length?KIT_CASES.map(c=>solid('case-'+c.id,c,.8)):[],...s.blocks.map((b,i)=>solid('case-'+i,{x:b.x,z:b.z,...BLOCK_SIZE[b.kind],yaw:b.yaw},BLOCK_SIZE[b.kind].h)),...s.mc?[solid('mc',{...MC,hx:.18,hz:.18},1.6)]:[]];
+ return [...WALLS,...FANS.map((f,i)=>solid('fan-'+i,{...f,hx:.35,hz:.26},1.13)),solid('distro',{...DISTRO,hx:.29,hz:.26},.56),solid('box',BOX,.5),...CASES.map(c=>solid('case-'+c.kind,c,.7)),...s.risersOff.length?KIT_CASES.map(c=>solid('case-'+c.id,c,.8)):[],...s.blocks.map((b,i)=>solid('case-'+i,{x:b.x,z:b.z,...BLOCK_SIZE[b.kind],yaw:b.yaw},BLOCK_SIZE[b.kind].h)),...s.mc?[solid('mc',{...MC,hx:.18,hz:.18},1.6)]:[]];
 }
 /** A riser standing still, with whatever is fixed to it. */
 export const riserSolids=(r:RiserPlan,p:{x:number;z:number;heading:number},extras=true):Solid[]=>riserParts(p,extras?r.body:{...r.body,extras:[]},false).map((q,i)=>({id:'riser-'+r.id+(i?'-steps':''),...q.rect,y1:q.top}));
