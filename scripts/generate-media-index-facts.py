@@ -108,7 +108,10 @@ def dynamic_voice_refs(event: str, sources) -> list[str]:
     if event.startswith("gaffer.v3.shift.") and contains(sources, phase, "'gaffer.v3.shift.'+") and contains(sources, tour, "requestShiftForecast("):
         return [f"{phase} · requestShiftForecast", f"{tour} · shift forecast"]
     if event.startswith("gaffer.pyro.") and contains(sources, "src/nye/riverside-job.ts", "'gaffer.pyro.'+id"):
-        return ["src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"]
+        stadium = "src/nye/stadium-pyro-job.ts"
+        calls = event.startswith("gaffer.pyro.cue") and contains(sources, stadium, "'gaffer.pyro.cue'+")
+        return (["src/nye/riverside-job.ts · Pyro Crew stage lines and desk calls"]
+                + ([f"{stadium} · stadium desk calls"] if calls else []))
     if event == "gaffer.v3.ops.banter.phone" and contains(sources, "src/ui/app.ts", "requestCues([PHONE_BANTER_EVENT])"):
         return ["src/game/written-banter.ts · optional phone joke gate",
                 "src/ui/app.ts · requestCues(PHONE_BANTER_EVENT)"]
