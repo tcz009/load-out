@@ -84,6 +84,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 45. **Mark the grid out first.** Little round markers, like coins, go down on the ground before any drone does, one for each drone. (28 Dec 2026)
 46. **Drones come in stacks of eight.** The crew bring a stack over and set the drones out one to each mark. How long the lines are each way depends on how many drones there are. (28 Dec 2026)
 52. **Drone shows go up from a car park or from grass,** away from the public, with a fence all the way round. (28 Dec 2026)
+54. **The drone controls are in a tent,** with a small team sat inside running the show. Most of it is programmed beforehand, but the game can give the player more to do than real life does. (28 Dec 2026)
 
 ## Pontoons
 47. **Pontoons are built on the water, in sections.** The crew carry each section in, put it in the water, then clip it to the last one. No crane. (28 Dec 2026)
