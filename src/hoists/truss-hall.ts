@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {addBox} from '../forklift/forklift-rigs';
+import {PUBLIC_BASE_URL} from '../assets/public-base';
 import {makeMojoCrew} from '../barrier/mojo-crew-actor';
 import {CrewWalk,wrists,type CrewActor} from '../barrier/section-carry';
 import {compactPlantProp,disposePlantTree,loadPlantArt} from '../plant/native-plant';
@@ -20,11 +21,13 @@ import {PUSH,setDown} from './truss-push';
  * loose end goes down into the tall bag at its side. */
 const V=(x:number,y:number,z:number)=>new T.Vector3(x,y,z),clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u;
 const kit=(id:string)=>blueprintKitAsset('models/'+id+'.glb');
-const URLS={long:kit('box-3'),short:kit('box-1'),motor:kit('rig-chain-motor-compact'),bag:kit('rig-spare-chain-bag'),motorCase:kit('rig-motor-standard-case'),clamp:kit('rig-beam-clamp'),control:kit('control-motor-controller'),pin:kit('truss-spigot-pin'),clip:kit('safety-clip'),hammer:kit('truss-hammer'),dolly:kit('base-plate-dolly'),lamp:kit('light-profile-static'),flight:kit('foh-sound-desk-case'),trunk:kit('signal-audio-trunk'),fire:kit('site-fire-point'),exit:kit('site-exit-sign')} as const;
+const URLS={long:kit('box-3'),short:kit('box-1'),motor:kit('rig-chain-motor-compact'),bag:kit('rig-spare-chain-bag'),motorCase:kit('rig-motor-standard-case'),clamp:kit('rig-beam-clamp'),control:kit('control-motor-controller'),pin:kit('truss-spigot-pin'),clip:kit('safety-clip'),hammer:kit('truss-hammer'),dolly:kit('base-plate-dolly'),lamp:kit('light-profile-static'),flight:kit('foh-sound-desk-case'),trunk:kit('signal-audio-trunk'),fire:kit('site-fire-point'),exit:kit('site-exit-sign'),tape:PUBLIC_BASE_URL+'assets/festival-kit/models/stage-warning-tape.glb'} as const;
 type ArtId=keyof typeof URLS;export type TrussArt=Record<ArtId,T.Group>;
 export async function loadTrussArt():Promise<TrussArt>{const ids=Object.keys(URLS) as ArtId[],all=await Promise.all(ids.map(id=>loadPlantArt(URLS[id])));return Object.fromEntries(ids.map((id,i)=>[id,all[i]])) as TrussArt;}
 /** Motor body middle above the top of the truss, links of chain, and how much larger than life the hand kit is drawn. */
 export const MOTOR={up:.34,link:.052,links:150,scale:1.12,bagZ:.3} as const;
+/** The tape line stands this far either side of the run. */
+const FENCE=2.35;
 const PIN_SCALE=1.55,SLEEVE=.037;
 /** A lamp that rides on the truss. */
 class FlownLamp extends LampRig{
@@ -37,7 +40,7 @@ export class TrussHall{
  readonly root=new T.Group();readonly sun=new T.DirectionalLight(0xf3f6ff,1);lamps:FlownLamp[]=[];
  private hemi=new T.HemisphereLight(0xe6eefb,0x6a6862,1);private sky=new T.Color();private bays:T.MeshBasicMaterial;private paint=paintedMaterial(.46,.32);private kitPaint=paintedMaterial(.6,.15);private textures:T.Texture[]=[];private disc:T.Texture;private shift=new T.Group();
  private long:T.BufferGeometry;private short:T.BufferGeometry;private body:T.InstancedMesh;private badge:T.InstancedMesh;private bag:T.InstancedMesh;private sling:T.InstancedMesh;private chain:T.InstancedMesh;private pins:T.InstancedMesh;private clips:T.InstancedMesh;private sleeves:T.InstancedMesh;private hammer=new T.Group();private hammerArt=new T.Group();
- private run=new T.Group();private longs!:T.InstancedMesh;private shorts!:T.InstancedMesh;private loose=new T.Group();private looseArt=new T.Group();private dollies=new T.Group();private wheelsOff=new T.Group();private cable:T.Mesh|null=null;private ties:T.InstancedMesh|null=null;private tail:T.Mesh|null=null;private line:T.InstancedMesh;private lineMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.85});private marks:T.Group[]=[];private tapes:T.Object3D[]=[];private posts:T.InstancedMesh;private ring:T.Mesh;private bull:T.Mesh;private place:T.Group=new T.Group();private slideMark:T.Mesh;
+ private run=new T.Group();private longs!:T.InstancedMesh;private shorts!:T.InstancedMesh;private loose=new T.Group();private looseArt=new T.Group();private dollies=new T.Group();private wheelsOff=new T.Group();private cable:T.Mesh|null=null;private ties:T.InstancedMesh|null=null;private tail:T.Mesh|null=null;private line:T.InstancedMesh;private lineMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.85});private marks:T.Group[]=[];private tapes:T.Object3D[]=[];private fence=new T.Group();private posts:T.InstancedMesh;private ring:T.Mesh;private bull:T.Mesh;private place:T.Group=new T.Group();private slideMark:T.Mesh;
  private crews:Crew[]=[makeMojoCrew('crew',2),makeMojoCrew('crew',2)];readonly player:CrewActor;readonly mate:CrewActor;private others:CrewActor[];private boxes:T.Mesh[]=[];private gait=new CrewWalk();private chainKey='';private plan!:ShiftPlan;private level=1;private skins=paintedMaterial(.78,0);private torsos:T.Mesh[]=[];
  constructor(private scene:T.Scene,private art:TrussArt){
   scene.add(this.root,this.hemi,this.sun,this.sun.target);scene.background=this.sky;
@@ -92,10 +95,14 @@ export class TrussHall{
    else{for(const x of [-1.1,1.1])addBox(g,[.08,.08,.68],[x,.04,0],'#8a6a45');for(let i=0;i<4;i++){const t=new T.Mesh(this.long,this.paint);t.position.set(0,.08+(i>>1)*.34,(i%2?1:-1)*.172);g.add(t);}}
    compactPlantProp(g,false);for(const o of [...g.children]){const i=this.inst(s,(o as T.Mesh).geometry,(o as T.Mesh).material as T.Material,list.length);list.forEach((b,n)=>{m.makeRotationY(b.yaw??0);m.setPosition(b.x,0,b.z);i.setMatrixAt(n,m);});}
   }
-  // The hoist control on its case, and the taped line the crew keep behind. GUESS: where both are.
+  // The hoist control on its case. GUESS: where it stands.
   const c=controlAt(plan);const table=new T.Group();table.add(put('flight'),put('flight',.4725));table.scale.set(.62,1,.76);table.position.set(c.x,0,c.z);const desk=put('control',.945);desk.scale.set(1.25,1.25,1.25);desk.position.set(c.x,-.236,c.z);const top=new T.Group();top.add(table,desk);s.add(top);top.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});compactPlantProp(top,false);
   const x0=plan.x0-.9,x1=runEnd(plan)+.9,gaps=plan.walks.filter(w=>w.during==='fly').map(w=>w.path.from.x).sort((a,b)=>a-b);
-  for(const z of [-1.95,1.95]){let from=x0;for(const g of [...gaps,Infinity]){const to=Math.min(x1,g-.62);if(to>from)addBox(still,[to-from,.008,.07],[(from+to)/2,.012,z],'#ffce49');from=g+.62;}}for(const x of [x0,x1])addBox(still,[.07,.008,3.97],[x,.012,0],'#ffce49');
+  // The tape line on its posts, open at the walkways. It goes up once the run is laid and stays. GUESS: when it goes up.
+  this.fence=new T.Group();s.add(this.fence);const posts:T.Vector3[]=[],runs:{a:T.Vector3;b:T.Vector3}[]=[],side=(a:T.Vector3,b:T.Vector3)=>{const n=Math.max(1,Math.round(a.distanceTo(b)/2.4));for(let i=0;i<=n;i++){const q=a.clone().lerp(b,i/n);if(!posts.some(o=>o.distanceTo(q)<.1))posts.push(q);if(i)runs.push({a:a.clone().lerp(b,(i-1)/n),b:q});}};
+  for(const z of [-FENCE,FENCE]){let from=x0;for(const g of [...gaps,Infinity]){const to=Math.min(x1,g-.7);if(to>from+.3)side(V(from,0,z),V(to,0,z));from=g+.7;}}for(const x of [x0,x1])side(V(x,0,-FENCE),V(x,0,FENCE));
+  const part=(name:string)=>{const o=this.art.tape.getObjectByName(name) as T.Mesh;if(!o?.isMesh)throw Error('Warning tape art has changed: '+name);return o;},post=part('Post_A'),band=part('Tape'),pi=this.inst(this.fence,post.geometry,post.material as T.Material,posts.length),bi=this.inst(this.fence,band.geometry,band.material as T.Material,runs.length);bi.castShadow=false;
+  posts.forEach((q,i)=>{m.makeTranslation(q.x,0,q.z);pi.setMatrixAt(i,m);});runs.forEach((r,i)=>{const d=r.b.clone().sub(r.a);m.compose(r.a,new T.Quaternion().setFromAxisAngle(V(0,1,0),Math.atan2(-d.z,d.x)),V(d.length()/2,1,1));bi.setMatrixAt(i,m);});
   for(const w of plan.walks){const a=w.path.from,b=w.path.to,len=Math.abs(b.z-a.z),z=(a.z+b.z)/2;for(const q of [-1,1])addBox(still,[.07,.008,len+.8],[a.x+q*.55,.013,z],'#f0f3f6');for(let t=-len/2;t<len/2;t+=.9)addBox(still,[.8,.006,.38],[a.x,.011,z+t+.45],'#4aa873');}
   // Timber blocks under the run, and the place each length goes.
   const blocks:number[]=[];plan.lengths.forEach((l,i)=>{const x=lengthAt(plan,i);for(const o of l===3?[-1.15,1.15]:[-.3,.3])blocks.push(x+o);});const timber=this.inst(s,new T.BoxGeometry(.1,REST,.52),new T.MeshStandardMaterial({color:0x9a7448,roughness:.9}),blocks.length);blocks.forEach((x,i)=>{m.makeTranslation(x,REST/2,0);timber.setMatrixAt(i,m);});
@@ -121,7 +128,7 @@ export class TrussHall{
  sync(dt:number,job:TrussJob,time:number,calm:boolean){
   const p=this.plan,step=job.step,mid=runMiddle(p),laid=job.laid,m=new T.Matrix4(),q=new T.Quaternion(),up=V(0,1,0),one=V(1,1,1),hooked=job.done('hook'),onMotors=hooked>=p.hoists.length,slope=onMotors?job.rig.slope:0,y=job.bottom(mid);
   this.run.position.set(mid,y,0);this.run.rotation.z=Math.atan(slope);let nl=0,ns=0;for(const i of laid){m.makeTranslation(lengthAt(p,i)-mid,0,0);if(p.lengths[i]===3)this.longs.setMatrixAt(nl++,m);else this.shorts.setMatrixAt(ns++,m);}this.longs.count=nl;this.shorts.count=ns;this.longs.instanceMatrix.needsUpdate=this.shorts.instanceMatrix.needsUpdate=true;
-  for(const t of this.tapes)t.visible=laid.length===p.lengths.length;
+  const all=laid.length===p.lengths.length;for(const t of this.tapes)t.visible=all;this.fence.visible=all&&job.done('pin')===job.count('pin');
   // ---- the length being wheeled in
   const push=job.push;this.loose.visible=this.dollies.visible=!!push&&step?.do==='lay';if(push&&step?.do==='lay'){
    const len=p.lengths[step.length],a=push.pose;this.loose.position.set(a.x,job.setting>0?setDown(job.setting):RIDE,a.z);this.loose.rotation.y=a.heading;this.looseArt.children[0].visible=len===3;this.looseArt.children[1].visible=len===1;
