@@ -73,11 +73,13 @@ export class TeleShift{
   }
   m.events=[];const p=m.pose;
   if(this.phase!=='carry'||this.short!==null&&p.z>this.short+.15)this.short=null;else if(p.reach>.985&&this.past()<-.27)this.short=p.z;
-  if(this.phase==='retract'&&p.reach<.025&&forkPoint(p,T9.forkY,.85).z+p.z<this.c.barrier-.32){
+  if(this.phase==='retract'&&p.reach<.025&&this.back){
    const foh=this.c.surface==='foh';this.noteTime=0;this.to(foh?'return':this.c.cargo==='mojo'?'handover':'complete');
   }
   if(this.phase==='return'&&this.parked){this.noteTime=0;this.to(this.delivered>=FOH_LOADS.length?'complete':'collect');}
  }
+ /** The forks are back on the machine's own side of the barrier. */
+ private get back(){const p=this.motion.pose;return forkPoint(p,T9.forkY,.85).z+p.z<this.c.barrier-.1;}
  /** Boom in and down, stopped, in the painted bay. */
  get parked(){const p=this.motion.pose;return Math.abs(p.z-FOH_PARK_Z)<.35&&Math.abs(p.x)<.4&&Math.abs(p.heading)<.18&&p.lift<4&&p.reach<.025&&this.motion.stopped;}
  confirm(){if(this.phase==='handover')this.to('complete');}
@@ -131,6 +133,7 @@ export class TeleShift{
   }
   if(this.phase==='retract'){
    const l=this.job,e=m.entry(l);if(e.inserted>-.02)return 'It is down. Bring the boom back, straight out.';
+   if(p.reach<.025&&!this.back)return p.lift>STOWED.lift?'Boom is in. Lower it a little so it can drive.':'Boom is in. Reverse until the forks are clear of the barrier.';
    return forkPoint(p,0,T9.tip).z+p.z>c.barrier-BARRIER_HALF&&p.lift<this.clearance(false)-.4?'Raise the empty forks over the barrier, then retract.':'Clear. Retract the boom all the way in.';
   }
   if(this.phase==='return'){if(!m.stowed)return 'Lower the boom before you drive.';const e=lineUp(p,{x:0,z:FOH_PARK_Z,heading:0}),last=this.delivered>=FOH_LOADS.length;

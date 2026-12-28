@@ -43,6 +43,7 @@ export class TeleDriver{
   }
   if(s.phase==='retract'){
    const e=m.entry(s.job);if(e.inserted>-.03)return {...still,reach:-.8};
+   if(p.reach<.025)return p.lift>17.5?{...still,lift:-.4}:this.follow(s,-1,.4);
    const far=forkPoint(p,0,T9.tip).z+p.z>c.barrier-.3;
    if(far&&p.lift<s.clearance(false)-.2)return {...still,lift:.8};
    return {...still,reach:-1};
