@@ -28,7 +28,7 @@ export class Player{
  async down(on:string,x:number,y:number){if(this.on)await this.lift();this.on=on;await this.point('touchStart',x,y);}
  async move(x:number,y:number){if(Math.hypot(x-this.at.x,y-this.at.y)>.6)await this.point('touchMove',x,y);}
  async lift(){if(!this.on)return;this.on='';await this.point('touchEnd',this.at.x,this.at.y);}
- async box(sel:string){const b=await this.page.locator(SEL+sel).first().boundingBox();return b?{...b,cx:b.x+b.width/2,cy:b.y+b.height/2}:null;}
+ async box(sel:string){/* a look, never a wait: what was offered may be gone again by now */const b=await this.page.evaluate(q=>{const e=document.querySelector(q);if(!e)return null;const r=e.getBoundingClientRect();return r.width?{x:r.x,y:r.y,width:r.width,height:r.height}:null;},SEL+sel);return b?{...b,cx:b.x+b.width/2,cy:b.y+b.height/2}:null;}
  async hold(keys:readonly string[]){for(const k of [...this.keys])if(!keys.includes(k)){this.keys.delete(k);await this.page.keyboard.up(k);}for(const k of keys)if(!this.keys.has(k)){this.keys.add(k);await this.page.keyboard.down(k);}}
  async leave(){await this.lift().catch(()=>{});await this.hold([]).catch(()=>{});await this.cdp?.detach().catch(()=>{});}
 }
@@ -58,7 +58,7 @@ export async function playShift(page:Page,o:{limit:number;keys?:boolean;until?:(
    }else if(i.act){if(p.on!=='button'){await p.lift();const b=await p.box('.sl-clamp:not(.idle)');if(b)await p.down('button',b.cx,b.cy);}}
    else{
     const m=Math.hypot(right,up),most=clamp(.5/Math.max(.05,p.span)/2.8,.3,1),k=Math.min(m,most);
-    if(m<.03)await p.lift();else{if(p.on!=='stick'){await p.lift();const b=(await p.box('.pt-stick'))!;await p.down('stick',b.cx,b.cy);stick={x:b.cx,y:b.cy};}const r=46*(.085+.915*k**(1/1.22));await p.move(stick.x+right/m*r,stick.y-up/m*r);}
+    if(m<.03)await p.lift();else{if(p.on!=='stick'){await p.lift();const b=await p.box('.pt-stick');if(!b){s=await p.look();continue;}await p.down('stick',b.cx,b.cy);stick={x:b.cx,y:b.cy};}const r=46*(.085+.915*k**(1/1.22));await p.move(stick.x+right/m*r,stick.y-up/m*r);}
    }
    s=await p.look();
   }
