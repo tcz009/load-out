@@ -43,7 +43,7 @@ const SPOT_PITCH=.78,BAY_PITCH=.78,BAY_X=7.62;
 export const BIN_HOME:Pose={x:-5.6,z:8.2,yaw:0},BIN_OUT:Pose={x:5.5,z:8.05,yaw:0};
 export const TROLLEY_HOME:Pose={x:3,z:5.3,yaw:PI};
 /** Where the other crew's movers stand. */
-export const CARTS:readonly Pose[]=[{x:7.3,z:3.3,yaw:PI/2},{x:7.3,z:4.2,yaw:PI/2}];
+export const CARTS:readonly Pose[]=[{x:7,z:3.1,yaw:-PI/2},{x:7,z:4.7,yaw:-PI/2}];
 export const BROOM_HOME:Point={x:-7.2,z:8.5};
 export const HEAP={x:-3.1,z:5.7,half:.9} as const;
 export const SWITCH:Point={x:3.1,z:8.92};

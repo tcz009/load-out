@@ -116,9 +116,13 @@ export class ChairJob{
  }
  /** The stack, chair or person a mover or whoever is behind it would run into, or null for clear floor.
   * Only the arms may go in under a stack, and only square on from behind. */
- blocks(r:Rig,p:Pose,tilt=r.cart.tilt,solids=this.around(r)):string|null{
-  const load=!!this.load(r),c=covers(tilt,load),box=(z0:number,z1:number,hx:number)=>{const q=ahead(p,0,(z0+z1)/2);return {x:q.x,z:q.z,hx,hz:(z1-z0)/2,yaw:p.yaw};},body=load?box(c.z0,c.z1,STACK.hx):box(MOVER.back,MOVER.front,MOVER.hx),arms=load?null:box(MOVER.front,MOVER.arms,.2),q=ahead(p,0,-behind(tilt));
-  for(const s of solids){const o={x:s.x,z:s.z,hx:s.halfX,hz:s.halfZ,yaw:s.yaw??0};if(penetration(body,o)>0||arms&&!(s.id.startsWith('stack-')&&under(p,{x:s.x,z:s.z,yaw:s.yaw??0}))&&penetration(arms,o)>0||!pedestrianClear(q,[s]))return s.id;}return null;
+ blocks(r:Rig,p:Pose,tilt=r.cart.tilt,solids=this.around(r),/** how much room a person takes: the same as when they walk */round=PEDESTRIAN_RADIUS):string|null{
+  const load=!!this.load(r),c=covers(tilt,load),box=(z0:number,z1:number,hx:number)=>{const q=ahead(p,0,(z0+z1)/2);return {x:q.x,z:q.z,hx,hz:(z1-z0)/2,yaw:p.yaw};},body=load?box(c.z0,c.z1,STACK.hx):box(MOVER.back,MOVER.front,MOVER.hx),arms=load?null:box(MOVER.front,MOVER.arms,MOVER.hx),q=ahead(p,0,-behind(tilt));
+  const solid=(b:typeof body):PedestrianSolid=>({id:'mover',x:b.x,z:b.z,halfX:b.hx,halfZ:b.hz,yaw:b.yaw}),near=[solid(body),...arms?[solid(arms)]:[]];
+  for(const s of solids){
+   // People are round here too, just as they are when they walk up to it.
+   if(s.id==='you'||s.id.startsWith('crew-')){if(!pedestrianClear(s,near,round)||!pedestrianClear(q,[s],round))return s.id;continue;}
+   const o={x:s.x,z:s.z,hx:s.halfX,hz:s.halfZ,yaw:s.yaw??0};if(penetration(body,o)>0||arms&&!(s.id.startsWith('stack-')&&under(p,{x:s.x,z:s.z,yaw:s.yaw??0}))&&penetration(arms,o)>0||!pedestrianClear(q,[s]))return s.id;}return null;
  }
  /** Everything a mover must keep clear of. */
  private around(r:Rig):PedestrianSolid[]{const out=[...this.still(r.id)];[this.h.me,...this.h.crew].forEach((p,i)=>{if(p!==r.me)out.push(person(p,i?'crew-'+(i-1):'you'));});return out;}
@@ -140,11 +144,13 @@ export class ChairJob{
  }
  private fall(c:Chair,at:Point){const p=this.floorNear(at,c.yaw+1.1,true,.2)??this.floorNear(at,c.yaw,false,0)??{...ahead(this.h.me,0,-1),yaw:c.yaw};Object.assign(c,p,{at:'floor',tip:true});this.rev++;}
  // ---- stacks
+ /** A mover is standing over that bare tape. */
+ private over(id:string){const o=stackSolid(this.poseOf(id),''),a={x:o.x,z:o.z,hx:o.halfX+.03,hz:o.halfZ+.03,yaw:o.yaw??0};return this.rigs?.some(r=>{const c=cartSolid(this.h,r.id);return penetration(a,{x:c.x,z:c.z,hx:c.halfX,hz:c.halfZ,yaw:c.yaw??0})>0;});}
  /** Taped places a chair can go to now: a stack with room, or bare tape if another stack may be begun. */
  places():string[]{
   if(this.h.stage!=='chairs'&&this.h.stage!=='count')return [];const full=this.h.stacks.filter(s=>s.items.length),open=full.filter(s=>!s.slot.startsWith('trolley')&&s.items.length<this.high).map(s=>s.slot);
   // One on the go for each pair of hands: finish a stack before starting the next.
-  if(full.length<stacksFor(this.shift,this.o)&&open.length<1+this.h.crew.length){const kind=this.o.movedBy==='carried'?'bay':'spot';for(const s of this.slots)if(s.id.startsWith(kind)&&!full.some(f=>f.slot===s.id))open.push(s.id);}return open;
+  if(full.length<stacksFor(this.shift,this.o)&&open.length<1+this.h.crew.length){const kind=this.o.movedBy==='carried'?'bay':'spot';for(const s of this.slots)if(s.id.startsWith(kind)&&!full.some(f=>f.slot===s.id)&&!this.over(s.id))open.push(s.id);}return open;
  }
  get high(){return highOf(this.shift,this.o);}
  /** Row places still bare. */
@@ -243,6 +249,7 @@ export class ChairJob{
   if(Math.hypot(a.x,a.z)>.46){this.shy={to:a.to,t:1.1};this.aim=null;this.rev++;return;}
   if(!act&&!input.release)return;if(act)this.latch=true;if(Math.hypot(o.x,o.z)>CATCH){this.say({kind:'miss'});return;}
   if([...h.crew].some(c=>!pedestrianClear(c,[a.kind==='row'?chairSolid({...p,id:0}):stackSolid(p,'')]))){this.say({kind:'full',id:'crew'});return;}
+  if(a.kind==='stack'&&!this.stackAt(a.to)&&this.over(a.to)){this.say({kind:'full',id:'crew'});return;}
   a.x=o.x;a.z=o.z;a.drop=0;
  }
  private land(){
@@ -262,7 +269,7 @@ export class ChairJob{
    case 'lift':case 'two':{const c=this.chair(o.of as number);c.at='you';delete c.tip;this.shedLitter(c);this.say({kind:'lift',n:this.hands.length});break;}
    case 'take':{const s=this.stackAt(o.of as string)!,i=s.items.pop()!;this.chair(i.id).at='you';if(!s.items.length)h.stacks.splice(h.stacks.indexOf(s),1);this.shy={to:'*',t:.2};this.say({kind:'lift',n:this.hands.length});break;}
    case 'square':for(const i of this.stackAt(o.of as string)!.items)i.dx=i.dz=0;this.say({kind:'square'});break;
-   case 'trolley':case 'bin':{h.push=o.id;this.grab(this.ride);this.vel={x:0,z:0};if(o.id==='bin')this.follow(this.ride);this.say({kind:o.id==='bin'?'bin':'grab'});break;}
+   case 'trolley':case 'bin':{h.push=o.id;this.grab(this.ride);this.vel={x:0,z:0};this.say({kind:o.id==='bin'?'bin':'grab'});break;}
    case 'curtain':h.open=true;this.say({kind:'curtain',at:CURTAIN.handle});break;
    case 'broom':h.broom=true;this.say({kind:'broom'});break;
    case 'shovel':h.binned+=h.bits.length;h.bits=[];h.broom=false;this.say({kind:'shovel',at:HEAP});break;
@@ -280,16 +287,20 @@ export class ChairJob{
  private drop(r:Rig){const l=this.load(r);if(r.tipping&&l){l.slot=r.tipping;r.cart.tilt=0;}r.tipping='';r.speed=r.swing=0;this.rev++;}
  /** Every mover back where it started. */
  private park(){const h=this.h;[h.trolley,...h.crew.map(c=>c.cart)].forEach((c,i)=>Object.assign(c,i?CARTS[i-1]:TROLLEY_HOME,{tilt:0}));for(const r of this.rigs){r.speed=r.swing=0;r.tipping='';}this.rev++;}
- private follow(r:Rig,dt=1){
-  const bin=r===this.ride&&this.h.push==='bin',b=bin?this.h.bin:r.cart,q=bin?ahead(b,0,BIN.handle):handleOf(r.cart);r.join=Math.min(1,r.join+dt/.25);
-  if(r.join<1){const u=r.join*r.join*(3-2*r.join);r.me.x=r.from.x+(q.x-r.from.x)*u;r.me.z=r.from.z+(q.z-r.from.z)*u;r.me.yaw=turned(r.me.yaw+turned(b.yaw-r.me.yaw)*Math.min(1,dt*14));}else{r.me.x=q.x;r.me.z=q.z;r.me.yaw=b.yaw;}
+ private follow(r:Rig,dt:number){
+  const bin=r===this.ride&&this.h.push==='bin',b=bin?this.h.bin:r.cart,q=bin?ahead(b,0,BIN.handle):handleOf(r.cart);const off=turned(b.yaw-r.me.yaw),was=r.join;r.join=Math.min(Math.abs(off)>.06?.98:1,r.join+dt/.35);
+  if(r.join<1){const u=r.join*r.join*(3-2*r.join);const to={x:r.from.x+(q.x-r.from.x)*u,z:r.from.z+(q.z-r.from.z)*u},l=bin?this.solids('bin'):this.around(r);
+   // Somebody has stepped in between: wait for them to pass.
+   if(pedestrianClear(to,l)||!pedestrianClear(r.me,l)){r.me.x=to.x;r.me.z=to.z;}else r.join=was;
+   r.me.yaw=turned(r.me.yaw+clamp(off,-dt*7,dt*7));}else{r.me.x=q.x;r.me.z=q.z;r.me.yaw=b.yaw;}
  }
  /** Leaning a mover over or standing it up, if there is room for whoever holds it. */
- private lean(r:Rig,by:number){const t=clamp(r.cart.tilt+by,0,.72);if(t>r.cart.tilt&&this.blocks(r,r.cart,t)&&!this.blocks(r,r.cart))return false;r.cart.tilt=t;return true;}
+ private lean(r:Rig,by:number){const t=clamp(r.cart.tilt+by,0,.72);if(t!==r.cart.tilt&&this.blocks(r,r.cart,t)&&!this.blocks(r,r.cart))return false;r.cart.tilt=t;return true;}
  /** The last few centimetres: the frame squares itself to the tape. True once it is there. */
  private settle(r:Rig,d:Dock,dt:number){const t=r.cart,k=Math.min(1,dt*9),n={x:t.x+(d.pose.x-t.x)*k,z:t.z+(d.pose.z-t.z)*k,yaw:turned(t.yaw+turned(d.pose.yaw-t.yaw)*k)};r.speed=r.swing=0;if(!this.blocks(r,n))Object.assign(t,n);return gap(t,d.pose)<.012&&Math.abs(turned(d.pose.yaw-t.yaw))<.02;}
  /** Tipping a stack back on to the wheels, and standing it up again. True while that is going on, when nothing rolls. */
  private heave(r:Rig,dt:number,act:boolean):boolean{
+  if(r.join<1){this.follow(r,dt);return true;}
   const c=r.cart,mine=r===this.ride;let l=this.load(r);
   if(r.tipping&&l){
    r.speed=0;if(act)this.lean(r,dt*.55);
@@ -300,13 +311,18 @@ export class ChairJob{
   }
   const g=act||l&&c.tilt<MOVER.balance-.1?this.grip(r):null,d=g?this.dock(r):null;
   if(d&&act){
-   if(!l){if(this.lean(r,-dt*1.6)&&this.settle(r,d,dt)&&c.tilt<=0){l=this.stackAt(d.id)!;l.slot=r.id;r.tipping=d.id;r.over=false;r.sway={x:0,z:0,vx:0,vz:0};this.rev++;}}
+   if(!l){if(this.lean(r,-dt*1.6)&&this.settle(r,d,dt)&&c.tilt<=0){l=this.stackAt(d.id)!;l.slot=r.id;this.rev++;
+     // Somebody is right beside it: wait until they are clear.
+     if(this.blocks(r,c)){l.slot=d.id;this.rev++;this.follow(r,dt);return true;}
+     r.tipping=d.id;r.over=false;r.sway={x:0,z:0,vx:0,vz:0};this.rev++;}}
    else{this.settle(r,d,dt);c.tilt=Math.max(0,c.tilt-dt*.6);if(!c.tilt){Object.assign(c,d.pose);l.slot=d.id;r.to='';this.turn=mine?'crew':'you';if(mine){this.latch=true;this.say({kind:'unload',at:d.pose});}this.rev++;}}
    this.follow(r,dt);return true;
   }
   const want=l?MOVER.balance:MOVER.ride;this.lean(r,clamp(want-c.tilt,-dt*.9,dt*.9));return false;
  }
  private drive(r:Rig,dt:number,input:Input){
+  // Both hands on and facing the way it goes, before anything rolls.
+  if(r.join<1){this.follow(r,dt);return;}
   const h=this.h,mine=r===this.ride,bin=mine&&h.push==='bin',b:Pose=bin?h.bin:r.cart,m=Math.min(1,Math.hypot(input.x,input.z)),full=!bin&&!!this.load(r),way=Math.atan2(input.x,input.z),d=turned(way-b.yaw),dock=bin?null:this.dock(r),f=dock?this.fit(dock,r):null;
   // The arms are in under a stack: straight in, or straight back out.
   const inside=!bin&&!full&&h.stacks.some(s=>s.items.length>0&&!s.slot.startsWith('trolley')&&under(b,this.poseOf(s.slot))&&gap(b,this.poseOf(s.slot))<MOVER.dock+.56);
@@ -344,6 +360,7 @@ export class ChairJob{
    w.seen+=dt;if(!this.load(r)&&w.seen<(this.h.stage==='rows'||this.theirs()?.8:7))return false;
    // One mover on the go at a time, so nobody has to back up for anybody.
    if(this.rigs.some(o=>o!==r&&this.pushes(o)))return false;
+   if(this.blocks(r,r.cart)){w.seen=-3;return false;}
    w.goal=0;w.to='';const q=handleOf(r.cart);if(!go(q,.3)){if(w.stuck>4){w.stuck=0;w.seen=-6;}return true;}
    c.push=true;this.grab(r);w.push=new Pusher();return true;
   }

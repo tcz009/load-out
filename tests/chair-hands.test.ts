@@ -26,6 +26,11 @@ describe('hands on the chairs',()=>{
   hall.sync(0,j,0,false,true);const from=hall.rolled(0);go(0,1,1.5);expect(on).toBeGreaterThan(1);go(.8,.6,1);expect(h.trolley.yaw).toBeGreaterThan(.2);const n=hall.rolled(0).map((v,k)=>v-from[k]);n.forEach((v,k)=>expect(v).toBeCloseTo(arc[k],3));expect(n[1]).toBeGreaterThan(n[0]);
  });
  const worst=(j:ChairJob)=>hall.grips(j).reduce((n,g)=>({gap:Math.max(n.gap,g.gap),arm:Math.max(n.arm,g.arm)}),{gap:0,arm:0});
+ it('whoever takes hold of the mover turns to it at a walking pace, from any way round, before it rolls',()=>{
+  for(const from of [0,1.6,Math.PI,-2.2]){const s=SHIFTS[0],h=newHall(s);h.stage='chairs';h.chairs.slice(0,8).forEach(c=>{c.at='stack';});h.stacks=[{slot:'spot-1',items:h.chairs.slice(0,8).map(c=>({id:c.id,dx:0,dz:0}))}];const q=ahead(h.trolley,.2,-.75);Object.assign(h.me,q,{yaw:h.trolley.yaw+from});const j=new ChairJob(h);let most=0,step=0;const at={...h.trolley};
+   for(let i=0;i<150&&j.ride.join<1||!h.push&&i<150;i++){const w={...h.me};j.step(1/60,{x:0,z:0,act:true});most=Math.max(most,Math.abs(Math.atan2(Math.sin(h.me.yaw-w.yaw),Math.cos(h.me.yaw-w.yaw)))*60);step=Math.max(step,Math.hypot(h.me.x-w.x,h.me.z-w.z)*60);expect(h.trolley).toMatchObject({x:at.x,z:at.z});}
+   expect(h.push,'from '+from).toBe('trolley');expect(j.ride.join).toBe(1);expect(most).toBeLessThan(7.5);expect(step).toBeLessThan(3);}
+ });
  it('both hands are on the chair while it is lined up, from every side and at every height, and follow the finger',()=>{
   const seen:string[]=[];for(let high=0;high<8;high++)for(let k=0;k<8;k++){
    const j=over(high,k*Math.PI/4);hall.lay(j);let gap=0,arm=0;
