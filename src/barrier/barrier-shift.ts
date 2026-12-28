@@ -25,6 +25,7 @@ import {disposePlantTree,loadPlantArt} from '../plant/native-plant';
 import { addBox, addCylinder } from '../forklift/forklift-rigs';
 import { kitModel, loadKitModels } from '../truss/kit-models';
 import type { AudioEngine } from '../game/audio';
+import {CrewChat} from '../game/crew-chat';
 import {JobSound} from '../game/job-sound';
 import './barrier-shift.css';
 import {LogisticsShift,preloadLogistics} from './logistics-shift';
@@ -185,9 +186,10 @@ class BarrierJob {
  private time=0;
  private abort=new AbortController();
  private observer:ResizeObserver;
+ private readonly chat:CrewChat<'barrier'>;
  private readonly sound:JobSound;private buggyAt=DELIVERY_FROM;
  constructor(host:HTMLElement,private audio:AudioEngine,private onExit:()=>void,private job:Job,private directFork?:FleetGlb,dressing?:Promise<T.Group>,private delivery?:DeliveryBuggy){
-  this.sound=new JobSound(audio);
+  this.sound=new JobSound(audio);this.chat=new CrewChat(audio,'barrier');
   const venue=compactBarrierVenue(job.id,job.level??1);
   this.crew=makeMojoCrew('crew',job.id==='mojo'?2:1);
   this.root=document.createElement('section');this.root.className='bc-shift';this.root.dataset.job=barrierKey(job.id,job.level??1);this.root.dataset.crewCount=String(this.crew.actors.length);this.root.dataset.kitArt=job.id==='mojo'?'articulated-pit':job.id==='ped'||job.id==='heras'?'detailed-native':'review-glb';this.root.dataset.venue=venue.id;this.root.dataset.venueScale=String(venue.scale);this.root.dataset.venueProfile=venue.profile;this.root.dataset.stockCount=String(job.slots.length);if(directFork)this.root.dataset.kitArt='canonical-direct-ped';
@@ -347,7 +349,7 @@ class BarrierJob {
   }
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();this.onExit();}},{signal:this.abort.signal});
   this.sync();
-  this.audio.requestVoice([this.job.level?'gaffer.festival.plan':'gaffer.barrier.'+this.job.id+'_intro'],{force:true});
+  this.audio.requestVoice([this.job.level?'gaffer.festival.plan':'gaffer.barrier.'+this.job.id+'_intro'],{force:true});this.chat.at('begin',()=>!this.open);
  }
  private moveGhost(e:PointerEvent){
   const rect=this.renderer.domElement.getBoundingClientRect(),next=this.job.slots[this.fitted.length];if(!next)return;
@@ -377,6 +379,7 @@ class BarrierJob {
  }
  private crewRest(i:number){if(this.directPed)return this.directPed.crewRest.clone();if(this.pit)return this.pit.rest(i);if(this.met)return this.met.rest();return RACK.clone().add(new T.Vector3(this.crew.actors.length===1?0:i?1.02:-1.02,0,this.job.id==='met'||this.job.id==='heras'?2.35:1.78));}
  private reset(){
+  this.chat.reset();
   this.fitted=[];this.move=undefined;this.walkBack=undefined;this.preparedPed=null;this.directPed?.reset();this.pit?.reset();this.met?.reset();this.selected=false;this.open=false;this.inspection=false;this.striking=false;this.finished=false;this.bay=null;this.orientation='along';this.correction='';this.time=0;
   this.sound.hush();this.gate.forEach(g=>g.rotation.y=0);this.delivery?.place(DELIVERY_FROM);for(const l of this.stageLights){const m=l.material as T.MeshStandardMaterial;m.emissive.set('#000000');m.emissiveIntensity=0;}this.guests.root.visible=false;this.restock();this.sync();this.audio.requestVoice([this.job.level?'gaffer.festival.plan':'gaffer.barrier.'+this.job.id+'_intro'],{force:true});this.pick.focus({preventScroll:true});
  }
@@ -491,7 +494,7 @@ class BarrierJob {
   if(p==='work'&&this.open){if(this.job.level===3)return;this.pick.hidden=false;this.pick.textContent='Begin get-out';this.progress.textContent='GATES OPEN';this.comms.textContent='Queue is ready. Begin get-out when the show is finished.';return;}
   if(p==='work'&&this.striking){if(this.job.level)return;this.progress.textContent=(this.stack.length-count)+' / '+this.stack.length+' RETURNED';this.comms.textContent='Return the same counted barriers to their nested stock positions.';if(!this.move&&count){this.pick.hidden=false;this.pick.textContent='Return barrier';}return;}
   const label=labels[p];if(label){this.comms.textContent=label[1];if(label[0]&&!d.busy){this.pick.hidden=false;this.pick.textContent=label[0];}}
-  if(p==='complete'){this.progress.textContent='SHIFT COMPLETE · ALL '+this.stack.length+' RETURNED';this.restart.hidden=false;this.root.dataset.phase='complete';}
+  if(p==='complete'){this.progress.textContent='SHIFT COMPLETE · ALL '+this.stack.length+' RETURNED';this.restart.hidden=false;this.root.dataset.phase='complete';this.chat.at('returned');}
   else if(p!=='work')this.root.dataset.phase=p;
  }
  /** The delivery has not backed out of the lane yet, so nobody starts work in it. */
@@ -573,9 +576,10 @@ class BarrierJob {
  private finishMove(m:Move){
   if(m.solo){m.panel.rotation.y=m.solo.toYaw;this.root.dataset.soloGripActive='false';}
     if(!m.run)m.panel.position.copy(m.to);this.move=undefined;
-    if(m.reverse){this.fitted.pop();this.landed(m.index);if(this.directPed){this.directPed.startRepack(this.stack.length-1-m.index);}else if(this.striking&&!this.fitted.length){this.striking=false;this.finished=true;recordBarrierProgress(this.job.id,this.job.level??1);this.audio.play('complete');}}
+    if(m.reverse){this.fitted.pop();this.landed(m.index);if(this.directPed){this.directPed.startRepack(this.stack.length-1-m.index);}else if(this.striking&&!this.fitted.length){this.striking=false;this.finished=true;recordBarrierProgress(this.job.id,this.job.level??1);this.audio.play('complete');this.chat.at('returned',()=>this.finished);}}
     else{
      this.fitted.push(m.panel);this.landed(m.index);
+     if(this.job.slots.length>2&&this.fitted.length===Math.ceil(this.job.slots.length/2))this.chat.at(this.crew.actors.length>1?'half-pair':'half-solo',()=>!this.open&&!this.correction);
      if(this.fitted.length===this.job.slots.length){if(this.job.level)this.inspection=true;else this.completeBuild();}
     }
     const here=this.crew.actors.map(a=>a.root.position.clone().setY(0));
@@ -712,7 +716,7 @@ class BarrierJob {
   this.guests.commit();
  }
  destroy(){
-  this.sound.dispose();this.abort.abort();this.observer.disconnect();
+  this.chat.destroy();this.sound.dispose();this.abort.abort();this.observer.disconnect();
   this.directPed?.dispose();this.guests.dispose();this.delivery?.dispose();this.show?.dispose();
   this.pit?.dispose();this.met?.dispose();
   for(const m of this.stack)if(!m.userData.ownedTrainingArt)this.scene.remove(m); // Shared model resources belong to the game kit cache.

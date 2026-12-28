@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { WIRELESS_PARTS,SOUNDCHECK_STEPS,wirelessPart } from '../truss/wireless-comms-kit';
 import { KIT_MODEL_URLS,KIT_COMPONENT_THUMBNAILS } from '../truss/kit-bench';
 import type { AudioEngine } from '../game/audio';
+import {CrewChat} from '../game/crew-chat';
 import {JobSound} from '../game/job-sound';
 import '../barrier/barrier-shift.css';
 import './soundcheck.css';
@@ -29,8 +30,9 @@ export class Soundcheck{
  private modelGroups:T.Group[]=[new T.Group(),new T.Group(),new T.Group()];private stock:T.Group[]=[];
  private ghost?:T.LineSegments;private move?:Move;private bars:T.Mesh[]=[];private elapsed=0;
  private readonly sound:JobSound;
+ private readonly chat:CrewChat<'soundcheck'>;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>){
-  this.sound=new JobSound(audio);
+  this.sound=new JobSound(audio);this.chat=new CrewChat(audio,'soundcheck');
   this.root=document.createElement('section');this.root.className='bc-shift wc-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Soundcheck &amp; Comms</h2></div><button data-wc="exit" aria-label="Back to Home">Back</button></header><div class="bc-view wc-view"><div class="wc-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="wc-count"></small><p data-testid="wc-message" aria-live="polite"></p></div><div class="wc-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.wc-view')!;this.actions=this.root.querySelector('.wc-actions')!;this.plan=this.root.querySelector('.wc-plan')!;
@@ -80,6 +82,7 @@ export class Soundcheck{
  private check(f:Family){
   if(f!==families[this.family]){this.audio.play('invalid');this.warning='That is the wrong virtual test route. Match it to the station.';this.refresh();return;}
   this.warning='';this.checked++;this.audio.stopVoice();this.audio.play('complete');
+  if(this.checked===1)this.chat.at('first');else if(this.checked===families.length)this.chat.at('ready');
   if(this.checked===families.length){markCrew('Soundcheck');this.phase='ready';}
   else{this.family++;this.phase='issue';this.prepare();}
   this.refresh();this.resize();
@@ -108,14 +111,14 @@ export class Soundcheck{
   this.camera.position.set(.47,2.0,2.55);this.camera.lookAt(0,.57,-.03);Object.assign(this.camera,{left:-hh*aspect,right:hh*aspect,top:hh,bottom:-hh});this.camera.updateProjectionMatrix();
   this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(w,h,false);
  }
- private reset(){for(const g of this.stock)g.removeFromParent();this.stock=[];this.index=0;this.family=0;this.checked=0;this.phase='issue';this.warning='';this.prepare();this.refresh();}
+ private reset(){this.chat.reset();for(const g of this.stock)g.removeFromParent();this.stock=[];this.index=0;this.family=0;this.checked=0;this.phase='issue';this.warning='';this.prepare();this.refresh();}
  update(dt:number){
   if(this.move){const m=this.move;m.t+=dt;const t=Math.min(1,m.t/m.length);m.model.position.lerpVectors(m.from,m.to,t*t*(3-2*t));if(t===1){this.move=undefined;m.done();}}
   this.elapsed+=dt;for(const [i,light] of this.bars.entries()){const family=Math.floor(i/5),on=family<this.checked;const mat=light.material as T.MeshStandardMaterial;mat.emissive.set(on?colours[families[family]]:'#000000');mat.emissiveIntensity=on?(this.phase==='ready'?.7+.5*Math.sin(this.elapsed*4+i):.65):0;light.scale.y=on?1.0+.25*Math.sin(this.elapsed*5+i):1;}
   this.renderer.render(this.scene,this.camera);
  }
  destroy(){
-  this.sound.dispose();
+  this.sound.dispose();this.chat.destroy();
   document.body.style.removeProperty('--wc-footer-h');this.abort.abort();this.observer.disconnect();this.clearGhost();
   const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),textures=new Set<T.Texture>();
   const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const v of Object.values(m))if(v instanceof T.Texture)textures.add(v);}}});

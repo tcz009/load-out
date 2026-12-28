@@ -61,6 +61,17 @@ Every manifest event is accounted for in [`src/ui/cue-audit.ts`](../src/ui/cue-a
 - **Idle and reactions:** seeded irregular blink gaps (1.7–2.4 s 14%, 2.6–5.0 s typical, 5.0–6.7 s 14%, ~16% double blinks), breathing/head/gaze/brow micro-motion; reaction priority `cheer > wave > point > shrug > nod > idle`, same-reaction refresh, higher pre-empts, lower queues (max 2, TTL 2.5 s) with eased arms/brows/eyes/shoulder/cheer bounce.
 - **Subtitles visually audited:** 16 screenshots at 390×844 and 320×568 across Home, settings, career, crew, game, showroom, Forklift and Truss. All inside viewport, no clipping/overflow, no protected-chrome overlap (one trivial empty legacy badge on Truss). See [previews/audio-v2.3/README.md](previews/audio-v2.3/README.md) and `_layout-report.json`. Also fixed Gaffer y under reduced motion (was `GROUND_Y=-1.1`; now 0) and caption auto-hide guard.
 
+### 1.6 Crew voices
+
+The rest of the crew can speak as well as Jim. There is still one voice system: `AudioEngine.requestVoice()`, one player, one caption.
+
+- **One data file.** `src/game/audio-data/crew-voices.json` holds every crew line by id (`terry-start`): person, words, file, length and sha256. Captions, triggers, the audio check and the media index all read it. Do not edit it by hand.
+- **Changing a line.** Record it in the private voice index, then run `npm run crew-voices:import -- <path to voice-index.json>` (add `--dry` to look first, or set `CREW_VOICE_INDEX` instead of the path). Only changed clips are copied to `public/audio/packs/crew/`, clips no longer in the index are removed, and the audio and media lists are rebuilt. A line that is not marked `recorded` in the index stays caption only. The first part of the hash is in the clip's address, so players who already have the game fetch the new clip, not their saved one.
+- **Who and where.** People are in `src/game/crew-speakers.ts`; `CREW_PLACES` in `src/game/crew-chat.ts` says which line belongs to which moment of which job. The Operations Manual's media index lists each line with its places. The medic is registered but has no fitting place yet.
+- **Rules.** Crew lines are optional chat. Off and quiet silence them; cooldowns and no-repeat apply. Any work line of Jim's cuts them off at once, his jokes wait for them to finish, and they stop for reversing beepers, horns and wrong-move sounds. `force` does nothing for them.
+- **Jim keeps still.** `getVoicePlaybackState()` is Jim's clock only and reads idle while anyone else talks, so no scene can move his mouth or hands for them.
+- **No recording, no voice.** The caption shows with the person's own name and role; nothing is fetched and nobody else's voice is used.
+
 ## 2. Settings and persistence
 
 `loadout.save.v1` is unchanged; `normaliseSave()` expands old saves and clamps new values. Settings → Sound:

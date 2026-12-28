@@ -1,5 +1,7 @@
 ## Unreleased — Barrier shifts follow the real job order
 
+- The living festival has VIP arrivals: a saloon, a stretch limousine and a blacked-out minibus drive in, stop at the drop-off, let their guests out and leave or park. On the finished Field to Festival site they stop at a red carpet beside the bar marquee.
+- Guests drop cups, plates, trays, bottles, cans and napkins where they eat and stand. The cleaning crew walks round, sweeps them up and empties the sack in a bin, and the counts on screen always add up.
 - Blueprint has three steps on the 3D Studio and the drawing desk: **Design it, Try it, Build it**. Try it says in plain words whether the rig stands up and switches its show on. Files and imports moved under More.
 - Fix: LED screens can be hung from a clamp by hand. The game never offered a spot for the first one, so the ready-made LED wall stuck at 8 of 16 parts.
 - A Blueprint design that passes can be taken to Own Your Event as one set of kit. A saved event keeps its own copy, whatever happens to the drawing.
@@ -10,6 +12,7 @@
 - Jim walks from a real person's recorded steps: heels land, toes push off, boots stay planted, and he settles into a stop. On the spot he steps round to face you.
 - On some shifts Jim has his own mug of tea. In the career he carries it in; in Forklift Frenzy it stands on his kit case and he picks it up for a sip.
 - On every third Forklift Frenzy shift Jim walks out to his own forklift behind the yard, climbs up, drives a lap, parks and comes back. With the controls left alone the follow view turns to watch him. Not under reduced motion.
+- Jim's head is remade to match his approved front view and the app icon: skin with pores, stubble and the dimple in his chin, bright eyes, a proper mouth with teeth, combed moustache, wavy hair greying at the temples, real ears, a new hard hat and collar. Lines round his eyes, on his forehead and under his lip come and go with his wink, brows and grin. He smiles with his mouth shut at rest, talks with his whole face, and saves the wink and big grin for hello, thumbs up and praise. His own soft light follows each job.
 - Hands-on barrier shifts: textured ground, trees, perspective camera, seated guests and new lights in place of the flat view.
 - Front of Stage, all three shifts: folded sections come off the black wheeled dolly between two people, open on their mark and bolt to the next one from a counted hardware tin. The strike is the reverse. Sections are drawn at their true 1 m width.
 - Peds, second and third shifts: the strapped pack comes in on the F25 and is strapped up and collected afterwards, as in the first.

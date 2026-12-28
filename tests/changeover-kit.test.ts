@@ -3,6 +3,10 @@ import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {listAssets} from '../src/assets';
+import {F25} from '../src/plant/forklift-motion';
+import {STILLAGE} from '../src/barrier/steelshield-moves';
+import {STEEL_CARGO} from '../src/barrier/steelshield-drive';
+import {PED_CARGO} from '../src/stadium-exterior/station-drive';
 
 /** The kit for Band Changeover and Truss and Hoists: real files, real sizes, and the moving parts the jobs will ask for by name. */
 const LEGS=['FL','FR','BL','BR'],rolling=LEGS.flatMap(k=>['Leg_'+k,'Castor_'+k,'Wheel_'+k,'Brake_'+k]);
@@ -29,6 +33,12 @@ const KIT:Record<string,{size:[number,number,number];tris:number;nodes:string[];
  'event-mat':{size:[1.22,.04,1.22],tris:900,nodes:['Mat','Fastener_1','Fastener_2','Fastener_3','Fastener_4']},
  'event-mat-pallet':{size:[2.45,1.28,1.24],tris:1900,nodes:['Pallet','Stack_A','Stack_B','Straps']},
  'event-mat-field':{size:[4.472,.038,4.472],tris:40,nodes:['EventMatField']},
+ 'strapping-tool':{size:[.099,.212,.387],tris:2000,nodes:['Body','TensionLever','SealLever','Grip','StrapPath','TensionLever_Hold','SealLever_Hold']},
+ 'strapping-trolley':{size:[.534,1.017,.885],tris:6500,nodes:['Frame','Reel','Wheel_L','Wheel_R','StrapTail','ToolTray','Handle']},
+ 'pallet-strap-loop':{size:[.052,1.166,1.24],tris:600,nodes:['Strap','Buckle'],held:true},
+ 'strap-offcut':{size:[.032,.037,.436],tris:150,nodes:['Strap']},
+ 'fork-extensions':{size:[.912,.08,1.89],tris:1700,nodes:['Sleeve_L','Sleeve_R','Pin_L','Pin_R']},
+ 'fork-extensions-stored':{size:[.521,.155,1.92],tris:1800,nodes:['Sleeve_L','Sleeve_R','Pin_L','Pin_R','Bearers']},
  'crew-phone':{size:[.074,.15,.012],tris:900,nodes:['Body','Screen'],held:true},
 };
 const bytes=(id:string)=>readFileSync(`public/assets/festival-kit/models/${id}.glb`);
@@ -79,6 +89,29 @@ describe('changeover and hoist kit',()=>{
   const p=models['event-mat-pallet'],a=p.getObjectByName('Stack_A') as T.Mesh,b=p.getObjectByName('Stack_B') as T.Mesh;expect(a.geometry).toBe(b.geometry);
   const ix=a.geometry.index!,y=a.geometry.attributes.position,per=ix.count/30;expect(per).toBe(66);
   for(const n of [1,12,30]){let top=0;for(let i=0;i<per*n;i++)top=Math.max(top,y.getY(ix.getX(i)));expect(top).toBeCloseTo(n*.038,2);}
+ });
+ it('puts one strap exactly where the pallet has its own, tight as supplied',()=>{
+  const own=new T.Box3().setFromObject(models['event-mat-pallet'].getObjectByName('Straps')!,true),strap=models['pallet-strap-loop'].getObjectByName('Strap') as T.Mesh,buckle=models['pallet-strap-loop'].getObjectByName('Buckle') as T.Mesh;
+  // The mesh's own bounding box also takes in the slack shape, so measure the tight points alone.
+  const b=new T.Box3().setFromBufferAttribute(strap.geometry.attributes.position as T.BufferAttribute).applyMatrix4(strap.matrixWorld);
+  expect(b.max.y).toBeCloseTo(own.max.y,3);expect(b.min.z).toBeCloseTo(own.min.z,3);expect(b.max.x-b.min.x).toBeCloseTo(.032,3);expect(b.min.y).toBeLessThan(own.min.y);
+  for(const m of [strap,buckle]){expect(m.morphTargetDictionary).toHaveProperty('Slack');expect(m.morphTargetInfluences).toEqual([0]);}
+ });
+ it('turns each strapping lever about its own pin and leaves the strap a way through',()=>{
+  const m=models['strapping-tool'],up=(n:string)=>m.getObjectByName(n)!.getWorldPosition(new T.Vector3()),seal=m.getObjectByName('SealLever')!,start=up('SealLever_Hold').y;
+  expect(up('StrapPath').y).toBeCloseTo(.0105,3);expect(up('Grip').z).toBeLessThan(-.15);seal.rotation.x=1;m.updateMatrixWorld(true);expect(up('SealLever_Hold').y).toBeLessThan(start-.06);seal.rotation.x=0;m.updateMatrixWorld(true);
+  const reel=models['strapping-trolley'].getObjectByName('Reel') as T.Mesh,b=new T.Box3().setFromObject(reel,true),c=reel.getWorldPosition(new T.Vector3());expect(Math.abs(b.min.y+b.max.y-2*c.y)).toBeLessThan(.006);expect(Math.abs(b.min.z+b.max.z-2*c.z)).toBeLessThan(.006);expect(b.min.y).toBeGreaterThan(.03);
+ });
+ it('slides the fork sleeves over the F25 forks and into both carriers',()=>{
+  const m=models['fork-extensions'],l=m.getObjectByName('Sleeve_L') as T.Mesh,r=m.getObjectByName('Sleeve_R') as T.Mesh,mesh=(o:T.Object3D)=>meshes(o).find(x=>!x.name.startsWith('Pin'))!;expect(mesh(l).geometry).toBe(mesh(r).geometry);
+  const inv=l.matrixWorld.clone().invert(),b=new T.Box3();for(const x of meshes(l)){if(x.name.startsWith('Pin')||x.parent?.name.startsWith('Pin'))continue;x.geometry.computeBoundingBox();b.union(x.geometry.boundingBox!.clone().applyMatrix4(x.matrixWorld).applyMatrix4(inv));}
+  const fork=F25.tip-F25.face,cover=fork/b.max.z,high=b.max.y-b.min.y,half=b.max.x;
+  expect(F25.face+b.max.z).toBeCloseTo(3.3,3);expect(cover).toBeGreaterThan(.6);expect(fork/(b.max.z-b.min.z)).toBeGreaterThan(.6);
+  // A ray straight in at each corner of the fork must run clear to beyond the fork tip.
+  const ray=new T.Raycaster(),parts=meshes(l).filter(x=>!x.name.startsWith('Pin')&&!x.parent?.name.startsWith('Pin'));
+  for(const x of [-F25.tineHalf,F25.tineHalf])for(const y of [-.0005,-F25.tine]){ray.set(new T.Vector3(x,y,-.2).applyMatrix4(l.matrixWorld),new T.Vector3(0,0,1));const hit=ray.intersectObjects(parts,false)[0];expect(hit,`${x} ${y}`).toBeTruthy();expect(hit.distance-.2).toBeGreaterThan(fork);}
+  const pocket=STILLAGE.top-STEEL_CARGO.channelBottom;expect(pocket-high).toBeGreaterThan(.05);expect(PED_CARGO.slab-PED_CARGO.channelBottom-high).toBeGreaterThan(.05);
+  for(const [cargo,at] of [[STEEL_CARGO,STILLAGE.pocket],[PED_CARGO,PED_CARGO.tineAt]] as const)for(const [x,h] of cargo.channelWalls)expect(Math.abs(at-Math.abs(x))-h-half,`wall ${x}`).toBeGreaterThan(.03);
  });
  it('draws a drone in few enough pieces to repeat hundreds of times',()=>{
   const m=meshes(models['show-drone']);expect(new Set(m.map(x=>x.geometry)).size).toBe(4);

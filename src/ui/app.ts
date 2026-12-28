@@ -13,6 +13,8 @@ import type {PontoonJob} from '../pontoon/pontoon-job';
 import type {DroneJob} from '../drone/drone-job';
 import type {NyeJob} from '../nye/nye-job';
 import type {RiversideJob} from '../nye/riverside-job';
+import type {StadiumPyroJob} from '../nye/stadium-pyro-job';
+import type {ToiletJob} from '../toilets/toilet-job';
 import type {TourDayJob} from '../touring/tour-day-job';
 import { HELP_VIDEOS, helpVideoLibraryHtml, helpVideoUrl } from './help-videos';
 import './help-videos.css';
@@ -55,6 +57,8 @@ import type { CableCrew } from '../cable/cable-crew';
 import type { BarrierShift } from '../barrier/barrier-shift';
 import type { TelehandlerSideJob } from '../telehandler/side-job';
 import type { FollowspotJob } from '../followspot/followspot-job';
+import { CrewChat } from '../game/crew-chat';
+import { crewLabel } from '../game/crew-speakers';
 import { AudioEngine, ALL_GAFFER_CUES, type SfxName } from '../game/audio';
 import { isBanterFrequency, type AudioPreferences, type BanterFrequency } from '../game/audio-preferences';
 import {
@@ -408,6 +412,9 @@ export class LoadOutApp {
   private readonly subtitles: SubtitleLayer;
   /** Last voice cue delivered by the core engine (drives mouth + debug state). */
   private voiceDelivery: VoiceDelivery | null = null;
+  /** A crew member's line. Kept apart from Jim's, so nothing of his reacts to it. */
+  private crewDelivery: VoiceDelivery | null = null;
+  private readonly crewChat = new CrewChat(this.audio, 'loading');
   /** Cue one-offs already delivered in the current shift. */
   private saidCues = new Set<string>();
   /** Cues waiting for the current voice line / result moment to finish. */
@@ -484,7 +491,7 @@ export class LoadOutApp {
   private festivalJob: FieldToFestivalJob | null = null;
   private tourDayJob: TourDayJob | null = null;
   private stadiumJob: StadiumChangeoverJob | null = null;
-  private nyeJob: NyeJob | RiversideJob | null = null;
+  private nyeJob: NyeJob | RiversideJob | StadiumPyroJob | ToiletJob | null = null;
   private droneJob: DroneJob | null = null;
   private pontoonJob: PontoonJob | null = null;
   private followspot: FollowspotJob | null = null;
@@ -846,6 +853,27 @@ export class LoadOutApp {
 
   /** Core engine callback: a cue started, or speech ended / failed / was interrupted. */
   private onVoiceDelivery(delivery: VoiceDelivery | null): void {
+    if (delivery && delivery.speaker !== 'gaffer') {
+      this.crewDelivery = delivery;
+      this.subtitles.show({
+        speaker: crewLabel(delivery.speaker),
+        crew: delivery.speaker,
+        caption: delivery.caption,
+        event: delivery.event,
+        seconds: delivery.seconds,
+        audible: delivery.audible,
+        stillActive: () => this.crewDelivery === delivery,
+      });
+      this.logAudio('crew-voice', delivery.event);
+      return;
+    }
+    if (!delivery && this.crewDelivery) {
+      this.crewDelivery = null;
+      this.subtitles.hide();
+      // Later, because Jim may be taking the floor in this very call.
+      queueMicrotask(() => this.flushPendingCues());
+      return;
+    }
     this.voiceDelivery = delivery;
     if (delivery?.event !== 'truck.dispatch') {
       this.dispatchLineEnded?.();
@@ -1250,6 +1278,8 @@ export class LoadOutApp {
   }
 
   private showBubble(text: string, durationMs = 4800): void {
+    // Written guidance has the caption space to itself.
+    this.audio.hushCrew();
     const bubble = this.byId('gaffer-bubble');
     this.byId('gaffer-text').textContent = text;
     bubble.hidden = false;
@@ -1727,7 +1757,7 @@ export class LoadOutApp {
         <p class="tiny-note">Beta build: game mechanics and 3D presentation are still being developed. Expect further visual improvements.</p>
         <p>A Cockney Entertainment Game. LOAD IT. STACK IT. STRAP IT. SEND IT.</p>
         <p class="tiny-note">© 2026 Cockney Entertainment. All rights reserved.</p>
-        <p class="tiny-note">Jim’s walk is adapted from motion capture in The 100STYLE Dataset by Ian Mason (ianxmason.com/100style), used under CC BY 4.0.</p>
+        <p class="tiny-note motion-credit">Jim’s walk uses movement data from <a href="https://www.ianxmason.com/100style/" target="_blank" rel="noopener noreferrer">The 100STYLE Dataset - Ian Mason</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Modified: strides averaged and fitted to Jim.</p>
         <p class="safety-note">Weight, stacking and load-securing are simplified puzzle rules for fun. They are not professional load-planning or safety guidance.</p>
         <p class="tiny-note">Artwork and models are procedural or supplied studio assets. The LOAD OUT theme “Doors, Horn, Lovely” and the Night Shift score were made for the game with Suno. The Gaffer 100 voice pack and Yard effects library are original recordings made for LOAD OUT. No adverts. No pay-to-win.</p>
       </section>
@@ -2198,6 +2228,7 @@ export class LoadOutApp {
     this.rotateStreak = 0;
     this.runMistakes = 0;
     this.voiceDelivery = null;
+    this.crewChat.reset();
     this.hintNudgeMoves = null;
     this.hintNotice = null;
     this.play = null;
@@ -2822,13 +2853,13 @@ export class LoadOutApp {
     finally{this.overlayOpening=null;}
   }
 
-  private async openNyeCrew(riverside=false): Promise<void> {
+  private async openNyeCrew(shift:'pods'|'riverside'|'stadium'|'toilets'='pods'): Promise<void> {
     if(this.nyeJob||this.tourDayJob||this.venueJob||this.festivalJob||this.kitShowroom||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='venue';this.audio.stopVoice();
     try {
-      const Job=riverside?(await import('../nye/riverside-job')).RiversideJob:(await import('../nye/nye-job')).NyeJob;
+      const Job=shift==='toilets'?(await import('../toilets/toilet-job')).ToiletJob:shift==='stadium'?(await import('../nye/stadium-pyro-job')).StadiumPyroJob:shift==='riverside'?(await import('../nye/riverside-job')).RiversideJob:(await import('../nye/nye-job')).NyeJob;
       this.nyeJob=new Job(this.appEl,this.audio,{onExit:()=>{this.nyeJob?.destroy();this.nyeJob=null;this.audio.stopVoice();this.setMusic('menu');this.deactivateOverlay();},onShow:live=>this.setMusic(live?'timed':'menu')});
-      this.activateOverlay(this.nyeJob.root,riverside?'New Year’s Eve Pyro Crew and riverside lights':'London Eye NYE career preview',riverside?'open-nye-riverside':'open-nye-crew');
+      const [title,action]=({pods:['London Eye NYE career preview','open-nye-crew'],riverside:['New Year’s Eve Pyro Crew and riverside lights','open-nye-riverside'],stadium:['Stadium Pyro Crew on match night','open-stadium-pyro'],toilets:['Toilet Compound','open-toilet-compound']} as const)[shift];this.activateOverlay(this.nyeJob.root,title,action);
     }catch(error){console.error('NYE Crew could not open',error);this.toast('NYE Crew could not open. Try again.');}
     finally{this.overlayOpening=null;}
   }
@@ -3542,7 +3573,11 @@ export class LoadOutApp {
       case 'open-drone-crew':
         void this.openDroneCrew();return;
       case 'open-nye-riverside':
-        void this.openNyeCrew(true);return;
+        void this.openNyeCrew('riverside');return;
+      case 'open-stadium-pyro':
+        void this.openNyeCrew('stadium');return;
+      case 'open-toilet-compound':
+        void this.openNyeCrew('toilets');return;
       case 'open-nye-crew':
         void this.openNyeCrew();
         return;
@@ -4927,7 +4962,7 @@ export class LoadOutApp {
       // Screen ownership, not a manually maintained list of overlay instances.
       // Field to Festival owns its own rAF; Operations Manual needs no scene render.
       if (this.appEl.classList.contains('has-overlay')) {
-        this.telehandler?.update(dt);
+        this.telehandler?.update(dt, rawDt);
         this.followspot?.update(dt);
         this.barrierShift?.update(dt, rawDt);
         this.plantDrop?.update(dt, rawDt);
@@ -5011,7 +5046,7 @@ export class LoadOutApp {
     if(session.moves!==this.jimIdleMoves){this.jimIdleMoves=session.moves;this.jimIdleSeconds=0;}
     const safeIdle=!this.jimIntroPending&&!session.selected&&!this.gesture&&!this.activePointers.size&&!this.readyAnnounced&&session.timeLimitSec===null;
     const normal=this.save.settings.banterFrequency==='normal'||this.save.settings.banterFrequency==='chatty';
-    const noSpeech=!this.voiceDelivery&&!this.pendingCues&&!this.audio.getAudioDebugState().voice.busy;
+    const noSpeech=!this.voiceDelivery&&!this.crewDelivery&&!this.pendingCues&&!this.audio.getAudioDebugState().voice.busy;
     if(!this.jimVisitSpent&&normal&&phase==='ready'){
       this.jimIdleSeconds=safeIdle&&!this.voiceDelivery?this.jimIdleSeconds+dt:0;
       if(this.jimIdleSeconds>=35&&noSpeech){
@@ -5047,6 +5082,7 @@ export class LoadOutApp {
       if (play instanceof LevelSession && play.status === 'playing' && !play.paused && !this.modalKind) {
         this.tickTutorialCues(play);
         this.tickBanter();
+        this.tickCrewChat(play);
       }
     }
   }
@@ -5061,6 +5097,15 @@ export class LoadOutApp {
     }
     if (play.moves === 0 && play.hints === 0 && elapsed > 16) this.requestCues(['tutorial.hint']);
     if (play.moves > 0 && play.metrics().balance < 80) this.requestCues(['tutorial.balance']);
+  }
+
+  /** One word from the site crew half way through a load, when nothing is pressing. */
+  private tickCrewChat(play: LevelSession): void {
+    if (this.tutorial.active || play.timeLimitSec !== null || this.readyAnnounced || this.jimIntroPending || play.moves === 0) return;
+    const loaded = Object.entries(play.requiredCounts).reduce((sum, [id, count]) => sum + Math.min(count, play.placedCount(id)), 0);
+    if (play.requiredTotal < 4 || loaded * 2 < play.requiredTotal) return;
+    this.crewChat.at((this.playLevel?.number ?? 1) % 2 ? 'half-odd' : 'half-even', () =>
+      this.screen === 'game' && this.play === play && play.status === 'playing' && !play.paused && !this.modalKind && !this.readyAnnounced && !this.bubbleHideAt);
   }
 
   /** Core director schedule (monotonic seconds) if the engine exposes it. */
@@ -5097,7 +5142,7 @@ export class LoadOutApp {
   private tickBanter(): void {
     const mode = this.save.settings.banterFrequency;
     if (mode !== 'normal' && mode !== 'chatty') return;
-    if (this.screen !== 'game' || !this.play || this.play.status !== 'playing' || this.tutorial.active || this.modalKind || this.voiceDelivery) return;
+    if (this.screen !== 'game' || !this.play || this.play.status !== 'playing' || this.tutorial.active || this.modalKind || this.voiceDelivery || this.crewDelivery) return;
     const level = this.playLevel;
     if (!level) return;
     const now = performance.now();

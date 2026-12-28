@@ -11,15 +11,18 @@ export function groundAt(x:number,z:number,bumps:readonly Point[]=[]):number{
  for(const v of VANS){if(Math.abs(z-v.z)>.9)continue;const d=(x-v.x)*v.out;if(d>=RAMP||d<-4)continue;return d<=0?deckOf(v):deckOf(v)*(1-d/RAMP);}
  return 0;
 }
+/** What a job's own ground is like underfoot, and the way round what stands on it. */
+export type Site=Readonly<{ground:(x:number,z:number,bumps:readonly Point[])=>number;around:(corners:readonly Point[])=>Point[]}>;
 /** What each van covers with its ramp out, with room for shoulders. */
 const BODY=6.1,ROUND=.42;
 const blocks=VANS.map(v=>{const a=v.x-v.out*BODY,b=v.x+v.out*(RAMP+.1);return {x0:Math.min(a,b)-ROUND,x1:Math.max(a,b)+ROUND,z0:v.z-1.36-ROUND,z1:v.z+1.36+ROUND};});
-type Block=typeof blocks[number];
+export type Block=Readonly<{x0:number;x1:number;z0:number;z1:number}>;
 const inside=(p:Point,b:Block)=>p[0]>b.x0&&p[0]<b.x1&&p[1]>b.z0&&p[1]<b.z1;
 function crosses(p:Point,q:Point,b:Block):boolean{let lo=0,hi=1;for(const [s,d,a,c] of [[p[0],q[0]-p[0],b.x0,b.x1],[p[1],q[1]-p[1],b.z0,b.z1]]){if(Math.abs(d)<1e-6){if(s<=a||s>=c)return false;continue;}const u=(a-s)/d,w=(c-s)/d;lo=Math.max(lo,Math.min(u,w));hi=Math.min(hi,Math.max(u,w));}return hi-lo>1e-3;}
 /** The same corners, going round any van that stands in the way. A leg that
  * starts or ends at a van, on its ramp or beside it, is left as it was drawn. */
-export function aroundVans(corners:readonly Point[]):Point[]{
+export const aroundVans=(corners:readonly Point[])=>aroundBlocks(corners,blocks);
+export function aroundBlocks(corners:readonly Point[],blocks:readonly Block[]):Point[]{
  const out:Point[]=[corners[0]];
  for(const q of corners.slice(1)){
   const p=out.at(-1)!,b=blocks.find(b=>!inside(p,b)&&!inside(q,b)&&crosses(p,q,b));
@@ -52,9 +55,9 @@ const front=(yaw:number)=>V(Math.sin(yaw),0,Math.cos(yaw));
 export class RiversideMoves{
  /** Cable ramps lying across the crew's way. */
  bumps:readonly Point[]=[];
- private ground(x:number,z:number){return groundAt(x,z,this.bumps);}
+ private ground(x:number,z:number){return this.site.ground(x,z,this.bumps);}
  /** Everybody else on site, so nobody walks through anybody. */
- constructor(readonly verbs:CrewVerbs,private readonly crew:readonly Actor[],private readonly loaded:ReadonlySet<Actor>){}
+ constructor(readonly verbs:CrewVerbs,private readonly crew:readonly Actor[],private readonly loaded:ReadonlySet<Actor>,private readonly site:Site={ground:groundAt,around:aroundVans}){}
  /** Give way to loaded kit ahead, to a mate going the same way in front, and to
   * the one with the lower number when two set off side by side. */
  private inTheWay(a:Actor,yaw:number){
@@ -63,7 +66,7 @@ export class RiversideMoves{
    const ahead=l>.02?(x*f.x+z*f.z)/l:0;if(ahead>.35)return kit||Math.cos(o.root.rotation.y-yaw)>-.2;return ahead>-.45&&i<me;});
  }
  *walk(a:Actor,corners:readonly Point[],face:number|null=null,speed=2.35,each?:(d:number,track:Track)=>void):Script{
-  const p=a.root.position,track=new Track(aroundVans([[p.x,p.z],...corners]));let d=0,held=0;
+  const p=a.root.position,track=new Track(this.site.around([[p.x,p.z],...corners]));let d=0,held=0;
   while(d<track.length){const dt=yield,q=track.at(d);if(!this.loaded.has(a)&&held<3&&this.inTheWay(a,q.yaw)){held+=dt;this.verbs.step(a);continue;}
    d=Math.min(track.length,d+dt*speed*Math.min(1,.35+(track.length-d)*1.6));const n=track.at(d);p.set(n.x,this.ground(n.x,n.z),n.z);a.root.rotation.y=spin(a.root.rotation.y,n.yaw,Math.min(1,dt*10));each?.(d,track);if(!each)this.verbs.step(a);}
   if(face!==null)yield* this.turn(a,face);
@@ -109,4 +112,4 @@ export class Turnstile{private next=0;private serving=0;private readonly line:(T
  crowded(t:number,at:T.Vector3,gap=1.9){for(let k=0;k<t;k++){const o=this.line[k];if(o===undefined)return true;if(o&&Math.hypot(o.position.x-at.x,o.position.z-at.z)<gap)return true;}return false;}
  /** Everybody ahead has already gone past this place on the way to the van. */
  mayJoin(t:number,x:number,van:number){for(let k=0;k<t;k++){const o=this.line[k];if(o===undefined||o&&Math.abs(o.position.x-van)+1.9>Math.abs(x-van))return false;}return true;}
- ticket(){return this.next++;}open(t:number){return this.serving===t;}done(){this.serving++;}*wait(t:number,idle:()=>void):Script{while(!this.open(t)){yield;idle();}}}
+ ticket(){return this.next++;}/** How many are still in front in the line for the van. */ahead(t:number){return t-this.serving;}open(t:number){return this.serving===t;}done(){this.serving++;}*wait(t:number,idle:()=>void):Script{while(!this.open(t)){yield;idle();}}}

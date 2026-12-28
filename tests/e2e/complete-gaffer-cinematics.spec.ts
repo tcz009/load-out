@@ -26,14 +26,17 @@ test('Strap & Send shows only the one Jim beside the truck, from dispatch to the
  await page.evaluate(()=>(window as any).__loadout.debugSetProgress(1));await page.locator('[data-action=nav-home]').click();await page.locator('[data-action=open-next]').click();await page.locator('[data-action=confirm-start]').click();await page.waitForFunction(()=>(window as any).__loadout.getDebugState().screen==='game');
  await jimOnHisMark(page);
  await solveByHints(page);
- await page.evaluate(()=>{const seen={cutouts:0,resultJims:0,moved:0,talked:false};(window as any).__oneJim=seen;const r=(window as any).__loadout.scene.gafferRig.root,start=r.position.clone();
-  const look=()=>{seen.cutouts=Math.max(seen.cutouts,document.querySelectorAll('[data-testid=gaffer-cinematic],.gc-layer').length);seen.resultJims=Math.max(seen.resultJims,document.querySelectorAll('.result-modal canvas,.result-modal video,.result-modal img').length);seen.moved=Math.max(seen.moved,r.position.distanceTo(start));
+ await page.evaluate(()=>{const seen={cutouts:0,resultJims:0,moved:0,talked:false,frames:0,ms:0},t0=performance.now();(window as any).__oneJim=seen;const r=(window as any).__loadout.scene.gafferRig.root,start=r.position.clone();
+  const look=()=>{seen.frames++;seen.ms=performance.now()-t0;seen.cutouts=Math.max(seen.cutouts,document.querySelectorAll('[data-testid=gaffer-cinematic],.gc-layer').length);seen.resultJims=Math.max(seen.resultJims,document.querySelectorAll('.result-modal canvas,.result-modal video,.result-modal img').length);seen.moved=Math.max(seen.moved,r.position.distanceTo(start));
    r.traverse((o:any)=>{if(o.morphTargetDictionary&&o.morphTargetInfluences[o.morphTargetDictionary.jawOpen]>.1)seen.talked=true;});requestAnimationFrame(look);};look();});
  await page.locator('[data-action=send]').click();
  await expect(page.locator('.result-modal')).toBeVisible({timeout:45000});
  await page.waitForTimeout(3000);
  // Once the lorry has gone the same Jim walks over to say his piece.
- const jim=await page.evaluate(()=>(window as any).__oneJim);expect(jim).toMatchObject({cutouts:0,resultJims:0,talked:true});expect(jim.moved).toBeGreaterThan(.5);expect(jim.moved).toBeLessThan(12);
+ const jim=await page.evaluate(()=>(window as any).__oneJim),sent=await page.evaluate(()=>(window as any).__loadout.scene.jimDispatch),fps=jim.frames*1000/jim.ms;console.log('one Jim',{...jim,sent,fps:+fps.toFixed(1)});
+ expect(jim).toMatchObject({cutouts:0,resultJims:0});expect(jim.moved).toBeLessThan(12);
+ // The game sends no Jim when he cannot arrive in time. Only a machine drawing far slower than any phone may use that way out.
+ if(sent==='cancelled')expect(fps).toBeLessThan(8);else{expect(jim.talked).toBe(true);expect(jim.moved).toBeGreaterThan(.5);}
  await page.screenshot({path:info.outputPath('one-jim-result.png')});
 });
 test('a tap opens the results at once while Jim is still on his last line',async({page})=>{
@@ -41,7 +44,9 @@ test('a tap opens the results at once while Jim is still on his last line',async
  await boot(page);await page.locator('[data-action=nav-settings]').click();await page.locator('[data-action=set-quality][data-quality=low]').click();await page.evaluate(()=>(window as any).__loadout.debugSetProgress(1));await page.locator('[data-action=nav-home]').click();await page.locator('[data-action=open-next]').click();await page.locator('[data-action=confirm-start]').click();await page.waitForFunction(()=>(window as any).__loadout.getDebugState().screen==='game');
  await jimOnHisMark(page);
  await solveByHints(page);await page.locator('[data-action=send]').click();
- await page.waitForFunction(()=>String((window as any).__loadout.audio.getVoicePlaybackState().event).startsWith('reward.')||String((window as any).__loadout.audio.getVoicePlaybackState().event)==='level.threeStars',null,{timeout:45000});
+ await page.waitForFunction(()=>String((window as any).__loadout.audio.getVoicePlaybackState().event).startsWith('reward.')||String((window as any).__loadout.audio.getVoicePlaybackState().event)==='level.threeStars'||(window as any).__loadout.scene.jimDispatch==='cancelled',null,{timeout:45000});
+ // Too slow a machine to walk Jim to his mark gets the results without the line, so there is nothing to interrupt.
+ test.skip(await page.evaluate(()=>(window as any).__loadout.scene.jimDispatch)==='cancelled','This machine draws too slowly for Jim to arrive in time.');
  await expect(page.locator('.result-modal')).toHaveCount(0);
  await page.keyboard.press('Enter');
  await expect(page.locator('.result-modal')).toBeVisible({timeout:1000});

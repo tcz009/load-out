@@ -67,12 +67,18 @@ export function eyeArt(){
  g.add(pods);return {group:g,pods};
 }
 
-export function flameJets(places:readonly T.Vector3[]){
+/** How high flame `i` of `n` stands, `t` seconds after its cue: all up, a chase,
+ * odds and evens, out from the middle and back, then all of them three times. */
+export function flamePattern(cue:number,t:number,i:number,n:number):number{
+ const mid=(n-1)/2,hit=(at:number,hold=.45)=>{const u=t-at;return u<0?0:u<.07?u/.07:u<hold?1:Math.max(0,1-(u-hold)/.3);};
+ return cue===0?hit(0,.9):cue===1?hit(i*.08,.3):cue===2?Math.max(hit(i%2*.55),hit(1.1+(i+1)%2*.55)):cue===3?Math.max(hit(Math.abs(i-mid)*.11,.3),hit(1.2+(mid-Math.abs(i-mid))*.11,.3)):Math.max(hit(0,.35),hit(.75,.35),hit(1.5,1.3));
+}
+export function flameJets(places:readonly T.Vector3[],size=1){
  const geo=new T.PlaneGeometry(1,1,1,1).translate(0,.5,0),strength=new Float32Array(places.length),seed=new Float32Array(places.length).map((_,i)=>i*7.31);
- const mesh=new T.InstancedMesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,side:T.DoubleSide,uniforms:{time:{value:0}},
-  vertexShader:`attribute float strength;attribute float seed;varying vec2 p;varying float s;varying float k;
+ const mesh=new T.InstancedMesh(geo,new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,side:T.DoubleSide,uniforms:{time:{value:0},size:{value:size}},
+  vertexShader:`uniform float size;attribute float strength;attribute float seed;varying vec2 p;varying float s;varying float k;
   void main(){p=uv;s=strength;k=seed;vec3 base=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vec3 side=normalize(vec3(viewMatrix[0][0],0.,viewMatrix[2][0]));
-  float h=5.6*(.35+.65*s);vec3 w=base+side*position.x*1.75+vec3(0.,position.y*h,0.);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+  float h=5.6*(.35+.65*s);vec3 w=base+(side*position.x*1.75+vec3(0.,position.y*h,0.))*size;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
   fragmentShader:`uniform float time;varying vec2 p;varying float s;varying float k;
   float hash(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
   float noise(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}

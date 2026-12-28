@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 411 assets (40 planned slots + 371 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 421 assets (40 planned slots + 381 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 411 assets (40 planned slots + 371 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 70 | 11 | 59 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 80 | 11 | 69 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,8 +34,8 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 315 | 0 | 26 | 289 | 0 |
-| Vehicles, liveries & 3D models | `vehicle.*` | 28 | 0 | 13 | 8 | 7 |
+| Equipment icons / thumbnails | `equipment.*` | 322 | 0 | 33 | 289 | 0 |
+| Vehicles, liveries & 3D models | `vehicle.*` | 31 | 0 | 16 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
 | Environment backdrops | `environment.*` | 12 | 0 | 0 | 12 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*70 assets · 11 planned slots · 59 optional upgrades of shipped assets.*
+*80 assets · 11 planned slots · 69 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -711,6 +711,96 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Cheap floor for covering whole yards.
 - **Art brief:** Cheap floor for covering whole yards.
 - **Notes:** Four by four mats laid and locked, with small dark fasteners at the joints. One mesh, one material, 40 triangles. Game art only.
+
+#### `model.equipment.strapping-tool` — Hand strapping tool
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/strapping-tool.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/strapping-tool.glb` or add the new file at the path in the register
+- **Why:** Pulls a plastic strap tight round a pallet and seals it.
+- **Art brief:** Pulls a plastic strap tight round a pallet and seals it.
+- **Notes:** One combined hand tensioner and sealer for plastic strap. Size taken from public listings of 12 to 19 mm tools (385 × 62 × 207 mm); the strap path is widened to 32 mm to suit the straps on the matting pallet. Game art only.
+
+#### `model.equipment.strapping-trolley` — Strapping reel trolley
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/strapping-trolley.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/strapping-trolley.glb` or add the new file at the path in the register
+- **Why:** Carries the strap, the hand tool and spare buckles round the yard.
+- **Art brief:** Carries the strap, the hand tool and spare buckles round the yard.
+- **Notes:** Two-wheeled dispenser with a 406 mm core reel and an open tool tray, about 1 m high as public listings give. Game art only.
+
+#### `model.equipment.pallet-strap-loop` — Pallet strap, one loop
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/pallet-strap-loop.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/pallet-strap-loop.glb` or add the new file at the path in the register
+- **Why:** One strap going on or coming off the matting pallet.
+- **Art brief:** One strap going on or coming off the matting pallet.
+- **Notes:** Black 32 mm strap round the matting pallet and under its top boards, with buckle and tail. Game art only.
+
+#### `model.equipment.strap-offcut` — Strap offcut
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/strap-offcut.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `cleaners`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/strap-offcut.glb` or add the new file at the path in the register
+- **Why:** Litter left after a pallet is cut open.
+- **Art brief:** Litter left after a pallet is cut open.
+- **Notes:** Snipped flat piece of the same black strap. Game art only.
+
+#### `model.equipment.fork-extensions` — Fork extensions, pair
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/fork-extensions.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `barrier-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/fork-extensions.glb` or add the new file at the path in the register
+- **Why:** Slip over the forks of the F25 to reach a deeper load.
+- **Art brief:** Slip over the forks of the F25 to reach a deeper load.
+- **Notes:** Steel sleeves with 5 mm plate, open at the heel, tapered at the tip, worn paint. 1.775 m from heel to tip: the 1.135 m fork fills 63.9 percent, above the usual 60 percent rule (AS 2359.15, also given in a truck maker manual). Game art only.
+
+#### `model.equipment.fork-extensions-stored` — Fork extensions, stored
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/fork-extensions-stored.glb`) · **Version:** 1.0.0 · **Screens:** `yard`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/fork-extensions-stored.glb` or add the new file at the path in the register
+- **Why:** The pair put away in the yard.
+- **Art brief:** The pair put away in the yard.
+- **Notes:** The same two sleeves lying flat on two timber bearers with the pins in. Game art only.
+
+#### `model.vehicle.festival-vip-saloon` — VIP saloon
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/festival-vip-saloon.glb`) · **Version:** 1.0.0 · **Screens:** `field-to-festival`, `creative-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/festival-vip-saloon.glb` or add the new file at the path in the register
+- **Why:** Brings two VIP guests to the festival drop-off.
+- **Art brief:** Brings two VIP guests to the festival drop-off.
+- **Notes:** Original luxury saloon with dark glass and a rear door that opens at the kerb.
+
+#### `model.vehicle.festival-vip-limo` — Stretch limousine
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/festival-vip-limo.glb`) · **Version:** 1.0.0 · **Screens:** `field-to-festival`, `creative-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/festival-vip-limo.glb` or add the new file at the path in the register
+- **Why:** Brings four VIP guests to the festival drop-off.
+- **Art brief:** Brings four VIP guests to the festival drop-off.
+- **Notes:** The VIP saloon with a longer middle, sharing its lamps, wheels, doors and trim.
+
+#### `model.vehicle.festival-vip-minibus` — Blacked-out minibus
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/festival-vip-minibus.glb`) · **Version:** 1.0.0 · **Screens:** `field-to-festival`, `creative-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/festival-vip-minibus.glb` or add the new file at the path in the register
+- **Why:** Brings five VIP guests to the festival drop-off.
+- **Art brief:** Brings five VIP guests to the festival drop-off.
+- **Notes:** Black minibus with blacked-out windows and a sliding side door.
+
+#### `model.equipment.festival-litter` — Festival litter set
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/festival-litter.glb`) · **Version:** 1.0.0 · **Screens:** `field-to-festival`, `creative-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 128.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/festival-litter.glb` or add the new file at the path in the register
+- **Why:** What guests drop and the cleaning crew clears.
+- **Art brief:** What guests drop and the cleaning crew clears.
+- **Notes:** Eight small shapes drawn as shared instances, one draw each.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 

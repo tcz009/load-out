@@ -15881,7 +15881,7 @@ export const ASSET_MANIFEST: AssetManifest = {
         "origin": "Ground level at the model origin.",
         "animations": "Sag morph target on Tape.",
         "bones": "None — rigid node hierarchy.",
-        "nodes": "Post_A, Post_B, Tape. Set Tape.scale.x and the WarningTape map.repeat.x to (length / 2) so the lettering is never stretched; morph Sag 1 = 0.25 m of droop.",
+        "nodes": "Post_A, Post_B, Tape. Set Tape.scale.x and the WarningTape map.repeat.x to (length / 2) so the lettering is never stretched; morph Sag 1 = 0.25 m of droop (the file opens at 1).",
         "materials": "2 PBR materials: KitPaint, WarningTape.",
         "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
         "attachments": "Tape fixes at y 1.00 on each post.",
@@ -16380,7 +16380,7 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "Origin is where the palm sits on the back.",
         "loadingPoints": "None.",
         "connectionPoints": "Screen has its own PhoneScreen material; both faces share one picture: emissiveMap.offset.x 0 is the call list, 0.5 is the site plan.",
-        "budget": "476 triangles, 2 draw calls, 33344 bytes.",
+        "budget": "476 triangles, 2 draw calls, 33240 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/crew-phone.glb"
@@ -16509,6 +16509,429 @@ export const ASSET_MANIFEST: AssetManifest = {
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/event-mat-field.glb"
+    },
+    {
+      "id": "model.equipment.strapping-tool",
+      "displayName": "Hand strapping tool",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard",
+        "site-crew"
+      ],
+      "purpose": "Pulls a plastic strap tight round a pallet and seals it.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "One combined hand tensioner and sealer for plastic strap. Size taken from public listings of 12 to 19 mm tools (385 × 62 × 207 mm); the strap path is widened to 32 mm to suit the straps on the matting pallet. Game art only.",
+      "model": {
+        "physicalDimensions": "0.10 × 0.21 × 0.39 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, middle of the foot plate; handle towards -Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "TensionLever: rotate about x, 0 at rest, pump between -0.7 and +0.4. SealLever: rotate about x, 0 at rest, +1.0 is sealed.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Grip is the hand point on the rear handle; TensionLever_Hold and SealLever_Hold move with the levers.",
+        "loadingPoints": "StrapPath: the strap passes here, along z.",
+        "connectionPoints": "None.",
+        "budget": "1720 triangles, 3 draw calls, 56416 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/strapping-tool.glb"
+    },
+    {
+      "id": "model.equipment.strapping-trolley",
+      "displayName": "Strapping reel trolley",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard",
+        "site-crew"
+      ],
+      "purpose": "Carries the strap, the hand tool and spare buckles round the yard.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Two-wheeled dispenser with a 406 mm core reel and an open tool tray, about 1 m high as public listings give. Game art only.",
+      "model": {
+        "physicalDimensions": "0.53 × 1.02 × 0.88 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, below the reel; the strap comes off towards +Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Reel turns about x; Wheel_L and Wheel_R turn about x; StrapTail can be hidden.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Handle is the push point; ToolTray is where the hand tool sits (turn it 90 degrees about y).",
+        "loadingPoints": "None.",
+        "connectionPoints": "Tip it back about the wheel axle at y 0.105, z -0.19.",
+        "budget": "5938 triangles, 5 draw calls, 208408 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/strapping-trolley.glb"
+    },
+    {
+      "id": "model.equipment.pallet-strap-loop",
+      "displayName": "Pallet strap, one loop",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard",
+        "site-crew"
+      ],
+      "purpose": "One strap going on or coming off the matting pallet.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Black 32 mm strap round the matting pallet and under its top boards, with buckle and tail. Game art only.",
+      "model": {
+        "physicalDimensions": "0.05 × 1.17 × 1.24 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Same origin height as event-mat-pallet: ground, under the middle of the load.",
+        "origin": "Ground level at the model origin.",
+        "animations": "Slack morph target on Strap and Buckle.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Morph Slack on Strap and Buckle: 0 is pulled tight (the file opens at 0), 0.14 lifts the strap into the hand tool standing on the load, 1 is loose. Buckle can be hidden until it is sealed.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "To band a pallet: hide Straps on event-mat-pallet, then add this at x -0.93, -0.33, 0.29 and 0.89.",
+        "budget": "528 triangles, 2 draw calls, 27820 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/pallet-strap-loop.glb"
+    },
+    {
+      "id": "model.equipment.strap-offcut",
+      "displayName": "Strap offcut",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard",
+        "cleaners"
+      ],
+      "purpose": "Litter left after a pallet is cut open.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Snipped flat piece of the same black strap. Game art only.",
+      "model": {
+        "physicalDimensions": "0.03 × 0.04 × 0.44 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; lies along Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "No moving parts.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "116 triangles, 1 draw calls, 7716 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/strap-offcut.glb"
+    },
+    {
+      "id": "model.equipment.fork-extensions",
+      "displayName": "Fork extensions, pair",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard",
+        "barrier-crew"
+      ],
+      "purpose": "Slip over the forks of the F25 to reach a deeper load.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "Steel sleeves with 5 mm plate, open at the heel, tapered at the tip, worn paint. 1.775 m from heel to tip: the 1.135 m fork fills 63.9 percent, above the usual 60 percent rule (AS 2359.15, also given in a truck maker manual). Game art only.",
+      "model": {
+        "physicalDimensions": "0.91 × 0.08 × 1.89 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the two heels. Each sleeve origin: heel, middle of the fork, at the fork top.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Sleeve_L and Sleeve_R slide along z; Pin_L and Pin_R slide out along x and stay with their sleeve.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Hands go round the heel cheeks or under the tip.",
+        "loadingPoints": "For the F25 put each sleeve at x = fork spread, y = fork height, z = 1.525 in the machine frame.",
+        "connectionPoints": "The sleeve adds 5 mm above the fork and hangs 75 mm below fork height, so keep the fork at 0.105 or higher inside a pocket with a 0.03 floor.",
+        "budget": "1512 triangles, 4 draw calls, 73308 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/fork-extensions.glb"
+    },
+    {
+      "id": "model.equipment.fork-extensions-stored",
+      "displayName": "Fork extensions, stored",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 262144,
+      "screens": [
+        "yard"
+      ],
+      "purpose": "The pair put away in the yard.",
+      "replacement": "Preserve real sizes, node names and material names. Rebuild with scripts/bake-changeover-kit.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-changeover-kit.py. Proportions studied from the owner’s own site photos; no maker, company or event name is copied.",
+      "tags": [
+        "festival-kit",
+        "changeover-kit"
+      ],
+      "notes": "The same two sleeves lying flat on two timber bearers with the pins in. Game art only.",
+      "model": {
+        "physicalDimensions": "0.52 × 0.16 × 1.92 m (width × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground centre; sleeves lie along Z.",
+        "origin": "Ground level at the model origin.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Same names as fork-extensions, plus Bearers.",
+        "materials": "1 PBR material: KitPaint.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "Same as fork-extensions.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "1624 triangles, 5 draw calls, 77076 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/fork-extensions-stored.glb"
+    },
+    {
+      "id": "model.vehicle.festival-vip-saloon",
+      "displayName": "VIP saloon",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "field-to-festival",
+        "creative-event"
+      ],
+      "purpose": "Brings two VIP guests to the festival drop-off.",
+      "replacement": "Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.",
+      "tags": [
+        "festival-kit",
+        "living-festival",
+        "vip"
+      ],
+      "notes": "Original luxury saloon with dark glass and a rear door that opens at the kerb.",
+      "model": {
+        "physicalDimensions": "2.23 × 1.49 × 5.40 m (width over mirrors × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "origin": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "animations": "None baked. The game turns the wheels and opens the door.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Body, DoorPassenger, Wheel_FL, Wheel_FR, Wheel_BL, Wheel_BR",
+        "materials": "One small colour strip shared by every part; lamps glow.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "KerbPoint",
+        "budget": "14269 triangles, 6 draw calls, 330968 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/festival-vip-saloon.glb"
+    },
+    {
+      "id": "model.vehicle.festival-vip-limo",
+      "displayName": "Stretch limousine",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "field-to-festival",
+        "creative-event"
+      ],
+      "purpose": "Brings four VIP guests to the festival drop-off.",
+      "replacement": "Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.",
+      "tags": [
+        "festival-kit",
+        "living-festival",
+        "vip"
+      ],
+      "notes": "The VIP saloon with a longer middle, sharing its lamps, wheels, doors and trim.",
+      "model": {
+        "physicalDimensions": "2.23 × 1.50 × 9.00 m (width over mirrors × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "origin": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "animations": "None baked. The game turns the wheels and opens the door.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Body, DoorPassenger, Wheel_FL, Wheel_FR, Wheel_BL, Wheel_BR",
+        "materials": "One small colour strip shared by every part; lamps glow.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "KerbPoint",
+        "budget": "15325 triangles, 6 draw calls, 363892 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/festival-vip-limo.glb"
+    },
+    {
+      "id": "model.vehicle.festival-vip-minibus",
+      "displayName": "Blacked-out minibus",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "field-to-festival",
+        "creative-event"
+      ],
+      "purpose": "Brings five VIP guests to the festival drop-off.",
+      "replacement": "Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.",
+      "tags": [
+        "festival-kit",
+        "living-festival",
+        "vip"
+      ],
+      "notes": "Black minibus with blacked-out windows and a sliding side door.",
+      "model": {
+        "physicalDimensions": "2.55 × 2.71 × 6.31 m (width over mirrors × height × length).",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "origin": "Ground, middle of the car; front points to +Z, kerb side is +X.",
+        "animations": "None baked. The game turns the wheels and slides the door.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "Body, DoorSlide, Wheel_FL, Wheel_FR, Wheel_BL, Wheel_BR",
+        "materials": "One small colour strip shared by every part; lamps glow.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "KerbPoint",
+        "budget": "16746 triangles, 6 draw calls, 396076 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/festival-vip-minibus.glb"
+    },
+    {
+      "id": "model.equipment.festival-litter",
+      "displayName": "Festival litter set",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 131072,
+      "screens": [
+        "field-to-festival",
+        "creative-event"
+      ],
+      "purpose": "What guests drop and the cleaning crew clears.",
+      "replacement": "Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.",
+      "tags": [
+        "festival-kit",
+        "living-festival",
+        "litter"
+      ],
+      "notes": "Eight small shapes drawn as shared instances, one draw each.",
+      "model": {
+        "physicalDimensions": "Cups, plate, tray, bottle, can and napkin at true size, up to 0.23 m.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, under the middle of each piece.",
+        "origin": "Ground, under the middle of each piece.",
+        "animations": "None.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "litter-cup, litter-cup-tipped, litter-cup-crushed, litter-plate, litter-tray, litter-bottle, litter-can, litter-napkin",
+        "materials": "One small colour strip shared by every part; lamps glow.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "1455 triangles, 8 draw calls, 68048 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/festival-kit/models/festival-litter.glb"
     }
   ]
 };

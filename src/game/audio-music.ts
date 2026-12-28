@@ -50,12 +50,13 @@ export const MUSIC_PACK_DIR = 'audio/packs/music/';
 /** Directory holding the previous suno soundtrack, used only as a fallback. */
 export const LEGACY_MUSIC_DIR = 'audio/music/';
 
-export type PackName = 'gaffer' | 'yard' | 'music' | 'legacy-music';
+export type PackName = 'gaffer' | 'yard' | 'music' | 'crew' | 'legacy-music';
 
 const PACK_DIRS: Record<PackName, string> = {
   gaffer: 'audio/packs/gaffer/',
   yard: 'audio/packs/yard/',
   music: MUSIC_PACK_DIR,
+  crew: 'audio/packs/crew/',
   'legacy-music': LEGACY_MUSIC_DIR,
 };
 

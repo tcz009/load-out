@@ -5,24 +5,28 @@ import {newManager,advanceManager,activeJob,assignManager,finishManagerJob,type 
 import {CREATIVE_BY_ID,itemFootprint,itemQuantity,partsFor,type CreativeDraft} from '../venues/creative-plan';
 import {seedVenue} from '../venues/venue-plan';
 import {cleaningKitItem} from '../festival/cleaning-kit';
+import {chooseCleaning,faceWork,finishCleaning,dropNear,makeWay,parkVips,stepVips,SWEEP_TICKS,type CleanStep,type VipState} from './festival-life';
+import {dropLitter,newLitter,LITTER_KINDS,type LitterLedger} from './litter';
 import {entranceArticulates,type GatePulse} from '../festival/entrance-motion';
 export const STEP_SECONDS=.25, MAX_TICKS=1200;
-type Cell={x:number;z:number};
+export type Cell={x:number;z:number};
 type GateDirection='in'|'out';
 type GatePass={gateId:string;direction:GateDirection;start:number;from:Cell;to:Cell};
 export type LivingGate=GatePulse&{id:string;assetId:string;x:number;z:number;yaw:number;outside:Cell;inside:Cell;activePerson?:string};
 export type AdmissionState={enabled:boolean;gates:LivingGate[]};
 export const ENTRANCE_CLOSE_TICK=780, GATE_PASS_TICKS=12;
-type Destination={kind:'show'|'food'|'rest'|'patrol'|'entry'|'welfare'|'cleanup'|'waste'|'facilities'|'ride';label:string;cell:Cell};
-export type Person={id:string;name:string;role:string;kind:'crew'|'guest';x:number;z:number;heading:number;task:string;target:string;visits:number;cell:Cell;path:Cell[];dwell:number;progress:number;blockedTicks:number;managerJob?:string;managerReached?:boolean;admitted?:boolean;departed?:boolean;withdrawn?:boolean;gateIntent?:{id:string;direction:GateDirection};gatePass?:GatePass;guestExperience?:GuestExperience;experienceDestination?:Destination['kind']};
+export type Destination={kind:'show'|'food'|'rest'|'patrol'|'entry'|'welfare'|'cleanup'|'waste'|'facilities'|'ride';label:string;cell:Cell;/** The middle of the item itself, for facing it. */at?:Cell};
+export type Person={id:string;name:string;role:string;kind:'crew'|'guest';x:number;z:number;heading:number;task:string;target:string;visits:number;cell:Cell;path:Cell[];dwell:number;progress:number;/** What they came for, so they turn to it. */face?:Cell;blockedTicks:number;managerJob?:string;managerReached?:boolean;admitted?:boolean;departed?:boolean;withdrawn?:boolean;gateIntent?:{id:string;direction:GateDirection};gatePass?:GatePass;guestExperience?:GuestExperience;experienceDestination?:Destination['kind'];clean?:CleanStep;/** Moving over for a cleaner without giving up what they were doing. */aside?:true;/** Stepping off the kerb beside a car, before joining the walkable grid. */kerb?:Cell&{start:number}};
 export type CleaningLitter={x:number;z:number;round:'clean-sweep'|'clean-final';cleared:boolean};
 export type CleaningState={bins:number;skips:number;carts:number;litter:CleaningLitter[]};
-export type LivingState={ticks:number;people:Person[];destinations:Destination[];signature:string;seed:number;blocked:Set<string>;width:number;length:number;manager?:ManagerState;cleaning?:CleaningState;admission?:AdmissionState;experience?:{patrolRounds:number;stageChecks:number}};
+export type LivingState={ticks:number;people:Person[];destinations:Destination[];signature:string;seed:number;blocked:Set<string>;width:number;length:number;manager?:ManagerState;cleaning?:CleaningState;admission?:AdmissionState;experience?:{patrolRounds:number;stageChecks:number};litter?:LitterLedger;vip?:VipState;/** The finished festival keeps living for as long as it is watched. */endless?:true;/** Where a packed crowd that never moves lets things fall behind it. */crowdEdge?:Cell[];/** Height of matting or trackway underfoot, for drawing only. */floor?:(x:number,z:number)=>number};
 const key=(p:Cell)=>p.x+','+p.z;
+export const cellKey=key;
 const gap=(a:Cell,b:Cell)=>Math.abs(a.x-b.x)+Math.abs(a.z-b.z);
-const neighbours=(p:Cell)=>[{x:p.x+1,z:p.z},{x:p.x-1,z:p.z},{x:p.x,z:p.z+1},{x:p.x,z:p.z-1}];
+export const neighbours=(p:Cell)=>[{x:p.x+1,z:p.z},{x:p.x-1,z:p.z},{x:p.x,z:p.z+1},{x:p.x,z:p.z-1}];
 const valid=(s:LivingState,p:Cell)=>Math.abs(p.x)<=s.width&&Math.abs(p.z)<=s.length&&!s.blocked.has(key(p));
-const random=(n:number)=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return (n^n>>>16)>>>0;};
+export const spare=valid;
+export const random=(n:number)=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return (n^n>>>16)>>>0;};
 function nearest(s:LivingState,p:Cell,excluded=new Set<string>()):Cell|undefined{
  const available=(p:Cell)=>valid(s,p)&&!excluded.has(key(p));
  const c={x:Math.max(-s.width,Math.min(s.width,Math.round(p.x))),z:Math.max(-s.length,Math.min(s.length,Math.round(p.z)))};
@@ -37,6 +41,12 @@ export function route(s:LivingState,from:Cell,to:Cell,occupied=new Set<string>()
   for(const n of neighbours(p))if(valid(s,n)&&!occupied.has(key(n))&&!seen.has(key(n))){seen.set(key(n),p);queue.push(n);}
  }
 }
+/** Steps to every place that can be walked to from here, round fences and barriers. */
+export function walkFrom(s:LivingState,from:Cell,occupied:ReadonlySet<string>){
+ const queue=[from],steps=new Map([[key(from),0]]);
+ for(let i=0;i<queue.length;i++){const p=queue[i],n=steps.get(key(p))!+1;for(const c of neighbours(p)){const k=key(c);if(!steps.has(k)&&!occupied.has(k)&&valid(s,c)){steps.set(k,n);queue.push(c);}}}
+ return steps;
+}
 export const livingSignature=(d:CreativeDraft)=>JSON.stringify([d.projectId,d.seed,d.family,d.items.map(i=>[i.key,i.assetId,i.x,i.z,i.angle,i.height,i.quantity??null])]);
 export function createLiving(d:CreativeDraft,managerMode=false,admissionMode=true,experienceMode=false):LivingState|undefined{
  if(d.family!=='park'||!d.practice)return;
@@ -50,19 +60,24 @@ export function createLiving(d:CreativeDraft,managerMode=false,admissionMode=tru
    const dx=x-i.x,dz=z-i.z;if(Math.abs(dx*c-dz*sin)<=w/2+.35&&Math.abs(dx*sin+dz*c)<=l/2+.35)s.blocked.add(key({x,z}));
   }
  }
- const add=(kind:Destination['kind'],label:string,p:Cell)=>{const cell=nearest(s,p);if(cell&&!s.destinations.some(v=>v.kind===kind&&key(v.cell)===key(cell)))s.destinations.push({kind,label,cell});};
+ const add=(kind:Destination['kind'],label:string,p:Cell,at?:Cell)=>{const cell=nearest(s,p);if(cell&&!s.destinations.some(v=>v.kind===kind&&key(v.cell)===key(cell)))s.destinations.push({kind,label,cell,...(at?{at}:{})});};
  for(const i of d.items){
   const a=CREATIVE_BY_ID[i.assetId];if(!a)continue;const [w,l]=itemFootprint(i),rad=i.angle*Math.PI/180;
-  const front={x:i.x+Math.sin(rad)*(l/2+2.5),z:i.z+Math.cos(rad)*(l/2+2.5)};
-  if(a.tags.includes('stage'))add('show',a.name,front);
-  if(/burger-van|chips-trailer|food-stall|bar-counter|bar-trailer|coffee/.test(i.assetId))add('food',a.name,front);
+  const at=experienceMode?{x:i.x,z:i.z}:undefined,front={x:i.x+Math.sin(rad)*(l/2+2.5),z:i.z+Math.cos(rad)*(l/2+2.5)};
+  if(a.tags.includes('stage')){
+   // The crowd watches from its own side of the barrier; the pit in front of the stage stays clear.
+   let reach=l/2+2.5;
+   if(experienceMode){const rows=d.items.filter(b=>CREATIVE_BY_ID[b.assetId]?.tags.includes('barrier')).map(b=>{const dx=b.x-i.x,dz=b.z-i.z;return {ahead:dx*Math.sin(rad)+dz*Math.cos(rad),side:Math.abs(dx*Math.cos(rad)-dz*Math.sin(rad)),half:itemFootprint(b)};}).filter(b=>b.ahead>l/2&&b.ahead<=22&&b.side<=b.half[0]/2).sort((x,y)=>x.ahead-y.ahead);if(rows[0])reach=rows[0].ahead+rows[0].half[1]/2+2.5;}
+   add('show',a.name,{x:i.x+Math.sin(rad)*reach,z:i.z+Math.cos(rad)*reach},at);
+  }
+  if(/burger-van|chips-trailer|food-stall|bar-counter|bar-trailer|coffee/.test(i.assetId))add('food',a.name,front,at);
   if(/medical-tent/.test(i.assetId))add('welfare',a.name,front);
   if(experienceMode){
    if(/seating|set-seats/.test(i.assetId))add('rest',a.name,front);
    if(/^welfare-(portable-wc|access-wc|toilet-trailer|urinal-pod)$/.test(i.assetId))add('facilities',a.name,front);
    if(/^fair-(ferris-wheel|dodgems)$/.test(i.assetId))add('ride',a.name,front);
   }else if(/welfare-|seating|set-seats/.test(i.assetId))add('rest',a.name,front);
-  const cleaning=cleaningKitItem(i.assetId);if(cleaning&&cleaning.kind!=='cart')add('waste',a.name,front);
+  const cleaning=cleaningKitItem(i.assetId);if(cleaning&&cleaning.kind!=='cart')add('waste',a.name,front,at);
   if(/entry-|security-cabin/.test(i.assetId))add('entry',a.name,{x:i.x+Math.cos(rad)*(w/2+2),z:i.z-Math.sin(rad)*(w/2+2)});
  }
  const show=s.destinations.find(p=>p.kind==='show');if(!show)return;
@@ -89,6 +104,8 @@ export function createLiving(d:CreativeDraft,managerMode=false,admissionMode=tru
    }
   }
   if(cleaning.litter.length)s.cleaning=cleaning;
+  // What set-up left behind. From here on guests add to it and cleaners take it away.
+  if(experienceMode){s.litter=newLitter();for(const [i,p] of cleaning.litter.entries())dropLitter(s.litter,LITTER_KINDS[i%LITTER_KINDS.length],p.x,p.z,i*1.42);cleaning.litter=[];}
  }
  // Generic fictional rounds, near the installed show rather than a real venue plan.
  add('patrol','Site round A',{x:show.cell.x-5,z:show.cell.z+5});
@@ -102,10 +119,11 @@ export function createLiving(d:CreativeDraft,managerMode=false,admissionMode=tru
   const origin=i>=cast.length&&s.admission?s.admission.gates[0].outside:spawn;const cell=nearest(s,{x:origin.x+(i%4-1.5)*2,z:origin.z+Math.floor(i/4)*2},new Set(s.people.map(p=>key(p.cell))));if(!cell)continue;
   const [name,role]=cast[i]??['Guest '+(i-cast.length+1),'Visitor'];s.people.push({id:'person-'+i,name,role,kind:i<cast.length?'crew':'guest',x:cell.x,z:cell.z,heading:0,task:'Ready for show',target:'',visits:0,cell,path:[],dwell:0,progress:0,blockedTicks:0,...(experienceMode&&i>=cast.length?{guestExperience:initialGuest(s.seed+i)}:{})});
  }
+ if(experienceMode)s.vip=parkVips(s,spec.width,spec.length,show.cell);
  return s;
 }
-const outsidePeople=(s:LivingState,p:Person)=>s.people.filter(o=>o!==p&&!o.departed&&!o.withdrawn);
-const reservedCells=(s:LivingState,p:Person)=>new Set(outsidePeople(s,p).flatMap(o=>[key(o.cell),...(o.progress>0&&o.path.length?[key(o.path[0])]:[]),...(o.gatePass?[key(o.gatePass.to)]:[])]));
+const outsidePeople=(s:LivingState,p?:Person)=>(s.vip?.people.length?[...s.people,...s.vip.people]:s.people).filter(o=>o!==p&&!o.departed&&!o.withdrawn);
+export const reservedCells=(s:LivingState,p?:Person)=>new Set(outsidePeople(s,p).flatMap(o=>[key(o.cell),...(o.progress>0&&o.path.length?[key(o.path[0])]:[]),...(o.gatePass?[key(o.gatePass.to)]:[])]));
 export function admissionCounts(s:LivingState){const visitors=s.people.filter(p=>p.kind==='guest');return {total:visitors.length,waiting:visitors.filter(p=>!p.admitted).length,inside:visitors.filter(p=>p.admitted&&!p.departed).length,exited:visitors.filter(p=>p.departed).length};}
 function chooseGate(s:LivingState,p:Person){
  const admission=s.admission;if(!admission||p.kind!=='guest')return false;
@@ -147,6 +165,9 @@ function advanceGatePass(s:LivingState,p:Person){
  if(t===1){p.cell=pass.to;p.x=pass.to.x;p.z=pass.to.z;p.gatePass=undefined;g.activePerson=undefined;p.visits++;p.dwell=2;if(pass.direction==='in'){p.admitted=true;p.task='Admitted to the event';}else{p.departed=true;p.task='Checked out · left event';}}
  return true;
 }
+/** A cleaning call is only finished by emptying a sack, unless the site is already clean. */
+const litterLeft=(s:LivingState,p:Person)=>!!s.litter&&p.role==='Cleaning lead'&&s.litter.items.some(i=>i.state==='ground'||i.by===p.id);
+const turnTo=(p:Person)=>{if(p.face)p.heading=Math.atan2(p.face.x-p.cell.x,p.face.z-p.cell.z);};
 function choose(s:LivingState,p:Person,job?:ManagerJob){
  p.gateIntent=undefined;if(chooseGate(s,p)){if(p.guestExperience)p.guestExperience.activity=undefined;return;}
  if(p.guestExperience){
@@ -165,12 +186,13 @@ function choose(s:LivingState,p:Person,job?:ManagerJob){
    for(const slot of slots){
     const path=route(s,p.cell,slot,busy);if(path===undefined)continue;
     guest.activity={kind:dest.kind,destination:destinationId(dest),phase:'walking',remaining:0};
-    p.path=path;p.progress=0;p.dwell=0;p.target=dest.label;p.task='Walking to '+dest.label;
-    if(!path.length)arriveGuest(guest,s.ticks);return;
+    p.path=path;p.progress=0;p.dwell=0;p.face=dest.at;p.target=dest.label;p.task='Walking to '+dest.label;
+    if(!path.length){arriveGuest(guest,s.ticks);turnTo(p);}return;
    }
   }
   guest.activity=undefined;p.target='';p.task='Waiting for a clear virtual activity spot';p.dwell=8;return;
  }
+ if(chooseCleaning(s,p,job)){p.experienceDestination=undefined;return;}
  let kinds:Destination['kind'][];
  if(p.role==='Gaffer')kinds=['show','patrol'];
  else if(p.role==='Stage manager')kinds=['show'];
@@ -196,13 +218,13 @@ function choose(s:LivingState,p:Person,job?:ManagerJob){
   const path=slot?route(s,p.cell,slot,bodies):undefined;
   if(path===undefined)continue;
   if(s.experience)p.experienceDestination=dest.kind;
-  p.path=path;p.target=dest.label;p.task=dest.kind==='cleanup'?'Checking litter round':dest.kind==='waste'?'Checking waste collection point':dest.kind==='patrol'?'Walking site rounds':dest.kind==='entry'?'Checking in':dest.kind==='food'?'Visiting food stand':dest.kind==='rest'?'Taking a break':p.kind==='guest'?'Watching the show':p.role==='Stage manager'?'Checking stage cue':p.role==='Safety officer'?'Virtual readiness check':'Checking production';
+  p.path=path;p.target=dest.label;p.task=dest.kind==='cleanup'?s.litter?'Walking the litter round':'Checking litter round':dest.kind==='waste'?'Checking waste collection point':dest.kind==='patrol'?'Walking site rounds':dest.kind==='entry'?'Checking in':dest.kind==='food'?'Visiting food stand':dest.kind==='rest'?'Taking a break':p.kind==='guest'?'Watching the show':p.role==='Stage manager'?'Checking stage cue':p.role==='Safety officer'?'Virtual readiness check':'Checking production';
   p.dwell=path.length?0:8+(random(s.seed+p.visits+s.ticks)%8);p.progress=0;if(job){p.task=job.title;p.managerReached=path.length===0;if(p.managerReached)job.status='on-site';}return;
  }
- p.experienceDestination=undefined;p.target='';p.task=job?'Call queued · waiting for route':'Standing by · no route';p.dwell=12;if(job)p.managerReached=false;
+ p.experienceDestination=undefined;p.target='';p.task=job?'Call queued · waiting for route':'Standing by · no route';p.dwell=s.litter&&makeWay(s,p)?1:12;if(job)p.managerReached=false;
 }
 export function stepLiving(s:LivingState){
- if(s.ticks>=MAX_TICKS)return;
+ if(s.ticks>=MAX_TICKS&&!s.endless)return;
  s.ticks++;if(s.manager)advanceManager(s.manager,s.ticks);
  for(const p of s.people){
   if(p.departed||p.withdrawn||advanceGatePass(s,p))continue;
@@ -210,25 +232,27 @@ export function stepLiving(s:LivingState){
   if(guest&&(!s.admission||p.admitted))advanceGuestNeeds(guest,s.ticks);
   if(guest?.activity&&!p.path.length&&guest.activity.phase!=='walking'){
    const peers=s.people.filter(o=>o.guestExperience&&!o.departed&&!o.withdrawn);
-   const result=serviceGuest(guest,peers.map(o=>o.guestExperience!),s.ticks,p.id,peers.map(o=>o.id));
-   p.task=result.task;if(result.complete)p.visits++;continue;
+   const kind=guest.activity.kind,result=serviceGuest(guest,peers.map(o=>o.guestExperience!),s.ticks,p.id,peers.map(o=>o.id));
+   p.task=result.task;if(result.complete){p.visits++;dropNear(s,p.cell,kind,Number(p.id.slice(7)));}continue;
   }
   const job=activeJob(s.manager,p.id);
   // Finish an already reserved cell before changing duties. No teleportation.
-  if(p.progress===0&&p.managerJob!==job?.id){p.managerJob=job?.id;p.managerReached=false;p.path=[];p.dwell=0;p.blockedTicks=0;p.experienceDestination=undefined;}
+  if(p.progress===0&&p.managerJob!==job?.id){p.managerJob=job?.id;p.managerReached=false;p.path=[];p.dwell=0;p.blockedTicks=0;p.experienceDestination=undefined;p.clean=undefined;}
   if(p.path.length){const n=p.path[0];
    // A cell and an in-progress step are reserved until the actor arrives.
    // This prevents visible bodies merging or swapping through one another.
    if(p.progress===0&&reservedCells(s,p).has(key(n))){
-    if(++p.blockedTicks>=8){p.path=[];p.gateIntent=undefined;p.task='Waiting for space';p.dwell=2;p.blockedTicks=0;p.managerReached=false;p.experienceDestination=undefined;if(guest)guest.activity=undefined;}continue;
+    if(++p.blockedTicks>=8){p.path=[];p.gateIntent=undefined;p.task='Waiting for space';p.dwell=2;p.blockedTicks=0;p.managerReached=false;p.experienceDestination=undefined;p.clean=undefined;p.aside=undefined;if(guest)guest.activity=undefined;}continue;
    }
    p.blockedTicks=0;p.heading=Math.atan2(n.x-p.cell.x,n.z-p.cell.z);p.progress=Math.min(1,p.progress+.25);p.x=p.cell.x+(n.x-p.cell.x)*p.progress;p.z=p.cell.z+(n.z-p.cell.z)*p.progress;
-   if(p.progress===1){p.cell=p.path.shift()!;p.progress=0;if(!p.path.length){if(guest?.activity){arriveGuest(guest,s.ticks);p.dwell=0;continue;}p.dwell=p.gateIntent?1:8+(random(s.seed+s.ticks+p.visits)%12);if(job&&p.managerJob===job.id){p.managerReached=true;job.status='on-site';}}}
-  }else if(p.dwell>0){p.dwell--;if(!p.dwell){if(p.gateIntent&&startGatePass(s,p))continue;if(!guest)p.visits++;
+   if(p.progress===1){p.cell=p.path.shift()!;p.progress=0;if(!p.path.length){if(p.aside){p.aside=undefined;turnTo(p);continue;}if(guest?.activity){arriveGuest(guest,s.ticks);turnTo(p);p.dwell=0;continue;}if(p.clean){p.dwell=SWEEP_TICKS;p.managerReached=true;faceWork(p,job);continue;}p.dwell=p.gateIntent?1:8+(random(s.seed+s.ticks+p.visits)%12);if(job&&p.managerJob===job.id){p.managerReached=true;job.status='on-site';}}}
+  }else if(p.dwell>0){p.dwell--;if(!p.dwell){if(p.clean){finishCleaning(s,p,job);continue;}if(p.gateIntent&&startGatePass(s,p))continue;if(!guest)p.visits++;
    if(s.experience&&p.kind==='crew'&&p.experienceDestination){if(p.experienceDestination==='patrol'||p.experienceDestination==='entry')s.experience.patrolRounds++;if(p.experienceDestination==='show')s.experience.stageChecks++;p.experienceDestination=undefined;}
-   if(job&&p.managerReached){finishManagerJob(job,s.ticks);if(job.status==='complete'&&job.id==='gate-open'&&s.admission)s.admission.enabled=true;if(job.status==='complete'&&s.cleaning)for(const piece of s.cleaning.litter)if(piece.round===job.id)piece.cleared=true;}}}
+   if(job&&p.managerReached&&!litterLeft(s,p)){finishManagerJob(job,s.ticks);if(job.status==='complete'&&job.id==='gate-open'&&s.admission)s.admission.enabled=true;if(job.status==='complete'&&s.cleaning)for(const piece of s.cleaning.litter)if(piece.round===job.id)piece.cleared=true;}}}
   else choose(s,p,job);
  }
+ if(s.crowdEdge&&s.ticks%11===0){const n=random(s.seed+s.ticks*7);dropNear(s,s.crowdEdge[n%s.crowdEdge.length],'show',n%499);}
+ stepVips(s);
 }
 export function experienceSummary(s:LivingState){
  const guests=s.people.filter(p=>p.guestExperience&&(!s.admission||p.admitted));
