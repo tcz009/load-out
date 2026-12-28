@@ -103,7 +103,7 @@ export interface FleetDebugState {
   model: string | null;
   status: FleetSourceStatus;
   assetId: string | null;
-  source: 'DeepSeek Fleet v1.1' | 'procedural';
+  source: 'Fleet v1.1' | 'procedural';
   /** Human-readable error when status === 'fallback' (null otherwise). */
   reason: string | null;
 }

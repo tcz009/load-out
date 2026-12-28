@@ -799,7 +799,7 @@ const CHEER_EVENTS = new Set([
   'forklift.delivery',
 ]);
 
-const WAVE_EVENTS = new Set(['tutorial.open', 'shift.start', 'truck.start', 'truck.luton', 'truck.artic', 'forklift.start', 'truss.start']);
+const WAVE_EVENTS = new Set(['gaffer.blocks.start', 'gaffer.blocks.cheeky', 'tutorial.open', 'shift.start', 'truck.start', 'truck.luton', 'truck.artic', 'forklift.start', 'truss.start']);
 
 const SHRUG_EVENTS = new Set([
   'level.retry',

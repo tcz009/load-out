@@ -32,7 +32,7 @@ export interface LiveryDef {
 
 export const LIVERIES: LiveryDef[] = [
   { id: 'lime', name: 'Lime Legend', description: 'The classic Cockney crew colours. Bright enough to find in a muddy field.', primary: '#c7ef3a', stripe: '#0b4ce2', unlockStars: 0 },
-  { id: 'tangerine', name: 'Tangerine Dream', description: 'Sunset orange with a cream stripe. The festival field special.', primary: '#ff8a22', stripe: '#fff0bf', unlockStars: 12 },
+  { id: 'tangerine', name: 'Marmalade Sunset', description: 'Sunset orange with a cream stripe. The festival field special.', primary: '#ff8a22', stripe: '#fff0bf', unlockStars: 12 },
   { id: 'grape', name: 'Grape Escape', description: 'Bold purple with a mint flash. For people who like their truck noticed.', primary: '#7a54ff', stripe: '#61f3c8', unlockStars: 35 },
   { id: 'sunshine', name: 'Sunshine Supreme', description: 'Golden yellow with a hot pink stripe. Naturally cheerful.', primary: '#ffd42e', stripe: '#ed4f8d', unlockStars: 70 },
   { id: 'ocean', name: 'Ocean Commotion', description: 'Bright sea blue with a yellow flash. Cool, calm and well loaded.', primary: '#1a9bff', stripe: '#ffe14a', unlockStars: 110 },
@@ -147,10 +147,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'get_out', name: 'Beat The Clock', description: 'Complete a Get Out shift.', icon: '⏱', test: (save) => (save.modes.getout ?? 0) > 0 },
   { id: 'tea_break', name: 'Tea Break Legend', description: 'Complete a Tea Break puzzle.', icon: '☕', test: (save) => (save.modes.tea ?? 0) > 0 },
   { id: 'perfect_target', name: 'Perfectly Packed', description: 'Hit the Perfect Load utilisation target.', icon: '◆', test: (_save, context) => Boolean(context.result?.mode === 'perfect' && context.level?.perfectTarget !== undefined && context.result.volumePct >= context.level.perfectTarget) },
-  { id: 'perfect_load', name: 'Tetris With Trucks', description: 'Complete any Perfect Load shift.', icon: '◆', test: (save) => (save.modes.perfect ?? 0) > 0 },
+  { id: 'perfect_load', name: 'Snug As A Bug', description: 'Complete any Perfect Load shift.', icon: '◆', test: (save) => (save.modes.perfect ?? 0) > 0 },
   { id: 'daily_regular', name: 'Daily Crew', description: 'Complete a Daily Shift.', icon: '☀', test: (save) => (save.modes.daily ?? 0) > 0 },
   { id: 'nightmare_finisher', name: 'Sweet Dreams', description: 'Complete a Nightmare Shift.', icon: '☾', test: (save) => (save.modes.nightmare ?? 0) > 0 },
-  { id: 'tetris_ten', name: 'Ten Out Of Ten', description: 'Load 10 items in one Truck Tetris run.', icon: '▦', test: (save) => save.stats.tetrisItemsBest >= 10 },
+  { id: 'tetris_ten', name: 'Ten Out Of Ten', description: 'Load 10 items in one Load of Blocks run.', icon: '▦', test: (save) => save.stats.tetrisItemsBest >= 10 },
   { id: 'festival_chaos', name: 'Three-Truck Tango', description: 'Clear a Festival Chaos run.', icon: '♫', test: (_save, context) => Boolean(context.festivalClear) },
   { id: 'night_owl', name: 'Night Owl', description: 'Complete a job in London Night Shift.', icon: '☾', test: (_save, context) => context.level?.location === 'night_shift' },
   { id: 'mileage', name: 'Mileage Master', description: 'Load 250 items across your career.', icon: '▤', test: (save) => save.stats.itemsLoaded >= 250 },

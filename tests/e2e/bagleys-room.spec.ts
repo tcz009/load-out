@@ -28,7 +28,7 @@ test("Bagley's upstairs and Gold Bar retain separate editable rooms and live pre
  await page.getByTestId('truss-hub-btn').click();await page.getByTestId('truss-open-studio').click();
  if((await page.getByTestId('truss-studio-toggle').getAttribute('aria-expanded'))==='false')await page.getByTestId('truss-studio-toggle').click();
  await page.getByTestId('truss-studio-library').click();
- await page.getByTestId('truss-studio-library-list').getByRole('button').filter({hasText:'upstairs main'}).click();
+ await page.getByTestId('truss-studio-library-list').getByRole('button').filter({hasText:'The Dusty Biscuit · upstairs'}).click();
  await expect.poll(count).toBe(n);
  expect(errors).toEqual([]);
 });
