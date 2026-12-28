@@ -192,7 +192,8 @@ function steelPlan(kind:DriveKind,stage:DriveStage,s:StillagePose|null,m:Forklif
    if(p.fork>.75){steps.push(fork(p.fork-.05),drive([from,P(Math.max(-6.2,a.x),a.z)],true),fork(carry),drive([P(Math.max(-6.2,a.x),a.z),P(out,a.z)],true));}
    else steps.push(fork(Math.max(.1,p.fork-.05)),drive([from,P(Math.max(-2.9,a.x),a.z)],true),fork(carry),drive([P(Math.max(-2.9,a.x),a.z),P(out,a.z)],true));return [P(out,a.z)];
   }
-  if(south){steps.push(drive([from,P(a.x,LORRY.z+13.4)],true,1),fork(carry));return [P(a.x,LORRY.z+13.4),P(a.x,PARK.z)];}
+  // Never a spot in front of it: reversing towards one, it would back away for ever.
+  if(south){const clear=P(a.x,Math.max(LORRY.z+13.4,a.z+.4));steps.push(drive([from,clear],true,1),fork(carry));return [clear,P(a.x,PARK.z)];}
   steps.push(fork(carry));return [from];
  };
  if(stage==='park'){const pts=start();steps.push(drive([...pts,P(0,pts[0].z),P(0,PARK.z),P(PARK.x,PARK.z)]),fork(.16));return steps;}
