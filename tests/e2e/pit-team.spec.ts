@@ -1,4 +1,4 @@
-import {expect,test,type Page} from '@playwright/test';
+import {expect,test,type Locator,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 import {driveLeg,idle} from './pit-team-player';
 import {ForkliftMotion} from '../../src/plant/forklift-motion';
@@ -7,9 +7,12 @@ import {LOGISTICS_JOBS} from '../../src/barrier/logistics-plan';
 const job=LOGISTICS_JOBS.find(j=>j.id==='pit-stillage')!,all=job.slots.map(s=>s.id),KEY='loadout.barrier-logistics.v1.pit-stillage';
 const crewed={crew:true,mistakes:0,turn:0,kind:null,active:null};
 async function open(page:Page,state?:object,size={width:390,height:844}){
- test.setTimeout(300000);await page.setViewportSize(size);if(state)await page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,s);},[KEY,JSON.stringify(state)]);
+ // Only a backstop: GitHub plays two real seconds to each second of the game, and every drive and wait has its own limit in game seconds.
+ test.setTimeout(600000);await page.setViewportSize(size);if(state)await page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,s);},[KEY,JSON.stringify(state)]);
  await boot(page);await openWorkshopJob(page,'open-barrier-shift');await page.locator('[data-logistics-job="pit-stillage"]').click();const shift=page.locator('.pit-team');await expect(shift).toHaveAttribute('data-rendered','true',{timeout:30000});return shift;
 }
+/** Every line the prompt has shown from now on: on a slow computer one can come and go between two looks. */
+async function prompts(shift:Locator){await shift.evaluate(e=>{const q=e.querySelector('.pt-step')!,w=window as unknown as {__said:string[]};w.__said=[q.textContent??''];new MutationObserver(()=>w.__said.push(q.textContent??'')).observe(q,{childList:true,characterData:true,subtree:true});});return ()=>shift.evaluate(()=>(window as unknown as {__said:string[]}).__said.join('\n'));}
 const press=(page:Page,k:string,v?:string)=>page.locator('.pt-actions [data-pt='+k+']'+(v?'[data-value="'+v+'"]':'')).click();
 test('Pit Team delivery: the player drives the stillage off the real rigid, the rigid leaves and the plant parks',async({page})=>{
  const shift=await open(page);await expect(shift).toHaveAttribute('data-truck-art','glb');await expect(shift).toHaveAttribute('data-phase','delivery');
@@ -17,12 +20,29 @@ test('Pit Team delivery: the player drives the stillage off the real rigid, the 
  expect(await page.locator('.pt-top').evaluate(e=>getComputedStyle(e).pointerEvents)).toBe('none');await expect(page.locator('#gaffer-subtitle')).toBeHidden();
  const steps=await driveLeg(page);expect(steps.join('\n')).toContain('Down and delivered');await expect(shift).toHaveAttribute('data-phase','pair');await expect(shift).toHaveAttribute('data-truck','away');await expect(shift).toHaveAttribute('data-tin','stillage');
 });
-test('Pit Team build: both crew carry and bolt the drawing run',async({page})=>{
- const shift=await open(page,{...crewed,crew:false,phase:'pair',placed:[],installed:[],bolts:4,handover:false});await press(page,'pair');await expect(shift).toHaveAttribute('data-phase','build',{timeout:40000});await expect(shift).toHaveAttribute('data-tin','pit');
- for(const [i,id] of all.entries()){await press(page,'fit',id);
+/** Waits for something the job publishes, at most so many seconds of the game's own
+ * time: the crew walk as fast as ever on a machine where the game runs at half speed. */
+async function shows(shift:Locator,name:string,value:string,seconds:number){
+ const got=await shift.evaluate((e,[name,value,seconds])=>new Promise<string>(done=>{const d=(e as HTMLElement).dataset,from=Number(d.clock);const look=()=>{if(d[name as string]===value||Number(d.clock)-from>(seconds as number)||!e.isConnected)done(d[name as string]??'');else requestAnimationFrame(look);};look();}),[name,value,seconds]);
+ expect(got,'data-'+name+' within '+seconds+' game seconds').toBe(value);
+}
+const saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),KEY);
+// The crew need about 50 game seconds a section, so the run is built and struck in
+// two halves. Each second half starts from the very save the first one must end with.
+const HALF_BUILT={...crewed,phase:'build',placed:['A1','A2'],installed:['A1','A2'],bolts:2,handover:false},HALF_STRUCK={...crewed,phase:'strike',placed:['A1','A2'],installed:['A1','A2'],bolts:2,handover:true};
+const part=(s:typeof HALF_BUILT)=>({phase:s.phase,placed:s.placed,installed:s.installed,bolts:s.bolts,handover:s.handover,crew:s.crew});
+async function buildSections(page:Page,shift:Locator,from:number,to:number){
+ for(let i=from;i<to;i++){await press(page,'fit',all[i]);
   // The count follows the section off the dolly, not the end of the job.
-  await expect(shift.locator('.pt-stock')).toContainText('folded on dolly '+(3-i)+'/4',{timeout:20000});await expect(shift).toHaveAttribute('data-placed',String(i));await expect(shift).toHaveAttribute('data-placed',String(i+1),{timeout:60000});await idle(page);await press(page,'bolt');await expect(shift).toHaveAttribute('data-installed',String(i+1),{timeout:30000});await idle(page);}
- await expect(shift).toHaveAttribute('data-phase','collect');
+  await shift.evaluate((e,want)=>new Promise<void>((done,no)=>{const d=(e as HTMLElement).dataset,at=Number(d.clock);const look=()=>{if(e.querySelector('.pt-stock')!.textContent!.includes(want))done();else if(Number(d.clock)-at>20)no(new Error('Section still on the dolly'));else requestAnimationFrame(look);};look();}),'folded on dolly '+(3-i)+'/4');
+  await expect(shift).toHaveAttribute('data-placed',String(i));await shows(shift,'placed',String(i+1),60);await shows(shift,'busy','false',60);await press(page,'bolt');await shows(shift,'installed',String(i+1),30);await shows(shift,'busy','false',60);}
+}
+test('Pit Team build: both crew carry and bolt the first half of the drawing run',async({page})=>{
+ const shift=await open(page,{...crewed,crew:false,phase:'pair',placed:[],installed:[],bolts:4,handover:false});await press(page,'pair');await shows(shift,'phase','build',40);await expect(shift).toHaveAttribute('data-tin','pit');
+ await buildSections(page,shift,0,2);expect(part(await saved(page))).toEqual(part(HALF_BUILT));
+});
+test('Pit Team build: both crew carry and bolt the second half of the drawing run',async({page})=>{
+ const shift=await open(page,HALF_BUILT);await idle(page);await buildSections(page,shift,2,4);await expect(shift).toHaveAttribute('data-phase','collect');
 });
 test('Pit Team clear: empty stillage goes backstage, plant parks and the gate shuts before the public come in',async({page})=>{
  const shift=await open(page,{...crewed,phase:'collect',placed:all,installed:all,bolts:0,handover:false});await driveLeg(page);await expect(shift).toHaveAttribute('data-phase','inspect');await expect(shift).toHaveAttribute('data-public','false');
@@ -33,17 +53,21 @@ test('Pit Team show: audience is gone and the gate open before plant brings the 
  await press(page,'close');await expect(shift).toHaveAttribute('data-phase','strike-delivery',{timeout:40000});await expect(shift).toHaveAttribute('data-public','false');await driveLeg(page);await expect(shift).toHaveAttribute('data-phase','strike');
 });
 for(const how of ['held Enter','very fast clicks'] as const)test('Pit Team show cannot be ended before it starts, or lock up, with '+how,async({page})=>{
- const shift=await open(page,{...crewed,phase:'inspect',placed:all,installed:all,bolts:0,handover:false});await idle(page);
+ const shift=await open(page,{...crewed,phase:'inspect',placed:all,installed:all,bolts:0,handover:false});await idle(page);const said=await prompts(shift);
  // Every button the job offers, for as long as it offers one, until the show is on.
  if(how==='held Enter'){await page.locator('[data-pt=inspect]').focus();const until=Date.now()+25000;while(Date.now()<until&&await shift.getAttribute('data-phase')!=='show')await page.keyboard.down('Enter');for(let i=0;i<40;i++){await page.keyboard.down('Enter');await page.waitForTimeout(25);}await page.keyboard.up('Enter');}
  else await page.evaluate(()=>{const t=setInterval(()=>{const b=document.querySelector<HTMLButtonElement>('.pt-actions:not([hidden]) button.main');if(document.querySelector<HTMLElement>('.pit-team')?.dataset.phase==='strike-delivery')clearInterval(t);else b?.click();},4);});
  await expect(shift).toHaveAttribute('data-phase','show',{timeout:30000});
- if(how==='held Enter'){await expect(shift.locator('.pt-step')).toContainText('Audience coming in');await idle(page);await press(page,'close');}
+ if(how==='held Enter'){await expect.poll(said).toContain('Audience coming in');await idle(page);await press(page,'close');}
  await expect(shift).toHaveAttribute('data-phase','strike-delivery',{timeout:60000});await expect(shift).toHaveAttribute('data-public','false');
 });
-test('Pit Team strike: every section and the hardware tin go back on the stillage',async({page})=>{
+test('Pit Team strike: the first two sections go back on the dolly',async({page})=>{
  const shift=await open(page,{...crewed,phase:'strike',placed:all,installed:all,bolts:0,handover:true});
- for(let i=3;i>=0;i--){await press(page,'strike');if(i)await expect(shift).toHaveAttribute('data-placed',String(i),{timeout:60000});else await expect(shift).toHaveAttribute('data-phase','dispatch',{timeout:90000});if(i)await idle(page);}
+ for(const i of [3,2]){await press(page,'strike');await shows(shift,'placed',String(i),60);await shows(shift,'busy','false',60);}
+ expect(part(await saved(page))).toEqual(part(HALF_STRUCK));
+});
+test('Pit Team strike: the last two sections and the hardware tin go back on the stillage',async({page})=>{
+ const shift=await open(page,HALF_STRUCK);await idle(page);await press(page,'strike');await shows(shift,'placed','1',60);await shows(shift,'busy','false',60);await press(page,'strike');await shows(shift,'phase','dispatch',90);
  await expect(shift).toHaveAttribute('data-tin','stillage');await expect(shift.locator('.pt-stock')).toHaveText('Barriers fitted 0/4 · folded on dolly 4/4 · bolts in tin 4/4');
 });
 test('Pit Team return: the rigid comes back, takes the load and leaves before the job completes',async({page})=>{
@@ -56,7 +80,7 @@ const LEGS=[
  ['bring',{...crewed,phase:'strike-delivery',placed:all,installed:all,bolts:0,handover:true},'strike'],['load',{...crewed,phase:'dispatch',placed:[],installed:[],bolts:4,handover:true},'complete'],
 ] as const;
 for(const [hands,size] of [['screen',{width:844,height:390}],['keys',{width:1440,height:900}]] as const)for(const [leg,state,next] of LEGS)test('Pit Team '+leg+' drive with '+(hands==='screen'?'on-screen controls only, on a phone held sideways':'the keyboard only'),async({page})=>{
- const shift=await open(page,state,size);await driveLeg(page,undefined,270000,hands);await expect(shift).toHaveAttribute('data-phase',next,{timeout:90000});
+ const shift=await open(page,state,size);await driveLeg(page,hands);await expect(shift).toHaveAttribute('data-phase',next,{timeout:90000});
 });
 // Where an independent run got stuck: 1.5 m short, a third of a metre across.
 // The machine stays put however long W is held; S must free it, and the same
@@ -65,10 +89,11 @@ for(const [name,at,turn] of [['nose to the left',[-8.72,5.069,1.493],'a'],['swun
  await page.addInitScript(([k,s])=>{if(!localStorage.getItem(k))localStorage.setItem(k,s);},['loadout.pit-team.place.v1.pit-stillage',JSON.stringify({phase:'collect',lorry:'gone',stillage:LEG_START.collect,fork:{pose:{x:at[0],z:at[1],heading:at[2],fork:.128,tilt:0,shift:0},hold:{x:0,z:0,yaw:0},carrying:false}})]);
  const shift=await open(page,{...crewed,phase:'collect',placed:all,installed:all,bolts:0,handover:false},{width:1440,height:900}),read=()=>shift.evaluate(e=>{const d=(e as HTMLElement).dataset;return {fork:d.fork!.split(',').map(Number),stillage:d.stillage};}),was=await read();
  expect(Math.hypot(was.fork[0]-at[0],was.fork[1]-at[1])).toBeLessThan(.02);
- await page.keyboard.down('w');await page.keyboard.down(turn);await expect(shift.locator('.pt-step')).toContainText('Back off and straighten',{timeout:15000});await page.waitForTimeout(3000);await page.keyboard.up(turn);await page.keyboard.up('w');
+ // Both keys together: given one after the other, a slow computer drives straight on in between.
+ await Promise.all([page.keyboard.down('w'),page.keyboard.down(turn)]);await expect(shift.locator('.pt-step')).toContainText('Back off and straighten',{timeout:15000});await page.waitForTimeout(3000);await Promise.all([page.keyboard.up(turn),page.keyboard.up('w')]);
  const jam=await read();expect(Math.hypot(jam.fork[0]-at[0],jam.fork[1]-at[1])).toBeLessThan(.25);expect(jam.stillage).toBe(was.stillage);
  await page.keyboard.down('s');await expect.poll(async()=>{const [x,z]=(await read()).fork;return Math.hypot(x-jam.fork[0],z-jam.fork[1]);},{timeout:15000,intervals:[60]}).toBeGreaterThan(1.3);await page.keyboard.up('s');await page.waitForTimeout(400);
- await driveLeg(page,undefined,270000,'keys');await expect(shift).toHaveAttribute('data-phase','inspect',{timeout:90000});
+ await driveLeg(page,'keys');await expect(shift).toHaveAttribute('data-phase','inspect',{timeout:90000});
 });
 test('Pit Team hitting a flight case stops the machine, says so, and lets the player back out',async({page})=>{
  const shift=await open(page,{...crewed,phase:'strike-delivery',placed:all,installed:all,bolts:0,handover:true},{width:1440,height:900}),fork=()=>shift.evaluate(e=>(e as HTMLElement).dataset.fork!.split(',').map(Number));
@@ -119,23 +144,31 @@ test('Pit Team keys T, G, Z and C tilt and side-shift the same way as the button
  const shift=await open(page,{...crewed,phase:'strike-delivery',placed:all,installed:all,bolts:0,handover:true},{width:1440,height:900}),mast=()=>shift.evaluate(e=>(e as HTMLElement).dataset.mast!.split(',').map(Number)),press=async(k:string,ms=700)=>{await page.keyboard.down(k);await page.waitForTimeout(ms);await page.keyboard.up(k);await page.waitForTimeout(120);return mast();};
  await press('r');const back=await press('t');expect(back[0]).toBeGreaterThan(.03);expect((await press('g',1400))[0]).toBeLessThan(0);expect((await press('z'))[1]).toBeGreaterThan(.05);expect((await press('c',1400))[1]).toBeLessThan(0);
 });
-/** Every point of the job the cab can see, against every button and caption. */
-const covered=(page:Page)=>page.locator('.pit-team').evaluate(e=>{
+type Cab={carrying:boolean;part?:string;fork?:string;stillage?:string;seen:string[];hits:string[]};
+/** Every point of the job the cab can see, against every button and caption,
+ * checked by the page itself as each picture is drawn, ten times a second at
+ * most: asked from outside, a slow computer gives one answer every six pictures. */
+const watchCab=(page:Page)=>page.locator('.pit-team').evaluate(e=>{
+ const all:Cab[]=[];(window as unknown as {__cab:Cab[]}).__cab=all;let last=0;
+ const look=():Cab=>{
  const task=((e as HTMLElement).dataset.task??'').split(' ').filter(Boolean).map(t=>{const [n,x,y]=t.split(':');return {n,x:+x,y:+y};}),over=[...e.querySelectorAll('.pt-levers button,.pt-stick,.pt-mid button,.pt-gauge,.pt-top p,.pt-head button')].map(b=>({n:b.getAttribute('aria-label')??b.textContent??'',r:b.getBoundingClientRect()})).filter(b=>b.r.width);
  const d=(e as HTMLElement).dataset;return {carrying:d.carrying==='true',part:d.part,fork:d.fork,stillage:d.stillage,seen:task.map(t=>t.n),hits:task.flatMap(t=>over.filter(b=>t.x>b.r.left-3&&t.x<b.r.right+3&&t.y>b.r.top-3&&t.y<b.r.bottom+3).map(b=>t.n+' under '+b.n))};
+ };
+ const every=(now:number)=>{if(!e.isConnected)return;if(now-last>=100){last=now;all.push(look());}requestAnimationFrame(every);};requestAnimationFrame(every);
 });
 for(const [name,size] of [['desktop',{width:1440,height:900}],['a phone held sideways',{width:844,height:390}],['an upright phone',{width:390,height:844}]] as const)test('Pit Team cab view keeps forks, channels and stock clear of every control on '+name,async({page})=>{
  const shift=await open(page,undefined,size);await page.locator('[data-pt=view]').click();await expect(shift.locator('[data-pt=view]')).toContainText('CAB');
  // Checked all the while the machine is lining up: facing the dolly, from 7 m out until the tips are well in.
- const hits=new Set<string>(),seen=new Set<string>(),loaded=new Set<string>(),m=new ForkliftMotion(0,0,0);let last=0,looks=0,carried=0;
- await driveLeg(page,async()=>{
-  if(Date.now()-last<150)return;last=Date.now();const c=await covered(page);if(!c.fork)return;
+ const hits=new Set<string>(),seen=new Set<string>(),loaded=new Set<string>(),m=new ForkliftMotion(0,0,0);let looks=0,carried=0;
+ await watchCab(page);await driveLeg(page);
+ for(const c of await page.evaluate(()=>(window as unknown as {__cab:Cab[]}).__cab)){
+  if(!c.fork)continue;
   // On the forks, the stock itself stays clear all the way to where it is put down.
-  if(c.carrying){if(c.seen.includes('stock'))carried++;c.hits.filter(h=>h.startsWith('stock')).forEach(h=>loaded.add(h));return;}
+  if(c.carrying){if(c.seen.includes('stock'))carried++;c.hits.filter(h=>h.startsWith('stock')).forEach(h=>loaded.add(h));continue;}
   const [x,z,heading,fork]=c.fork.split(',').map(Number),[sx,sz,sy,yaw]=c.stillage!.split(',').map(Number);Object.assign(m.pose,{x,z,heading,fork});const e=m.entry({x:sx,z:sz,y:sy,yaw});
-  if(c.part!=='fetch'||Math.abs(e.across)>1||Math.abs(e.yaw)>.3||e.along<0||e.along>7||e.inserted>.35)return;
+  if(c.part!=='fetch'||Math.abs(e.across)>1||Math.abs(e.yaw)>.3||e.along<0||e.along>7||e.inserted>.35)continue;
   looks++;c.seen.forEach(n=>seen.add(n));c.hits.forEach(h=>hits.add(h));
- });
+ }
  expect(looks).toBeGreaterThan(15);expect([...seen].sort()).toEqual(['channel','stock','tine','tip']);expect([...hits]).toEqual([]);
  expect(carried).toBeGreaterThan(15);expect([...loaded],'loaded travel').toEqual([]);
 });

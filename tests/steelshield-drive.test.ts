@@ -32,6 +32,14 @@ describe('SteelShield: the player drives the forklift that came on the lorry',()
  it('lets the site forklift take the front one whenever it is asked, and neither is left stuck',()=>{
   for(const kind of ['unload','load'] as const)for(let at=0;at<60;at+=5){const {d,events}=play(kind,undefined,at);expect(d.stage,kind+' asked at '+at).toBe('done');expect(events.filter(e=>e==='pickup').length,kind+' asked at '+at).toBeLessThanOrEqual(2);}
  });
+ it('takes over by assist however far back the player has reversed it',()=>{
+  for(const back of [0,1,2,3,4,5,6,8]){
+   const d=new SteelDrive('unload');for(let i=0;i<200&&d.stage==='hung';i++)d.step({...still,lift:1},DT,[]);const z=d.view().z;
+   for(let i=0;i<4000&&d.view().z-z<back;i++)d.step({...still,throttle:-1},DT,[]);
+   d.toggleAssist();let t=0;while(d.stage!=='done'&&t<240&&d.assistOn){d.step(still,DT,[]);t+=DT;}
+   expect(d.stage,'reversed '+back+' m, now at '+JSON.stringify(d.view())).toBe('done');
+  }
+ });
  it('does not count a stillage set down off its mark',()=>{
   const d=new SteelDrive('unload');d.toggleAssist();let t=0;while(d.carrying===null&&t<90){d.step(still,DT,[]);t+=DT;}
   d.toggleAssist();for(let i=0;i<30;i++)d.step({...still,lift:1},DT,[]);

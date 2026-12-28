@@ -99,7 +99,7 @@ export type Line={text:string;points:number};
 export function score(shift:ShiftPlan,misses:readonly number[],t:Tally){
  const lines:Line[]=[];const lose=(text:string,points:number)=>{if(points>0)lines.push({text,points:-points});};
  misses.forEach((m,i)=>{const p=m<=shift.spot?0:Math.round(4+14*clamp((m-shift.spot)/(shift.ring-shift.spot),0,1));lose('Lamp '+shift.lamps[i]+' '+Math.round(m*100)+' cm off its mark',p);});
- lose(t.bumps+(t.bumps===1?' bump':' bumps'),Math.min(40,t.bumps*8));lose('Cut up the crew '+(t.cuts===1?'once':t.cuts+' times'),Math.min(30,t.cuts*10));lose('Tried to travel with the platform up',Math.min(12,t.raised*4));
+ lose(t.bumps+(t.bumps===1?' bump':' bumps'),Math.min(40,t.bumps*8));lose('Got in the crew\'s way '+(t.cuts===1?'once':t.cuts+' times'),Math.min(30,t.cuts*10));lose('Tried to travel with the platform up',Math.min(12,t.raised*4));
  if(shift.doors!==null&&t.time>shift.doors)lose('Doors opened '+Math.ceil(t.time-shift.doors)+' s before you were clear',16+Math.min(14,Math.floor((t.time-shift.doors)/10)*2));
  const total=Math.max(0,100+lines.reduce((n,l)=>n+l.points,0));return {total,lines,stars:(total>=86?3:total>=64?2:1) as 1|2|3};
 }
