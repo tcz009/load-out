@@ -22,7 +22,7 @@ import type {OperationLease,PhysicalManagerBoard,PhysicalOwner,WorkLease} from '
 import {CAGE_SLOTS,CARS,GATE,ITEMS,type CarKind,type LooseKind,type ParkSolid} from './car-park-data';
 import {at,carBoxes,carInBay,turn,type Pose,type CarStep,type Area} from './car-paths';
 import {begin,finish,cancel,carArrives,moveCar,waitingAt,crewAt,gateLook,cageLook,solidsOf,stackHeight,toDo,whereIs,wheelsOf,type Park,type Order,type Result,type CarMove,type Mark} from './car-park';
-import {CAGE_SIDE,HANDS,Tracks,WAVE_FROM,finishOn,linedUp,pullArm,thumb,stepOnFoot,waveCar,wayOnFoot,type Rolling} from './car-park-hands';
+import {CAGE_SIDE,HANDS,INTO_BAY,WAY_OUT,Tracks,WAVE_FROM,finishOn,linedUp,pullArm,thumb,stepOnFoot,waveCar,wayOnFoot,type Rolling} from './car-park-hands';
 import {CAR_PARK_ASSETS as ART} from './car-park-assets';
 import {initialCarPark,GATE_POSE,CAGE_POSE,ROW,MARKS,CAR_IDS,CAR_GUESTS,DEPARTURE_ORDER,GUEST_HOME,guestDoorPose,exitStop,sliceWhyOrder,sliceWhyMove,parkApproach,leaveAndReturn,ingress,departure,straight,routeCollision,collisionAt} from './car-park-slice-plan';
 import './car-park-shift.css';
@@ -386,7 +386,7 @@ export class CarParkShift{
   const next=this.nextOut();if(!next){this.setPhase('latch-out');return;}this.current=next;this.setPhase(this.park.cars[next].stage==='parked'?'leave':'return-guests');
  }
  /** Where the car being waved has to end up, and the way the crew would take it. */
- private wavingTo(id:string){const v=this.cars.get(id)!,bay=this.bayOf(id);return this.phase==='park'?{to:carInBay(v.kind,bay.pose),path:parkApproach(v.kind,bay.pose),far:1.7}:{to:exitStop(v.kind),path:leaveAndReturn(v.kind,(bay??this.leftBay).pose),far:2.6};}
+ private wavingTo(id:string){const v=this.cars.get(id)!,bay=this.bayOf(id);return this.phase==='park'?{to:carInBay(v.kind,bay.pose),path:parkApproach(v.kind,bay.pose),far:INTO_BAY}:{to:exitStop(v.kind),path:leaveAndReturn(v.kind,(bay??this.leftBay).pose),far:WAY_OUT};}
  private leftBay=ROW.bays[0];
  /** Terry has to be standing there, and nobody walking about by the bays, before a car moves. */
  private callCar(){

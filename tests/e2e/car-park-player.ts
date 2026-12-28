@@ -37,6 +37,8 @@ class Eyes{
   if(turnAt>0&&this.at>=end-2){this.at=turnAt+1;return {throttle:0,steer:0,lift:0};}
   // Not getting anywhere: go back a bit and have another go.
   if(Math.abs(p.speed)>.15)this.stuck=clock;if(clock-this.stuck>2&&clock>this.back){this.back=clock+1.6;this.stuck=clock+1.6;this.at=Math.max(0,this.at-25);}if(clock<this.back)return {throttle:-gear*.8,steer:0,lift:0};
+  // Gone past where it had to be: back up and come at it again.
+  if(turnAt<0&&this.at===end&&gear>0){const e=rear(path[end]),h=path[end].heading;if((r.x-e.x)*Math.sin(h)+(r.z-e.z)*Math.cos(h)>.1){this.back=clock+2.2;this.stuck=clock+2.2;this.at=Math.max(0,this.at-60);return {throttle:-.8,steer:0,lift:0};}}
   let i=this.at;while(i<end&&Math.hypot(rear(path[i]).x-r.x,rear(path[i]).z-r.z)<2)i++;const goal=i===end?at(path[i],0,CARS[this.kind].rear+gear*1.2):rear(path[i]),dx=goal.x-r.x,dz=goal.z-r.z,c=Math.cos(p.heading),s=Math.sin(p.heading),left=dx*c-dz*s;
   const want=Math.atan(2*left*2.6/Math.max(.3,dx*dx+dz*dz))*180/Math.PI/CARS[this.kind].lock;this.last=want;return {throttle:gear*.8,steer:Math.max(-1,Math.min(1,-want)),lift:0};
  }

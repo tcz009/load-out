@@ -48,8 +48,10 @@ export function waveCar(kind:CarKind,s:Rolling,w:Wave,dt:number,blocked:(p:Pose)
 }
 /** How a car stands against the place it has to stop: metres still to go, metres to its left of the line, and how far it is turned. */
 export function fit(to:Pose,p:Pose){const f=at({x:0,z:0,heading:to.heading},0,1),dx=p.x-to.x,dz=p.z-to.z;return {togo:-(dx*f.x+dz*f.z),off:dx*f.z-dz*f.x,turned:turn(p.heading-to.heading)};}
-/** Near enough and straight enough for the driver to finish it without being told. */
-export function linedUp(to:Pose,p:Pose,far=1.7){const q=fit(to,p);return q.togo>.35&&q.togo<far&&Math.abs(q.off)<.14+.2*q.togo&&Math.abs(q.turned)<.1+.12*q.togo;}
+/** Near enough and straight enough for the driver to finish it without being told. A bay has to be hit fairly well;
+ * drawing up to the line in an open lane (`WAY_OUT` and more) they manage from further off. */
+export const INTO_BAY=1.7,WAY_OUT=4.5;
+export function linedUp(to:Pose,p:Pose,far=INTO_BAY){const q=fit(to,p),lane=far>=WAY_OUT;return q.togo>.35&&q.togo<far&&Math.abs(q.off)<(lane?Math.min(.8,.25+.25*q.togo):.14+.2*q.togo)&&Math.abs(q.turned)<(lane?Math.min(.42,.2+.12*q.togo):.1+.12*q.togo);}
 /** Poses into a drive the wheels can follow. */
 export function asDrive(kind:CarKind,poses:readonly Pose[]):CarStep[]{
  const base=CARS[kind].front-CARS[kind].rear,lock=CARS[kind].lock;let driven=0;const out:CarStep[]=[];

@@ -3,7 +3,7 @@ import {pedestrianClear,pedestrianRoute,pedestrianSegmentClear} from '../src/ren
 import {STEPS} from '../src/render/crew-steps';
 import {CARS,type CarKind} from '../src/site-service/car-park-data';
 import {at,carBoxes,carInBay,overlaps,turn,type CarStep,type Pose} from '../src/site-service/car-paths';
-import {CAGE_SIDE,HANDS,Tracks,WAVE_FROM,finishOn,fit,linedUp,pullArm,rollCar,stepOnFoot,thumb,waveCar,wayOnFoot,type OnFoot,type Rolling,type Wave} from '../src/site-service/car-park-hands';
+import {CAGE_SIDE,HANDS,WAY_OUT,Tracks,WAVE_FROM,finishOn,fit,linedUp,pullArm,rollCar,stepOnFoot,thumb,waveCar,wayOnFoot,type OnFoot,type Rolling,type Wave} from '../src/site-service/car-park-hands';
 import {begin,crewAt,finish,solidsOf,whereIs,type Order,type Park} from '../src/site-service/car-park';
 import {CAGE_POSE,DEPARTURE_ORDER,GATE_POSE,GUEST_HOME,IN_CLEAR,LIMITS,MARKS,ROW,departure,exitStop,guestDoorPose,ingress,initialCarPark,leaveAndReturn,parkApproach,routeCollision,sliceWhyOrder} from '../src/site-service/car-park-slice-plan';
 const KINDS:CarKind[]=['hatchback','estate'],did=(s:Park,o:Order)=>{expect(sliceWhyOrder(s,o)).toBeNull();const r=begin(s,o);expect(r.refused).toBeNull();const f=finish(r.park,r.id!);expect(f.refused).toBeNull();return f.park;};
@@ -27,8 +27,10 @@ describe('waving the cars by hand',()=>{
    const bay=ROW.bays[i],to=carInBay(kind,bay.pose),beside=i?parked(0):[],crew=man(WAVE_FROM[bay.id]),guests=GUEST_HOME.slice(0,i).map((p,n)=>man(p,'guest'+n));
    const go=wave(kind,parkApproach(kind,bay.pose),to,1.7,[...fixed,...beside,...guests,crew]);expect(go.hits,bay.id).toEqual([]);expect(go.t).toBeLessThan(40);
    const last=finishOn(kind,go.car,to);expect(routeCollision(kind,last,[...fixed,...beside,...guests,crew])).toBeNull();expect(last.at(-1)!.x).toBeCloseTo(to.x,5);expect(last.at(-1)!.z).toBeCloseTo(to.z,5);expect(turn(last.at(-1)!.heading-to.heading)).toBeCloseTo(0,5);
+   // From anywhere the driver takes it on, drawing up to the line stays clear of everything.
+   for(const off of [-.75,0,.75])for(const turned of [-.4,0,.4]){const line=exitStop(kind),p={x:line.x+off,z:line.z-3.2,heading:line.heading+turned},up=finishOn(kind,p,line);expect(linedUp(line,p,WAY_OUT)).toBe(true);expect(routeCollision(kind,up,fixed)).toBeNull();}
    // The one furthest out goes first, so nobody is beside the second.
-   const out=wave(kind,leaveAndReturn(kind,bay.pose),exitStop(kind),2.6,[...fixed,...beside,...guests,crew]);expect(out.hits,'out of '+bay.id).toEqual([]);expect(out.t).toBeLessThan(60);
+   const out=wave(kind,leaveAndReturn(kind,bay.pose),exitStop(kind),WAY_OUT,[...fixed,...beside,...guests,crew]);expect(out.hits,'out of '+bay.id).toEqual([]);expect(out.t).toBeLessThan(60);
   }
  });
  it('keeps rolling with the thumb pushed well over to one side, and stands still for a thumb straight across',()=>{expect(thumb({throttle:.24,steer:.97}).throttle).toBeCloseTo(.6,2);expect(thumb({throttle:-.24,steer:.97}).throttle).toBeCloseTo(-.6,2);expect(thumb({throttle:0,steer:1}).throttle).toBe(0);expect(thumb({throttle:1,steer:0})).toEqual({throttle:1,steer:0});expect(thumb({throttle:.3,steer:0}).throttle).toBe(.3);});
@@ -41,10 +43,12 @@ describe('waving the cars by hand',()=>{
   for(const kind of KINDS){let p:Pose={x:0,z:0,heading:.4};for(let i=0;i<200;i++){const n=rollCar(kind,p,.05,CARS[kind].lock),a=at(p,0,CARS[kind].rear),b=at(n,0,CARS[kind].rear),d=Math.hypot(b.x-a.x,b.z-a.z),t=Math.abs(turn(n.heading-p.heading));expect(d/t).toBeGreaterThan(CARS[kind].turn*.8);expect(Math.abs((b.x-a.x)*Math.cos(p.heading+t/2*Math.sign(turn(n.heading-p.heading)))-(b.z-a.z)*Math.sin(p.heading+t/2*Math.sign(turn(n.heading-p.heading))))).toBeLessThan(.001);p=n;}}
  });
  it('only calls it done when it is close, straight and in line',()=>{
-  const to={x:0,z:0,heading:0};expect(linedUp(to,{x:.05,z:-1,heading:.05})).toBe(true);expect(linedUp(to,{x:.8,z:-1,heading:0})).toBe(false);expect(linedUp(to,{x:0,z:-1,heading:.5})).toBe(false);expect(linedUp(to,{x:0,z:-4,heading:0})).toBe(false);expect(fit(to,{x:.3,z:-1,heading:0})).toMatchObject({togo:1});
+  const to={x:0,z:0,heading:0};expect(linedUp(to,{x:.05,z:-1,heading:.05})).toBe(true);expect(linedUp(to,{x:.8,z:-1,heading:0})).toBe(false);expect(linedUp(to,{x:0,z:-1,heading:.5})).toBe(false);expect(linedUp(to,{x:0,z:-4,heading:0})).toBe(false);// A wobbly run up the open lane still gets there; a car half across it does not.
+  expect(linedUp(to,{x:.59,z:-3.6,heading:.4},WAY_OUT)).toBe(true);expect(linedUp(to,{x:1.2,z:-3.6,heading:0},WAY_OUT)).toBe(false);expect(linedUp(to,{x:0,z:-3.6,heading:.7},WAY_OUT)).toBe(false);
+  expect(fit(to,{x:.3,z:-1,heading:0})).toMatchObject({togo:1});
  });
  it('lets the crew take over from anywhere along the way',()=>{
-  for(const [i,kind] of KINDS.entries())for(const [path,to,far] of [[parkApproach(kind,ROW.bays[i].pose),carInBay(kind,ROW.bays[i].pose),1.7],[leaveAndReturn(kind,ROW.bays[i].pose),exitStop(kind),2.6]] as const){
+  for(const [i,kind] of KINDS.entries())for(const [path,to,far] of [[parkApproach(kind,ROW.bays[i].pose),carInBay(kind,ROW.bays[i].pose),1.7],[leaveAndReturn(kind,ROW.bays[i].pose),exitStop(kind),WAY_OUT]] as const){
    const solids=[...fixed,...(i?parked(0):[])],clear=(p:readonly CarStep[])=>!routeCollision(kind,[...p],solids);
    for(let stop=.5;stop<34;stop+=2.5){const s=wave(kind,path,to,far,solids,stop),way=s.tracks.takeOver(kind,s.car,path,clear);expect(way,kind+' at '+stop).not.toBeNull();expect(clear(way!)).toBe(true);expect(Math.hypot(way![0].x-s.car.x,way![0].z-s.car.z)).toBeLessThan(1e-6);const e=way!.at(-1)!,want=path.at(-1)!;expect(Math.hypot(e.x-want.x,e.z-want.z)).toBeLessThan(.02);for(let k=1;k<way!.length;k++)expect(Math.hypot(way![k].x-way![k-1].x,way![k].z-way![k-1].z)).toBeLessThan(.3);}
   }
