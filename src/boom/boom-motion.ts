@@ -73,7 +73,7 @@ export class BoomMotion{
  constructor(m:Spot){this.pose=parkedPose(m);}
  /** Folded down over the front: the only time the machine will travel.
   * Real machines differ: some creep with the boom up. GUESS: this one will not. */
- get folded(){const p=this.pose;return p.raise<=1e-4;}
+ get folded(){const p=this.pose;return p.raise<=0;}
  get stopped(){const p=this.pose;return Math.abs(p.speed)<.02&&this.still;}
  /** The basket is not moving. */
  get still(){const p=this.pose;return Math.abs(p.round)<.03&&Math.abs(p.out)<.03&&Math.abs(p.rise)<.03&&Math.abs(p.slide)<.03;}

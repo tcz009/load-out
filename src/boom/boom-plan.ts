@@ -68,7 +68,7 @@ export const SHIFTS:readonly ShiftPlan[]=[
   walk:{from:{x:14.4,z:9.3},to:{x:4.2,z:9.3},wait:4,start:0},looms:[{x:-3,z:-.98,low:1.62}],
   blocks:[...row('barrier',-5.72,1,12,1.04),{kind:'sub',x:-4.9,z:-1.35},{kind:'sub',x:-3,z:-1.35},{kind:'sub',x:-1.1,z:-1.35},{kind:'sub',x:3,z:-1.35},{kind:'sub',x:4.9,z:-1.35},{kind:'truss',x:-3.6,z:6.1},{kind:'case',x:-.6,z:6.1},{kind:'case',x:.75,z:6.1},{kind:'gen',x:13.2,z:1.9,yaw:Math.PI/2},{kind:'peds',x:7.6,z:7.3},{kind:'light',x:-9.4,z:8.2,yaw:.5}]},
  {id:3,name:'Under the roof',brief:'Gates open soon and the light is going. Swap two broken lamps: one from the side lane, reaching in under the roof, then one round the front beside the speakers.',lamps:[5,6],from:[0,1],parks:[{x:9.55,z:-3.75,heading:Math.PI,guide:{x:9.6,z:-9.4}},{x:5.4,z:3,heading:Math.PI,guide:{x:1.8,z:1.2}}],acts:['free','hang','plug','clamp','check'],ring:.55,spot:.2,creep:.018,doors:260,sky:[.42,.86],
-  walk:{from:{x:14.4,z:8.2},to:{x:3.2,z:9.6},wait:3.2,start:.35},looms:[{x:3.1,z:-1.05,low:1.4}],
+  walk:{from:{x:14.4,z:7},to:{x:2.8,z:7},wait:3.2,start:.35},looms:[{x:3.1,z:-1.05,low:1.4}],
   blocks:[{kind:'cabin',x:13.2,z:-4.2},{kind:'gen',x:13.2,z:3.4,yaw:Math.PI/2},{kind:'peds',x:.4,z:7.4},{kind:'peds',x:.4,z:8.5},{kind:'case',x:7.7,z:12.9},{kind:'case',x:7.7,z:11.9},{kind:'truss',x:-4.4,z:4.6,yaw:.2},{kind:'sub',x:-1.2,z:-1.35},{kind:'sub',x:.1,z:-1.35},{kind:'light',x:-9.4,z:6.4,yaw:.5}]},
 ];
 const wall=(id:string,x:number,z:number,hx:number,hz:number):Solid=>({id,x,z,hx,hz});

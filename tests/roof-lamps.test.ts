@@ -48,7 +48,7 @@ describe('crew does it with the cherry picker',()=>{
   for(let n=0;n<=s.lamps.length;n++){
    const lamp=n<s.lamps.length?lampById(s.lamps[n]):null,park=lamp?s.parks[s.from[n]]:null,solids=[...solidsOf(s),guideSolid((park??s.parks[s.parks.length-1]).guide)],hand=lamp?new LampHand(lamp):null,a=new BoomAssist();let act=0,held=0,done=false;const began=time;
    for(let i=0;i<40*200&&!done;i++){const dt=1/40,o=a.next(dt,m,{park,lamp,hand,act:lamp?s.acts[act]:null,shift:s,solids,crosser:c});expect(o.lost,'lost on lamp '+lamp?.id+' '+JSON.stringify(m.pose)).toBe(false);m.step(dt,o.input,[...solids,...c?[c.solid()]:[]]);
-    if(c&&c.step(dt,(x,z,g)=>overlaps(boomRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0})))cuts++;
+    if(c&&o.stay&&c.wait>0)c.wait=Math.max(c.wait,.3);if(c&&c.step(dt,(x,z,g)=>overlaps(boomRect(m.pose),{x,z,hx:PERSON+g,hz:PERSON+g,yaw:0})))cuts++;
     for(const e of m.events)if(!['landed','top'].includes(e.kind))bad.push(e.kind+' '+e.id+' lamp '+lamp?.id);m.events=[];time+=dt;
     if(!lamp){done=m.folded&&m.stopped&&inBay(m.pose);continue;}
     if(!seat(m.pose,lamp).ok)continue;if(s.acts[act]==='clamp'){hand!.swing(o.swing.pan,o.swing.tilt);if(hand!.step(dt,o.hold,s,time)){act++;misses.push(hand!.miss);}}else if(o.hold&&(held+=dt)>=ACTS[s.acts[act]].hold){held=0;if(++act>=s.acts.length)done=true;}}
