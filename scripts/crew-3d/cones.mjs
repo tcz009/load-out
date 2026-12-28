@@ -17,7 +17,7 @@ for (const view of ['trial', ...(process.env.VIEWS ?? 'front,side').split(',')])
       // Which way they will face at this mark, from the way the kit was put down in a trial of the same job (first in the log).
       window.facing = (m) => window.ways?.[m] ?? 0;
       window.picture = () => { shown = true; S.renderer.render(S.scene, S.camera); shown = false; return S.renderer.domElement.toDataURL('image/jpeg', .9).split(',')[1]; };
-      window.press = (id) => { S.publishAt = -1; S.publish(); const b = document.querySelector(`[data-cp-action="${id}"]`); if (!b) throw new Error('No button ' + id); b.click(); };
+      window.press = (id) => S.act(id);
     }, person);
     const log = [];
     await page.evaluate((ready) => { window.camYaw = 0; for (const id of ready) { window.press(id); for (let i = 0; i < 3600 && window.S.busy; i++) window.stepOne(); } }, ready);

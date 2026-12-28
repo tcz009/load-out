@@ -53,7 +53,7 @@ export function parkApproach(kind:CarKind,bay:Pose):CarStep[]{const p=drivePark(
  * rear axle follows measured turning radius; no on-the-spot spin or teleport. */
 export function leaveAndReturn(kind:CarKind,bay:Pose):CarStep[]{
  const first=driveLeave(kind,LANE,bay);if(!first)throw new Error('No bay exit path');
- const a=straightRearZ(kind,first.at(-1)!,-42);
+ const a=straightRearZ(kind,first.at(-1)!,-32);
  const b=turnArc(kind,a.at(-1)!,-Math.PI);
  const c=straightRearZ(kind,b.at(-1)!,-25);
  const d=turnArc(kind,c.at(-1)!,-Math.PI/2);

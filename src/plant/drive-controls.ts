@@ -13,6 +13,8 @@ export const DRIVE_PAD='<div class="pt-drive" hidden><div class="pt-zone" aria-h
  * the first, in the place side-shift has on a mast. Z brings it in, C sends it out. */
 export const BOOM_PAD=DRIVE_PAD.replace(/<button[^>]*data-pt-hold="shift-(?:left|right)".*?<\/button>/g,'').replace('pt-trim"','pt-trim pt-tips"').replace(/Mast tilt and side shift/,'Fork tilt').replace(/Tilt mast/g,'Tilt forks')
  .replace('<div class="pt-mast pt-lift"','<div class="pt-mast pt-lift pt-reach" role="group" aria-label="Boom reach lever. Slide up to extend, down to retract; further is faster">'+hold('out','Extend boom','▲<small>EXTEND<kbd>C</kbd></small>')+hold('in','Retract boom','▼<small>RETRACT<kbd>Z</kbd></small>')+'<b class="pt-lever-knob" aria-hidden="true"></b></div><div class="pt-mast pt-lift"').replace('Fork lift lever','Boom lever').replace('Raise forks','Raise boom').replace('Lower forks','Lower boom');
+/** For somebody on foot, or anything with only one lever: the stick, and the lever on its own. */
+export const FOOT_PAD=(lever:string,up:string,down:string)=>DRIVE_PAD.replace(/<div class="pt-mid">.*?<\/div><\/div>/,'').replace(/<div class="pt-mast pt-trim".*?<\/div>/,'').replace(/aria-label="Fork lift lever[^"]*"/,'aria-label="'+lever+'"').replace('Raise forks',up).replace('Lower forks',down).replace('>LIFT<','>UP<').replace('>LOWER<','>DOWN<');
 /** Where the thumb is on a spring-back lever, as -1 (down) to 1 (up). The
  * middle of either button already gives full speed; nearer the centre is finer. */
 export function leverValue(y:number,top:number,height:number){

@@ -1,5 +1,6 @@
 import {expect,test,type Page,type Locator} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
+import {playCarPark} from './car-park-player';
 /** Real navigation, one browser context; no state, clocks, positions, stock or completion seeded. */
 test('combined Plant Drop, Fizzy Pop Run and Car Park normal menu and actual handover',async({page},info)=>{
  test.setTimeout(1200000);
@@ -17,11 +18,13 @@ test('combined Plant Drop, Fizzy Pop Run and Car Park normal menu and actual han
  await rest.locator('[data-rs=creep]').click();await until('w','inserted','>',.985);await stop();await rest.locator('[data-rs=view]').click();await snap('05-restock-physical-forks',rest);await until('r','phase','=','carry');await expect(rest).toHaveAttribute('data-ledger-at','fork');await snap('06-restock-carried-stock',rest);
  await until('r','forkHeight','>',.36);await rest.locator('[data-rs=view]').click();await rest.locator('[data-rs=view]').click();await expect(rest).toHaveAttribute('data-view','rear');await rest.locator('[data-rs=creep]').click();await until('s','palletZ','>',7.5);await stop();await snap('07-restock-at-bar',rest);await until('f','phase','=','clear');await expect(rest).toHaveAttribute('data-ledger-at','bay');await until('s','forkZ','>',11.9);await stop();await expect(rest).toHaveAttribute('data-delivered','1',{timeout:120000});await expect(rest).toHaveAttribute('data-total','96');await phase('ready');await snap('08-restock-first-pallet-checked-in',rest);
  await rest.locator('[data-rs=exit]').click();await expect(rest).toHaveCount(0);await expect(page.locator('#screen-workshop')).toBeVisible();
- await openWorkshopJob(page,'open-car-park');const park=page.locator('.car-park-shift');await expect(park).toBeVisible({timeout:60000});const cp=async(id:string)=>park.locator(`[data-cp-action="${id}"]`).click();const wait=async(p?:string)=>{await page.waitForFunction(p=>{const d=(document.querySelector('.car-park-shift') as HTMLElement)?.dataset;return d&&(d.lastCollision||d.busy==='false'&&(!p||d.phase===p));},p,{timeout:180000});await expect(park).toHaveAttribute('data-last-collision','');if(p)await expect(park).toHaveAttribute('data-phase',p);};
- await wait('setup');await expect(park).toHaveAttribute('data-stock','5');await cp('open-cage');await wait();await cp('take-cones');await wait();await snap('09-carpark-real-cones',park);
- for(const mark of ['C1','C2','C3','C4']){await cp('place:'+mark);await wait();}await cp('take-bollard');await wait();await cp('place:B1');await wait();await expect(park).toHaveAttribute('data-placed','5');await cp('close-cage');await wait();await cp('arrive');await wait('check');await expect(park).toHaveAttribute('data-queue','2');await snap('10-carpark-two-cars-queued',park);
- await cp('check');await wait('release-in');await cp('release-in');await wait('raise-in');await cp('raise-in');await wait('enter');await expect(park).toHaveAttribute('data-gate-angle','86');await cp('enter');await page.waitForFunction(()=>{const d=(document.querySelector('.car-park-shift') as HTMLElement)?.dataset;return d?.activeMotion==='blue-hatch'&&Number(d.tweenProgress)>.36&&Number(d.tweenProgress)<.87;},undefined,{timeout:90000});await expect(park).toHaveAttribute('data-gate-zone','blue-hatch');await snap('11-carpark-real-hatch-under-arm',park);
- await wait('lower-in');await cp('lower-in');await wait('latch-in');await cp('latch-in');await wait('park');await cp('park');await wait('get-out');await expect(park).toHaveAttribute('data-parked','1');await expect(park).toHaveAttribute('data-placed','5');await snap('12-carpark-hatch-parked',park);
+ await openWorkshopJob(page,'open-car-park');const park=page.locator('.car-park-shift');await expect(park).toBeVisible({timeout:60000}); await expect(park).toHaveAttribute('data-stock','5');
+ await playCarPark(page,'mixed',async(k,d)=>{
+  if(k==='near-place')await snap('09-carpark-real-cones',park);
+  if(k==='check-blue-hatch'){expect(d.placed).toBe('5');expect(d.queue).toBe('2');await snap('10-carpark-two-cars-queued',park);}
+  if(k==='enter-blue-hatch'){expect(d.gateAngle).toBe('86');expect(d.gateZone).toBe('blue-hatch');await snap('11-carpark-real-hatch-under-arm',park);}
+ },d=>d.parked==='1');
+ await expect(park).toHaveAttribute('data-parked','1');await expect(park).toHaveAttribute('data-placed','5');await snap('12-carpark-hatch-parked',park);
  await park.locator('[data-cp=exit]').click();await expect(park).toHaveCount(0);await expect(page.locator('#screen-workshop')).toBeVisible();await expect(page.locator('#screen-workshop [data-action="open-car-park"]')).toBeVisible();
  const sw=await page.evaluate(async()=>{const r=await fetch('/sw.js');return {status:r.status,type:r.headers.get('content-type'),registered:!!(await navigator.serviceWorker.getRegistration())}});console.log('service worker',JSON.stringify(sw));expect(sw.status).toBe(200);expect(sw.type).toContain('javascript');expect(sw.registered).toBe(true);expect(errors).toEqual([]);
 });
