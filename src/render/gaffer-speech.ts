@@ -745,9 +745,9 @@ export function sampleSpeech(plan: VisemePlan, timeSeconds: number): SpeechSampl
 const QUIET_LEVEL = 0.07;
 const SPEAKING_LEVEL = 0.12;
 /** Quiet for this long is a pause between phrases; shorter dips are just hard consonants. */
-const PAUSE_SECONDS = 0.05;
+const PAUSE_SECONDS = 0.1;
 /** The mouth may be this far behind the voice when a phrase ends, and wait this long for one to finish. */
-const CATCH_UP_SECONDS = 0.5;
+const CATCH_UP_SECONDS = 0.3;
 const LINGER_SECONDS = 0.35;
 /** His pauses are longer than the caption suggests, so the words between them go by this much faster. */
 const PHRASE_PACE = 1.25;
