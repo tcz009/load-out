@@ -8,19 +8,21 @@ export type Beat='clear'|'off'|'on'|'set'|'box'|'check'|'prop'|'stand'|'strip'|'
 /** Plays the shift that is open, start to finish, the way a person does: a tap
  * on the real mic, plug or brake in the picture, and a thumb on the stick to
  * push and steer. It reads only what the scene publishes about itself and never
- * presses "Crew does it". */
+ * presses "Crew does it".
+ * One question to the page per push of the stick: slower than about half a second
+ * a decision and nobody could steer a riser, however well the game runs. */
 export async function playShift(page:Page,on:(beat:Beat)=>Promise<void>=async()=>{},limit=600000){
- const job=page.locator('.changeover'),read=()=>job.evaluate(e=>({...(e as HTMLElement).dataset}) as Record<string,string>),end=Date.now()+limit;
- let stick:{x:number;y:number}|null=null,held=false;const drop=async()=>{if(held){held=false;await page.mouse.up();}},keys=new Set<string>(),key=async(k:string,down:boolean)=>{if(down===keys.has(k))return;if(down){keys.add(k);await page.keyboard.down(k);}else{keys.delete(k);await page.keyboard.up(k);}};
+ const job=page.locator('.changeover'),read=()=>job.evaluate(e=>({...(e as HTMLElement).dataset,creep:String(e.querySelector('.pt-mid [data-pt=creep]')?.getAttribute('aria-pressed')==='true')}) as Record<string,string>),end=Date.now()+limit;
+ let stick:{x:number;y:number}|null=null,held=false,thumb={x:0,y:0};const drop=async()=>{if(held){held=false;await page.mouse.up();}},keys=new Set<string>(),key=async(k:string,down:boolean)=>{if(down===keys.has(k))return;if(down){keys.add(k);await page.keyboard.down(k);}else{keys.delete(k);await page.keyboard.up(k);}};
  const push=async(steer:number,throttle:number)=>{
   const n=Math.hypot(steer,throttle);if(n<.02){await drop();return;}if(!stick){const b=(await job.locator('.pt-stick').boundingBox())!;stick={x:b.x+b.width/2,y:b.y+b.height/2};}
-  if(!held){await page.mouse.move(stick.x,stick.y);await page.mouse.down();held=true;}const m=Math.min(1,n)**(1/1.22)*.915+.085;await page.mouse.move(stick.x+steer/n*m*46,stick.y-throttle/n*m*46);
+  if(!held){await page.mouse.move(stick.x,stick.y);await page.mouse.down();held=true;thumb={x:1e9,y:1e9};}const m=Math.min(1,n)**(1/1.22)*.915+.085,x=stick.x+steer/n*m*46,y=stick.y-throttle/n*m*46;if(Math.hypot(x-thumb.x,y-thumb.y)<1.5)return;thumb={x,y};await page.mouse.move(x,y);
  };
  const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.band-changeover.v1')!)) as Promise<ChangeSave>,said=new Set<string>(),tell=async(b:Beat)=>{if(!said.has(b)){said.add(b);await on(b);last=Date.now();}};
  let last=Date.now(),pilot=null as RiserPilot|null,m=null as RiserMotion|null,solids:ReturnType<typeof solidsNow>=[],still0='',since=last,tapped='',tapAt=0;
  // What it was doing and when, printed on GitHub and when a play fails, with how fast the page drew.
- const t0=last,log:string[]=[];let doing='';await page.evaluate(()=>{const w=window as unknown as {coFrames?:number};if(w.coFrames===undefined){w.coFrames=0;const f=()=>{w.coFrames!++;requestAnimationFrame(f);};f();}});let frames=0,framesAt=last;
- const note=async(s:Record<string,string>,now:number)=>{const what=s.phase+' '+(s.mode==='push'?s.active:s.hold||s.mode)+' '+s.targets.split(' ').length;if(what===doing)return;doing=what;const n=await page.evaluate(()=>(window as unknown as {coFrames:number}).coFrames);log.push(((now-t0)/1000).toFixed(0)+'s '+what+' @'+((n-frames)*1000/Math.max(1,now-framesAt)).toFixed(0)+'fps');frames=n;framesAt=now;};
+ const t0=last,log:string[]=[];let doing='';await page.evaluate(()=>{const w=window as unknown as {coFrames?:number};if(w.coFrames===undefined){w.coFrames=0;const f=()=>{w.coFrames!++;requestAnimationFrame(f);};f();}});let frames=0,framesAt=last,hands=0;
+ const note=async(s:Record<string,string>,now:number)=>{const what=s.phase+' '+(s.mode==='push'?s.active:s.hold||s.mode)+' '+s.targets.split(' ').length;if(what===doing)return;doing=what;const n=await page.evaluate(()=>(window as unknown as {coFrames:number}).coFrames);log.push(((now-t0)/1000).toFixed(0)+'s '+what+' @'+((n-frames)*1000/Math.max(1,now-framesAt)).toFixed(0)+'fps'+(hands?' '+((now-framesAt)/hands/1000).toFixed(2)+'s a decision before':''));hands=0;frames=n;framesAt=now;};
  try{while(Date.now()<end){
   const s=await read(),now=Date.now(),dt=Math.min(.1,(now-last)/1000);last=now;if(s.phase==='result'){await drop();for(const k of [...keys])await key(k,false);await tell('finale');if(process.env.CI)console.log('timeline: '+log.join(' | '));return;}
   await note(s,now);
@@ -30,7 +32,7 @@ export async function playShift(page:Page,on:(beat:Beat)=>Promise<void>=async()=
    const plan=allRisers(SHIFTS[Number(s.shift)-1]).find(r=>r.id===s.active)!,[x,z,heading,vx,vz,turn,castor]=s.riser.split(',').map(Number);if(pilot?.plan!==plan){pilot=new RiserPilot(plan);m=new RiserMotion(still(x,z,heading),plan.body);solids=solidsNow(await save(),plan.id);}
    Object.assign(m!.pose,{x,z,heading,vx,vz,turn,castor});const o=pilot.next(dt,m!,solids);if(pilot.lost)throw new Error('No way: '+JSON.stringify(s));
    if(pilot.done||Math.hypot(plan.to.x-x,plan.to.z-z)<.05&&Math.abs(wrapAngle(plan.to.heading-heading))<.03){await push(0,0);await key('z',false);await key('c',false);const b=job.locator('.co-act');if(await b.isVisible())await b.click({timeout:2000}).catch(()=>{});await page.waitForTimeout(150);continue;}
-   const creep=await job.locator('.pt-mid [data-pt=creep]').getAttribute('aria-pressed')==='true';if(creep!==!!o.creep)await page.keyboard.press('e');await push(o.steer,o.throttle);await key('z',o.side>.25);await key('c',o.side<-.25);await page.waitForTimeout(25);continue;
+   if((s.creep==='true')!==!!o.creep)await page.keyboard.press('e');await push(o.steer,o.throttle);await key('z',o.side>.25);await key('c',o.side<-.25);hands++;continue;
   }
   await drop();await key('z',false);await key('c',false);pilot=null;
   if(s.mode==='box'){await tell('box');const a=await save(),set=SHIFTS[a.shift-1].set.find(i=>'set:'+i.id===a.hold?.id);if(!set)continue;const spot=s.spots.split(' ').find(t=>t.startsWith('sock:'+set.socket+'@'));if(spot){await page.waitForTimeout(700);const fresh=(await read()).spots.split(' ').find(t=>t.startsWith('sock:'+set.socket+'@'));if(fresh)await tapAtSpot(fresh);await page.waitForTimeout(300);}continue;}
