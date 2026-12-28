@@ -76,3 +76,19 @@
   .bl-shift:not([data-phase=survey]) .bl-console > .bl-controls { grid-column: 2; grid-row: 1 / span 3; }
   .bl-shift:not([data-phase=survey]) .bl-console > small { grid-column: 1; }
 }
+
+/* SteelShield: who works the forklift, and the whole screen for whoever does. */
+.bl-hands{display:flex;gap:6px;flex:1 1 100%}
+.bl-hands button{flex:1;min-height:44px;font-size:.8rem}
+@media(max-height:480px) and (orientation:landscape){.bl-controls:has(>.bl-hands)>button{flex:1 1 20%;min-width:0}.bl-hands{flex:1 1 42%}}
+.bl-wheel{position:absolute;inset:0;pointer-events:none;z-index:2}
+.bl-wheel[hidden]{display:none!important}
+.bl-shift[data-driving=true] :is(.bl-hud,.bl-plan){display:none}
+.bl-shift[data-driving=true] .bl-console{padding:0 12px;gap:0}
+.bl-shift[data-driving=true] .bl-console>:not(.bl-voice){display:none}
+.bl-shift[data-driving=true] .bl-voice:not([hidden]){margin:6px 0}
+.bl-wheel .pt-head{top:8px;justify-content:space-between}
+.pit-team.bl-wheel[data-driving=true] .pt-top{top:60px;left:10px;right:10px;width:auto;transform:none;justify-items:center;text-align:center}
+.pit-team.bl-wheel[data-driving=true] .pt-step{margin:0;max-width:min(520px,100%);font-size:.84rem;padding:6px 10px}
+.bl-wheel .pt-head [data-pt=view]{margin-left:auto}
+@media(max-height:460px){.pit-team.bl-wheel[data-driving=true] .pt-top{top:8px;left:130px;right:130px}}

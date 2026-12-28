@@ -12,12 +12,13 @@ export class F25SeatedOperator{
  private readonly arms:{side:-1|1;upper:T.Mesh;fore:T.Mesh;hand:T.Mesh;shoulder:T.Vector3;elbow:T.Vector3}[]=[];
  private reach=0;private selected:GameLever|null=null;private right=V();private leverHand=V();private headYaw=0;private headPitch=0;
  private readonly pelvis=V(0,1.15,-.15);
- constructor(private controls:F25CabControls){
+ /** `look` dresses them as another crew, bare headed; without it nothing changes. */
+ constructor(private controls:Pick<F25CabControls,'active'|'wheelGrip'|'leverGrip'|'snapshot'>,look?:{shirt:number;sleeve:number}){
   this.root.name='F25_seated_game_operator';this.torso.name='F25_operator_torso';this.torso.position.copy(this.pelvis);this.root.add(this.torso,this.legs);this.legs.name='F25_operator_legs';
-  const skin=0xc68e65,shirt=0xe4d03b,sleeve=0x34414b,pants=0x283949;
+  const skin=0xc68e65,shirt=look?.shirt??0xe4d03b,sleeve=look?.sleeve??0x34414b,pants=0x283949;
   for(const [name,col] of [['torso',shirt],['hips',pants],['bands',0xd5d8d0],['vestDetail',0x394951],['radio',0x232932]] as [ActorGeometryName,number][]){const m=this.mesh(name,col,this.torso);m.position.y=-.845;}
   this.head.name='F25_operator_head';this.head.position.set(0,1.405-.845,0);this.torso.add(this.head);
-  for(const [name,col] of [['head',skin],['eyeWhites',0xd3d3ca],['eyes',0x272724],['brows',0x33241e],['mouth',0x814d42],['hardhat',0xf4f3eb]] as [ActorGeometryName,number][]){const m=this.mesh(name,col,this.head);m.position.y=-1.405;}
+  for(const [name,col] of [['head',skin],['eyeWhites',0xd3d3ca],['eyes',0x272724],['brows',0x33241e],['mouth',0x814d42],look?['hair',0x67573c]:['hardhat',0xf4f3eb]] as [ActorGeometryName,number][]){const m=this.mesh(name,col,this.head);m.position.y=-1.405;}
   for(const side of [-1,1] as const){const hip=V(side*.083,1.15,-.15),knee=V(side*.135,1.02,.18),ankle=V(side*.135,.89,.34);
    this.span(this.mesh('thigh',pants,this.legs),hip,knee);this.span(this.mesh('shin',pants,this.legs),knee,ankle);const boot=this.mesh('boot',0x222733,this.legs);boot.position.set(ankle.x,.78,ankle.z);
    const arm={side,upper:this.mesh('upperArm',sleeve,this.root),fore:this.mesh('forearm',sleeve,this.root),hand:this.mesh('wrist',skin,this.root),shoulder:V(),elbow:V()};arm.hand.name='F25_operator_hand_'+(side===1?'left':'right');this.arms.push(arm);
