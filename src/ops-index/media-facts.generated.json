@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on d6574c6e5e7a34adbda16d61b874cd9394d3b97b",
+  "baseCommit": "working-tree based on f77df711fa8461d0e43d2df06fe9d67d3fde8480",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -121,6 +121,258 @@
     },
     "public/audio/music/saturday-morning-swagger.m4a": {
       "blob": "c200ff43878dcac714d065042fcf2d1a20927660"
+    },
+    "public/audio/packs/crew/colin-careful.m4a": {
+      "blob": "732eb604101407c47eab4f752258ed6d866b05db"
+    },
+    "public/audio/packs/crew/colin-finish.m4a": {
+      "blob": "ae039f1f47ba768b7c93e9ca5dddf912c1570da9"
+    },
+    "public/audio/packs/crew/colin-hello.m4a": {
+      "blob": "41f8bf42f337893982d7135c96364b95d4e74585"
+    },
+    "public/audio/packs/crew/colin-start.m4a": {
+      "blob": "a9c9b18572aca9e8fde97be55d87b4989e98f5a6"
+    },
+    "public/audio/packs/crew/colin-waiting.m4a": {
+      "blob": "f17c85897755ccd12733aa7527785dc62b2756ca"
+    },
+    "public/audio/packs/crew/colin-well-done.m4a": {
+      "blob": "e9d35ef99196b6d2520c3a7491e8ea03b3e9bc05"
+    },
+    "public/audio/packs/crew/dj-careful.m4a": {
+      "blob": "0f4b842ed654fe505e688fbf7fb6ff5898354db9"
+    },
+    "public/audio/packs/crew/dj-finish.m4a": {
+      "blob": "2225cd2a67a351230db03a74385ab3492c6ec4e8"
+    },
+    "public/audio/packs/crew/dj-hello.m4a": {
+      "blob": "71616e81fe940a855f60f2e743585a869b614238"
+    },
+    "public/audio/packs/crew/dj-start.m4a": {
+      "blob": "70eb008297a8ba521209a45ba1427d56ff0ef67b"
+    },
+    "public/audio/packs/crew/dj-waiting.m4a": {
+      "blob": "52a0d1b034b2ef638b9ac49c959e1ba2806a4b9e"
+    },
+    "public/audio/packs/crew/dj-well-done.m4a": {
+      "blob": "84bcf2109b1935e38489fa646c50b2e02c2a4f6c"
+    },
+    "public/audio/packs/crew/jake-careful.m4a": {
+      "blob": "593e76903127c76bce806b36fb1cde4983b8f0a9"
+    },
+    "public/audio/packs/crew/jake-finish.m4a": {
+      "blob": "55439ab13ecb067ae61b4a688878cdd75d6e28ab"
+    },
+    "public/audio/packs/crew/jake-hello.m4a": {
+      "blob": "e69e29ea1af7d7c8c6f3afd93f0f6c46ca18e9ff"
+    },
+    "public/audio/packs/crew/jake-start.m4a": {
+      "blob": "85841bdef7effb1a726b827251240baec90a0666"
+    },
+    "public/audio/packs/crew/jake-waiting.m4a": {
+      "blob": "cc4e8139ccabeccffcddf7dc9c367d8a600af96d"
+    },
+    "public/audio/packs/crew/jake-well-done.m4a": {
+      "blob": "118c90b4db5e6d7182eef99ecf95df2598a6a0cc"
+    },
+    "public/audio/packs/crew/lee-careful.m4a": {
+      "blob": "b5c78b7082b5e86cd50d33af21aefca905fc3a42"
+    },
+    "public/audio/packs/crew/lee-finish.m4a": {
+      "blob": "5d527b00a0b16ba5393933bc597c2140d0e9e88d"
+    },
+    "public/audio/packs/crew/lee-hello.m4a": {
+      "blob": "8e1961a366b02547720a828f0b19bf01321a7489"
+    },
+    "public/audio/packs/crew/lee-start.m4a": {
+      "blob": "a94fe2893d7f91354839cc5c6404c1ca605f994a"
+    },
+    "public/audio/packs/crew/lee-waiting.m4a": {
+      "blob": "16c210a83aebf41dd732bfe517ea43fb60a59abd"
+    },
+    "public/audio/packs/crew/lee-well-done.m4a": {
+      "blob": "8152c86ed65a91ae928e839aea6cd22594d03e60"
+    },
+    "public/audio/packs/crew/maya-careful.m4a": {
+      "blob": "04e0980124d8e80546c157f500c439595bbcf88a"
+    },
+    "public/audio/packs/crew/maya-finish.m4a": {
+      "blob": "62f2009809ad1a6bdec418f8c476612083e332f1"
+    },
+    "public/audio/packs/crew/maya-hello.m4a": {
+      "blob": "ed75d7c21efee476b5b824995f12ddfc16a39c51"
+    },
+    "public/audio/packs/crew/maya-start.m4a": {
+      "blob": "ac4a147145bdaa5ccb4fd09a88ea6bac46fba27e"
+    },
+    "public/audio/packs/crew/maya-waiting.m4a": {
+      "blob": "dfa1e23da70ed766f764c707dde5febfeb28356e"
+    },
+    "public/audio/packs/crew/maya-well-done.m4a": {
+      "blob": "9fe0b4e2abde1cf841cfcb34f8d945768f02990f"
+    },
+    "public/audio/packs/crew/medic-careful.m4a": {
+      "blob": "cca1f3c68629bf869a190d24a38bc05ceb58f0bb"
+    },
+    "public/audio/packs/crew/medic-finish.m4a": {
+      "blob": "042499ba9077e8404dfcfedfb8d8be1b5e6e07bd"
+    },
+    "public/audio/packs/crew/medic-hello.m4a": {
+      "blob": "b43275028f6ddb22c48fd5d3dd82bc7627b3bf30"
+    },
+    "public/audio/packs/crew/medic-start.m4a": {
+      "blob": "2c156e5d9bcaba456eedd14e38ca1f1c2631f5a8"
+    },
+    "public/audio/packs/crew/medic-waiting.m4a": {
+      "blob": "07049589f215066dadeee56a1d7dde97908c088d"
+    },
+    "public/audio/packs/crew/medic-well-done.m4a": {
+      "blob": "81fe358e51e7f52e68498409daec8d550de12de3"
+    },
+    "public/audio/packs/crew/mick-careful.m4a": {
+      "blob": "ff8ed0573d4d49cb14dcdc7d444e289021cf68db"
+    },
+    "public/audio/packs/crew/mick-finish.m4a": {
+      "blob": "1edec1229510494b967bedafcf8523a13bc0829c"
+    },
+    "public/audio/packs/crew/mick-hello.m4a": {
+      "blob": "99271608f625e351473fce0ea7641680c8030365"
+    },
+    "public/audio/packs/crew/mick-start.m4a": {
+      "blob": "4130aa6e42034ee0df5b5ffb3e08ab3b7febdb85"
+    },
+    "public/audio/packs/crew/mick-waiting.m4a": {
+      "blob": "fe2b2ae14e68776e1795ac8e116f71475c960760"
+    },
+    "public/audio/packs/crew/mick-well-done.m4a": {
+      "blob": "c10f1df3b796bc222d31d46b5fc3cbffb6468b9e"
+    },
+    "public/audio/packs/crew/pyro-careful.m4a": {
+      "blob": "e0acccb75fbb5c569274ee414463804383e6e3aa"
+    },
+    "public/audio/packs/crew/pyro-finish.m4a": {
+      "blob": "80aaea61c6a8b3b697ccdeb275e83a70baa0305c"
+    },
+    "public/audio/packs/crew/pyro-hello.m4a": {
+      "blob": "f442596ccd0b01aa0bf6d0e50d6afd145e3097da"
+    },
+    "public/audio/packs/crew/pyro-start.m4a": {
+      "blob": "68a938faf78799b9ff9529f67272b948c6fe5dc4"
+    },
+    "public/audio/packs/crew/pyro-waiting.m4a": {
+      "blob": "a8a2a68e0be830351fa14d4a89d2b025282daa32"
+    },
+    "public/audio/packs/crew/pyro-well-done.m4a": {
+      "blob": "2291f41a6d7025a32904ac3e4e3c1169888c5556"
+    },
+    "public/audio/packs/crew/rigger-careful.m4a": {
+      "blob": "34b6d5334366650d9c570b59b794bb6ca4bdae3d"
+    },
+    "public/audio/packs/crew/rigger-finish.m4a": {
+      "blob": "67266ef380e9743e6a7a77cc2f8fdc328b3b5c2a"
+    },
+    "public/audio/packs/crew/rigger-hello.m4a": {
+      "blob": "b8d0a6c520fe46b81ea64d6d143212a5829991ef"
+    },
+    "public/audio/packs/crew/rigger-start.m4a": {
+      "blob": "12f5affe91a29081e66c0daf1e2cef967465714f"
+    },
+    "public/audio/packs/crew/rigger-waiting.m4a": {
+      "blob": "76ffdec6419c988e62ab3887f24bf9c26c924427"
+    },
+    "public/audio/packs/crew/rigger-well-done.m4a": {
+      "blob": "769b6cabcdea4bb808eb798b960f938eacd113fa"
+    },
+    "public/audio/packs/crew/rosa-careful.m4a": {
+      "blob": "bede525baf8639c457c7b921a23532f4e895f809"
+    },
+    "public/audio/packs/crew/rosa-finish.m4a": {
+      "blob": "6d8ea83514cddba0668ef92c77870ccc2a832b65"
+    },
+    "public/audio/packs/crew/rosa-hello.m4a": {
+      "blob": "3be3bf43847e8ef3a4fdf1b6104d7e67ad0c4386"
+    },
+    "public/audio/packs/crew/rosa-start.m4a": {
+      "blob": "212635427caf116eb560297a8fce2312258fd5df"
+    },
+    "public/audio/packs/crew/rosa-waiting.m4a": {
+      "blob": "083bd05402954aca37f01b584d9dc79ab19cf86a"
+    },
+    "public/audio/packs/crew/rosa-well-done.m4a": {
+      "blob": "851c8e50d47cf4aa53fd2f1488b3c6b086b87f77"
+    },
+    "public/audio/packs/crew/sam-careful.m4a": {
+      "blob": "debc7bee6c9b16ff2b6e7188c3917c54220be5fe"
+    },
+    "public/audio/packs/crew/sam-finish.m4a": {
+      "blob": "0eedcad1bc62488ab2e465d95ff93191e9c96138"
+    },
+    "public/audio/packs/crew/sam-hello.m4a": {
+      "blob": "80bcc723fd78e13690b5faa780137fbacddf53c3"
+    },
+    "public/audio/packs/crew/sam-start.m4a": {
+      "blob": "da07c32a27724be7f15306eefe95c34f2f2401e3"
+    },
+    "public/audio/packs/crew/sam-waiting.m4a": {
+      "blob": "8040e078a4577c03c1141a5074231d1bab7c71f9"
+    },
+    "public/audio/packs/crew/sam-well-done.m4a": {
+      "blob": "1e83aba1dac06dbe95b999af63d65f1b8bc64ef5"
+    },
+    "public/audio/packs/crew/sound-careful.m4a": {
+      "blob": "13ee4fec977703463d44adea2c884d7b2c312558"
+    },
+    "public/audio/packs/crew/sound-finish.m4a": {
+      "blob": "5d182178aee03d1f4058486cf41c5966714ffee0"
+    },
+    "public/audio/packs/crew/sound-hello.m4a": {
+      "blob": "a652dfdac94274b88946fe53a35c3898f0c74bc0"
+    },
+    "public/audio/packs/crew/sound-start.m4a": {
+      "blob": "92e1af6b6e8d19bdba13d21dea75cd506a3ae70d"
+    },
+    "public/audio/packs/crew/sound-waiting.m4a": {
+      "blob": "581080381be516abf8652f2283c4f7a91a01a009"
+    },
+    "public/audio/packs/crew/sound-well-done.m4a": {
+      "blob": "3137accd05e6e3e7d650c7d81f585381a3a71291"
+    },
+    "public/audio/packs/crew/steward-careful.m4a": {
+      "blob": "0a186f8ff22649fb55c944343f4de695940fb90d"
+    },
+    "public/audio/packs/crew/steward-finish.m4a": {
+      "blob": "9f04efdbbbd3226ae625b2479c7a3ac004c52853"
+    },
+    "public/audio/packs/crew/steward-hello.m4a": {
+      "blob": "3d71e70124a70a9a6461080910e6c50b30197b3f"
+    },
+    "public/audio/packs/crew/steward-start.m4a": {
+      "blob": "478bfa6ba81e7ccaee9047a305c6cde83f9a5bd3"
+    },
+    "public/audio/packs/crew/steward-waiting.m4a": {
+      "blob": "9d4f548e361814fd69bcbe6f1be534d67483c2c3"
+    },
+    "public/audio/packs/crew/steward-well-done.m4a": {
+      "blob": "5b0d875deb87e13970069b8456000a3d56da0ef4"
+    },
+    "public/audio/packs/crew/terry-careful.m4a": {
+      "blob": "e412ca223ce82265524a5a6e3f4f3b5ec5e6107c"
+    },
+    "public/audio/packs/crew/terry-finish.m4a": {
+      "blob": "fd18e78447589031d2b8870274dcf741f41f105f"
+    },
+    "public/audio/packs/crew/terry-hello.m4a": {
+      "blob": "a4bb7426370e83d37761a3c54cf95e106b0356ad"
+    },
+    "public/audio/packs/crew/terry-start.m4a": {
+      "blob": "fe9f69cd1d51e38c4962965ef1c59b69d4c76f55"
+    },
+    "public/audio/packs/crew/terry-waiting.m4a": {
+      "blob": "3e9b2cd95d94852afb7b1f928253d1c4c6a9cc7d"
+    },
+    "public/audio/packs/crew/terry-well-done.m4a": {
+      "blob": "3cd001e7bcf552578d94db4684c2dbf8633ad39f"
     },
     "public/audio/packs/gaffer/A/banter.cable.mp3": {
       "blob": "8d735682e3b0f05e3f79950f47d1eb7486f8eb91"
@@ -2033,7 +2285,7 @@
   },
   "voiceHooks": {
     "tutorial.open": [
-      "src/ui/app.ts:2358",
+      "src/ui/app.ts:2359",
       "src/ui/audio-mapping.ts:545",
       "src/ui/audio-mapping.ts:595"
     ],
@@ -2041,13 +2293,13 @@
       "src/barrier/working-site-shift.ts:219",
       "src/boom/roof-lamps-shift.ts:103",
       "src/scissor/lamp-focus-shift.ts:85",
-      "src/ui/app.ts:2364",
-      "src/ui/app.ts:2427",
+      "src/ui/app.ts:2365",
+      "src/ui/app.ts:2428",
       "src/ui/audio-mapping.ts:557",
       "src/ui/audio-mapping.ts:802"
     ],
     "placement.rotate": [
-      "src/ui/app.ts:4174"
+      "src/ui/app.ts:4175"
     ],
     "placement.perfect": [
       "src/boom/roof-lamps-shift.ts:156",
@@ -2055,12 +2307,12 @@
       "src/game/chapter-voice.ts:25",
       "src/hoists/truss-shift.ts:146",
       "src/scissor/lamp-focus-shift.ts:138",
-      "src/ui/app.ts:4153",
+      "src/ui/app.ts:4154",
       "src/ui/audio-mapping.ts:796",
       "src/ui/audio-mapping.ts:831"
     ],
     "piece.incompatible": [
-      "src/ui/app.ts:4175",
+      "src/ui/app.ts:4176",
       "src/ui/audio-mapping.ts:817"
     ],
     "forklift.pickup": [
@@ -2084,12 +2336,12 @@
     ],
     "shift.lastCase": [
       "src/forklift/forklift-frenzy.ts:1527",
-      "src/ui/app.ts:4156",
+      "src/ui/app.ts:4157",
       "src/ui/audio-mapping.ts:558"
     ],
     "shift.straps": [
       "src/forklift/forklift-frenzy.ts:1528",
-      "src/ui/app.ts:3413",
+      "src/ui/app.ts:3414",
       "src/ui/audio-mapping.ts:559"
     ],
     "pause.open": [
@@ -2099,71 +2351,71 @@
     ],
     "level.retry": [
       "src/truss/truss-master.ts:2039",
-      "src/ui/app.ts:4537",
+      "src/ui/app.ts:4538",
       "src/ui/audio-mapping.ts:561",
       "src/ui/audio-mapping.ts:805"
     ],
     "level.threeStars": [
-      "src/ui/app.ts:4353",
+      "src/ui/app.ts:4354",
       "src/ui/audio-mapping.ts:560",
       "src/ui/audio-mapping.ts:782"
     ],
     "tutorial.select": [
       "src/game/chapter-voice.ts:12",
       "src/game/chapter-voice.ts:22",
-      "src/ui/app.ts:5110",
+      "src/ui/app.ts:5111",
       "src/ui/audio-mapping.ts:546"
     ],
     "tutorial.drag": [
-      "src/ui/app.ts:3388",
-      "src/ui/app.ts:5111",
+      "src/ui/app.ts:3389",
+      "src/ui/app.ts:5112",
       "src/ui/audio-mapping.ts:547"
     ],
     "tutorial.rotate": [
-      "src/ui/app.ts:3961",
+      "src/ui/app.ts:3962",
       "src/ui/audio-mapping.ts:548"
     ],
     "tutorial.undo": [
-      "src/ui/app.ts:4000",
+      "src/ui/app.ts:4001",
       "src/ui/audio-mapping.ts:549",
       "src/ui/audio-mapping.ts:818"
     ],
     "tutorial.zoom": [
       "src/game/chapter-voice.ts:13",
-      "src/ui/app.ts:4752",
-      "src/ui/app.ts:4849",
+      "src/ui/app.ts:4753",
+      "src/ui/app.ts:4850",
       "src/ui/audio-mapping.ts:550"
     ],
     "tutorial.balance": [
-      "src/ui/app.ts:5114",
+      "src/ui/app.ts:5115",
       "src/ui/audio-mapping.ts:551"
     ],
     "tutorial.weight": [],
     "tutorial.plan": [
       "src/game/chapter-voice.ts:32",
-      "src/ui/app.ts:2027",
+      "src/ui/app.ts:2028",
       "src/ui/audio-mapping.ts:552"
     ],
     "tutorial.hint": [
-      "src/ui/app.ts:4067",
-      "src/ui/app.ts:5113",
+      "src/ui/app.ts:4068",
+      "src/ui/app.ts:5114",
       "src/ui/audio-mapping.ts:553"
     ],
     "tutorial.snap": [
-      "src/ui/app.ts:3388",
-      "src/ui/app.ts:5111",
+      "src/ui/app.ts:3389",
+      "src/ui/app.ts:5112",
       "src/ui/audio-mapping.ts:554",
       "src/ui/audio-mapping.ts:830"
     ],
     "tutorial.firstFit": [
-      "src/ui/app.ts:3392",
+      "src/ui/app.ts:3393",
       "src/ui/audio-mapping.ts:555",
       "src/ui/audio-mapping.ts:797"
     ],
     "tutorial.finish": [
       "src/game/chapter-voice.ts:18",
       "src/game/chapter-voice.ts:27",
-      "src/ui/app.ts:3412",
+      "src/ui/app.ts:3413",
       "src/ui/audio-mapping.ts:556"
     ],
     "forklift.start": [
@@ -2203,64 +2455,64 @@
       "src/ui/audio-mapping.ts:799"
     ],
     "telehandler.start": [
-      "src/ui/app.ts:2604"
-    ],
-    "telehandler.reach": [
       "src/ui/app.ts:2605"
     ],
-    "telehandler.target": [
+    "telehandler.reach": [
       "src/ui/app.ts:2606"
     ],
-    "telehandler.return": [
+    "telehandler.target": [
       "src/ui/app.ts:2607"
     ],
+    "telehandler.return": [
+      "src/ui/app.ts:2608"
+    ],
     "truck.start": [
-      "src/ui/app.ts:2365",
+      "src/ui/app.ts:2366",
       "src/ui/audio-mapping.ts:562",
       "src/ui/audio-mapping.ts:802"
     ],
     "truck.luton": [
-      "src/ui/app.ts:2367",
+      "src/ui/app.ts:2368",
       "src/ui/audio-mapping.ts:563",
       "src/ui/audio-mapping.ts:802"
     ],
     "truck.artic": [
-      "src/ui/app.ts:2367",
+      "src/ui/app.ts:2368",
       "src/ui/audio-mapping.ts:564",
       "src/ui/audio-mapping.ts:802"
     ],
     "truck.curtain": [],
     "truck.wheels": [],
     "truck.balance": [
-      "src/ui/app.ts:3420",
-      "src/ui/app.ts:4185"
+      "src/ui/app.ts:3421",
+      "src/ui/app.ts:4186"
     ],
     "truck.gap": [
-      "src/ui/app.ts:4155"
+      "src/ui/app.ts:4156"
     ],
     "truck.long": [
-      "src/ui/app.ts:4174",
+      "src/ui/app.ts:4175",
       "src/ui/audio-mapping.ts:565"
     ],
     "truck.row": [
       "src/toilets/toilet-plan.ts:85",
-      "src/ui/app.ts:3421",
+      "src/ui/app.ts:3422",
       "src/ui/audio-mapping.ts:566",
       "src/ui/audio-mapping.ts:827"
     ],
     "truck.door": [
       "src/barrier/working-site-shift.ts:222",
       "src/nye/stadium-pyro-job.ts:146",
-      "src/ui/app.ts:3413",
+      "src/ui/app.ts:3414",
       "src/ui/audio-mapping.ts:567"
     ],
     "truck.space": [
-      "src/ui/app.ts:3416",
+      "src/ui/app.ts:3417",
       "src/ui/audio-mapping.ts:568"
     ],
     "truck.dispatch": [
       "src/ui/app.ts:880",
-      "src/ui/app.ts:4223",
+      "src/ui/app.ts:4224",
       "src/ui/audio-mapping.ts:569"
     ],
     "truss.start": [
@@ -2340,80 +2592,80 @@
     ],
     "mistake.overhang": [],
     "mistake.wrong": [
-      "src/ui/app.ts:4178",
-      "src/ui/app.ts:4180",
+      "src/ui/app.ts:4179",
+      "src/ui/app.ts:4181",
       "src/ui/audio-mapping.ts:808"
     ],
     "mistake.stack": [
-      "src/ui/app.ts:4154",
+      "src/ui/app.ts:4155",
       "src/ui/audio-mapping.ts:809"
     ],
     "mistake.full": [
-      "src/ui/app.ts:4179",
+      "src/ui/app.ts:4180",
       "src/ui/audio-mapping.ts:810"
     ],
     "mistake.turn": [
-      "src/ui/app.ts:3964",
+      "src/ui/app.ts:3965",
       "src/ui/audio-mapping.ts:811"
     ],
     "mistake.timeout": [
       "src/forklift/forklift-frenzy.ts:1672",
       "src/truss/truss-master.ts:2039",
-      "src/ui/app.ts:5240",
+      "src/ui/app.ts:5241",
       "src/ui/audio-mapping.ts:570",
       "src/ui/audio-mapping.ts:812"
     ],
     "mistake.overweight": [],
     "mistake.blocked": [
-      "src/ui/app.ts:4177",
-      "src/ui/app.ts:4187",
+      "src/ui/app.ts:4178",
+      "src/ui/app.ts:4188",
       "src/ui/audio-mapping.ts:813"
     ],
     "mistake.undo": [
-      "src/ui/app.ts:4001",
+      "src/ui/app.ts:4002",
       "src/ui/audio-mapping.ts:814"
     ],
     "mistake.close": [
-      "src/ui/app.ts:4185",
+      "src/ui/app.ts:4186",
       "src/ui/audio-mapping.ts:815"
     ],
     "mistake.floor": [
-      "src/ui/app.ts:4822",
+      "src/ui/app.ts:4823",
       "src/ui/audio-mapping.ts:816"
     ],
     "reward.first": [
-      "src/ui/app.ts:4355",
+      "src/ui/app.ts:4356",
       "src/ui/audio-mapping.ts:571",
       "src/ui/audio-mapping.ts:783"
     ],
     "reward.clean": [
-      "src/ui/app.ts:4356",
+      "src/ui/app.ts:4357",
       "src/ui/audio-mapping.ts:572",
       "src/ui/audio-mapping.ts:784"
     ],
     "reward.speed": [
-      "src/ui/app.ts:4357",
+      "src/ui/app.ts:4358",
       "src/ui/audio-mapping.ts:573",
       "src/ui/audio-mapping.ts:785"
     ],
     "reward.streak": [
-      "src/ui/app.ts:4358",
+      "src/ui/app.ts:4359",
       "src/ui/audio-mapping.ts:574",
       "src/ui/audio-mapping.ts:786"
     ],
     "reward.unlock": [
-      "src/ui/app.ts:4359",
+      "src/ui/app.ts:4360",
       "src/ui/audio-mapping.ts:575",
       "src/ui/audio-mapping.ts:787"
     ],
     "reward.perfect": [
-      "src/ui/app.ts:4360",
+      "src/ui/app.ts:4361",
       "src/ui/audio-mapping.ts:576",
       "src/ui/audio-mapping.ts:788"
     ],
     "reward.best": [
-      "src/ui/app.ts:4361",
-      "src/ui/app.ts:4392",
+      "src/ui/app.ts:4362",
+      "src/ui/app.ts:4393",
       "src/ui/audio-mapping.ts:577",
       "src/ui/audio-mapping.ts:789"
     ],
@@ -2421,13 +2673,13 @@
       "src/barrier/working-site-shift.ts:219",
       "src/game/chapter-voice.ts:19",
       "src/game/chapter-voice.ts:28",
-      "src/ui/app.ts:4354",
-      "src/ui/app.ts:4393",
+      "src/ui/app.ts:4355",
+      "src/ui/app.ts:4394",
       "src/ui/audio-mapping.ts:578",
       "src/ui/audio-mapping.ts:790"
     ],
     "reward.promotion": [
-      "src/ui/app.ts:4362",
+      "src/ui/app.ts:4363",
       "src/ui/audio-mapping.ts:579",
       "src/ui/audio-mapping.ts:791"
     ],
@@ -2476,7 +2728,7 @@
       "src/ui/audio-mapping.ts:624"
     ],
     "secret.midnight": [
-      "src/ui/app.ts:2383",
+      "src/ui/app.ts:2384",
       "src/ui/audio-mapping.ts:623"
     ],
     "secret.gaffer": [
@@ -2926,10 +3178,10 @@
       "src/venues/creative-event.ts:337"
     ],
     "gaffer.v3.ops.foh.brief": [
-      "src/ui/app.ts:2608"
+      "src/ui/app.ts:2609"
     ],
     "gaffer.v3.ops.foh.complete": [
-      "src/ui/app.ts:2609"
+      "src/ui/app.ts:2610"
     ],
     "gaffer.v3.ops.event.build_it": [
       "src/barrier/working-site-shift.ts:219",
@@ -2985,7 +3237,7 @@
     ],
     "gaffer.easter.tommy_faster": [
       "src/game/jim-reactions.ts:11",
-      "src/ui/app.ts:5074"
+      "src/ui/app.ts:5075"
     ],
     "gaffer.easter.tommy_plant_praise": [
       "src/game/jim-reactions.ts:12"
@@ -3542,7 +3794,7 @@
       "src/toilets/toilet-job.ts:24",
       "src/toilets/toilet-job.ts:72",
       "src/ui/app.ts:1156",
-      "src/ui/app.ts:4220"
+      "src/ui/app.ts:4221"
     ],
     "kit.strap_pull": [
       "src/rig-prep/rig-prep.ts:64",
