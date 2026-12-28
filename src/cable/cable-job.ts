@@ -41,7 +41,7 @@ const IDLE:JobInput={want:{x:0,z:0}};
 export type Mate={walk:StageWalk;job:'push'|'feed'|'fetch'|'stage'|'hold'|'rest';/** hands on the cable at the trunk */feeding:boolean;/** down on one knee */low:number;piece:number};
 export class CableJob{
  readonly site=siteSolids();me:StageWalk;mate:Mate;trunk:RiserMotion|null=null;line:CableLine|null=null;mode:Mode='none';events:JobEvent[]=[];/** the piece being carried, slid or worked at */at=-1;
- /** hands on the trunk */grip=false;/** the cable, off to the side of the channel, while it is guided in */aside=0;private walkUp=new Follower();private mateUp=new Follower();private pending:{act:Ready['act'];piece:number}|null=null;private off:Pt={x:0,z:0};private snagged='';private stall=0;private warned=false;private tidy:{from:Pt[];to:Pt[];t:number;len:number}|null=null;private lifted:Pt[]=[];private wait=0;private lift=0;private mateDone=0;private mateAim=0;private solidsKey='';private solidsNow:Solid[]=[];private lateTold=false;
+ /** hands on the trunk */grip=false;/** the cable, off to the side of the channel, while it is guided in */aside=0;private walkUp=new Follower();private mateUp=new Follower();private pending:{act:Ready['act'];piece:number}|null=null;private off:Pt={x:0,z:0};private snagged='';private counted:{id:string;at:number}|null=null;private stall=0;private warned=false;private tidy:{from:Pt[];to:Pt[];t:number;len:number}|null=null;private lifted:Pt[]=[];private wait=0;private lift=0;private mateDone=0;private mateAim=0;private solidsKey='';private solidsNow:Solid[]=[];private lateTold=false;
  constructor(public s:CableSave){
   this.me=new StageWalk(s.me);this.mate={walk:new StageWalk({x:s.trunk.x+.9,z:s.trunk.z+.6}),job:'rest',feeding:false,low:0,piece:-1};this.lateTold=s.time>GUESS.gates;
   if(s.phase==='push'||s.phase==='brief'){this.trunk=new RiserMotion(still(s.trunk.x,s.trunk.z,s.trunk.heading),TRUNK_BODY);const b=pusherSpot(s.trunk,TRUNK_BODY);this.me.x=b.x;this.me.z=b.z;this.me.heading=s.trunk.heading;this.mode='push';this.grip=true;const m=at(s.trunk,-1.05,.1);this.mate.walk.x=m.x;this.mate.walk.z=m.z;this.mate.walk.heading=s.trunk.heading;}
@@ -163,17 +163,17 @@ export class CableJob{
  /** Is somebody feeding it out of the trunk? */
  get fed(){return this.booked>1&&this.mate.feeding;}
  private haul(dt:number,input:JobInput){
-  const me=this.me,l=this.line!,push=Math.hypot(input.want.x,input.want.z)>.12,solids=this.cableSolids(),away=(()=>{const b=l.pts[Math.max(0,l.pts.length-3)];return (input.want.x*(me.x-b.x)+input.want.z*(me.z-b.z))>=0;})();
+  const me=this.me,l=this.line!,push=Math.hypot(input.want.x,input.want.z)>.12,solids=this.cableSolids(),b=l.pts[Math.max(0,l.pts.length-8)],bx=me.x-b.x,bz=me.z-b.z,along=(input.want.x*bx+input.want.z*bz)/(Math.hypot(bx,bz)*Math.hypot(input.want.x,input.want.z)||1),/* 1 pulling it on, 0 stepping aside or back */on=clamp((along-.05)/.45,0,1),away=on>0;
   // Walking back towards the cable costs nothing; pulling it on costs whatever it weighs.
-  const pace=away?PULL.pace*Math.max(0,1-l.strain**1.35):PULL.pace*.8;{const w=this.around('me');me.step(dt,pace<.03?{x:0,z:0}:slip(me,input.want,w),w,Math.max(.03,pace));}if(pace<.03&&push)me.heading+=clamp(wrapAngle(Math.atan2(input.want.x,input.want.z)-me.heading),-WALK.turn*dt,WALK.turn*dt);
+  const pace=PULL.pace*(.8+.2*on)*Math.max(0,1-on*l.strain**1.35);{const w=this.around('me');me.step(dt,pace<.03?{x:0,z:0}:slip(me,input.want,w),w,Math.max(.03,pace));}if(pace<.03&&push)me.heading+=clamp(wrapAngle(Math.atan2(input.want.x,input.want.z)-me.heading),-WALK.turn*dt,WALK.turn*dt);
   if(pace<.03&&push){l.strainOn(dt,solids);this.stall+=dt;this.snagging();return;}
-  const h=this.handAt();let real=l.step(dt,h,solids,this.fed);
+  const h=this.handAt();let real=l.step(dt,h,solids,this.fed);/* Stepping back lets go of the strain, whichever way they turn round. */if(push&&!on)l.pull*=Math.max(0,1-dt*9);
   if(gap(real,h)>.002){const to={x:me.x+real.x-h.x,z:me.z+real.z-h.z};if(pedestrianSegmentClear(me,to,this.around('me'))){me.x=to.x;me.z=to.z;}real=this.handAt();if(!this.warned&&l.left<.3){this.warned=true;this.tell('out','That is all of it. Take it in closer to the corners.');}}else if(l.left>1.5)this.warned=false;
   const slow=push&&away&&me.speed<.3;this.stall=slow&&l.caught?this.stall+dt:Math.max(0,this.stall-dt*2);
   this.snagging();
  }
  private snagging(){
-  const l=this.line!;if(l.caught&&l.caught!==this.snagged){this.snagged=l.caught;this.s.snags++;this.tell('snag','It has caught on '+thing(l.caught)+'. Step back and flick it over.');}
+  const l=this.line!;if(l.caught&&l.caught!==this.snagged){this.snagged=l.caught;const last=this.counted;this.counted={id:l.caught,at:this.s.time};/* Working at the same corner is one snag, not several. */if(last?.id===l.caught&&this.s.time-last.at<8)return;this.s.snags++;this.tell('snag','It has caught on '+thing(l.caught)+'. Step back and flick it over.');}
   if(this.snagged&&!l.against.has(this.snagged)){this.snagged='';this.tell('free','That is off. Go wide.');}
  }
  private slide(dt:number,input:JobInput){
