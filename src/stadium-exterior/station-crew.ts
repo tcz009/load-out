@@ -28,10 +28,10 @@ export function crewStep(s:ExteriorState):Action|null{
 export class StationCrew{
  private at='';private run:Go|null=null;private stuck=0;
  clear(){this.at='';this.run=null;this.stuck=0;}
- /** Nothing has come of it for a minute and a half: better to hand it back than to grind on. */
- get lost(){return this.stuck>90;}
+ /** Stood still for a minute, or four minutes on one move: better to hand it back than to grind on. */
+ get lost(){return this.stuck>240;}
  input(d:StationDrive,s:ExteriorState,dt:number):ForkInput{
-  const key=stationMove(s,d);if(key!==this.at){this.at=key;this.run=null;this.stuck=0;}this.stuck+=dt;
+  const key=stationMove(s,d);if(key!==this.at){this.at=key;this.run=null;this.stuck=0;}this.stuck+=dt*(Math.abs(d.forklift.pose.speed)+Math.abs(d.truck.speed)<.03?4:1);
   let step=(this.run??=this.plan(d,s)).next();if(step.done){this.run=this.plan(d,s);step=this.run.next();}
   return {throttle:0,steer:0,lift:0,...step.value??{}};
  }
@@ -45,7 +45,7 @@ export class StationCrew{
  private *stop(d:StationDrive):Go{while(Math.abs(d.forklift.pose.speed)>.004)yield {};}
  private *forks(d:StationDrive,top:number):Go{for(;;){const off=top-d.forklift.pose.fork;if(Math.abs(off)<.008)return;yield {lift:clamp(off*12)};}}
  /** Keep to a lane, square with the ground, whichever way the machine is going. */
- private lane(d:StationDrive,x:number,dir:number){const p=d.forklift.pose,want=clamp((x-p.x)*.35*dir,-.3,.3);return clamp(-dir*wrapAngle(want-p.heading)*3);}
+ private lane(d:StationDrive,x:number,dir:number,/** the line of a rack that was not set down square */z=0,yaw=0){const p=d.forklift.pose,off=(p.x-x)*Math.cos(yaw)-(yaw?(p.z-z)*Math.sin(yaw):0),want=yaw+clamp(-off*.35*dir,-.3,.3);return clamp(-dir*wrapAngle(want-p.heading)*3);}
  /** Along the lane until `left` runs out, slowing down for the end. */
  private *along(d:StationDrive,x:number,left:()=>number,top=1):Go{
   while(Math.abs(left())>.03){const l=left(),dir=Math.sign(l);yield {throttle:dir*clamp(Math.abs(l)*.75,.13,top),steer:this.lane(d,x,dir),creep:Math.abs(l)<.6};if(Math.abs(left())<.05)break;}
@@ -66,11 +66,11 @@ export class StationCrew{
  }
  /** Square up behind the load, forks level with the pockets, in, and take the weight. */
  private *pick(d:StationDrive):Go{
-  const p=d.forklift.pose,c=()=>d.cargo,gap=()=>c().z-HOME-p.z,wide=()=>Math.abs(p.x-c().x)>.07||Math.abs(wrapAngle(p.heading-c().yaw))>.05;
+  const p=d.forklift.pose,c=()=>d.cargo,gap=()=>Math.hypot(c().x-p.x,c().z-p.z)*Math.sign(c().z-p.z)-HOME,wide=()=>Math.abs((p.x-c().x)*Math.cos(c().yaw)-(p.z-c().z)*Math.sin(c().yaw))>.07||Math.abs(wrapAngle(p.heading-c().yaw))>.05;
   if(wide()&&gap()<2.2)yield* this.along(d,c().x,()=>c().z-HOME-2.6-p.z,.7);
   yield* this.forks(d,c().y+LOW);
   if(gap()<-.15)yield* this.along(d,p.x,gap,.4);
-  while(gap()>.03){const g=gap();yield {throttle:clamp(g*.7,.14,g>3?.8:.45),steer:this.lane(d,c().x,1),creep:g<1.2};}
+  while(gap()>.03){const g=gap();yield {throttle:clamp(g*.7,.14,g>3?.8:.45),steer:this.lane(d,c().x,1,c().z,c().yaw),creep:g<1.2};}
   yield* this.stop(d);const from=p.fork;while(!d.forklift.carrying){if(p.fork>from+.2)return;yield {lift:.5};}
  }
  /** The rack out of its bay: into its lane behind it first, never past another one. */
@@ -89,7 +89,8 @@ export class StationCrew{
  private *toBay(d:StationDrive):Go{
   const p=d.forklift.pose,b=bayFor(d.activeTag),stripe=approachFor(d.activeTag).z;yield* this.offDeck(d,endZ);
   if(Math.abs(p.x-b.x)>.5){if(d.cargo.z>stripe)yield* this.along(d,truckX,()=>stripe-d.cargo.z);yield* this.across(d,b.x,-1);}
-  yield* this.along(d,b.x,()=>b.z-d.cargo.z,.4);while(d.forklift.carrying)yield {lift:-.7};
+  // Square matters more than dead centre: the next one to lift it has to get it between the boards.
+  yield* this.along(d,p.x,()=>b.z-d.cargo.z,.4);while(d.forklift.carrying)yield {lift:-.7};
  }
  private *toStock(d:StationDrive):Go{const h=stockFor(d.activeTag);yield* this.offDeck(d,yardZ);yield* this.along(d,h.x,()=>h.z-d.cargo.z);while(d.forklift.carrying)yield {lift:-.7};}
  /** Put down wrong by whoever had it: pick it up again. Right: back clear and stop. */
