@@ -13,7 +13,7 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 
 ## Who does what
 Confirmed by the owner on 28 December 2026: the toilet company's own crew put the toilets in place, then site crew do the rest.
-- **Toilet crew** (steps 1 to 4): the player is on the forklift. They have their own work clothes, so the change of crew is plain to see. **GUESS: the urinals are the toilet crew's too.**
+- **Toilet crew** (steps 1 to 4): the player is on the forklift. They have their own work clothes, so the change of crew is plain to see. The urinals are the toilet crew's too (confirmed by the owner on 28 December 2026). Accessible units are only picked up from behind, because the ramp is at the front (confirmed by the owner on 28 December 2026).
 - **Site crew** (steps 5 to 8): the toilet crew pull out, the forklift leaves the compound, and the player carries on with the Heras.
 
 ## The shift, in player terms
@@ -22,7 +22,7 @@ Confirmed by the owner on 28 December 2026: the toilet company's own crew put th
 3. Put the accessible units at the row ends, on the level side, with clear room at the door.
 4. Set the urinals in the middle, between the two back-to-back rows.
 5. With every unit on its mark, put the Heras round it (toilets first, then the fence: confirmed by the owner on 28 December 2026): blocks, panels, then clips last with the podger or rattle gun, as the owner already set out for the Heras job. Leave the way in open.
-6. Set the hand cleaning stands and connect the water point. Site crew connect the water (confirmed by the owner on 28 December 2026). **GUESS: water before the scrim.**
+6. Set the hand cleaning stands and connect the water point. Site crew connect the water (confirmed by the owner on 28 December 2026). The water goes on before the scrim (confirmed by the owner on 28 December 2026).
 7. Hang the green cloth scrim on the fence last, after the clips (confirmed by the owner on 28 December 2026).
 8. Final walk: every door opens, every unit is level and stocked, then hand over to the attendant.
 
