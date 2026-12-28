@@ -78,6 +78,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 44. **Cable comes in trunks.** Nearly all of it, long runs included. Only some of the shorter ones come on reels. (28 Dec 2026)
 48. **Cable can be pulled from either end.** Neither end is the wrong one, so the player picks. Power from a generator is different: that usually starts at the generator. (28 Dec 2026)
 51. **Ramps go down first, then the cable goes in them.** It depends on the job, and sometimes the cable is already there and the ramps go in after. Either way, every crossing is covered before the public come in. (28 Dec 2026)
+53. **Cable goes back in the trunk in a figure of eight.** It is usually fed in, and laid that way inside the trunk. (28 Dec 2026)
 
 ## Drone shows
 45. **Mark the grid out first.** Little round markers, like coins, go down on the ground before any drone does, one for each drone. (28 Dec 2026)
