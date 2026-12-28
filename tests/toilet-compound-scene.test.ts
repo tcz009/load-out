@@ -41,6 +41,16 @@ describe.each(SHIFTS.map(p=>p.n))('Toilet Compound shift %i, played through',n=>
   expect(r.notes).toEqual([]);expect(r.state.stage).toBe(COMPLETE);if(hands)expect(r.state.byHand).toBeGreaterThan(SHIFTS[n-1].units.length+10);else expect(r.state.byHand).toBe(0);
  },60000);
 });
+describe('Toilet Compound from where the machine is parked',()=>{
+ it.each([1,2,3])('shift %i: forks left down or raised first, the first one goes on and is set by hand',async n=>{
+  for(const low of [true,false]){
+   vi.useFakeTimers();let state:ToiletState=startShift(initialToilets(),n);const s=await ToiletScene.create(document.createElement('div'),state,{} as never) as any,hits:string[]=[];s.onDrop=(u:any,d:any,by:boolean)=>{state=setDown(state,u,d,by);s.sync(state);};
+   const live=[...s.waiting].sort((a:any,b:any)=>a.unit.lot-b.unit.lot)[0],steps=trip(live.unit,live.unit.mark),bot=new ForkliftAssist(low?steps.slice(1):steps);
+   for(let t=0;t<60&&!state.done.length;t+=1/30){s.input=bot.input(s.motion,live.at,1/30);s.time+=1/30;s.advance(1/30);if(state.knocks&&!hits.length)hits.push(low+' '+t.toFixed(1)+' '+JSON.stringify(s.motion.pose));}
+   const at=JSON.stringify([s.motion.pose,live.at,live.unit.id,bot.step?.kind,s.motion.carrying]);s.destroy();vi.useRealTimers();expect(hits).toEqual([]);expect(state.done,low+at).toHaveLength(1);
+  }
+ });
+});
 describe('Toilet Compound on a slow machine',()=>{
  it.each([60,12,2])('%i pictures a second: the crew set the first one in the same time on the clock',async fps=>{
   vi.useFakeTimers();let now=0;const real=vi.spyOn(performance,'now').mockImplementation(()=>now),pending:(()=>void)[]=[];vi.stubGlobal('requestAnimationFrame',(f:()=>void)=>{pending.push(f);return pending.length;});

@@ -66,10 +66,10 @@ export const SHIFTS:readonly Shift[]=[
  // GUESS: the accessible ones all go in the rows set from behind; their ramp is in the way of the forks from the front.
  {n:2,title:'Back to back',brief:'Two rows of five, backs together, urinals in the middle. Every door faces out.',
   units:units([{kinds:['access','wc','wc','wc','access'],x:0,z:0,yaw:0},{kinds:['urinal','urinal'],x:0,z:-2.68,yaw:0},{kinds:['wc','wc','wc','wc','wc'],x:0,z:-5.35,yaw:PI}],-18,[7,8,9,0,1,2,3,4,5,6,10,11]),
-  ...ring(-6.2,4.3,4,4,1),basins:[{x:1.75,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-1,z:-28.4,yaw:0},out:{x:-14,z:-24,yaw:0}},
+  ...ring(-6.2,4.3,4,4,1),basins:[{x:1.75,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-5,z:-28.4,yaw:0},out:{x:-14,z:-24,yaw:0}},
  {n:3,title:'Doors open soon',brief:'Three short rows, two water points, two hand cleaning stands, and a crowd on its way.',
   units:units([{kinds:['access','wc','wc','wc'],x:0,z:0,yaw:0},{kinds:['access','wc','wc','wc'],x:0,z:-6,yaw:0},{kinds:['urinal','urinal'],x:0,z:-8.68,yaw:0},{kinds:['wc','wc','wc','wc'],x:0,z:-11.35,yaw:PI}],-24,[10,11,4,5,0,1,2,3,6,7,8,9,12,13]),
-  ...ring(-6.2,4.3,4,6,1),basins:[{x:1.75,z:5.68,yaw:0},{x:-4.8,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI},{x:-9.6,z:9.3,yaw:PI}],park:{x:-1,z:-34.4,yaw:0},out:{x:-16,z:-30,yaw:0}},
+  ...ring(-6.2,4.3,4,6,1),basins:[{x:1.75,z:5.68,yaw:0},{x:-4.8,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI},{x:-9.6,z:9.3,yaw:PI}],park:{x:-4.4,z:-34.4,yaw:0},out:{x:-16,z:-30,yaw:0}},
 ];
 export const shiftOf=(n:number)=>SHIFTS.find(s=>s.n===n)??SHIFTS[0];
 
