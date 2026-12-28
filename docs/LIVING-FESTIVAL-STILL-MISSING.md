@@ -9,7 +9,7 @@ Checked on 28 December 2026 against every model file in `public/assets` (523 wit
 | Merch stall with T-shirts, hoodies and a price board | Every festival has one, and it gives guests somewhere to spend | Street food stall frame, trestle table |
 | Drinking water point with taps and bottle filling | Guests need one; gives the water crew a customer | Water bowser, IBC tank, hoses, handwash station |
 | Picnic tables and benches | People stand up to eat today; this is also where most litter should land | Folding chairs, trestle table |
-| Picnic blankets and people sitting on the grass | Tommy's site photo shows most of the crowd sitting on grass | Seated crowd figures, but only on chairs |
+| Picnic blankets and people sitting on the grass | A reference photo shows most of the crowd sitting on grass | Seated crowd figures, but only on chairs |
 | Queue lanes at the bars and food vans | Guests queue in a loose group now | Chrome belt posts, pedestrian barriers |
 | Information and lost property tent, with a counter | Lost phones, lost children and directions make good small jobs | Pagoda, trestle table, security desk |
 | Site map board and hanging signs for toilets, water and first aid | Guests need to find their way around | Direction sign, exit sign, recycling sign |
@@ -21,7 +21,7 @@ Checked on 28 December 2026 against every model file in `public/assets` (523 wit
 | Missing | Why it helps | Nearest thing we already have |
 | --- | --- | --- |
 | Bunting and tall feather flags | Cheapest way to make the field look like a festival by day | Festoon poles and strings |
-| Long white bar marquee with a full-length counter | In Tommy's photo it runs the whole back of the field | Short bar marquee, bar trailer |
+| Long white bar marquee with a full-length counter | In a reference photo it runs the whole back of the field | Short bar marquee, bar trailer |
 | Phone charging lockers | A real worry for guests; easy small upkeep job | Crew battery chargers only |
 | Cash machine and card readers for the stalls | Stalls have nowhere to pay | None |
 | Raised viewing platform with a ramp for wheelchair users | Every proper site has one, and the crowd has no wheelchair users yet | Low decks, stairs, pedestrian ramp |
@@ -30,9 +30,9 @@ Checked on 28 December 2026 against every model file in `public/assets` (523 wit
 | Drinks kit: kegs, ice bins, bar fridge, menus | The bars have a counter and little on it | Fridge truck and fridge container |
 | Umbrellas, ponchos and mud patches | Weather would change how everyone behaves | None |
 | Balloons, a face-painting table and a busker's pitch | Small things to walk past between stages | Band kit |
-| Security dogs and pigeons | Already on Tommy's wish list | None |
+| Security dogs and pigeons | Already on the wish list | None |
 
-## Crew kit seen in Tommy's site photos
+## Crew kit seen in the site reference photos
 
 Checked by the lead and again here: none of these has a model.
 
