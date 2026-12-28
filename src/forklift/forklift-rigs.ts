@@ -24,6 +24,7 @@ import {
   type FleetFitReport,
 } from '../render/fleet-fit';
 import type { FlatbedSpec, ForkliftSpec, ForkliftLoadDef } from './forklift-data';
+import { DROPSIDE_TRAVEL_SEC } from './flatbed-sizes';
 
 export const CELL = FLEET_CELL;
 export const BED_TOP = FLEET_BED_TOP;
@@ -34,7 +35,7 @@ export const BED_TOP = FLEET_BED_TOP;
  * The existing 0.58 m forklift-side clearance is added when blocking.
  */
 export const DROPSIDE_BOARD_OUTER = { up: 1.34, down: 1.78 } as const;
-export const DROPSIDE_TRAVEL_SEC = 0.55;
+export { DROPSIDE_TRAVEL_SEC };
 /** The supplied Operate clip's full-down keyframe for Sideboard-1. */
 export const DROPSIDE_DOWN_QUATERNION = [0, 0, 0.8747889399528503, 0.48450422286987305] as const;
 
