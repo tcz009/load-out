@@ -45,6 +45,7 @@ import type { EmptiesJob } from '../empties/empties-job';
 import type { PlantDropShift } from '../site-service/plant-drop-shift';
 import type { LampFocusShift } from '../scissor/lamp-focus-shift';
 import type { TrussHoistsShift } from '../hoists/truss-shift';
+import type { ChairClearUpShift } from '../chairs/chair-clear-up-shift';
 import type { RoofLampsShift } from '../boom/roof-lamps-shift';
 import type { CrewContracts } from '../crew-contracts/crew-contracts';
 import type { PlantYard } from '../plant/plant-yard';
@@ -501,11 +502,12 @@ export class LoadOutApp {
   private plantDrop: PlantDropShift | null = null;
   private lampFocus: LampFocusShift | null = null;
   private trussHoists: TrussHoistsShift | null = null;
+  private chairClearUp: ChairClearUpShift | null = null;
   private roofLamps: RoofLampsShift | null = null;
   private exteriorJob: ExteriorJob | null = null;
   private plantYard: PlantYard | null = null;
   private operationsIndex:OperationsIndex|null=null;
-  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'lamp-focus' | 'truss-hoists' | 'roof-lamps' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
+  private overlayOpening: 'stadium-exterior' | 'ops-index' | 'empties' | 'advanced-contracts' | 'plant-yard' | 'plant-drop' | 'lamp-focus' | 'truss-hoists' | 'chair-clear-up' | 'roof-lamps' | 'kit-showroom' | 'truss' | 'showroom' | 'telehandler' | 'followspot' | 'barrier' | 'cable' | 'led' | 'seating' | 'flooring' | 'power' | 'festival' | 'show-control' | 'soundcheck' | 'patch-crew' | 'rig-prep' | 'site-access' | 'receiving' | 'venue' | 'restock' | 'car-park' | 'water-round' | 'yellow-folding' | 'red-can-round' | 'sort-cage-round' | 'signal-round' | null = null;
   private inertShell: HTMLElement[] = [];
   private overlayReturnAction: string | null = null;
   private overlayReturnScreen: MenuScreen = 'home';
@@ -2539,6 +2541,15 @@ export class LoadOutApp {
       this.activateOverlay(this.lampFocus.root,'Lamp Focus: Scissor Lift','open-lamp-focus');
     }catch(error){console.error('Lamp Focus could not open',error);this.toast('Lamp Focus could not open. Try again.');}finally{this.overlayOpening=null;}
   }
+  private async openChairClearUp(): Promise<void> {
+    if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
+    this.closeModalInternal();this.overlayOpening='chair-clear-up';this.audio.stopVoice();
+    try{
+      const {ChairClearUpShift}=await import('../chairs/chair-clear-up-shift');
+      this.chairClearUp=await ChairClearUpShift.create(this.appEl,this.audio,()=>{this.chairClearUp?.destroy();this.chairClearUp=null;this.deactivateOverlay();});
+      this.activateOverlay(this.chairClearUp.root,'Chair Clear-up','open-chair-clear-up');
+    }catch(error){console.error('Chair Clear-up could not open',error);this.toast('Chair Clear-up could not open. Try again.');}finally{this.overlayOpening=null;}
+  }
   private async openTrussHoists(): Promise<void> {
     if(this.appEl.classList.contains('has-overlay')||this.overlayOpening||this.screen==='game')return;
     this.closeModalInternal();this.overlayOpening='truss-hoists';this.audio.stopVoice();
@@ -3499,6 +3510,9 @@ export class LoadOutApp {
         void this.openAdvancedContracts('rigging',dataset.contract);return;
       case 'open-advanced-production':
         void this.openAdvancedContracts('production',dataset.contract);return;
+      case 'open-chair-clear-up':
+        void this.openChairClearUp();
+        break;
       case 'open-truss-hoists':
         void this.openTrussHoists();
         break;
@@ -4982,6 +4996,7 @@ export class LoadOutApp {
         this.plantDrop?.update(dt, rawDt);
         this.lampFocus?.update(dt, rawDt);
         this.trussHoists?.update(dt, rawDt);
+        this.chairClearUp?.update(dt, rawDt);
         this.roofLamps?.update(dt, rawDt);
         this.restockShift?.update(dt,rawDt);
         this.carParkShift?.update(dt,rawDt);

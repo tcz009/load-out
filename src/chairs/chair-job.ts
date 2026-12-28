@@ -101,7 +101,9 @@ export class ChairJob{
  /** Bare floor near a point for a chair to land on: clear of kit, people and the trolley's handle. */
  private floorNear(at:Point,yaw:number,tip:boolean,from=0):Pose|null{
   const solids=[...this.solids(),person(this.h.me,'you'),person(ahead(this.h.trolley,0,TROLLEY.handle-.1),'handle'),...this.slots.filter(s=>!s.id.startsWith('set')||this.h.stage==='rows').map(s=>stackSolid(s,s.id))],hz=(tip?.42:CHAIR.hz)+.04;
-  for(let r=from;r<4;r+=.2)for(let i=0;i<(r?16:1);i++){const p={x:at.x+Math.sin(i*PI/8)*r,z:at.z+Math.cos(i*PI/8)*r,yaw};if(p.x<CURTAIN.x+.6||Math.abs(p.x)>HALL.x1-.8||p.z>HALL.z1-.9||p.z<-5.2)continue;if(solids.every(s=>penetration({...p,hx:CHAIR.hx+.04,hz},{x:s.x,z:s.z,hx:s.halfX,hz:s.halfZ,yaw:s.yaw??0})<=0))return p;}
+  // Never on anybody's feet: the same body the walking rule uses, and a little over.
+  const people=[this.h.me,...this.h.crew];
+  for(let r=from;r<4;r+=.2)for(let i=0;i<(r?16:1);i++){const p={x:at.x+Math.sin(i*PI/8)*r,z:at.z+Math.cos(i*PI/8)*r,yaw},box:PedestrianSolid={id:'here',x:p.x,z:p.z,halfX:CHAIR.hx,halfZ:hz-.04,yaw};if(!people.every(w=>pedestrianClear(w,[box],.3)))continue;if(p.x<CURTAIN.x+.6||Math.abs(p.x)>HALL.x1-.8||p.z>HALL.z1-.9||p.z<-5.2)continue;if(solids.every(s=>penetration({...p,hx:CHAIR.hx+.04,hz},{x:s.x,z:s.z,hx:s.halfX,hz:s.halfZ,yaw:s.yaw??0})<=0))return p;}
   return null;
  }
  private fall(c:Chair,at:Point){const p=this.floorNear(at,c.yaw+1.1,true,.2)??this.floorNear(at,c.yaw,false,0)??{...ahead(this.h.me,0,-1),yaw:c.yaw};Object.assign(c,p,{at:'floor',tip:true});this.rev++;}
@@ -298,6 +300,19 @@ export class ChairJob{
   // They work from the far end of the tape, so nobody queues for one stack.
   if(!w.to||!this.places().includes(w.to)||this.aim?.to===w.to){const l=this.places().filter(p=>p!==this.aim?.to&&!taken.some(t=>t.to===p&&(this.stackAt(p)?.items.length??0)>=this.o.stackHeight-1));w.to=l.sort((a,b)=>Number(!!this.stackAt(b))-Number(!!this.stackAt(a))||(a<b?1:-1))[0]??'';if(!w.to)return;}
   const p=this.poseOf(w.to);if(go(ahead(p,0,-.75),.35)||gap(c,p)<.95){face(p);w.wait=.5;}
+ }
+ // ---- help that always gets there
+ /** The step in hand, done: for the crew when they cannot find a way through. */
+ wrapUp(){
+  const h=this.h,s=this.shift;if(this.done)return;this.aim=null;this.held=0;h.push='';this.speed=0;this.swing=0;this.vel={x:0,z:0};
+  const shelve=(list:Chair[])=>{const bay=bayOf(s,this.o);h.stacks=[];list.forEach((c,i)=>{const slot=bay[Math.floor(i/this.o.stackHeight)].id;let k=this.stackAt(slot);if(!k)h.stacks.push(k={slot,items:[]});k.items.push({id:c.id,dx:0,dz:0});c.at='stack';delete c.tip;});for(const c of h.crew)c.hand=0;};
+  if(h.stage==='litter'){h.binned+=h.sack+h.litter.length;h.litter=[];h.sack=0;}
+  else if(h.stage==='chairs'||h.stage==='count'){if(h.stage==='count')h.open=true;for(const c of h.chairs)this.shedLitter(c);shelve(h.chairs.filter(c=>visible(h,c.id)));Object.assign(h.trolley,TROLLEY_HOME);if(h.stage==='count')h.counted=h.stacks.map(k=>k.slot);}
+  else if(h.stage==='sweep'){h.binned+=h.bits.length;h.bits=[];h.broom=false;}
+  else if(h.stage==='rows'){const n=s.rows.length;s.rows.forEach((r,i)=>{Object.assign(h.chairs[i],r,{at:'row'});delete h.chairs[i].tip;});shelve(h.chairs.slice(n));Object.assign(h.trolley,TROLLEY_HOME);}
+  else if(h.stage==='bin')Object.assign(h.bin,BIN_OUT);
+  else{this.say({kind:'switch'});this.done=true;this.say({kind:'done'});return;}
+  this.rev++;this.free();h.crew.forEach(c=>{const l=this.still();if(!pedestrianClear(c,l)){const p=pedestrianOutside(c,l);if(p)Object.assign(c,p);}});this.say({kind:'step'});this.progress();
  }
  // ---- what comes next
  private progress(){

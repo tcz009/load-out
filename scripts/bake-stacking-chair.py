@@ -21,7 +21,7 @@ PICTURES=Path(ARGS[ARGS.index('--pictures')+1]) if '--pictures' in ARGS else Non
 pi,sin,cos=math.pi,math.sin,math.cos
 STEP=(0,.12,.012)
 # name: colour, metal, roughness, glow
-SWATCH={'chrome':('d6dbe1',.95,.16,None),'cloth':('33363d',0,.93,None),'welt':('23252a',0,.85,None),'shell':('131417',0,.42,None),'rubber':('0b0b0c',0,.8,None)}
+SWATCH={'chrome':('d6dbe1',.95,.16,None),'cloth':('2f5a96',0,.93,None),'welt':('1f3d69',0,.85,None),'shell':('131417',0,.42,None),'rubber':('0b0b0c',0,.8,None)}
 
 def lin(v):return v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4
 def swatches(name,table):

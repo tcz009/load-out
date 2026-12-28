@@ -1,7 +1,8 @@
 import {describe,expect,it} from 'vitest';
 import {ChairHand} from '../src/chairs/chair-assist';
-import {ChairJob,hallSolids,newHall,type Event} from '../src/chairs/chair-job';
-import {SETTINGS,SHIFTS,score,type Settings,type Shift} from '../src/chairs/chair-plan';
+import {ChairJob,LEAN_MAX,ahead,docksOf,hallSolids,leanOf,newHall,turned,type Event,type Input} from '../src/chairs/chair-job';
+import {CURTAIN,SETTINGS,SHIFTS,noTally,score,stagesOf,type Settings,type Shift} from '../src/chairs/chair-plan';
+import {freshSave,readSave,unlocked,validHall} from '../src/chairs/chair-save';
 import {pedestrianClear,pedestrianSegmentClear} from '../src/render/pedestrian-nav';
 
 /** Works a whole shift with the stick and the button, watching every stride. */
@@ -22,5 +23,62 @@ describe('chair clear-up',()=>{
   const r=play(shift),c=r.j.h;const dbg={t:Math.round(r.t),marks:r.marks,lost:r.lost,through:r.through,stage:c.stage,push:c.push,hands:r.j.hands.length,loose:c.chairs.filter(x=>x.at==='floor').length,stacks:c.stacks.map(s=>s.slot+':'+s.items.length).join(' '),me:c.me,trolley:c.trolley,tally:c.tally,stars:score(shift,c.tally).stars};
   if(process.env.SHOW)process.stderr.write(JSON.stringify(dbg)+'\n');
   expect(dbg).toMatchObject({lost:false,through:0,stage:'lights'});expect(r.j.done).toBe(true);void n;
+ });
+
+ // The four guesses are one setting each. Turning any of them round still gives a shift that can be finished.
+ for(const [name,change] of [['stacks of six',{stackHeight:6}],['carried by hand',{movedBy:'carried'}],['chairs that link',{chairsLink:true}],['chairs before rubbish',{first:'chairs'}]] as const)it('still works with '+name,()=>{
+  const o={...SETTINGS,...change} as Settings,r=play(SHIFTS[0],o);expect({lost:r.lost,through:r.through,stage:r.j.h.stage}).toEqual({lost:false,through:0,stage:'lights'});expect(r.j.done).toBe(true);
+ });
+ it('nobody gets through anything solid, however hard the stick is pushed',()=>{
+  // Three hundred wild charges about each hall: on foot, with chairs in hand, behind the trolley and with the button mashed.
+  for(const shift of SHIFTS){
+   let seed=shift.id*77;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;const h=newHall(shift);h.stage='chairs';h.litter=[];const j=new ChairJob(h);let bad=0,pushedInto=0,moved=0;
+   for(let k=0;k<300;k++){const a=r()*Math.PI*2,act=r()<.4,letGo=r()<.12;for(let t=0;t<40;t++){const was=[h.me,...h.crew].map(p=>({x:p.x,z:p.z})),pre=hallSolids(h,shift),p0=h.push;j.step(1/30,{x:Math.sin(a),z:Math.cos(a),act:act&&t%9<6,letGo:letGo&&t===0});
+    const solids=hallSolids(h,shift,SETTINGS,h.push);[h.me,...h.crew].forEach((p,i)=>{if(!pedestrianClear(p,i?hallSolids(h,shift):solids,.265)||!p0&&!h.push&&!pedestrianSegmentClear(was[i],p,pre,.265))bad++;moved+=Math.hypot(p.x-was[i].x,p.z-was[i].z);});
+    if(h.push&&j.blocks('trolley',h.trolley,hallSolids(h,shift,SETTINGS,'trolley')))pushedInto++;}}
+   expect({shift:shift.id,bad,pushedInto}).toEqual({shift:shift.id,bad:0,pushedInto:0});expect(moved).toBeGreaterThan(150);
+  }
+ },30000);
+ /** A hall with stacks ready and the trolley loaded. */
+ const loaded=(lean=0)=>{const s=SHIFTS[0],h=newHall(s);h.stage='chairs';h.litter=[];h.chairs.slice(0,16).forEach(c=>{c.at='stack';});h.chairs.slice(16,23).forEach((c,i)=>{c.x=-5+i*.7;c.z=-4;c.yaw=0;});h.stacks=[0,1].map(k=>({slot:'trolley-'+k,items:Array.from({length:8},(_,i)=>({id:k*8+i+1,dx:i===3?lean:0,dz:0}))}));h.trolley={x:0,z:2.4,yaw:0};h.push='trolley';Object.assign(h.me,ahead(h.trolley,0,-.92));return new ChairJob(h);};
+ it('a chair set down square stays square, and crooked ones lean until the top comes off',()=>{
+  const j=new ChairJob(newHall(SHIFTS[0]));j.h.stage='chairs';j.h.litter=[];const put=(x:number)=>{const c=j.h.chairs.find(c=>c.at==='floor')!;c.at='you';const slot=j.places()[0];j.aim={kind:'stack',to:slot,x,z:0,drop:-1,t:0};j.step(1/60,{x:0,z:0,act:false,release:true});for(let i=0;i<20;i++)j.step(1/60,{x:0,z:0,act:false});return j.stackAt(slot)!;};
+  const lean=(k:ReturnType<typeof put>)=>Math.hypot(leanOf(k).x,leanOf(k).z);put(0);expect(lean(put(.02))).toBeLessThan(.02);expect(j.h.tally).toMatchObject({clean:2,crooked:0});expect(lean(put(.12))).toBeGreaterThan(.1);expect(j.h.tally.crooked).toBe(1);
+  put(.12);const k=put(.12);expect(j.h.tally.spills).toBe(1);expect(lean(k)).toBeLessThanOrEqual(LEAN_MAX);expect(j.h.chairs.filter(c=>c.at==='floor'&&c.tip).length).toBeGreaterThan(0);
+  // Let go of one that is nowhere near and it stays in the player's hands.
+  const c=j.h.chairs.find(c=>c.at==='floor')!;c.at='you';j.aim={kind:'stack',to:k.slot,x:.3,z:0,drop:-1,t:0};j.events=[];j.step(1/60,{x:0,z:0,act:false,release:true});expect(j.events.some(e=>e.kind==='miss')).toBe(true);expect(j.hands).toHaveLength(1);
+ });
+ it('a loaded trolley sways on a hard corner and rides level on a gentle one; a leaning stack sheds its top first',()=>{
+  const corner=(j:ChairJob,push:number,turn:number)=>{let most=0;const go=(i:Input,s:number)=>{for(let t=0;t<s;t+=1/60){j.step(1/60,i);most=Math.max(most,Math.abs(j.sway.x));}};go({x:0,z:-push,act:false},0);for(let t=0;t<2.6;t+=1/60){const a=j.h.trolley.yaw+(t>.5?turn:0);go({x:Math.sin(a)*push,z:Math.cos(a)*push,act:false},1/60);}return most;};
+  const hard=corner(loaded(),1,.55),soft=corner(loaded(),.45,.2);expect(hard).toBeGreaterThan(soft*2);expect(soft).toBeLessThan(.08);
+  const j=loaded(.24);corner(j,1,.6);const straight=loaded();corner(straight,1,.6);expect(j.h.tally.spills).toBeGreaterThanOrEqual(straight.h.tally.spills);
+ });
+ it('two chairs can be carried, and are dropped by rushing about with them',()=>{
+  const j=new ChairJob(newHall(SHIFTS[0]));j.h.stage='chairs';j.h.litter=[];j.h.chairs[0].at='you';j.h.chairs[1].at='you';for(let t=0;t<9;t+=1/60){const a=Math.floor(t*4)%2?1:-1;j.step(1/60,{x:a,z:0,act:false});if(j.h.tally.drops)break;}expect(j.h.tally.drops).toBe(1);expect(j.hands).toHaveLength(1);
+ });
+ it('the last chair is behind the curtain, and the count comes up one short without it',()=>{
+  const r=play(SHIFTS[0]),kinds=r.events.map(e=>e.kind);expect(kinds.indexOf('short')).toBeGreaterThan(-1);expect(kinds.indexOf('curtain')).toBeGreaterThan(kinds.indexOf('short'));expect(r.j.counted).toBe(24);const last=newHall(SHIFTS[0]).chairs[23];expect(last.x).toBeLessThan(CURTAIN.x);
+ });
+ it('shift three ends with two straight rows on the tape',()=>{
+  const {j}=play(SHIFTS[2]),out=j.h.chairs.filter(c=>c.at==='row');expect(out).toHaveLength(12);for(const m of SHIFTS[2].rows){const c=out.find(c=>Math.hypot(c.x-m.x,c.z-m.z)<.1);expect(c).toBeDefined();expect(Math.abs(turned(c!.yaw-m.yaw))).toBeLessThan(.2);}
+ });
+ it('the crew can always finish the step in hand, from anywhere in it',()=>{
+  for(const shift of SHIFTS)for(const start of stagesOf(shift)){const h=newHall(shift),j=new ChairJob(h);while(h.stage!==start.id)j.wrapUp();j.wrapUp();const s=hallSolids(h,shift);expect(pedestrianClear(h.me,s)).toBe(true);for(const c of h.crew)expect(pedestrianClear(c,s)).toBe(true);expect(validHall(JSON.parse(JSON.stringify(h)))).toBe(true);if(start.id!=='lights')expect(h.stage).not.toBe(start.id);else expect(j.done).toBe(true);}
+  // Half way through, with hands full and the trolley loaded.
+  const j=loaded();j.wrapUp();expect(j.h.stage).toBe('count');expect(j.h.stacks.reduce((k,s)=>k+s.items.length,0)).toBe(23);
+ });
+ it('a shift can be left and picked up again at any moment',()=>{
+  const shift=SHIFTS[1];let j=new ChairJob(newHall(shift)),hand=new ChairHand(),t=0,saves=0;while(!j.done&&t<900){j.step(1/40,hand.next(1/40,j));t+=1/40;if(Math.floor(t/7)>saves){saves++;const text=JSON.stringify({...freshSave(2,[3,0,0]),phase:'work',hall:j.h}),back=readSave(text);expect(back.phase).toBe('work');expect(back.hall).toEqual(JSON.parse(JSON.stringify(j.h)));j=new ChairJob(back.hall);hand=new ChairHand();}}
+  expect(j.done).toBe(true);expect(saves).toBeGreaterThan(30);
+ },30000);
+ it('a damaged save starts the shift afresh and keeps the stars',()=>{
+  const good={...freshSave(2,[2,0,0]),phase:'work' as const};for(const spoil of [(h:typeof good.hall)=>{h.chairs.pop();},(h:typeof good.hall)=>{h.chairs[3].x=NaN;},(h:typeof good.hall)=>{h.chairs[3].at='stack';},(h:typeof good.hall)=>{h.stacks=[{slot:'moon-1',items:[{id:1,dx:0,dz:0}]}];},(h:typeof good.hall)=>{h.stage='rows';}]){const o=JSON.parse(JSON.stringify(good));spoil(o.hall);const s=readSave(JSON.stringify(o));expect(s.phase).toBe('brief');expect(s.shift).toBe(2);expect(s.stars).toEqual([2,0,0]);}
+  expect(readSave('not json')).toEqual(freshSave());expect(readSave(JSON.stringify({...freshSave(3),phase:'work'})).shift).toBe(1);expect(unlocked({stars:[1,0,0]},2)).toBe(true);expect(unlocked({stars:[1,0,0]},3)).toBe(false);
+ });
+ it('stars fall for crooked chairs, spills and the crew doing it, never below one',()=>{
+  const s=SHIFTS[0],t=noTally();expect(score(s,t)).toMatchObject({total:1000,stars:3,lines:[]});expect(score(s,{...t,crooked:3}).stars).toBe(3);expect(score(s,{...t,crooked:6,spills:2}).stars).toBe(2);expect(score(s,{...t,crooked:40,spills:9,drops:9,knocks:20,helped:6})).toMatchObject({stars:1});expect(score(SHIFTS[2],{...t,time:840}).lines).toHaveLength(1);
+ });
+ it('every dock can be stood in without touching a stack',()=>{
+  for(const shift of SHIFTS)for(const kind of ['spot','bay','set'] as const)for(const d of docksOf(kind,shift)){const h=newHall(shift),j=new ChairJob(h);for(const c of h.chairs)c.at='you';expect(j.blocks('trolley',d.pose),shift.id+' '+d.id).toBeNull();}
  });
 });

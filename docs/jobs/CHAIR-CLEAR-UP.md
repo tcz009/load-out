@@ -1,6 +1,6 @@
 # Chair Clear-up: job plan
 
-Status: PLAN, not built. Second after the toilet compound. Asked for by the owner on 28 December 2026. Source: one site photo (kept privately outside this repository).
+Status: in build on branch `feature/chair-clear-up`; all three shifts are written, see "How it is built" below. Asked for by the owner on 28 December 2026. Source: one site photo (kept privately outside this repository).
 Anything marked **GUESS** is not from the owner and must be confirmed.
 
 ## What the photo shows
@@ -40,3 +40,16 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 2. Trolley, sack truck or carried?
 3. Do these chairs link together in rows?
 4. Rubbish first, or chairs first?
+
+## How it is built
+- `src/chairs/chair-plan.ts`: the hall, the three shifts and the four settings below. `chair-job.ts`: the rules, with no pictures in them. `chair-assist.ts`: "Crew does it". `chair-hall.ts`: the picture. `chair-clear-up-shift.ts`: the screen and controls. `chair-save.ts`: keeping the place.
+- The four guesses are one line each in `SETTINGS`, and a test finishes a shift with every one of them turned round:
+
+| Setting | Built as | Question |
+|---|---|---|
+| `stackHeight` | 8 | 1 |
+| `movedBy` | trolley | 2 |
+| `chairsLink` | false | 3 |
+| `first` | litter | 4 |
+
+- Everybody in the hall uses the shared pedestrian rules. `hallSolids` lists every chair, stack, wall and piece of kit, the trolley and the bin; the tests follow every stride of all three shifts, and three hundred blind charges about each hall.

@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 422 assets (40 planned slots + 382 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 423 assets (40 planned slots + 383 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 422 assets (40 planned slots + 382 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 81 | 11 | 70 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 82 | 11 | 71 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 323 | 0 | 34 | 289 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 324 | 0 | 35 | 289 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 31 | 0 | 16 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*81 assets · 11 planned slots · 70 optional upgrades of shipped assets.*
+*82 assets · 11 planned slots · 71 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -801,6 +801,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Hands for close-ups on hands-on jobs: gripping a pin, gripping a handle or tube, and flat on a surface.
 - **Art brief:** Hands for close-ups on hands-on jobs: gripping a pin, gripping a handle or tube, and flat on a surface.
 - **Notes:** One right hand in three poses. The left hand is the same shape mirrored. Drive it with src/plant/work-gloves.ts. Game art only.
+
+#### `model.equipment.seating-stacking-chair` — Padded stacking chair
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/seating-stacking-chair.glb`) · **Version:** 1.0.0 · **Screens:** `chair-clear-up`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 72.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/seating-stacking-chair.glb` or add the new file at the path in the register
+- **Why:** The chair lifted, stacked and wheeled away in Chair Clear-up, drawn as instances.
+- **Art brief:** The chair lifted, stacked and wheeled away in Chair Clear-up, drawn as instances.
+- **Notes:** Each chair in a stack sits 0.12 m above and 0.012 m in front of the one below. Game art only.
 
 #### `model.equipment.festival-litter` — Festival litter set
 
