@@ -42,17 +42,18 @@ export type DriveHost={
  /** The page is going away or was hidden. */
  leaving():void;
 };
+type Lever={id:number;value:number;el:HTMLElement|null};
 export class DriveControls{
  creep=false;look={yaw:0,pitch:0,zoom:1};
  private lookPointer:{id:number;x:number;y:number}|null=null;
- private keys=new Set<string>();private codes=new Map<string,string>();private held=new Map<number,{act:string;el:HTMLElement}>();private lever={id:-1,value:0};private reach={id:-1,value:0};private pinch=new Map<number,{x:number;y:number}>();private stick={id:-1,x:0,y:0,ox:0,oz:0,steer:0,throttle:0};
+ private keys=new Set<string>();private codes=new Map<string,string>();private held=new Map<number,{act:string;el:HTMLElement}>();private lever:Lever={id:-1,value:0,el:null};private reach:Lever={id:-1,value:0,el:null};private pinch=new Map<number,{x:number;y:number}>();private stick={id:-1,x:0,y:0,ox:0,oz:0,steer:0,throttle:0};
  constructor(private root:HTMLElement,view:HTMLElement,canvas:HTMLElement,signal:AbortSignal,private host:DriveHost){
   const on=<K extends keyof WindowEventMap>(k:K,f:(e:WindowEventMap[K])=>void,o={})=>window.addEventListener(k,f,{signal,...o});
   root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('[data-pt]');if(b&&!b.disabled)host.press(b.dataset.pt!,b.dataset.value??'',e.detail===0);},{signal});
   root.addEventListener('contextmenu',e=>e.preventDefault(),{signal});
   root.addEventListener('pointerdown',e=>{
    if(e.pointerType==='mouse'&&e.button!==0)return;const t=e.target as HTMLElement,h=t.closest<HTMLElement>('[data-pt-hold]'),s=t.closest<HTMLElement>('.pt-stick'),zone=t.classList.contains('pt-zone');
-   if(h?.closest('.pt-lift')){e.preventDefault();const l=h.closest('.pt-reach')?this.reach:this.lever;if(l.id>=0)return;l.id=e.pointerId;try{h.setPointerCapture(e.pointerId);}catch{/* optional */}this.pull(e.clientY,l);host.manual();}
+   if(h?.closest('.pt-lift')){e.preventDefault();const l=h.closest('.pt-reach')?this.reach:this.lever;if(l.id>=0)return;l.id=e.pointerId;l.el=h.closest<HTMLElement>('.pt-lift');try{h.setPointerCapture(e.pointerId);}catch{/* optional */}this.pull(e.clientY,l);host.manual();}
    else if(h){e.preventDefault();this.held.set(e.pointerId,{act:h.dataset.ptHold!,el:h});h.classList.add('on');try{h.setPointerCapture(e.pointerId);}catch{/* optional */}host.manual();}
    else if((s||zone&&e.pointerType!=='mouse')&&this.stick.id<0){e.preventDefault();Object.assign(this.stick,{id:e.pointerId,ox:e.clientX,oz:e.clientY});const pad=s??root.querySelector<HTMLElement>('.pt-stick');if(pad&&e.pointerType!=='mouse')this.bring(pad,e.clientX,e.clientY);try{pad?.setPointerCapture(e.pointerId);}catch{/* optional */}pad?.classList.add('on');host.manual();}
    else if(t===canvas||zone){
@@ -88,9 +89,8 @@ export class DriveControls{
  clear=()=>{this.keys.clear();for(const h of this.held.values())h.el.classList.remove('on');this.held.clear();this.drop();this.drop(this.reach);this.rest();this.pinch.clear();this.lookPointer=null;};
  private bring(pad:HTMLElement,x:number,y:number){placeStick(pad,x,y,(pad.closest('.pt-drive')?.querySelector('.pt-zone')??this.root).getBoundingClientRect());}
  private rest(){Object.assign(this.stick,{id:-1,x:0,y:0,steer:0,throttle:0});const pad=this.root.querySelector<HTMLElement>('.pt-stick');if(pad){pad.classList.remove('on');pad.style.translate='';}this.knob();}
- private bar(l:{id:number;value:number}){return this.root.querySelector<HTMLElement>(l===this.reach?'.pt-reach':'.pt-lift:not(.pt-reach)');}
- private pull(y:number,l=this.lever){const el=this.bar(l);if(!el)return;const r=el.getBoundingClientRect();l.value=leverValue(y,r.top,r.height);showLever(el,l.value,true);}
- private drop(l=this.lever){l.id=-1;l.value=0;const el=this.bar(l);if(el)showLever(el,0,false);}
+ private pull(y:number,l=this.lever){if(!l.el)return;const r=l.el.getBoundingClientRect();l.value=leverValue(y,r.top,r.height);showLever(l.el,l.value,true);}
+ private drop(l=this.lever){if(l.el)showLever(l.el,0,false);Object.assign(l,{id:-1,value:0,el:null});}
  private knob(){
   const pad=this.root.querySelector<HTMLElement>('.pt-stick'),el=pad?.querySelector<HTMLElement>('b');if(!pad||!el)return;
   el.style.transform='translate(calc(-50% + '+this.stick.x*38+'px),calc(-50% + '+this.stick.y*38+'px))';
