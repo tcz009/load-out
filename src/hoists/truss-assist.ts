@@ -1,11 +1,27 @@
-import {wrapAngle} from '../plant/forklift-motion';
+import {wrapAngle,type Solid} from '../plant/forklift-motion';
+import {PushMotion,type PushPose} from './truss-push';
 import {HOOK,lengthAt,underRun} from './truss-plan';
 import {STILL,type JobInput,type TrussJob} from './truss-job';
 /** "Crew does it": works the same controls the player has, no faster. The tests
  * and the browser player use it too, so what it can finish, a person can. */
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));
+type Move={throttle:number;steer:number;time:number};
+/** Far enough back, and near enough to facing the run, to come in on a line. */
+const lined=(p:PushPose,x:number)=>p.x-x>Math.min(6.5,2.1+2.4*Math.abs(p.z))&&Math.abs(wrapAngle(p.heading+Math.PI/2))<.8;
+/** Tries short pushes, pulls and turns, nearest first, until one after another they get the trolley lined up. */
+function wayOut(from:PushMotion,x:number,solids:readonly Solid[]):Move[]{
+ const cell=(p:PushPose)=>[p.x*3,p.z*3,p.heading*4].map(Math.round).join(),far=(p:PushPose)=>Math.hypot(p.x-x-3,p.z)+.6*Math.abs(wrapAngle(p.heading+Math.PI/2)),seen=new Set([cell(from.pose)]),open=[{pose:from.pose,moves:[] as Move[],cost:0}];
+ for(let n=0;n<900&&open.length;n++){
+  const a=open.splice(open.reduce((b,o,i)=>o.cost<open[b].cost?i:b,0),1)[0];
+  for(const throttle of [-.6,.6,0])for(const steer of [0,-1,1]){
+   if(!throttle&&!steer)continue;const m=new PushMotion(from.length,a.pose);for(let i=0;i<14;i++)m.step(.06,{throttle,steer},solids);if(m.events.some(e=>e.hit>.18))continue;
+   const moves=[...a.moves,{throttle,steer,time:.84}];if(lined(m.pose,x))return moves;const k=cell(m.pose);if(!seen.has(k)){seen.add(k);open.push({pose:m.pose,moves,cost:moves.length*.35+far(m.pose)});}
+  }
+ }
+ return [];
+}
 export class TrussAssist{
- private wait=0;private calm=0;
+ private wait=0;private calm=0;/** seconds pushing without moving */private stuck=0;private pushing:PushMotion|null=null;private moves:Move[]=[];private jams=0;
  next(dt:number,job:TrussJob):JobInput{
   const s=job.step,out:JobInput={...STILL,drag:{x:0,y:0},swing:{pan:0,tilt:0}};this.wait=Math.max(0,this.wait-dt);if(!s||job.setting>0)return out;
   if(s.do==='lay'){
@@ -13,8 +29,15 @@ export class TrussAssist{
    // Aim at a point on the line ahead of the nose, then ease up to the run.
    const ahead={x:Math.max(x-1,p.x-2.1),z:0},want=Math.atan2(ahead.x-p.x,ahead.z-p.z),turn=wrapAngle(want-p.heading),left=p.x-x;
    out.steer=clamp(-turn*2.6,-1,1);out.throttle=Math.abs(turn)>.9?.12:clamp(left/1.7,.3,.85)*(1-.4*Math.min(1,Math.abs(turn)));
+   // Taken over in an awkward spot, or up against something: work out a way back to where it can be lined up, and drive that first.
+   if(this.pushing!==job.push){this.pushing=job.push;const jam=this.stuck>0;this.jams=jam?this.jams+1:0;this.stuck=0;this.moves=[];
+    // Somebody walking by may be what is in the way, and may be gone in a moment: plan round them only every other time.
+    if(jam||!lined(p,x)){this.moves=wayOut(job.push!,x,this.jams%2?job.solids:job.solids.filter(s=>s.id!=='person'));if(!this.moves.length)this.moves=[{throttle:this.jams%4>1?.7:-.7,steer:0,time:1.2}];}
+   }
+   if(this.moves.length){const m=this.moves[0];if((m.time-=dt)<=0)this.moves.shift();out.throttle=m.throttle;out.steer=m.steer;this.stuck=m.throttle&&Math.abs(p.speed)<.02?this.stuck+dt:0;if(this.stuck>.9)this.pushing=null;return out;}
    // Give way: whoever is about to walk across goes first.
    for(const w of job.walkers)if(job.active(w)){const nose=p.x-half,gap=nose-w.who.x,tail=p.x+half+.8;if(gap>-.2&&gap<1.9&&tail>w.who.x){const near=[0,.6,1.2,2,2.8,3.6].some(d=>Math.abs((w.who.walking?w.who.ahead(d):w.who).z-p.z)<1.05);if(near||w.who.wait>0&&w.who.wait<2.6&&Math.abs(w.who.z-p.z)<4.5)out.throttle=0;}}
+   this.stuck=out.throttle>0&&Math.abs(p.speed)<.02?this.stuck+dt:0;if(this.stuck>.9)this.pushing=null;
    return out;
   }
   if(s.do==='pin'){

@@ -109,7 +109,7 @@ export class TrussHoistsShift{
  private hand(dt:number,i:JobInput){
   const look=this.controls.look,px={x:-look.yaw/.006,y:look.pitch/.003};this.controls.look={yaw:0,pitch:0,zoom:look.zoom};const d=this.job.step?.do,h=Math.max(200,this.view.clientHeight),perPixel=2*this.eye.distanceTo(this.target)*Math.tan(this.camera.fov*Math.PI/360)/h;
   if(d==='lamp'&&this.job.light?.hand){const a=this.camera.fov*Math.PI/180/h;i.swing={pan:px.x*a+i.steer*.22*dt,tilt:px.y*a-i.throttle*.16*dt};}
-  else{const back=d==='pin'&&CORNERS[(this.job.step as {corner:number}).corner].side<0?1:1,slow=d==='pin'?.1:.55;i.drag={x:(px.x*perPixel+i.steer*slow*dt)*back,y:-px.y*perPixel+i.throttle*slow*dt};}
+  else{const back=d==='pin'&&CORNERS[(this.job.step as {corner:number}).corner].side<0?-1:1,slow=d==='pin'?.1:d==='cable'?1.4:.55,/* a long run: each stroke along it takes a good length of cable */gain=d==='cable'?2.5:1;i.drag={x:(px.x*perPixel*gain+i.steer*slow*dt)*back,y:-px.y*perPixel+i.throttle*slow*dt};}
   i.throttle=i.steer=0;this.grab=Math.max(this.grab-dt,Math.abs(px.x)+Math.abs(px.y)>.2?.3:0);
  }
  private step(dt:number){
@@ -252,7 +252,7 @@ export class TrussHoistsShift{
  }
  /** What the tests, and the browser player, read. */
  private report(){
-  const d=this.root.dataset,j=this.job,r=j.rig,p=j.push?.pose,n=(...v:number[])=>v.map(q=>q.toFixed(3)).join(',');d.push=p?n(p.x,p.z,p.heading,p.speed):'';d.setting=String(j.setting>0);d.pin=j.pin?[j.pin.stage,n(j.pin.at.x,j.pin.at.y,j.pin.depth,j.pin.swing,j.pin.blow)].join(','):'';d.hand=j.hook?n(j.hook.at-j.hook.mark,j.hook.grip):j.light?j.light.hand?n(j.light.hand.miss,j.light.hand.clamp):n(j.light.slide.at-j.light.slide.mark,j.light.slide.grip):j.cable?n(j.cable.at-j.cableEnds.to,0):'';
+  const d=this.root.dataset,j=this.job,r=j.rig,p=j.push?.pose,n=(...v:number[])=>v.map(q=>q.toFixed(3)).join(',');d.clock=this.time.toFixed(3);d.push=p?n(p.x,p.z,p.heading,p.speed):'';d.setting=String(j.setting>0);d.pin=j.pin?[j.pin.stage,n(j.pin.at.x,j.pin.at.y,j.pin.depth,j.pin.swing,j.pin.blow)].join(','):'';d.hand=j.hook?n(j.hook.at-j.hook.mark,j.hook.grip):j.light?j.light.hand?n(j.light.hand.miss,j.light.hand.clamp):n(j.light.slide.at-j.light.slide.mark,j.light.slide.grip):j.cable?n(j.cable.at-j.cableEnds.to,0):'';
   d.aim=j.light?.hand?n(j.light.hand.want.pan,j.light.hand.want.tilt,j.wanted!.pan,j.wanted!.tilt):'';d.hoists=j.hoisting?r.hoists.map(h=>h.hook.toFixed(3)).join(','):'';d.rig=n(r.height(r.x0),r.height(r.x1),j.off,j.look);d.under=String(j.stopped);d.coming=String(j.coming);d.look=String(j.look>0);const t=this.save.tally;d.tally=[t.miscount,t.bumps,t.cuts,t.glances,t.refused,t.under,t.touches,t.tilts,Math.round(t.time)].join(',');d.crew=j.walkers.filter(w=>j.active(w)).map(w=>n(w.who.x,w.who.z,w.who.walking?1:0)).join('|');d.calls=String(this.calls);d.fov=String(this.camera.fov);d.reach=String(2*this.eye.distanceTo(this.target)*Math.tan(this.camera.fov*Math.PI/360)/Math.max(200,this.view.clientHeight));
   if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;this.root.querySelector('.pt-gauge')!.innerHTML=g;}}
   const done=STAGES.filter(k=>j.count(k)),now=j.step?.do,line=this.active?done.map(k=>{const a=j.done(k),c=j.count(k);return (k===now?'▸ ':'')+STAGE_NAME[k]+(a>=c?' ✓':c>1?' '+a+'/'+c:'');}).join(' · '):'';if(line!==this.stock){this.stock=line;this.root.querySelector('.pt-stock')!.textContent=line;}

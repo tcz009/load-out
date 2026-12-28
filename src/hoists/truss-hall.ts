@@ -40,7 +40,7 @@ export class TrussHall{
  readonly root=new T.Group();readonly sun=new T.DirectionalLight(0xf3f6ff,1);lamps:FlownLamp[]=[];
  private hemi=new T.HemisphereLight(0xe6eefb,0x6a6862,1);private sky=new T.Color();private bays:T.MeshBasicMaterial;private paint=paintedMaterial(.46,.32);private kitPaint=paintedMaterial(.6,.15);private textures:T.Texture[]=[];private disc:T.Texture;private shift=new T.Group();
  private long:T.BufferGeometry;private short:T.BufferGeometry;private body:T.InstancedMesh;private badge:T.InstancedMesh;private bag:T.InstancedMesh;private sling:T.InstancedMesh;private chain:T.InstancedMesh;private pins:T.InstancedMesh;private clips:T.InstancedMesh;private sleeves:T.InstancedMesh;private hammer=new T.Group();private hammerArt=new T.Group();
- private run=new T.Group();private longs!:T.InstancedMesh;private shorts!:T.InstancedMesh;private loose=new T.Group();private looseArt=new T.Group();private dollies=new T.Group();private wheelsOff=new T.Group();private cable:T.Mesh|null=null;private ties:T.InstancedMesh|null=null;private tail:T.Mesh|null=null;private line:T.InstancedMesh;private lineMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.85});private marks:T.Group[]=[];private tapes:T.Object3D[]=[];private fence=new T.Group();private posts:T.InstancedMesh;private ring:T.Mesh;private bull:T.Mesh;private place:T.Group=new T.Group();private slideMark:T.Mesh;
+ private run=new T.Group();private longs!:T.InstancedMesh;private shorts!:T.InstancedMesh;private loose=new T.Group();private looseArt=new T.Group();private dollies=new T.Group();private wheelsOff=new T.Group();private cable:T.Mesh|null=null;private ties:T.InstancedMesh|null=null;private tail:T.Mesh|null=null;private line:T.InstancedMesh;private lineMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.85});private marks:T.Group[]=[];private tapes:T.Object3D[]=[];private fence=new T.Group();private band:T.BufferGeometry;private posts:T.InstancedMesh;private ring:T.Mesh;private bull:T.Mesh;private place:T.Group=new T.Group();private slideMark:T.Mesh;
  private crews:Crew[]=[makeMojoCrew('crew',2),makeMojoCrew('crew',2)];readonly player:CrewActor;readonly mate:CrewActor;private others:CrewActor[];private boxes:T.Mesh[]=[];private gait=new CrewWalk();private chainKey='';private plan!:ShiftPlan;private level=1;private skins=paintedMaterial(.78,0);private torsos:T.Mesh[]=[];
  constructor(private scene:T.Scene,private art:TrussArt){
   scene.add(this.root,this.hemi,this.sun,this.sun.target);scene.background=this.sky;
@@ -63,7 +63,7 @@ export class TrussHall{
   this.bays=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});const m4=new T.Matrix4(),lights=new T.InstancedMesh(new T.CylinderGeometry(.34,.34,.05,24),this.bays,15),caps=new T.InstancedMesh(new T.CylinderGeometry(.13,.37,.3,18),new T.MeshStandardMaterial({color:0x23282e,roughness:.7}),15);
   for(let i=0;i<15;i++){m4.makeTranslation(-12.2+(i%5)*7,h-1.05,z0+4+Math.floor(i/5)*6.4);lights.setMatrixAt(i,m4);m4.makeTranslation(-12.2+(i%5)*7,h-.87,z0+4+Math.floor(i/5)*6.4);caps.setMatrixAt(i,m4);}this.root.add(lights,caps);
   // ---- repeated kit
-  this.long=paintedGeometry(art.long);this.short=paintedGeometry(art.short);
+  this.band=bandGeometry(art.tape);this.long=paintedGeometry(art.long);this.short=paintedGeometry(art.short);
   const parts=motorParts(art.motor),inst=(g:T.BufferGeometry,m:T.Material,n:number,shadow=true)=>{const i=new T.InstancedMesh(g,m,n);i.castShadow=shadow;i.receiveShadow=true;i.frustumCulled=false;i.count=0;this.root.add(i);return i;};
   this.body=inst(parts.body,this.kitPaint,4);this.badge=inst(parts.badge,parts.badgeMat,4,false);this.bag=inst(bagGeometry(art.bag),this.kitPaint,4);this.sling=inst(slingGeometry(),new T.MeshStandardMaterial({color:0x16191d,roughness:.85}),4);
   this.chain=inst(linkGeometry(),new T.MeshStandardMaterial({color:0x7d8791,roughness:.38,metalness:.6}),4*MOTOR.links);
@@ -99,9 +99,9 @@ export class TrussHall{
   const c=controlAt(plan);const table=new T.Group();table.add(put('flight'),put('flight',.4725));table.scale.set(.62,1,.76);table.position.set(c.x,0,c.z);const desk=put('control',.945);desk.scale.set(1.25,1.25,1.25);desk.position.set(c.x,-.236,c.z);const top=new T.Group();top.add(table,desk);s.add(top);top.traverse(o=>{if(o instanceof T.Mesh)o.castShadow=true;});compactPlantProp(top,false);
   const x0=plan.x0-.9,x1=runEnd(plan)+.9,gaps=plan.walks.filter(w=>w.during==='fly').map(w=>w.path.from.x).sort((a,b)=>a-b);
   // The tape line on its posts, open at the walkways. It goes up once the run is laid and stays. GUESS: when it goes up.
-  this.fence=new T.Group();s.add(this.fence);const posts:T.Vector3[]=[],runs:{a:T.Vector3;b:T.Vector3}[]=[],side=(a:T.Vector3,b:T.Vector3)=>{const n=Math.max(1,Math.round(a.distanceTo(b)/2.4));for(let i=0;i<=n;i++){const q=a.clone().lerp(b,i/n);if(!posts.some(o=>o.distanceTo(q)<.1))posts.push(q);if(i)runs.push({a:a.clone().lerp(b,(i-1)/n),b:q});}};
+  this.fence=new T.Group();s.add(this.fence);const posts:T.Vector3[]=[],runs:{a:T.Vector3;b:T.Vector3}[]=[],side=(a:T.Vector3,b:T.Vector3)=>{const n=Math.max(1,Math.round(a.distanceTo(b)/2));for(let i=0;i<=n;i++){const q=a.clone().lerp(b,i/n);if(!posts.some(o=>o.distanceTo(q)<.1))posts.push(q);if(i)runs.push({a:a.clone().lerp(b,(i-1)/n),b:q});}};
   for(const z of [-FENCE,FENCE]){let from=x0;for(const g of [...gaps,Infinity]){const to=Math.min(x1,g-.7);if(to>from+.3)side(V(from,0,z),V(to,0,z));from=g+.7;}}for(const x of [x0,x1])side(V(x,0,-FENCE),V(x,0,FENCE));
-  const part=(name:string)=>{const o=this.art.tape.getObjectByName(name) as T.Mesh;if(!o?.isMesh)throw Error('Warning tape art has changed: '+name);return o;},post=part('Post_A'),band=part('Tape'),pi=this.inst(this.fence,post.geometry,post.material as T.Material,posts.length),bi=this.inst(this.fence,band.geometry,band.material as T.Material,runs.length);bi.castShadow=false;
+  const part=(name:string)=>{const o=this.art.tape.getObjectByName(name) as T.Mesh;if(!o?.isMesh)throw Error('Warning tape art has changed: '+name);return o;},post=part('Post_A'),band=part('Tape'),pi=this.inst(this.fence,post.geometry,post.material as T.Material,posts.length),bi=this.inst(this.fence,this.band,band.material as T.Material,runs.length);bi.castShadow=false;
   posts.forEach((q,i)=>{m.makeTranslation(q.x,0,q.z);pi.setMatrixAt(i,m);});runs.forEach((r,i)=>{const d=r.b.clone().sub(r.a);m.compose(r.a,new T.Quaternion().setFromAxisAngle(V(0,1,0),Math.atan2(-d.z,d.x)),V(d.length()/2,1,1));bi.setMatrixAt(i,m);});
   for(const w of plan.walks){const a=w.path.from,b=w.path.to,len=Math.abs(b.z-a.z),z=(a.z+b.z)/2;for(const q of [-1,1])addBox(still,[.07,.008,len+.8],[a.x+q*.55,.013,z],'#f0f3f6');for(let t=-len/2;t<len/2;t+=.9)addBox(still,[.8,.006,.38],[a.x,.011,z+t+.45],'#4aa873');}
   // Timber blocks under the run, and the place each length goes.
@@ -213,10 +213,16 @@ export class TrussHall{
  /** Where a hung light lands now that it is up. */
  spotOf(i:number){return landing(this.lamps[i].lamp,this.aimOf(i));}
  follow(x:number,z:number){this.sun.target.position.set(x,0,z);this.sun.position.set(x+4.5,14,z+6);}
- dispose(){for(const c of this.crews)c.dispose();for(const m of this.torsos)m.geometry.dispose();for(const l of this.lamps)l.spot.dispose();this.sun.shadow.dispose();disposePlantTree(this.root);disposePlantTree(this.wheelsOff);for(const g of Object.values(this.art))disposePlantTree(g);for(const t of this.textures)t.dispose();this.long.dispose();this.short.dispose();this.paint.dispose();this.kitPaint.dispose();this.skins.dispose();}
+ dispose(){for(const c of this.crews)c.dispose();for(const m of this.torsos)m.geometry.dispose();for(const l of this.lamps)l.spot.dispose();this.sun.shadow.dispose();disposePlantTree(this.root);disposePlantTree(this.wheelsOff);for(const g of Object.values(this.art))disposePlantTree(g);for(const t of this.textures)t.dispose();this.band.dispose();this.long.dispose();this.short.dispose();this.paint.dispose();this.kitPaint.dispose();this.skins.dispose();}
 }
 /** Takes one shift's things away. Kit shapes and paints are shared, so only what was made for the shift is let go. */
 function drop(o:T.Object3D){o.traverse(c=>{if(c instanceof T.InstancedMesh)c.dispose();});o.removeFromParent();}
+/** Two metres of warning tape at its own height, hanging a little. The sag is a morph in the model; it is
+ * worked into the shape here, because three.js stops drawing altogether on a repeated mesh that still has one. */
+function bandGeometry(art:T.Group){
+ const o=art.getObjectByName('Tape') as T.Mesh;if(!o?.isMesh)throw Error('Warning tape art has changed: Tape');const g=o.geometry.clone(),p=g.getAttribute('position'),sag=g.morphAttributes.position?.[0];if(sag)for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+sag.getX(i)*.14,p.getY(i)+sag.getY(i)*.14,p.getZ(i)+sag.getZ(i)*.14);
+ g.morphAttributes={};o.updateMatrix();return g.applyMatrix4(o.matrix);
+}
 /** The motor with its chain coming out of the top and its own hook holding the truss below. */
 function motorParts(art:T.Group){
  const g=art.clone(true),keep=new T.Group();g.updateMatrixWorld(true);let badge:T.Mesh|null=null;const middle=.32;

@@ -75,7 +75,7 @@ export class TrussJob{
    for(const what of this.pin!.step(dt,i)){this.events.push({kind:'pin',what});if(what==='glance')t.glances++;if(what==='refused')t.refused++;if(what==='clipped'){this.finish();return;}}this.save.pin=this.pin!.depth;
   }else if(s.do==='hook'){if(this.hook!.step(dt,i.drag.x,i.hold)){this.save.hookMiss.push(round(this.hook!.miss));this.finish();}}
   else if(s.do==='lamp')this.stepLamp(dt,i,s.lamp);
-  else if(s.do==='cable'){this.cable!.step(dt,Math.max(-2*dt,Math.min(2*dt,i.drag.x)),false);if(this.cable!.at>=this.cableEnds.to-.12)this.finish();}
+  else if(s.do==='cable'){this.cable!.step(dt,Math.max(-4*dt,Math.min(4*dt,i.drag.x)),false);if(this.cable!.at>=this.cableEnds.to-.12)this.finish();}
   else this.stepHoists(dt,i);
  }
  private stepLay(dt:number,i:JobInput,length:number){
