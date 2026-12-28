@@ -12,12 +12,12 @@ import {yardSky} from '../site-service/event-yard-wear';
 import {Copies,Squad} from '../nye/crew-instancing';
 import {Passing} from '../nye/passing';
 import {CARRY,PUSH,drive,fit,guide,type Body,type Fit,type Gait,type Goal,type HandInput,type Round} from '../nye/hand-drive';
-import {RiversideMoves,aroundBlocks,type Block} from '../nye/riverside-moves';
+import {RiversideMoves,type Block} from '../nye/riverside-moves';
 import {TOILET_CLOTHES,dress,dressDriver,loadToiletArt,sprayMarks,type ToiletArt} from './toilet-art';
 import {LOADS,STILL,lean,mood,rock,type Sway} from './toilet-load';
 import {BAY,DEEP,HALF,LANE,LANE_BACK,STORE,stageAt,tasksOf,type Point,type Shift,type Spot,type Task,type Unit} from './toilet-plan';
-import {CARRY as CARRY_AT,PICK as PICK_AT,homeFor,pickTarget,trip,yardSolids} from './toilet-run';
-import {COMPLETE,CHOOSE,counts,isDone,isPast,judge,markFor,planOf,stageOf,tasksNow,type Drop,type ToiletState} from './toilet-state';
+import {CARRY as CARRY_AT,PICK as PICK_AT,homeFor,pickTarget,trip,wayRound,yardSolids} from './toilet-run';
+import {COMPLETE,CHOOSE,counts,isDone,isPast,judge,markFor,planOf,stageOf,tasksNow,wanted,type Drop,type ToiletState} from './toilet-state';
 /** The compound in 3D. The saved job says what is done; this moves it there on
  * the forks or in somebody's hands, and films whatever the player is doing. */
 const PI=Math.PI,turned=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -68,11 +68,12 @@ export class ToiletScene{
  private copy(model:T.Object3D,roots:T.Object3D[]){const c=new Copies(model,roots);this.copies.push(c);this.world.add(c.group);}
  private buildGround(){
   const flat=(w:number,d:number,x:number,z:number,y:number,kind:'grass'|'track',tile:number,tint?:number)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-PI/2),new T.MeshStandardMaterial());dressSurface(m,kind,w/tile,d/tile);if(tint)(m.material as T.MeshStandardMaterial).color.setHex(tint);m.position.set(x,y,z);m.receiveShadow=true;this.world.add(m);};
-  flat(150,150,0,0,0,'grass',5,0xb4c79a);flat(60,4.6,0,13.2,.006,'track',4,0xb9bcb8);flat(44,9,2,-22.6,.005,'track',4,0xa8a694);
-  const trees=woodland(46,52,17);trees.group.position.set(2,0,-8);this.world.add(trees.group);
+  flat(150,150,0,0,0,'grass',5,0xb4c79a);flat(60,4.6,0,13.2,.006,'track',4,0xb9bcb8);const back=this.plan.units[0].stock.z;flat(46,10,1,back-9.4,.005,'track',4,0xa8a694);
+  const trees=woodland(50,62,17);trees.group.position.set(1,0,-14);this.world.add(trees.group);
  }
  // ---- where everything rests ----------------------------------------------
  private get storeX(){return this.plan.fence.x1+6;}
+ private stand(i:number){return STORE.cloth-Math.ceil(this.plan.panels.length/3)*.52-.5-(this.plan.basins.length-1-i)*1.35;}
  private showUnit(u:Live){const {at}=u;u.root.position.set(at.x,at.y,at.z);u.root.rotation.set(at.pitch??0,at.yaw,0);}
  /** Lean a unit about whichever bottom edge it rocks on, so it never sinks into what it stands on. */
  private leanUnit(u:Live,x:number,z:number){const k=u.unit.kind,r=new T.Euler(z,0,-x),p=V(Math.sign(x)*HALF[k],0,Math.sign(z)*DEEP[k]);u.tilt.rotation.copy(r);u.tilt.position.copy(p).sub(p.clone().applyEuler(r));}
@@ -82,7 +83,7 @@ export class ToiletScene{
   if(t.stage==='blocks'){const b=p.blocks[t.i],g=this.blocks[t.i];if(done){g.position.set(b.x,0,b.z);g.rotation.set(0,b.yaw,0);}else{const k=p.blocks.length-1-t.i;g.position.set(sx+.2+k%2*.76,Math.floor(k/6)*.127,STORE.blocks+Math.floor(k/2)%3*.36);g.rotation.set(0,0,0);}}
   if(t.stage==='panels'){const q=p.panels[t.i],g=this.panels[t.i];if(done){g.position.set(q.x,PANEL_Y,q.z);g.rotation.set(0,q.yaw,0);}else{g.position.set(sx-.9,.12+(p.panels.length-1-t.i)*.045,STORE.panels);g.rotation.set(PI/2,PI/2,0);}}
   if(t.stage==='clips'){const g=this.clips[t.i],b=p.blocks[t.i];g.visible=done;g.position.set(b.x,CLIP_Y,b.z);g.rotation.set(0,b.yaw-PI/2,0);}
-  if(t.stage==='basins'){const g=this.basins[t.i],b=p.basins[t.i];if(done){g.position.set(b.x,0,b.z);g.rotation.set(0,b.yaw,0);}else{g.position.set(sx-.4,0,-3.2-t.i*1.5);g.rotation.set(0,0,0);}}
+  if(t.stage==='basins'){const g=this.basins[t.i],b=p.basins[t.i];if(done){g.position.set(b.x,0,b.z);g.rotation.set(0,b.yaw,0);}else{g.position.set(sx-.4,0,this.stand(t.i));g.rotation.set(0,0,0);}}
   if(t.stage==='cloth'){const c=this.cloths[t.i];c.u=done?1:0;c.slack=done?0:1;this.showCloth(c);if(!done){const k=t.i;c.roll.visible=true;c.roll.scale.set(.11,1,.11);c.roll.position.set(sx-.75+1.9,.11+(k%3===2?.19:0),STORE.cloth-(k%3===2?.5:k%3)*.23-Math.floor(k/3)*.52);c.roll.rotation.set(0,0,PI/2);}}
   if(t.stage==='water'){const h=this.hoses[t.i];if(done)h.path=this.hoseLine(t.i);this.drawHose(h,done?this.inlet(t.i):null);}
   if(t.stage==='doors'&&!this.working.has(t.id))this.units[t.i].door.rotation.y=0;
@@ -103,19 +104,20 @@ export class ToiletScene{
   const [ax,az]=this.attendantSpot;this.attendant.root.visible=s.stage===COMPLETE||s.stage==='hand-over'||s.stage==='doors';this.verbs.place(this.attendant,ax,az,0);
  }
  private mateSpot(i:number):Point{return [this.plan.fence.x0+.5+i*.9,2.5+i*.55];}
- private crewSpot(i:number):Point{return [this.storeX-2+(i%2)*.85,-5-i*1.05];}
+ private crewSpot(i:number):Point{return [this.storeX-2+(i%2)*.85,this.stand(0)-1.7-i*1.05];}
  private get attendantSpot():Point{const w=this.plan.wayIn;return [w.x-.95,w.z+.9];}
  // ---- the forklift ----------------------------------------------------------
  get driving(){return !this.dipping&&(this.state.stage==='place'||this.state.stage==='pull-out');}
  get carrying(){return this.motion.carrying;}
  get crewDriving(){return !!this.auto;}
  private get onForks(){return this.units.find(u=>u.place==='forks');}
- private get waiting(){return this.units.filter(u=>u.place==='stock'||u.place==='loose');}
+ /** Units still to go in with this lot. */
+ private get waiting(){const need=wanted(this.state);return this.units.filter(u=>(u.place==='stock'||u.place==='loose')&&need.has(u.unit.kind));}
  /** The toilet crew take this one: from behind it, with the same stick and lever. */
  async crewDrive(){
   if(this.auto||!this.driving)return;if(this.state.stage==='pull-out'){if(!this.working.has('out-1')){this.working.add('out-1');void this.leave();}return;}
-  const p=this.motion.pose,list=this.waiting,live=this.onForks??list.find(u=>u.place==='stock'&&Math.abs(u.unit.stock.x-p.x)<.8&&p.z<u.unit.stock.z-3)??list.find(u=>u===this.target)??list[0];if(!live)return;const home=homeFor(live.unit),near=!this.motion.carrying&&live.place==='stock'&&Math.hypot(p.x-home.x,p.z-home.z)<.8&&Math.abs(turned(p.heading))<.3;
-  const go=()=>{const mark=markFor(this.state,live.unit,live.unit.mark);if(!mark)return;const next=this.units.find(u=>u!==live&&u.place==='stock');this.auto={live,assist:new ForkliftAssist(trip(live.unit,mark.mark,next?.unit))};};
+  const p=this.motion.pose,list=this.waiting,live=this.onForks??list.find(u=>u.place==='stock'&&u.unit.lot===Math.min(...list.map(o=>o.unit.lot))&&Math.abs(u.unit.stock.x-p.x)<.8&&p.z<u.unit.stock.z-3)??list.find(u=>u===this.target)??list[0];if(!live)return;const home=homeFor(live.unit),near=!this.motion.carrying&&live.place==='stock'&&Math.hypot(p.x-home.x,p.z-home.z)<.8&&Math.abs(turned(p.heading))<.3;
+  const go=()=>{const mark=markFor(this.state,live.unit,live.unit.mark);if(!mark)return;const lots=this.units.filter(u=>u!==live&&u.place==='stock').sort((a,b)=>a.unit.lot-b.unit.lot),next=lots[0];this.auto={live,assist:new ForkliftAssist(trip(live.unit,mark.mark,next?.unit))};};
   if(near){go();return;}
   await this.dip('Back to the delivery for this one',()=>{this.motion.carrying=false;this.motion.pose={...home};this.sway=STILL;live.place='stock';live.at={...live.unit.stock,y:0};this.leanUnit(live,0,0);this.showUnit(live);this.target=live;});go();
  }
@@ -174,13 +176,18 @@ export class ToiletScene{
  private shuffle(live:Live,mark:Spot,round:boolean){
   const self=this,job=function*(a:Actor):Script{
    const from={...live.at},rect=()=>({x:from.x,z:from.z,hx:HALF[live.unit.kind],hz:DEEP[live.unit.kind],yaw:from.yaw});while(!self.clearOf(rect(),.12)){yield;self.verbs.step(a);}
-   if(from.x===mark.x&&from.z===mark.z&&!round)return;const f=[Math.sin(mark.yaw),Math.cos(mark.yaw)],deep=DEEP[live.unit.kind],out=(d:number):Point=>[mark.x+f[0]*(deep+d),mark.z+f[1]*(deep+d)];yield* self.moves.walk(a,[out(1.1),out(.42)],mark.yaw+PI,2.5);self.loaded.add(a);
-   const hold=(reach:number)=>{const k=live.unit.kind,s=Math.cos(live.at.yaw),n=Math.sin(live.at.yaw),pt=(x:number)=>V(live.at.x+x*s+f[0]*deep*.95,1.15,live.at.z-x*n+f[1]*deep*.95);self.verbs.step(a,.25*reach,reach,1.1,self.verbs.wrists(a,[pt(-Math.min(.3,HALF[k])),pt(Math.min(.3,HALF[k]))]));};
+   if(from.x===mark.x&&from.z===mark.z&&!round)return;const side=live.unit.kind==='urinal'?PI:0,f=[Math.sin(mark.yaw+side),Math.cos(mark.yaw+side)],deep=DEEP[live.unit.kind],out=(d:number):Point=>[mark.x+f[0]*(deep+d),mark.z+f[1]*(deep+d)];yield* self.moves.walk(a,self.round(a,[out(1.1),out(.42)]),mark.yaw+side+PI,2.5);self.loaded.add(a);
+   const hold=(reach:number)=>{const k=live.unit.kind,s=Math.cos(a.root.rotation.y),n=Math.sin(a.root.rotation.y),pt=(x:number)=>V(live.at.x+x*s+f[0]*deep*.95,1.15,live.at.z-x*n+f[1]*deep*.95);self.verbs.step(a,.25*reach,reach,1.1,self.verbs.wrists(a,[pt(-Math.min(.3,HALF[k])),pt(Math.min(.3,HALF[k]))]));};
    yield* tween(.25,u=>hold(u));const put=(x:number,z:number,yaw:number,wob:number)=>{live.at={x,z,y:0,yaw};self.showUnit(live);self.leanUnit(live,wob,0);a.root.position.set(x+f[0]*(deep+.42),0,z+f[1]*(deep+.42));hold(1);},far=round?1.75:0;
    if(round){yield* tween(.9,u=>put(lerp(from.x,mark.x+f[0]*far,u),lerp(from.z,mark.z+f[1]*far,u),from.yaw,Math.sin(u*14)*.02));yield* tween(1.5,u=>put(mark.x+f[0]*far,mark.z+f[1]*far,spin(from.yaw,mark.yaw+.001,u),Math.sin(u*22)*.025));}
    const at={...live.at};yield* tween(round?.9:.75,u=>put(lerp(at.x,mark.x,u),lerp(at.z,mark.z,u),spin(at.yaw,mark.yaw,u),Math.sin(u*16)*.022*(1-u)));put(mark.x,mark.z,mark.yaw,0);yield* tween(.25,u=>hold(1-u));self.loaded.delete(a);
-   const [x,z]=self.mateSpot(self.mates.indexOf(a));yield* self.moves.walk(a,[out(1.2),[x,z]],PI,2.3);};
+   const [x,z]=self.mateSpot(self.mates.indexOf(a));yield* self.moves.walk(a,self.round(a,[out(1.2),[x,z]]),PI,2.3);};
   this.chores.push(job);
+ }
+ /** Round the rows and the machine, never through them. */
+ private round(a:Actor,to:readonly Point[]):Point[]{
+  const {x,z}=a.root.position,boxes=[...this.unitBlocks(null,.4),...this.fork.root.visible?[this.machineBlock()]:[]],b=boxes.find(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1),out=b?([[b.x0-.03,z],[b.x1+.03,z],[x,b.z0-.03],[x,b.z1+.03]] as Point[]).filter(([p,q])=>!boxes.some(o=>p>o.x0&&p<o.x1&&q>o.z0&&q<o.z1)).sort((p,q)=>Math.hypot(p[0]-x,p[1]-z)-Math.hypot(q[0]-x,q[1]-z))[0]:null;
+  return wayRound([[x,z],...out?[out]:[],...to],boxes).slice(1);
  }
  private readonly chores:((a:Actor)=>Script)[]=[];
  /** It goes over: sideways or off the end of the forks, wherever there is room. False when its neighbours hold it up. */
@@ -195,7 +202,7 @@ export class ToiletScene{
  private *standUp(live:Live,a:Actor):Script{
   const w=live.fall!,k=live.unit.kind,tall=LOADS[k].height,pad=()=>this.fallen(live);let told=false;while(this.falling||!this.clearOf(pad(),.45)||!this.clearOf({x:live.at.x,z:live.at.z,hx:HALF[k],hz:DEEP[k],yaw:live.at.yaw},.12)){yield;this.verbs.step(a);if(!told&&!this.falling){told=true;this.onEvent?.('clear');}}
   const b=this.free,c=Math.cos(live.at.yaw),s=Math.sin(live.at.yaw),dx=w.x*c+w.z*s,dz=-w.x*s+w.z*c,edge=w.x?HALF[k]:DEEP[k],px=(d:number,across:number):Point=>[live.at.x+dx*d-dz*across,live.at.z+dz*d+dx*across],face=Math.atan2(-dx,-dz),pair=b&&b!==a?[a,b]:[a];let ready=0;const off=pair.length>1?.42:0;
-  const come=function*(this:ToiletScene,m:Actor,i:number):Script{const across=(i?1:-1)*off,r=this.machineBlock();yield* this.moves.walk(m,aroundBlocks([[m.root.position.x,m.root.position.z],px(edge+tall+.95,across),px(edge+tall+.36,across)],[r,...this.unitBlocks(live)]).slice(1),face,2.7);ready++;while(live.fall)yield;const [x,z]=this.mateSpot(this.mates.indexOf(m));yield* this.moves.walk(m,aroundBlocks([[m.root.position.x,m.root.position.z],[x,z]],[this.machineBlock(),...this.unitBlocks(null)]).slice(1),PI,2.4);};
+  const come=function*(this:ToiletScene,m:Actor,i:number):Script{const across=(i?1:-1)*off,r=this.machineBlock();yield* this.moves.walk(m,wayRound([[m.root.position.x,m.root.position.z],px(edge+tall+.95,across),px(edge+tall+.36,across)],[r,...this.unitBlocks(live)]).slice(1),face,2.7);ready++;while(live.fall)yield;const [x,z]=this.mateSpot(this.mates.indexOf(m));yield* this.moves.walk(m,this.round(m,[[x,z]]),PI,2.4);};
   const other=pair[1]&&come.call(this,pair[1],1);if(other)this.busy.set(pair[1],other);const mine=come.call(this,a,0);
   while(ready<pair.length){const dt=yield;mine.next(dt);}
   // Hands under the top edge and walk it up.
@@ -226,7 +233,7 @@ export class ToiletScene{
  /** Nearest place outside the walking line round the fence. */
  private outside([x,z]:Point,g:number):Point|null{const b=this.wall(g+.03);if(x<=b.x0||x>=b.x1||z<=b.z0||z>=b.z1)return null;const d=[x-b.x0,b.x1-x,z-b.z0,b.z1-z],k=d.indexOf(Math.min(...d));return k===0?[b.x0,z]:k===1?[b.x1,z]:k===2?[x,b.z0]:[x,b.z1];}
  /** The way there without cutting through the compound. */
- private path(from:Point,to:readonly Point[],g:number):Point[]{const a=this.outside(from,g),end=to.at(-1)!,b=this.outside(end,g);return aroundBlocks([from,...a?[a]:[],...to.slice(0,-1),...b?[b]:[],end],[this.wall(g)]).slice(1);}
+ private path(from:Point,to:readonly Point[],g:number):Point[]{const a=this.outside(from,g),end=to.at(-1)!,b=this.outside(end,g);return wayRound([from,...a?[a]:[],...to.slice(0,-1).map(q=>this.outside(q,g)??q),...b?[b]:[],end],[this.wall(g)]).slice(1);}
  private *go(a:Actor,to:readonly Point[],face:number|null,speed=2.5,each?:()=>void,g=LANE_BACK):Script{const p=a.root.position;yield* this.moves.walk(a,this.path([p.x,p.z],to,g),face,speed,each);}
  /** One at a time at the stack; the next one waits with the others. */
  private *fetch(a:Actor,x:number,z:number,face:number):Script{
@@ -266,7 +273,7 @@ export class ToiletScene{
  }
  private *basin(t:Task,a:Actor,hands:boolean):Script{
   const kit=this.basins[t.i],b=this.plan.basins[t.i],mate=this.crew[1],k=kit.position,x0=k.x,z0=k.z,yaw0=-PI/2,ends=.81+.4;let free=false;const held=this.busy.get(mate),self=this;
-  let there=false;this.busy.set(mate,(function*():Script{if(held){let s=held.next(0);while(!s.done)s=held.next(yield);}yield* self.go(mate,[[x0-ends,z0]],PI/2,2.6);there=true;while(!free)yield;})());yield* this.go(a,[[x0+.4,z0+1.3],[x0+ends,z0+1],[x0+ends,z0]],yaw0,2.6);while(!there){yield;this.verbs.step(a);}
+  let there=false;this.busy.set(mate,(function*():Script{if(held){let s=held.next(0);while(!s.done)s=held.next(yield);}yield* self.go(mate,[[x0-ends,z0]],PI/2,2.6);there=true;while(!free)yield;})());yield* this.go(a,[[x0-.2,z0-1.1],[x0+ends,z0-1],[x0+ends,z0]],yaw0,2.6);while(!there){yield;this.verbs.step(a);}
   this.loaded.add(a);this.loaded.add(mate);yield* tween(.55,u=>this.pairPose(a,mate,kit,x0,z0,yaw0,u,Math.min(1,u*3)));
   const goal={x:b.x,z:b.z,yaw:turned(b.yaw-PI/2)},h:Pick<Hands,'body'>={body:{x:x0,z:z0,yaw:yaw0,speed:0}},pose=(q:Body)=>this.pairPose(a,mate,kit,q.x,q.z,q.yaw,1);
   if(!(hands&&(yield* this.steer({kind:'pair',label:'HAND CLEANING STAND',verb:'',actor:a,gait:PUSH,points:[[0,0,.45],[0,ends,.27],[0,-ends,.27],[0,.7,.36],[0,-.7,.36]],goal,body:h.body},pose)))){
@@ -303,14 +310,14 @@ export class ToiletScene{
  private leaf(u:Live){const h=u.door.position,wide=u.unit.kind==='access';return {hinge:h,handle:wide?1.46:.78,stand:wide?1.12:.66};}
  private *openDoor(t:Task,a:Actor,hands:boolean):Script{
   const u=this.units[t.i],{hinge,handle,stand}=this.leaf(u),m=u.root,at=(x:number,y:number,z:number)=>m.localToWorld(V(x,y,z)),p=a.root.position,w=this.plan.wayIn;m.updateMatrixWorld(true);const s=at(stand,0,hinge.z+.66),k=at(hinge.x+handle,1.02,hinge.z+.1),face=Math.atan2(k.x-s.x,k.z-s.z),goal={x:s.x,z:s.z,yaw:face};
-  const inside=p.x>this.plan.fence.x0&&p.x<this.plan.fence.x1&&p.z<this.plan.fence.z1&&p.z>this.plan.fence.z0,way:Point[]=inside?[]:[...this.path([p.x,p.z],[[w.x,w.z+1.6]],LANE),[w.x,w.z-.9]],route:Point[]=[...way,[s.x,s.z]];
-  if(!hands||!(yield* this.steer({kind:'walk',label:'DOOR '+t.label,verb:'OPEN',actor:a,gait:CARRY,points:[[0,0,.25]],goal,route},()=>this.verbs.step(a),.8)))yield* this.moves.walk(a,aroundBlocks([[p.x,p.z],...route],this.unitBlocks(null,.3)).slice(1),face,2.4);
+  const inside=p.x>this.plan.fence.x0&&p.x<this.plan.fence.x1&&p.z<this.plan.fence.z1&&p.z>this.plan.fence.z0,way:Point[]=inside?[]:[...this.path([p.x,p.z],[[w.x,w.z+1.6]],LANE),[w.x,w.z-.9]],step=at(stand,0,hinge.z+1.15),route=this.round(a,[...way,[step.x,step.z],[s.x,s.z]]);
+  if(!hands||!(yield* this.steer({kind:'walk',label:'DOOR '+t.label,verb:'OPEN',actor:a,gait:CARRY,points:[[0,0,.25]],goal,route},()=>this.verbs.step(a),.8)))yield* this.moves.walk(a,route,face,2.4);
   const wide=u.unit.kind==='access',open=(k:number)=>{const q=1.75*k;u.door.rotation.y=-q;const h=at(hinge.x+handle*Math.cos(q),1.02,hinge.z+handle*Math.sin(q)+.06),l=Math.hypot(h.x-p.x,h.z-p.z),reach=1-T.MathUtils.smoothstep(k,.32,.55);if(l>.7)h.lerp(V(p.x,1.02,p.z),1-.7/l);this.verbs.step(a,0,reach,1,[...this.verbs.wrists(a,[h,h.clone().add(V(0,-.05,0))])].map((v,i)=>i?v:V(-.17,.78,.06)));};
   if(hands)yield* this.press(wide?1.05:.8,open);else yield* tween(.9,open);this.onEvent?.('door');yield* wait(.3);this.letGo(a);this.finish(t.id);const self=this,door=u.door;this.closing.push(function*():Script{yield* wait(1);yield* tween(.8,u=>{door.rotation.y=-1.75*(1-u);});self.onEvent?.('tight');}());
  }
  private readonly closing:Script[]=[];
  private *handOver(t:Task,a:Actor,hands:boolean):Script{
-  const [x,z]=this.attendantSpot,p=a.root.position,w=this.plan.wayIn,goal={x:x+1,z:z+.35,yaw:-PI/2},inside=p.z<this.plan.fence.z1,route:Point[]=[...(inside?[[w.x+.5,w.z-1]]:[]) as Point[],[goal.x,goal.z]];
+  const [x,z]=this.attendantSpot,p=a.root.position,w=this.plan.wayIn,goal={x:x+1,z:z+.35,yaw:-PI/2},inside=p.z<this.plan.fence.z1,route=this.round(a,[...(inside?[[w.x+.5,w.z-1]]:[]) as Point[],[goal.x,goal.z]]);
   if(!hands||!(yield* this.steer({kind:'walk',label:'HAND IT OVER',verb:'ALL YOURS',actor:a,gait:CARRY,points:[[0,0,.25]],goal,route},()=>this.verbs.step(a),.6)))yield* this.moves.walk(a,route,goal.yaw,2.2);
   this.attendant.root.rotation.y=PI/2;const shake=(u:number)=>{const at=V((p.x+x)/2,1.02+Math.sin(u*18)*.035,(p.z+z)/2);for(const m of [a,this.attendant])this.verbs.step(m,0,Math.min(1,u*4),1,this.verbs.wrists(m,[at,at.clone().add(V(0,-.04,0))]).map((v,i)=>i?v:V(-.17,.78,.06)));};
   if(hands)yield* this.press(1,shake);else yield* tween(1.1,shake);yield* tween(.3,u=>{for(const m of [a,this.attendant])this.verbs.step(m,0,1-u,1);});this.letGo(a);this.finish(t.id);
@@ -340,7 +347,7 @@ export class ToiletScene{
  }
  /** Theirs until it sits on its mark. False when the crew are told to finish it. */
  private *steer(o:Omit<Hands,'body'|'route'|'fit'|'press'>&{body?:Body;route?:Point[]},pose:(b:Body)=>void,then=0):Generator<void,boolean,number>{
-  if(!this.state.hands)return false;const p=o.actor.root.position,body=o.body??{x:p.x,z:p.z,yaw:o.actor.root.rotation.y,speed:0},h:Hands={...o,body,route:o.route?.length?o.route:o.route?[[o.goal.x,o.goal.z]]:this.path([body.x,body.z],[[o.goal.x,o.goal.z]],o.kind==='panel'?LANE:1.4),fit:fit(body,o.goal),press:null},put=(b:Body)=>{if(o.kind!=='pair'){p.set(b.x,0,b.z);o.actor.root.rotation.y=b.yaw;}pose(b);};
+  if(!this.state.hands)return false;const p=o.actor.root.position,body=o.body??{x:p.x,z:p.z,yaw:o.actor.root.rotation.y,speed:0},h:Hands={...o,body,route:o.route?.length?o.route:o.route?[[o.goal.x,o.goal.z]]:this.path([body.x,body.z],[[o.goal.x,o.goal.z]],o.kind==='panel'?LANE:o.kind==='pair'?3.2:1.4),fit:fit(body,o.goal),press:null},put=(b:Body)=>{if(o.kind!=='pair'){p.set(b.x,0,b.z);o.actor.root.rotation.y=b.yaw;}pose(b);};
   this.you=h;this.easy=false;this.orbitBy=0;this.onEvent?.('yours');let on=0;while(!this.easy){const dt=yield;this.handle(h,dt);put(h.body);on=h.fit.on&&Math.abs(h.body.speed)<1?on+dt:0;if(on>.16)break;}
   if(this.easy){this.easy=false;this.you=null;return false;}
   if(!then)this.onEvent?.(h.fit.bang?'bang':'down');const from=h.body,g=o.goal;yield* tween(.28,u=>{h.body={x:lerp(from.x,g.x,u),z:lerp(from.z,g.z,u),yaw:spin(from.yaw,g.yaw,u),speed:0};put(h.body);});if(then){h.press=0;this.onEvent?.('hold');}else this.you=null;return true;
@@ -369,7 +376,7 @@ export class ToiletScene{
  private shot():Shot{
   const f=this.plan.fence,mid=V((f.x0+f.x1)/2,.9,(f.z0+f.z1)/2),wide=f.x1-f.x0+1.5,s=this.state;
   if(this.overview)return {at:mid.clone().add(V(0,0,isPast(s,'place')?0:-6)),dir:V(.25,.75,1),wide:wide+(isPast(s,'place')?1:4),high:8};
-  if(s.stage===CHOOSE)return {at:V(0,1,-13),dir:V(-.35,.32,1),wide:15,high:5};if(s.stage===COMPLETE)return {at:mid.clone().add(V(0,.2,1.5)),dir:V(-.2,.34,1),wide,high:4.5};
+  if(s.stage===CHOOSE)return {at:V(1,1,this.plan.units[0].stock.z),dir:V(-.35,.32,1),wide:15,high:5};if(s.stage===COMPLETE)return {at:mid.clone().add(V(0,.2,1.5)),dir:V(-.2,.34,1),wide,high:4.5};
   const lead=this.crew.find(a=>this.busy.has(a)&&this.loaded.has(a))??this.crew.find(a=>this.busy.has(a))??this.me,q=lead.root.position,dir=V(q.x-mid.x,0,q.z-mid.z).normalize();return {at:V(q.x,1,q.z),dir:dir.setY(.5),wide:4.6,high:3};
  }
  private aim(eye:T.Vector3,at:T.Vector3,k:number,fov:number){this.framed=true;this.eyeAt.lerp(eye,k);this.lookAt.lerp(at,k);this.camera.position.copy(this.eyeAt);this.camera.lookAt(this.lookAt);const f=lerp(this.camera.fov,fov,Math.max(k,.12));if(Math.abs(f-this.camera.fov)>.01){this.camera.fov=f;this.camera.updateProjectionMatrix();}}
@@ -395,10 +402,10 @@ export class ToiletScene{
   this.verbs.tick(dt);if(this.driving)this.drive(dt);if(this.falling?.next(dt).done)this.falling=undefined;this.dispatch();if(this.stack){const {a,x,z}=this.stack,p=a.root.position;if(!this.busy.has(a)||this.loaded.has(a)&&Math.hypot(p.x-x,p.z-z)>2.6)this.stack=null;}for(const [a,g] of [...this.busy])if(!this.waits(a,dt)&&g.next(dt).done&&this.busy.get(a)===g)this.busy.delete(a);
   for(const g of [...this.closing])if(g.next(dt).done)this.closing.splice(this.closing.indexOf(g),1);for(const a of [...this.crew,...this.mates,this.attendant])if(a.root.visible&&!this.busy.has(a)&&!(this.state.stage==='hand-over'&&a===this.attendant&&this.you?.press))this.verbs.step(a);
  }
- /** Two people carrying: the one behind keeps back. */
+ /** Two people carrying: the one behind keeps back. Everybody gives the player room. */
  private waits(a:Actor,dt:number):boolean{
-  const t=this.held.get(a)??0,p=a.root.position,yaw=a.root.rotation.y;if(!this.loaded.has(a)||a===this.you?.actor||t<0){if(t<0)this.held.set(a,Math.min(0,t+dt));return false;}
-  const block=this.crew.some(b=>{if(b===a||!b.root.visible||!this.loaded.has(b))return false;const x=b.root.position.x-p.x,z=b.root.position.z-p.z,d=Math.hypot(x,z);return d<1.5&&d>.05&&(x*Math.sin(yaw)+z*Math.cos(yaw))/d>.6&&(Math.cos(b.root.rotation.y-yaw)>-.2||this.crew.indexOf(a)>this.crew.indexOf(b));});
+  const t=this.held.get(a)??0,p=a.root.position,yaw=a.root.rotation.y;const you=this.you?.actor;if(!this.loaded.has(a)&&!you||a===you||t<0){if(t<0)this.held.set(a,Math.min(0,t+dt));return false;}
+  const block=this.crew.some(b=>{if(b===a||!b.root.visible||b!==you&&!(this.loaded.has(a)&&this.loaded.has(b)))return false;const x=b.root.position.x-p.x,z=b.root.position.z-p.z,d=Math.hypot(x,z);return d<1.5&&d>.05&&(x*Math.sin(yaw)+z*Math.cos(yaw))/d>.6&&(Math.cos(b.root.rotation.y-yaw)>-.2||this.crew.indexOf(a)>this.crew.indexOf(b));});
   this.held.set(a,block?t+dt>4?-1.5:t+dt:0);if(block)this.verbs.step(a);return block;
  }
  private draw(dt:number){this.pointTheWay();this.passing.update(dt);this.passing.shown(()=>this.squad.update());for(const c of this.copies)c.update();this.film(dt);this.renderer.render(this.world,this.camera);Object.assign(this.host.dataset,{rendered:'true',calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles)});this.onFrame?.();}

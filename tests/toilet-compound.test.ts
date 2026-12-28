@@ -12,10 +12,10 @@ describe('Toilet Compound plan',()=>{
   const rect=(s:{x:number;z:number;yaw:number},k:keyof typeof HALF)=>({x:s.x,z:s.z,yaw:s.yaw,hx:HALF[k],hz:DEEP[k]});
   for(const where of ['mark','stock'] as const)for(const [i,a] of p.units.entries())for(const b of p.units.slice(i+1))expect(overlaps(rect(a[where],a.kind),rect(b[where],b.kind)),where+a.id+b.id).toBe(false);
   const rows=new Map<string,typeof p.units[number][]>();for(const u of p.units)if(u.kind!=='urinal'){const front=u.mark.z+Math.cos(u.mark.yaw)*DEEP[u.kind],key=front.toFixed(2)+u.mark.yaw;rows.set(key,[...(rows.get(key)??[]),u]);}
-  for(const r of rows.values()){const across=[...r].sort((a,b)=>a.mark.x-b.mark.x),ends=[across[0],across.at(-1)!];expect(r.length).toBeGreaterThan(3);expect(r.some(u=>u.kind==='access')).toBe(true);for(const u of r)if(u.kind==='access')expect(ends).toContain(u);
+  for(const r of rows.values()){const across=[...r].sort((a,b)=>a.mark.x-b.mark.x),ends=[across[0],across.at(-1)!];expect(r.length).toBeGreaterThan(3);for(const u of r)if(u.kind==='access')expect(ends).toContain(u);
    // A door has open ground in front of it: no unit within reach of its swing.
    for(const u of r)for(const o of p.units)if(o!==u)expect(overlaps(rect(o.mark,o.kind),{x:u.mark.x,z:u.mark.z+Math.cos(u.mark.yaw)*(DEEP[u.kind]+.75),yaw:0,hx:.4,hz:.7})).toBe(false);}
-  for(const u of p.units)expect(u.mark.x-HALF[u.kind]>p.fence.x0+.6&&u.mark.x+HALF[u.kind]<p.fence.x1-.6&&u.mark.z-DEEP[u.kind]>p.fence.z0+.4&&u.mark.z+DEEP[u.kind]<p.fence.z1-1.5).toBe(true);
+  expect(p.units.some(o=>o.kind==='access'),'accessible').toBe(true);for(const u of p.units)expect(u.mark.x-HALF[u.kind]>p.fence.x0+.6&&u.mark.x+HALF[u.kind]<p.fence.x1-.6&&u.mark.z-DEEP[u.kind]>p.fence.z0+.4&&u.mark.z+DEEP[u.kind]<p.fence.z1-1.5).toBe(true);
  });
  it.each(SHIFTS)('shift $n: the fence closes everywhere but the way in, one block at each join, clips where two panels meet',p=>{
   const round=2*((p.fence.x1-p.fence.x0)+(p.fence.z1-p.fence.z0))/BAY;expect(p.panels.length).toBe(Math.round(round)-1);expect(p.blocks.length).toBe(p.panels.length+1);expect(p.clips.length).toBe(p.panels.length-1);

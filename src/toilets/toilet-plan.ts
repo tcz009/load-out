@@ -13,7 +13,7 @@
 export type Point=readonly [number,number];
 export type Spot=Readonly<{x:number;z:number;yaw:number}>;
 export type Kind='wc'|'access'|'urinal';
-export type Unit=Readonly<{id:string;kind:Kind;/** Where the delivery left it. */stock:Spot;/** Its place in the row, door side to +z of `yaw`. */mark:Spot}>;
+export type Unit=Readonly<{id:string;kind:Kind;/** Which lot it goes in with: the far row first, so nobody boxes the forklift out. */lot:number;/** Where the delivery left it. */stock:Spot;/** Its place in the row, door side to +z of `yaw`. */mark:Spot}>;
 export type Panel=Readonly<{id:string;x:number;z:number;/** +z of this faces out of the compound. */yaw:number}>;
 export type Shift=Readonly<{
  n:1|2|3;title:string;brief:string;units:readonly Unit[];
@@ -27,7 +27,8 @@ const PI=Math.PI;
 export const PITCH=1.24,HALF={wc:.5625,access:.9025,urinal:.825} as const,DEEP={wc:.65,access:1.016,urinal:.825} as const;
 /** Heras: one joint to the next, as in the Heras job. */
 export const BAY=3.1;
-export const STOCK_Z=-13,HOME_Z=-23.4;
+/** The machine waits this far behind a unit before it goes for it. */
+export const RUN_UP=10.4;
 
 /** Fence round nx by nz bays from its south-west corner, open at one bay of the
  * south side. Starts at the right of the way in and goes round to its left. */
@@ -48,11 +49,27 @@ export function ring(x0:number,z1:number,nx:number,nz:number,open:number){
 function row(kinds:readonly Kind[],x0:number,z:number,yaw:number):{kind:Kind;mark:Spot}[]{
  let x=x0;const s=Math.cos(yaw)<0?-1:1;return kinds.map((kind,i)=>{if(i)x+=HALF[kinds[i-1]]+HALF[kind]+(PITCH-2*HALF.wc);return {kind,mark:{x,z:z+s*(DEEP.wc-DEEP[kind]),yaw}};});
 }
-const first=row(['wc','wc','wc','wc','wc','access'],-3.3,0,0),columns=[-6,-3.5,-1,1.5,4,6.9];
+type Lot=Readonly<{kinds:readonly Kind[];/** Middle of the lot and the line of its middles. */x:number;z:number;yaw:number}>;
+const wide=(k:readonly Kind[])=>k.reduce((w,x)=>w+2*HALF[x],(k.length-1)*(PITCH-2*HALF.wc)),GAP=.62;
+/** Delivery left in one line across the back, each with room for the machine
+ * between, the first lot in the middle. They stand the way they will be set. */
+function units(lots:readonly Lot[],stockZ:number,order:readonly number[]):Unit[]{
+ const set=lots.flatMap((l,i)=>{const x0=l.x-wide(l.kinds)/2+HALF[l.kinds[0]];if(l.kinds[0]==='urinal')return l.kinds.map((kind,k)=>({kind,lot:i+1,mark:{x:l.x+(k-(l.kinds.length-1)/2)*2.25,z:l.z,yaw:l.yaw}}));return row(l.kinds,x0,l.z,l.yaw).map(u=>({...u,lot:i+1}));});
+ const across=order.map(i=>set[i]),total=across.reduce((w,u)=>w+2*HALF[u.kind]+2*GAP,0);let x=1-total/2;const at=new Map<number,number>();order.forEach(i=>{x+=HALF[set[i].kind]+GAP;at.set(i,x);x+=HALF[set[i].kind]+GAP;});
+ return set.map((u,i)=>({id:'unit-'+(i+1),kind:u.kind,lot:u.lot,mark:u.mark,stock:{x:at.get(i)!,z:stockZ,yaw:u.mark.yaw}}));
+}
+const span=(a:number,b:number)=>Array.from({length:b-a},(_,i)=>a+i);
 export const SHIFTS:readonly Shift[]=[
  {n:1,title:'First row',brief:'Five toilets and one accessible, in one straight line. Heras round it, one way in.',
-  units:first.map(({kind,mark},i)=>({id:'unit-'+(i+1),kind,mark,stock:{x:columns[i],z:STOCK_Z,yaw:0}})),
-  ...ring(-6.2,4.3,4,2,1),basins:[{x:1.75,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-1,z:HOME_Z,yaw:0},out:{x:-10,z:-19,yaw:0}},
+  units:units([{kinds:['wc','wc','wc','wc','wc','access'],x:0,z:0,yaw:0}],-13,span(0,6)),
+  ...ring(-6.2,4.3,4,2,1),basins:[{x:1.75,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-1,z:-23.4,yaw:0},out:{x:-10,z:-19,yaw:0}},
+ // GUESS: the accessible ones all go in the rows set from behind; their ramp is in the way of the forks from the front.
+ {n:2,title:'Back to back',brief:'Two rows of five, backs together, urinals in the middle. Every door faces out.',
+  units:units([{kinds:['access','wc','wc','wc','access'],x:0,z:0,yaw:0},{kinds:['urinal','urinal'],x:0,z:-2.68,yaw:0},{kinds:['wc','wc','wc','wc','wc'],x:0,z:-5.35,yaw:PI}],-18,[7,8,9,0,1,2,3,4,5,6,10,11]),
+  ...ring(-6.2,4.3,4,4,1),basins:[{x:1.75,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-1,z:-28.4,yaw:0},out:{x:-14,z:-24,yaw:0}},
+ {n:3,title:'Doors open soon',brief:'Three short rows, two water points, two hand cleaning stands, and a crowd on its way.',
+  units:units([{kinds:['access','wc','wc','wc'],x:0,z:0,yaw:0},{kinds:['access','wc','wc','wc'],x:0,z:-6,yaw:0},{kinds:['urinal','urinal'],x:0,z:-8.68,yaw:0},{kinds:['wc','wc','wc','wc'],x:0,z:-11.35,yaw:PI}],-24,[10,11,4,5,0,1,2,3,6,7,8,9,12,13]),
+  ...ring(-6.2,4.3,4,6,1),basins:[{x:1.75,z:5.68,yaw:0},{x:-4.8,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI},{x:-9.6,z:9.3,yaw:PI}],park:{x:-1,z:-34.4,yaw:0},out:{x:-16,z:-30,yaw:0}},
 ];
 export const shiftOf=(n:number)=>SHIFTS.find(s=>s.n===n)??SHIFTS[0];
 

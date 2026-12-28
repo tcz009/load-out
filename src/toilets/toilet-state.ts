@@ -1,5 +1,5 @@
 import {hasPreviewCompletion,retainPreviewCompletion} from '../game/preview-completion';
-import {ON_THE_GO,SHIFTS,STAGES,isYours,shiftOf,stageAt,tasksOf,type Shift,type Spot,type Stage,type Task,type Unit} from './toilet-plan';
+import {ON_THE_GO,SHIFTS,STAGES,isYours,shiftOf,stageAt,tasksOf,type Kind,type Shift,type Spot,type Stage,type Task,type Unit} from './toilet-plan';
 /** Rules and saved progress for the Toilet Compound. No drawing, no timing. */
 export const TOILET_KEY='loadout-toilet-compound-v1';
 export const COMPLETE='complete',CHOOSE='choose';
@@ -30,8 +30,10 @@ export function finishTask(s:ToiletState,id:string,byHand:boolean):ToiletState{
 const turned=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a));
 /** Close enough for the crew to shuffle it on to its mark, and dead on. */
 export const NEAR={off:.62,turn:.5},BANG={off:.14,turn:.075};
-/** Marks nobody has used yet. */
-export const freeMarks=(s:ToiletState):readonly Unit[]=>s.stage==='place'?planOf(s).units.filter(u=>!Object.values(s.at).includes(u.id)):[];
+/** Marks to fill now: one lot at a time, furthest first. */
+export const freeMarks=(s:ToiletState):readonly Unit[]=>{if(s.stage!=='place')return [];const left=planOf(s).units.filter(u=>!Object.values(s.at).includes(u.id)),lot=Math.min(...left.map(u=>u.lot));return left.filter(u=>u.lot===lot);};
+/** Kinds the lot going in now still needs. */
+export const wanted=(s:ToiletState):ReadonlySet<Kind>=>new Set(freeMarks(s).map(u=>u.kind));
 /** The mark to steer for: the one nearest that takes this kind. */
 export function markFor(s:ToiletState,unit:Unit,at:{x:number;z:number}):Unit|undefined{
  return freeMarks(s).filter(m=>m.kind===unit.kind).sort((a,b)=>Math.hypot(a.mark.x-at.x,a.mark.z-at.z)-Math.hypot(b.mark.x-at.x,b.mark.z-at.z))[0];
