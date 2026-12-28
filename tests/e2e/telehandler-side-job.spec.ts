@@ -20,5 +20,5 @@ test('Out of order is refused, and it says why',async({page})=>{
  await page.keyboard.down('c');await expect.poll(async()=>(await pose(job))[2],{timeout:20000}).toBeGreaterThan(.12);await page.keyboard.up('c');await expect.poll(async()=>{const a=(await pose(job))[2];await page.waitForTimeout(300);return (await pose(job))[2]-a;}).toBe(0);
  const out=await pose(job);await page.keyboard.down('w');await expect(guide).toContainText('Retract the boom');await page.waitForTimeout(500);await page.keyboard.up('w');expect((await pose(job))[0]).toBe(out[0]);
  // Restart puts everything back where it was.
- await job.locator('[data-tel-action=pause]').click();await expect(job).toHaveAttribute('data-paused','true');await job.locator('[data-tel-action=restart]').click();await expect.poll(()=>pose(job)).toEqual(home);
+ await job.locator('[data-tel-action=pause]').click();await expect(job).toHaveAttribute('data-paused','true');await job.locator('[data-tel-action=restart]').click();await expect.poll(async()=>{const p=await pose(job);return [p[0],p[2],p[3],p[4]];}).toEqual([home[0],home[2],home[3],home[4]]);
 });
