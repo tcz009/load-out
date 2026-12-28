@@ -4,7 +4,7 @@
 
 The original is in git history: public/assets/models/gaffer/jim-v3-mobile-cbe752d8.glb. Skeleton, body and animation clips
 are carried over. The skin is clean rings round the mouth laid on the guide's surface, with its own eyes, lids, teeth,
-nose and brows; hat, hair, moustache and ears are cut from the guide by the scripts in guide/ (the guide itself, 27.8 MB,
+nose and brows (each eye is one sheet of skin sewn into the face, shaped by the outline in EP and the poses in ekeys); hat, hair, moustache and ears are cut from the guide by the scripts in guide/ (the guide itself, 27.8 MB,
 is not in the repo). The approved front picture and the app icon win where the guide differs. A changed model needs a new
 file name and JIM_V3_SHA256.
 """
@@ -214,7 +214,7 @@ bx,b0,bh=brow();new.append([*bx,'tash',browride(b0,bh,1)]);new.append([*mirror(b
 # ================================================================ eyes: one round opening on the ball, and one sheet of skin from its rim out into the face
 # The outline is drawn as seen from 15 degrees outward, where it is the same round shape in the front and three-quarter pictures. Every
 # pose (open, half, blink, wink, glances) is the same build with another outline, so nothing is ever a separate shell standing on the face.
-NE=40;et=2*np.pi*np.arange(NE)/NE;ec_,es_=np.cos(et),np.sin(et);EA=np.radians(15);EUP=ss(-.10,.35,es_);LOW=ss(.05,-.45,es_)
+NE=40;et=2*np.pi*np.arange(NE)/NE;ec_,es_=np.cos(et),np.sin(et);EA=np.radians(15);EUP=ss(-.10,.35,es_);LOW=ss(.05,-.45,es_);UPR=ss(.10,.70,es_)
 EP=dict(xo=.865,xi=.835,yo=-.070,yi=-.020,arch=.045,up=.640,lo=.590,pt=0.,ku=.7,kl=.7,lash=1.,plump=0.,shut=0.) # corners across and up, bow of the middle line, height above and below it
 def edir(X,Y):Z=np.sqrt(np.maximum(1-X*X-Y*Y,1e-4));return unit(np.c_[X*np.cos(EA)+Z*np.sin(EA),Y,-X*np.sin(EA)+Z*np.cos(EA)])
 def erim(q):
@@ -227,11 +227,11 @@ def periodic(v):a=np.degrees(et)/45;i=np.floor(a).astype(int);u=a-i;p=lambda k:n
 QA=np.radians(periodic([45.5,37,23.5,12,6.0,9.6,20.5,33]));QY=periodic([1.5240,1.5555,1.5685,1.5595,1.5330,1.5075,1.4835,1.4925]) # where the sheet runs out on the bare skin
 EQ=outer(QA,QY);EQN=unit(grad(EQ));HS=(.18,.40,.68,1.);HL=0.
 def esheet(q,field):
-  r=erim(q);d=r-_r0;F=unit(EF0+d*np.where(es_>0,q['ku'],q['kl'])[:,None]-.16*q['shut']*(np.abs(ec_)**3)[:,None]*_o);_,o,om=eturn(r,F,0*et);g_=np.radians;L=q['lash'];up=EUP;rows=[]
-  a2=g_(1.7)*(1+(L-1)*up);a3=g_(3.7)*(1+(L-1)*up);om=np.maximum(om,a3+g_(3.0));pl=q['plump']*ss(.15,-.6,es_)*ss(1.,.75,np.abs(ec_));gr=.0013*ss(-.05,.6,es_)+.0005*ss(-.1,-.7,es_)*(1+.6*q['plump']);gr=gr*(1-q['shut']);sk_=1-.30*q['shut']*np.maximum(ss(.2,.9,np.abs(ec_)),.4)
-  for an,h in((g_(-1.),-.0020),(0*et,.0016-.0008*LOW),(a2,.0030-.0010*LOW),(a3,.0036-.0009*LOW),(a3+(om-g_(1.6)-a3)*.36,.0039-.0005*LOW),(a3+(om-g_(1.6)-a3)*.70,.0040),(om-g_(1.6),.0040),(om,.0038-gr),(om+g_(2.2),.0042)):
-    an=np.broadcast_to(an,et.shape);k=len(rows);h=h*(sk_ if k>3 else 1)+(pl*.0012*(k in(4,5))+pl*.0007*(k in(3,6))) ;rows.append(EC+(RE+h)[:,None]*eturn(r,F,an)[0] if np.ndim(h) else EC+(RE+h)*eturn(r,F,an)[0])
-  E1=rows[-1];rows.append(E1);mv=field(EQ);Q=EQ+mv+EQN*HL;L_=np.linalg.norm(Q-E1,axis=1,keepdims=True);an=om+g_(2.2);tE=unit(-r*np.sin(an)[:,None]+o*np.cos(an)[:,None]);tE=unit(tE+(1.1+2.4*q['shut']+.8*q['plump'])*unit(Q-E1));e_=1e-3
+  r=erim(q);d=r-_r0;F=unit(EF0+d*np.where(es_>0,q['ku'],q['kl'])[:,None]-(.16*q['shut']+.10*q['plump'])*(np.abs(ec_)**3)[:,None]*_o);_,o,om=eturn(r,F,0*et);g_=np.radians;L=q['lash'];up=EUP;rows=[]
+  a2=g_(1.7)*(1+(L-1)*up);a3=g_(3.7)*(1+(L-1)*up);om=np.maximum(om,a3+g_(3.0));pl=q['plump']*ss(.15,-.6,es_)*ss(1.,.75,np.abs(ec_));gr=.0013*ss(.10,.75,es_)*(1-.5*q['plump']);gr=gr*(1-q['shut']);sk_=1-.30*q['shut']*np.maximum(ss(.2,.9,np.abs(ec_)),.4)
+  for an,h in((g_(-1.),-.0020),(0*et,.0016-.0008*LOW),(a2,.0030-.0007*LOW),(a3,.0036-.0004*LOW),(a3+(om-g_(1.6)-a3)*.36,.0039-.0001*LOW),(a3+(om-g_(1.6)-a3)*.70,.0040),(om-g_(1.6),.0039+.0001*UPR),(om,.0038-gr),(om+g_(2.2),.0037+.0005*UPR)):
+    an=np.broadcast_to(an,et.shape);k=len(rows);h=h*(sk_ if k>3 else 1)+(pl*.0020*(k in(4,5))+pl*.0014*(k in(3,6))) ;rows.append(EC+(RE+h)[:,None]*eturn(r,F,an)[0] if np.ndim(h) else EC+(RE+h)*eturn(r,F,an)[0])
+  E1=rows[-1];rows.append(E1);mv=field(EQ);Q=EQ+mv+EQN*HL;L_=np.linalg.norm(Q-E1,axis=1,keepdims=True);an=om+g_(2.2);tE=unit(-r*np.sin(an)[:,None]+o*np.cos(an)[:,None]);tE=unit(tE+((1.5-1.0*LOW)+(2.0+LOW)*(q['shut']+q['plump']))[:,None]*unit(Q-E1));e_=1e-3
   tq=Q-E1;tq=unit(tq-EQN*(tq*EQN).sum(1,keepdims=True));tq=unit((EQ+tq*e_+field(EQ+tq*e_))-(EQ+mv))
   for s in HS:rows.append((2*s**3-3*s**2+1)*E1+(s**3-2*s**2+s)*L_*1.0*tE+(3*s**2-2*s**3)*Q+(s**3-s**2)*L_*1.0*tq)
   # the white: a sheet that follows the rim, so the soft shadow under the lid goes wherever the lid goes
@@ -241,7 +241,7 @@ def esheet(q,field):
 WF=(0,.10,.24,.44,.66,.88,1.);RV=(0,.07,.22,.36,.50,.64,.76,.86,.97);NRW=14;NWC=NE//2+1
 def ekeys(a): # the outline of each expression for one eye
   c=lambda b,**k:{**b,**k};add=lambda b,**k:{**b,**{x:b[x]+v for x,v in k.items()}}
-  W=dict(xo=.870,xi=.850,yo=.130,yi=.160,arch=.130,up=.115,lo=.030,shut=0.,pt=.8,ku=.80,kl=.80,lash=4.6,plump=1.)
+  W=dict(xo=.870,xi=.850,yo=.105,yi=.120,arch=.165,up=.115,lo=.045,shut=0.,pt=.9,ku=.80,kl=.72,lash=2.9,plump=1.)
   b=EP if a>0 else {k:(v-.1*W[k])/.9 if k not in('ku','kl','pt') else v for k,v in EP.items()}
   g={k:add(b,**v) for k,v in dict(smile=dict(lo=-.07),grin=dict(up=-.03,lo=-.15),browUp=dict(up=.075,lo=.02),browDown=dict(up=-.10),lookDown=dict(up=-.17,lo=-.055),lookUp=dict(up=.15,lo=.05)).items()}
   g['blink']=c(b,yo=-.13,yi=-.10,arch=-.150,up=-.012,lo=-.004,ku=.26,kl=.90,lash=2.1,pt=.3,shut=1.);g['half']={k:(b[k]+g['blink'][k])/2 for k in b};return b,g,W
@@ -310,7 +310,7 @@ def iris():
   for i in range(n+1):
     f=IRA*(i/n)**.9
     for k in range(kk+1):
-      a=2*np.pi*k/kk;bul=.0006+.0007*np.exp(-(f/.42)**4);pp.append(EC+(RE+bul)*np.array([np.sin(f)*np.cos(a),np.sin(f)*np.sin(a),np.cos(f)]));r=.5*f/IRA;uu.append([R_EYE[0]+(R_EYE[2]-R_EYE[0])*(.5+r*np.cos(a)),R_EYE[1]+(R_EYE[3]-R_EYE[1])*(.5-r*np.sin(a))])
+      a=2*np.pi*k/kk;bul=.0004+.0008*np.exp(-(f/.42)**4);pp.append(EC+(RE+bul)*np.array([np.sin(f)*np.cos(a),np.sin(f)*np.sin(a),np.cos(f)]));r=.5*f/IRA;uu.append([R_EYE[0]+(R_EYE[2]-R_EYE[0])*(.5+r*np.cos(a)),R_EYE[1]+(R_EYE[3]-R_EYE[1])*(.5-r*np.sin(a))])
   pp=np.array(pp);t_=[]
   for i in range(n):
     for k in range(kk):a=i*(kk+1)+k;b=a+kk+1;t_+=[[a,b,a+1],[a+1,b,b+1]]
