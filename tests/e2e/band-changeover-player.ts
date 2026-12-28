@@ -18,8 +18,12 @@ export async function playShift(page:Page,on:(beat:Beat)=>Promise<void>=async()=
  };
  const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('loadout.band-changeover.v1')!)) as Promise<ChangeSave>,said=new Set<string>(),tell=async(b:Beat)=>{if(!said.has(b)){said.add(b);await on(b);last=Date.now();}};
  let last=Date.now(),pilot=null as RiserPilot|null,m=null as RiserMotion|null,solids:ReturnType<typeof solidsNow>=[],still0='',since=last,tapped='',tapAt=0;
+ // What it was doing and when, printed on GitHub and when a play fails, with how fast the page drew.
+ const t0=last,log:string[]=[];let doing='';await page.evaluate(()=>{const w=window as unknown as {coFrames?:number};if(w.coFrames===undefined){w.coFrames=0;const f=()=>{w.coFrames!++;requestAnimationFrame(f);};f();}});let frames=0,framesAt=last;
+ const note=async(s:Record<string,string>,now:number)=>{const what=s.phase+' '+(s.mode==='push'?s.active:s.hold||s.mode)+' '+s.targets.split(' ').length;if(what===doing)return;doing=what;const n=await page.evaluate(()=>(window as unknown as {coFrames:number}).coFrames);log.push(((now-t0)/1000).toFixed(0)+'s '+what+' @'+((n-frames)*1000/Math.max(1,now-framesAt)).toFixed(0)+'fps');frames=n;framesAt=now;};
  try{while(Date.now()<end){
-  const s=await read(),now=Date.now(),dt=Math.min(.1,(now-last)/1000);last=now;if(s.phase==='result'){await drop();for(const k of [...keys])await key(k,false);await tell('finale');return;}
+  const s=await read(),now=Date.now(),dt=Math.min(.1,(now-last)/1000);last=now;if(s.phase==='result'){await drop();for(const k of [...keys])await key(k,false);await tell('finale');if(process.env.CI)console.log('timeline: '+log.join(' | '));return;}
+  await note(s,now);
   if(said.size<20&&s.phase!=='brief')await tell(s.phase as Beat);const now0=s.me+s.riser+s.hold+s.phase+s.targets;if(now0!==still0){still0=now0;since=now;}else if(now-since>30000)throw new Error('Jammed: '+JSON.stringify(s));
   if(s.mode==='push'&&s.riser){
    const plan=allRisers(SHIFTS[Number(s.shift)-1]).find(r=>r.id===s.active)!,[x,z,heading,vx,vz,turn,castor]=s.riser.split(',').map(Number);if(pilot?.plan!==plan){pilot=new RiserPilot(plan);m=new RiserMotion(still(x,z,heading),plan.body);solids=solidsNow(await save(),plan.id);}
@@ -35,7 +39,7 @@ export async function playShift(page:Page,on:(beat:Beat)=>Promise<void>=async()=
   let hit=false;for(const t of seen){if(await covered(t.x,t.y))continue;if(tapped===t.thing+s.hold+s.targets&&now-tapAt<2500)break;tapped=t.thing+s.hold+s.targets;tapAt=now;await page.mouse.click(box.x+t.x,box.y+t.y);hit=true;await page.waitForTimeout(180);break;}
   if(!hit){const b=job.locator('.co-act');if(await b.isVisible()){await b.click({timeout:2000}).catch(()=>{});await page.waitForTimeout(200);}else if(now-tapAt>2500)await stroll(s);else await page.waitForTimeout(80);}
  }}finally{await drop().catch(()=>{});for(const k of [...keys])await key(k,false).catch(()=>{});}
- throw new Error('Out of time: '+JSON.stringify(await read()));
+ throw new Error('Out of time: '+JSON.stringify(await read())+' timeline: '+log.join(' | '));
  async function tapAtSpot(t:string){const box=(await job.locator('canvas').boundingBox())!,[x,y]=t.replace('!','').split('@')[1].split(',').map(Number);await page.mouse.click(box.x+x,box.y+y);}
  /** Another control lies over that point. */
  async function covered(x:number,y:number){return job.evaluate((e,[x,y])=>{const r=e.querySelector('canvas')!.getBoundingClientRect(),t=document.elementFromPoint(r.left+x,r.top+y);return !(t instanceof HTMLCanvasElement||t?.classList.contains('pt-zone'));},[x,y] as const);}
