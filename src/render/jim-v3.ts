@@ -12,8 +12,8 @@ import { jimSkyTexture } from './jim-sky';
 import { JimLegs, type JimWalk } from './jim-walk';
 
 /** The one approved 3D Jim. Nothing else may draw a second one. */
-export const JIM_V3_FILENAME = 'jim-v3-mobile-ec239cb4.glb';
-export const JIM_V3_SHA256 = 'ec239cb4ba3c1622f4f71a695f954b66f14c30c1a5b5925600bea475f105b37a';
+export const JIM_V3_FILENAME = 'jim-v3-mobile-5ff39686.glb';
+export const JIM_V3_SHA256 = '5ff39686fcca77e67f59943e1d7ba0927c480490b34df26cf8914f47fe1a125a';
 /** Authored at 1.79 m; the bay is drawn larger than life, so match the height the camera already frames. */
 export const JIM_V3_SCALE = 2.156;
 /** Authored body clips in use. Walk gives his own carriage; the recorded gait (jim-gait.ts) moves it, only ever under planned footsteps. */
@@ -217,8 +217,8 @@ export class JimV3 {
     this.morph('mouthNarrow', Math.max(now.narrow, sip * 0.45));
     this.morph('smile', (0.32 + now.wide * 0.3 + now.jaw * 0.2) * (1 - grin));
     this.morph('blink', Math.max(now.blink, stress.blink, sip > 0.4 ? (sip - 0.4) * 1.3 : 0) * (1 - wink));
-    this.morph('browUp', now.browRaise * 5 + stress.brow);
-    this.studio.crease.value.set(Math.max(0, wink - 0.1) / 0.9, grin, Math.min(1, now.browRaise * 5 + stress.brow));
+    this.morph('browUp', now.browRaise * 3 + stress.brow);
+    this.studio.crease.value.set(Math.max(0, wink - 0.1) / 0.9, grin, Math.min(1, now.browRaise * 3 + stress.brow));
     this.matchLight();
   }
 
@@ -235,7 +235,7 @@ export class JimV3 {
     b.wait -= step; b.blink = Math.max(0, b.blink - step);
     if (jump > 0.2 && b.wait <= 0) { b.wait = 0.85; b.count += 1; b.brow = 1; if (b.count % 2 === 0) b.blink = 0.17; }
     b.brow *= Math.exp(-3.2 * step);
-    return { brow: b.brow * 0.5, blink: blinkCurve(1 - b.blink / 0.17) };
+    return { brow: b.brow * 0.22, blink: blinkCurve(1 - b.blink / 0.17) };
   }
 
   /** Eyes jump and then rest; they do not drift. While his head bobs they stay on what he is looking at. */
@@ -260,7 +260,8 @@ export class JimV3 {
     for (const eye of this.eyes) eye.bone.quaternion.setFromEuler(this.euler.set(x, y, 0, 'YXZ')).multiply(eye.rest);
     this.euler.order = 'XYZ';
     this.morph('lookDown', x / 0.35, -1);
-    this.studio.ahead.value.set(0, 0, 1).applyQuaternion(this.head.getWorldQuaternion(this.beat));
+    // The highlight follows the look part of the way, so it stays on the iris without sticking to it.
+    this.studio.ahead.value.set(0, 0, 1).applyEuler(this.euler.set(x * 0.6, y * 0.6, 0)).applyQuaternion(this.head.getWorldQuaternion(this.beat));
   }
 
   /** His key light, edge light and shine follow the job's own lamps, so he is as clear at night as by day and still belongs there. */

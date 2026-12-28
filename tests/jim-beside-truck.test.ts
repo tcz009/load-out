@@ -160,7 +160,8 @@ describe('one Jim: the approved V3 rig beside the truck', () => {
     run(2.6, () => { clock += STEP; for (const key of Object.keys(high) as (keyof typeof high)[]) high[key] = Math.max(high[key], morph(key)); });
     expect(high.jawOpen).toBeGreaterThan(0.35);
     expect(high.grin).toBeGreaterThan(0.12);
-    expect(high.browUp).toBeGreaterThan(quiet + 0.3);
+    expect(high.browUp).toBeGreaterThan(quiet + 0.1); // they follow his words, but never jump about
+    expect(high.browUp).toBeLessThan(quiet + 0.4);
   });
 
   it('can still light his skin: the line his shading replaces is in this version of three', () => {
