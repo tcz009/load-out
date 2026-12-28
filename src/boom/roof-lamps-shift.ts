@@ -226,7 +226,7 @@ export class RoofLampsShift{
   const f=l?lampSpot(l):null,away=clamp((b.x-p.x)/1.4,-1,1),near=f?clamp(1-Math.hypot(f.x-b.x,f.z-b.z,f.floor-b.floor)/4,0,1):0,back=(tall?lerp(6.4,4.6,near):lerp(5.4,4,near))*look.zoom,yaw=look.yaw+away*-.34,pitch=clamp(.1+look.pitch,-.35,1.2),mid=V(b.x,b.floor+(tall?1:1.15),b.z),eye=V(mid.x-Math.sin(yaw)*back*Math.cos(pitch)*-1,mid.y+Math.sin(pitch)*back,mid.z+Math.cos(yaw)*back*Math.cos(pitch));
   const see=f?V(lerp(b.x,f.x,.4),lerp(b.floor,f.floor,.3)+(tall?.9:1.25),b.z-1):V(b.x,b.floor+.6,b.z-1);const lift:Shot={eye,target:see,fov:tall?62:52};const shot=this.viewMode==='basket'?low:blendShot(low,lift,up);
   // Hands on the lamp: over the shoulder, down to the mark on the stage.
-  const c=ease(this.close);if(!c||!l)return shot;const job=this.act==='clamp'?overShoulder(b,{x:l.mark.x,y:STAGE.y,z:l.mark.z},true,tall,look.zoom,l.mark.x>l.x?-1:1):{eye:V(b.x-(tall?.95:1.15),b.floor+1.75,b.z+(tall?1.5:1.35)),target:V(l.x+(tall?.12:.35),l.y-(tall?.42:.12),l.z),fov:tall?66:54};return blendShot(shot,job,c);
+  const c=ease(this.close);if(!c||!l)return shot;const job=this.act==='clamp'?overShoulder(b,{x:l.mark.x,y:STAGE.y,z:l.mark.z},true,tall,look.zoom,l.mark.x>l.x?-1:1,clamp(Math.abs(l.mark.x-l.x)/(l.z-l.mark.z)-.45,0,.6)):{eye:V(b.x-(tall?.95:1.15),b.floor+1.75,b.z+(tall?1.5:1.35)),target:V(l.x+(tall?.12:.35),l.y-(tall?.42:.12),l.z),fov:tall?66:54};return blendShot(shot,job,c);
  }
  private frame(dt:number){
   const v=this.shot(),e=v.eye;e.x=clamp(e.x,FIELD.x0-6,FIELD.x1+6);e.z=clamp(e.z,FIELD.z0-3,FIELD.z1+4);e.y=Math.max(.5,e.y);

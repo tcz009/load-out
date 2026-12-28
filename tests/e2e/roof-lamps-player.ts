@@ -14,7 +14,7 @@ export class Thumbs{
  forget(){this.box.clear();}
  private async finger(id:number,to:{x:number;y:number}|null){
   this.cdp??=await this.page.context().newCDPSession(this.page);const was=this.down.has(id);if(!to&&!was)return;if(to)this.down.set(id,to);else this.down.delete(id);
-  await this.cdp.send('Input.dispatchTouchEvent',{type:to?was?'touchMove':'touchStart':'touchEnd',touchPoints:[...this.down].map(([i,p])=>({id:i,x:p.x,y:p.y,radiusX:12,radiusY:12}))});
+  await this.cdp.send('Input.dispatchTouchEvent',{/* a lifted finger is simply missing from the next move; only the last one ends the touch */type:to&&!was?'touchStart':this.down.size?'touchMove':'touchEnd',touchPoints:[...this.down].map(([i,p])=>({id:i,x:p.x,y:p.y,radiusX:12,radiusY:12}))});
  }
  private async key(k:string,on:boolean){if(on===this.keys.has(k))return;if(on){this.keys.add(k);await this.page.keyboard.down(k);}else{this.keys.delete(k);await this.page.keyboard.up(k);}}
  /** A key can only be on or off, so a gentle push is a quick tap. */

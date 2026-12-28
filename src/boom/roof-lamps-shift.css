@@ -1,3 +1,5 @@
 /* Roof Lamps: only what this job adds to the shared driving layout and the hold button.
  * With hands on a lamp the boom buttons give their place to the hold button. */
 .roof-lamps .pt-stock:empty,.roof-lamps:not([data-up=true]) .pt-trim,.roof-lamps[data-focus=true] .pt-trim,.roof-lamps .pt-trim [data-pt-hold^=shift]{display:none}
+/* Upright, what the Gaffer says starts clear of the Back button too. */
+@media(max-width:600px) and (min-height:461px){.roof-lamps[data-driving=true] .pt-voice{margin-left:86px;max-width:calc(100% - 96px)}}
