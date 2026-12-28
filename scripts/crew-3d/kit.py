@@ -40,10 +40,10 @@ class Piece:
         self.grid([[to(p) for p in r] for r in rows], colour, True); n = len(self.v); self.f += [tuple(range(n - 8, n)), tuple(range(n - 32, n - 24))[::-1]]; self.c += [lin(colour)] * 2
 
 def hat(h):
-    h = {**HAT, **h}; rx, ry = h['half']; rz = h['tall']; N = 40; A = np.linspace(0, 2 * math.pi, N, False); p = Piece(); white = h['colour']; dark = [70, 70, 72]
+    h = {**HAT, **h}; rx, ry = h['half']; rz = h['tall']; N = 64; A = np.linspace(0, 2 * math.pi, N, False); p = Piece(); white = h['colour']; dark = [70, 70, 72]
     def shell(a, u, out=0): # u 0 at the rim, 1 at the crown
         c = math.cos(u * math.pi / 2) ** .84; z = rz * math.sin(u * math.pi / 2) ** .92; return np.array([(rx + out) * math.cos(a) * c, (ry + out) * math.sin(a) * c, z + out * math.sin(u * math.pi / 2)])
-    us = np.linspace(0, .97, 9); p.grid([[shell(a, u) for a in A] for u in us], white, True); top = len(p.v); p.add([shell(a, .97) for a in A] + [np.array([0, 0, rz])], [(i, (i + 1) % N, N) for i in range(N)], white)
+    us = np.linspace(0, .97, 14); p.grid([[shell(a, u) for a in A] for u in us], white, True); top = len(p.v); p.add([shell(a, .97) for a in A] + [np.array([0, 0, rz])], [(i, (i + 1) % N, N) for i in range(N)], white)
     # a broad ridge from front to back and a thin one either side
     for off, half, lift in ((0, .021, .0085), (.062, .0075, .005), (-.062, .0075, .005)):
         rows = []
@@ -81,9 +81,9 @@ def curls(c, outside, grow):
     p = Piece()
     for s in (1, -1):
         for x, y, top, end, r, turns, ph in c['each']:
-            path = []
-            for t in np.linspace(0, 1, 34): a = ph + t * turns * 2 * math.pi; k = r * min(1, .35 + t * 2) * (1 - .35 * t); path.append(outside(grow([s * (x + math.cos(a) * k), y + math.sin(a) * k, top + (end - top) * t]), .006))
-            p.tube(path, lambda t: .0068 * (1 - .55 * t ** 2), c['colour'], 5)
+            T = np.linspace(0, 1, 46); mid = np.array([outside(grow([s * x, y, top + (end - top) * t]), r + .005) for t in T]); pad = np.pad(mid, ((5, 5), (0, 0)), 'edge'); mid = np.mean([pad[k:k + len(T)] for k in range(11)], axis=0) # a soft line down beside the face, and the ringlet goes round it
+            path = [m + np.array([s * math.cos(a), math.sin(a), 0]) * r * min(1, .4 + t * 2) * (1 - .3 * t) for t, m in zip(T, mid) for a in [ph + t * turns * 2 * math.pi]]
+            p.tube(path, lambda t: .0108 * (1 - .6 * t ** 3) * min(1, .5 + t * 4), c['colour'], 7)
     return p
 
 def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):
