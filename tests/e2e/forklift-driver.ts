@@ -57,19 +57,22 @@ export class SteadyDriver{
   const past=this.clock<0?0:Math.max(0,look.clock-this.clock),{m,assist}=this,box=look.carrying?null:look.stillage;this.clock=look.clock;
   Object.assign(m.pose,{x:look.x,z:look.z,heading:look.heading,fork:look.fork,speed:look.speed,steer:look.wheel});m.carrying=look.carrying;
   // The lever moves the forks this far between two looks: near enough is half of it.
-  const s=assist.step,near=Math.max(.025,F25.liftSpeed*this.span*.55);
-  if(s?.kind==='fork'&&Math.abs(s.top-m.pose.fork)<near)m.pose.fork=s.top;
+  const s=assist.step,near=Math.max(.025,F25.liftSpeed*this.span*.55),down=(fork:number)=>fork<F25.tine+.002;
+  // Done only once they will also stop there: a pull still on its way moves them on.
+  // Flat on the ground they scrape, and nothing drives: that is never near enough.
+  const coming=()=>{let on=look.clock;return this.roll(m,box,this.delay,(_,dt)=>{const h=this.felt(on);on+=dt;return h;});},height=m.pose.fork;let set=true;
+  if(s?.kind==='fork'){const rest=coming().pose.fork;set=Math.abs(s.top-height)<near&&Math.abs(s.top-rest)<near&&!down(rest);m.pose.fork=set?s.top:Math.abs(s.top-height)<.04?s.top+.05:height;}
   // Seldom looking up, nobody drives flat out: a set distance per look at most.
   if(s?.kind==='drive'){const steps=assist.steps as (AssistStep&{speed?:number;full?:number})[],q=steps[steps.indexOf(s)];q.full??=q.speed??(s.reverse?1.25:2.1);const slow=(q.full<1?NEAR_REACH:REACH)/(this.span+this.delay);if(q.speed||slow<q.full)q.speed=Math.min(q.full,Math.max(.3,slow));}
   // Up against something with next to nothing left to go: that is as far as it goes.
   const at=[look.x,look.z,look.heading].map(n=>n.toFixed(2)).join();this.still=at===this.was&&s?.kind==='drive'?this.still+past:0;this.was=at;
   if(s?.kind==='drive'&&this.still>.8+this.delay){const a=axle(m.pose),end=s.path[s.path.length-1],b=s.path[s.path.length-2]??a,l=Math.hypot(end.x-b.x,end.z-b.z)||1,ux=(end.x-b.x)/l,uz=(end.z-b.z)/l,left=(end.x-a.x)*ux+(end.z-a.z)*uz;if(left<.16&&Math.abs((end.x-a.x)*uz-(end.z-a.z)*ux)<.25)(s as {path:unknown}).path=[{x:a.x-ux*.2,z:a.z-uz*.2},{x:a.x,z:a.z}];}
-  assist.input(m,look.stillage,past);if(!assist.step)return this.give(LET_GO);
-  let on=look.clock;const start=this.roll(m,box,this.delay,(_,dt)=>{const h=this.felt(on);on+=dt;return h;}),span=Math.max(this.span,.012);
+  assist.input(m,look.stillage,past);if(!set)m.pose.fork=height;if(!assist.step)return this.give(LET_GO);
+  const start=coming(),span=Math.max(this.span,.012);
   let n=0,steer=0,throttle=0,lift=0;const ahead=this.clone(),ideal=this.roll(start,box,span,(q,dt)=>{const i=ahead.input(q,look.stillage,dt);n+=dt;steer+=i.steer*dt;throttle+=i.throttle*dt;return i;});
   steer/=n;throttle/=n;lift=0;
   // The lever is up, down or let go: worth a pull whenever the forks are not near enough yet.
-  if(assist.step.kind==='fork'){const d=assist.step.top-start.pose.fork;lift=Math.abs(d)<near?0:Math.sign(d);}else if(assist.step.kind!=='drive'&&n)lift=assist.step.kind==='pick'?1:look.carrying?-1:0;
+  if(assist.step.kind==='fork'){const d=assist.step.top-start.pose.fork;lift=Math.abs(d)<near&&!down(start.pose.fork)?0:Math.sign(d);}else if(assist.step.kind!=='drive'&&n)lift=assist.step.kind==='pick'?1:look.carrying?-1:0;
   // From a standstill a driver who means to move gives it enough to move.
   const go0=Math.abs(start.pose.speed)<.05&&Math.abs(throttle)>1e-3?Math.sign(throttle):0;if(go0&&Math.abs(throttle)<.1)throttle=go0*.1;
   // Rubbing against something on the way: straighten the wheel, then try a little either side.

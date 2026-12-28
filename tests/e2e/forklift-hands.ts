@@ -73,8 +73,8 @@ export class Hands{
  }
 }
 /** Into the test report, or the log when a film is being recorded. */
-const note=(description:string)=>{try{test.info().annotations.push({type:'backed off',description});}catch{console.log('backed off: '+description);}};
+const note=(description:string,type='backed off')=>{try{test.info().annotations.push({type,description});}catch{console.log(type+': '+description);}};
 /** Drives the machine the player sits in, in the job at `selector`, until `read` says they are out of the seat. */
 export async function driveForklift(page:Page,selector:string,on:HandsOn,read:(s:Seen)=>Seat|null,say:(s:Seen)=>string):Promise<string[]>{
- const hands=await Hands.on(page,selector,on);try{return await driveSeat(hands,on==='keys',read,say,note);}finally{await hands.letGo();}
+ const hands=await Hands.on(page,selector,on);try{return await driveSeat(hands,on==='keys',read,say,note);}finally{note('looked every '+hands.span.toFixed(2)+' s, felt '+hands.delay.toFixed(2)+' s later','pace');await hands.letGo();}
 }
