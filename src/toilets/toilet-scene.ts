@@ -396,7 +396,11 @@ export class ToiletScene{
   const s=this.shot(),dir=s.dir.normalize().applyAxisAngle(V(0,1,0),this.orbitBy),tv=Math.tan(46*PI/360),far=Math.max(s.wide/2/(tv*this.camera.aspect),s.high/2/tv)+2;this.aim(s.at.clone().addScaledVector(dir,far),s.at,cut?1:1-Math.exp(-dt*2.4),46);light(this.lookAt);
  }
  private shown:ForkView|null=null;
- private loop(){if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;this.time+=dt;this.advance(dt);this.draw(dt);}
+ private loop(){
+  if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),gone=Math.min(.75,(now-this.last)/1000);this.last=now;if(document.hidden)return;
+  // Real time on slow pictures too: several small steps, never slow motion.
+  const n=Math.max(1,Math.ceil(gone/.05));for(let i=0;i<n;i++){this.time+=gone/n;this.advance(gone/n);}this.draw(gone);
+ }
  /** Everybody's work, one step on. */
  private advance(dt:number){
   this.verbs.tick(dt);if(this.driving)this.drive(dt);if(this.falling?.next(dt).done)this.falling=undefined;this.dispatch();if(this.stack){const {a,x,z}=this.stack,p=a.root.position;if(!this.busy.has(a)||this.loaded.has(a)&&Math.hypot(p.x-x,p.z-z)>2.6)this.stack=null;}for(const [a,g] of [...this.busy])if(!this.waits(a,dt)&&g.next(dt).done&&this.busy.get(a)===g)this.busy.delete(a);
@@ -408,7 +412,7 @@ export class ToiletScene{
   const block=this.crew.some(b=>{if(b===a||!b.root.visible||b!==you&&!(this.loaded.has(a)&&this.loaded.has(b)))return false;const x=b.root.position.x-p.x,z=b.root.position.z-p.z,d=Math.hypot(x,z);return d<1.5&&d>.05&&(x*Math.sin(yaw)+z*Math.cos(yaw))/d>.6&&(Math.cos(b.root.rotation.y-yaw)>-.2||this.crew.indexOf(a)>this.crew.indexOf(b));});
   this.held.set(a,block?t+dt>4?-1.5:t+dt:0);if(block)this.verbs.step(a);return block;
  }
- private draw(dt:number){this.pointTheWay();this.passing.update(dt);this.passing.shown(()=>this.squad.update());for(const c of this.copies)c.update();this.film(dt);this.renderer.render(this.world,this.camera);Object.assign(this.host.dataset,{rendered:'true',calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles)});this.onFrame?.();}
+ private draw(dt:number){this.pointTheWay();this.passing.update(dt);this.passing.shown(()=>this.squad.update());for(const c of this.copies)c.update();this.film(dt);this.renderer.render(this.world,this.camera);Object.assign(this.host.dataset,{rendered:'true',clock:this.time.toFixed(1),calls:String(this.renderer.info.render.calls),triangles:String(this.renderer.info.render.triangles)});this.onFrame?.();}
  /** For checking by eye and in tests: where the job really stands. */
  report(){const p=this.motion.pose;return {pose:{...p},carrying:this.motion.carrying,lean:lean(this.sway),units:this.units.map(u=>({id:u.unit.id,place:u.place,x:u.at.x,z:u.at.z,yaw:u.at.yaw})),auto:!!this.auto,busy:this.busy.size,tasks:tasksNow(this.state).length,stage:stageOf(this.state)?.id??this.state.stage,index:stageAt(this.state.stage),carryAt:CARRY_AT,bay:BAY};}
  destroy(){this.dead=true;cancelAnimationFrame(this.raf);this.observer.disconnect();this.fork.dispose();for(const c of this.people)c.dispose();this.world.environment?.dispose();this.world.traverse(o=>{if(o instanceof T.InstancedMesh)o.dispose();});disposePlantTree(this.world);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();this.dipper.remove();}

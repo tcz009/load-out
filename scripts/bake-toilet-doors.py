@@ -115,6 +115,8 @@ def bake(ident, k):
         box(lining, a, b, FLOOR, 2.13, back + t, front - .01, 0)
         a, b = sorted((s * hx, s * (abs(k['hinge']) + .015)))
         box(frame, a, b, FLOOR, 2.10, front - .03, k['door'] - .055)
+        a, b = sorted((s * hx, s * (abs(k['hinge']) - .023)))  # the stop it shuts against: no light round the edge
+        box(frame, a, b, FLOOR, 2.10, front - .03, k['door'] - .066, .004)
     box(teal, -hx, hx, FLOOR - .005, 2.16, back, back + t)
     box(lining, -hx + t, hx - t, FLOOR, 2.13, back + t, back + t + .008, 0)
     box(frame, -hx, hx, 2.03, 2.16, front - .03, k['door'] - .055)
@@ -139,7 +141,7 @@ def bake(ident, k):
     box(frame, side - .02, side, .86, .98, cz + .22, cz + .38, .01)
     if wide:  # rails either side of the seat
         for y in (.86,):
-            tube(paint('Rail', (.75, .8, .82), .3, .7), side - .07, y, cz + .05 - .3, .016, .5, 'z')
+            tube(paint('Rail', (.75, .8, .82), .3, .7), side - .07, y, cz + .03, .016, .5, 'z')
             tube(bpy.data.materials['Rail'], sx, sy + .5, back + t + .06, .016, .7, 'x')
     box(lining, side - .13, side, 1.12, 1.3, cz + .2, cz + .36, .02)  # hand gel
 
@@ -151,6 +153,7 @@ def bake(ident, k):
             bpy.ops.object.select_all(action='DESELECT')
             for o in group:
                 mw = o.matrix_world.copy()
+                o.data = o.data.copy()  # the originals share one block of mesh between parts
                 o.parent = None
                 o.matrix_world = mw
                 textured = any(n.type == 'TEX_IMAGE' for n in o.data.materials[0].node_tree.nodes)

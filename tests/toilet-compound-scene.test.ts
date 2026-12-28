@@ -41,6 +41,14 @@ describe.each(SHIFTS.map(p=>p.n))('Toilet Compound shift %i, played through',n=>
   expect(r.notes).toEqual([]);expect(r.state.stage).toBe(COMPLETE);if(hands)expect(r.state.byHand).toBeGreaterThan(SHIFTS[n-1].units.length+10);else expect(r.state.byHand).toBe(0);
  },60000);
 });
+describe('Toilet Compound on a slow machine',()=>{
+ it.each([60,12,2])('%i pictures a second: the crew set the first one in the same time on the clock',async fps=>{
+  vi.useFakeTimers();let now=0;const real=vi.spyOn(performance,'now').mockImplementation(()=>now),pending:(()=>void)[]=[];vi.stubGlobal('requestAnimationFrame',(f:()=>void)=>{pending.push(f);return pending.length;});
+  let state:ToiletState=startShift(initialToilets(),1);const s=await ToiletScene.create(document.createElement('div'),state,{} as never) as any;s.onDrop=(u:any,d:any,by:boolean)=>{state=setDown(state,u,d,by);s.sync(state);};
+  void s.crewDrive();while(!state.done.length&&now<60000){now+=1000/fps;vi.advanceTimersByTime(1000/fps);await Promise.resolve();await Promise.resolve();pending.splice(0).forEach(f=>f());}
+  s.destroy();real.mockRestore();vi.unstubAllGlobals();vi.useRealTimers();expect(state.done).toHaveLength(1);expect(now/1000).toBeLessThan(26);expect(state.over+state.knocks).toBe(0);
+ },30000);
+});
 describe('Toilet Compound, when it goes wrong',()=>{
  const start=async()=>{vi.useFakeTimers();let state:ToiletState={...startShift(initialToilets(),1)};const s=await ToiletScene.create(document.createElement('div'),state,{} as never) as any,events:string[]=[],drops:string[]=[];s.onEvent=(e:string)=>events.push(e);s.onDrop=(u:any,d:any,by:boolean)=>{drops.push(d.result);state=setDown(state,u,d,by);s.sync(state);};
   const run=(sec:number,input:()=>object,stop=()=>false)=>{for(let t=0;t<sec&&!stop();t+=1/30){s.input={throttle:0,steer:0,lift:0,...input()};s.time+=1/30;s.advance(1/30);}},live=s.units[2],h=homeFor(live.unit);Object.assign(s.motion.pose,h);const bot=new ForkliftAssist(trip(live.unit,live.unit.mark));run(20,()=>bot.input(s.motion,live.at,1/30),()=>s.motion.carrying);expect(live.place).toBe('forks');return {s,live,events,drops,run,state:()=>state};};
