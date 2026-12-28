@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 16a84bd1b8b488f3ae9e022471a3197f1e291513",
+  "baseCommit": "working-tree based on 13388355d55f0c07333449e8b5176099d8e902a8",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3204,7 +3204,7 @@
     "gaffer.reaction.forklift_not_bumper": [
       "src/game/jim-reactions.ts:6",
       "src/game/jim-reactions.ts:9",
-      "src/toilets/toilet-job.ts:94"
+      "src/toilets/toilet-job.ts:95"
     ],
     "gaffer.reaction.fence": [
       "src/game/jim-reactions.ts:7"
@@ -3236,11 +3236,11 @@
     ],
     "gaffer.reaction.clean": [
       "src/game/jim-reactions.ts:66",
-      "src/toilets/toilet-job.ts:56"
+      "src/toilets/toilet-job.ts:57"
     ],
     "gaffer.reaction.teabreak": [
       "src/game/jim-reactions.ts:66",
-      "src/toilets/toilet-job.ts:56"
+      "src/toilets/toilet-job.ts:57"
     ],
     "gaffer.easter.tommy_faster": [
       "src/game/jim-reactions.ts:11",
@@ -3480,7 +3480,7 @@
       "src/boom/roof-lamps-shift.ts:68",
       "src/forklift/forklift-frenzy.ts:1954",
       "src/forklift/forklift-frenzy.ts:1956",
-      "src/plant/manual-forklift.ts:102",
+      "src/plant/manual-forklift.ts:108",
       "src/plant/platform-sounds.ts:13",
       "src/scissor/lamp-focus-shift.ts:57",
       "src/site-service/plant-drop-shift.ts:283",
@@ -3521,7 +3521,7 @@
       "src/stadium-exterior/station-visuals.ts:48",
       "src/stadium-exterior/station-visuals.ts:68",
       "src/telehandler/side-job.ts:114",
-      "src/toilets/toilet-job.ts:25",
+      "src/toilets/toilet-job.ts:26",
       "src/ui/audio-mapping.ts:351",
       "src/ui/audio-mapping.ts:398"
     ],
@@ -3551,8 +3551,8 @@
       "src/stadium/stadium-changeover-job.ts:29",
       "src/telehandler/side-job.ts:114",
       "src/telehandler/side-job.ts:171",
-      "src/toilets/toilet-job.ts:25",
-      "src/toilets/toilet-job.ts:89",
+      "src/toilets/toilet-job.ts:26",
+      "src/toilets/toilet-job.ts:90",
       "src/ui/audio-mapping.ts:425",
       "src/venues/venue-job.ts:80"
     ],
@@ -3570,8 +3570,8 @@
       "src/stadium/stadium-changeover-job.ts:29",
       "src/telehandler/side-job.ts:114",
       "src/telehandler/side-job.ts:172",
-      "src/toilets/toilet-job.ts:25",
-      "src/toilets/toilet-job.ts:98",
+      "src/toilets/toilet-job.ts:26",
+      "src/toilets/toilet-job.ts:99",
       "src/ui/audio-mapping.ts:426",
       "src/venues/venue-job.ts:88"
     ],
@@ -3589,7 +3589,7 @@
       "src/forklift/forklift-frenzy.ts:1952",
       "src/hoists/truss-shift.ts:60",
       "src/hoists/truss-shift.ts:130",
-      "src/plant/manual-forklift.ts:102",
+      "src/plant/manual-forklift.ts:108",
       "src/plant/plant-yard.ts:29",
       "src/plant/platform-sounds.ts:13",
       "src/scissor/lamp-focus-shift.ts:57",
@@ -3640,8 +3640,8 @@
       "src/power/power-crew.ts:61",
       "src/site-service/water-round-shift.ts:40",
       "src/site-service/water-round-shift.ts:121",
-      "src/toilets/toilet-job.ts:25",
-      "src/toilets/toilet-job.ts:75"
+      "src/toilets/toilet-job.ts:26",
+      "src/toilets/toilet-job.ts:76"
     ],
     "kit.pallet_jack": [
       "src/site-service/restock-shift.ts:113",
@@ -3676,8 +3676,8 @@
       "src/scissor/lamp-focus-shift.ts:131",
       "src/site-service/signal-round-shift.ts:26",
       "src/site-service/signal-round-shift.ts:57",
-      "src/toilets/toilet-job.ts:25",
-      "src/toilets/toilet-job.ts:94",
+      "src/toilets/toilet-job.ts:26",
+      "src/toilets/toilet-job.ts:95",
       "src/touring/tour-day-job.ts:206",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
@@ -3735,8 +3735,8 @@
       "src/site-service/car-park-shift.ts:250",
       "src/site-service/yellow-folding-shift.ts:74",
       "src/site-service/yellow-folding-shift.ts:132",
-      "src/toilets/toilet-job.ts:25",
-      "src/toilets/toilet-job.ts:91",
+      "src/toilets/toilet-job.ts:26",
+      "src/toilets/toilet-job.ts:92",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.barrier_2": [
@@ -3751,8 +3751,8 @@
       "src/barrier/steelshield-scene.ts:134",
       "src/site-service/yellow-folding-shift.ts:74",
       "src/site-service/yellow-folding-shift.ts:133",
-      "src/toilets/toilet-job.ts:25",
-      "src/toilets/toilet-job.ts:94",
+      "src/toilets/toilet-job.ts:26",
+      "src/toilets/toilet-job.ts:95",
       "src/ui/audio-mapping.ts · impactSoundForEquipment / blueprintPlacementSound"
     ],
     "kit.pallet_1": [
@@ -3814,8 +3814,8 @@
       "src/site-service/plant-drop-shift.ts:83",
       "src/site-service/plant-drop-shift.ts:228",
       "src/site-service/water-round-shift.ts:40",
-      "src/toilets/toilet-job.ts:25",
-      "src/toilets/toilet-job.ts:75",
+      "src/toilets/toilet-job.ts:26",
+      "src/toilets/toilet-job.ts:76",
       "src/ui/app.ts:1158",
       "src/ui/app.ts:4236"
     ],
@@ -3823,8 +3823,8 @@
       "src/rig-prep/rig-prep.ts:64",
       "src/site-service/plant-drop-shift.ts:83",
       "src/site-service/plant-drop-shift.ts:219",
-      "src/toilets/toilet-job.ts:25",
-      "src/toilets/toilet-job.ts:75"
+      "src/toilets/toilet-job.ts:26",
+      "src/toilets/toilet-job.ts:76"
     ],
     "kit.butterfly_latch": [
       "src/barrier/pit-section-crew.ts:152",
@@ -3901,8 +3901,8 @@
       "src/venues/creative-delivery-sound.ts:37"
     ],
     "kit.curtain_slide": [
-      "src/toilets/toilet-job.ts:25",
-      "src/toilets/toilet-job.ts:104",
+      "src/toilets/toilet-job.ts:26",
+      "src/toilets/toilet-job.ts:105",
       "src/ui/audio-mapping.ts:390",
       "src/ui/audio-mapping.ts:438"
     ],
@@ -3926,8 +3926,8 @@
       "src/ui/audio-mapping.ts:435"
     ],
     "kit.sliding_door": [
-      "src/toilets/toilet-job.ts:25",
-      "src/toilets/toilet-job.ts:88",
+      "src/toilets/toilet-job.ts:26",
+      "src/toilets/toilet-job.ts:89",
       "src/ui/audio-mapping.ts:388",
       "src/ui/audio-mapping.ts:436"
     ],
