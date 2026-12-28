@@ -43,6 +43,7 @@ import {LOGISTICS_JOBS,logisticsDone,type LogisticsJob} from './logistics-plan';
 import {KIT_COMPONENT_THUMBNAILS,KIT_MODEL_URLS,type KitModelId} from '../truss/kit-bench';
 import {barrierKey,barrierOrientation,readBarrierProgress,recordBarrierProgress,validBarrierPlacement,type BarrierLevel,type BayChoice} from './barrier-progression';
 import {JobQuality} from '../render/job-quality';
+import {weldStatic,welded} from '../render/scene-performance';
 
 const RACK = new T.Vector3(-3.4,0,2.8);
 type Kind='ped'|'mojo'|'met'|'chapter'|'heras'|'foot';
@@ -209,8 +210,8 @@ class BarrierJob {
   this.view.prepend(this.renderer.domElement);host.append(this.root);
   this.renderer.toneMappingExposure=1.25;
   const yard=barrierYard(job.id,job.level??1,venue);const light=yardLight(this.scene,yard.light,this.renderer);this.quality=new JobQuality('barrier',this.renderer,this.scene,1.65,()=>this.resize());
-  const setting=buildBarrierYard(yard,venue);this.scene.add(setting);this.root.dataset.venueArt=String(setting.userData.venuePieces);
-  void dressing?.then(props=>{if(this.abort.signal.aborted)disposePlantTree(props);else this.scene.add(props);});
+  const setting=buildBarrierYard(yard,venue);this.scene.add(welded(setting));this.root.dataset.venueArt=String(setting.userData.venuePieces);
+  void dressing?.then(props=>{if(this.abort.signal.aborted)disposePlantTree(props);else this.scene.add(welded(props));});
   const base=(size:[number,number,number],pos:[number,number,number],col:string)=>addBox(this.scene,size,pos,col,{shadow:false});
   const gateStructure=new T.Group();this.scene.add(gateStructure);
   for(const x of [-2.18,1.18]){
@@ -233,6 +234,7 @@ class BarrierJob {
    addBox(g,[.22,.095,.107],[dir*1.40,.83,.008],yellow);
    this.gate.push(g);gateStructure.add(g);
   }
+  const before=new Set(this.scene.children);
   if(job.id==='mojo'){
    gateStructure.visible=false;
    const stageKit=(id:typeof STAGE_MODELS[number],x:number,y:number,z:number,w:number,h:number,d:number)=>{
@@ -266,6 +268,8 @@ class BarrierJob {
    for(const x of kitCaseX(job.id,job.level??1))for(const z of [-.55,1.15])addBox(this.scene,[.81,.085,.81],[x,.043,z],'#a98c54');
    if(this.delivery)this.scene.add(this.delivery.root);
   }
+  // The stage and its kit stand still for the whole shift; only their lamps change.
+  weldStatic(this.scene.children.filter(o=>!before.has(o)&&o!==this.delivery?.root),this.scene,new Set(this.stageLights));
   // Only the job's counted stock is on the carrier. Modern pit sections
   // fold and unfold independently, using the same artwork as the flagship.
   if(this.directFork){const canonical=kitModel('review-ped-barrier');if(!canonical)throw new Error('Approved individual PED art unavailable');this.directPed=new PedDirectStockScene(this.scene,canonical,this.directFork,this.audio,job.slots.length,pedBay(job.level??1));this.stack=[...this.directPed.panels];}

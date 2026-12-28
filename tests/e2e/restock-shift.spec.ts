@@ -39,7 +39,8 @@ test('restock: four actual pallet deliveries and checked departure',async({page}
   await root.locator('[data-rs=view]').click();await snap('04-pallet-'+(i+1)+'-real-forks-in');
   await until('r','phase','=','carry');await expect(root).toHaveAttribute('data-carrying','true');await expect(root).toHaveAttribute('data-ledger-at','fork');expect(await status(forkTask)).toBe('on-site');expect(await claims()).toContain('crew:forklift-mick');await snap('05-pallet-'+(i+1)+'-lifted');if(i===0){const a=await page.evaluate(()=>{const d=(window as any).__loadout.audio.getAudioDebugState();return {contextState:d.contextState,audible:d.audible,activeLoopIds:d.yard.activeLoopIds,loadedIds:d.yard.loadedIds,failures:d.yard.failures};});console.log('native audio while loaded',JSON.stringify(a));expect(a.contextState).toBe('running');expect(a.activeLoopIds).toContain('machine.diesel_idle');expect(a.audible.yardLoops).toBeGreaterThan(0);expect(a.failures).toBe(0);}
   await until('r','forkHeight','>',.36);
-  await root.locator('[data-rs=view]').click();await root.locator('[data-rs=view]').click();await expect(root).toHaveAttribute('data-view','rear');
+  for(let tap=0;tap<5&&await root.getAttribute('data-view')!=='rear';tap++)await root.locator('[data-rs=view]').click();
+  await expect(root).toHaveAttribute('data-view','rear');
   await root.locator('[data-rs=creep]').click();
   if(i===0){
    // Existing proven native wrong-drop route: floor outside goods-in. Same

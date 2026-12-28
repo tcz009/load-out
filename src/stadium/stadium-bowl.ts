@@ -54,8 +54,14 @@ function beamBatch(group:T.Group,name:string,beams:{a:T.Vector3;b:T.Vector3;w:nu
 }
 function stripe(g:T.Group,name:string,r0:number,r1:number,y:number,hex:number){const s=new Surface();s.band(r0,r1,y,y,hex);s.build(g,name);}
 const seatColors=[0x853e50,0x783145,0x9b4b5b,0xb3b8bf,0xd6d9da,0x506579];
-export function buildStadiumBowl(g:T.Group){
+/** Which of the bowl's segments are built. `grounds` is the summer changeover's
+ * own track, yard and plaza round the seats. */
+export type BowlPlan=Readonly<{grounds:boolean;open:(i:number)=>boolean;/** All fifteen lower rows, not eight. */far:(i:number)=>boolean;/** Upper seats and roof. */high:(i:number)=>boolean;wall:(i:number)=>boolean}>;
+const CHANGEOVER:BowlPlan={grounds:true,open:isOpen,far:isFar,high:i=>isFar(i)&&!isOpen(i),wall:i=>isFar(i)&&!isOpen(i)};
+export const BOWL_SEGMENTS=SEGMENTS;
+export function buildStadiumBowl(g:T.Group,plan:BowlPlan=CHANGEOVER){
  const ground=material(0x555e62),asphalt=material(0x3d464b),concrete=material(0xa6adb0),steel=material(0xc9d3db,.52),dark=material(0x243645),glass=material(0x466575,.36),white=material(0xf5f2df),yellow=material(0xe0b857);
+ if(plan.grounds){
  box(g,0,-.44,0,122,.8,96,ground,'site-base');
  // Textured mowing bands continue right to the track's inner apron.
  const pitch=new Surface();pitch.band(0,INNER,.024,.024,0x3e7233);pitch.build(g,'track-infield');
@@ -67,6 +73,7 @@ export function buildStadiumBowl(g:T.Group){
  stripe(g,'track-concrete-apron',INNER+TRACK_WIDTH+.14,25.1,.034,0x868d8b);
  // Track crossing markings and a finish gantry on the home straight.
  for(let j=0;j<8;j++){const z=-INNER-(j+.5)*TRACK_WIDTH/8;box(g,-9,.057,z,.07,.009,TRACK_WIDTH/8-.08,white,'finish-line');}
+ }
  const tread=new Surface(),risers=new Surface(),facade=new Surface(),roof=new Surface(),seatBases:Placement[]=[],seatBacks:Placement[]=[],rails:{a:T.Vector3;b:T.Vector3;w:number}[]=[],supports:{a:T.Vector3;b:T.Vector3;w:number}[]=[],lights:Placement[]=[],glazing:Placement[]=[],entrances:Placement[]=[];
  function row(r:number,y:number,i:number,depth:number,upper:boolean){
   const a=bowlPoint(i/SEGMENTS,r,y),b=bowlPoint((i+1)/SEGMENTS,r,y),c=bowlPoint((i+1)/SEGMENTS,r+depth,y),d=bowlPoint(i/SEGMENTS,r+depth,y);
@@ -80,15 +87,15 @@ export function buildStadiumBowl(g:T.Group){
    const w=Math.min(.32,length/n*.91);seatBases.push({x:p.x,y:y+.095,z:p.z,yaw,w,h:.085,d:.29,c});seatBacks.push({x:back.x,y:y+.22,z:back.z,yaw,w,h:.27,d:.065,c});
   }
  }
- for(let j=0;j<15;j++)for(let i=0;i<SEGMENTS;i++)if(!isOpen(i)&&(isFar(i)||j<8))row(25.12+j*.59,.32+j*.34,i,.59,false);
+ for(let j=0;j<15;j++)for(let i=0;i<SEGMENTS;i++)if(!plan.open(i)&&(plan.far(i)||j<8))row(25.12+j*.59,.32+j*.34,i,.59,false);
  // Open concourse band, darker fascia and a separate steep upper tier on the far side.
- const far=(i:number)=>isFar(i)&&!isOpen(i),closed=(i:number)=>!isOpen(i);
+ const far=plan.high,closed=(i:number)=>!plan.open(i);
  tread.band(33.97,35.1,5.25,5.25,0xa8aeae,far);
  facade.band(33.9,33.9,4.65,5.55,0x283b48,far);
  for(let j=0;j<11;j++)for(let i=0;i<SEGMENTS;i++)if(far(i))row(35.1+j*.54,5.8+j*.43,i,.54,true);
  // Architectural outer wall and sheltered concourse. Near low bowl remains a cutaway.
- facade.band(41.1,41.1,.03,11.1,0x64747e,far);
- facade.band(41.25,41.25,2.3,3.4,0x354853,far);
+ facade.band(41.1,41.1,.03,11.1,0x64747e,plan.wall);
+ facade.band(41.25,41.25,2.3,3.4,0x354853,plan.wall);
  facade.band(29.85,29.85,.05,2.8,0x63747a,i=>closed(i)&&!far(i));
  facade.band(41.3,41.3,9.3,10.8,0x283946,far);
  facade.band(41.65,41.65,10.7,11,0xd0d9db,far);
@@ -114,6 +121,7 @@ export function buildStadiumBowl(g:T.Group){
  tread.build(g,'stepped-seating-terraces');risers.build(g,'individual-tier-risers');facade.build(g,'stadium-concourse-and-fascia');roof.build(g,'segmented-roof-membrane');
  batch(g,'individual-seat-bases',seatBases,material(0xffffff));batch(g,'individual-seat-backs',seatBacks,material(0xffffff));batch(g,'entrance-portals',entrances,dark);batch(g,'concourse-glazing',glazing,glass);batch(g,'roof-floodlights',lights,new T.MeshStandardMaterial({color:0xf5f1de,emissive:0xffeacb,emissiveIntensity:.55}));beamBatch(g,'roof-structural-trusses',supports,steel);beamBatch(g,'aisle-handrails',rails,steel);
  // Event service apron, kerbs, marked truck bays and storage strip; existing stock coordinates unchanged.
+ if(plan.grounds){
  box(g,50,.078,8,15,.13,58,asphalt,'logistics-apron');box(g,50,.152,27,13.8,.025,20,material(0x75736a),'tagged-stock-zone');
  for(const x of [42.6,57.4]){box(g,x,.165,8,.10,.015,58,yellow,'yard-perimeter');box(g,x+(x<50?-.55:.55),.09,8,.42,.32,58,concrete,'service-kerb');}
  for(const z of [-18,-10,-3,4,11,18,24,30,36])box(g,50,.172,z,14.7,.018,.095,yellow,'numbered-bay-marking');
@@ -125,6 +133,7 @@ export function buildStadiumBowl(g:T.Group){
  box(g,-8,-.012,40,91,.09,8.5,material(0x747f72),'south-plaza');box(g,-8,.048,35.6,91,.06,.18,concrete,'south-plaza-edge');
  const plazaTrees:Placement[]=[],trunks:Placement[]=[];for(let j=0;j<10;j++){const x=-46+j*8.6;plazaTrees.push({x,y:1.65,z:42.3,yaw:j*.6,w:1.45,h:1.6,d:1.45,c:j%3===0?0x456a45:0x597e4d});trunks.push({x,y:.65,z:42.3,yaw:0,w:.12,h:1.3,d:.12});}batch(g,'plaza-tree-canopies',plazaTrees,material(0xffffff),new T.IcosahedronGeometry(1,1));batch(g,'plaza-tree-trunks',trunks,material(0x75634d));
  for(const x of [-40,-20,0,20]){box(g,x,.44,37,2.3,.72,.55,concrete,'plaza-seat');box(g,x,.86,37,2.4,.16,.64,material(0x45565a),'plaza-bench');}
+ }
  // Units are local fictional model dimensions, not a surveyed architecture scale.
  g.userData.stadiumBowl={seats:seatBases.length,rowsLower:15,rowsUpper:11,trackLanes:8};
 }
