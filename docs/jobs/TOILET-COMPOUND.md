@@ -13,7 +13,7 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 
 ## The shift, in player terms
 1. Open the drawing and see the marks on the grass: rows, door side, accessible ends, way in.
-2. Collect toilets from the delivery and set them down on their marks, one at a time, straight and touching line. **GUESS: moved by forklift or telehandler.**
+2. Collect toilets from the delivery and set them down on their marks, one at a time, straight and touching line. They are driven in by forklift, one on the forks at a time (confirmed by the owner on 28 December 2026).
 3. Put the accessible units at the row ends, on the level side, with clear room at the door.
 4. Set the loose units in the middle.
 5. Put the Heras round it: blocks, panels, then clips last with the podger or rattle gun, as the owner already set out for the Heras job. Leave the way in open.
@@ -37,12 +37,11 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 ## Reuse, do not remake
 - Models: `welfare-portable-wc`, `welfare-access-wc`, `welfare-urinal-pod`, `welfare-handwash-station`, `welfare-water-ibc`, water hoses, Heras panels, blocks and clips.
 - Being made: green cloth for a Heras panel (photo kit).
-- Driving: the telehandler or forklift jobs. Fence: the existing Heras job, not a second fence system.
+- Driving: the existing forklift controls and motion. Fence: the existing Heras job, not a second fence system.
 - Later link: the festival cleaners and visitors can use the finished compound.
 
 ## Questions for the owner
-1. How do toilets come off the lorry and get to their marks: forklift, telehandler, lorry crane or by hand?
-2. Are the loose units in the middle urinals?
-3. Is the fence up before the toilets go in, or after?
-4. Does the cloth go on before or after the clips?
-5. Who does this job: site crew, or the toilet company's own crew?
+1. Are the loose units in the middle urinals?
+2. Is the fence up before the toilets go in, or after?
+3. Does the cloth go on before or after the clips?
+4. Who does this job: site crew, or the toilet company's own crew?
