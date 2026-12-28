@@ -132,7 +132,7 @@ def skinmoves(p,w):
   return {'jawOpen':jaw(p,w),'smile':corners(p,.0085,.0110,-.004)+cheekup(p,.55),'mouthNarrow':corners(p,-.0170,-.001,.010,(.030,.030,.06))+np.array([0,0,.0065])*gau(p,(0,MY,.195),(.035,.020,.05))[:,None],
    'browUp':browmove(p,.0140),'browDown':browmove(p,-.0110,0,.005),
    'grin':corners(p,.0230,.0220,-.0085)+cheekup(p,1.15)+lips_open(p,w,x)+jaw(p,w)*.13,
-   'wink':browmove(p,.0130,1)+browmove(p,-.0170,-1,.006)+cheekup(p,1.05,-1)+np.array([0,.0060,.0125])*gau(p,(-.066,1.4900,.140),(.034,.0150,.06))[:,None]}
+   'wink':browmove(p,.0130,1)+browmove(p,-.0170,-1,.006)+cheekup(p,1.05,-1)+np.array([0,.0060,.0125])*gau(p,(-.066,1.4900,.140),(.034,.0150,.06))[:,None]+np.array([0,-.0040,.0075])*gau(p,(-.066,1.5640,.140),(.036,.0140,.06))[:,None]}
 new=[]
 ha_=np.degrees(np.abs(np.arctan2(SK[:,0],SK[:,2])));hid=((ha_>112)&(SK[:,1]>1.425)&(SK[:,1]<1.500))|((ha_>78)&(SK[:,1]>1.600))|(SK[:,1]>1.634)|(SK[:,1]<1.215);hid[ring<nl+2]=False;ST=ST[~hid[ST].all(1)] # never seen under hair, hat and collar
 new.append([SK,SN,SU,ST,'skin',skinmoves(SK,low)])
@@ -165,7 +165,9 @@ pass
 def browmoves(p,a):
   t=np.clip((np.abs(p[:,0])-.017)/.096,0,1);up=np.array([0,1,0]);arch=np.exp(-((t-.55)/.32)**2)[:,None]
   if a>0:wk=up*(.0070+.0085*arch-.004*(1-ss(0,.3,t))[:,None])
-  else:wk=np.c_[np.full(len(p),.0060)*(1-ss(0,.6,t)),-.0370*(1-ss(0,.9,t))-.0170*arch[:,0]+.0050*ss(.6,1,t),np.full(len(p),.002)]
+  else: # the wink off the icon: low inner end with a little hook, highest a third in from the outer end
+    ki=np.linspace(-.2,1.2,281);ky=np.interp(ki,[0,.13,.33,.50,.68,.82,1],[-.0290,-.0380,-.0300,-.0170,-.0050,-.0030,-.0060]);g_=np.exp(-(np.arange(-24,25)*.005/.045)**2);ky=np.convolve(np.pad(ky,24,'edge'),g_/g_.sum(),'valid')
+    wk=np.c_[np.full(len(p),.0060)*(1-ss(0,.6,t)),np.interp(t,ki,ky),.0040-.0010*t]
   return {'browUp':up*(.0130+.004*arch),'browDown':np.c_[-np.sign(p[:,0])*.004,-.0125+.004*t,np.zeros(len(p))],'wink':wk}
 for x in br:
   y=(x[0]+np.array([0,.0022,0]),*x[1:]);new.append([*y,'tash',browmoves(y[0],1)]);m=mirror(x);new.append([*m,'tash',browmoves(m[0],-1)])
