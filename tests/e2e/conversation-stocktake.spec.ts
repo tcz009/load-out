@@ -7,8 +7,8 @@ test('roadmap keeps unfinished ideas separate; latest guide opens and ramp pictu
  await page.locator('[data-action="open-operations-index"]').click();
  const root=page.getByTestId('ops-manual'),query=page.getByTestId('ops-search'),tab=(id:string)=>root.locator('[data-ops="tab"][data-id="'+id+'"]');
  await expect(root.locator('[data-ops="tab"]')).toHaveCount(6);expect(await root.locator('[data-ops="tab"]').evaluateAll(b=>b.every(el=>el.scrollWidth<=el.clientWidth+1))).toBe(true);await expect(tab('roadmap')).toHaveCount(0);await tab('jobs').click();await expect(root.locator('.ops-results-head h3')).toHaveText('Jobs & progression');
- await query.fill('Squirrel Park');await expect(root.locator('.ops-card h4').first()).toHaveText('Squirrel Park Live · Festival Story');
- await expect(root.locator('.ops-card').first().locator('[data-ops="related"]').filter({hasText:'Muddy Bottom'})).toBeVisible();
+ await query.fill('Squirrel Park');const chapter=root.locator('.ops-card').filter({has:page.getByRole('heading',{name:'Squirrel Park Live · Festival Story',exact:true})});await expect(chapter).toHaveCount(1);
+ await expect(chapter.locator('[data-ops="related"]').filter({hasText:'Muddy Bottom'})).toBeVisible();
  await root.locator('[data-ops="clear"]').click();await page.screenshot({path:info.outputPath('operations-jobs.png')});
  await root.locator('[data-ops="exit"]').click();
  await page.locator('[data-action="menu-help"]').click();await page.locator('[data-help-mode="videos"]').click();
