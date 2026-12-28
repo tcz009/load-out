@@ -98,11 +98,11 @@ export class TeleShift{
  /** How far past the middle of the bay that is; - is short of it. */
  past(){return this.motion.load?this.fall().z-this.c.target:0;}
  /** Where to send the driver: a mark on the ground, or null when the boom is the work. */
- get mark():{x:number;z:number;text:string}|null{
-  const p=this.motion.pose,c=this.c;
-  if(this.phase==='collect'){const l=this.job;return this.motion.entry(l).inserted<-.5?{x:l.x,z:l.z,text:'Pallet'}:null;}
-  if(this.phase==='carry')return this.motion.stowed&&p.z<c.stop-1?{x:LINE,z:c.stop+T9.long,text:'Yellow line'}:null;
-  if(this.phase==='return'&&this.motion.stowed)return this.parked?null:{x:0,z:FOH_PARK_Z,text:'Bay'};
+ get mark():{x:number;z:number;text:string;away:number}|null{
+  const p=this.motion.pose,c=this.c,to=(x:number,z:number,text:string,ahead:number)=>{const n=at(p,ahead?LINE:0,ahead);return {x,z,text,away:Math.hypot(x-n.x,z-n.z)};};
+  if(this.phase==='collect'){const l=this.job;return this.motion.entry(l).inserted<-.5?to(l.x,l.z,'Pallet',T9.pivotZ+T9.arm+T9.tip+PALLET.hz):null;}
+  if(this.phase==='carry')return this.motion.stowed&&p.z<c.stop-1?to(LINE,c.stop+T9.long,'Yellow line',T9.long):null;
+  if(this.phase==='return'&&this.motion.stowed)return this.parked?null:to(0,FOH_PARK_Z,'Bay',0);
   return null;
  }
  guide():string{
@@ -131,7 +131,7 @@ export class TeleShift{
   }
   if(this.phase==='retract'){
    const l=this.job,e=m.entry(l);if(e.inserted>-.02)return 'It is down. Bring the boom back, straight out.';
-   return forkPoint(p,0,T9.tip).z+p.z>c.barrier-BARRIER_HALF&&forkPoint(p,0,T9.tip).z+p.z<c.target-.69&&p.lift<this.clearance(false)-.4?'Raise the empty forks over the barrier, then retract.':'Clear. Retract the boom all the way in.';
+   return forkPoint(p,0,T9.tip).z+p.z>c.barrier-BARRIER_HALF&&p.lift<this.clearance(false)-.4?'Raise the empty forks over the barrier, then retract.':'Clear. Retract the boom all the way in.';
   }
   if(this.phase==='return'){if(!m.stowed)return 'Lower the boom before you drive.';const e=lineUp(p,{x:0,z:FOH_PARK_Z,heading:0}),last=this.delivered>=FOH_LOADS.length;
    if(Math.abs(e.along)<.35&&Math.abs(e.across)<.4)return p.lift>=4||p.reach>.02?'In the bay. Boom right down.':'Stop there.';

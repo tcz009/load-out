@@ -5,6 +5,6 @@ const show=(r:ReturnType<typeof play>)=>JSON.stringify({t:r.t,p:r.s.motion.pose,
 test.each(TELE_CHALLENGES)('$title can be driven from start to finish without a knock',c=>{
  const r=play(c.id,60);expect(r.s.phase,show(r)).toBe('complete');expect(r.log.filter(l=>l.includes('bump'))).toEqual([]);expect(r.s.rough).toBe(false);console.info(c.id,r.t.toFixed(1),'par',c.par);
 });
-test.each([['a slow phone, with keys',12,1],['a very slow picture, with keys',5,1]] as const)('every shift can still be finished on %s',(_,fps,lag)=>{
- for(const c of TELE_CHALLENGES){const r=play(c.id,fps,{keys:true,lag,limit:300});expect(r.s.phase,c.id+' '+show(r)).toBe('complete');}
+test.each([['a slow phone, with keys',12,1,true],['a very slow picture, with keys',5,1,true],['slow reactions, with keys',20,8,true],['slower reactions, on the levers',20,12,false]] as const)('every shift can still be finished on %s',(_,fps,lag,keys)=>{
+ for(const c of TELE_CHALLENGES){const r=play(c.id,fps,{keys,lag,limit:300});expect(r.s.phase,c.id+' '+show(r)).toBe('complete');}
 });

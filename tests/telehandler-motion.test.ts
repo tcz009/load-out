@@ -50,6 +50,12 @@ describe('contact',()=>{
  test('a pallet the forks are only half under will not lift',()=>{
   const s=yard();while(s.motion.entry(s.loads[0]).inserted<.4)s.step(1/60,{...still,throttle:.5});hold(s,1,{});hold(s,1,{lift:1});expect(s.motion.load).toBeNull();expect(s.message).toMatch(/heels/);expect(s.loads[0].y).toBeLessThan(.01);
  });
+ test('forks pulled back against the far side of the barrier can always be raised over it',()=>{
+  const s=yard();s.loads[0].x=5;Object.assign(s.motion.pose,{z:1.7,lift:14,reach:.5});hold(s,3,{lift:-.6});hold(s,4,{reach:-1});expect(s.message).toBe('Raise the empty forks to clear the barrier.');const at0=s.motion.pose.lift;hold(s,2,{lift:1});expect(s.motion.pose.lift).toBeGreaterThan(at0+8);hold(s,6,{reach:-1});expect(s.motion.pose.reach).toBe(0);
+ });
+ test('driven right up to the heels it simply stops, and still lifts from there',()=>{
+  const s=yard();hold(s,8,{throttle:.5});expect(s.motion.entry(s.loads[0]).engaged).toBe(true);expect(s.events.filter(e=>e.kind==='bump')).toEqual([]);hold(s,1,{lift:-1});hold(s,1,{lift:1});expect(s.phase).toBe('carry');
+ });
  test('picked up, the pallet rides on the tines; put down on the ground, it can be taken again',()=>{
   const s=yard();for(let i=0;i<900&&!s.motion.entry(s.loads[0]).engaged;i++)s.step(1/60,{...still,throttle:.5});hold(s,1,{});const before=s.loads[0].y;hold(s,.25,{lift:1});expect(s.phase).toBe('carry');expect(s.loads[0].y-before).toBeLessThan(.4);hold(s,1,{lift:1});
   expect(s.loads[0].y+.096).toBeCloseTo(forkHeight(s.motion.pose),2);const z=s.loads[0].z;hold(s,1,{throttle:-.6});expect(s.loads[0].z).toBeLessThan(z-.2);

@@ -202,7 +202,7 @@ export class TelehandlerSideJob {
   private hud(){
     const s=this.shift,d=this.root.dataset,c=this.scenario,foh=c.surface==='foh',best=this.progress[c.id]?.best;
     d.phase=s.phase;d.scenario=c.id;d.card=this.card;d.paused=String(this.card==='pause');d.ready=String(Boolean(this.fleet));d.driving=String(this.active);d.camera=this.view;d.precision=String(this.controls.creep);if(foh)d.delivered=String(s.delivered);else delete d.delivered;
-    this.field('.pt-drive').hidden=!this.active;this.field('[data-tel-guide]').hidden=this.card!==''||s.phase==='complete';this.field('[data-pt=view]').hidden=!this.active;this.field('[data-pt=view]').textContent='VIEW · '+VIEW_NAMES[this.view];this.field('[data-tel-action=pause]').hidden=!this.active;this.field('[data-tel-handover]').hidden=this.card!==''||s.phase!=='handover';
+    this.field('.pt-drive').hidden=!this.active;this.field('[data-tel-guide]').hidden=this.card!==''||s.phase==='complete';this.field('[data-pt=view]').hidden=!this.active;this.field('[data-pt=view]').innerHTML='VIEW<span> · '+VIEW_NAMES[this.view]+'</span>';this.field('[data-tel-action=pause]').hidden=!this.active;this.field('[data-tel-handover]').hidden=this.card!==''||s.phase!=='handover';
     this.field('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));
     this.field('[data-tel-title]').textContent=c.title;
     const m=this.field('[data-tel-manifest]');m.hidden=!foh||this.card!=='';if(foh)m.textContent=FOH_LOADS.map((l,i)=>(i<s.delivered?'✓ ':'○ ')+l.label).join('  |  ');
@@ -391,8 +391,8 @@ export class TelehandlerSideJob {
     if(this.view==='top'){const n=o(0,0,lerp(2,(f.z+1)/2,this.reach));return {eye:V(n.x,(tall?17:14)*look.zoom,n.z),target:n,fov:50};}
     if(this.view==='side'){const mid=lerp(1.6,(c.target-p.z+f.z)/2-.6,this.reach),away=(tall?11:9.5)*look.zoom*(1+.18*this.reach),y=lerp(1.2,Math.max(1.2,f.y*.7),this.reach);return {eye:turn(o(-away,y+2+look.pitch*3,mid-1.6)),target:o(0,y,mid),fov:tall?62:44};}
     // Behind and to the boom side; as the boom goes out the picture comes round to show how far and how high.
-    const back=(tall?8.6:7)*look.zoom,h=p.heading+Math.PI+look.yaw+.3,e=clamp(.47+look.pitch*.6,.1,1.35),m=o(-.1,1.1,1.2);
-    const low:Shot={eye:V(m.x+Math.sin(h)*back*Math.cos(e),m.y+Math.sin(e)*back,m.z+Math.cos(h)*back*Math.cos(e)),target:o(tall?-.1:0,tall?.7:.9,tall?2.6:2.9),fov:tall?60:50};
+    const back=(tall?10.4:8)*look.zoom,h=p.heading+Math.PI+look.yaw+.44,e=clamp(.5+look.pitch*.6,.1,1.35),m=o(-.1,1.1,1.4);
+    const low:Shot={eye:V(m.x+Math.sin(h)*back*Math.cos(e),m.y+Math.sin(e)*back,m.z+Math.cos(h)*back*Math.cos(e)),target:o(tall?-.05:0,tall?.6:.8,tall?2.5:2.8),fov:tall?58:50};
     if(!this.reach)return low;
     const bay=c.target-p.z,high=Math.max(f.y,c.targetTop*.6),work:Shot={eye:turn(o((tall?-5.6:-5.2)*look.zoom,high+(tall?3.2:2.5)+look.pitch*3,Math.min(f.z,bay)-(tall?5.2:4.3)*look.zoom)),target:o(-.1,lerp(f.y,c.targetTop+.3,.35)+(tall?0:.1),lerp(f.z,bay,.45)),fov:tall?62:52};
     return blendShot(low,work,this.reach);
@@ -453,7 +453,7 @@ export class TelehandlerSideJob {
     this.pose(total);this.frame(total);
     const words=s.message||s.guide();if(words!==this.words){this.words=words;this.field('[data-tel-guide]').textContent=words;}
     if(this.active){const g=this.readout();if(g!==this.gauge){this.gauge=g;this.field('.pt-gauge').innerHTML=g;}}
-    const mark=this.active&&this.view!=='top'?s.mark:null,p=s.motion.pose;if(mark)this.way.show(mark,mark.text+' '+Math.max(1,Math.round(Math.hypot(mark.x-p.x,mark.z-p.z)))+' m',this.camera,this.viewBox.clientWidth,this.viewBox.clientHeight);else this.way.hide();
+    const mark=this.active&&this.view!=='top'?s.mark:null,p=s.motion.pose;if(mark)this.way.show(mark,mark.text+' '+Math.max(1,Math.round(mark.away))+' m',this.camera,this.viewBox.clientWidth,this.viewBox.clientHeight);else this.way.hide();
     const d=this.root.dataset;d.pose=[p.z,p.lift,p.reach,p.x,p.heading].map(n=>n.toFixed(3)).join(',');d.drive=[p.speed,p.steer,p.tilt].map(n=>n.toFixed(3)).join(',');d.loads=s.loads.map(l=>[l.x,l.y,l.z,l.yaw].map(n=>n.toFixed(3)).join(',')).join(';');d.carrying=String(!!s.motion.load);d.time=this.elapsed.toFixed(1);
     this.renderer.render(this.scene,this.camera);d.rendered='true';
   }

@@ -15,7 +15,7 @@ export const T9={half:1.165,long:1.92,top:2.54,axle:1.39,turnAt:-.404,wheelbase:
 /** The machine only travels with the boom in and low. The job has always worked this way. */
 export const STOWED={reach:.035,lift:18} as const;
 /** Pallets in this job: boards on three bearers, with two open slots for the tines. */
-export const PALLET={hx:.48,hz:.42,boards:.096,bearers:[[0,.065],[-.462,.018],[.462,.018]],home:.8} as const;
+export const PALLET={hx:.48,hz:.42,boards:.096,bearers:[[0,.065],[-.462,.018],[.462,.018]],home:.8,/** as far as the tines go in: the heels are there */full:1.14} as const;
 export type TelePose={x:number;z:number;heading:number;speed:number;/** -1 to 1, + to the machine's right */steer:number;/** wheel turn */roll:number;/** boom angle in degrees */lift:number;/** boom reach, 0 in to 1 out */reach:number;/** forks, + tips up */tilt:number;liftRate:number;reachRate:number};
 export type TeleInput={throttle:number;steer:number;lift:number;reach?:number;tilt?:number;creep?:boolean};
 export type Load={id:string;x:number;z:number;/** underside */y:number;yaw:number;height:number;pitch?:number;/** handed over: the forks may leave but not lift it again */kept?:boolean};
@@ -100,8 +100,9 @@ export class TeleMotion{
   p.speed=proportionalDriveSpeed(p.speed,out?0:throttle,dt,this.load?T9.loadedAccel:T9.accel,T9.brake,Math.max(fwd,Math.abs(p.speed)-slow),Math.max(rev,Math.abs(p.speed)-slow),creep||out);
   if(Math.abs(p.speed)>1e-4){
    const front=p.steer*T9.maxSteer,bend=(Math.tan(front)+Math.tan(front*T9.rearSteer))/T9.wheelbase*(lead?.inside?.3:1),go=p.speed*dt,h=p.heading-go*bend,m=forward((h+p.heading)/2),c=at(p,0,T9.turnAt),f=forward(h);
-   const next={...p,heading:wrapAngle(h),x:c.x+m.x*go-f.x*T9.turnAt,z:c.z+m.z*go-f.z*T9.turnAt},id=stops(next);
-   if(id){const hit=Math.abs(p.speed);p.speed=0;
+   const next={...p,heading:wrapAngle(h),x:c.x+m.x*go-f.x*T9.turnAt,z:c.z+m.z*go-f.z*T9.turnAt},home=go>0&&lead?.engaged&&this.entry(near1!,next).inserted>PALLET.full,id=home?null:stops(next);
+   if(home)p.speed=0;
+   else if(id){const hit=Math.abs(p.speed);p.speed=0;
     // The heels meeting the pallet they came for is the end of the run, not a knock.
     if(id==='load'&&lead?.engaged)this.contacts.fresh(id);else this.tell(id,'drive',hit);}
    else{Object.assign(p,next);p.roll+=go/T9.wheel;if(near1&&lead?.inside&&!near1.kept)this.shuffle(near1,Math.abs(go));}
@@ -115,7 +116,7 @@ export class TeleMotion{
    // It keeps doing so on the way out until the tips are off the platform too.
    if((lead?.inside||lead?.square&&near1!.kept&&reach<=0&&lead.inserted>-.65&&lead.inserted<1.2&&Math.abs(lead.level)<.12&&!lever)&&!p.tilt)next.lift=clamp(liftFor(forkHeight(p),next.reach),T9.lowest,this.maxLift);
    const floor=this.load?.006:.012,low=this.lowest(next);if(low<floor&&low<this.lowest(p))next.lift+=Math.asin(clamp((floor-low)/(T9.arm+T9.slide*next.reach),0,1))/RAD;
-   if(next.reach===p.reach)p.reachRate=0;
+   if(next.reach===p.reach||next.reach>p.reach&&lead?.engaged&&this.entry(near1!,next).inserted>PALLET.full)p.reachRate=0;
    else{const id=stops(next);if(id){const hit=Math.abs(p.reachRate)*T9.slide;p.reachRate=0;if(!(id==='load'&&lead?.engaged&&reach>0))this.tell(id,'reach',hit);}
     else{const run=Math.abs(next.reach-p.reach)*T9.slide;p.reach=next.reach;p.lift=next.lift;if(near1&&lead?.inside&&!near1.kept&&p.reachRate>0)this.shuffle(near1,run);}}
   }
@@ -157,6 +158,9 @@ export class TeleMotion{
   }
   const id=stops(next);
   if(!id){p.lift=next.lift;return;}
+  // The end of the boom swings back a little as it rises. Rubbing along something, it slides up it and does not jam.
+  const reach=((T9.arm+T9.slide*p.reach)*Math.cos(p.lift*RAD)/Math.cos(next.lift*RAD)-T9.arm)/T9.slide;
+  if(reach>=0&&reach<=1&&!stops({...next,reach})){p.lift=next.lift;p.reach=reach;return;}
   p.liftRate=0;if(!up&&!this.load&&(id==='load'||id==='platform'))return;// tines at rest on what is under them
   this.tell(id,'lift',.2);
  }

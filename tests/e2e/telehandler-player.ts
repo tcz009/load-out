@@ -10,7 +10,8 @@ export class Fingers{
  static async on(page:Page){return new Fingers(await page.context().newCDPSession(page));}
  private points(){return [...this.down].map(([id,p])=>({...p,id}));}
  async put(id:number,p:Spot){const fresh=!this.down.has(id);this.down.set(id,p);await this.cdp.send('Input.dispatchTouchEvent',{type:fresh?'touchStart':'touchMove',touchPoints:this.points()});}
- async lift(id:number){if(!this.down.delete(id))return;await this.cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:this.points()});}
+ /** The fingers still down are named; the one left out comes up. */
+ async lift(id:number){if(!this.down.delete(id))return;const left=this.points();await this.cdp.send('Input.dispatchTouchEvent',{type:left.length?'touchMove':'touchEnd',touchPoints:left});}
  async all(){this.down.clear();await this.cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});}
 }
 export type Beat='line up'|'forks in'|'pickup'|'carry'|'raise'|'reach'|'landed'|'out'|'home'|'handover'|'finish';
@@ -34,8 +35,8 @@ export async function playShift(page:Page,on:(beat:Beat,delivered:number)=>Promi
   if(Math.abs(v)<.03){await fingers.lift(id);return;}const b=spots[sel]??=await mid(sel),d=(Math.abs(v)**(1/1.3)*.88+.12)*b.h*.25;await fingers.put(id,{x:b.x,y:b.y-Math.sign(v)*d});
  };
  const rest=async()=>{await push(0,0);await lever(2,'.pt-lift:not(.pt-reach)','r','f',0);await lever(3,'.pt-reach','c','z',0);};
- const said=new Set<string>(),tell=async(b:Beat,n:number)=>{if(said.has(b+n))return;said.add(b+n);await on(b,n);};
- let s=await read();const shadow=new TeleShift(teleScenario(s.scenario)),driver=new TeleDriver();let still='',since=Date.now(),crept=0;
+ const said=new Set<string>(),tell=async(b:Beat,n:number)=>{if(said.has(b+n))return;said.add(b+n);await rest();await on(b,n);};
+ let s=await read();const shadow=new TeleShift(teleScenario(s.scenario)),driver=new TeleDriver(true);let still='',since=Date.now(),crept=0;
  try{while(Date.now()<end){
   s=await read();const n=Number(s.delivered??0);
   if(s.phase==='complete'){await rest();await tell('finish',n);return;}
