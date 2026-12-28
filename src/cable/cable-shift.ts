@@ -131,6 +131,7 @@ export class CableShift{
  /** The way the camera should be facing. It comes round slowly, so the stick never swaps over in the hand. */
  private aim():number{
   const j=this.job,me=j.me;if(j.mode==='push')return j.pose.heading;if(j.mode==='guide'||j.mode==='lid')return Math.PI/2-.28;if(j.mode==='slide'){const p=j.s.pieces[j.at];return Math.atan2(p.x-me.x,p.z-me.z);}if(j.mode==='tidy')return j.s.start==='foh'?Math.PI:0;
+  if(j.mode==='pull'&&j.line!.caught){/* Caught: look along the cable, so that stick down is a step back towards it. */const p=j.line!.pts,b=p[Math.max(0,p.length-10)];return Math.atan2(me.x-b.x,me.z-b.z);}
   if(j.mode==='pull'){const end=ENDS[j.far!],way=wideWay(j.s.start!,j.s.cx),north=j.s.start==='foh',ahead=way.find(p=>(north?p.z-me.z:me.z-p.z)>2.6)??end;return Math.atan2((ahead.x-me.x)*.75,ahead.z-me.z);}
   const g=this.goal();return g&&Math.hypot(g.x-me.x,g.z-me.z)>1.3?Math.atan2(g.x-me.x,g.z-me.z):this.yaw;
  }
@@ -138,7 +139,7 @@ export class CableShift{
   const tall=this.camera.aspect<.8,look=this.controls.look,j=this.job,s=j.s,me=j.me;
   if(s.phase==='brief'){const a=this.reduced?.3:Math.sin(this.time*.12);return tall?{eye:V(6.6+a,3.6,30.6),target:V(1.2,-.6,23.6),fov:62}:{eye:V(8.4+a,3.1,29.4),target:V(3.4,.7,23.4),fov:46};}
   if(s.phase==='result'){const a=this.reduced?0:Math.sin(this.showing*.14);return tall?{eye:V(s.cx-4.6,3.3,PATH.z1+3.4+a),target:V(s.cx+2.6,-.9,PATH.z0+1.7),fov:60}:{eye:V(s.cx-4,2.5,PATH.z1+3+a),target:V(s.cx+2.6,.6,PATH.z0+1.6),fov:50};}
-  const to=this.aim(),turn=wrapAngle(to-this.yaw),quick=j.mode==='pull'?.9:2.2;this.yaw=this.cut?to:wrapAngle(this.yaw+clamp(turn,-dt*quick,dt*quick)*Math.min(1,Math.abs(turn)*2+.05));const yaw=this.yaw,push=j.mode==='push',f=push?V(j.pose.x,.8,j.pose.z):V(me.x,1.05,me.z),close=j.mode==='guide'||j.mode==='lid'||j.mode==='slide';
+  const to=this.aim(),turn=wrapAngle(to-this.yaw),quick=j.mode==='pull'?j.line!.caught?1.8:.9:2.2;this.yaw=this.cut?to:wrapAngle(this.yaw+clamp(turn,-dt*quick,dt*quick)*Math.min(1,Math.abs(turn)*2+.05));const yaw=this.yaw,push=j.mode==='push',f=push?V(j.pose.x,.8,j.pose.z):V(me.x,1.05,me.z),close=j.mode==='guide'||j.mode==='lid'||j.mode==='slide';
   if(this.viewMode==='high'){const k=close?0:2.2;return {eye:V(f.x+Math.sin(yaw)*(k-1.6),(close?5.4:tall?13:10.4)*look.zoom,f.z+Math.cos(yaw)*(k-1.6)),target:V(f.x+Math.sin(yaw)*k,0,f.z+Math.cos(yaw)*k),fov:50};}
   const side=this.viewMode==='side',pull=j.mode==='pull';
   if(close){const p=s.pieces[j.at],h=yaw+Math.PI+look.yaw+(side?.9:.35),e=clamp(.72+look.pitch,.15,1.4),d=(tall?3.7:3.1)*look.zoom;return {eye:V(p.x+Math.sin(h)*d*Math.cos(e),Math.sin(e)*d+.3,p.z+Math.cos(h)*d*Math.cos(e)),target:V(p.x,.2,p.z),fov:tall?56:46};}
