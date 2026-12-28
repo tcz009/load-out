@@ -81,10 +81,10 @@ sk=mix(sk,hexl('#120d0c'),s*np.maximum(ss(1.520,1.530,y)*ss(.206,.216,X_),ss(1.4
 RING=np.zeros(len(P1));RING[:NRG*(K+1)]=np.repeat(np.arange(NRG),K+1);rg=(RING[tv]*w).sum(1);lipc=np.where(rg<=3.4,1,ss(6.3,4.7,rg))*s
 sk=mix(sk,hexl('#b4493a')*(1+.18*(noise(np.c_[np.arctan2(x,z)*170,y*30,z*0])-.5))[:,None],lipc*.62);sk=mix(sk,hexl('#6b1f1a'),s*ss(4.1,3.3,rg)*.85);sk=mix(sk,hexl('#4a0f10'),s*(rg<3.0)*ss(3.0,1.6,rg))
 # painted-in depth: the soft warm shadow the icon has round every form
-shade=np.clip(ao/(.80+.15*ew_),0,1)**(1+.6*ew_);shade=np.where(e_,np.maximum(shade,.92*(1-ew_)),shade);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*np.where(l_,np.maximum(shade,.80),shade)[:,None]**1.15)
-sk=mix(sk,hexl('#0d0b0c'),(k1=='skin')*ss(68,73,ta_)*ss(1.532,1.538,p[:,1]));c[sl]=sk[sl];rough[sl]=(.62+.08*(noise(p*240)-.5)-.24*nose-.05*cheek+.06*jaw-.16*lipc)[sl]
+XQ=p[:,0];shade=np.clip(ao/(.80+.15*ew_),0,1)**(1+.6*ew_);shade=np.where(e_,np.maximum(shade,.92*(1-ew_)),shade);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*np.where(l_,np.maximum(shade,.93),np.where(k1=='skin',np.maximum(shade,.80*np.exp(-((np.hypot((np.abs(XQ)-.0580)/.050,(p[:,1]-1.5265)/.044))**6))),shade))[:,None]**1.15)
+sk=sk*(1-np.array([.34,.42,.44])*((k1=='skin')*ss(1.316,1.288,p[:,1]-.10*np.maximum(0,np.abs(p[:,0])-.06))*(p[:,2]>.0))[:,None]);sk=mix(sk,hexl('#0d0b0c'),(k1=='skin')*ss(68,73,ta_)*ss(1.532,1.538,p[:,1]));c[sl]=sk[sl];rough[sl]=(.62+.08*(noise(p*240)-.5)-.24*nose-.05*cheek+.06*jaw-.16*lipc)[sl]
 # lids: lash line, warm fold
-lv=loc(R_LID)[1];up_=lv<.5;v=np.where(up_,lv*2,lv*2-1);lu_=np.abs(loc(R_LID)[0]-.5)*168;lc=mix(sk*np.array([1,.93,.90]),hexl('#1a0f0d'),ss(56,50,lu_)*ss(.17,.11,v)*np.where(up_,1,.35));fo=np.exp(-((v-.40-.05*(lu_/60)**2)/.030)**2)+.6*np.exp(-((v-.60-.05*(lu_/60)**2)/.028)**2);lc=lc*(1-np.array([.13,.19,.22])*(fo*ss(70,40,lu_))[:,None]);c[l_]=lc[l_];rough[l_]=.46
+lv=loc(R_LID)[1];up_=lv<.5;v=np.where(up_,lv*2,lv*2-1);lu_=np.abs(loc(R_LID)[0]-.5)*168;lc=mix(sk*np.array([1,.975,.96]),hexl('#1a0f0d'),ss(56,50,lu_)*ss(.17,.11,v)*np.where(up_,1,.35));fo=np.exp(-((v-.40-.05*(lu_/60)**2)/.030)**2)+.6*np.exp(-((v-.60-.05*(lu_/60)**2)/.028)**2);lc=lc*(1-np.array([.08,.11,.12])*(fo*ss(70,40,lu_))[:,None]);c[l_]=lc[l_];rough[l_]=rough[l_]*0+.62
 # brows, moustache: fine strands, near black
 b=k1=='tash';uu,vv=loc(R_TASH);sn=.45*noise(np.c_[uu*26+1.2*vv,vv*1.6,uu*0])+.55*noise(np.c_[uu*70+1.6*vv,vv*2.2,uu*0+9]);hc=mix(np.repeat(hexl('#080605')[None],len(p),0),hexl('#322d31'),ss(.52,.80,sn))*(.35+.65*np.clip(ao/.75,0,1))[:,None];c[b]=hc[b];H[b]=(sn*.0016)[b];rough[b]=.55
 # eyes
@@ -92,7 +92,7 @@ b=(k1=='eyeL')|(k1=='eyeR');uu,vv=loc(R_EYE);dx,dy=(uu-.5)*2,(.5-vv)*2;r_=np.hyp
 ew=mix(np.repeat(hexl('#f3eee6')[None],len(p),0),hexl('#d79a8c'),ss(.62,.98,r_)*.8);ir=mix(np.repeat(hexl('#40220f')[None],len(p),0),hexl('#7f4b1d'),ss(.35,.75,fib)*ss(.98,.6,q_)*ss(.40,.6,q_));ir=ir*(1+.9*ss(.1,.8,-dy/IR))[:,None];ir=mix(ir,hexl('#120805'),ss(.80,.98,q_));ir=mix(ir,hexl('#040202'),ss(.68,.60,q_))
 e=mix(ew,ir,ss(1.06,.96,q_));e=e*(1-.62*ss(.18,.95,dy/IR)*ss(2.2,1.2,np.abs(dx)/IR))[:,None];e=mix(e,np.ones(3),ss(.21,.14,np.hypot(dx/IR+.34,dy/IR-.38)));c[b]=e[b];rough[b]=.10
 # teeth, tongue
-b=k1=='teeth';tc=hexl('#f4eee2')*(.55+.45*np.clip(ao/.5,0,1))[:,None];c[b]=tc[b];rough[b]=.20
+b=k1=='teeth';xe=np.cumsum([.0160,.0138,.0126,.0114,.0104]);xe=np.r_[0,xe];gp_=np.min([np.abs(np.abs(p[:,0])/np.where(p[:,1]<1.3925,.94,1)-e) for e in xe],0);tc=hexl('#f4eee2')*(.72+.28*np.clip(ao/.5,0,1))[:,None]*(1-np.array([.20,.28,.36])*np.exp(-(gp_/.0007)**2)[:,None]);c[b]=tc[b];rough[b]=.20
 b=k1=='tongue';c[b]=(hexl('#a8433f')*(.8+.4*noise(p*300))[:,None])[b];rough[b]=.4
 o[:,0]=np.clip(.25+.75*ao/.85,0,1);o[(k1=='eyeL')|(k1=='eyeR')|(k1=='teeth'),0]=1;o[:,1]=np.clip(rough,.04,1);o[:,2]=np.where(e_,.85,np.where(sl,.5,0))
 # height to normal
@@ -107,7 +107,7 @@ cr=np.c_[np.clip(wk*(fan+.75*arcs(.055,1))+frown*(z>0),0,1),np.clip(under_+.8*fo
 def sheet(v,fill):a=np.zeros((S,S,3))+fill;a[h]=v;return spread(a,h,8)
 def addtex(data):
   g.views.append(bytearray(data));g.j['bufferViews'].append({'buffer':0,'byteLength':len(data)});g.j['images'].append({'bufferView':len(g.views)-1,'mimeType':'image/jpeg'});t=dict(g.j['textures'][0]);t['source']=len(g.j['images'])-1;g.j['textures'].append(t);return len(g.j['textures'])-1
-tk_=addtex(jpg(srgb(sheet(cr,0))[::2,::2],'fk',80));tc_,tn_,to_=addtex(jpg(srgb(sheet(c,SKIN)),'fc',88)),addtex(jpg(sheet(nm_*.5+.5,[.5,.5,1]),'fn',74)),addtex(jpg(sheet(o,[1,.6,0]),'fo',80))
+tk_=addtex(jpg(srgb(sheet(cr,0))[::2,::2],'fk',80));tc_,tn_,to_=addtex(jpg(srgb(sheet(c,SKIN)),'fc',88)),addtex(jpg(sheet(nm_*.5+.5,[.5,.5,1]),'fn',66)),addtex(jpg(sheet(o,[1,.6,0]),'fo',80))
 m=json.loads(json.dumps(g.j['materials'][1]));m['name']='Jim_Face';m['doubleSided']=True;r=m['pbrMetallicRoughness'];r['baseColorTexture']['index']=tc_;r['metallicRoughnessTexture']['index']=to_;m['normalTexture']['index']=tn_;m['occlusionTexture']['index']=to_;m['emissiveTexture']={'index':tk_};m['emissiveFactor']=[0,0,0];g.j['materials'].append(m);SKIN_MAT=len(g.j['materials'])-1
 # ---- the sheet of hat, hair and moustache: the guide's own relief and strands, in his colours
 S2=int(os.environ.get('JIM_HEAD','1024'));bk=lambda k:np.load(os.path.join(GD,f'bake_head_{k}.npy')).astype(float);bn,bc2=bk('n'),bk('c');S3=len(bn)
@@ -122,6 +122,6 @@ sn=noise(np.c_[q[:,2]*210,q[:,1]*210,q[:,0]*120]);dk_=mix(np.repeat(hexl('#07060
 def sheet2(v,fill):a=np.zeros((S2,S2,3))+fill;a[h2]=v;return spread(a,h2,5)
 def patch(a,v,cx=.9):y0,x0=int(.985*S2),int(cx*S2);a[y0-9:y0+9,x0-20:x0+20]=v;return a
 C2=patch(sheet2(C,hexl('#4a4749')),hexl('#0f2fc4'));O2=patch(sheet2(np.c_[.3+.7*ha,np.where(sh_,.46,np.where(ta,.50,.60)),np.zeros(len(q))],[1,.5,0]),[1,.75,0]);ns=np.where(sh_,.9,1.15)[:,None];gn_=unit(gn_*np.c_[ns,ns,np.ones(len(q))]);N2=patch(sheet2(gn_*.5+.5,[.5,.5,1]),[.5,.5,1])
-C2=patch(C2,hexl('#0d0c0d'),.6);g.image(4,jpg(srgb(C2),'c2',78));g.image(5,jpg(O2[::2,::2],'o2',78));g.image(3,jpg(N2,'n2',72))
+C2=patch(C2,hexl('#0d0c0d'),.6);g.image(4,jpg(srgb(C2),'c2',78));g.image(5,jpg(O2[::2,::2],'o2',78));g.image(3,jpg(N2,'n2',67))
 # --- arms and hands to the same skin
 bq=g.j['meshes'][0]['primitives'][0];bP=g.get(bq['attributes']['POSITION']).astype(float);bU=g.get(bq['attributes']['TEXCOORD_0']);bT=g.get(bq['indices']).ravel().reshape(-1,3).astype(int);_,bl=parts(bP,bT.ravel());arm=np.isin(bl[bT[:,0]],[0,8302]);bc_=lin(bmp(im(1),'bc'));bh,_,_,bp_=uvmap(bP,bU,bT[arm],S);a=bc_[bh];rf=np.median(a,0);sh=np.clip((a/rf).mean(1),.3,1.4)[:,None];q3=bp_[bh].astype(float);na=SKIN*.97*(1+(sh-1)*np.array([.75,.95,1.]))*(1+.10*(noise(q3*90)-.5)+.06*(noise(q3*300)-.5))[:,None];nail=(a[:,2]/a[:,0]>rf[2]/rf[0]*2.0);na[nail]=(na*np.array([1.12,1.12,1.15]))[nail];bc_[bh]=na;NV=lin(np.median(srgb(bc_[381:398,641:658]).reshape(-1,3),0));gy2,gx2=np.mgrid[216:312,248:344];wv=np.where((gx2//3+gy2//3)%2,1.12,.66)*(1+.10*((gx2%2)-.5));tile=NV*wv[...,None];stc=lin(np.median(srgb(bc_[240:260,16:36]).reshape(-1,3),0));bc_[216:312,248:344]=tile;oy,ox=np.mgrid[104:168,320:384];orr=np.repeat(np.repeat(stc[None,None],64,0),64,1);on_=((ox-325)%18)<11;orr[(np.abs(oy-136)<2)&on_]=lin(np.array([.98,.78,.55]));orr[(np.abs(oy-136)==2)&on_]*=.75;bc_[104:168,320:384]=orr;g.image(1,jpg(srgb(bc_),'b2',84));bnm=bmp(im(0),'bn');bnm[214:314,246:346]=[.5,.5,1];bnm[104:168,320:384]=[.5,.5,1];g.image(0,jpg(bnm,'bn2',82));orm_=bmp(im(2),'bo');orm_[214:314,246:346]=[1,.86,0];orm_[104:168,320:384]=[1,.8,0];g.image(2,jpg(orm_,'bo2',80))
