@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 2d4a1fae7a0bafecd214f69b2f20717628bc9d1f",
+  "baseCommit": "working-tree based on 564e5c78f2b1f5ed25fefe29027b6905294fb452",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -3341,7 +3341,7 @@
       "src/plant/plant-yard.ts:31",
       "src/pontoon/pontoon-job.ts:40",
       "src/site-service/car-park-shift.ts:103",
-      "src/site-service/car-park-shift.ts:289",
+      "src/site-service/car-park-shift.ts:294",
       "src/site-service/plant-drop-shift.ts:83",
       "src/site-service/restock-shift.ts:113",
       "src/stadium/stadium-changeover-job.ts:29",
@@ -3656,7 +3656,7 @@
       "src/hoists/truss-shift.ts:135",
       "src/led/led-technician.ts:237",
       "src/site-service/car-park-shift.ts:103",
-      "src/site-service/car-park-shift.ts:250",
+      "src/site-service/car-park-shift.ts:255",
       "src/site-service/plant-drop-shift.ts:83",
       "src/site-service/plant-drop-shift.ts:195"
     ],
@@ -3732,7 +3732,7 @@
       "src/barrier/working-site-shift.ts:489",
       "src/barrier/working-site-shift.ts:506",
       "src/site-service/car-park-shift.ts:103",
-      "src/site-service/car-park-shift.ts:250",
+      "src/site-service/car-park-shift.ts:255",
       "src/site-service/yellow-folding-shift.ts:74",
       "src/site-service/yellow-folding-shift.ts:132",
       "src/toilets/toilet-job.ts:25",
@@ -3915,7 +3915,7 @@
       "src/game/audio.ts:116",
       "src/pontoon/pontoon-job.ts:40",
       "src/site-service/car-park-shift.ts:103",
-      "src/site-service/car-park-shift.ts:250",
+      "src/site-service/car-park-shift.ts:255",
       "src/site-service/restock-shift.ts:113",
       "src/site-service/restock-shift.ts:216",
       "src/site-service/sort-cage-round-shift.ts:32",

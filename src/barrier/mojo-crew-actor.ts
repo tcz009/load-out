@@ -24,12 +24,12 @@ export function makeMojoCrew(role:'crew'|'steward'|'performer'|'effects'|'steels
   const wear=(skin:T.Object3D|null)=>{worn?.removeFromParent();worn=skin;if(skin)root.add(skin);for(const o of plain)o.visible=!skin;};
   /** `gait` is a ground stride in the actor's own frame, so feet can be planted
    * in any travel direction; `hands` puts each wrist (left, right) on a point. */
-  function pose(phase:number,walking:boolean,crouch:number,reach:number,gripHeight=.76,extra?:{gait?:{x:number;z:number};hands?:readonly T.Vector3[];/** feet planted; how far the shoulders come forward. Giving it, even 0, bends the body at real hips and knees */lean?:number}){
+  function pose(phase:number,walking:boolean,crouch:number,reach:number,gripHeight=.76,extra?:{gait?:{x:number;z:number};hands?:readonly T.Vector3[];/** radians a 3D person leans back against what they carry */back?:number;/** feet planted; how far the shoulders come forward. Giving it, even 0, bends the body at real hips and knees */lean?:number}){
    const lean=T.MathUtils.clamp(extra?.lean??0,0,.28),low=.22*crouch,bob=walking?Math.abs(Math.sin(phase))*.025:0;torso.position.y=bob-low;torso.rotation.x=.12*crouch;torso.position.z=-.08*crouch+lean;
    // Jobs that give a lean bend at the hip joint, so the trousers stay on the legs however low the crew go.
    const joined=extra?.lean!==undefined,hipY=HIP-low+bob,hipZ=-.08*crouch+lean*.25,bend=Math.min(MAX_BEND,Math.asin(Math.min(1,(.135*crouch+lean*.75)/(SHOULDER-HIP))));
    if(joined){torso.rotation.x=bend;torso.position.set(0,hipY-HIP*Math.cos(bend),hipZ-HIP*Math.sin(bend));}
-   Object.assign(posture,{walking,strides:!extra?.gait,reach,low,bend:torso.rotation.x});
+   Object.assign(posture,{walking,strides:!extra?.gait,reach,low,bend:torso.rotation.x-(extra?.back??0)});
   
    for(const l of limbs){const q=actorLimbPose(l.side,phase,walking),v=(p:readonly number[])=>new T.Vector3(p[0],p[1]+bob,p[2]);const shoulder=joined?new T.Vector3(q.shoulder[0],hipY+(SHOULDER-HIP)*Math.cos(bend),hipZ+(SHOULDER-HIP)*Math.sin(bend)):v(q.shoulder).add(new T.Vector3(0,-low,.055*crouch+lean)),hip=v(q.hip).add(new T.Vector3(0,-low,-.08*crouch+lean*.25));const foot=new T.Vector3(...q.foot),ankle=v(q.ankle),knee=v(q.knee).add(new T.Vector3(0,-low*.42,.19*crouch));
     if(extra?.gait&&walking){const s=l.side*gaitSwing(phase),gx=extra.gait.x*s,gz=extra.gait.z*s,up=q.foot[1];foot.x=q.foot[0]+gx;foot.z=gz;ankle.x=foot.x;ankle.z=gz;knee.x=l.side*.097+gx*.48;knee.z=gz*.48+up*.9+.015+.19*crouch;}
