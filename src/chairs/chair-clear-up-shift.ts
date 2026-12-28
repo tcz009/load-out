@@ -224,7 +224,7 @@ export class ChairClearUpShift{
  /** Where to go next, when it is not already under the player's hands. */
  private next():{at:Point;y?:number;text:string}|null{
   const j=this.job,h=j.h,me=h.me,m=(p:Point,t:string,y=1.2)=>({at:p,y,text:t+' · '+Math.max(1,Math.round(gap(me,p)))+' m'}),near=(l:readonly Point[])=>[...l].sort((a,b)=>gap(a,me)-gap(b,me))[0];if(j.aim||j.offer())return null;
-  if(h.push==='trolley'){const d=j.dock();return d&&!j.fit(d).on?m(d.pose,j.loaded.length&&h.stage!=='rows'?'Bay':'Marks',.3):null;}if(h.push==='bin')return m(BIN_OUT,'Doors',.4);
+  if(h.push==='trolley'){const d=j.dock();return d&&!j.fit(d).on&&gap(d.pose,h.trolley)>1.6?m(d.pose,j.loaded.length&&h.stage!=='rows'?'Bay':'Marks',.3):null;}if(h.push==='bin')return m(BIN_OUT,'Doors',.4);
   switch(h.stage){
    case 'litter':if(h.sack>=SACK||!h.litter.length)return m(h.bin,'Bin',1.3);{const l=near(h.litter.map(i=>j.litterAt(i)));return l&&gap(l,me)>2.4?m(l,'Rubbish'):null;}
    case 'chairs':{if(j.hands.length){const p=near(j.places().map(s=>j.poseOf(s)));return p?m(p,'Stack here',.6):null;}const d=j.dock();if(d&&!j.places().length||d&&!loose(h).length)return m(handleOf(h.trolley),'Stack mover');const c=near(loose(h));return c&&gap(c,me)>2.4?m(c,'Chair'):null;}
@@ -241,7 +241,7 @@ export class ChairClearUpShift{
   if(this.finale>=0){const b=[0,1,2].map(i=>this.reduced||this.finale>.5+i*.55?0:1);if(b.some((n,i)=>n!==this.banks[i])){this.banks=b;this.hall.lights(b);if(this.finale<4)this.yard('machine.lift_stop',.3,1.5);}if(this.finale>CARD_AT&&!this.told.has('card')){this.told.add('card');this.hud();}}
   this.hall.sync(gone,j,this.time,this.reduced,this.active);this.sound();
   if(this.root.dataset.aim!==String(aim)){this.root.dataset.aim=String(aim);this.hud();}
-  const o=this.active?j.offer():null,label=aim?'DROP IT':o?.label??'',b=q<HTMLButtonElement>('.sl-clamp');if(label!==this.label){this.label=label;b.classList.toggle('idle',!label);if(label){setText(b.querySelector('b')!,label);(b.querySelector('small')!.firstChild as Text).data=aim?'TAP':'HOLD';b.setAttribute('aria-label',aim?'Drop the chair':'Hold to '+label.toLowerCase());}}
+  const o=this.active?j.offer():null,label=aim?'DROP IT':o?.label??'',b=q<HTMLButtonElement>('.sl-clamp');if(label!==this.label){this.label=label;b.classList.toggle('idle',!label);if(label){setText(b.querySelector('b')!,label);(b.querySelector('small')!.firstChild as Text).data=aim?'TAP':label==='LET GO'?'NOW':'HOLD';b.setAttribute('aria-label',aim?'Drop the chair':label==='LET GO'?'Let go now':'Hold to '+label.toLowerCase());}}
   const off=q<HTMLElement>('.cc-off');off.hidden=!aim||!this.active;if(aim){const e=j.off(),d=Math.hypot(e.x,e.z),fit=d<SQUARE?'square':d<CATCH?'near':'far';off.dataset.fit=fit;const t=fit==='square'?'SQUARE':Math.round(d*100)+' cm off';setText(off,t);}
   const words=this.save.phase!=='work'?'':this.noteTime>0&&!aim?this.note:this.guide();if(words!==this.words){this.words=words;setText(q('.pt-step'),words);}if(this.soundOpen)placeSoundPanel(this.root);
   if(j.held!==this.lastTurn){this.lastTurn=j.held;q<SVGElement>('.sl-turn').style.strokeDashoffset=String(100-j.held*100);}
