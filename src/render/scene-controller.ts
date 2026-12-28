@@ -472,7 +472,8 @@ export class SceneController {
       // Short phone stages (notably 320x568 after the new Gaffer strip) need a
       // few pixels of downward guard so the top-left cargo corner clears the
       // layer buttons. This moves the whole fitted load, it does not crop it.
-      const guard = Math.min(20, (380 - this.height) * 0.25);
+      // At 320x568 this leaves about 8 px above the corner and 9 px below the bed.
+      const guard = Math.min(26, (380 - this.height) * 0.25);
       this.camera.setViewOffset(this.width, this.height, 0, -guard, this.width, this.height);
     } else {
       this.camera.clearViewOffset();

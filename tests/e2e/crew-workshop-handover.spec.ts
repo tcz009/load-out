@@ -26,6 +26,13 @@ test('all five Barrier Crew shifts, correct piece sequence and replay', async ({
       await expect(job).toHaveAttribute('data-placed', String(i), {timeout:45_000});
     }
     await expect(job.getByText(finish,{exact:true})).toBeVisible();
+    // The peds go back in their pack and off on the forks before the shift is over.
+    if(id==='ped'){
+      await job.getByRole('button',{name:'Begin get-out',exact:true}).click();
+      for(let i=1;i<=count;i++){await job.getByRole('button',{name:'Return barrier',exact:true}).click();await expect(job).toHaveAttribute('data-ped-stock-count',String(i),{timeout:60_000});}
+      await job.getByRole('button',{name:'Secure returned pack',exact:true}).click();await job.getByRole('button',{name:'Collect PED pack',exact:true}).click();
+      await expect(job).toHaveAttribute('data-phase','complete',{timeout:60_000});
+    }
     await job.getByRole('button',{name:'Play again'}).click();
     await expect(job).toHaveAttribute('data-placed','0');
     await job.getByRole('button',{name:'Back to shifts'}).click();

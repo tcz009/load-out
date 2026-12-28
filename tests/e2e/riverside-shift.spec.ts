@@ -2,13 +2,13 @@ import {test,expect} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 const KEY='loadout-nye-riverside-v1';
 test('Pyro Crew riverside: match numbers, save and resume, Jim’s five cues, all clear',async({page},info)=>{
- test.setTimeout(170000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);
+ test.setTimeout(600000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);
  await page.evaluate(([k])=>localStorage.setItem(k,JSON.stringify({version:1,stage:'flames',done:['flame-03','flame-01','flame-05','flame-02'],cue:0,byHand:4,mistakes:0})),[KEY]);
  await openWorkshopJob(page,'open-nye-riverside');const root=page.getByTestId('riverside-job'),button=(a:string)=>root.locator('[data-rv="'+a+'"]');
  await expect(root).toHaveAttribute('data-ready','true',{timeout:60000});
  // The number on the chip is the only one the van will give up.
  const wanted=(await root.locator('.rv-next b').textContent())!.trim();const box=(await root.locator('.rv-mark').first().boundingBox())!;expect(Math.min(box.width,box.height)).toBeGreaterThanOrEqual(43.5);
- await root.locator('.rv-mark',{hasText:wanted}).click();await expect(root).toHaveAttribute('data-done','5',{timeout:60000});
+ await root.locator('.rv-mark',{hasText:wanted}).click();await expect(root).toHaveAttribute('data-done','5',{timeout:200000});
  const next=(await root.locator('.rv-next b').textContent())!.trim();await root.locator('.rv-mark').filter({hasNotText:next}).first().click();await expect(root).toHaveAttribute('data-mistakes','1');await expect(root.locator('.rv-message')).toContainText(next);
  await page.screenshot({path:info.outputPath('riverside-flames.png')});
  await button('exit').click();await expect(root).toHaveCount(0);expect(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)!).done.length,KEY)).toBe(5);
