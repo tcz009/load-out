@@ -27,7 +27,7 @@ export class ChairClearUpShift{
  readonly root:HTMLElement;
  private save:ChairSave;private job:ChairJob;private hand:ChairHand|null=null;private assistOn=false;
  private scene=new T.Scene();private camera=new T.PerspectiveCamera(50,1,.1,60);private renderer:T.WebGLRenderer;private quality:JobQuality;private view:HTMLElement;private hall:ChairHall;private abort=new AbortController();private observer:ResizeObserver;private voice:ChapterVoice;private controls:DriveControls;private way:WayMarker;
- /** a tap over before the next picture still counts */private tapped=false;private holding=false;private pointers=new Set<number>();private letting=false;/** a thumb that was already on the stick when a chair came up over the stack */private stale=false;private wasLooking=false;private fresh=false;private kept={yaw:0,pitch:0,zoom:1};
+ /** a tap over before the next picture still counts */private tapped=false;private holding=false;private pointers=new Set<number>();private letting=false;/** a thumb that was already on the stick when a chair came up over the stack */private stale=false;private staleFor=0;private wasLooking=false;private fresh=false;private kept={yaw:0,pitch:0,zoom:1};
  private above=false;private eye=V(0,5,10);private target=V(0,0,0);private up=V(0,1,0);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private close=0;/** which way the picture faces: 0 towards the stage, half a turn towards the doors */private face=0;private grip=.004;
  private note='';private noteTime=0;private words='';private gauge='';private label='';private lastTurn=-1;private time=0;private publish=0;private keepIn=1;private soundOpen=false;private dead=false;private pick:1|2|3;private reduced:boolean;private calls=0;private tris=0;
  /** Seconds into the lights going off; below zero when it is not running. */
@@ -103,11 +103,11 @@ export class ChairClearUpShift{
   if(!this.active)return;const j=this.job,had=!!j.aim,raw=this.controls.read(),looking=this.controls.looking;let input:Input;
   if(this.assistOn){this.hand??=new ChairHand();input=this.hand.next(dt,j);if(this.hand.lost){this.crewOff();this.quick=0;this.root.querySelector('.cc-cut')!.classList.add('on');return;}}
   else{
-   const push=Math.hypot(raw.steer,raw.throttle);if(push<.15)this.stale=false;const w=this.across(raw.steer,raw.throttle,this.facing);input={x:this.stale?0:w.x,z:this.stale?0:w.z,act:this.holding||this.pointers.size>0||this.tapped,letGo:this.letting};
+   const push=Math.hypot(raw.steer,raw.throttle);if(push<.15||!had&&(this.staleFor-=dt)<0)this.stale=false;const w=this.across(raw.steer,raw.throttle,this.facing);input={x:this.stale?0:w.x,z:this.stale?0:w.z,act:this.holding||this.pointers.size>0||this.tapped,letGo:this.letting};
    if(had){const l=this.controls.look,d=this.across(-l.yaw/.006*this.grip,-l.pitch/.003*this.grip,this.face);if(looking&&!this.wasLooking)this.fresh=true;if(this.fresh){input.dx=d.x;input.dz=d.z;if(!looking&&this.wasLooking)input.release=true;}this.controls.look={yaw:0,pitch:0,zoom:1};}
   }
   this.letting=this.tapped=false;this.wasLooking=looking;j.step(dt,input);
-  if(!had&&j.aim){this.stale=true;this.fresh=false;this.kept={...this.controls.look};this.controls.look={yaw:0,pitch:0,zoom:1};this.yard('kit.velcro',.12,1.7);}else if(had&&!j.aim){this.stale=true;this.controls.look={...this.kept};}
+  if(!had&&j.aim){this.stale=true;this.fresh=false;this.kept={...this.controls.look};this.controls.look={yaw:0,pitch:0,zoom:1};this.yard('kit.velcro',.12,1.7);}else if(had&&!j.aim){/* a moment's grace, so a nudge does not become a stride; after that a held key walks */this.stale=true;this.staleFor=.45;this.controls.look={...this.kept};}
   this.hear();
   if(j.h.stage==='count'&&j.h.short)this.shortFor+=dt;if((this.keepIn-=dt)<=0){this.keepIn=1;this.keep();}
  }
