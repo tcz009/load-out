@@ -492,6 +492,8 @@ test.describe('Audio v1 — gameplay + settings integration', () => {
     test.setTimeout(180_000);
     await boot(page);
     await page.locator('[data-action="nav-settings"]').click(); // unlock audio
+    // Sound is on test here, not graphics: on a slow drawing machine Jim cannot reach his mark in time to speak.
+    await page.locator('[data-action="set-quality"][data-quality="low"]').click();
     // Unlock job 7 (Cable Tangle: has cable_trunk, transit van) via debug progress, then use the real UI.
     await page.evaluate(() => (window as any).__loadout.debugSetProgress(6));
     await page.locator('[data-action="nav-home"]').click();
