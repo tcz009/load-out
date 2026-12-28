@@ -33,7 +33,7 @@ const CAST:readonly Pick<StagePerformer,'act'|'name'|'look'|'instrument'>[]=[
 ];
 export class RoofVenue{
  readonly root=new T.Group();readonly lamps=new Map<number,LampRig>();readonly sun=new T.DirectionalLight(0xfff1d8,3);private hemi=new T.HemisphereLight(0xdfeeff,0x6f7a52,1.5);private stageLight=new T.PointLight(0xffc890,0,16,1.6);
- private sky:T.Mesh<T.SphereGeometry,T.ShaderMaterial>;private stars=nightSky(9,85);private fog=new T.Fog(0xc4d9e6,34,120);private bits:{dispose():void}[]=[];private paint=paintedMaterial();private blocks=new Map<BlockKind,T.InstancedMesh[]>();
+ private sky:T.Mesh<T.SphereGeometry,T.ShaderMaterial>;private stars=nightSky(9,85);private fog=new T.Fog(0xc4d9e6,34,120);private bits:{dispose():void}[]=[];private paint=paintedMaterial();/** black lamps against black cloth need a little light of their own */private black=Object.assign(paintedMaterial(.5,.2),{emissive:new T.Color(0x2b3743)});private blocks=new Map<BlockKind,T.InstancedMesh[]>();
  private shiftBits=new T.Group();private marks=new Map<number,T.Group>();private bay=new T.Group();private parks:T.Group[]=[];private ring:T.Mesh;private bull:T.Mesh;private ghost=new T.Group();private ghostPaint=new T.MeshBasicMaterial({color:0xffce49,transparent:true,opacity:.9,depthTest:true,toneMapped:false,fog:false});private washes:{cone:T.Mesh;pool:T.Mesh}[]=[];
  private players:ReturnType<typeof createStagePerformers>|null=null;private crowds:ReturnType<typeof raverCrowd>[]=[];private playing='';private level=0;private stage=new T.Group();private skin=new T.Group();private wires=new Map<number,{plugged:T.Object3D;loose:T.Object3D;bond:T.Object3D}>();private homes=new Map<number,T.Vector3>();
  /** Left and right front tower with its speakers. */private wings=[0,1].map(()=>({group:new T.Group(),paint:Object.assign(paintedMaterial(),{transparent:true,depthWrite:false}),show:1}));
@@ -96,7 +96,7 @@ export class RoofVenue{
  lid(on:boolean){this.skin.visible=on;}
  private put=(id:ArtId,x:number,y:number,z:number,yaw=0,sx=1,sy=1,sz=1)=>{const g=this.art[id].clone(true),b=new T.Box3().setFromObject(g),c=b.getCenter(V(0,0,0)),o=new T.Group();g.position.set(g.position.x-c.x,g.position.y-b.min.y,g.position.z-c.z);o.add(g);o.position.set(x,y,z);o.rotation.y=yaw;o.scale.set(sx,sy,sz);return o;};
  /** The lamp's many small parts become one for the yoke and one for the body; the lens keeps its glow. */
- private trim(l:LampRig){for(const g of [l.pan.children[0],l.tilt.children[0]]){const glass=g.children.filter(o=>((o as T.Mesh).material as T.MeshStandardMaterial).roughness===.3);glass.forEach(o=>{o.removeFromParent();o.castShadow=false;});if(g.children.length)fuse(g,this.paint);g.add(...glass);}}
+ private trim(l:LampRig){for(const g of [l.pan.children[0],l.tilt.children[0]]){const glass=g.children.filter(o=>((o as T.Mesh).material as T.MeshStandardMaterial).roughness===.3);glass.forEach(o=>{o.removeFromParent();o.castShadow=false;});if(g.children.length)fuse(g,this.black);if(glass.length)g.add(...glass);}}
  /** One draw for plainly coloured things; one for each material when there is a picture on it. */
  private solid(g:T.Object3D){
   const plain=new T.Group(),rest=new T.Group();g.updateMatrixWorld(true);const list:T.Mesh[]=[];g.traverse(o=>{if(o instanceof T.Mesh)list.push(o);});const back=g.matrixWorld.clone().invert();
@@ -133,13 +133,13 @@ export class RoofVenue{
  /** Evening: a player on the mark of every lamp that is fixed, and the field full of people. */
  show(ids:readonly number[]){
   const key=ids.join();if(key===this.playing)return;this.playing=key;for(const c of this.crowds)c.group.visible=ids.length>0;this.players?.group.removeFromParent();for(const o of this.players?.owned??[])o.dispose();this.players=null;const on=ids.length>0;this.shiftBits.visible=!on;this.bay.visible=!on;
-  for(const [k,list] of this.blocks)for(const s of list)if(on)s.visible=k==='barrier'||k==='sub';else s.visible=s.count>0;if(!on)return;
+  for(const [k,list] of this.blocks)for(const s of list)if(on)s.visible=k==='barrier';else s.visible=s.count>0;if(!on)return;
   this.players=createStagePerformers(ids.map(id=>{const l=LAMPS[id-1];return {...CAST[id-1],at:[l.mark.x,STAGE.y,l.mark.z-.05] as const};}));this.players.equip(id=>{const g=this.art[id==='band-bass'?'bassist':'guitar'].clone(true);return g;});this.root.add(this.players.group);
   if(!this.crowds.length)for(let k=0;k<2;k++){const people:{position:T.Vector3;seated:boolean}[]=[];for(let row=0;row<9;row++)for(let i=0;i<20;i++)if((row+i)%2===k){const a=Math.sin(row*127.1+i*311.7)*43758.5,q=a-Math.floor(a);people.push({position:V(-10.4+i*1.08+(q-.5)*.5,0,2.6+row*1.02+(q*7%1-.5)*.4),seated:false});}const c=raverCrowd(people,31+k);c.reveal(1);this.crowds.push(c);this.root.add(c.group);this.bits.push(...c.owned);}
  }
  dance(time:number,level:number,still:boolean){this.players?.pose(time,still);this.crowds.forEach((c,i)=>{c.group.position.y=still?0:Math.max(0,Math.sin(time*7.2+i*Math.PI))*.07*level;});}
  follow(x:number,z:number){this.sun.target.position.set(x,2,z);this.sun.position.set(x+9-this.level*2,20-this.level*12,z+15);}
- dispose(){for(const o of this.players?.owned??[])o.dispose();for(const list of this.blocks.values())for(const m of list)m.dispose();for(const l of this.lamps.values())l.spot.dispose();this.sun.shadow.dispose();disposePlantTree(this.root);for(const g of Object.values(this.art))disposePlantTree(g);for(const o of this.bits)o.dispose();this.paint.dispose();this.ghostPaint.dispose();for(const w of this.wings)w.paint.dispose();}
+ dispose(){for(const o of this.players?.owned??[])o.dispose();for(const list of this.blocks.values())for(const m of list)m.dispose();for(const l of this.lamps.values())l.spot.dispose();this.sun.shadow.dispose();disposePlantTree(this.root);for(const g of Object.values(this.art))disposePlantTree(g);for(const o of this.bits)o.dispose();this.paint.dispose();this.black.dispose();this.ghostPaint.dispose();for(const w of this.wings)w.paint.dispose();}
 }
 /** Like fuse, but the shapes belong to the loaded art and are left alone. */
 function fuseCopy(g:T.Object3D,paint:T.Material){const copy=new T.Group();copy.add(...[...g.children].map(o=>{const m=o as T.Mesh;m.geometry=m.geometry.clone();return m;}));return fuse(copy,paint);}

@@ -9,7 +9,7 @@ export type Shot={eye:T.Vector3;target:T.Vector3;fov:number};
  * working at. `mark` null looks straight ahead. The mark sits right of the middle
  * and the work left of it, so a beam between them stays in the picture. */
 export function overShoulder(p:{x:number;z:number;heading:number;floor:number},work:{x:number;y:number;z:number},mark:boolean,tall:boolean,zoom=1,/** which shoulder: 1 right, -1 left */side:1|-1=1):Shot{
- const o=(x:number,y:number,z:number)=>{const q=at(p,x*side,z);return new T.Vector3(q.x,y,q.z);},far=Math.hypot(work.x-p.x,work.z-p.z),away=clamp((far-5.5)/6,0,1),back=lerp(.85,1.4,away),eye=o(tall?lerp(-.92,-.6,away):-.95,p.floor+2.35,-back);
+ const o=(x:number,y:number,z:number)=>{const q=at(p,x*side,z);return new T.Vector3(q.x,y,q.z);},far=Math.hypot(work.x-p.x,work.z-p.z),away=clamp((far-5.5)/6,0,1),back=lerp(.85,1.4,away),/* the left has the control box: come in over it */near=side<0?.72:1,eye=o((tall?lerp(-.92,-.6,away):-.95)*near,p.floor+2.35,-back);
  const flat=Math.hypot(work.x-eye.x,work.z-eye.z),yaw=Math.atan2(work.x-eye.x,work.z-eye.z)+(tall?.085:.13)*side,drop=eye.y-work.y;
  return {eye,target:mark?new T.Vector3(eye.x+Math.sin(yaw)*flat,work.y+drop*(tall?.1:.12),eye.z+Math.cos(yaw)*flat):o(0,p.floor+.4,4),fov:((tall?70:50)-(far-6)*1.1)*zoom};
 }

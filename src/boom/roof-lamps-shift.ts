@@ -219,7 +219,7 @@ export class RoofLampsShift{
   if(this.save.phase==='brief'){const a=this.reduced?.4:this.time*.09;return tall?{eye:V(8.4+Math.sin(a)*1.1,3.2,21.6),target:V(9.2,.2,8),fov:60}:{eye:V(5.6+Math.sin(a)*1.3,3.1,21.4),target:V(10.6,1.7,6),fov:52};}
   const b=this.motion.basket,l=this.lamp,up=ease((p.raise-.02)/(CLEAR+.12));let low:Shot;
   if(this.viewMode==='top'){const f=up>.5?V((b.x+p.x)/2,0,(b.z+p.z)/2):o(0,0,1);return {eye:V(f.x,(tall?21:17)*look.zoom,f.z+.03),target:f,fov:46};}
-  if(this.viewMode==='basket'){const h=b.heading+look.yaw,f=V(b.x-Math.sin(b.heading)*.16,b.floor+1.78,b.z-Math.cos(b.heading)*.16);low={eye:f,target:V(f.x+Math.sin(h)*4,f.y-(up>.5?.1:.9)-look.pitch*3,f.z+Math.cos(h)*4),fov:tall?74:62};if(!(this.seated&&this.act==='clamp'))return low;}
+  if(this.viewMode==='basket'){const h=b.heading+look.yaw,w=ease(up),q=at(b,.42*(1-w),lerp(.16,.34,w)),f=V(q.x,b.floor+1.74,q.z);low={eye:f,target:V(f.x+Math.sin(h)*4,f.y-(up>.5?.1:.9)-look.pitch*3,f.z+Math.cos(h)*4),fov:tall?74:62};if(!(this.seated&&this.act==='clamp'))return low;}
   else{const d=(tall?9.2:7.6)*look.zoom,h=p.heading+Math.PI+look.yaw+.24,e=clamp(.33+look.pitch,.06,1.35),f=o(0,1.7,0);low={eye:V(f.x+Math.sin(h)*d*Math.cos(e),f.y+Math.sin(e)*d+.5,f.z+Math.cos(h)*d*Math.cos(e)),target:o(0,tall?1.1:1.5,tall?2:2.4),fov:tall?60:50};}
   if(!up)return low;
   // Behind the basket as it faces the stage, on the side away from the boom, low enough to see what is over its head.

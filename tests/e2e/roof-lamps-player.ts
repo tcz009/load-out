@@ -39,10 +39,10 @@ export class Thumbs{
  * reads only what the scene publishes about itself and never presses "Crew does it". */
 export async function playShift(page:Page,o:{touch?:boolean;on?:(beat:Beat,lamp:number,act:string)=>Promise<void>;limit?:number}={}){
  const job=page.locator('.roof-lamps'),read=()=>job.evaluate(e=>({...(e as HTMLElement).dataset}) as Record<string,string>),end=Date.now()+(o.limit??420000),hands=new Thumbs(page,!!o.touch);
- const m=new BoomMotion(BAY);let brain=new BoomAssist(),task='',last=Date.now(),still='',since=last,up='',old:{slew:number;floor:number;r:number}|null=null;let cross:Crosser|null=null,crossFor='';const said=new Set<string>(),tell=async(b:Beat,l:number,a='')=>{if(o.on&&!said.has(b+l+a)){said.add(b+l+a);await o.on(b,l,a);last=Date.now();}};
+ const m=new BoomMotion(BAY);let brain=new BoomAssist(2.5),task='',last=Date.now(),still='',since=last,up='',old:{slew:number;floor:number;r:number}|null=null;let cross:Crosser|null=null,crossFor='';const said=new Set<string>(),tell=async(b:Beat,l:number,a='')=>{if(o.on&&!said.has(b+l+a)){said.add(b+l+a);await o.on(b,l,a);last=Date.now();}};
  try{while(Date.now()<end){
   const s=await read(),now=Date.now(),dt=Math.min(.15,Math.max(.001,(now-last)/1000));last=now;if(s.phase==='result'){await hands.letGo();await tell('finale',0);return;}
-  const shift=SHIFTS[Number(s.shift)-1],id=Number(s.lamp),lamp=id?lampById(id):null,park=lamp?shift.parks[shift.from[Number(s.done)]]:null;if(s.phase+id!==task){task=s.phase+id;brain=new BoomAssist();}
+  const shift=SHIFTS[Number(s.shift)-1],id=Number(s.lamp),lamp=id?lampById(id):null,park=lamp?shift.parks[shift.from[Number(s.done)]]:null;if(s.phase+id!==task){task=s.phase+id;brain=new BoomAssist(2.5);}
   if(up!==s.up+s.focus){up=s.up+s.focus;hands.forget();}
   const [x,z,heading,speed,steer,slew,raise,reach]=s.boom.split(',').map(Number);Object.assign(m.pose,{x,z,heading,speed,steer,slew,raise,reach,turn:0});const b=basketOf(m.pose),[bx,floor,bz,bh]=s.basket.split(',').map(Number);m.pose.turn=Math.atan2(Math.sin(bh-heading-slew),Math.cos(bh-heading-slew));Object.assign(m.pose,old?{round:(slew-old.slew)/dt,rise:(floor-old.floor)/dt,out:(b.r-old.r)/dt}:{});old={slew,floor,r:b.r};void bx;void bz;
   if(still!==s.boom+s.aim+s.held){still=s.boom+s.aim+s.held;since=now;}else if(now-since>40000)throw new Error('Jammed: '+JSON.stringify(s));

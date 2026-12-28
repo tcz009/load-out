@@ -26,6 +26,7 @@ const UNDER=.6;
 type Stage='in'|'height'|'swing'|'out'|'up';
 export class BoomAssist{
  private think:ReturnType<typeof wayFor>|null=null;/** rolling clear of somebody it has boxed in */private back={go:0,time:0};private way:WayDriver|null=null;private tries=0;private slack=0;private lost=false;private stage:Stage='in';private for='';
+ /** `rough` above 1 settles for less exact places: for hands that see a little late */constructor(private rough=1){}
  private parkedOk(p:Place,m:Spot,home:boolean){const e=lineUp(p,m),k=home?.42:.3;return Math.abs(e.across)<=k&&Math.abs(e.along)<=k&&Math.abs(e.yaw)<=(home?.3:.2);}
  next(dt:number,m:BoomMotion,t:AssistTask):AssistOut{
   const zero:BoomInput={throttle:0,steer:0,lift:0,sway:0,push:0,reach:0},out:AssistOut={input:zero,swing:{pan:0,tilt:0},hold:false,thinking:false,lost:this.lost,stay:false},p=m.pose,home=!t.park,base:Spot=t.park??BAY,both=home||!!t.park?.both,flip=both&&Math.abs(lineUp(p,base).yaw)>1.85,spot=flip?turned(base):base;
@@ -60,11 +61,11 @@ export class BoomAssist{
  }
  /** One stage at a time towards a place; null once it is there. */
  private reach(p:BoomPose,w:Aim3):Partial<BoomInput>|null{
-  const b=basketOf(p),ds=wrapAngle(w.slew-p.slew),dr=w.r-b.r,dy=w.floor-b.floor,low=w.floor-UNDER,round=clamp(ds*w.r*1.7,-1,1),go=(n:number)=>clamp(n*2.2,-1,1);
+  const k=this.rough,b=basketOf(p),ds=wrapAngle(w.slew-p.slew),dr=w.r-b.r,dy=w.floor-b.floor,low=w.floor-UNDER,round=clamp(ds*w.r*1.7,-1,1),go=(n:number)=>clamp(n*2.2,-1,1);
   if(this.stage==='in'){if(p.raise<CLEAR+.03)return {lift:1};if(p.reach>.1&&Math.abs(ds)>.05)return {reach:-1};this.stage='height';}
-  if(this.stage==='height'){if(Math.abs(low-b.floor)>.06)return {lift:clamp((low-b.floor)*2,-1,1)};this.stage='swing';}
-  if(this.stage==='swing'){if(Math.abs(ds)>.012||Math.abs(p.round)>.03)return levers(p,0,round,0);this.stage='out';}
-  if(this.stage==='out'){if(Math.abs(dr)>.05)return levers(p,go(dr),clamp(round,-.3,.3),clamp((low-b.floor)*2,-.4,.4));this.stage='up';}
-  if(Math.abs(dy)<.05&&Math.abs(dr)<.06&&Math.abs(ds)*w.r<.06)return null;return levers(p,go(dr),clamp(round,-.4,.4),clamp(dy*2.2,-1,1));
+  if(this.stage==='height'){if(Math.abs(low-b.floor)>.06*k)return {lift:clamp((low-b.floor)*2,-1,1)};this.stage='swing';}
+  if(this.stage==='swing'){if(Math.abs(ds)>.012*k||Math.abs(p.round)>.03*k)return levers(p,0,round,0);this.stage='out';}
+  if(this.stage==='out'){if(Math.abs(dr)>.05*k)return levers(p,go(dr),clamp(round,-.3,.3),clamp((low-b.floor)*2,-.4,.4));this.stage='up';}
+  if(Math.abs(dy)<.05*k&&Math.abs(dr)<.06*k&&Math.abs(ds)*w.r<.06*k)return null;return levers(p,go(dr),clamp(round,-.4,.4),clamp(dy*2.2,-1,1));
  }
 }
