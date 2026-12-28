@@ -51,7 +51,7 @@ export const TURNING=1.28;
 export const BODY=.27;
 
 export type Thing=Readonly<{model:'burger'|'chips'|'coffee'|'bar'|'generator'|'barrier'|'case';x:number;z:number;yaw:number}>;
-const HALF:Record<Thing['model'],readonly [number,number]>={burger:[1.52,3.41],coffee:[1.52,3.41],chips:[1.4,2.69],bar:[1.4,2.69],generator:[1.69,.86],barrier:[1.17,.33],case:[.62,.46]};
+const HALF:Record<Thing['model'],readonly [number,number]>={burger:[1.52,3.41],coffee:[1.52,3.41],chips:[1.4,2.69],bar:[1.4,2.69],generator:[1.69,.86],barrier:[1.17,.33],case:[.41,.29]};
 export type Shift=Readonly<{
  n:1|2|3;title:string;brief:string;
  /** Site litter bins: +z of `yaw` faces whoever is using it. `full` is how full it is at the start. */

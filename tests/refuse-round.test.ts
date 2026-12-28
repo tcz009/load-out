@@ -1,6 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import {penetration} from '../src/plant/forklift-motion';
-import {LorryMotion,fitOf,newLift,signalFor,startOf,lineOut,stepLift} from '../src/refuse/lorry-drive';
+import {LorryMotion,fitOf,newLift,startOf,lineOut,stepLift} from '../src/refuse/lorry-drive';
+import {signalFor,signalHands} from '../src/refuse/refuse-banksman';
 import {HOOKS_BINS,LORRY_COMES,SEQUENCE,SHIFTS,STAGES,local,standOf,tasksOf,thingSolid} from '../src/refuse/refuse-plan';
 import {IDLE,RefuseSim} from '../src/refuse/refuse-sim';
 import {COMPLETE,bagCount,finishTask,initialRefuse,isOpen,levelFor,putLorry,starsFor,startShift,tasksNow,validRefuse,type RefuseState} from '../src/refuse/refuse-state';
@@ -66,7 +67,7 @@ describe('the lorry and its lift',()=>{
  });
  it('the banksman says back, then steady, then hold it, and asks for the wheel when it is off line',()=>{
   const s=SHIFTS[0],path=lineOut(s,s.run).reverse(),at=(p:{x:number;z:number;yaw:number})=>signalFor({...p,speed:0,steer:0,rolled:0},s,path);
-  expect(at(startOf(s)).signal).toBe('back');expect(at(local(s.stop,0,1.4) as never&&{...local(s.stop,0,1.4),yaw:s.stop.yaw}).signal).toBe('steady');expect(at(s.stop).signal).toBe('hold');const off=[at({...local(s.stop,1.3,5),yaw:s.stop.yaw}).signal,at({...local(s.stop,-1.3,5),yaw:s.stop.yaw}).signal];expect(new Set(off)).toEqual(new Set(['left','right']));
+  expect(at(startOf(s)).signal).toBe('back');expect(at(local(s.stop,0,1.4) as never&&{...local(s.stop,0,1.4),yaw:s.stop.yaw}).signal).toBe('steady');expect(at(s.stop).signal).toBe('hold');const off=[at({...local(s.stop,1.3,5),yaw:s.stop.yaw}).signal,at({...local(s.stop,-1.3,5),yaw:s.stop.yaw}).signal];expect(new Set(off)).toEqual(new Set(['left','right']));expect(signalHands('right',0)[0][0]).toBeLessThan(-.5);expect(signalHands('left',0)[1][0]).toBeGreaterThan(.5);
   expect(fitOf(s.stop,s.stop).bang).toBe(true);const p=standOf(s.stop);expect(Math.hypot(p.x-s.stop.x,p.z-s.stop.z)).toBeCloseTo(5.044,3);
  });
  it('needs a shake for the last of it, and coming down hard counts',()=>{

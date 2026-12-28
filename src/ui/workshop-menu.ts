@@ -58,6 +58,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-nye-riverside','NYE Pyro Crew','NEW YEAR’S EVE','Riverside lights, fifteen flames and Jim on the comms','events'),
   job('open-stadium-pyro','Stadium Pyro Crew','MATCH NIGHT','Packed football ground, fifteen flames and a van to load','events'),
   job('open-toilet-compound','Toilet Compound','FORKLIFT & FENCING','Bring the toilets in on the forks, then fence, water and green cloth','events'),
+  job('open-rubbish-round','Rubbish Round','CLEANERS & DUSTBIN LORRY','Swap the bags while the show’s on, wheel the big bins up and work the lorry’s lift','events'),
   job('open-nye-crew','London Eye NYE','LIGHTING CAREER','Three shifts · 32 pods · midnight lighting and load-outs','events'),
   job('open-drone-crew','Drone Show Crew','ENTERTAINMENT CAREER','Three shifts · case allocation · cue calling · night show','events'),
   job('open-pontoon-crew','Pontoon Crew','RIVERSIDE CAREER','Three shifts · floating platform · riverside show · strike','events'),

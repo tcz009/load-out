@@ -46,17 +46,9 @@ export function follow(p:LorryPose,path:readonly Point[],back:boolean,stopAt=tru
  const steer=clamp(-Math.atan(curve*LORRY.wheelbase)/LORRY.maxSteer),pace=stopAt?clamp(left0/2.4,.12,1):1;
  return {throttle:stopAt&&left0<.03?0:(back?-1:1)*pace,steer,left:left0,off:best};
 }
-// ---- the banksman --------------------------------------------------------------
-export type Signal='back'|'left'|'right'|'steady'|'hold';
+// ---- how well it is parked -----------------------------------------------------
 export type Fit={/** still to go back */along:number;/** + too far to the lorry's own left */across:number;turn:number;on:boolean;bang:boolean};
 export function fitOf(p:Spot,stop:Spot):Fit{const dx=p.x-stop.x,dz=p.z-stop.z,s=Math.sin(stop.yaw),c=Math.cos(stop.yaw),along=dx*s+dz*c,across=dx*c-dz*s,turn=wrapAngle(p.yaw-stop.yaw);return {along,across,turn,on:Math.abs(along)<.45&&Math.abs(across)<.5&&Math.abs(turn)<.13,bang:Math.abs(along)<.2&&Math.abs(across)<.16&&Math.abs(turn)<.05};}
-/** What the banksman shows now: which way the tail has to go, or how far. */
-export function signalFor(p:LorryPose,s:Shift,path:readonly Point[]):{signal:Signal;text:string}{
- const f=fitOf(p,s.stop);if(f.on&&Math.abs(f.along)<.2||f.along<-.05&&Math.abs(f.across)<.8)return {signal:'hold',text:'HOLD IT THERE'};
- const w=follow(p,path,true),ask=w.steer-p.steer/LORRY.maxSteer;
- if(Math.abs(ask)>.3)return ask>0?{signal:'right',text:'WHEEL RIGHT'}:{signal:'left',text:'WHEEL LEFT'};
- return w.left<2.2?{signal:'steady',text:'STEADY · '+w.left.toFixed(1)+' m'}:{signal:'back',text:'BACK · '+Math.round(w.left)+' m'};
-}
 // ---- the lift --------------------------------------------------------------------
 /** Hold the lever up to raise and tip, down to bring it back. Rubbish slides out
  * once it is well over; the last of it wants a shake at the top. */

@@ -1,7 +1,8 @@
 import {CARRY,drive,fit,guide,type Body,type Fit,type Gait,type HandInput} from '../nye/hand-drive';
 import type {Solid} from '../plant/forklift-motion';
 import {PedestrianWalker,pedestrianClear,pedestrianOutside,pedestrianSegmentClear,type PedestrianSolid} from '../render/pedestrian-nav';
-import {LorryMotion,comesFrom,fitOf,follow,gateOf,leverFor,lineOut,newLift,signalFor,startOf,stepLift,type LiftState,type Signal} from './lorry-drive';
+import {LorryMotion,comesFrom,fitOf,follow,gateOf,leverFor,lineOut,newLift,startOf,stepLift,type LiftState} from './lorry-drive';
+import {banksmanSpot,signalFor,type Signal} from './refuse-banksman';
 import {BIG,BODY,CONCOURSE,HOOKS_BINS,LORRY,TURNING,bigFor,isYours,local,standOf,tasksOf,thingSolid,type Point,type Shift,type Spot,type Task} from './refuse-plan';
 import {liftAt} from './refuse-rig';
 import {bagCount,isDone,isPast,lorryAt,planOf,putLorry,tasksNow,type RefuseState} from './refuse-state';
@@ -12,7 +13,7 @@ export type Script=Generator<void,void,number>;
 /** What their hands are doing, for whoever draws them. `at` is a world point. */
 export type Act={kind:'none'|'roll'|'bag'|'push'|'tie'|'line'|'drop'|'hook'|'lever'|'signal';u:number;at?:{x:number;y:number;z:number};signal?:Signal};
 export type Agent={id:string;role:'cleaner'|'lorry'|'public';x:number;z:number;yaw:number;speed:number;act:Act;gone:boolean;script:Script|null;walker:PedestrianWalker;stuck:number;/** what they are pushing */with:Big|null;seed:number};
-export type Litter={i:number;at:Spot;full:number;spilled:boolean;/** the old bag coming up out of it */pull:number;/** the new bag going in */line:number;/** old bag stood beside it */bag:Point|null};
+export type Litter={i:number;at:Spot;full:number;spilled:boolean;/** the old bag coming up out of it */pull:number;/** the new bag going in */line:number;/** old bag stood beside it */bag:Point|null;/** the old bag's neck, while somebody has hold of it */neck:{x:number;y:number;z:number}|null};
 export type Big={i:number;home:Spot;x:number;z:number;yaw:number;lid:number;bags:number;where:'ground'|'moving'|'lift';user:string|null;rolled:number};
 export type You={mode:'walk'|'push'|'drive'|'lever';label:string;verb:string;agent:Agent;goal:Spot|null;fit:Fit;/** 0 to 1 while the button is held, once in place */press:number|null};
 export type SimEvent='yours'|'hold'|'there'|'tied'|'bag-in'|'knock'|'spill'|'crowd-gone'|'lorry-in'|'back-up'|'stopped'|'bang'|'hooked'|'thud'|'shook'|'slid'|'empty'|'down'|'pack'|'leaving'|'dip'|'mind-crew';
@@ -20,6 +21,10 @@ export type Input=HandInput&{lift:number;creep?:boolean};
 export const IDLE:Input={throttle:0,steer:0,spray:false,lift:0};
 export const WHEEL:Gait={forward:1.75,back:.95,turn:1.15};
 const PI=Math.PI,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n)),turned=(a:number)=>Math.atan2(Math.sin(a),Math.cos(a)),lerp=(a:number,b:number,u:number)=>a+(b-a)*u,far=(a:Point,b:Point)=>Math.hypot(a.x-b.x,a.z-b.z);
+const ease=(u:number)=>{const k=clamp(u,0,1);return k*k*(3-2*k);};
+/** Where a bag's neck is held when it is slung over somebody's right shoulder. */
+export const SLUNG={x:-.13,y:1.37,z:-.08} as const;
+export const shoulder=(a:Spot)=>({...local(a,SLUNG.x,SLUNG.z),y:SLUNG.y as number});
 const NONE:Act={kind:'none',u:0},NOFIT:Fit={off:9,turn:0,on:false,bang:false};
 /** Two people never closer than this, middle to middle. */
 export const APART=.56;
@@ -29,14 +34,13 @@ const RISE=1/260;
 export class RefuseSim{
  readonly plan:Shift;readonly people:Agent[]=[];readonly cleaners:Agent[];readonly crew:Agent[];readonly public:Agent[];readonly litter:Litter[];readonly big:Big[];
  readonly lorry:LorryMotion;lorryHere=false;lift:LiftState=newLift();/** 0 to 1 through one stroke of the packer, null at rest */packing:number|null=null;/** bags in the lorry */load=0;
- /** somebody's bag on its way through the air */toss:{x:number;y:number;z:number}|null=null;
  time=0;input:Input=IDLE;you:You|null=null;state:RefuseState;signal:{signal:Signal;text:string}|null=null;crewDriving=false;
  onEvent?:(e:SimEvent)=>void;/** a piece of work is finished; the job answers through `sync` */onDone?:(id:string,byHand:boolean)=>void;onLorry?:(p:Spot,bang:boolean)=>void;
  private readonly fixed:PedestrianSolid[];private readonly working=new Set<string>();private readonly mine=new Set<string>();private runner:Script|null=null;private over=false;private easy=false;private zone=false;private knockAt=-9;private told=false;private readonly path:Point[];private readonly out:Point[];private away:((a:Agent)=>Script)[]=[];
  constructor(state:RefuseState){
   this.state=state;const p=this.plan=planOf(state);
   this.fixed=[...p.things.map(thingSolid),...p.litter.map((l,i)=>({id:'bin-'+i,x:l.x,z:l.z,halfX:.31,halfZ:.31}))];
-  this.litter=p.litter.map((l,i)=>({i,at:l,full:l.full,spilled:false,pull:0,line:1,bag:null}));
+  this.litter=p.litter.map((l,i)=>({i,at:l,full:l.full,spilled:false,pull:0,line:1,bag:null,neck:null}));
   this.big=p.big.map((home,i)=>({i,home,x:home.x,z:home.z,yaw:home.yaw,lid:0,bags:0,where:'ground',user:null,rolled:0}));
   const add=(role:Agent['role'],n:number,at:(i:number)=>Spot)=>Array.from({length:n},(_,i):Agent=>{const s=at(i),a:Agent={id:role+'-'+i,role,...s,speed:0,act:NONE,gone:false,script:null,walker:new PedestrianWalker(),stuck:0,with:null,seed:i*7919+p.n*31+5};this.people.push(a);return a;});
   this.cleaners=add('cleaner',p.cleaners,i=>({x:p.idle.x-i*.95,z:p.idle.z,yaw:PI}));
@@ -46,8 +50,7 @@ export class RefuseSim{
   this.lorry=new LorryMotion(comesFrom(p));this.sync(state,true);
  }
  private random(n:number){n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296;}
- /** Beside where the back of the lorry stops, out of its way. */
- private waitSpot(i:number):Spot{const s=this.plan.stop;return {...local(s,this.plan.side*(2.75+i*.95),-6.1),yaw:turned(s.yaw-this.plan.side*.55)};}
+ private waitSpot(i:number):Spot{return banksmanSpot(this.plan,i);}
  private get me(){return this.cleaners[0];}
  /** Take in the saved job. `fresh` puts everything where the save says it is. */
  sync(s:RefuseState,fresh=false){
@@ -83,7 +86,7 @@ export class RefuseSim{
   const walker=a.walker,q=walker.step(at,goal,solids,step,{direct});let dx=q.x-at.x,dz=q.z-at.z;const d=Math.hypot(dx,dz);
   if(d<1e-7){if(!pedestrianClear(at,solids,r)){const o=pedestrianOutside(at,solids,r);if(o){const l=far(at,o)||1,k=Math.min(1,step/l);this.shift(a,(o.x-at.x)*k,(o.z-at.z)*k,dt,false);}}a.stuck+=dt;return false;}
   // Look first, then go: nobody slides off sideways.
-  const want=Math.atan2(dx,dz),yaw=bin?bin.yaw:a.yaw,rate=bin?1.35:5.2,turn=turned(want-yaw),now=turned(yaw+clamp(turn,-rate*dt,rate*dt)),pace=bin?(Math.abs(turn)<.35?1:0):Math.max(0,Math.cos(turn));this.face(a,now);if(pace<=0)return false;dx*=pace;dz*=pace;
+  const want=Math.atan2(dx,dz),yaw=bin?bin.yaw:a.yaw,rate=bin?1.35:5.2,turn=turned(want-yaw),now=turned(yaw+clamp(turn,-rate*dt,rate*dt)),pace=bin?(Math.abs(turn)<.35?1:0):Math.max(0,Math.cos(turn));if(!this.face(a,now))a.stuck+=dt;if(pace<=0)return false;dx*=pace;dz*=pace;
   if(free({x:at.x+dx,z:at.z+dz})){this.shift(a,dx,dz,dt,true);a.stuck=Math.max(0,a.stuck-dt*2);return false;}
   // Somebody there: step round them, to the right first, so two people meeting both give way the same side.
   a.stuck+=dt;const len=Math.min(step,1.1*dt)*pace;
@@ -91,17 +94,20 @@ export class RefuseSim{
   a.speed=0;return false;
  }
  private allowed(a:Agent,q:Point){return a.role!=='public'||q.z<CONCOURSE.z1&&q.z>CONCOURSE.z0;}
- private face(a:Agent,yaw:number){const b=a.with;if(!b){a.yaw=yaw;return;}b.yaw=yaw;a.yaw=yaw;const p=local(b,0,-BIG.push);a.x=p.x;a.z=p.z;}
+ private face(a:Agent,yaw:number){const b=a.with;if(!b){a.yaw=yaw;return true;}const p=local({x:b.x,z:b.z,yaw},0,-BIG.push);
+  // Turning a bin swings whoever is pushing it: not into somebody else.
+  if(this.others(a).some(o=>far(p,o)<APART&&far(p,o)<far(a,o)-1e-9))return false;b.yaw=yaw;a.yaw=yaw;a.x=p.x;a.z=p.z;return true;}
  private shift(a:Agent,dx:number,dz:number,_dt:number,_walk:boolean){const b=a.with;if(b){b.x+=dx;b.z+=dz;b.rolled+=dx*Math.sin(b.yaw)+dz*Math.cos(b.yaw);}a.x+=dx;a.z+=dz;}
  private *go(a:Agent,to:Point,yaw:number|null,speed=1.6,near=.07):Script{while(!this.advance(a,to,speed,yield,near));if(yaw!==null)yield* this.turnTo(a,yaw,a.with?1.3:4.6);a.speed=0;}
  private *turnTo(a:Agent,yaw:number,rate:number):Script{let left=turned(yaw-(a.with?.yaw??a.yaw));while(Math.abs(left)>.01){const dt=yield,k=clamp(left,-rate*dt,rate*dt);this.face(a,turned((a.with?.yaw??a.yaw)+k));left=turned(yaw-(a.with?.yaw??a.yaw));}}
  private *wait(s:number):Script{while(s>0)s-=yield;}
  private *tween(s:number,f:(u:number)=>void):Script{let t=0;while(t<s){t+=yield;f(Math.min(1,t/s));}}
  // ---- in the player's hands -----------------------------------------------------------
+ private touching(a:Agent,b:Spot,solids:readonly PedestrianSolid[],slack:number){const s=Math.sin(b.yaw),c=Math.cos(b.yaw),rest=this.others(a);return (a.with?PUSHED:[[0,0,BODY]] as const).some(([side,ahead,r])=>{const p={x:b.x+s*ahead+c*side,z:b.z+c*ahead-s*side};return !pedestrianClear(p,solids,r-slack)||rest.some(o=>far(p,o)<r+BODY-slack);});}
  /** Push the player, and whatever they have hold of, back out of anything they touch. */
  private clear(a:Agent,b:Body,rear?:number):Body{
   const bin=a.with,points=bin?PUSHED:[[0,0,BODY]] as const,solids=this.solids(bin,rear),rest=this.others(a);let {x,z}=b,hit=0;const s=Math.sin(b.yaw),c=Math.cos(b.yaw);
-  const push=(dx:number,dz:number)=>{x+=dx;z+=dz;const l=Math.hypot(dx,dz)||1;hit=Math.max(hit,-(s*dx+c*dz)/l*b.speed);},touching=(slack:number)=>points.some(([side,ahead,r])=>{const p={x:x+s*ahead+c*side,z:z+c*ahead-s*side};return !pedestrianClear(p,solids,r-slack)||rest.some(o=>far(p,o)<r+BODY-slack);});
+  const push=(dx:number,dz:number)=>{x+=dx;z+=dz;const l=Math.hypot(dx,dz)||1;hit=Math.max(hit,-(s*dx+c*dz)/l*b.speed);};
   for(let turn=0;turn<3;turn++)for(const [side,ahead,r] of points){
    const px=()=>x+s*ahead+c*side,pz=()=>z+c*ahead-s*side;
    for(const o of rest){const dx=px()-o.x,dz=pz()-o.z,d=Math.hypot(dx,dz)||.001,gap=r+BODY+.02-d;if(gap>0)push(dx/d*gap,dz/d*gap);}
@@ -112,7 +118,7 @@ export class RefuseSim{
   }
   if(hit>.9&&this.time-this.knockAt>1.2){this.knockAt=this.time;this.onEvent?.('knock');}
   // Wedged between two things: stay put sooner than end up inside one.
-  if(touching(.012)){const was=bin?{x:bin.x,z:bin.z,yaw:bin.yaw}:{x:a.x,z:a.z,yaw:a.yaw};return {...was,speed:0};}
+  if(this.touching(a,{x,z,yaw:b.yaw},solids,.012)){const was=bin?{x:bin.x,z:bin.z,yaw:bin.yaw}:{x:a.x,z:a.z,yaw:a.yaw};return {...was,speed:0};}
   return {...b,x:clamp(x,-24,24),z:clamp(z,-12,this.plan.road+5.4),speed:hit>.2?b.speed*.35:b.speed};
  }
  /** Theirs until it sits on its mark. False when the crew are told to finish it. */
@@ -123,7 +129,7 @@ export class RefuseSim{
    this.put(a,b,moved);b=moved;a.speed=b.speed;y.fit=fit(b,o.goal);o.each?.();on=y.fit.on&&Math.abs(b.speed)<.9?on+dt:0;if(on>.18)break;
   }
   if(this.easy){this.easy=false;this.you=null;a.speed=0;return false;}
-  this.onEvent?.(y.fit.bang?'bang':'there');const from=b,g=o.goal;yield* this.tween(.3,u=>{const q={x:lerp(from.x,g.x,u),z:lerp(from.z,g.z,u),yaw:turned(from.yaw+turned(g.yaw-from.yaw)*u),speed:0};this.put(a,b,q);b=q;});a.speed=0;
+  this.onEvent?.(y.fit.bang?'bang':'there');const from=b,g=o.goal;yield* this.tween(.3,u=>{const q={x:lerp(from.x,g.x,u),z:lerp(from.z,g.z,u),yaw:turned(from.yaw+turned(g.yaw-from.yaw)*u),speed:0};if(this.touching(a,q,this.solids(bin,bin?4.34:undefined),.012))return;this.put(a,b,q);b=q;});a.speed=0;
   if(o.verb){y.press=0;this.onEvent?.('hold');}else this.you=null;return true;
  }
  private put(a:Agent,was:Body,b:Body){const bin=a.with;if(bin){bin.rolled+=(b.x-was.x)*Math.sin(b.yaw)+(b.z-was.z)*Math.cos(b.yaw);bin.x=b.x;bin.z=b.z;bin.yaw=b.yaw;this.face(a,b.yaw);}else{a.x=b.x;a.z=b.z;a.yaw=b.yaw;}}
@@ -137,12 +143,13 @@ export class RefuseSim{
  private *bag(t:Task,a:Agent,hands:boolean):Script{
   const l=this.litter[t.i],b=this.big[bigFor(this.plan,t.i)],stand:Spot={...local(l.at,0,.72),yaw:turned(l.at.yaw+PI)},name='BIN '+(t.i+1),sides=[local(l.at,.62,.5),local(l.at,-.62,.5)],top={x:l.at.x,y:1,z:l.at.z};a.act={kind:'roll',u:1};
   let mine=hands&&(yield* this.steer(a,{mode:'walk',label:name,verb:'TIE IT',goal:stand,gait:CARRY}));if(!mine)yield* this.go(a,stand,stand.yaw,1.75);
-  const spilled=l.spilled;yield* this.hold(mine,'TIE IT',1.35,u=>{l.pull=u;a.act={kind:'tie',u,at:{...top,y:.95+.35*Math.min(1,u*1.6)}};});
+  const spilled=l.spilled;yield* this.hold(mine,'TIE IT',1.35,u=>{l.pull=u;l.neck={...top,y:.95+.35*Math.min(1,u*1.6)};a.act={kind:'tie',u,at:l.neck};});
   // It goes down beside the bin, whichever side nobody is standing on.
   const room=(q:Point)=>this.others(a).every(o=>far(o,q)>.58);let side=sides.find(room);while(!side){yield;side=sides.find(room);}l.bag=side;const put=side;
-  this.onEvent?.('tied');l.full=0;l.line=0;yield* this.tween(.45,u=>{const k=Math.min(1,u);a.act={kind:'tie',u:1,at:{x:lerp(top.x,put.x,k),y:lerp(1.3,.72,k),z:lerp(top.z,put.z,k)}};});l.pull=0;
+  this.onEvent?.('tied');l.full=0;l.line=0;// Straight up and out over the rim, then down.
+  yield* this.tween(.8,u=>{const up=ease(u/.45),over=ease((u-.4)/.6);l.neck={x:lerp(top.x,put.x,over),y:lerp(lerp(1.3,1.86,up),.73,ease((u-.5)/.5)),z:lerp(top.z,put.z,over)};a.act={kind:'tie',u:1,at:l.neck};});l.pull=0;l.neck=null;
   yield* this.hold(mine,spilled?'CLEAR UP':'NEW BAG',spilled?1.7:.95,u=>{l.line=u;if(u>.5)l.spilled=false;a.act={kind:'line',u,at:{...top,y:1.06}};});l.line=1;if(mine)this.letGo();
-  yield* this.tween(.4,u=>{a.act={kind:'tie',u:1,at:{x:put.x,y:.72,z:put.z}};if(u>=1)l.bag=null;});a.act={kind:'bag',u:1};
+  {const at=shoulder(a);yield* this.tween(.6,u=>{const k=ease(u);l.neck={x:lerp(put.x,at.x,k),y:lerp(.73,at.y,k)+.22*Math.sin(PI*k),z:lerp(put.z,at.z,k)};a.act={kind:'tie',u:1,at:l.neck};});}l.bag=null;l.neck=null;a.act={kind:'bag',u:1};
   const drop:Spot={...local(b,0,BIG.drop),yaw:turned(b.yaw+PI)},claim=()=>{if(!b.user&&far(a,drop)<4)b.user=a.id;};
   mine=hands&&(yield* this.steer(a,{mode:'walk',label:'TO THE BIG BIN',verb:'DROP IT IN',goal:drop,gait:CARRY,each:claim}));
   if(!mine){const back=local(b,(a.seed%2?1:-1)*1.3,2.5);
@@ -150,8 +157,8 @@ export class RefuseSim{
    while(true){while(b.user&&b.user!==a.id)this.advance(a,back,1.75,yield,.3);b.user=a.id;let there=false;while(b.user===a.id&&!there)there=this.advance(a,drop,1.7,yield);if(there&&b.user===a.id)break;}
    yield* this.turnTo(a,drop.yaw,4.6);a.speed=0;}
   while(b.user!==a.id){const o=this.people.find(p=>p.id===b.user);if(!o||far(o,drop)>.5)b.user=a.id;else yield;}
-  const from=local(a,0,.42);yield* this.hold(mine,'DROP IT IN',1.25,u=>{b.lid=clamp(u/.3,0,1)*clamp((1-u)/.18,0,1);const k=clamp((u-.3)/.42,0,1);if(u>.3&&u<.72)this.toss={x:lerp(from.x,b.x,k),y:lerp(.75,1.0,k)+Math.sin(k*PI)*.75,z:lerp(from.z,b.z,k)};else if(this.toss&&u>=.72)this.toss=null;a.act=u<.72?{kind:'drop',u:k,at:this.toss??{x:from.x,y:.8,z:from.z}}:NONE;});
-  b.lid=0;this.toss=null;a.act=NONE;if(mine)this.letGo();this.onEvent?.('bag-in');b.user=null;this.finish(t,mine);
+  const from=shoulder(a);let toss=from;yield* this.hold(mine,'DROP IT IN',1.25,u=>{b.lid=clamp(u/.3,0,1)*clamp((1-u)/.18,0,1);const k=clamp((u-.3)/.42,0,1);toss={x:lerp(from.x,b.x,k),y:lerp(from.y,1,k)+Math.sin(k*PI)*.9,z:lerp(from.z,b.z,k)};a.act=u<.72?{kind:'drop',u:k,at:toss}:NONE;});
+  b.lid=0;a.act=NONE;if(mine)this.letGo();this.onEvent?.('bag-in');b.user=null;this.finish(t,mine);
   if(!this.nextBag(a)){const h=this.idle(a);yield* this.go(a,h,h.yaw,1.6,.25);}
  }
  private idle(a:Agent):Spot{const i=this.cleaners.indexOf(a);return {x:this.plan.idle.x-i*.95,z:this.plan.idle.z,yaw:0};}
@@ -210,7 +217,7 @@ export class RefuseSim{
   if(!op.script&&far(op,lever)>.3)op.script=this.go(op,lever,lever.yaw,1.7);
   while(b.where==='moving')yield;const a=hands?me:this.freeCleaner()??me;while(a.script)yield;let mine=false;
   if(hands){yield* this.take(a,b);mine=yield* this.steer(a,{mode:'push',label:'BIG BIN '+(t.i+1),verb:'',goal:stand(),gait:WHEEL});}else yield* this.take(a,b);
-  if(!mine)yield* this.toHooks(a,b);const s=stand();Object.assign(b,{x:s.x,z:s.z,yaw:s.yaw});this.face(a,s.yaw);this.release(a);
+  yield* this.toHooks(a,b);const s=stand();Object.assign(b,{x:s.x,z:s.z,yaw:s.yaw});this.face(a,s.yaw);this.release(a);
   // Its pusher steps right back; the lorry's own crew hook it on.
   a.script=function*(this:RefuseSim):Script{const h=this.idle(a);yield* this.go(a,local(s,-this.plan.side*1.1,-2.6),null,1.7,.3);yield* this.go(a,h,h.yaw,1.7,.25);}.call(this);
   while(hook.script)yield;const at=local(s,this.plan.side*1.04,.12),face=turned(s.yaw-this.plan.side*PI/2);yield* this.go(hook,at,face,1.7);const lip=local(s,this.plan.side*.6,.5);yield* this.tween(.85,u=>{hook.act={kind:'hook',u,at:{x:lip.x,y:1.12+.05*Math.sin(u*9),z:lip.z}};});hook.act=NONE;
