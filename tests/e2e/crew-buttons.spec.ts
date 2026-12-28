@@ -30,3 +30,21 @@ for(const job of JOBS)test(job.name+': next move, whole job and crew speed',asyn
  await whole.click();await expect(s).toHaveAttribute('data-assist','true');await expect(whole).toHaveAttribute('aria-pressed','true');await page.waitForTimeout(1500);await expect(s).toHaveAttribute('data-assist','true');
  await page.keyboard.press(job.key);await expect(s).toHaveAttribute('data-assist','false');await expect(next).toBeEnabled({timeout:1000});expect(errors).toEqual([]);
 });
+
+/** The crew take the first shift from start to finish at 3x. Nothing may stall, hit anything or need the player. */
+type Shift=Pick<Job,'name'|'open'|'root'|'start'>&{speed:string;whole:string;stage:string;end:string;ready:string;knocks:(saved:string)=>number;key:string;minutes:number};
+const tally=(...names:string[])=>(text:string)=>{const t=JSON.parse(text).tally as Record<string,number>;return names.reduce((n,k)=>n+(t[k]??0),0);},byName=(n:string)=>JOBS.find(j=>j.name===n)!;
+const PT={speed:'[data-pt=crew-speed]',whole:'[data-pt=crew-whole]',stage:'data-phase',end:'result',ready:'data-rendered'};
+const SHIFTS:Shift[]=[
+ {...byName('Roof Lamps'),...PT,key:'loadout.cherry-picker.roof-lamps.v1',knocks:tally('bumps','touches','cuts'),minutes:8},
+ {...byName('Lamp Focus'),...PT,key:'loadout.scissor-lift.lamp-focus.v1',knocks:tally('bumps','cuts','raised'),minutes:8},
+ {...byName('Truss and Hoists'),...PT,key:'loadout.truss-hoists.v1',knocks:tally('bumps','touches','cuts','under'),minutes:8},
+ {...byName('Band Changeover'),...PT,key:'loadout.band-changeover.v1',knocks:tally('bumps'),minutes:8},
+ {name:'Toilet Compound',open:'open-toilet-compound',root:'.tc-job',start:s=>s.locator('.tc-shift').first().click(),speed:'[data-rv=crew-speed]',whole:'[data-rv=crew-whole]',stage:'data-stage',end:'complete',ready:'data-ready',key:'loadout-toilet-compound-v1',knocks:t=>{const o=JSON.parse(t);return o.bang+o.knocks+o.over;},minutes:14},
+];
+for(const job of SHIFTS)test('A whole shift by the crew at 3x: '+job.name,async({page},info)=>{
+ test.setTimeout((job.minutes+2)*60000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.emulateMedia({reducedMotion:'reduce'});await boot(page);await openWorkshopJob(page,job.open);
+ const s=page.locator(job.root);await expect(s).toHaveAttribute(job.ready,'true',{timeout:60000});await job.start(s);await s.locator(job.speed).click();await s.locator(job.speed).click();await expect(s.locator(job.speed)).toContainText('3×');await s.locator(job.whole).click();
+ const from=Date.now();await expect(s).toHaveAttribute(job.stage,job.end,{timeout:job.minutes*60000});await page.screenshot({path:info.outputPath('shift-end.png')});
+ const saved=await page.evaluate(k=>localStorage.getItem(k),job.key);expect(saved,'the shift is saved').toBeTruthy();const knocks=job.knocks(saved!);console.log(job.name+' at 3x: '+Math.round((Date.now()-from)/1000)+' s, '+knocks+' knocks');expect(knocks).toBe(0);expect(errors).toEqual([]);
+});
