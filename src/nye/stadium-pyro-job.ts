@@ -2,6 +2,7 @@ import {ChapterVoice} from '../game/chapter-voice';
 import {ALL_GAFFER_CUES,type AudioEngine} from '../game/audio';
 import {CrewChat} from '../game/crew-chat';
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
+import {CrewShiftTurn} from './crew-shift';
 import {HAND_PAD,HandStick,pressGrade} from './hand-drive';
 import {NYE_CROWD} from './nye-finale-audio';
 import {RUN_ON,STAGES,TASKS,YOU,stageAt,type Job,type Task} from './stadium-pyro-plan';
@@ -27,13 +28,16 @@ const HOW:Record<string,string>={push:'Up to push, down to pull back, sides to s
 const LOOP={rolling:'kit.castors_smooth',hiss:'machine.air_brake'} as const;
 export class StadiumPyroJob{
  readonly root=document.createElement('section');private readonly voice:ChapterVoice;private readonly chat:CrewChat<'stadium-pyro'>;private scene?:StadiumPyroScene;private state=loadStadiumPyro();
- private readonly ac=new AbortController();private crowd?:AbortController;private readonly byHand=new Set<string>();/** Flames the others ran on for. */private readonly helped=new Set<string>();private readonly marks=new Map<string,HTMLButtonElement>();private call?:Call;private timer=0;private dead=false;private busy=false;private readonly stick:HandStick;private holding='';private rolling?:ReturnType<AudioEngine['startYardLoop']>;private hissAt=0;private toldFor='';private message='';private said='';private last=0;
+ private readonly ac=new AbortController();private crowd?:AbortController;private readonly byHand=new Set<string>();/** Flames the others ran on for. */private readonly helped=new Set<string>();private readonly marks=new Map<string,HTMLButtonElement>();private call?:Call;private timer=0;private dead=false;private busy=false;private readonly stick:HandStick;private readonly crew:CrewShiftTurn;private holding='';private rolling?:ReturnType<AudioEngine['startYardLoop']>;private hissAt=0;private toldFor='';private message='';private said='';private last=0;
  constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job sp-job';this.root.dataset.testid='stadium-pyro-job';
-  this.root.innerHTML='<header class="vt-head"><div><small>MATCH NIGHT · FOOTBALL STADIUM</small><h2>Stadium Pyro Crew</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><div class="rv-marks"></div><button class="rv-look" data-rv="overview" aria-pressed="false">Whole ground</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game show. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main>';
+  this.root.innerHTML='<header class="vt-head"><div><small>MATCH NIGHT · FOOTBALL STADIUM</small><h2>Stadium Pyro Crew</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><div class="rv-marks"></div><button class="rv-look" data-rv="overview" aria-pressed="false">Whole ground</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="pt-crew"></div><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game show. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main>';
   host.append(this.root);document.body.classList.add('has-vt-job');
   this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});this.chat=new CrewChat(audio,'stadium-pyro');void audio.preloadYard([NYE_CROWD,LOOP.rolling,LOOP.hiss]).catch(()=>{});
   const on={signal:this.ac.signal};this.stick=new HandStick(this.root,this.ac.signal,()=>!!this.scene?.you&&!this.busy);
+  this.crew=new CrewShiftTurn({root:this.root,audio,render:()=>this.render(),move:()=>this.state.stage+this.state.cue+'/'+this.state.done.length,go:()=>this.sinceGo(),cue:()=>this.press(this.state.cue),
+   showing:()=>!!stageOf(this.state)?.called,state:()=>{const s=stageOf(this.state);return !s?'done':this.busy||!this.scene?'wait':s.called?'desk':s.cues?'button':'kit';},moving:()=>!!this.scene&&!this.scene.idle,
+   kit:all=>{const scene=this.scene!;if(scene.you){scene.letCrew();this.byHand.clear();return;}const open=openTasks(this.state,this.claimed());for(const t of all?open:this.claimed().length?[]:open.slice(0,1))scene.begin(t);}},this.ac.signal);
   this.root.addEventListener('click',e=>{const b=(e.target as HTMLElement).closest<HTMLButtonElement>('button[data-rv]');if(b&&!b.disabled)this.act(b.dataset.rv!,b.dataset.id??'');},on);
   this.root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();options.onExit();}else if(this.call&&/^[1-5]$/.test(e.key))this.act('cue',String(+e.key-1));},on);
   let from=0,drag=-1;const view=this.view();view.addEventListener('pointerdown',e=>{if((e.target as HTMLElement).closest('button,.sp-stick'))return;drag=e.pointerId;from=e.clientX;},on);window.addEventListener('pointermove',e=>{if(e.pointerId!==drag)return;this.scene?.orbit((from-e.clientX)*.005);from=e.clientX;},on);for(const end of ['pointerup','pointercancel'] as const)window.addEventListener(end,e=>{if(e.pointerId===drag)drag=-1;},on);
@@ -41,7 +45,7 @@ export class StadiumPyroJob{
  }
  private async open(){
   if(this.dead)return;const view=this.view(),loading=sceneLoading(view);
-  try{const {StadiumPyroScene}=await import('./stadium-pyro-scene'),scene=await StadiumPyroScene.create(view,this.state,id=>this.landed(id));if(this.dead){scene.destroy();return;}this.scene=scene;scene.onFrame=()=>this.frame();scene.onHands=e=>this.hands(e);scene.onGoal=()=>{if(stageAt(this.state.stage)<0)this.roar();};loading.remove();this.arrive();this.render();}
+  try{const {StadiumPyroScene}=await import('./stadium-pyro-scene'),scene=await StadiumPyroScene.create(view,this.state,id=>this.landed(id));if(this.dead){scene.destroy();return;}this.scene=scene;scene.onFrame=()=>this.frame();scene.onClock=(dt,step)=>this.crew.run(dt,step,()=>!!scene.you);scene.onHands=e=>this.hands(e);scene.onGoal=()=>{if(stageAt(this.state.stage)<0)this.roar();};loading.remove();this.arrive();this.render();}
   catch(error){console.error('Stadium could not load',error);loading.textContent='The stadium could not load. Save & exit, then open it again.';}
  }
  private view(){return this.root.querySelector<HTMLElement>('.rv-view')!;}
@@ -75,7 +79,7 @@ export class StadiumPyroJob{
  // ---- hands on -----------------------------------------------------------
  /** Hands-on, the crew keep the work coming in order and the player's own pieces come to them. */
  private crank(){
-  const scene=this.scene!,stage=stageOf(this.state);if(!stage?.jobs||!this.state.hands||this.busy)return;
+  const scene=this.scene!,stage=stageOf(this.state);if(!stage?.jobs||!this.state.hands||this.busy||this.crew.on)return;
   if(stage.id==='check'){scene.startRounds();return;}if(stage.id==='still-alight'){scene.startRun();return;}
   const next=nextOff(this.state,this.claimed().filter(id=>tasksNow(this.state).some(t=>t.id===id)));if(!next)return;if(next.yours)this.byHand.add(next.task.id);scene.begin(next.task,next.yours);this.render();
  }
@@ -106,16 +110,15 @@ export class StadiumPyroJob{
   if(action==='exit'){this.options.onExit();return;}const scene=this.scene,stage=stageOf(this.state);if(!scene||this.busy)return;
   if(action==='overview'){const b=this.root.querySelector('.rv-look')!,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));scene.setOverview(on);return;}
   if(action==='restart'){if(confirm('Start this shift again from the beginning?'))this.restart();return;}
+  if(['hands','take','mark','sneak','cue'].includes(action))this.crew.mine();
   if(action==='hands'){this.swap(id==='on');return;}
   if(action==='take'){const t=freeTask(this.state,this.claimed());if(!t)return;this.byHand.add(t.id);scene.begin(t,true);this.message='Number '+t.label+' is yours.';this.render();return;}
-  if(action==='crew'&&scene.you){const kind=scene.you.kind;this.audio.play('click');scene.letCrew();this.byHand.clear();if(kind==='spray'||kind==='rounds')for(const t of tasksNow(this.state).filter(t=>!this.state.done.includes(t.id)&&!this.claimed().includes(t.id)))scene.begin(t);this.message='The crew have got this one.';this.render();return;}
   if(action==='sneak'){this.leave(true);return;}
   if(action==='mark'){
    const pick=pickMark(this.state,id,this.claimed());
    if(!pick.ok){if(!pick.wanted&&!pick.out)return;this.state={...this.state,mistakes:this.state.mistakes+1};saveStadiumPyro(this.state);this.audio.play('invalid');this.message=pick.out?'That one is out. Look for the flame still going.':'Not that one. Number '+pick.wanted!.label+' goes next.';this.render();return;}
    this.byHand.add(id);this.audio.play('select');this.message='';scene.begin(pick.task);this.render();return;
   }
-  if(action==='assist'){const group=openTasks(this.state,this.claimed());if(!group.length)return;this.audio.play('click');this.message='The crew have got the rest of these.';for(const t of group)scene.begin(t);this.render();return;}
   if(action==='cue'&&stage)this.press(Number(id));
  }
  private press(which:number){
@@ -147,22 +150,22 @@ export class StadiumPyroJob{
   void scene.sendVan(sneak).then(()=>{if(this.dead)return;this.busy=false;this.audio.play('complete');done();});
  }
  private landed(id:string){const was=this.state.stage;const mine=this.byHand.delete(id)||!this.helped.delete(id)&&this.state.hands&&(/^spot|^tick/.test(id))&&!!this.scene!.you;this.state=finishTask(this.state,id,mine);saveStadiumPyro(this.state);this.audio.play('place');this.scene!.sync(this.state);if(this.state.stage!==was){this.message='';this.arrive();}this.render();}
- private restart(){this.endLoops();this.scene!.destroy();this.scene=undefined;this.state={...initialStadiumPyro(),hands:this.state.hands};saveStadiumPyro(this.state);this.byHand.clear();this.helped.clear();this.message='';this.voice.reset();this.chat.reset();this.crowd?.abort();clearTimeout(this.timer);this.call=undefined;this.render();void this.open();}
+ private restart(){this.crew.turn.off();this.endLoops();this.scene!.destroy();this.scene=undefined;this.state={...initialStadiumPyro(),hands:this.state.hands};saveStadiumPyro(this.state);this.byHand.clear();this.helped.clear();this.message='';this.voice.reset();this.chat.reset();this.crowd?.abort();clearTimeout(this.timer);this.call=undefined;this.render();void this.open();}
  // ---- picture ------------------------------------------------------------
  private render(){
   const s=this.state,stage=stageOf(s),i=stageAt(s.stage),done=i<0?STAGES.length:i,put=(k:string,v:string)=>{const e=this.text(k);if(e.textContent!==v)e.textContent=v;},sneaky=s.ending==='football';
-  Object.assign(this.root.dataset,{stage:s.stage,cue:String(s.cue),done:String(s.done.length),byhand:String(s.byHand),mistakes:String(s.mistakes),flames:String(outCount(s,'flame')),ending:s.ending??'',hands:s.hands?this.scene?.you?.kind??'wait':'watch',bang:String(s.bang),ontime:String(s.onTime),ready:String(!!this.scene)});
+  Object.assign(this.root.dataset,{stage:s.stage,cue:String(s.cue),done:String(s.done.length),byhand:String(s.byHand),mistakes:String(s.mistakes),flames:String(outCount(s,'flame')),ending:s.ending??'',hands:s.hands?this.scene?.you?.kind??'wait':'watch',bang:String(s.bang),ontime:String(s.onTime),ready:String(!!this.scene),crew:String(!!stage)});
   put('step',!stage?sneaky?'YOU SAW NOTHING':'SHIFT COMPLETE':'STEP '+(i+1)+' OF '+STAGES.length);this.text('bar').style.width=done/STAGES.length*100+'%';
   put('title',stage?.title??(sneaky?'Best seat in the house':'All out, all home'));put('brief',stage&&(!s.hands&&stage.tap||stage.brief)||(sneaky?'Everybody else went home. You found a seat, and nobody has asked to see your ticket.':'Fifteen flames out, fifteen checked, one van on the road. You can still hear the crowd from the gate…'));put('caption',this.said||stage?.caption||'');put('message',this.message);
   const claimed=this.claimed(),mine=this.scene?.you,shown=stage?.jobs&&!s.hands?marksShown(s,claimed):[],next=stage?.jobs?openTasks(s,claimed)[0]:undefined,off=this.scene&&!this.busy?'':' disabled',box=this.text('controls');let html='';
   if(!stage)html='<div class="rv-score"><span><b>'+s.byHand+'</b>done by you</span><span><b>'+(s.hands?s.bang:s.mistakes)+'</b>'+(s.hands?'bang on the tape':'wrong picks')+'</span><span><b>'+s.onTime+' / 5</b>calls in time</span>'+(s.hands?'<span><b>'+s.bumps+'</b>knocks</span>':'')+'</div><button class="rv-main" data-rv="exit">Back to the Workshop</button><button data-rv="restart"'+off+'>Work it again</button>';
   else if(stage.called)html='<div class="rv-desk" data-light="wait"><strong>LISTEN</strong><div>'+stage.cues!.map((c,k)=>'<button data-rv="cue" data-id="'+k+'" class="'+(k<s.cue?'fired':'')+'"'+(k<s.cue?' disabled':off)+' aria-label="Cue '+c+'">'+c+'</button>').join('')+'</div></div>';
   else if(stage.cues)html=(s.cue?'<p class="rv-ticked">'+stage.cues.slice(0,s.cue).map(c=>'✓ '+c.toLowerCase()).join(' &nbsp; ')+'</p>':'')+stage.cues.map((c,k)=>k===s.cue?'<button class="rv-main" data-rv="cue" data-id="'+k+'"'+off+'>'+c+'</button>':'').join('');
-  else if(s.hands&&mine)html='<div class="sp-hands">'+HAND_PAD+'<div class="sp-side"><div class="sp-info"><b></b><small></small></div>'+(mine.kind==='spray'?'<button class="sp-spray" type="button" aria-label="Hold to spray">SPRAY</button>':'<span class="sp-what">'+(mine.kind==='rounds'?'CHECK EVERY ONE':(mine.kind==='push'?'UNIT ':'CARRYING ')+mine.label)+'</span>')+'<button data-rv="crew">Let the crew do it</button></div></div>';
+  else if(s.hands&&mine)html='<div class="sp-hands">'+HAND_PAD+'<div class="sp-side"><div class="sp-info"><b></b><small></small></div>'+(mine.kind==='spray'?'<button class="sp-spray" type="button" aria-label="Hold to spray">SPRAY</button>':'<span class="sp-what">'+(mine.kind==='rounds'?'CHECK EVERY ONE':(mine.kind==='push'?'UNIT ':'CARRYING ')+mine.label)+'</span>')+'</div></div>';
   else if(s.hands){const list=tasksNow(s),free=TAKE.includes(s.stage)?freeTask(s,claimed):undefined,yours=claimed.map(id=>list.find(t=>t.id===id)).find(t=>t&&this.byHand.has(t.id));
    html='<div class="rv-next"><b class="small">'+(yours?'YOU’RE ON '+yours.label:'CREW ON IT')+'</b><small>'+(yours?'coming to you now':(list.length-s.done.length)+' still to go')+'</small></div><button class="sp-take" data-rv="take"'+(free&&!yours?off:' disabled')+'>'+(free&&!yours?'Take '+free.label+' yourself':'Stand by')+'</button><button data-rv="hands" data-id="off"'+off+'>Just watch</button>';}
   else{const list=tasksNow(s),t=next??list.find(x=>!s.done.includes(x.id)),match=next?.pick==='match',lead=!next?'':next.pick==='look'?'LOOK FOR THE FLAME':next.pick==='any'?'TAP A UNIT':s.stage==='setup'||s.stage==='mats'?'NEXT OFF THE VAN':s.stage==='load'?'VAN NEEDS NEXT':'NEXT TO GO';
-   html='<div class="rv-next">'+(next?'<span>'+lead+'</span><b'+(match?'':' class="small"')+'>'+(match?next.label:NAMES[next.kit])+'</b><small>'+(match?NAMES[next.kit]:next.pick==='look'?'tap the unit':shown.length+' to go in this row')+'</small>':'<span>'+(t?NAMES[t.kit]:'')+'</span><b class="small">Crew on it…</b><small>'+(list.length-s.done.length)+' still to go</small>')+'</div><div class="rv-count"><b>'+s.done.length+'</b> / '+list.length+'</div><button data-rv="assist"'+(next?off:' disabled')+'>Crew assist</button><button data-rv="hands" data-id="on" class="sp-on"'+off+'>Hands on: I’ll do it</button>';}
+   html='<div class="rv-next">'+(next?'<span>'+lead+'</span><b'+(match?'':' class="small"')+'>'+(match?next.label:NAMES[next.kit])+'</b><small>'+(match?NAMES[next.kit]:next.pick==='look'?'tap the unit':shown.length+' to go in this row')+'</small>':'<span>'+(t?NAMES[t.kit]:'')+'</span><b class="small">Crew on it…</b><small>'+(list.length-s.done.length)+' still to go</small>')+'</div><div class="rv-count"><b>'+s.done.length+'</b> / '+list.length+'</div><button data-rv="hands" data-id="on" class="sp-on"'+off+'>Hands on: I’ll do it</button>';}
   if(box.dataset.html!==html){box.dataset.html=html;box.innerHTML=html;}box.dataset.kind=!stage?'end':stage.called?'desk':stage.cues?'cues':s.hands?mine?'hands':'wait':'kit';
   this.renderMarks(shown);
  }

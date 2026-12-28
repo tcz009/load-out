@@ -1,3 +1,5 @@
+import {CrewTurn} from '../plant/crew-turn';
+import {StationCrew,crewStep,stationMove} from './station-crew';
 import type {AudioEngine} from '../game/audio';
 import {JobSound} from '../game/job-sound';
 import {ExteriorScene,preloadExterior} from './exterior-scene';
@@ -23,6 +25,7 @@ const descriptions:Record<ExteriorState['phase'],string>={
 };
 const phases=['delivery','arrival-build','arrival','change','egress','clear','return','complete'];
 export class ExteriorJob{
+ private readonly buttons=new CrewTurn();private readonly crew=new StationCrew();private rest=0;private ledgerFrame=0;private ledgerAt=0;
  readonly root:HTMLElement;
  private s:ExteriorState;
  private recovery:RecoverySave|null;
@@ -44,7 +47,7 @@ export class ExteriorJob{
    if(this.manual&&this.s.banksmanReady)this.batch=this.manual.activeTag;
   }
   this.root.addEventListener('click',this.click,{signal:this.abort.signal});window.addEventListener('keydown',this.key,{signal:this.abort.signal,capture:true});this.render();
-  void preloadExterior().then(()=>{if(this.abort.signal.aborted)return;try{this.scene=new ExteriorScene();}catch{this.issue='3D view unavailable; drawing cards still play.';}this.loading=false;this.render();if(this.manual)void this.beginManual();}).catch(()=>{if(!this.abort.signal.aborted){this.loading=false;this.issue='3D view unavailable; drawing cards still play.';this.render();}});
+  void preloadExterior().then(()=>{if(this.abort.signal.aborted)return;try{this.scene=new ExteriorScene();}catch{this.issue='3D view unavailable; drawing cards still play.';}this.loading=false;this.render();this.ledgerFrame=requestAnimationFrame(this.ledger);if(this.manual)void this.beginManual();}).catch(()=>{if(!this.abort.signal.aborted){this.loading=false;this.issue='3D view unavailable; drawing cards still play.';this.render();}});
  }
  private selectedTag(){return (this.s.active??this.batch)===(this.manual?.activeTag??'01');}
  private saveManual(){
@@ -64,11 +67,31 @@ export class ExteriorJob{
   this.manualReady=false;this.issue='Loading native single F25 and DS35…';this.render();
   try{await this.scene.beginManual(this.audio);if(this.abort.signal.aborted||!this.manual)return;
    const scene=this.scene;this.driveAbort=new AbortController();this.driveControls=new DriveControls(this.root,scene.root,scene.root.querySelector('canvas')!,this.driveAbort.signal,{
-    driving:()=>!!this.manual?.canDrive(this.s,this.selectedTag()),manual:()=>{},press:(a)=>{if(!this.manual)return;if(a==='view'){scene.cycleManual(this.manual,this.s);this.driveControls?.resetLook();}else if(a==='creep'&&this.driveControls){this.driveControls.creep=!this.driveControls.creep;}else if(a==='horn')scene.manualHorn(this.manual,this.s);},escape:()=>this.exit(),leaving:()=>{scene.stopManual();this.saveManual();}
+    driving:()=>!!this.manual?.canDrive(this.s,this.selectedTag()),manual:()=>this.mine(),press:(a)=>{if(!this.manual)return;if(a==='assist'){this.crewPress(a);return;}if(a==='view'){scene.cycleManual(this.manual,this.s);this.driveControls?.resetLook();}else if(a==='creep'&&this.driveControls){this.driveControls.creep=!this.driveControls.creep;}else if(a==='horn')scene.manualHorn(this.manual,this.s);},escape:()=>this.exit(),leaving:()=>{scene.stopManual();this.saveManual();}
    });
    this.issue='';this.manualReady=true;this.lastFrame=performance.now();this.render();this.frame=requestAnimationFrame(this.tick);
   }catch(error){if(!this.abort.signal.aborted){this.issue='Native machinery unavailable. Exit and reopen to retry.';this.render();}}
  }
+ private crewPress(k:string){if(this.s.phase==='complete'||this.loading)return;if(this.buttons.press(k)){this.crew.clear();this.rest=0;}this.buttons.draw(this.root);}
+ /** The player has it again, at once. */
+ private mine(){if(!this.buttons.on)return;this.buttons.off();this.crew.clear();this.buttons.draw(this.root);}
+ /** The crew press the same buttons as the player: the tag, the ready check, the hold, the way back. True when they pressed one. */
+ private crewWork(dt:number){
+  if(!this.buttons.on)return false;const s=this.s,d=this.manual;this.rest-=dt;
+  if(this.buttons.over(stationMove(s,d))||s.phase==='complete'||this.crew.lost){if(this.crew.lost)this.issue='The crew cannot see a way from here. Straighten it up and call them again.';this.mine();return true;}
+  if(!d){if(this.rest>0)return false;const a=crewStep(s);this.rest=1.1;if(a)this.apply(a);else this.mine();return true;}
+  const v=d.vehicle(s);if(!this.manualReady)return false;
+  if(v==='done'){this.go(s.delivered.length<10?'return-next':'next-first');return true;}
+  if(v==='hold'){this.go('hold');return true;}
+  if((v==='yard'||v==='arena')&&!this.selectedTag()){this.go('batch',d.activeTag);return true;}
+  if(d.canSpot(s)&&!s.banksmanReady){this.go('spot');return true;}
+  return false;
+ }
+ /** Drawing work has no machine to drive, so the crew keep their own time there. */
+ private ledger=(now:number)=>{
+  if(this.abort.signal.aborted)return;this.ledgerFrame=requestAnimationFrame(this.ledger);const dt=Math.min(.12,(now-this.ledgerAt)/1000);this.ledgerAt=now;
+  if(document.hidden||this.manual||this.loading)return;this.buttons.run(dt,d=>{this.crewWork(d);return !this.manual;});this.buttons.draw(this.root);
+ };
  private tick=(now:number)=>{
   const d=this.manual,c=this.driveControls,scene=this.scene;if(!d||!c||!scene||this.abort.signal.aborted)return;
   const dt=Math.max(0,Math.min(.3,(now-this.lastFrame)/1000));this.lastFrame=now;
@@ -77,22 +100,25 @@ export class ExteriorJob{
   const priorStage=d instanceof RecoveryDrive?d.stage:null;
   // Real time on slow frames too, as in the other yard jobs: several small
   // steps, never slow motion. A frame ends early when something happens in it.
-  let enabled=false,input:ForkInput={throttle:0,steer:0,lift:0},action:Action|null=null,left=dt;
-  do{
-   const step=Math.min(1/40,left);left-=step;this.clock+=step;
-   enabled=d.canDrive(this.s,this.selectedTag());input=enabled?c.read():{throttle:0,steer:0,lift:0};
+  let enabled=false,input:ForkInput={throttle:0,steer:0,lift:0},action:Action|null=null,moved=0;
+  this.buttons.run(dt,step=>{
+   if(this.crewWork(step))return false;
+   this.clock+=step;moved+=step;
+   enabled=d.canDrive(this.s,this.selectedTag());input=!enabled?{throttle:0,steer:0,lift:0}:this.buttons.on?this.crew.input(d,this.s,step):c.read();
    action=d.step(this.s,this.selectedTag(),input,step);
    if(action)this.apply(action);
-   if(this.manual!==d)return; // completion disposed the rig and its animation loop
-  }while(left>1e-4&&!action&&!d.event&&d.vehicle(this.s)===v&&(!(d instanceof RecoveryDrive)||d.stage===priorStage));
+   return this.manual===d&&!action&&!d.event&&d.vehicle(this.s)===v&&(!(d instanceof RecoveryDrive)||d.stage===priorStage);
+  });
+  if(this.manual!==d)return; // completion disposed the rig and its animation loop
+  this.buttons.draw(this.root);
   if(d instanceof RecoveryDrive){
    this.root.dataset.recovery=d.stage;
    if(!action&&priorStage!==d.stage)this.saveManual();
   }
-  scene.manualFrame(d,this.s,input,dt,c.look,enabled);const after=d.vehicle(this.s);
+  scene.manualFrame(d,this.s,input,moved||dt,c.look,enabled);const after=d.vehicle(this.s);
   this.root.dataset.clock=this.clock.toFixed(3);this.root.dataset.manualVehicle=after;this.root.dataset.manualNative=scene.nativeManual;this.root.dataset.manualLoaded=String(d.loaded);this.root.dataset.manualCarrying=String(d.forklift.carrying);
   this.root.dataset.manualPose=JSON.stringify({fork:d.forklift.pose,truck:d.truck,cargo:d.cargo,event:d.event,motion:d.motion,loaded:d.loaded,done:d.done,board:d.board,closing:d.closing,arrived:d.arrived,followGap:d.localGap,tip:d.forklift.tip,geometry:scene.manualGeometry,tag:d.activeTag,bay:bayFor(d.activeTag),approach:approachFor(d.activeTag),issue:d.issue,pocket:d.pocket(this.s),returning:d.returning,returnStage:d.returnStage,racks:d.racks});
-  const status=this.root.querySelector<HTMLElement>('.sx-manual-status');if(status){const message=d.issue||d.prompt(this.s,this.selectedTag());status.classList.toggle('sx-blocked',!!d.issue);if(status.textContent!==message)status.textContent=message;}
+  const status=this.root.querySelector<HTMLElement>('.sx-manual-status');if(status){const message=d.issue||(this.buttons.on?'The crew have it. ':'')+d.prompt(this.s,this.selectedTag());status.classList.toggle('sx-blocked',!!d.issue);if(status.textContent!==message)status.textContent=message;}
   const pad=this.root.querySelector<HTMLElement>('.pt-drive');if(pad)pad.hidden=!d.canDrive(this.s,this.selectedTag());
   const view=this.root.querySelector<HTMLElement>('[data-pt=view]');if(view)view.textContent='View: '+scene.manualView;
   const creep=this.root.querySelector('[data-pt=creep]');if(creep)creep.setAttribute('aria-pressed',String(c.creep));
@@ -131,8 +157,10 @@ export class ExteriorJob{
   this.render(result.issue||physical?undefined:a);
   if(entering&&this.manual&&this.scene)void this.beginManual();
  }
- private click=(e:Event)=>{const b=(e.target as Element).closest<HTMLButtonElement>('button[data-sx]');if(!b||b.disabled)return;const a=b.dataset.sx,id=b.dataset.id;
-  if(a==='exit')return this.exit();if(a==='return-next'){if(this.manual?.startReturn(this.s)){this.batch=null;this.saveManual();this.render();}return;}if(a==='assist-legacy'){if(this.s.delivered.length>=2){this.clearManual();this.apply({type:'assist'});}return;}
+ private click=(e:Event)=>{const k=(e.target as Element).closest<HTMLButtonElement>('button[data-pt^="crew-"]');if(k){if(!k.disabled)this.crewPress(k.dataset.pt!);return;}
+  const b=(e.target as Element).closest<HTMLButtonElement>('button[data-sx]');if(!b||b.disabled)return;this.mine();this.go(b.dataset.sx!,b.dataset.id);};
+ private go(a:string,id?:string){
+  if(a==='exit')return this.exit();if(a==='return-next'){if(this.manual?.startReturn(this.s)){this.batch=null;this.saveManual();this.render();}return;}
   if(a==='next-first'){
    if(this.manual?.done&&this.s.phase==='arrival-build'){
     this.recovery=parkStation(this.manual,this.s);
@@ -147,14 +175,14 @@ export class ExteriorJob{
   if(a==='batch'){this.batch=id as Batch;this.issue='';this.render();return;}
   if(a==='count'){this.count=Number(id);this.issue='';this.render();return;}
   if(a==='turn'){this.turn=id as Turn;this.issue='';this.render();return;}
-  if(a==='assist'||a==='assist-return'||a==='advance'||a==='hold'||a==='rush'||a==='spot'){if(this.manual&&(a==='assist'||a==='assist-return'||a==='spot'&&(!this.manualReady||!this.manual.canSpot(this.s)||!this.selectedTag())||(a==='hold'||a==='rush')&&this.manual.vehicle(this.s)!=='hold'))return;return this.apply({type:a});}
+  if(a==='advance'||a==='hold'||a==='rush'||a==='spot'){if(this.manual&&(a==='spot'&&(!this.manualReady||!this.manual.canSpot(this.s)||!this.selectedTag())||(a==='hold'||a==='rush')&&this.manual.vehicle(this.s)!=='hold'))return;return this.apply({type:a});}
   if(a==='load'||a==='travel'||a==='deliver'||a==='return'){if(this.manual)return;const batch=this.s.active??this.batch;if(batch&&id)return this.apply({type:a,batch,bay:id as Batch});}
   if(a==='fit'&&id)return this.apply({type:'fit',id,count:this.count,turn:this.turn});
   if(a==='remove'&&id)return this.apply({type:'remove',id});
- };
+ }
  private render(action?:Action){
   const s=this.s,old=this.root.querySelector<HTMLElement>('.sx-main'),scroll=old?.scrollTop??0;
-  this.root.dataset.phase=s.phase;this.root.dataset.transport=s.transport;
+  this.root.dataset.crew=String(s.phase!=='complete'&&!this.loading);this.root.dataset.phase=s.phase;this.root.dataset.transport=s.transport;
   const btn=(label:string,act:string,id='',disabled=false,pressed?:boolean)=>'<button data-sx="'+act+'" data-id="'+id+'" '+(disabled?'disabled ':'')+(pressed!==undefined?'aria-pressed="'+pressed+'" ':'')+'>'+label+'</button>';
   const batches=(selection:Batch|null,done:Batch[])=>'<div class="sx-tags">'+BATCHES.map(b=>btn(done.includes(b)?'✓ '+b:b,'batch',b,done.includes(b),selection===b)).join('')+'</div>';
   let panel='';
@@ -164,7 +192,7 @@ export class ExteriorJob{
    if(recovering){
     panel='<div class="sx-job-head"><b>RETURN '+(s.returned.length+1)+' / 10 · '+(v==='truck'?'DS35':'F25')+'</b><span>Tag '+this.manual.activeTag+'</span></div><p class="sx-manual-status" aria-live="polite">'+this.manual.prompt(s,right)+'</p>';
    }else panel='<div class="sx-job-head"><b>RUN '+(BATCHES.indexOf(this.manual.activeTag)+1)+' / 10 · '+(v==='yard'?'YARD F25':v==='truck'?(this.manual.returning?'EMPTY VAN RETURN':'DS35 VAN'):v==='hold'?'CROSSING HOLD':v==='arena'?'SAME F25 · ARENA':'DELIVERY COMPLETE')+'</b><span>Tag '+this.manual.activeTag+'</span></div><p class="sx-manual-status" aria-live="polite">'+this.manual.prompt(s,right)+'</p>';
-   if(v==='done'){if(s.delivered.length<10){panel+=btn('Return empty van and same F25 for next tag','return-next');if(s.delivered.length>=2)panel+=btn('Use original crew assist (simplified)','assist-legacy');}else panel+=btn('Continue to drawing','next-first');}
+   if(v==='done'){if(s.delivered.length<10){panel+=btn('Return empty van and same F25 for next tag','return-next');}else panel+=btn('Continue to drawing','next-first');}
    else{
     if(recovering&&v==='arena'&&!right)panel+=batches(this.batch,s.returned);
     if(!recovering&&v==='yard'&&!right)panel+=batches(this.batch,s.delivered);
@@ -179,20 +207,19 @@ export class ExteriorJob{
    else if(s.transport==='flatbed')panel+=btn('Dispatch flatbed to arena','travel',selected??next);
    else if(s.transport==='crossing')panel+='<p class="sx-crossing">⚠ '+crossingFor(s.active)+' crossing the fictional game route.</p><div class="sx-bays">'+btn('Hold for marker','hold')+btn('Try to proceed','rush')+'</div>';
    else panel+=btn(s.banksmanReady?'✓ Banksman ready':'Banksman out · ready check','spot','',s.banksmanReady)+'<div class="sx-bays">'+[next,BATCHES[(BATCHES.indexOf(next)+1)%BATCHES.length]].map(b=>btn('Unload to bay '+b,'deliver',b,!s.banksmanReady)).join('')+'</div>';
-   if(s.transport==='yard'&&s.delivered.length>=2)panel+=btn('Crew assist · two runs with game holds','assist');
   }else if(s.phase==='arrival-build'||s.phase==='change'){
    if(s.phase==='change'){const toCollect=CHANGES.filter(t=>s.installed.includes(t.id));if(toCollect.length)panel+='<div class="sx-job-head"><b>COLLECT FROM OLD DRAWING</b></div><div class="sx-bays">'+toCollect.map(t=>btn('Collect '+t.label,'remove',t.id)).join('')+'</div>';}
    const wanted=(s.phase==='arrival-build'?IN_SEGMENTS:SEGMENTS.filter(t=>t.replacement));
    panel+='<div class="sx-choice"><small>SELECT GAME PANEL COUNT</small><div class="sx-bays">'+[2,4,6,8].map(n=>btn(String(n),'count',String(n),false,this.count===n)).join('')+'</div><small>SELECT DRAWING ARROW</small><div class="sx-bays">'+btn('↔ Across','turn','across',false,this.turn==='across')+btn('↕ Along','turn','along',false,this.turn==='along')+'</div></div><div class="sx-drawing">'+wanted.map(t=>btn((s.installed.includes(t.id)?'✓ ':'')+t.label+' · '+t.count+' '+(t.turn==='across'?'↔':'↕'),'fit',t.id,s.installed.includes(t.id))).join('')+'</div>';
   }else if(s.phase==='arrival'||s.phase==='egress')panel=btn(s.phase==='arrival'?'Call egress drawing change':'Show finished · collect all','advance');
   else if(s.phase==='clear')panel='<div class="sx-drawing">'+OUT_SEGMENTS.map(t=>btn('Collect '+t.label+' · '+t.count,'remove',t.id,!s.installed.includes(t.id))).join('')+'</div>';
-  else if(s.phase==='return'){panel='<div class="sx-job-head"><b>CREW RETURN · SIMPLIFIED · '+s.returned.length+'/10</b></div>'+batches(this.batch,s.returned)+btn(s.banksmanReady?'✓ Banksman ready':'Banksman out · ready check','spot','',s.banksmanReady)+btn('Fork '+(this.batch??'tagged batch')+' onto flatbed and return','return',this.batch??'',!this.batch||!s.banksmanReady)+(s.returned.length>=2?btn('Crew assist · two returns','assist-return'):'');}
+  else if(s.phase==='return'){panel='<div class="sx-job-head"><b>CREW RETURN · SIMPLIFIED · '+s.returned.length+'/10</b></div>'+batches(this.batch,s.returned)+btn(s.banksmanReady?'✓ Banksman ready':'Banksman out · ready check','spot','',s.banksmanReady)+btn('Fork '+(this.batch??'tagged batch')+' onto flatbed and return','return',this.batch??'',!this.batch||!s.banksmanReady);}
   else panel='<div class="sx-result"><b>SHIFT COMPLETE · '+scoreExterior(s)+'/100</b><p>10/10 deliveries and returns · '+TOTAL+' panels returned · '+s.mistakes+' corrections</p><small>Best '+this.record.best+'/100 · '+this.record.plays+' completed shift'+(this.record.plays===1?'':'s')+'</small></div>'+btn('Replay full shift','replay');
   this.root.classList.toggle('sx-manual',!!this.manual);
-  this.root.innerHTML='<header class="sx-head"><div><small>LOAD OUT · STADIUM SITE CREW</small><h2>Station to Stadium</h2></div>'+btn('Exit','exit')+'</header><main class="sx-main"><div class="sx-stats"><div><b>'+s.delivered.length+'/10</b><small>RUNS IN</small></div><div><b>'+panelsInstalled(s)+'/'+TOTAL+'</b><small>FITTED</small></div><div><b>'+panelsAvailable(s)+'</b><small>STAGED</small></div><div><b>'+s.returned.length+'/10</b><small>RUNS OUT</small></div></div><div class="sx-progress"><i style="width:'+((phases.indexOf(s.phase)+1)/phases.length*100)+'%"></i></div><div class="sx-map"><span>YARD PICKUP '+(this.manual?.activeTag??s.active??BATCHES[Math.min(s.delivered.length,9)])+'</span><i>▸ ▸ ▸</i><span>ARENA BAY '+(this.manual?.activeTag??s.active??BATCHES[Math.min(s.delivered.length,9)])+'</span></div><div class="sx-view" data-testid="exterior-visual">'+(this.loading?'Loading actual game kit…':!this.scene?'Drawing-only mode':'')+'</div><section class="sx-panel"><div class="sx-phase">'+s.phase.replace('-',' ').toUpperCase()+'</div><p>'+(this.manual instanceof RecoveryDrive?'Bring each tagged rack home, starting with 10.':this.manual?'One F25 follows the native DS35 van · individual physical stock tags, return lane and rear board.':descriptions[s.phase])+'</p><p class="sx-issue" aria-live="polite" data-testid="exterior-feedback">'+this.issue+'</p>'+panel+'</section><p class="sx-note">Fictional numbered game board; not a real station/stadium map, crowd plan, route design or forklift operating instruction. Four virtual panels per tagged stillage batch.</p></main>';
+  this.root.innerHTML='<header class="sx-head"><div><small>LOAD OUT · STADIUM SITE CREW</small><h2>Station to Stadium</h2></div>'+btn('Exit','exit')+'</header><div class="pt-crew"></div><main class="sx-main"><div class="sx-stats"><div><b>'+s.delivered.length+'/10</b><small>RUNS IN</small></div><div><b>'+panelsInstalled(s)+'/'+TOTAL+'</b><small>FITTED</small></div><div><b>'+panelsAvailable(s)+'</b><small>STAGED</small></div><div><b>'+s.returned.length+'/10</b><small>RUNS OUT</small></div></div><div class="sx-progress"><i style="width:'+((phases.indexOf(s.phase)+1)/phases.length*100)+'%"></i></div><div class="sx-map"><span>YARD PICKUP '+(this.manual?.activeTag??s.active??BATCHES[Math.min(s.delivered.length,9)])+'</span><i>▸ ▸ ▸</i><span>ARENA BAY '+(this.manual?.activeTag??s.active??BATCHES[Math.min(s.delivered.length,9)])+'</span></div><div class="sx-view" data-testid="exterior-visual">'+(this.loading?'Loading actual game kit…':!this.scene?'Drawing-only mode':'')+'</div><section class="sx-panel"><div class="sx-phase">'+s.phase.replace('-',' ').toUpperCase()+'</div><p>'+(this.manual instanceof RecoveryDrive?'Bring each tagged rack home, starting with 10.':this.manual?'One F25 follows the native DS35 van · individual physical stock tags, return lane and rear board.':descriptions[s.phase])+'</p><p class="sx-issue" aria-live="polite" data-testid="exterior-feedback">'+this.issue+'</p>'+panel+'</section><p class="sx-note">Fictional numbered game board; not a real station/stadium map, crowd plan, route design or forklift operating instruction. Four virtual panels per tagged stillage batch.</p></main>';
   if(this.scene){this.root.querySelector('.sx-view')!.append(this.scene.root);this.scene.update(s,action);}
   if(this.manual){const pad=this.root.querySelector<HTMLElement>('.pt-drive');if(pad)pad.hidden=!this.manualReady||!this.manual.canDrive(s,this.selectedTag());}
-  this.root.querySelector<HTMLElement>('.sx-main')!.scrollTop=scroll;
+  this.root.querySelector<HTMLElement>('.sx-main')!.scrollTop=scroll;this.buttons.draw(this.root);
  }
- destroy(){this.sound.dispose();this.saveManual();this.abort.abort();this.driveAbort?.abort();cancelAnimationFrame(this.frame);this.scene?.destroy();this.root.remove();}
+ destroy(){this.sound.dispose();this.saveManual();this.abort.abort();this.driveAbort?.abort();cancelAnimationFrame(this.frame);cancelAnimationFrame(this.ledgerFrame);this.scene?.destroy();this.root.remove();}
 }

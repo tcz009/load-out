@@ -61,7 +61,8 @@ type Move={id:StockId,to:Location};
 export type StadiumState={version:1;stage:number;stock:Stock;mode:'build'|'show'|'complete';moves:Move[];history:{moves:Move[];errors:number;assists:number;score:number}[];errors:number;assists:number;pitchCursor:number};
 export const STADIUM_KEY='loadout.stadium-summer.v1';
 export function initialStadium():StadiumState{return {version:1,stage:0,stock:{...BASE_STOCK},mode:'build',moves:[],history:[],errors:0,assists:0,pitchCursor:0};}
-const score=(errors:number,assists:number)=>Math.max(1,100-errors*8-assists*3);
+/** Handing moves to the crew never costs anything; only a wrong move does. */
+const score=(errors:number)=>Math.max(1,100-errors*8);
 function stockMoves(s:StadiumState):Move[]{
  if(s.mode!=='build')return [];
  const target=STADIUM_STAGES[s.stage].target;
@@ -94,10 +95,10 @@ export function confirmStage(s:StadiumState):StadiumState{
 }
 export function nextStage(s:StadiumState):StadiumState{
  if(s.mode!=='show')return s;
- const history=[...s.history,{moves:s.moves,errors:s.errors,assists:s.assists,score:score(s.errors,s.assists)}];
+ const history=[...s.history,{moves:s.moves,errors:s.errors,assists:s.assists,score:score(s.errors)}];
  return s.stage===STADIUM_STAGES.length-1?{...s,history,mode:'complete'}:{...s,stage:s.stage+1,mode:'build',moves:[],history,errors:0,assists:0};
 }
-export const stageScore=(s:StadiumState)=>score(s.errors,s.assists);
+export const stageScore=(s:StadiumState)=>score(s.errors);
 export function summerScore(s:StadiumState){return s.history.length?Math.round(s.history.reduce((n,h)=>n+h.score,0)/s.history.length):0;}
 /** Rebuild exact installed stock from bounded move history; ignore derived
  * serialized scores and stock. Existing other game saves remain untouched. */

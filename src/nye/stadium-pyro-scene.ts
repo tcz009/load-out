@@ -48,7 +48,7 @@ export class StadiumPyroScene{
  private state!:StadiumPyroState;private time=0;private last=performance.now();private raf=0;private dead=false;private readonly observer:ResizeObserver;
  private eyeAt=V(20,14,-12);private lookAt=V(20,0,-36);private framed=false;private overview=false;private look=0;private dark=0;private readonly fired:{cue:number;at:number;power:number}[]=[];private lead?:Actor;private cheer=0;
  private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- onFrame?:()=>void;onGoal?:()=>void;onHands?:(event:HandsEvent)=>void;
+ onFrame?:()=>void;/** Whoever has the job sets how fast the crew's clock runs, in small steps. */onClock?:(dt:number,step:(dt:number)=>void)=>void;onGoal?:()=>void;onHands?:(event:HandsEvent)=>void;
  /** The stick, as the job reads it, and what it is moving. */
  hand:HandInput={throttle:0,steer:0,spray:false};you:Hands|null=null;private easy=false;private tape!:T.Group;private arrow!:T.Mesh;private grassAt=-9;private knockAt=-9;
  static async create(host:HTMLElement,state:StadiumPyroState,onDone:(id:string)=>void){
@@ -435,7 +435,7 @@ export class StadiumPyroScene{
  way():{x:number;y:number}|null{return this.onScreen(V(SEAT.x+.6,1.2,-32));}
  private onScreen(p:T.Vector3){p.project(this.camera);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1)return null;return {x:(p.x+1)/2*this.host.clientWidth,y:(1-p.y)/2*this.host.clientHeight};}
  private flameLevel(i:number):number{let v=0;for(const f of this.fired)v=Math.max(v,f.power*flamePattern(f.cue,this.time-f.at,i,FLAMES));return v;}
- private loop(){if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;this.time+=dt;this.advance(dt);this.draw(dt);}
+ private loop(){if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),dt=Math.min(.05,(now-this.last)/1000);this.last=now;if(document.hidden)return;const step=(d:number)=>{this.time+=d;this.advance(d);};if(this.onClock)this.onClock(dt,step);else step(dt);if(!this.dead)this.draw(dt);}
  /** Everybody's work, one step on. */
  private advance(dt:number){
   this.verbs.tick(dt);this.dispatch();for(const [a,g] of [...this.busy])if(g.next(dt).done&&this.busy.get(a)===g)this.busy.delete(a);

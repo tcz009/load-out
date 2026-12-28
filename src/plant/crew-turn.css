@@ -10,3 +10,4 @@
 @media(max-width:600px) and (min-height:461px){:is([data-driving=true],[data-crew=true]) .pt-top:has(.pt-crew){grid-template-rows:minmax(68px,auto)}}
 /* Jobs worked from a console: the row stands at the top of it, always in sight. */
 .bl-console .pt-crew{display:block;position:sticky;top:0;z-index:1}.bl-shift[data-phase=complete] .bl-console .pt-crew{display:none}
+:is(.rv-panel,.stadium-panel) .pt-crew{display:none;max-width:none}.vt-job[data-crew=true] .vt-panel .pt-crew{display:block}
