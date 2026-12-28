@@ -31,7 +31,7 @@ export const WORKSHOP_GROUPS:WorkshopGroup[]=[
   job('open-car-park','Car Park Open','SITE & SECURITY CREW','Set traffic kit · check, park and release two vehicles','site'),
   job('open-site-access','Site Access Crew','LOAD-IN & ACCESS','Three shifts · site set-up, deliveries and recovery','site','site-utility-cart'),
   job('open-chippy-crew','Chippy Crew','RETAIL FIT-OUT','Build and strike a shopping-centre kiosk','site','review-chapter-8'),
-  job('open-flooring-crew','Flooring Crew','PITCH & GROUND','Four shifts · trackway, pedestrian flooring and route planning','site','flooring-heavy-trackway-mat'),
+  job('open-flooring-crew','Flooring Crew','PITCH & GROUND','Drive the mats in, keep the crew fed, then get down and lay a road over the grass','site','flooring-heavy-trackway-mat'),
   job('open-barrier-shift','Barrier Crew','CROWD PROTECTION',(BARRIER_FAMILIES.length*3)+' training shifts + '+(LOGISTICS_JOBS.length+ARTIC_JOBS.length+1)+' logistics jobs · build, unload and return','barrier','mojo-front-barrier'),
   job('open-seating-crew','Seating Crew','AUDIENCE SETUP','Conference seating, grandstands and VIP','seat','seating-folding-chair'),
   job('open-chair-clear-up','Chair Clear-up','AFTER THE EVENT','Clear the seats, stack the chairs square by hand, steer the trolley round to the bay, sweep up and lock up','seat'),
