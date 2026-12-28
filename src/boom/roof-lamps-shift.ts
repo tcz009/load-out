@@ -25,6 +25,8 @@ type View='chase'|'basket'|'top';
 const VIEWS:View[]=['chase','basket','top'],CARD_AT=7.5,/** metres the wanted picture may jump before it cuts */JUMP=7;
 const STARS=(n:number)=>'★★★'.slice(0,n)+'☆☆☆'.slice(0,3-n);
 const clock=(s:number)=>{const n=Math.max(0,Math.ceil(s));return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');};
+/** True when a front tower or its speakers lie between the eye and the basket. */
+function hides(e:{x:number;z:number},b:{x:number;z:number},s:1|-1){for(const u of [.15,.3,.45,.6,.75,.88]){const x=e.x+(b.x-e.x)*u,z=e.z+(b.z-e.z)*u;if(Math.abs(z+1.95)<1.1&&x*s>5.6&&x*s<9.1)return true;}return false;}
 const STILL:BoomInput={throttle:0,steer:0,lift:0,sway:0,push:0,reach:0};
 export class RoofLampsShift{
  readonly root:HTMLElement;
@@ -224,19 +226,19 @@ export class RoofLampsShift{
   const f=l?lampSpot(l):null,away=clamp((b.x-p.x)/1.4,-1,1),near=f?clamp(1-Math.hypot(f.x-b.x,f.z-b.z,f.floor-b.floor)/4,0,1):0,back=(tall?lerp(6.4,4.6,near):lerp(5.4,4,near))*look.zoom,yaw=look.yaw+away*-.34,pitch=clamp(.1+look.pitch,-.35,1.2),mid=V(b.x,b.floor+(tall?1:1.15),b.z),eye=V(mid.x-Math.sin(yaw)*back*Math.cos(pitch)*-1,mid.y+Math.sin(pitch)*back,mid.z+Math.cos(yaw)*back*Math.cos(pitch));
   const see=f?V(lerp(b.x,f.x,.4),lerp(b.floor,f.floor,.3)+(tall?.9:1.25),b.z-1):V(b.x,b.floor+.6,b.z-1);const lift:Shot={eye,target:see,fov:tall?62:52};const shot=this.viewMode==='basket'?low:blendShot(low,lift,up);
   // Hands on the lamp: over the shoulder, down to the mark on the stage.
-  const c=ease(this.close);if(!c||!l)return shot;const job=this.act==='clamp'?overShoulder(b,{x:l.mark.x,y:STAGE.y,z:l.mark.z},true,tall,look.zoom):{eye:V(b.x-(tall?.95:1.15),b.floor+1.75,b.z+(tall?1.5:1.35)),target:V(l.x+(tall?.12:.35),l.y-(tall?.42:.12),l.z),fov:tall?66:54};return blendShot(shot,job,c);
+  const c=ease(this.close);if(!c||!l)return shot;const job=this.act==='clamp'?overShoulder(b,{x:l.mark.x,y:STAGE.y,z:l.mark.z},true,tall,look.zoom,l.mark.x>l.x?-1:1):{eye:V(b.x-(tall?.95:1.15),b.floor+1.75,b.z+(tall?1.5:1.35)),target:V(l.x+(tall?.12:.35),l.y-(tall?.42:.12),l.z),fov:tall?66:54};return blendShot(shot,job,c);
  }
  private frame(dt:number){
   const v=this.shot(),e=v.eye;e.x=clamp(e.x,FIELD.x0-6,FIELD.x1+6);e.z=clamp(e.z,FIELD.z0-3,FIELD.z1+4);e.y=Math.max(.5,e.y);
   // Never inside the desk tower.
   if(Math.abs(e.x+3.4)<2.8&&Math.abs(e.z-15.6)<2.2&&e.y<7)e.x=e.x>-3.4?-.6:-6.2;
   if(!this.controls.looking&&Math.max(this.wanted.eye.distanceTo(e),this.wanted.target.distanceTo(v.target))>JUMP)this.cut=true;this.wanted.eye.copy(e);this.wanted.target.copy(v.target);
-  const k=this.cut||this.reduced&&!this.active?1:1-Math.exp(-dt*(this.viewMode==='basket'?14:5.5));this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.venue.lid(this.eye.y<7.4);this.camera.position.copy(this.eye);this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
+  const k=this.cut||this.reduced&&!this.active?1:1-Math.exp(-dt*(this.viewMode==='basket'?14:5.5));this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.venue.lid(this.eye.y<7.4);const b=this.motion.basket;for(const side of [0,1] as const)this.venue.see(side,this.active&&this.viewMode==='chase'&&!this.motion.folded&&hides(this.eye,b,side?1:-1),dt);this.camera.position.copy(this.eye);this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
  }
  private pointer(){
   const p=this.motion.pose,m=this.motion,w=this.view.clientWidth,h=this.view.clientHeight,l=this.lamp;if(!this.active||this.seated)return this.way.hide();
   if(m.folded){const s=this.park??BAY;if(this.park?onPark(p,this.park):inBay(p))return this.way.hide();const d=Math.hypot(s.x-p.x,s.z-p.z);return this.way.show(s,(l?'Park · ':'Bay · ')+Math.max(1,Math.round(d))+' m',this.camera,w,h);}
-  if(l&&(this.reachable()||onPark(p,this.park!))){const s=lampSpot(l),b=m.basket;return this.way.show({x:s.x,z:s.z,y:s.floor+BOOM.basket.rail+.25},'Lamp '+l.id+' · '+Math.hypot(s.x-b.x,s.z-b.z,s.floor-b.floor).toFixed(1)+' m',this.camera,w,h);}
+  if(l&&(this.reachable()||onPark(p,this.park!))){const s=lampSpot(l),b=m.basket;if(Math.hypot(s.x-b.x,s.z-b.z,s.floor-b.floor)<2)return this.way.hide();return this.way.show({x:s.x,z:s.z,y:s.floor+BOOM.basket.rail+.25},'Lamp '+l.id+' · '+Math.hypot(s.x-b.x,s.z-b.z,s.floor-b.floor).toFixed(1)+' m',this.camera,w,h);}
   if(Math.abs(p.slew)>HOMING){const f=at(p,0,2.3);return this.way.show({x:f.x,z:f.z,y:1.6},'Front',this.camera,w,h);}this.way.hide();
  }
  /** Light in the sky: it goes a little with every lamp, and with the clock on the last shift. */

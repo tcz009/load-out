@@ -36,6 +36,7 @@ export class RoofVenue{
  private sky:T.Mesh<T.SphereGeometry,T.ShaderMaterial>;private stars=nightSky(9,85);private fog=new T.Fog(0xc4d9e6,34,120);private bits:{dispose():void}[]=[];private paint=paintedMaterial();private blocks=new Map<BlockKind,T.InstancedMesh[]>();
  private shiftBits=new T.Group();private marks=new Map<number,T.Group>();private bay=new T.Group();private parks:T.Group[]=[];private ring:T.Mesh;private bull:T.Mesh;private ghost=new T.Group();private ghostPaint=new T.MeshBasicMaterial({color:0xffce49,transparent:true,opacity:.9,depthTest:true,toneMapped:false,fog:false});private washes:{cone:T.Mesh;pool:T.Mesh}[]=[];
  private players:ReturnType<typeof createStagePerformers>|null=null;private crowds:ReturnType<typeof raverCrowd>[]=[];private playing='';private level=0;private stage=new T.Group();private skin=new T.Group();private wires=new Map<number,{plugged:T.Object3D;loose:T.Object3D;bond:T.Object3D}>();private homes=new Map<number,T.Vector3>();
+ /** Left and right front tower with its speakers. */private wings=[0,1].map(()=>({group:new T.Group(),paint:Object.assign(paintedMaterial(),{transparent:true,depthWrite:false}),show:1}));
  constructor(private scene:T.Scene,private art:RoofArt){
   scene.add(this.root,this.hemi,this.sun,this.sun.target,this.stageLight);scene.fog=this.fog;this.stageLight.position.set(0,5.4,-5);
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:46});this.sun.shadow.mapSize.set(1536,1536);this.sun.shadow.normalBias=.035;this.sun.shadow.bias=-.0004;
@@ -51,23 +52,23 @@ export class RoofVenue{
   const sw=STAGE.x*2,sd=STAGE.z1-STAGE.z0,sz=(STAGE.z0+STAGE.z1)/2,wood=siteSurface('deck');wood.repeat.set(6,3);this.bits.push(wood);const deck=new T.Mesh(new T.BoxGeometry(sw,.12,sd),new T.MeshStandardMaterial({map:wood,color:0x9aa1a9,roughness:.8}));deck.position.set(0,STAGE.y-.06,sz);deck.receiveShadow=deck.castShadow=true;this.root.add(deck);
   addBox(this.stage,[sw-.1,STAGE.y-.12,sd-.1],[0,(STAGE.y-.12)/2,sz],'#171c22',{rough:.95});for(let x=-STAGE.x+1;x<STAGE.x;x+=2)addBox(this.stage,[.05,STAGE.y-.12,.03],[x,(STAGE.y-.12)/2,STAGE.z1-.035],'#59626c',{metal:.5});addBox(this.stage,[sw,.03,.05],[0,STAGE.y+.004,STAGE.z1-.05],'#e9edf2');
   for(let i=0;i<5;i++)addBox(this.stage,[STEPS.hx*2,.26*(i+1),STEPS.hz*2/5],[STEPS.x,.13*(i+1),STEPS.z+STEPS.hz-STEPS.hz/5-i*STEPS.hz*2/5],'#3a4149',{metal:.3});
-  for(const [id,x,z] of [['bass',-4.6,-7.9],['combo',-.1,-7.9],['combo',4.3,-7.9],['combo',5,-7.9]] as const)this.stage.add(put(id,x,STAGE.y,z));for(const x of [-3,.2,3])this.stage.add(put('wedge',x,STAGE.y,-3.05,Math.PI));
+  for(const [id,x,z] of [['bass',-4.6,-8.1],['combo',-1,-8.15],['combo',1.95,-8.15],['combo',2.65,-8.15]] as const)this.stage.add(put(id,x,STAGE.y,z));for(const x of [-3,.2,3])this.stage.add(put('wedge',x,STAGE.y,-3.05,Math.PI));
   // ---- roof: towers, three trusses, rafters, skin, black cloths, speakers
-  for(const x of [-ROOF.tower,ROOF.tower])for(const z of [TRUSSES.front.z,TRUSSES.back.z]){for(let i=0;i<2;i++){const g=art.truss.clone(true),o=new T.Group();g.position.y=-.445;g.rotation.set(0,0,0);o.add(g);o.rotation.z=Math.PI/2;o.scale.x=3.74/4.06;o.position.set(x,1.87+i*3.74,z);steel.add(o);}addBox(steel,[1.05,.08,1.05],[x,.04,z],'#8b949d',{metal:.5});steel.add(put('ballast',Math.sign(x)*BALLAST.x,0,z===TRUSSES.front.z?BALLAST.z:BALLAST.back,Math.PI/2));}
+  for(const x of [-ROOF.tower,ROOF.tower])for(const z of [TRUSSES.front.z,TRUSSES.back.z]){const to=z===TRUSSES.front.z?this.wings[x<0?0:1].group:steel;for(let i=0;i<2;i++){const g=art.truss.clone(true),o=new T.Group();g.position.y=-.445;g.rotation.set(0,0,0);o.add(g);o.rotation.z=Math.PI/2;o.scale.x=3.74/4.06;o.position.set(x,1.87+i*3.74,z);to.add(o);}addBox(steel,[1.05,.08,1.05],[x,.04,z],'#8b949d',{metal:.5});steel.add(put('ballast',Math.sign(x)*BALLAST.x,0,z===TRUSSES.front.z?BALLAST.z:BALLAST.back,Math.PI/2));}
   for(const t of ['front','middle','back'] as const)for(let i=0;i<3;i++){const g=art.truss.clone(true);g.position.set((i-1)*4.06,TRUSSES[t].bottom,TRUSSES[t].z);steel.add(g);}
   for(const x of [-ROOF.tower,ROOF.tower])for(const z of [-3.6,-7]){const g=put('rafter',x,ROOF.rafter,z,Math.PI/2,.84,1,.95);steel.add(g);}
   for(let i=0;i<4;i++)for(let j=0;j<3;j++)skin.add(put('panel',(i-1.5)*3.62,ROOF.skin,-1.75-j*3.2-.9,0,.92,1,.97));
   for(const x of [-7.25,7.25])addBox(skin,[.06,.34,9.8],[x,ROOF.skin+.03,-5.85],'#2b3b55');addBox(skin,[14.56,.34,.06],[0,ROOF.skin+.03,-.98],'#2b3b55');
   for(let i=0;i<3;i++)for(let j=0;j<2;j++)steel.add(put('scrim',(i-1)*4,STAGE.y+j*2.66,-9.08,0,1.01,.89,1));for(const x of [-1,1])for(let j=0;j<2;j++)steel.add(put('scrim',x*6.18,STAGE.y+j*2.66,-7,Math.PI/2,.72,.89,1));
-  for(const s of [-1,1]){addBox(steel,[1.7,.16,.16],[s*7.5,6.78,PA.z],'#4b545e',{metal:.5});addBox(steel,[.05,.22,.05],[s*PA.x,6.6,PA.z],'#23282e');for(let i=0;i<6;i++){const g=put('array',s*PA.x,6.03-i*.462,PA.z+.02*i*i*.18,0);g.rotation.x=.018*i*i*.5;steel.add(g);}}
-  steel.add(put('desk',TOWER.x,0,TOWER.z,Math.PI));this.root.add(this.stage);
-  for(const g of [fixed,steel,skin,this.stage]){this.root.add(g);this.solid(g);}
+  for(const s of [-1,1]){const to=this.wings[s<0?0:1].group;addBox(to,[1.7,.16,.16],[s*7.5,6.78,PA.z],'#4b545e',{metal:.5});addBox(to,[.05,.22,.05],[s*PA.x,6.6,PA.z],'#23282e');for(let i=0;i<6;i++){const g=put('array',s*PA.x,6.03-i*.462,PA.z+.02*i*i*.18,0);g.rotation.x=.018*i*i*.5;to.add(g);}}
+  const desk=new T.Group();desk.add(put('desk',TOWER.x,0,TOWER.z,Math.PI));
+  for(const g of [fixed,steel,skin,desk,this.stage,...this.wings.map(w=>w.group)]){this.root.add(g);this.solid(g);}
   // ---- painted ground: the bay, and room for this shift's stopping places
   this.box(this.bay,BAY,'#47d07c');this.root.add(this.bay,this.shiftBits);
   // ---- lamps, their marks and the washes
   const disc=discTexture();this.bits.push(disc);
-  for(const l of LAMPS){this.lamps.set(l.id,new LampRig(l,art.lamp,disc,this.root,STAGE));
-   const m=new T.Group();for(const a of [Math.PI/4,-Math.PI/4]){const q=addBox(m,[.52,.008,.075],[l.mark.x,STAGE.y+.008,l.mark.z],'#ffffff');q.rotation.y=a;}this.solid(m);const n=words(String(l.id),'#ffffff');this.bits.push(n);const k=new T.Mesh(new T.PlaneGeometry(.5,.25),new T.MeshBasicMaterial({map:n,transparent:true,depthWrite:false}));k.rotation.x=-Math.PI/2;k.position.set(l.mark.x,STAGE.y+.012,l.mark.z+.42);m.add(k);this.marks.set(l.id,m);this.root.add(m);this.cables(l);}
+  for(const l of LAMPS){const rig=new LampRig(l,art.lamp,disc,this.root,STAGE);this.lamps.set(l.id,rig);this.trim(rig);
+   const m=new T.Group();for(const a of [Math.PI/4,-Math.PI/4]){const q=addBox(m,[.52,.008,.075],[l.mark.x,STAGE.y+.008,l.mark.z],'#ffffff');q.rotation.y=a;}this.solid(m);m.traverse(o=>{o.castShadow=false;});const n=words(String(l.id),'#ffffff');this.bits.push(n);const k=new T.Mesh(new T.PlaneGeometry(.5,.25),new T.MeshBasicMaterial({map:n,transparent:true,depthWrite:false}));k.rotation.x=-Math.PI/2;k.position.set(l.mark.x,STAGE.y+.012,l.mark.z+.42);m.add(k);this.marks.set(l.id,m);this.root.add(m);this.cables(l);}
   const wash=new T.Group();for(const q of WASHES){const t=TRUSSES[q.truss],g=art.wash.clone(true);g.position.set(q.x,t.bottom-.2,t.z);g.rotation.y=Math.PI;wash.add(g);const c=new T.Mesh(new T.CylinderGeometry(.05,1,1,20,1,true),beamMaterial(q.color)),from=V(q.x,t.bottom-.3,t.z),to=V(q.x*.62,STAGE.y+.02,-5.6),dir=from.clone().sub(to),len=dir.length();c.position.copy(from).lerp(to,.5);c.quaternion.setFromUnitVectors(V(0,1,0),dir.normalize());c.scale.set(1.4,len,1.4);c.visible=false;c.renderOrder=5;
    const f=new T.Mesh(new T.PlaneGeometry(4.2,3.2),new T.MeshBasicMaterial({map:disc,color:q.color,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,fog:false}));f.rotation.x=-Math.PI/2;f.position.copy(to);f.visible=false;f.renderOrder=3;this.root.add(c,f);this.washes.push({cone:c,pool:f});}
   this.root.add(wash);this.solid(wash);
@@ -89,9 +90,13 @@ export class RoofVenue{
  }
  /** How a lamp looks: `hung` 0 is off the truss (and out of sight), 1 is on its hook; `power` says whether its lead is in. */
  fit(id:number,hung:number,power:boolean,from:T.Vector3|null){const l=this.lamps.get(id)!,w=this.wires.get(id)!;l.pan.visible=hung>.02;w.plugged.visible=hung>=1&&power;w.loose.visible=!(hung>=1&&power);w.bond.visible=hung>=1;const h=this.homes.get(id)!;if(from&&hung<1)l.pan.position.copy(from).lerp(h,hung*hung*(3-2*hung));else l.pan.position.copy(h);}
+ /** A front tower that stands between the player and the basket goes see-through; it can still be touched. */
+ see(side:0|1,clear:boolean,dt:number){const w=this.wings[side],m=w.group.children[0] as T.Mesh;w.show+=((clear?.13:1)-w.show)*Math.min(1,dt*7);const solid=w.show>.97;m.material=solid?this.paint:w.paint;w.paint.opacity=w.show;m.renderOrder=solid?0:8;}
  /** The roof comes off for the view from above. */
  lid(on:boolean){this.skin.visible=on;}
  private put=(id:ArtId,x:number,y:number,z:number,yaw=0,sx=1,sy=1,sz=1)=>{const g=this.art[id].clone(true),b=new T.Box3().setFromObject(g),c=b.getCenter(V(0,0,0)),o=new T.Group();g.position.set(g.position.x-c.x,g.position.y-b.min.y,g.position.z-c.z);o.add(g);o.position.set(x,y,z);o.rotation.y=yaw;o.scale.set(sx,sy,sz);return o;};
+ /** The lamp's many small parts become one for the yoke and one for the body; the lens keeps its glow. */
+ private trim(l:LampRig){for(const g of [l.pan.children[0],l.tilt.children[0]]){const glass=g.children.filter(o=>((o as T.Mesh).material as T.MeshStandardMaterial).roughness===.3);glass.forEach(o=>{o.removeFromParent();o.castShadow=false;});if(g.children.length)fuse(g,this.paint);g.add(...glass);}}
  /** One draw for plainly coloured things; one for each material when there is a picture on it. */
  private solid(g:T.Object3D){
   const plain=new T.Group(),rest=new T.Group();g.updateMatrixWorld(true);const list:T.Mesh[]=[];g.traverse(o=>{if(o instanceof T.Mesh)list.push(o);});const back=g.matrixWorld.clone().invert();
@@ -134,7 +139,7 @@ export class RoofVenue{
  }
  dance(time:number,level:number,still:boolean){this.players?.pose(time,still);this.crowds.forEach((c,i)=>{c.group.position.y=still?0:Math.max(0,Math.sin(time*7.2+i*Math.PI))*.07*level;});}
  follow(x:number,z:number){this.sun.target.position.set(x,2,z);this.sun.position.set(x+9-this.level*2,20-this.level*12,z+15);}
- dispose(){for(const o of this.players?.owned??[])o.dispose();for(const list of this.blocks.values())for(const m of list)m.dispose();for(const l of this.lamps.values())l.spot.dispose();this.sun.shadow.dispose();disposePlantTree(this.root);for(const g of Object.values(this.art))disposePlantTree(g);for(const o of this.bits)o.dispose();this.paint.dispose();this.ghostPaint.dispose();}
+ dispose(){for(const o of this.players?.owned??[])o.dispose();for(const list of this.blocks.values())for(const m of list)m.dispose();for(const l of this.lamps.values())l.spot.dispose();this.sun.shadow.dispose();disposePlantTree(this.root);for(const g of Object.values(this.art))disposePlantTree(g);for(const o of this.bits)o.dispose();this.paint.dispose();this.ghostPaint.dispose();for(const w of this.wings)w.paint.dispose();}
 }
 /** Like fuse, but the shapes belong to the loaded art and are left alone. */
 function fuseCopy(g:T.Object3D,paint:T.Material){const copy=new T.Group();copy.add(...[...g.children].map(o=>{const m=o as T.Mesh;m.geometry=m.geometry.clone();return m;}));return fuse(copy,paint);}
