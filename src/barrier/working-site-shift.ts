@@ -243,9 +243,9 @@ export class WorkingSiteShift {
   const lights=this.dieselLighting as (ReturnType<typeof buildWorkingSiteLighting>&{getPedestrianSolids?:()=>PedestrianSolid[]})|null;
   if(lights?.getPedestrianSolids)solids.push(...lights.getPedestrianSolids());
   else for(const [x,z] of [[-14.8,-23.7],[14.8,-23.7],[-14.5,18.5],[14.5,18.5]])solids.push({id:'light-tower-'+x+'-'+z,x,z,halfX:1.3,halfZ:1.75,yaw:Math.atan2(-x,-z)});
-  if(this.truckState!=='away')solids.push({id:'rigid-body',x:FESTIVAL_RIGID_ROUTE.centerX,z:this.truckZ+3,halfX:1.35,halfZ:6.7});
+  if(this.truckState!=='away')solids.push({id:'rigid-body',x:FESTIVAL_RIGID_ROUTE.centerX,z:this.truckZ+3,halfX:1.97,halfZ:6.7});
   for(const [id,v] of [['primary',s],['helper',s.helper]] as const){solids.push({id:'plant-'+id,x:v.position.x,z:v.position.z,halfX:1.15,halfZ:2.15,yaw:v.heading});
-   if(v.carried!==null){const q=teleSocket({x:v.position.x,z:v.position.z,heading:v.heading,lift:id==='primary'?this.boomAngle:this.helperBoom,extension:id==='primary'?this.extension:this.helperExtension});solids.push({id:'carried-'+v.carried,x:q.x,z:q.z,halfX:.78,halfZ:.82,yaw:v.heading});}}
+   {const q=teleSocket({x:v.position.x,z:v.position.z,heading:v.heading,lift:id==='primary'?this.boomAngle:this.helperBoom,extension:id==='primary'?this.extension:this.helperExtension});solids.push(v.carried!==null?{id:'carried-'+v.carried,x:q.x,z:q.z,halfX:.78,halfZ:.82,yaw:v.heading}:{id:'forks-'+id,x:q.x,z:q.z,halfX:.6,halfZ:.9,yaw:v.heading});}}
   s.loads.forEach((mode,i)=>{if(mode==='truck'||mode==='returned'||mode.endsWith('forks'))return;
    const pad=mode==='yard'?yardPadFor(s,i):mode==='empty'&&s.stagedEmpties.includes(i)?emptyCollectionPad(i):SITE_LOADS[i].pad;if(!pad||mode==='yard'&&(pad.height??0)>0)return;
    const art=this.carriers[i]?.root,p=art?.visible?art.position:pad.cargo;solids.push({id:'stillage-'+i,x:p.x,z:p.z,halfX:SITE_LOADS[i].gate?.83:.64,halfZ:SITE_LOADS[i].gate?.93:.75,yaw:pad.heading});});
@@ -483,6 +483,8 @@ export class WorkingSiteShift {
    // Nothing lifts until both of them have walked round to it and have hold of it.
    const lift=w.duration*.159;if(previous<=lift&&w.elapsed>lift&&(w.waited??0)<6&&pair.actors.some((c,i)=>siteDistance(c.root.position,{x:w!.from.x+w!.offsets[i].x,z:w!.from.z+w!.offsets[i].z})>.4)){w.elapsed=lift;w.waited=(w.waited??0)+dt;}
    const down=w.duration*.86;if(previous<=down&&w.elapsed>down&&(w.waited??0)<12&&pair.actors.some((c,i)=>siteDistance(c.root.position,{x:w!.to.x+w!.offsets[i].x,z:w!.to.z+w!.offsets[i].z})>.5)){w.elapsed=down;w.waited=(w.waited??0)+dt;}
+   // On the way it waits for whoever drops behind, so it never passes through them.
+   if(previous>lift&&previous<down&&(w.waited??0)<12){const at=pedestrianRoutePoint(w.route,crewBeat(previous/w.duration,w.reverse,!SITE_LOADS[w.i].gate).travel);if(pair.actors.some((c,i)=>siteDistance(c.root.position,{x:at.x+w!.offsets[i].x,z:at.z+w!.offsets[i].z})>.45)){w.elapsed=previous;w.waited=(w.waited??0)+dt;}}
    const u=w.elapsed/w.duration,load=SITE_LOADS[w.i],f=crewBeat(u,w.reverse,!load.gate),piece=this.pieces.get(w.slot.id)!,yaw=slotYaw(w.slot),p=vec(pedestrianRoutePoint(w.route,f.travel)),width=logisticsWidth(w.slot.kind);w.at={x:p.x,z:p.z};const stock=.23+Math.max(0,load.slots.filter(t=>!this.state.fitted.includes(t.id)).length-1)*.155;const fromY=w.reverse?0:stock,toY=w.reverse?stock:0;const y=load.gate?.25:T.MathUtils.lerp(T.MathUtils.lerp(fromY,.62,smooth((u-.28)/.08)),toY,smooth((u-.67)/.06));p.y=y;
    const nose={x:this.state.position.x+Math.sin(this.state.heading)*2.6,z:this.state.position.z+Math.cos(this.state.heading)*2.6};
    if(siteDistance(p,this.state.position)<2.0||siteDistance(p,nose)<1.6||siteDistance(p,this.state.helper.position)<2.0){w.elapsed=previous;continue;}
