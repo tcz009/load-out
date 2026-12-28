@@ -11,7 +11,14 @@ import { jimV3WithoutPictures } from './jim-v3-fixture';
 
 const DT = 1 / 60, CARRY = carryOf(.73), AHEAD = .55, V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), near = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 let model: CrewTemplate;
-beforeAll(async () => { model = readCrewTemplate(await new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync(new URL(`../public/${CREW_SKINS.terry}`, import.meta.url))), '')); });
+/** How far out the real cone and bollard go at every centimetre up, from the models in the game. */
+const shape: Record<string, number[]> = {};
+async function shapeOf(file: string): Promise<number[]> {
+  const g = await new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync(new URL(`../public/assets/site-service-kit/${file}.glb`, import.meta.url))), ''), a = V(0, 0, 0), b = V(0, 0, 0), out: number[] = Array(120).fill(0); g.scene.updateMatrixWorld(true);
+  g.scene.traverse((o) => { const m = o as T.Mesh; if (!m.isMesh) return; const p = m.geometry.attributes.position, i = m.geometry.index, n = i ? i.count : p.count; for (let k = 0; k < n; k++) { const e = k % 3 === 2 ? k - 2 : k + 1; a.fromBufferAttribute(p, i ? i.getX(k) : k).applyMatrix4(m.matrixWorld); b.fromBufferAttribute(p, i ? i.getX(e) : e).applyMatrix4(m.matrixWorld); const steps = Math.max(1, Math.ceil(Math.abs(b.y - a.y) / .005)); for (let q = 0; q <= steps; q++) { const x = a.x + (b.x - a.x) * q / steps, y = a.y + (b.y - a.y) * q / steps, z = a.z + (b.z - a.z) * q / steps, at = Math.round(y * 100); if (at >= 0 && at < 120) out[at] = Math.max(out[at], Math.hypot(x, z)); } } });
+  return out;
+}
+beforeAll(async () => { shape.cone = await shapeOf('traffic-cone-750'); shape.bollard = await shapeOf('site-bollard-portable'); model = readCrewTemplate(await new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync(new URL(`../public/${CREW_SKINS.terry}`, import.meta.url))), '')); });
 
 /** The worst of every limb over a walk to a mark and a cone set down there, on the finished 3D person. */
 function putOut(way: 'now' | 'old', from: StepPoint, startYaw: number, facing: number) {
@@ -77,19 +84,20 @@ describe('hands and kit', () => {
 });
 
 /** Cones and bollards as the job hands them over: how much hangs under the hands, the base, and the body above it. */
-const cones = (n: number) => ({ name: `${n} cones`, below: .52 + .07 * (n - 1), base: .205, slab: .06 + .07 * (n - 1), round: (h: number) => Math.max(.03, .14 - .147 * (h - .07 * (n - 1))), tall: .75 + .07 * (n - 1) }), bollard = { name: 'a bollard', below: .7, base: .222, slab: .1, round: () => .05, tall: 1.083 };
+const cones = (n: number) => ({ name: `${n} cones`, below: .52 + .07 * (n - 1), base: .205, slab: .06 + .07 * (n - 1), round: (h: number) => Math.max(.03, .14 - .147 * (h - .07 * (n - 1))), tall: .75 + .07 * (n - 1), kit: 'cone', up: .07 * (n - 1) }), bollard = { name: 'a bollard', below: .7, base: .222, slab: .1, round: () => .05, tall: 1.083, kit: 'bollard', up: 0 };
 describe('carrying like a person', () => {
   for (const load of [cones(4), cones(3), cones(2), cones(1), bollard]) it(`${load.name}: elbows bent, held close, and nothing touches the legs or body`, () => {
     const crew = makeMojoCrew('crew', 1), a = crew.actors[0], skin = new CrewSkin(a, model), hands = new CrewPose(a), h = carryOf(load.below), at = (n: string) => a.root.worldToLocal(skin.root.getObjectByName(n)!.getWorldPosition(V(0, 0, 0)));
-    const worst = { elbow: 0, chest: 0, gap: 9, where: '' }, v = V(0, 0, 0), up = V(0, Math.cos(h.tilt), -Math.sin(h.tilt)), out = V(0, Math.sin(h.tilt), Math.cos(h.tilt)), foot = V(0, h.y, h.z).addScaledVector(up, -load.below);
-    const meshes: { m: T.SkinnedMesh; at: number[] }[] = []; skin.root.traverse((o) => { const m = o as T.SkinnedMesh; if (!m.isSkinnedMesh || m.name.includes('Far')) return; const w = m.geometry.attributes.skinWeight, b = m.geometry.attributes.skinIndex, own: number[] = []; for (let i = 0; i < w.count; i += 5) { let best = 0; for (let k = 1; k < 4; k++) if (w.getComponent(i, k) > w.getComponent(i, best)) best = k; if (!/arm|hand|index|middle|ring|pinky|thumb|clavicle/i.test(m.skeleton.bones[b.getComponent(i, best)].name)) own.push(i); } meshes.push({ m, at: own }); });
+    const worst = { elbow: 0, chest: 0, gap: 9, where: '', into: 9, off: -9 }, v = V(0, 0, 0), up = V(0, Math.cos(h.tilt), -Math.sin(h.tilt)), out = V(0, Math.sin(h.tilt), Math.cos(h.tilt)), foot = V(0, h.y, h.z).addScaledVector(up, -load.below);
+    const meshes: { m: T.SkinnedMesh; at: number[]; grip: [n: number, side: number][] }[] = []; skin.root.traverse((o) => { const m = o as T.SkinnedMesh; if (!m.isSkinnedMesh || m.name.includes('Far')) return; const w = m.geometry.attributes.skinWeight, b = m.geometry.attributes.skinIndex, own: number[] = [], grip: [number, number][] = []; for (let i = 0; i < w.count; i++) { let best = 0; for (let k = 1; k < 4; k++) if (w.getComponent(i, k) > w.getComponent(i, best)) best = k; const name = m.skeleton.bones[b.getComponent(i, best)].name; if (/^(hand|index|middle|ring|pinky|thumb)/.test(name)) grip.push([i, name.endsWith('L') ? 0 : 1]); else if (i % 5 === 0 && !/arm|clavicle/i.test(name)) own.push(i); } meshes.push({ m, at: own, grip }); });
     for (let i = 0; i < 150; i++) {
       a.root.position.z += STEPS.laden * DT; hands.ask('carry', .05, wristsOn(0, h.y, h.z), i * .2, true, HOW.back); hands.update(DT); skin.update(DT); if (i < 60) continue; a.root.updateMatrixWorld(true);
       for (const s of ['L', 'R']) { const e = at('forearm' + s); worst.elbow = Math.max(worst.elbow, T.MathUtils.radToDeg(at('upper_arm' + s).sub(e).angleTo(at('hand' + s).sub(e)))); }
       worst.chest = Math.max(worst.chest, h.z - at('chest').z);
+      if (i % 6 === 0) { const near = [9, 9]; for (const { m, grip } of meshes) for (const [n, side] of grip) { m.getVertexPosition(n, v); m.localToWorld(v); a.root.worldToLocal(v); v.sub(foot); const y = v.dot(up) - load.up, k = Math.min(118, Math.max(0, y * 100)), r = shape[load.kit]; if (y * 100 > 118 || y < 0) continue; near[side] = Math.min(near[side], Math.hypot(v.x, v.dot(out)) - (r[Math.floor(k)] + (r[Math.floor(k) + 1] - r[Math.floor(k)]) * (k % 1))); } worst.into = Math.min(worst.into, ...near); worst.off = Math.max(worst.off, ...near); }
       if (i % 6 === 0) for (const { m, at: own } of meshes) for (const n of own) { m.getVertexPosition(n, v); m.localToWorld(v); a.root.worldToLocal(v); v.sub(foot); const x = v.x, y = v.dot(up), z = v.dot(out), slab = Math.hypot(Math.max(0, Math.abs(x) - load.base), Math.max(0, -y, y - load.slab), Math.max(0, Math.abs(z) - load.base)), body = y > load.slab && y < load.tall ? Math.hypot(x, z) - load.round(y) : 9; if (Math.min(slab, body) < worst.gap) { worst.gap = Math.min(slab, body); worst.where = `${(v.y + foot.y).toFixed(2)} up, ${body < slab ? 'body' : 'base'}`; } }
     }
-    skin.dispose(); crew.dispose(); if (process.env.SHOW) console.log(load.name, JSON.stringify(worst));
-    expect(worst.elbow, 'elbow, degrees').toBeLessThan(115); expect(worst.chest, 'load from the chest').toBeLessThan(.42); expect(worst.gap, worst.where).toBeGreaterThan(.01);
+    skin.dispose(); crew.dispose(); if (process.env.SHOW) console.log(load.name, shape[load.kit][Math.round((load.below - load.up) * 100)].toFixed(3), JSON.stringify(worst));
+    expect(worst.elbow, 'elbow, degrees').toBeLessThan(115); expect(worst.chest, 'load from the chest').toBeLessThan(.42); expect(worst.gap, worst.where).toBeGreaterThan(.01); expect(worst.into, 'hand into the load').toBeGreaterThan(-.008); expect(worst.off, 'hand off the load').toBeLessThan(.008);
   });
 });

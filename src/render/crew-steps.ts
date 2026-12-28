@@ -45,7 +45,7 @@ export function planWalk(route: readonly StepPoint[], startYaw: number, endYaw: 
  * A load in both hands, the way people really walk with one: elbows bent and tucked in, palms round it, and the load tipped
  * back against the chest so its foot swings clear of the knees. `below` is how much of it hangs under the hands.
  */
-export const CARRY = { /** Wrists either side of the middle of the load. */ wide: 0.1, /** From the wrists to the middle of the load. */ palm: 0.1, z: 0.35, least: 1.02, foot: 0.42, /** How far its foot is pushed out past the hands, and the most it leans for that. */ out: 0.2, tilt: 0.4, back: 0.09 } as const;
+export const CARRY = { /** Wrists either side of the middle of the load. */ wide: 0.12, /** From the wrists to the middle of the load. */ palm: 0.1, z: 0.35, least: 1.02, foot: 0.42, /** How far its foot is pushed out past the hands, and the most it leans for that. */ out: 0.2, tilt: 0.4, back: 0.09 } as const;
 export interface Hold { y: number; z: number; tilt: number }
 export const carryOf = (below: number): Hold => { const tilt = Math.min(CARRY.tilt, Math.asin(Math.min(1, CARRY.out / Math.max(0.01, below)))); return { y: Math.max(CARRY.least, CARRY.foot + Math.cos(tilt) * below), z: CARRY.z, tilt }; };
 /** Where the wrists go for a load whose middle is at x, y, z. */
@@ -57,9 +57,9 @@ export const REACH_SECONDS = 0.45;
 
 /** What a figure's hands and knees are doing. Ask for a pose as often as you like; it is reached smoothly, never jumped to. */
 export class CrewPose {
-  private readonly now = { crouch: 0, reach: 0, back: 0, right: new T.Vector3(-0.1, 1.1, 0.25), left: new T.Vector3(0.1, 1.1, 0.25) };
+  private readonly now = { crouch: 0, reach: 0, back: 0, right: new T.Vector3(-0.12, 1.1, 0.25), left: new T.Vector3(0.12, 1.1, 0.25) };
   private readonly from = { crouch: 0, reach: 0, back: 0, right: new T.Vector3(), left: new T.Vector3() };
-  private readonly to = { crouch: 0, reach: 0, back: 0, right: new T.Vector3(-0.1, 1.1, 0.25), left: new T.Vector3(0.1, 1.1, 0.25) };
+  private readonly to = { crouch: 0, reach: 0, back: 0, right: new T.Vector3(-0.12, 1.1, 0.25), left: new T.Vector3(0.12, 1.1, 0.25) };
   private name = 'free'; private part = 1; private phase = 0; private walking = false;
   constructor(private readonly actor: Posed) {}
 

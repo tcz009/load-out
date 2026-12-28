@@ -213,6 +213,28 @@ def bake(kind, source=None, samples=1):
     log('baked', kind)
 bake('colour', tex(colour_img)); bake('rough', tex(rough_img)); bake('place', geo.outputs['Position']); bake('NORMAL'); bake('AO', samples=24)
 
+# ---- whole areas brought to the approved picture's colour, keeping their own light and dark: skin, hair and so on (person.json "recolour")
+# each: `like` a colour of the raw model, `to` the wanted one (both as seen in a picture, 0 to 255), `near` how far around `like` still counts, `keep` how much of the light and dark stays,
+# and `where` an optional box in model space so one colour can mean two things
+lin = lambda c: (lambda a: np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4))(np.asarray(c, float) / 255)
+def hue_like(a, like, near): # near in colour but whatever its brightness; dark or grey things have no colour to go by, so they also need the brightness
+    la, ll = a @ np.array([.2126, .7152, .0722]), lin(like) @ np.array([.2126, .7152, .0722]); ca, cl = a / np.maximum(a.sum(-1, keepdims=True), 1e-4), lin(like) / lin(like).sum()
+    return (1 - ss(near[0] * .7, near[0], np.linalg.norm(ca - cl, axis=-1))) * (1 - ss(near[1] * .7, near[1], np.abs(np.log(np.maximum(la, 1e-4) / ll))))
+for r in C.get('recolour', []):
+    share = {}
+    for k in mats:
+        w = hue_like(np.clip(maps[k, 'colour'], 1e-5, 1), r['like'], r['near']); q = maps[k, 'place']
+        if 'where' in r: w = w * np.all((q >= np.array(r['where'][0])) & (q <= np.array(r['where'][1])), axis=-1)
+        for _ in range(2): w = np.maximum(w, (np.roll(w, 1, 0) + np.roll(w, -1, 0) + np.roll(w, 1, 1) + np.roll(w, -1, 1)) / 4)
+        share[k] = w
+    all_ = np.concatenate([maps[k, 'colour'][share[k] > .8] for k in mats])
+    if len(all_) < 50: raise SystemExit(f"recolour {r['like']}: nothing on the model looks like that")
+    mid_c = np.median(all_, axis=0); want = lin(r['to']); luma = np.array([.2126, .7152, .0722])
+    for k in mats:
+        a = np.clip(maps[k, 'colour'], 1e-5, 1); tint = (a / mid_c) ** r.get('keep', .8); dim = ((a @ luma) / (mid_c @ luma))[..., None] ** r.get('keep', .8); w = share[k][..., None]
+        maps[k, 'colour'][:] = a * (1 - w) + np.clip(want * (dim * .75 + tint * .25), 0, 1) * w
+    log('recoloured', len(all_), 'from', (255 * np.where(mid_c <= .0031308, mid_c * 12.92, 1.055 * mid_c ** (1 / 2.4) - .055)).round().tolist(), 'to', r['to'])
+
 # ---- paint, by where each point of the skin is: colours here are linear
 col = maps['Head', 'colour']; at = maps['Head', 'place']; nor = maps['Head', 'NORMAL']; rgh = maps['Head', 'rough']; X, Y, Z = at[..., 0], at[..., 1], at[..., 2]; facing = (Y < -.03) & (np.abs(at).sum(-1) > 1e-6)
 rng = np.random.default_rng(7); skin = lambda x, z, r: np.median(col[facing & (np.hypot(X - x, Z - z) < r)], axis=0)
