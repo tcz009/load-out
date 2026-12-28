@@ -93,7 +93,7 @@ export class ToiletJob{
   else if(e==='tight'){this.quiet();this.held=false;}
   else if(e==='jim-here'){this.say('gaffer.toilets.done');
    // The public are let in as he says it: a cheer once he has finished, never over him.
-   this.cheer=setTimeout(()=>this.sound('venue.nye_crowd_cheer',.4),3600);}
+   this.cheer=setTimeout(()=>this.sound('venue.nye_crowd_cheer',1),3600);}
   else if(e==='door')this.sound('kit.sliding_door',.35,1.35);
   else if(e==='pickup'){this.sound('machine.forks_in',.8);this.tell(this.lifts++?'Got it. Keep it low and take it steady.':'Can’t see past it? Turn round and reverse, or go forwards nice and steady. Your banksman will see you in.');if(this.lifts>1)this.sides();}
   else if(e==='rocking')this.tell('Whoa, it’s rocking! Ease off.');
