@@ -14,4 +14,9 @@
 .cp-status .cp-crew-board{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;padding:4px 8px;font-size:.68rem;line-height:1.25;color:#e5edf7}
 .cp-crew-board span[data-status="assigned"],.cp-crew-board span[data-status="on-site"]{color:#ffe09b}
 .cp-crew-board span[data-status="complete"]{color:#9be0b1}
+/* A phone on its side: the words stand in the top row, either side of the title, so nothing hangs over the crew's heads. */
+@media(orientation:landscape) and (max-height:520px){
+.cp-status{left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top) + 8px);transform:none;width:auto;padding:0 126px 0 109px;grid-template-columns:minmax(0,1fr) 128px minmax(0,1fr);gap:2px 6px;justify-items:stretch;align-items:start;line-height:1.2}
+.cp-status p{padding:3px 7px;font-size:.7rem}.cp-status .cp-step{grid-column:1;grid-row:1/span 2}.cp-status .cp-count{grid-column:3;grid-row:1;font-size:.6rem;line-height:1.15}.cp-status .cp-crew-board{grid-column:3;grid-row:2;font-size:.6rem;line-height:1.15;padding:3px 5px;gap:0 6px}.cp-status .cp-note{grid-column:1;grid-row:3;justify-self:start;font-size:.64rem}
+.cp-head{gap:6px;justify-content:flex-start}.cp-head div{box-sizing:border-box;width:128px;padding:4px 3px;margin:0 auto}.cp-head h2{font-size:.86rem}.cp-head small{font-size:.48rem}.cp-head button{box-sizing:border-box;font-size:.76rem;width:103px;padding:6px}.cp-head [data-cp=view]{width:120px}}
 @media(max-width:360px){.cp-status .cp-crew-board{font-size:.62rem;gap:2px 7px}}

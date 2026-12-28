@@ -74,6 +74,8 @@ describe('Fleet v1.1 asset map', () => {
     expect(ASSET_MANIFEST.assets.filter((entry) => entry.kind === 'model')).toHaveLength(141);
     // Chair Clear-up: the stacking chair.
     expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toContain('model.equipment.seating-stacking-chair');
+    // Terry, the first crew person with a real 3D body and face.
+    expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toContain('model.crew.terry');
     // Gloved hands for close-ups.
     expect(ASSET_MANIFEST.assets.map(entry=>entry.id)).toContain('model.equipment.work-gloves');
     // Living festival: three VIP vehicles and the litter set.

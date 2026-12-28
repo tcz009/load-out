@@ -396,11 +396,11 @@ export class ToiletScene{
    if(h.kind==='panel')eye.y+=.9;this.aim(eye,V(b.x+f.x*2.2,h.press!==null?1.15:.85,b.z+f.z*2.2),cut?1:1-Math.exp(-dt*4.8),this.upright?60:52);light(V(b.x,0,b.z));return;}
   const s=this.shot(),dir=s.dir.normalize().applyAxisAngle(V(0,1,0),this.orbitBy),tv=Math.tan(46*PI/360),far=Math.max(s.wide/2/(tv*this.camera.aspect),s.high/2/tv)+2;this.aim(s.at.clone().addScaledVector(dir,far),s.at,cut?1:1-Math.exp(-dt*2.4),46);light(this.lookAt);
  }
- private shown:ForkView|null=null;
+ private shown:ForkView|null=null;/** How fast the crew work while they have it. */pace=1;
  private loop(){
   if(this.dead)return;this.raf=requestAnimationFrame(()=>this.loop());const now=performance.now(),gone=Math.min(.75,(now-this.last)/1000);this.last=now;if(document.hidden)return;
   // Real time on slow pictures too: several small steps, never slow motion.
-  const n=Math.max(1,Math.ceil(gone/.05));for(let i=0;i<n;i++){this.time+=gone/n;this.advance(gone/n);}this.draw(gone);
+  const run=gone*this.pace,n=Math.max(1,Math.ceil(run/.05));for(let i=0;i<n;i++){this.time+=run/n;this.advance(run/n);}this.draw(gone);
  }
  /** Everybody's work, one step on. */
  private advance(dt:number){

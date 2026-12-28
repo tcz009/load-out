@@ -204,6 +204,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.work-gloves` | Work gloves and sleeve | `production` | P1 | `public/assets/festival-kit/models/work-gloves.glb` | GLB | 2346 triangles for a grip, 484 for the sleeve, 144108 bytes for the file. |
 | `model.equipment.seating-stacking-chair` | Padded stacking chair | `production` | P1 | `public/assets/festival-kit/models/seating-stacking-chair.glb` | GLB | 1416 triangles, 1 draw call, 58388 bytes. |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | `public/assets/festival-kit/models/festival-litter.glb` | GLB | 1455 triangles, 8 draw calls, 68048 bytes. |
+| `model.crew.terry` | Terry, site crew | `production` | P1 | `public/assets/models/crew/terry-3a644291.glb` | GLB | 22616 triangles, 2 draw calls, 1201516 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1302,6 +1303,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.work-gloves` | Work gloves and sleeve | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/work-gloves.glb` |
 | `model.equipment.seating-stacking-chair` | Padded stacking chair | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/seating-stacking-chair.glb` |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-litter.glb` |
+| `model.crew.terry` | Terry, site crew | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/terry-3a644291.glb` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -8254,6 +8256,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | None. |
 | Connection points | None. |
 | Budget | 1455 triangles, 8 draw calls, 68048 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.terry` — Terry, site crew
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/terry-3a644291.glb` (registry path `assets/models/crew/terry-3a644291.glb`; served from the public root, 1.27 MB)
+- **Purpose:** Site crew person with bones and a talking face, worn over the plain working figure.
+- **Screens:** `car-park-shift`
+- **Format / max size:** GLB · max 1.34 MB · shipped 1.27 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Terry's approved pictures turned into a raw model with Rodin 2.5, then rebuilt, boned and given a face by scripts/crew-3d.
+- **Notes:** If it does not load, the plain figure stays.
+- **Tags:** `crew`, `terry`, `talking-face`
+
+**3D contract — `model.crew.terry`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.83 m tall. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body and Head skins |
+| Materials | Two, colour, roughness and bumps each. |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 22616 triangles, 2 draw calls, 1201516 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
