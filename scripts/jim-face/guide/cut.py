@@ -1,5 +1,7 @@
+# cut.py: cuts hat, hair with strap, moustache and ear out of the guide, one half of each. Works in the folder JIM_GUIDE. Order: prep, gmap, cut, bake, then sculpt.py.
+import os,sys;HERE=os.path.dirname(os.path.abspath(__file__));os.chdir(os.environ["JIM_GUIDE"])
 import sys,numpy as np
-sys.path.insert(0,'/private/tmp/claude-501/s/183224416223/scratchpad/jim-moves/face/dev')
+sys.path.insert(0,HERE+'/..')
 from glb import *
 g=Glb('guide.glb');A=g.j['meshes'][0]['primitives'][0];P=g.get(A['attributes']['POSITION']).astype(float);U=g.get(A['attributes']['TEXCOORD_0']);T=g.get(A['indices']).reshape(-1,3).astype(int)
 import subprocess,os,struct
@@ -12,9 +14,9 @@ def relax(f,k):
   return f
 lum=Cw.mean(1);br=Cw[:,2]/np.maximum(Cw[:,0],.05);x,y,z=V.T
 z_=np.load('skinmap.npz')['S'];ag=np.degrees(np.arctan2(np.abs(x),z));sr=z_[np.clip(((y-1.19)/.001+.5).astype(int),0,470),np.clip((ag/.5+.5).astype(int),0,360)];off=np.hypot(x,z)-sr
-hat=np.minimum((br-.80)*4,(lum-.42)*4);hat=np.where(y>1.655,1,hat);hat=np.where(y<1.525,-1,np.clip(hat,-1,1));hat=np.where((np.hypot(x,z)<.150)&(y<1.60)&(z>0),-1,hat);hat=relax(hat,4)
-dark=np.clip((.36-lum)*6,-1,1);dark=relax(np.where(y<1.33,-1,dark),5);dark=np.minimum(dark,-hat*2+.2)
-ear=np.where((np.abs(x)>.13)&(y>1.40)&(y<1.60)&(z<.045)&(z>-.13),np.clip((off-.0035)*200,-1,1),-1);ear=np.minimum(relax(ear,4),-dark)
+hat=np.minimum((br-.80)*4,(lum-.42)*4);hat=np.where(y>1.655,1,hat);hat=np.where(y<1.525,-1,np.clip(hat,-1,1));hat=np.where((np.hypot(x,z)<.150)&(y<1.60)&(z>0),-1,hat);ag_=np.degrees(np.arctan2(np.abs(x),z));rim=(y>1.535)&(lum>.33)&(off>.020)&(np.hypot(x,z)>.150);hat=np.where(rim&~((z>.12)&(y<1.60)&(np.abs(x)<.12)),1,hat);hat=relax(hat,4)
+fr=(z>.09)&(y<1.49);dark=np.clip((np.where(fr,.43,.36)-lum)*6,-1,1);dark=np.where(y<1.33,-1,dark);dark=np.where(fr,relax(dark,2),relax(dark,5));dark=np.minimum(dark,-hat*2+.2)
+ear=np.where((np.abs(x)>.13)&(y>1.40)&(y<1.531)&(z<.045)&(z>-.13),np.clip((off-.0035)*200,-1,1),-1);ear=np.minimum(relax(ear,4),-dark)
 def keep(V,F,f): # cut triangles along f=0 and keep f>0
   s=f>0;k=s[F].sum(1);out=[F[k==3]];ed={};nv=[];N=len(V)
   def mid(a,b):
@@ -51,6 +53,9 @@ def part(name,f,pick,minf=400,split=True):
   if split:v,t,_,_=keep(v,t,v[:,0]+1e-9);v[np.abs(v[:,0])<2e-5,0]=0
   out[name+'_v'],out[name+'_t']=v,t;print(name,'half tris',len(t),'border',len(border(t)))
 part('hat',hat,lambda q:q[:,1].max()>1.7)
+hv=out['hat_v'];k=(hv[:,2]>.05)&(hv[:,1]>1.655)&(hv[:,1]<1.765)&(hv[:,0]<.0625);inn=k&(hv[:,1]>1.672)&(hv[:,1]<1.748)&(hv[:,0]<.056);rg=k&~inn # take the guide's raised mark off the hat
+fq=lambda q:np.c_[np.ones(len(q)),q[:,0]**2,q[:,1]-1.71,(q[:,1]-1.71)**2,(q[:,1]-1.71)**3,q[:,0]**2*(q[:,1]-1.71),q[:,0]**4*1e2]
+cf=np.linalg.lstsq(fq(hv[rg]),hv[rg,2],rcond=None)[0];print('mark taken off',inn.sum(),'fit',np.abs(fq(hv[rg])@cf-hv[rg,2]).max().round(4));hv[inn,2]=fq(hv[inn])@cf
 part('hair',dark,lambda q:q[:,2].min()<-.02 and q[:,1].min()>1.345,60)
 part('tash',dark,lambda q:q[:,1].max()<1.50 and q[:,2].min()>.03 and q[:,1].min()>1.36)
 part('ear',ear,lambda q:np.abs(q[:,0]).max()>.17 and q[:,0].mean()>0 and q[:,1].min()<1.45,1500)

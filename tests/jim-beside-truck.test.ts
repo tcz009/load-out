@@ -165,6 +165,10 @@ describe('one Jim: the approved V3 rig beside the truck', () => {
 
   it('can still light his skin: the line his shading replaces is in this version of three', () => {
     expect(THREE.ShaderChunk.lights_physical_pars_fragment).toContain(JIM_SKIN_DIFFUSE);
+    // The lines that come with his wink and grin hook in here, before the lamps are added up.
+    const code = THREE.ShaderLib.physical.fragmentShader;
+    expect(code.indexOf('#include <normal_fragment_maps>')).toBeGreaterThan(code.indexOf('#include <map_fragment>'));
+    expect(code.indexOf('#include <normal_fragment_maps>')).toBeLessThan(code.indexOf('#include <lights_physical_fragment>'));
     for (const chunk of ['lights_fragment_begin', 'metalnessmap_fragment', 'emissivemap_fragment'] as const) expect(THREE.ShaderLib.physical.fragmentShader).toContain(`#include <${chunk}>`);
   });
 

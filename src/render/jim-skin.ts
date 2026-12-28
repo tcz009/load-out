@@ -6,8 +6,8 @@ import * as THREE from 'three';
  * light also creeps round the shadow edge and glows red through the ears, which is what makes skin look like skin.
  * It costs two extra lights on Jim's own pixels: no texture, pass or download.
  */
-export interface JimStudio { key: { value: THREE.Color }; rim: { value: THREE.Color }; glint: { value: number } }
-export const jimStudio = (): JimStudio => ({ key: { value: new THREE.Color(0.9, 0.8, 0.67) }, rim: { value: new THREE.Color(0.6, 0.7, 0.9) }, glint: { value: 0.9 } });
+export interface JimStudio { key: { value: THREE.Color }; rim: { value: THREE.Color }; glint: { value: number }; crease: { value: THREE.Vector3 } }
+export const jimStudio = (): JimStudio => ({ key: { value: new THREE.Color(0.9, 0.8, 0.67) }, rim: { value: new THREE.Color(0.6, 0.7, 0.9) }, glint: { value: 0.9 }, crease: { value: new THREE.Vector3() } });
 
 export const JIM_SKIN_DIFFUSE = 'reflectedLight.directDiffuse += irradiance * diffuseBRDF * ( 1.0 - F );';
 const STUDIO = `#include <lights_fragment_begin>
@@ -35,6 +35,14 @@ const WRAPPED = `vec3 jimAround = 1.0 + jimWrap;
 /** The white dot painted on each eye stays bright in the dark. */
 const GLINT = `#include <emissivemap_fragment>
 totalEmissiveRadiance += jimGlint * smoothstep(0.86, 0.95, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b)));`;
+/** Lines that come and go with his face, one to a colour of the crease sheet: red for the wink, green for the grin, blue for raised brows. */
+const CREASES = `#include <normal_fragment_maps>
+{ float fold = dot(texture2D(emissiveMap, vEmissiveMapUv).rgb, jimCrease);
+  vec3 across = dFdx(-vViewPosition), along = dFdy(-vViewPosition), r1 = cross(along, normal), r2 = cross(normal, across);
+  float area = dot(across, r1);
+  vec3 slope = sign(area) * (dFdx(fold) * r1 + dFdy(fold) * r2) * -0.0026;
+  normal = normalize(abs(area) * normal - slope);
+  diffuseColor.rgb *= 1.0 - clamp(fold, 0.0, 1.0) * vec3(0.30, 0.46, 0.50); }`;
 /** Crew kits recolour only the orange vest cloth and the pale hard hat. */
 const KIT = {
   vest: `{ vec3 c = diffuseColor.rgb; float r = max(c.r, 0.0001);
@@ -50,12 +58,12 @@ export function dressJim(source: THREE.MeshStandardMaterial, studio: JimStudio, 
   if (kit) material.userData.crewKit = `${kit.part}:${kit.colour}`;
   material.customProgramCacheKey = () => `jim-${face ? 'face' : kit?.part ?? 'plain'}`;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { jimKey: studio.key, jimRim: studio.rim }, face && { jimGlint: studio.glint }, cloth && { jimKit: { value: cloth } });
+    Object.assign(shader.uniforms, { jimKey: studio.key, jimRim: studio.rim }, face && { jimGlint: studio.glint, jimCrease: studio.crease }, cloth && { jimKit: { value: cloth } });
     let code = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\nuniform vec3 jimKey;\nuniform vec3 jimRim;${kit ? '\nuniform vec3 jimKit;' : ''}${face ? '\nuniform float jimGlint;\nvec3 jimWrap = vec3(0.0);' : ''}`)
+      .replace('#include <common>', `#include <common>\nuniform vec3 jimKey;\nuniform vec3 jimRim;${kit ? '\nuniform vec3 jimKit;' : ''}${face ? '\nuniform float jimGlint;\nuniform vec3 jimCrease;\nvec3 jimWrap = vec3(0.0);' : ''}`)
       .replace('#include <lights_fragment_begin>', STUDIO);
     if (kit) code = code.replace('#include <map_fragment>', `#include <map_fragment>\n${KIT[kit.part]}`);
-    if (face) code = code.replace('#include <metalnessmap_fragment>', SKIN_MARK).replace('#include <emissivemap_fragment>', GLINT)
+    if (face) code = code.replace('#include <metalnessmap_fragment>', SKIN_MARK).replace('#include <emissivemap_fragment>', GLINT).replace('#include <normal_fragment_maps>', CREASES)
       .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace(JIM_SKIN_DIFFUSE, WRAPPED));
     shader.fragmentShader = code;
   };

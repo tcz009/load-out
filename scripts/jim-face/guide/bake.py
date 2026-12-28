@@ -1,5 +1,7 @@
+# bake.py: run in Blender: thins the cut parts, lays them out and bakes the relief and colour. Works in the folder JIM_GUIDE. Order: prep, gmap, cut, bake, then sculpt.py.
+import os,sys;HERE=os.path.dirname(os.path.abspath(__file__));os.chdir(os.environ["JIM_GUIDE"])
 import bpy,bmesh,numpy as np,math
-D='/private/tmp/claude-501/s/183224416223/scratchpad/jim-moves/guide3d/'
+D=os.environ['JIM_GUIDE']+'/'
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
 z=np.load(D+'parts.npz');want={'hat':1750,'hair':3000,'tash':1500,'ear':620};obs=[]
 def mesh(name,v,t):

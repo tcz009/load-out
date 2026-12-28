@@ -1,10 +1,12 @@
-"""Builds Jim's face to match him on the app icon, on the first approved model. All our own work: no outside art.
+"""Builds Jim's head on the first approved model, fitted to the 3D guide made from Tommy's own five views.
 
-  <Blender>/python/bin/python3.13 scripts/jim-face/sculpt.py <original.glb> <out.glb>      (macOS: uses sips for JPEG)
+  JIM_GUIDE=<folder> <Blender>/python/bin/python3.13 scripts/jim-face/sculpt.py <original.glb> <out.glb>      (macOS: uses sips for JPEG)
 
-The original is in git history: public/assets/models/gaffer/jim-v3-mobile-cbe752d8.glb. Skeleton, body mesh, hat and
-animation clips are carried over. The face is a new skin of clean rings round the mouth, laid on the old skull, with
-its own teeth, lids, ears, brows, moustache and hair. A changed model needs a new file name and JIM_V3_SHA256.
+The original is in git history: public/assets/models/gaffer/jim-v3-mobile-cbe752d8.glb. Skeleton, body and animation clips
+are carried over. The skin is clean rings round the mouth laid on the guide's surface, with its own eyes, lids, teeth,
+nose and brows; hat, hair, moustache and ears are cut from the guide by the scripts in guide/ (the guide itself, 27.8 MB,
+is not in the repo). The approved front picture and the app icon win where the guide differs. A changed model needs a new
+file name and JIM_V3_SHA256.
 """
 import os,subprocess,sys,tempfile
 HERE=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,HERE)
@@ -38,14 +40,14 @@ ZF=prof([(1.18,.122),(1.25,.112),(1.272,.116),(1.286,.146),(1.300,.177),(1.318,.
 ZB=prof([(1.18,.138),(1.30,.119),(1.353,.1165),(1.40,.130),(1.46,.150),(1.50,.160),(1.56,.165),(1.62,.160)])
 slim=lambda y:1.0
 def radius(a,y):s,c=np.abs(np.sin(a)),np.cos(a);return np.where(c>0,((s/WD(y))**2.35+(np.maximum(c,0)/ZF(y))**2.35)**(-1/2.35),((s/WD(y))**2.15+(np.maximum(-c,0)/ZB(y))**2.15)**(-1/2.15))
-GD=os.environ.get('JIM_GUIDE',os.path.join(HERE,'../../guide3d'));SM=np.load(os.path.join(GD,'skinmap.npz'))['S'] # the guide's bare skin: distance from the axis by height (1 mm) and direction (half a degree)
+GD=os.environ['JIM_GUIDE'];SM=np.load(os.path.join(GD,'skinmap.npz'))['S'] # the guide's bare skin: distance from the axis by height (1 mm) and direction (half a degree)
 def skinmap(a,y):
   u=np.clip(np.degrees(np.abs(a))/.5,0,359.999);v=np.clip((y-1.19)/.001,0,469.999);i,k=v.astype(int),u.astype(int);f,h=v-i,u-k
   return (SM[i,k]*(1-h)+SM[i,k+1]*h)*(1-f)+(SM[i+1,k]*(1-h)+SM[i+1,k+1]*h)*f
 def shell(p):
   a=np.arctan2(p[:,0],p[:,2]);y=p[:,1];X=.17*np.abs(a);r=skinmap(a,y)
-  d=np.hypot((X-.0715)/np.where(X>.0715,.0440,.0455),(y-1.5265)/np.where(y>1.5265,.0385,.0350));r=r-np.where(y>1.5265,.0150,.0130)*(1-ss(.62,1.12,d))      # sockets: the lids stand in these
-  r=r+.0024*g2(X,y,.0135,1.3440,.0115,.0150)-.0062*np.exp(-(X/.0050)**2)*np.exp(-((y-1.3400)/np.where(y>1.3400,.0170,.0130))**2)   # the dimple in his chin, a pad either side
+  d=np.hypot((X-.0715)/np.where(X>.0715,.0440,.0455),(y-1.5265)/np.where(y>1.5265,.0385,.0350));r=r-np.where(y>1.5265,.0150,.0130)*(1-ss(.60,1.02,d))      # sockets: the lids stand in these
+  r=r+.0036*g2(X,y,.0150,1.3430,.0115,.0150)-.0078*np.exp(-(X/.0066)**2)*np.exp(-((y-1.3400)/np.where(y>1.3400,.0170,.0130))**2)   # the dimple in his chin, a pad either side
   r=r-.0026*np.exp(-((y-1.3760-9*X**2)/.0060)**2)*ss(.050,.020,X)+.0014*g2(X,y,0,1.3620,.030,.0080)                                 # hollow under the lower lip
   return np.hypot(p[:,0],p[:,2])-r
 def smin(a,b,k):h=np.clip(.5+.5*(b-a)/k,0,1);return b+(a-b)*h-k*h*(1-h)
@@ -54,7 +56,8 @@ def capsule(p,a,b,ra,rb):a,b=np.array(a),np.array(b);v=b-a;t=np.clip(((p-a)@v)/(
 NOSE=np.array([0,1.4750,.2030]);NR=np.array([.0415,.0395,.0410])
 def surface(p):
   f=shell(p);s=p*[1,1,1];s[:,0]=np.abs(s[:,0])
-  f=smin(f,ball(p,NOSE,NR*.990),.0175) # the root the ball of the nose sits on
+  f=smin(f,ball(s,(.0405,1.4650,.1850),(.0185,.0175,.0220)),.0150)
+  f=smin(f,ball(p,NOSE,NR*.990),.0150) # the root the ball of the nose sits on
   return -smin(-f,ball(s,(.0190,1.4335,.2080),(.0095,.0075,.0110)),.006)
 def grad(p,e=.0014):
   o=np.zeros_like(p)
@@ -92,6 +95,7 @@ for it in range(70): # even the net out, sliding on the skin only
 SK=g3.reshape(-1,3);tt=[]
 for i in range(NRG-1):
   for k in range(K):a=i*(K+1)+k;b=a+K+1;tt+=[[a,b,a+1],[a+1,b,b+1]] if np.cos((k+.5)/K*2*np.pi)<0 else [[a,b,b+1],[a,b+1,a+1]]
+for k in range(1,K//2):tt+=[[k,k+1,K-k],[k+1,K-k-1,K-k]] if k<K//2-1 else [[k,k+1,K-k]] # close the back of the mouth
 ST=np.array(tt);sn=smooth_normals(SK,ST,weld(SK))
 if (sn[ring>nl+2]*(SK[ring>nl+2]*[1,0,1])).sum()<0:ST=ST[:,::-1];sn=-sn
 gn=unit(grad(SK));SN=np.where((ring>nl)[:,None],gn,sn)
@@ -128,8 +132,9 @@ def skinmoves(p,w):
   return {'jawOpen':jaw(p,w),'smile':corners(p,.0085,.0110,-.004)+cheekup(p,.55),'mouthNarrow':corners(p,-.0170,-.001,.010,(.030,.030,.06))+np.array([0,0,.0065])*gau(p,(0,MY,.195),(.035,.020,.05))[:,None],
    'browUp':browmove(p,.0140),'browDown':browmove(p,-.0110,0,.005),
    'grin':corners(p,.0230,.0220,-.0085)+cheekup(p,1.15)+lips_open(p,w,x)+jaw(p,w)*.13,
-   'wink':browmove(p,.0130,1)+browmove(p,-.0170,-1,.006)+cheekup(p,1.05,-1)}
+   'wink':browmove(p,.0130,1)+browmove(p,-.0170,-1,.006)+cheekup(p,1.05,-1)+np.array([0,.0060,.0125])*gau(p,(-.066,1.4900,.140),(.034,.0150,.06))[:,None]}
 new=[]
+ha_=np.degrees(np.abs(np.arctan2(SK[:,0],SK[:,2])));hid=((ha_>112)&(SK[:,1]>1.425)&(SK[:,1]<1.500))|((ha_>78)&(SK[:,1]>1.600))|(SK[:,1]>1.634)|(SK[:,1]<1.215);hid[ring<nl+2]=False;ST=ST[~hid[ST].all(1)] # never seen under hair, hat and collar
 new.append([SK,SN,SU,ST,'skin',skinmoves(SK,low)])
 def spline(pts,n):
   pts=np.array(pts,float);m=len(pts);t=np.linspace(0,m-1,n);i=np.minimum(t.astype(int),m-2);u=(t-i)[:,None];p=lambda k:pts[np.clip(k,0,m-1)];a,b,c_,d=p(i-1),p(i),p(i+1),p(i+2);return .5*(2*b+(c_-a)*u+(2*a-5*b+4*c_-d)*u**2+(3*b-a-3*c_+d)*u**3)
@@ -150,7 +155,7 @@ R_EYE,R_TASH,R_HAIR,R_EAR,R_LID,R_TEETH,R_GUM=px(4,868,156,1020),px(166,868,310,
 # ---- moustache: a thick combed body that sits up under the nose, off the lip
 def tashmoves(p):
   mid=np.exp(-(p[:,0]/.060)**2)[:,None];out=ss(.05,.12,np.abs(p[:,0]))[:,None];sg=np.sign(p[:,0])[:,None]
-  return {'jawOpen':np.array([0,.0030,.0010])*mid+np.array([0,-.0035,0])*out,'smile':np.array([0,.0030,0])*mid+np.c_[sg*.0050,np.full(len(p),.0070),np.zeros(len(p))]*out,'mouthNarrow':np.c_[-p[:,0]*.09,np.full(len(p),.001),.005*mid],'grin':np.array([0,.0090,.0025])*mid+np.c_[sg*.0090,np.full(len(p),.0140),np.full(len(p),.002)]*out,'wink':np.array([0,.0050,0])*ss(.05,.12,-p[:,0])[:,None]}
+  return {'jawOpen':np.array([0,.0030,.0010])*mid+np.array([0,-.0035,0])*out,'smile':np.array([0,.0030,0])*mid+np.c_[sg*.0050,np.full(len(p),.0070),np.zeros(len(p))]*out,'mouthNarrow':np.c_[-p[:,0]*.09,np.full(len(p),.001),.005*mid],'grin':np.array([0,.0080,.0025])*mid+np.c_[sg*.0110,np.full(len(p),.0170),np.full(len(p),.003)]*out,'wink':np.array([0,.0050,0])*ss(.05,.12,-p[:,0])[:,None]}
 # ---- brows: thick, S-shaped and tapered, built of overlapping hairs
 bp=spline([(.0170,1.5945,0,.0080),(.0178,1.5945,0,.0132),(.0300,1.5955,0,.0146),(.0470,1.5960,0,.0148),(.0650,1.5935,0,.0142),(.0820,1.5860,0,.0124),(.0960,1.5740,0,.0088),(.1055,1.5600,0,.0044),(.1100,1.5500,0,.0008)],23)
 zz=onface(np.arctan2(bp[:,0],.15)*RT,bp[:,1]);ob=lambda x,y:np.array([(lambda a:outer(np.array([a]),np.array([yy]))[0])(np.arctan2(xx,.145)) for xx,yy in zip(x,y)])
@@ -160,7 +165,7 @@ pass
 def browmoves(p,a):
   t=np.clip((np.abs(p[:,0])-.017)/.096,0,1);up=np.array([0,1,0]);arch=np.exp(-((t-.55)/.32)**2)[:,None]
   if a>0:wk=up*(.0070+.0085*arch-.004*(1-ss(0,.3,t))[:,None])
-  else:wk=np.c_[np.full(len(p),.0060)*(1-ss(0,.6,t)),-.0400*(1-.58*t)-.0080*(1-ss(0,.35,t))-.0050*arch[:,0],np.full(len(p),.002)]
+  else:wk=np.c_[np.full(len(p),.0060)*(1-ss(0,.6,t)),-.0370*(1-ss(0,.9,t))-.0170*arch[:,0]+.0050*ss(.6,1,t),np.full(len(p),.002)]
   return {'browUp':up*(.0130+.004*arch),'browDown':np.c_[-np.sign(p[:,0])*.004,-.0125+.004*t,np.zeros(len(p))],'wink':wk}
 for x in br:
   y=(x[0]+np.array([0,.0022,0]),*x[1:]);new.append([*y,'tash',browmoves(y[0],1)]);m=mirror(x);new.append([*m,'tash',browmoves(m[0],-1)])
@@ -178,7 +183,7 @@ def lid(E,upper,R=.0380,drop=0):
   return pp,nn,np.concatenate(uv),t_
 for a in(1,-1):
   for up in(True,False):
-    E=(40 if a>0 else 38) if up else -37;x=lid(E,up);d=lambda e,R=.0380:lid(e,up,R)[0]-x[0];mm={'blink':d(-21 if up else -22.5,.0396),'browUp':d(E+(6 if up else 0)),'browDown':d(E-(7 if up else 0)),'smile':d(E+(0 if up else 5)),'grin':d(E-3 if up else -21.5,.0390),'wink':(d(E+10 if up else -36) if a>0 else d(9 if up else -12,.0392))}
+    E=(50 if a>0 else 48) if up else -42;x=lid(E,up);d=lambda e,R=.0380:lid(e,up,R)[0]-x[0];mm={'blink':d(-25 if up else -21.5,.0412 if up else .0398),'browUp':d(E+(6 if up else 0)),'browDown':d(E-(7 if up else 0)),'smile':d(E+(0 if up else 5)),'grin':d(E-3 if up else -21.5,.0390),'wink':(d(E+6 if up else -40) if a>0 else d(8 if up else -15,.0392))}
     if a<0:x=mirror(x);mm={k:v*MX for k,v in mm.items()}
     mm['blinkL' if a>0 else 'blinkR']=mm['blink'];new.append([*x,'lid',mm])
 # ---- the ball of the nose: its own clean shape, seated in the face
@@ -284,10 +289,10 @@ def collar():
   for _ in range(2):R[4:,1:-1]=.5*R[4:,1:-1]+.25*(R[4:,2:]+R[4:,:-2])
   p=R.reshape(-1,3);nR=len(p);t_=np.array([x for i in range(n-1) for k in range(NA) for a in[i*(NA+1)+k] for x in([a,a+NA+1,a+1],[a+1,a+NA+1,a+NA+2])]);nn=smooth_normals(p,t_,weld(p));o=np.arange(4,9)[:,None]*(NA+1)+np.arange(NA+1)
   if (nn[o]*(p[o]*[1,0,1])).sum()<0:t_=t_[:,::-1];nn=-nn
-  ga,gb=np.meshgrid(np.linspace(0,1,NA+1),np.linspace(0,1,n));uv=np.c_[(641+17*ga.ravel())/1024,(381+17*gb.ravel())/1024] # a plain piece of his own shirt cloth
+  ga,gb=np.meshgrid(np.linspace(0,1,NA+1),np.linspace(0,1,n));ci,ri=np.meshgrid(np.arange(NA+1),np.arange(n));uv=np.c_[(273+46*(ci.ravel()%2))/1024,(241+46*(ri.ravel()%2))/1024] # woven cloth, folded to and fro over one patch
   tf=gridt_(8,17);nf_=smooth_normals(fr1,tf,weld(fr1))
   if nf_[:,2].sum()<0:tf=tf[:,::-1];nf_=-nf_
-  p=np.concatenate([p,fr1]);nn=np.concatenate([nn,nf_]);t_=np.concatenate([t_,tf+nR]);uv=np.concatenate([uv,np.c_[(641+8*(gx+1))/1024,(381+17*gy)/1024]])
+  p=np.concatenate([p,fr1]);nn=np.concatenate([nn,nf_]);t_=np.concatenate([t_,tf+nR]);uv=np.concatenate([uv,np.c_[(273+46*(np.round((gx+1)*8)%2))/1024,(241+46*(np.round(gy*7)%2))/1024]])
   bi=np.where(l==5039)[0][0];ab=np.linspace(0,2*np.pi,15);near_=((fr1-[.004,1.186,.15])**2).sum(1).argmin();bc0=fr1[near_];bn_=nf_[near_];bsd=unit(np.cross([0,1.,0],bn_));bup=np.cross(bn_,bsd)
   bt=np.concatenate([bc0+(bsd*np.cos(ab)[:,None]+bup*np.sin(ab)[:,None])*q_+bn_*w_ for q_,w_ in((.0088,-.001),(.0086,.0022),(.0072,.0032),(.0062,.0020),(.0001,.0020))]);tb_=gridt_(5,15);nb2=smooth_normals(bt,tb_,weld(bt))
   if (nb2@bn_).sum()<0:tb_=tb_[:,::-1];nb2=-nb2
@@ -298,7 +303,7 @@ def collar():
   cc=np.array(cc)
   for _ in range(5):cc[1:-1]=.5*cc[1:-1]+.25*(cc[2:]+cc[:-2])
   print('vest neck',cc[::6].round(3).tolist());cc+=unit(cc*[1,0,1])*.002;tr=.0085*np.sin(np.pi*np.clip(np.linspace(0,1,len(cc)),.004,.996))**.35;oc=np.where(ve&(P[:,2]<-.1))[0];oc=oc[0];pt,nt,_,tt_=loft(cc,tr,tr*.8,[0,1,0],8,(0,0,1,1))
-  t_=np.concatenate([t_,tt_+len(p)]);p=np.concatenate([p,pt]);nn=np.concatenate([nn,nt]);uv=np.concatenate([uv,np.repeat([ORANGE],len(pt),0)])
+  t_=np.concatenate([t_,tt_+len(p)]);p=np.concatenate([p,pt]);nn=np.concatenate([nn,nt]);si=np.repeat(np.arange(len(cc)),9);sk2=np.tile(np.arange(9),len(cc));uv=np.concatenate([uv,np.c_[(325+54*(si%2))/1024,(125+22*sk2/8)/1024]])
   jj=np.zeros((len(p),4),V['JOINTS_0'].dtype);ww=np.zeros((len(p),4));oi=np.where(old)[0];wf=V['WEIGHTS_0'].astype(float)
   for i in range(len(p)):
     near=oi[((P[oi]-p[i])**2).sum(1).argsort()[:8]];a={}
@@ -314,19 +319,33 @@ def collar():
   Tn=np.concatenate([re[Tb],t_+len(kp)]);bq['indices']=g.add(Tn.ravel(),'SCALAR',5123,34963);print('body tris',len(Tn),'was',len(I_)//3)
 collar()
 # ================================================================ write
-def sparse(d):
-  i=np.where(np.abs(d).max(1)>2e-5)[0];a={'componentType':5126,'count':len(d),'type':'VEC3','min':np.minimum(d.min(0),0).tolist(),'max':np.maximum(d.max(0),0).tolist()}
+def pack(q): # slopes, sheet positions, joints and weights in small whole numbers: the same picture for far fewer bytes (KHR_mesh_quantization)
+  at=q['attributes']
+  def put(k,x,ty,ct,stride,norm=True):
+    at[k]=g.add(x,ty,ct,34962);a=g.j['accessors'][at[k]];a['count']=len(x)
+    if norm:a['normalized']=True
+    if stride:g.j['bufferViews'][a['bufferView']]['byteStride']=stride
+  n_=g.get(at['NORMAL']).astype(float);put('NORMAL',np.c_[np.round(np.clip(unit(n_),-1,1)*32767),np.zeros(len(n_))],'VEC3',5122,8)
+  u_=g.get(at['TEXCOORD_0']).astype(float);assert u_.min()>=0 and u_.max()<=1;put('TEXCOORD_0',np.round(u_*65535),'VEC2',5123,0)
+  put('JOINTS_0',g.get(at['JOINTS_0']),'VEC4',5121,0,False)
+  w_=g.get(at['WEIGHTS_0']).astype(float);w_=w_/w_.sum(1,keepdims=True)*255;b_=np.floor(w_);b_[np.arange(len(b_)),w_.argmax(1)]+=255-b_.sum(1);put('WEIGHTS_0',b_,'VEC4',5121,0)
+def sparse(d,slope=False):
+  i=np.where(np.abs(d).max(1)>(.012 if slope else 6e-5))[0];d=np.clip(d,-1,1) if slope else d;a={'componentType':5120 if slope else 5126,'count':len(d),'type':'VEC3'}
+  if slope:a['normalized']=True
+  else:
+    e=d*0;e[i]=d[i];a.update(min=np.minimum(e.min(0),0).tolist(),max=np.maximum(e.max(0),0).tolist())
   if len(i):
-    s=len(g.views);g.views+=[bytearray(i.astype(np.uint16).tobytes()),bytearray(d[i].astype(np.float32).tobytes())];g.j['bufferViews']+=[{'buffer':0,'byteLength':0},{'buffer':0,'byteLength':0}];a['sparse']={'count':len(i),'indices':{'bufferView':s,'componentType':5123},'values':{'bufferView':s+1}}
+    s=len(g.views);v=np.round(d[i]*127).astype(np.int8).tobytes() if slope else d[i].astype(np.float32).tobytes();g.views+=[bytearray(i.astype(np.uint16).tobytes()),bytearray(v)];g.j['bufferViews']+=[{'buffer':0,'byteLength':0},{'buffer':0,'byteLength':0}];a['sparse']={'count':len(i),'indices':{'bufferView':s,'componentType':5123},'values':{'bufferView':s+1}}
   g.j['accessors'].append(a);return len(g.j['accessors'])-1
 def prim(P,N,U,T,J_,W_,X,mat):
+  uq,iv_=np.unique(T,return_inverse=True);P,N,U,J_,W_=P[uq],N[uq],U[uq],J_[uq],W_[uq];X={k:v[uq] for k,v in X.items()};T=iv_.reshape(-1,3)
   f8=W_/full*255.;W8=np.floor(f8);k8=f8.argmax(1);W8[np.arange(len(W8)),k8]+=255-W8.sum(1) # bone weights as bytes: a quarter of the size
   w1=weld(P);nb=smooth_normals(P,T,w1);jt=g.j['accessors'][A['JOINTS_0']]['componentType']
   def dn(d):
     mv=np.linalg.norm(d,axis=1)>2e-5;o=np.zeros_like(d)
     if mv.any():o[mv]=turn(N[mv],nb[mv],smooth_normals(P+d,T,w1)[mv])-N[mv]
     return o
-  r={'attributes':{'POSITION':g.add(P,'VEC3',5126,34962,True),'NORMAL':g.add(N,'VEC3',5126,34962),'TEXCOORD_0':g.add(U,'VEC2',5126,34962),'JOINTS_0':g.add(J_,'VEC4',jt,34962),'WEIGHTS_0':g.add(W8,'VEC4',5121,34962)},'material':mat,'targets':[{'POSITION':sparse(X[n]),'NORMAL':sparse(dn(X[n]))} for n in names2]}
+  r={'attributes':{'POSITION':g.add(P,'VEC3',5126,34962,True),'NORMAL':g.add(N,'VEC3',5126,34962),'TEXCOORD_0':g.add(U,'VEC2',5126,34962),'JOINTS_0':g.add(J_,'VEC4',jt,34962),'WEIGHTS_0':g.add(W8,'VEC4',5121,34962)},'material':mat,'targets':[{'POSITION':sparse(X[n]),'NORMAL':sparse(dn(X[n]),True)} for n in names2]}
   g.j['accessors'][r['attributes']['WEIGHTS_0']]['normalized']=True
   r['indices']=g.add(T.ravel(),'SCALAR',5123,34963);return r
 zero={k:np.zeros_like(HP) for k in names2}
@@ -338,4 +357,7 @@ for an in g.j['animations']:
   for ch in an['channels']:
     if ch['target']['path']=='weights':
       s=an['samplers'][ch['sampler']];v=g.get(s['output']).reshape(-1,len(names));s['output']=g.add(np.c_[v,np.zeros((len(v),2))].reshape(-1,1),'SCALAR',5126)
+for m_ in g.j['meshes']:
+  for q_ in m_['primitives']:pack(q_)
+for k in('extensionsUsed','extensionsRequired'):g.j[k]=sorted(set(g.j.get(k,[]))|{'KHR_mesh_quantization'})
 g.compact();g.save(OUT);print(OUT,os.path.getsize(OUT),'was',os.path.getsize(SRC))

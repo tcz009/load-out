@@ -9,7 +9,7 @@ export function jimV3WithoutPictures(b: Buffer = jimV3Glb): ArrayBuffer {
   const g = JSON.parse(b.subarray(20, 20 + n).toString());
   delete g.images; delete g.textures; delete g.samplers;
   for (const m of g.materials) {
-    delete m.normalTexture; delete m.occlusionTexture;
+    delete m.normalTexture; delete m.occlusionTexture; delete m.emissiveTexture;
     delete m.pbrMetallicRoughness?.baseColorTexture; delete m.pbrMetallicRoughness?.metallicRoughnessTexture;
   }
   let json = Buffer.from(JSON.stringify(g));

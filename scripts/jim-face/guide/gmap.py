@@ -1,3 +1,5 @@
+# gmap.py: the guide's bare skin as a height map. Works in the folder JIM_GUIDE. Order: prep, gmap, cut, bake, then sculpt.py.
+import os,sys;HERE=os.path.dirname(os.path.abspath(__file__));os.chdir(os.environ["JIM_GUIDE"])
 # the guide's bare skin as distance from the head's axis, by direction and height, both halves folded together; hair, hat, moustache, eyes, ears and the hard mouth creases are filled in smoothly
 import numpy as np
 z=np.load('pts.npz');p=z['p'].astype(float)*.30+[0,1.5234,.0103];c=z['c'].astype(float)/255;n=z['n'].astype(float)
@@ -23,7 +25,7 @@ dens=blur(has.astype(float),6);has&=dens>.55
 yy=1.19+np.arange(Y)*.001;aa=np.arange(A)*.5;AA,YY=np.meshgrid(aa,yy);X=.17*np.radians(AA)
 has&=~((np.abs(X-(.079+.010*np.cos((YY-1.36)/.03)))<.022)&(YY>1.325)&(YY<1.415))        # the two hard creases below the mouth corners
 has&=~((X<.052)&(np.abs(YY-1.4035)<.013)&(YY>1.385))                       # lips: his own go here
-src=open('../face/dev/sculpt.py').read().split('\n');ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+src=open(HERE+'/../sculpt.py').read().split('\n');ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 exec('\n'.join(l for l in src if l.startswith(('prof=','WD=','ZF=','ZB=','def radius'))))
 base=radius(np.radians(AA).ravel(),YY.ravel()).reshape(AA.shape)
 has&=(np.abs(R-base)<.032)|((X<.06)&(YY<1.34)&(YY>1.24));has&=~((YY>1.600-.0*AA)&(AA>50));has&=~((YY<1.300)&(AA>100)&(YY<1.20+.0011*(AA-100)+.02))
@@ -38,10 +40,6 @@ for it in range(9000):M=np.where(known,D,step(M))
 # hair surface, to keep the skull under it
 dk=(lum<.34)&(y>1.33)&(y<1.60)&(a>66);H=np.full((Y,A),9.);rh=np.zeros((Y,A));np.maximum.at(rh,(iy[dk],ia[dk]),r[dk]);H[rh>0]=rh[rh>0]
 for _ in range(6):q=np.pad(H,1,'edge');H=np.minimum.reduce([q[1:-1,1:-1],q[:-2,1:-1],q[2:,1:-1],q[1:-1,:-2],q[1:-1,2:]])
-S=base+M;S=np.where(has,S,np.minimum(S,H-.007));S=np.where(blur(has.astype(float),6)>.99,blur(S,4),blur(S,22));np.savez('skinmap.npz',S=S,has=has)
-import sys;sys.argv=['x'];from view import save
-def shade(S):
-  gy,ga=np.gradient(S,.001,np.radians(.5)*.17);nx=-ga;ny=-gy;l=1/np.sqrt(1+nx**2+ny**2);return np.clip((.55*nx*-1+.5*ny+.7)*l,0,1)
-im=lambda m:np.repeat(m[::-1,:,None],3,2)
-save('m.bmp',np.concatenate([im((S-.08)/.18),im(shade(S)),im(np.where(has,shade(S),0))],1))
-print(S.min(),S.max(),has.mean());from meas2 import prof;prof(S,yy,aa)
+S=base+M;S=np.where(has,S,np.minimum(S,H-.0125));S=np.where(blur(has.astype(float),6)>.99,blur(S,4),blur(S,22));
+for _ in range(6):S=np.where(has,S,np.minimum(S,H-.0115));S=np.where(has,S,blur(S,2))
+np.savez('skinmap.npz',S=S,has=has)

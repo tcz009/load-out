@@ -1,5 +1,7 @@
+# prep.py: samples the 3D guide (guide.glb) into points with place, slope and colour. Works in the folder JIM_GUIDE. Order: prep, gmap, cut, bake, then sculpt.py.
+import os,sys;HERE=os.path.dirname(os.path.abspath(__file__));os.chdir(os.environ["JIM_GUIDE"])
 import sys,os,subprocess,numpy as np
-sys.path.insert(0,'/private/tmp/claude-501/s/183224416223/scratchpad/jim-moves/face/dev')
+sys.path.insert(0,HERE+'/..')
 from glb import *
 g=Glb('guide.glb');A=g.j['meshes'][0]['primitives'][0];P=g.get(A['attributes']['POSITION']).astype(np.float32);N=g.get(A['attributes']['NORMAL']).astype(np.float32);U=g.get(A['attributes']['TEXCOORD_0']);T=g.get(A['indices']).reshape(-1,3).astype(int)
 def img(k):
