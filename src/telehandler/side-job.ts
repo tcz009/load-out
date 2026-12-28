@@ -67,7 +67,7 @@ export class TelehandlerSideJob {
   private readonly observers:ResizeObserver;
   private readonly lifetime=new AbortController();
   private done=false;
-  private view:View='chase';private eye=V(0,5,-12);private target=V(0,1,0);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private reach=0;private readonly calm:boolean;
+  private view:View='chase';private eye=V(0,5,-12);private target=V(0,1,0);private wanted={eye:V(0,0,0),target:V(0,0,0)};private cut=true;private reach=0;private near=0;private tidied='';private readonly calm:boolean;
   private nod={at:0,speed:0,last:0};
   private cab=createCab();private cabGlass:T.MeshStandardMaterial[]=[];
   private sceneryShared=new Set<T.Texture>();private borrowed=new Set<Owned>([metal,floorMat,yellow,black,teal,blue,wood,lightWood,caseBlack,caseEdge]);
@@ -222,7 +222,7 @@ export class TelehandlerSideJob {
     return (p.reach>.035?text.replace(/<span>.*?<\/span>/,'<span>OUT '+Math.round(p.reach*100)+'%</span>'):text)+' <span>'+clock(this.elapsed)+'</span>';
   }
   private buildYard(){
-    const g=this.scenery,c=this.scenario;
+    const g=this.scenery,c=this.scenario;this.tidied='';
     this.scene.background=new T.Color(c.surface==='night'?0x15233c:c.surface==='field'||c.surface==='foh'?0xb7dcf2:0xabc3d2);
     const ground=box(g,42,.13,49,0,-.09,3,c.surface==='field'||c.surface==='foh'?mat(0x77875d):floorMat);ground.receiveShadow=true;
     const lane=mat(c.surface==='field'||c.surface==='foh'?0x606967:0x526270);box(g,3.3,.018,21,0,-.013,1,lane);
@@ -330,7 +330,7 @@ export class TelehandlerSideJob {
     box(g,6.2,.14,4.6,0,.06,midZ,deck);
     box(g,6.2,.20,4.6,0,c.targetTop-.10,midZ,deck);
     // The boom head stands well above the forks, so the roof is up out of its way.
-    box(g,6.7,.23,4.9,0,FOH.roof,midZ,roof);
+    box(g,6.7,.23,4.9,0,FOH.roof,midZ,roof).name='roof';
     for(const x of [-3.04,3.04])for(const z of [frontZ,midZ,backZ]){
       box(g,.13,FOH.roof,.13,x,FOH.roof/2,z,frame);
       box(g,.36,.08,.36,x,.04,z,metal);
@@ -353,7 +353,7 @@ export class TelehandlerSideJob {
     for(const z of [FOH_PARK_Z-1.4,FOH_PARK_Z+1.4]) box(g,2.8,.013,.075,0,.01,z,trim);
     for(const x of [-1.40,1.40])box(g,.075,.012,2.8,x,.01,FOH_PARK_Z,trim);
     // Solid heading plate and contrasting tier sign, readable in the drive camera.
-    box(g,5.8,.51,.06,0,FOH.roof-.27,frontZ-.08,roof);
+    box(g,5.8,.51,.06,0,FOH.roof-.27,frontZ-.08,roof).name='roof';
     const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=128;const ctx=canvas.getContext('2d');if(ctx){ctx.fillStyle='#172b42';ctx.fillRect(0,0,1024,128);ctx.fillStyle='#ffd775';ctx.font='bold 88px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('FOH / UPPER DECK',512,64);const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(5.65,.48),new T.MeshBasicMaterial({map,side:T.DoubleSide}));sign.position.set(0,FOH.roof-.27,frontZ-.119);sign.rotation.y=Math.PI;sign.name='foh-deck-sign';g.add(sign);}
     // Existing touring consoles sit at the rear, leaving freight bays open.
     const table=mat(0x233346);box(g,2.2,.11,.62,0,1.08,backZ-.4,table);
@@ -388,11 +388,12 @@ export class TelehandlerSideJob {
   private shot():Shot{
     const s=this.shift,p=s.motion.pose,c=this.scenario,look=this.controls.look,tall=this.camera.aspect<.8,o=(x:number,y:number,z:number)=>{const q=at(p,x,z);return V(q.x,y,q.z);},f=forkPoint(p,T9.forkY,.85),turn=(v:T.Vector3)=>{const q=v.clone();q.x-=p.x;q.z-=p.z;return q.applyAxisAngle(V(0,1,0),look.yaw).add(V(p.x,0,p.z));};
     if(this.view==='cab'){const e=cabEye(p.heading,p.x,p.z,look.yaw),up=clamp((f.y-.5)*.55,0,1.7);return {eye:e.position,target:e.target.add(V(0,up*1.4-look.pitch*3,0)),fov:(tall?80:64)*look.zoom};}
-    if(this.view==='forks'){const e=o(tall?-1.75:-2,Math.max(1.1,f.y+1),f.z-(tall?3:2.5));return {eye:e,target:o(-.05,Math.max(.1,f.y-.15-look.pitch),f.z+.9),fov:(tall?66:56)*look.zoom};}
+    if(this.view==='forks'){const e=o(-2.35,Math.max(1.75,f.y+1.75),f.z-1.6);return {eye:e,target:o(-.1,Math.max(.1,f.y-.15-look.pitch),f.z+.6),fov:(tall?66:56)*look.zoom};}
     if(this.view==='top'){const n=o(0,0,lerp(2,(f.z+1)/2,this.reach));return {eye:V(n.x,(tall?17:14)*look.zoom,n.z),target:n,fov:50};}
     if(this.view==='side'){const mid=lerp(1.6,(c.target-p.z+f.z)/2-.6,this.reach),away=(tall?11:9.5)*look.zoom*(1+.18*this.reach),y=lerp(1.2,Math.max(1.2,f.y*.7),this.reach);return {eye:turn(o(-away,y+2+look.pitch*3,mid-1.6)),target:o(0,y,mid),fov:tall?62:44};}
     // Behind and to the boom side; as the boom goes out the picture comes round to show how far and how high.
-    const back=(tall?10.4:8)*look.zoom,h=p.heading+Math.PI+look.yaw+.44,e=clamp(.5+look.pitch*.6,.1,1.35),m=o(-.1,1.1,1.4);
+    // Close to the pallet it comes round and up, so the wheel and boom do not hide the forks going in.
+    const back=(tall?10.4:8)*look.zoom,h=p.heading+Math.PI+look.yaw+.44+.24*this.near,e=clamp(.5+.2*this.near+look.pitch*.6,.1,1.35),m=o(-.1,1.1,1.4);
     const low:Shot={eye:V(m.x+Math.sin(h)*back*Math.cos(e),m.y+Math.sin(e)*back,m.z+Math.cos(h)*back*Math.cos(e)),target:o(tall?-.05:0,tall?.6:.8,tall?2.5:2.8),fov:tall?58:50};
     if(!this.reach)return low;
     const bay=c.target-p.z,high=Math.max(f.y,c.targetTop*.6),work:Shot={eye:turn(o((tall?-5.6:-5.2)*look.zoom,high+(tall?3.2:2.5)+look.pitch*3,Math.min(f.z,bay)-(tall?5.2:4.3)*look.zoom)),target:o(-.1,lerp(f.y,c.targetTop+.3,.35)+(tall?0:.1),lerp(f.z,bay,.45)),fov:tall?62:52};
@@ -402,6 +403,9 @@ export class TelehandlerSideJob {
     // The working view comes in only when the boom is really the job: past the angle it may travel at, or going out.
     // It also shows the finished drop.
     const p=this.shift.motion.pose,want=!this.shift.motion.stowed||!this.shift.driving?1:0;this.reach=this.calm?want:clamp(this.reach+clamp(want-this.reach,-.9*dt,.9*dt),0,1);
+    const s=this.shift,close=s.phase==='carry'||s.phase==='collect'&&s.motion.entry(s.job).inserted>-1.9?1:0;this.near=this.calm?close:clamp(this.near+clamp(close-this.near,-.8*dt,.8*dt),0,1);
+    // From the side, the yard's own clutter would stand in front of the job; from above, the roof would.
+    const seen=this.view+this.scenery.children.length;if(seen!==this.tidied){this.tidied=seen;for(const m of this.scenery.children){if(m.name==='roof'||m.name==='foh-deck-sign')m.visible=this.view!=='top';else if(m.position.x<-5&&(m.position.y>.1||m instanceof T.Group))m.visible=this.view!=='side';}}
     const v=this.shot(),limit=yardEnd(this.scenario)-.4;if(this.scenario.surface==='arena')v.eye.z=Math.min(v.eye.z,limit);
     if(!this.controls.looking&&Math.max(this.wanted.eye.distanceTo(v.eye),this.wanted.target.distanceTo(v.target))>NEW_SHOT)this.cut=true;this.wanted.eye.copy(v.eye);this.wanted.target.copy(v.target);
     const k=this.cut||this.view==='cab'||this.view==='forks'?1:1-Math.exp(-dt*7);this.cut=false;this.eye.lerp(v.eye,k);this.target.lerp(v.target,k);
