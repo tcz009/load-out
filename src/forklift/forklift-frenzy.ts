@@ -15,6 +15,7 @@ import { CargoState } from '../game/board';
 import { equipmentDef } from '../game/equipment';
 import { orientationQuaternion } from '../game/orientation';
 import { AudioEngine } from '../game/audio';
+import { CrewChat } from '../game/crew-chat';
 import {
   ambienceForForkliftEnvironment,
   banterGapMs,
@@ -267,6 +268,7 @@ export class ForkliftFrenzy {
   private lastImpactId: string | null = null;
   private straightTime = 0;
   private ambienceId: string | null = null;
+  private readonly chat: CrewChat<'forklift'>;
   private forkliftVoiceActive(): boolean {
     try {
       return this.audio.getAudioDebugState().voice.active;
@@ -286,6 +288,7 @@ export class ForkliftFrenzy {
 
   constructor(host: HTMLElement, options: ForkliftOptions) {
     this.audio = options.audio;
+    this.chat = new CrewChat(options.audio, 'forklift');
     this.gafferReducedMotion=options.reducedMotion===true||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.crewKit=options.crewKit;
     this.onExit = options.onExit;
@@ -311,6 +314,7 @@ export class ForkliftFrenzy {
   destroy(): void {
     if (this.destroyed) return;
     this.destroyed = true;
+    this.chat.destroy();
     this.clearInputs();this.localEvents.abort();
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
@@ -446,6 +450,7 @@ export class ForkliftFrenzy {
     this.updateHud();
     this.tickConfetti(step);
     if (this.level.timeLimit && this.elapsed >= this.level.timeLimit) this.failRun();
+    if (!this.level.timeLimit && this.elapsed > 8) this.chat.at('settled', () => this.mode === 'play' && !this.finishing && !this.paused && !this.manualPause && this.gafferTimer <= 0);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -859,6 +864,7 @@ export class ForkliftFrenzy {
     // Telehandler has its own separate playable shifts; standard forklift cue here.
     // Moving to a new shift cuts off the previous shift’s result call.
     this.briefing = this.gafferReducedMotion ? 0 : 3.4;
+    this.chat.reset();
     const startCue = this.sayCues(['forklift.start'], { force: true });
     if (!startCue && !this.forkliftVoiceActive() && this.audio.getSettings().banterFrequency !== 'off') {
       // Content fallback: deliver the opener as a static Gaffer line if the new cue
@@ -2034,6 +2040,7 @@ export class ForkliftFrenzy {
   }
 
   private say(text: string, _kind?: string): void {
+    this.audio.hushCrew(); // His written instruction needs the caption space.
     this.gafferText = text;
     this.gafferTimer = 4.2;
     this.updateHud();

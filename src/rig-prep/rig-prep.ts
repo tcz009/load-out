@@ -5,6 +5,7 @@ import { LIFTING_PARTS,LIFTING_CASES,RIG_PREP_PLAN,liftingCaseDims,liftingCaseSl
 import { liftingCaseShell } from '../truss/lifting-art';
 import { KIT_MODEL_URLS,KIT_COMPONENT_THUMBNAILS } from '../truss/kit-bench';
 import type { AudioEngine } from '../game/audio';
+import {CrewChat} from '../game/crew-chat';
 import '../barrier/barrier-shift.css';
 import {JobSound} from '../game/job-sound';
 import './rig-prep.css';
@@ -22,7 +23,9 @@ export class RigPrep{
  private zones:T.Group[]=[];private cases:T.Group[]=[];private pieces:T.Group[]=[];private ghost?:T.LineSegments;
  private caseIndex=0;private packed=0;private slotIndex=0;private closed=0;private phase:Phase='pack';private motion?:Motion;private warning='';
  private readonly sound:JobSound;
+ private readonly chat:CrewChat<'rig-prep'>;
  constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private templates:Map<string,T.Group>){
+  this.chat=new CrewChat(audio,'rig-prep');this.chat.at('begin',()=>this.phase!=='ready');
   this.sound=new JobSound(audio);this.root=document.createElement('section');this.root.className='bc-shift rp-shift';
   this.root.innerHTML='<header class="bc-head"><div><small>LOAD OUT / CREW WORKSHOP</small><h2>Rigging Prep</h2></div><button data-rp="exit" aria-label="Back to Home">Back</button></header><div class="bc-view rp-view"><div class="rp-plan"></div></div><footer class="bc-footer"><div class="bc-brief"><small data-testid="rp-count"></small><p data-testid="rp-message" aria-live="polite"></p></div><div class="rp-actions"></div></footer>';
   host.append(this.root);this.view=this.root.querySelector('.rp-view')!;this.actions=this.root.querySelector('.rp-actions')!;this.plan=this.root.querySelector('.rp-plan')!;
@@ -89,12 +92,13 @@ export class RigPrep{
   this.camera.position.set(x+.55,1.70,1.95);this.camera.lookAt(x,.68,-.04);Object.assign(this.camera,{left:-hh*a,right:hh*a,top:hh,bottom:-hh});this.camera.updateProjectionMatrix();this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));this.renderer.setSize(w,h,false);
  }
  private reset(){
+  this.chat.reset();
   this.sound.hush();
   this.clearGhost();for(const p of this.pieces)p.removeFromParent();this.pieces=[];this.caseIndex=0;this.slotIndex=0;this.closed=0;this.packed=0;this.phase='pack';this.warning='';
   this.cases.forEach(c=>c.getObjectByName('case-lid')!.rotation.x=-Math.PI*.54);this.zones.forEach((z,i)=>z.visible=i===0);this.prepareGhost();this.refresh();
  }
  update(dt:number){if(this.motion){const m=this.motion;m.t+=dt;const t=Math.min(1,m.t/m.duration);m.frame(t);if(t===1){this.motion=undefined;m.done();}}this.renderer.render(this.scene,this.camera);}
- destroy(){this.sound.dispose();this.abort.abort();this.observer.disconnect();this.clearGhost();const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),tex=new Set<T.Texture>();const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const x of Object.values(m))if(x instanceof T.Texture)tex.add(x);}}});collect(this.scene);for(const m of this.templates.values())collect(m);for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of tex)t.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){this.chat.destroy();this.sound.dispose();this.abort.abort();this.observer.disconnect();this.clearGhost();const geos=new Set<T.BufferGeometry>(),mats=new Set<T.Material>(),tex=new Set<T.Texture>();const collect=(root:T.Object3D)=>root.traverse(o=>{if(o instanceof T.Mesh){geos.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material]){mats.add(m);for(const x of Object.values(m))if(x instanceof T.Texture)tex.add(x);}}});collect(this.scene);for(const m of this.templates.values())collect(m);for(const g of geos)g.dispose();for(const m of mats)m.dispose();for(const t of tex)t.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }
 export async function openRigPrep(host:HTMLElement,audio:AudioEngine,exit:()=>void){
  const loader=new GLTFLoader(),templates=new Map<string,T.Group>();await Promise.all(LIFTING_PARTS.map(async p=>{const g=await loader.loadAsync(KIT_MODEL_URLS[p.id]);templates.set(p.id,g.scene);}));

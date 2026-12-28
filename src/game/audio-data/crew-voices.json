@@ -1,0 +1,590 @@
+{
+ "terry-hello": {
+  "person": "terry",
+  "words": "Alright, mate? Good to see you. Grab your gloves!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "terry-start": {
+  "person": "terry",
+  "words": "Right, heavy end or light end? Too late, I've got the light end!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "terry-well-done": {
+  "person": "terry",
+  "words": "Now that is lovely. I'd put my name to that. I might, actually!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "terry-careful": {
+  "person": "terry",
+  "words": "Whoa, whoa, whoa! Slow down, you'll have my toes off!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "terry-waiting": {
+  "person": "terry",
+  "words": "My tea's gone cold waiting for this. That's two today!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "terry-finish": {
+  "person": "terry",
+  "words": "Job done! Last one to the tea hut's buying!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rosa-hello": {
+  "person": "rosa",
+  "words": "Hello, lovely! You look like you need a cup of tea!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rosa-start": {
+  "person": "rosa",
+  "words": "Right, let's get this bar open. They're thirsty out there!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rosa-well-done": {
+  "person": "rosa",
+  "words": "Oh, you're a star! There's a lemonade here with your name on it!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rosa-careful": {
+  "person": "rosa",
+  "words": "Mind the glasses! I've only just stacked those!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rosa-waiting": {
+  "person": "rosa",
+  "words": "Two hundred cups and one pair of hands. Fancy helping?",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rosa-finish": {
+  "person": "rosa",
+  "words": "That's last orders, everyone! Cups in the bin, not on my bar!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "jake-hello": {
+  "person": "jake",
+  "words": "Alright, boss? I was here first, yeah? Write that down!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "jake-start": {
+  "person": "jake",
+  "words": "Watch and learn, yeah? I've got this. Probably!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "jake-well-done": {
+  "person": "jake",
+  "words": "Oh, that's cold! That is so cold! Did you see that?",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "jake-careful": {
+  "person": "jake",
+  "words": "Nah, nah, nah! That wasn't me! It was like that already!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "jake-waiting": {
+  "person": "jake",
+  "words": "Is it lunch yet? I've already eaten mine. I need another one!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "jake-finish": {
+  "person": "jake",
+  "words": "We smashed that! Somebody tell my mum!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "maya-hello": {
+  "person": "maya",
+  "words": "You're here, and you're early. I like you already!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "maya-start": {
+  "person": "maya",
+  "words": "Stand by, everyone. Deep breath. And... go!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "maya-well-done": {
+  "person": "maya",
+  "words": "Beautiful! That's going in my notes. The good notes!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "maya-careful": {
+  "person": "maya",
+  "words": "Stop there, please! Nobody moves until I say so!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "maya-waiting": {
+  "person": "maya",
+  "words": "We're two minutes behind, and I can feel every one of them!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "maya-finish": {
+  "person": "maya",
+  "words": "And that's the show! I'm not crying, you're crying. Brilliant work!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "lee-hello": {
+  "person": "lee",
+  "words": "Evening. Pass, please. Lovely, in you go.",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "lee-start": {
+  "person": "lee",
+  "words": "Gates are opening. Walk, don't run. The stage isn't going anywhere!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "lee-well-done": {
+  "person": "lee",
+  "words": "Very tidy, that. I almost smiled!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "lee-careful": {
+  "person": "lee",
+  "words": "Not that way, please! And I don't care who your cousin is!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "lee-waiting": {
+  "person": "lee",
+  "words": "Quiet tonight. I've counted that fence four times!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "lee-finish": {
+  "person": "lee",
+  "words": "That's everyone out. Safe journey home, folks!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sam-hello": {
+  "person": "sam",
+  "words": "Ah, there you are! Hat, boots, vest. Very good!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sam-start": {
+  "person": "sam",
+  "words": "Before we start, has everybody read the plan? Anybody?",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sam-well-done": {
+  "person": "sam",
+  "words": "Well, I must say, that was perfectly safe. I'm thrilled!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sam-careful": {
+  "person": "sam",
+  "words": "Excuse me! Not like that! I made a poster about this!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sam-waiting": {
+  "person": "sam",
+  "words": "I've got a form for that. I've got a form for everything!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sam-finish": {
+  "person": "sam",
+  "words": "No accidents all day! I might even loosen my tie!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "colin-hello": {
+  "person": "colin",
+  "words": "Here I am! One full truck, and I only got lost twice!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "colin-start": {
+  "person": "colin",
+  "words": "Back doors are open. Mind yourselves, it's heavy!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "colin-well-done": {
+  "person": "colin",
+  "words": "That's the way! You can come and pack my shed next!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "colin-careful": {
+  "person": "colin",
+  "words": "Easy, easy! I've got to drive that home, you know!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "colin-waiting": {
+  "person": "colin",
+  "words": "Take your time. I've got a flask and a crossword!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "colin-finish": {
+  "person": "colin",
+  "words": "All empty! She'll feel light as a feather going home!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "mick-hello": {
+  "person": "mick",
+  "words": "Hello, young'un! Come to see how it's done?",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "mick-start": {
+  "person": "mick",
+  "words": "Forty years, and I still love this bit. Off we go, then!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "mick-well-done": {
+  "person": "mick",
+  "words": "Very smooth! I'd nearly let you drive mine. Nearly!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "mick-careful": {
+  "person": "mick",
+  "words": "Steady on! She's a forklift, not a racing car!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "mick-waiting": {
+  "person": "mick",
+  "words": "I've had sandwiches older than you, you know!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "mick-finish": {
+  "person": "mick",
+  "words": "Keys are back on the hook. Good day's work, that!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "steward-hello": {
+  "person": "steward",
+  "words": "Hello, sweetheart! Have you got your ticket?",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "steward-start": {
+  "person": "steward",
+  "words": "Here they come! Whistle ready, best smile on!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "steward-well-done": {
+  "person": "steward",
+  "words": "Oh, aren't you clever! Have a boiled sweet!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "steward-careful": {
+  "person": "steward",
+  "words": "Oi! No climbing on that! I can see you!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "steward-waiting": {
+  "person": "steward",
+  "words": "My feet are killing me, but I wouldn't miss this!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "steward-finish": {
+  "person": "steward",
+  "words": "Mind how you go, my loves! Take your rubbish with you!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "dj-hello": {
+  "person": "dj",
+  "words": "Hey, hey! Is this thing on? Good, because I'm not quiet!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "dj-start": {
+  "person": "dj",
+  "words": "Here we go! If you know it, sing it! If you don't, sing louder!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "dj-well-done": {
+  "person": "dj",
+  "words": "Yes! I'm putting your name in a song for that!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "dj-careful": {
+  "person": "dj",
+  "words": "Whoa! Who turned my speakers off?",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "dj-waiting": {
+  "person": "dj",
+  "words": "Come on, London! I can hear my own wellies squeaking!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "dj-finish": {
+  "person": "dj",
+  "words": "You've been amazing! Get home safe, and drink some water!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "medic-hello": {
+  "person": "medic",
+  "words": "Hi there! Nothing broken? Good, let's keep it that way!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "medic-start": {
+  "person": "medic",
+  "words": "First aid's open, everyone. Let's hope it's a quiet one!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "medic-well-done": {
+  "person": "medic",
+  "words": "Brilliant! You get a sticker. I don't give those to everyone!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "medic-careful": {
+  "person": "medic",
+  "words": "Careful, please! I've only got so many plasters!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "medic-waiting": {
+  "person": "medic",
+  "words": "Have you had some water? A proper sip. I'm watching!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "medic-finish": {
+  "person": "medic",
+  "words": "Nobody hurt all day. That's my favourite kind of show!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rigger-hello": {
+  "person": "rigger",
+  "words": "Alright? I'm off up there. Don't miss me too much!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rigger-start": {
+  "person": "rigger",
+  "words": "Clipped on, checked twice. Going up!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rigger-well-done": {
+  "person": "rigger",
+  "words": "Ooh, that's hanging lovely! Look at it!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rigger-careful": {
+  "person": "rigger",
+  "words": "Heads up below! Keep clear, please!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rigger-waiting": {
+  "person": "rigger",
+  "words": "Best view in London, this! And nobody can reach me!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "rigger-finish": {
+  "person": "rigger",
+  "words": "All done up top. Now, where's my bacon roll?",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "pyro-hello": {
+  "person": "pyro",
+  "words": "You came! Good. You're going to want to look up!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "pyro-start": {
+  "person": "pyro",
+  "words": "Everybody back behind the line, please. Thank you!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "pyro-well-done": {
+  "person": "pyro",
+  "words": "Did you see that gold? I've waited all year for that gold!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "pyro-careful": {
+  "person": "pyro",
+  "words": "No, no, no! Nobody goes near my boxes!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "pyro-waiting": {
+  "person": "pyro",
+  "words": "Not yet. Not yet. Ooh, I do love this bit!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "pyro-finish": {
+  "person": "pyro",
+  "words": "And that, everybody, is how you say goodnight!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sound-hello": {
+  "person": "sound",
+  "words": "Alright? Come in, just don't touch anything!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sound-start": {
+  "person": "sound",
+  "words": "Check, check. Lovely. Now nobody breathe on it!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sound-well-done": {
+  "person": "sound",
+  "words": "Hear that? No, exactly. No buzz at all. Beautiful!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sound-careful": {
+  "person": "sound",
+  "words": "Whoa, what's that buzzing? That's not me!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sound-waiting": {
+  "person": "sound",
+  "words": "Give me five minutes. Alright, ten!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ },
+ "sound-finish": {
+  "person": "sound",
+  "words": "Faders down. Lovely gig, everyone!",
+  "file": null,
+  "seconds": null,
+  "sha256": null
+ }
+}

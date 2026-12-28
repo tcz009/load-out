@@ -13,6 +13,7 @@ import {
   planSpeech,
   sampleSpeech,
   speechClockFromVoicePlayback,
+  VoiceFollower,
   type GafferMouthTarget,
   type GafferSpeechClock,
   type GafferSpeechClockSample,
@@ -750,12 +751,13 @@ describe('GafferRig — speech driven by a playback clock', () => {
     // Before the first frame, talkTime equals the cue length (existing e2e contract).
     expect(rig.talkTime).toBeCloseTo(2, 9);
 
+    const follower = new VoiceFollower(plan);
     let sawU = false;
     let maxOpen = 0;
     let maxHeight = 0;
     const total = runClock(rig, state, 1.6, 0, 1 / 60, () => {
       const speech = rig.getSpeechState();
-      const expected = sampleSpeech(plan, state.currentTime);
+      const expected = sampleSpeech(plan, follower.follow(state.currentTime, 0.6));
       expect(speech.viseme).toBe(expected.viseme);
       expect(speech.elapsed).toBeCloseTo(state.currentTime, 9);
       expect(speech.remaining).toBeCloseTo(2 - state.currentTime, 9);

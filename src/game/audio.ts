@@ -7,6 +7,7 @@ import reactionVoiceCuesJson from './audio-data/reaction-voice-cues.json';
 import pyroVoiceCuesJson from './audio-data/pyro-voice-cues.json';
 import soundsJson from './audio-data/sounds.json';
 import tracksJson from './audio-data/tracks.json';
+import { CREW_SPEAKER_CUES, GAFFER_SPEAKER, crewCue, type CrewSpeakerId } from './crew-speakers';
 import { GAFFER_VOICE_CLIPS, GAFFER_VOICE_COUNT } from './voice-clips';
 import {
   DEFAULT_AUDIO_PREFERENCES,
@@ -138,6 +139,13 @@ export const MUSIC_TRACKS_PACK: readonly MusicTrackRow[] = tracksJson as unknown
 const GAFFER_CUE_BY_EVENT: ReadonlyMap<string, GafferCue> = new Map(ALL_GAFFER_CUES.map((cue) => [cue.event, cue]));
 const GAFFER_CUE_EVENTS: readonly string[] = GAFFER_CUES.map((cue) => cue.event);
 
+/** Jim's jokes, as opposed to anything he says about the work. */
+const isGafferJoke = (event: string): boolean => ['banter', 'secret'].includes(GAFFER_CUE_BY_EVENT.get(event)?.category ?? '');
+/** Alarms and countdowns the player has to hear: crew chat stops for them and leaves a gap after. */
+const WARNING_YARD_SOUNDS: ReadonlySet<string> = new Set(['machine.reverse_beep', 'machine.van_horn', 'machine.artic_horn']);
+const WARNING_SFX: ReadonlySet<SfxName> = new Set<SfxName>(['invalid', 'horn', 'tick']);
+export const CREW_WARNING_GAP_SEC = 3;
+
 const MUSIC_FADE_SEC = 0.48;
 const SYNTH_TRIM = 0.6;
 const DEFAULT_VOICE_WATCHDOG_MS = 4000;
@@ -160,6 +168,8 @@ export interface VoiceDelivery {
   url: string;
   category: string;
   optional: boolean;
+  /** Who is talking. Only 'gaffer' may move Jim's mouth, face or hands. */
+  speaker: VoiceSpeaker;
   /** False when voice playback is disabled and this is a text-only subtitle. */
   audible: boolean;
   /** True for `auditionGaffer()` deliveries; auditions never advance the director. */
@@ -173,8 +183,10 @@ export interface VoiceDelivery {
 }
 
 export type VoiceFallbackKind = 'none' | 'text-only';
+/** Jim, or one of the crew in `crew-speakers.ts`. */
+export type VoiceSpeaker = typeof GAFFER_SPEAKER | CrewSpeakerId;
 
-/** Live playback clock + envelope for audio-driven lipsync (`getVoicePlaybackState()`). */
+/** Jim's playback clock + envelope for audio-driven lipsync (`getVoicePlaybackState()`). Idle while a crew member talks. */
 export interface VoicePlaybackState {
   event: string | null;
   caption: string;
@@ -273,9 +285,11 @@ export interface VoiceCounters {
 export interface VoiceDebugState {
   /** True while a cue is audibly playing or a text-only subtitle timer is running. */
   active: boolean;
-  /** True while the director's busy window or actual playback lock blocks a new cue. */
+  /** True while the director's busy window or actual playback lock blocks a new Jim cue. Crew chat never does. */
   busy: boolean;
   playing: boolean;
+  /** Who holds the floor, or null when nobody is talking. */
+  speaker: VoiceSpeaker | null;
   currentEvent: string | null;
   currentCaption: string | null;
   currentTake: number | null;
@@ -550,6 +564,7 @@ export function timedSpeechEnvelope(currentTime: number, duration: number): numb
 export class AudioEngine {
   private readonly baseUrl: string;
   private readonly gafferBase: string;
+  private readonly crewBase: string;
   private readonly clock: () => number;
   private readonly random: () => number;
   private readonly useYardSamplesForLegacy: boolean;
@@ -661,6 +676,9 @@ export class AudioEngine {
   private voiceLastError: string | null = null;
   private lastVoiceEvent: string | null = null;
   private lastVoiceFallback: { event: string; kind: VoiceFallbackKind; clip: string | null } | null = null;
+  /** The crew keep their own clock, so their chat never uses up Jim's gaps or cooldowns. */
+  private readonly crewDirector: GafferDirector;
+  private lastWarningAt = Number.NEGATIVE_INFINITY;
   private voiceCounters: VoiceCounters = { deliveries: 0, ended: 0, interrupted: 0, errors: 0, fallbacks: 0, auditions: 0 };
 
   // Yard state
@@ -681,6 +699,7 @@ export class AudioEngine {
     const fallbackBase = 'http://localhost/';
     this.baseUrl = options.baseUrl ?? (hasDocument ? document.baseURI : fallbackBase);
     this.gafferBase = packBase(this.baseUrl, 'gaffer');
+    this.crewBase = packBase(this.baseUrl, 'crew');
     const yardBase = packBase(this.baseUrl, 'yard');
     this.autoLifecycle = options.autoLifecycle !== false;
     this.clock =
@@ -698,6 +717,7 @@ export class AudioEngine {
     // Gameplay uses one edition throughout a session and across shifts.
     // The full manifest (including B) remains available for explicit auditions.
     this.director = createGafferDirector(ALL_GAFFER_CUES.map((cue) => ({ ...cue, takes: cue.takes.slice(0, 1) })), this.random);
+    this.crewDirector = createGafferDirector(CREW_SPEAKER_CUES, this.random);
     this.yard = new YardController(
       {
         getContext: () => this.ctx,
@@ -1838,6 +1858,7 @@ export class AudioEngine {
    * single duck state as the new voice director, so two duckers can never stack.
    */
   setVoiceActive(active: boolean): void {
+    if (active) this.hushCrew();
     if (active) this.speechHolders.add('legacy');
     else this.speechHolders.delete('legacy');
     this.applyGains();
@@ -1875,7 +1896,7 @@ export class AudioEngine {
   }
 
   hasVoiceCue(event: string): boolean {
-    return typeof event === 'string' && GAFFER_CUE_BY_EVENT.has(event);
+    return typeof event === 'string' && (GAFFER_CUE_BY_EVENT.has(event) || crewCue(event) !== undefined);
   }
 
   /**
@@ -1933,6 +1954,10 @@ export class AudioEngine {
    * returned delivery is also sent synchronously to `setSpeechListener`.
    *
    * A failed take holds its own caption if subtitles are enabled; no other recording is substituted.
+   *
+   * Crew cues (line ids such as `terry-start`, see `crew-speakers.ts`) are optional chat
+   * under Jim: `force` does nothing for them, they only start in a real gap, and
+   * any Jim cue except a joke takes the floor from them at once.
    */
   requestVoice(eligibleEvents: readonly string[], options: VoiceRequestOptions = {}): VoiceDelivery | null {
     if (this.disposed || this.hiddenForVisibility) return null;
@@ -1942,14 +1967,19 @@ export class AudioEngine {
     const subtitles = this.settings.subtitles === true;
     if (!audible && !subtitles) return null;
     const force = options.force === true;
-    if (this.voicePlaying && !force) return null;
-    if (force && this.voicePlaying) this.stopVoice();
-    const familyFriendly = options.familyFriendly ?? this.settings.familyFriendly;
     let eligible: readonly string[] = Array.isArray(eligibleEvents) ? eligibleEvents : [];
+    if (eligible.length > 0 && eligible.every((event) => crewCue(event) !== undefined)) return this.requestCrewVoice(eligible, mode);
+    const overCrew = this.crewTalking;
+    if (this.voicePlaying && !force && !overCrew) return null;
+    if (force && this.voicePlaying) this.stopVoice();
+    // Work talk cuts crew chat short; a joke of Jim's can wait for them to finish.
+    else if (overCrew) eligible = eligible.filter((event) => !isGafferJoke(event));
+    const familyFriendly = options.familyFriendly ?? this.settings.familyFriendly;
     if (familyFriendly) eligible = filterEligibleByFamilyFriendly(ALL_GAFFER_CUES, eligible, true);
     const now = this.clock();
     const choice = this.director.choose(eligible, now, mode, { force });
     if (!choice) return null;
+    this.hushCrew();
     const delivery: VoiceDelivery = {
       event: choice.event,
       caption: choice.caption,
@@ -1959,12 +1989,62 @@ export class AudioEngine {
       url: joinPackUrl(this.gafferBase, choice.file),
       category: choice.category,
       optional: choice.optional,
+      speaker: GAFFER_SPEAKER,
       audible,
       audition: false,
       fallback: 'none',
       fallbackClip: null,
     };
     this.lastVoiceEvent = choice.event;
+    this.voiceCounters.deliveries += 1;
+    if (audible) this.beginVoiceAudio(delivery);
+    else this.beginVoiceTextOnly(delivery);
+    return delivery;
+  }
+
+  private get crewTalking(): boolean {
+    return this.voicePlaying && this.voiceCurrent !== null && this.voiceCurrent.speaker !== GAFFER_SPEAKER;
+  }
+
+  /** Cut crew chat short, if there is any. Jim is never touched. */
+  hushCrew(): void {
+    if (this.crewTalking) this.stopVoice();
+  }
+
+  private noteWarning(): void {
+    this.lastWarningAt = this.clock();
+    this.hushCrew();
+  }
+
+  /** Crew chat: only in a real gap, and spaced from Jim's jokes as well as from each other. */
+  private requestCrewVoice(events: readonly string[], mode: BanterFrequency): VoiceDelivery | null {
+    const now = this.clock();
+    if (this.voicePlaying || this.speechHolders.size > 0 || now < this.director.busyUntil || now < this.director.nextJokeAt) return null;
+    if (now - this.lastWarningAt < CREW_WARNING_GAP_SEC) return null;
+    const { voiceEnabled, subtitles } = this.settings;
+    // With captions off, a line nobody has recorded yet would be nothing at all.
+    const eligible = events.filter((event) => subtitles || crewCue(event)!.recording !== null);
+    const choice = this.crewDirector.choose(eligible, now, mode);
+    if (!choice) return null;
+    const cue = crewCue(choice.event)!;
+    const { recording } = cue;
+    const audible = voiceEnabled && recording !== null;
+    const delivery: VoiceDelivery = {
+      event: cue.event,
+      caption: cue.caption,
+      seconds: choice.seconds,
+      take: choice.take,
+      file: choice.file,
+      url: recording === null ? '' : joinPackUrl(this.crewBase, recording),
+      category: cue.category,
+      optional: true,
+      speaker: cue.speaker,
+      audible,
+      audition: false,
+      fallback: 'none',
+      fallbackClip: null,
+    };
+    this.lastVoiceEvent = cue.event;
     this.voiceCounters.deliveries += 1;
     if (audible) this.beginVoiceAudio(delivery);
     else this.beginVoiceTextOnly(delivery);
@@ -1998,6 +2078,7 @@ export class AudioEngine {
       url: joinPackUrl(this.gafferBase, takeRow.file),
       category: cue.category,
       optional: cue.optional,
+      speaker: GAFFER_SPEAKER,
       audible: true,
       audition: true,
       fallback: 'none',
@@ -2174,7 +2255,9 @@ export class AudioEngine {
   }
 
   /**
-   * Live voice playback clock + lipsync envelope. Sync, never null.
+   * Jim's live voice playback clock + lipsync envelope. Sync, never null.
+   * Every scene that shows Jim drives his mouth and gestures from here, so it
+   * reads idle while one of the crew is talking.
    * - currentTime/duration in seconds. Audible cues use the HTMLAudioElement
    *   clock (duration = actual media duration when finite); text-only holds use
    *   the monotonic engine clock with the manifest take seconds.
@@ -2189,7 +2272,7 @@ export class AudioEngine {
   getVoicePlaybackState(): VoicePlaybackState {
     const token = this.voiceToken;
     const current = this.voiceCurrent;
-    if (!this.voicePlaying || !current) {
+    if (!this.voicePlaying || !current || current.speaker !== GAFFER_SPEAKER) {
       this.voiceSmoothedAmplitude = 0;
       return {
         event: null,
@@ -2507,8 +2590,9 @@ export class AudioEngine {
     const now = this.clock();
     return {
       active: this.voicePlaying,
-      busy: this.voicePlaying || now < this.director.busyUntil,
+      busy: (this.voicePlaying && !this.crewTalking) || now < this.director.busyUntil,
       playing: this.voicePlaying,
+      speaker: this.voiceCurrent?.speaker ?? null,
       currentEvent: this.voiceCurrent?.event ?? null,
       currentCaption: this.voiceCurrent?.caption ?? null,
       currentTake: this.voiceCurrent?.take ?? null,
@@ -2577,6 +2661,7 @@ export class AudioEngine {
     if (this.disposed || !this.ctx || this.hiddenForVisibility) {
       return Promise.resolve(false);
     }
+    if (WARNING_YARD_SOUNDS.has(id)) this.noteWarning();
     const opts: YardPlayOptions = { ...options };
     if (opts.fallback === undefined) {
       const key = this.yard.resolve(id)?.id ?? id;
@@ -2871,6 +2956,7 @@ export class AudioEngine {
   play(name: SfxName): void {
     if (this.disposed || this.hiddenForVisibility) return;
     if (!this.ctx || !this.sfxGain) return;
+    if (WARNING_SFX.has(name)) this.noteWarning();
     try {
       if (this.ctx.state === 'suspended') void this.ctx.resume();
     } catch {
