@@ -54,13 +54,20 @@ for m, part in enumerate(('Body', 'Head')):
     G['materials'].append(dict(name=f'{NAME}_{part}', doubleSided=bool(m), pbrMetallicRoughness=dict(baseColorTexture=c, metallicRoughnessTexture=orm, metallicFactor=0), normalTexture=no, occlusionTexture=dict(**orm, strength=.8)))
     G['meshes'].append(mesh); print(part, 'triangles', len(t), 'verts', len(vi))
 
+# ---- hat, headset and so on from kit.py: one small mesh of plain colours, so one draw however many pieces
+kit = os.path.exists(f'{src}/kit.npz')
+if kit:
+    K = np.load(f'{src}/kit.npz'); o = np.argsort(-K['W'], 1)[:, :4]; w = np.take_along_axis(K['W'], o, 1); jk = jointno[o]; b_ = np.floor(w / w.sum(1, keepdims=True) * 255); b_[:, 0] += 255 - b_.sum(1); jk = np.where(b_ > 0, jk, 0)
+    at = dict(POSITION=put(K['P'].astype(np.float32), 'VEC3', mm=True, target=34962), NORMAL=put(np.round(K['N'] * 127).astype(np.int8), 'VEC3', norm=True, target=34962, pad=1), COLOR_0=put(np.concatenate([np.round(K['C'] * 65535), np.full((len(K['C']), 1), 65535)], 1).astype(np.uint16), 'VEC4', norm=True, target=34962), JOINTS_0=put(jk.astype(np.uint8), 'VEC4', target=34962), WEIGHTS_0=put(b_.astype(np.uint8), 'VEC4', norm=True, target=34962))
+    G['materials'].append(dict(name=f'{NAME}_Kit', doubleSided=True, pbrMetallicRoughness=dict(metallicFactor=0, roughnessFactor=.48))); kit_mesh = dict(name=f'{NAME}_Kit', primitives=[dict(attributes=at, indices=put(K['T'].reshape(-1).astype(np.uint16), 'SCALAR', target=34963), material=2)]); print('Kit triangles', len(K['T']), 'verts', len(K['P']))
+
 # ---- skeleton
 rest = {k: (np.array(b['turn']), np.array(b['at'])) for k, b in B.items()}; local = {}
 for k, b in B.items():
     if b['parent']: q, t = rest[b['parent']]; local[k] = (qm(qc(q), rest[k][0]), rot(qc(q), rest[k][1] - t))
     else: local[k] = rest[k]
 far = os.path.exists(f'{src}/far.npz') # its node goes last, so everything before it stays as it was
-G['nodes'] = [dict(name=NAME, children=[1, 2, 3] + ([3 + len(names)] if far else []))] + [dict(name=f'{NAME}_{p}', mesh=i, skin=0) for i, p in enumerate(('Body', 'Head'))]; G['scenes'][0]['nodes'] = [0]
+G['nodes'] = [dict(name=NAME, children=[1, 2, 3] + ([3 + len(names)] if far else []) + ([3 + len(names) + int(far)] if kit else []))] + [dict(name=f'{NAME}_{p}', mesh=i, skin=0) for i, p in enumerate(('Body', 'Head'))]; G['scenes'][0]['nodes'] = [0]
 for k in names:
     q, t = local[k]; q = q / np.linalg.norm(q); d = dict(name=k, translation=t.round(6).tolist(), rotation=q.round(7).tolist()); ch = [3 + names.index(c) for c in names if B[c]['parent'] == k]
     if ch: d['children'] = ch
@@ -68,6 +75,7 @@ for k in names:
 ibm = np.stack([np.linalg.inv(mat(rest[k][0], rest[k][1])).T.reshape(-1) for k in names]).astype(np.float32); G['skins'] = [dict(joints=[3 + i for i in range(len(names))], skeleton=3, inverseBindMatrices=put(ibm, 'MAT4'))]
 
 if far: G['nodes'].append(dict(name=f'{NAME}_Far', mesh=2, skin=0))
+if kit: G['nodes'].append(dict(name=f'{NAME}_Kit', mesh=2 + int(far), skin=0))
 
 # ---- Jim's own way of standing and walking: turns only, as every joint has the same axes; hips travel by leg length
 jr = {n['name']: n for n in JN if 'name' in n}; leg = lambda g: g('shin.L') + g('foot.L'); ratio = leg(lambda k: np.linalg.norm(local[k][1])) / leg(lambda k: np.linalg.norm(jr[k]['translation'])); print('leg ratio', round(ratio, 3))
@@ -100,6 +108,7 @@ if far:
         parts.append(dict(attributes=dict(POSITION=put(F['P'][vi].astype(np.float32), 'VEC3', mm=True, target=34962), NORMAL=put(np.round(F['N'][vi] * 127).astype(np.int8), 'VEC3', norm=True, target=34962, pad=1), TEXCOORD_0=put(np.stack([uq[:, 1], 65535 - uq[:, 2]], 1).clip(0, 65535).astype(np.uint16), 'VEC2', norm=True, target=34962),
             JOINTS_0=put(j4[vi].astype(np.uint8), 'VEC4', target=34962), WEIGHTS_0=put(wb[vi].astype(np.uint8), 'VEC4', norm=True, target=34962)), indices=put(inv.reshape(-1).astype(np.uint16), 'SCALAR', target=34963), material=m)); print('Far', ('Body', 'Head')[m], 'triangles', len(t), 'verts', len(vi))
     G['meshes'].append(dict(name=f'{NAME}_Far', primitives=parts))
+if kit: G['meshes'].append(kit_mesh)
 blob = b''
 for v, b in zip(G['bufferViews'], views): v['byteOffset'] = len(blob); blob += b + b'\0' * (-len(b) % 4)
 G['buffers'] = [dict(byteLength=len(blob))]; G['accessors'] = acc; js = json.dumps(G, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)

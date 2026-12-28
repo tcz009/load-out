@@ -108,7 +108,7 @@ export class CrewSkin {
       if (!(o instanceof THREE.Mesh)) return;
       o.castShadow = o.receiveShadow = true; o.frustumCulled = false; // his bones carry him outside his resting bounds
       if (o.morphTargetInfluences) this.faces.push(o);
-      const light = /_Far/.test(o.name) || /_Far/.test(o.parent?.name ?? ''); (light ? this.far : this.near).push(o); o.visible = !light;
+      const light = /_Far/.test(o.name) || /_Far/.test(o.parent?.name ?? ''); if (!/_Kit/.test(o.name)) (light ? this.far : this.near).push(o); o.visible = !light; // hat and headset are worn at any distance
       let m = dressed.get(o.material as THREE.Material);
       if (!m) { dressed.set(o.material as THREE.Material, m = dressJim(o.material as THREE.MeshStandardMaterial, this.studio)); m.envMap = jimSkyTexture(); m.envMapIntensity = 0.2; this.materials.push(m); }
       o.material = m;
