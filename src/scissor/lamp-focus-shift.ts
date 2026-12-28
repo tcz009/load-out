@@ -100,7 +100,7 @@ export class LampFocusShift{
  private inWay=(x:number,z:number,gap:number)=>overlaps(liftRect(this.motion.pose),{x,z,hx:PERSON+gap,hz:PERSON+gap,yaw:0});
  private step(dt:number){
   this.time+=dt;this.noteTime=Math.max(0,this.noteTime-dt);if(this.finale>=0)this.finale+=dt;
-  if(this.crosser&&this.finale<0){if(this.crosser.step(dt,this.inWay)&&this.active){this.save.tally.cuts++;void this.audio.playYard('machine.lift_stop',{volume:.35});this.say('You cut up the crew. Give way at the green walkway.',4);this.keep();}}
+  if(this.crosser&&this.finale<0){if(this.crosser.step(dt,this.inWay)&&this.active){this.save.tally.cuts++;void this.audio.playYard('machine.lift_stop',{volume:.35});this.say('You got in the crew’s way. Give way at the green walkway.',4);this.keep();}}
   if(!this.active){this.motion.step(dt,{throttle:0,steer:0,lift:0},this.solids);return;}
   const lamp=this.lamp,p=this.motion.pose,all=this.crosser?[...this.solids,this.crosser.solid()]:this.solids;
   if(lamp&&this.hand?.lamp!==lamp)this.hand=new LampHand(lamp);if(!lamp)this.hand=null;

@@ -118,7 +118,7 @@ export class RoofLampsShift{
  private inWay=(x:number,z:number,gap:number)=>overlaps(boomRect(this.motion.pose),{x,z,hx:PERSON+gap,hz:PERSON+gap,yaw:0});
  private step(dt:number){
   this.time+=dt;this.noteTime=Math.max(0,this.noteTime-dt);this.flash=Math.max(0,this.flash-dt);if(this.finale>=0)this.finale+=dt;const p=this.motion.pose;
-  if(this.crosser&&this.finale<0){if(this.crosser.step(dt,this.inWay)&&this.active){this.save.tally.cuts++;this.yard('machine.lift_stop',.35);this.say('You cut up the crew. Give way at the green walkway.',4);this.keep();}}
+  if(this.crosser&&this.finale<0){if(this.crosser.step(dt,this.inWay)&&this.active){this.save.tally.cuts++;this.yard('machine.lift_stop',.35);this.say('You got in the crew’s way. Give way at the green walkway.',4);this.keep();}}
   if(!this.active){this.motion.step(dt,STILL,this.solids);return;}
   const lamp=this.lamp,all=[...this.solids,guideSolid(this.post),...this.crosser?[this.crosser.solid()]:[]];
   if(lamp&&this.hand?.lamp!==lamp)this.hand=new LampHand(lamp,this.save.aims[lamp.id]);if(!lamp)this.hand=null;
