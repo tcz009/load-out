@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {turnTowards} from './crew-turn';
 import {addBox} from '../forklift/forklift-rigs';
 import {kitModel} from '../truss/kit-models';
 import type {KitModelId} from '../truss/kit-bench';
@@ -79,8 +80,8 @@ export class PitSectionCrew{
   let waited=0;
   while(true){const dt=yield;let done=true;const solids=this.d.solids();waited+=dt;
    this.d.actors.forEach((a,i)=>{const g=goals[i];if(!g)return;const b=a.root.position.clone();b.y=0;a.root.position.y=0;const there=this.d.move(a,g,solids,dt*1.55)&&Math.hypot(a.root.position.x-g.x,a.root.position.z-g.z)<.3,m=a.root.position.clone().sub(b);m.y=0;
-    if(there)a.root.rotation.y+=T.MathUtils.clamp(Math.atan2(Math.sin(face[i]-a.root.rotation.y),Math.cos(face[i]-a.root.rotation.y)),-dt*6,dt*6);
-    else if(m.lengthSq()>1e-7)a.root.rotation.y=spin(a.root.rotation.y,Math.atan2(m.x,m.z),Math.min(1,dt*9));
+    if(there)a.root.rotation.y=turnTowards(a.root.rotation.y,face[i],dt,6);
+    else if(m.lengthSq()>1e-7)a.root.rotation.y=turnTowards(a.root.rotation.y,Math.atan2(m.x,m.z),dt,6,Math.min(1,dt*9));
     if(!there||Math.abs(Math.sin((face[i]-a.root.rotation.y)/2))>.03)done=false;
     this.gait.pose(a);a.root.position.y=this.ground(a.root.position);});
    hands?.();if(done||waited>12)return;}

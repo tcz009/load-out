@@ -18,7 +18,7 @@ test('restock: external cameras preserve driver, misplaced pallet is recovered',
  const snap=async(name:string)=>{console.log(name,JSON.stringify(await data()));await page.screenshot({path:info.outputPath(name+'.png')});};
  await action();await phase('ready');await action();await phase('pickup');
  await expect(root).toHaveAttribute('data-operator-visible','true');
- const fit=await root.evaluate(e=>{const a=e.querySelector('.rs-status')!.getBoundingClientRect(),b=e.querySelector('.rs-controls')!.getBoundingClientRect(),buttons=[...e.querySelectorAll('.rs-levers button')].map(x=>x.getBoundingClientRect());return {gap:b.top-a.bottom,all44:buttons.every(r=>r.width>=44&&r.height>=44),overflow:document.documentElement.scrollWidth-innerWidth};});
+ const fit=await root.evaluate(e=>{const a=e.querySelector('.rs-status')!.getBoundingClientRect(),b=e.querySelector('.pt-stick')!.getBoundingClientRect(),buttons=[...e.querySelectorAll('.pt-drive button')].map(x=>x.getBoundingClientRect());return {gap:b.top-a.bottom,all44:buttons.every(r=>r.width>=44&&r.height>=44),overflow:document.documentElement.scrollWidth-innerWidth};});
  expect(fit.gap).toBeGreaterThan(0);expect(fit.all44).toBe(true);expect(fit.overflow).toBeLessThanOrEqual(0);console.log('phone-fit',fit);
  await snap('01-phone-pickup');
  await until('r','forkHeight','>',.234);await root.locator('[data-rs=creep]').tap();await until('w','inserted','>',.985);await stop();

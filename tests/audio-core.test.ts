@@ -332,9 +332,13 @@ class FakeAudioContext {
   }
 }
 
+let tapping = false;
+const inTap = () => tapping;
 class FakeAudio {
   static instances: FakeAudio[] = [];
-  static playMode: 'resolve' | 'reject' = 'resolve';
+  static playMode: 'resolve' | 'reject' | 'safari' = 'resolve';
+  /** Safari: this player may start by itself once load() or play() has run inside a finished tap. */
+  touched = false;
   src = '';
   preload = '';
   volume = 1;
@@ -361,6 +365,8 @@ class FakeAudio {
   play(): Promise<void> {
     this.paused = false;
     this.ended = false;
+    if (inTap()) this.touched = true;
+    if (FakeAudio.playMode === 'safari' && !this.touched) return Promise.reject(new Error('NotAllowedError'));
     if (FakeAudio.playMode === 'reject') return Promise.reject(new Error('autoplay blocked'));
     return Promise.resolve();
   }
@@ -371,7 +377,7 @@ class FakeAudio {
     if (name === 'src') this.src = '';
   }
   load(): void {
-    // no-op
+    if (inTap()) this.touched = true;
   }
   dispatch(type: string): void {
     for (const fn of [...(this.listeners.get(type) ?? [])]) fn();
@@ -1220,6 +1226,30 @@ describe('AudioEngine music playback', () => {
 // ===========================================================================
 
 describe('AudioEngine voice playback', () => {
+  it('lets Jim speak seconds after the last tap in Safari', async () => {
+    vi.stubGlobal('navigator', { get userActivation() { return { isActive: tapping }; } });
+    try {
+      FakeAudio.playMode = 'safari';
+      const h = createHarness();
+      await h.start(); // finger down: Safari does not count it yet
+      tapping = true;
+      const lifted = h.engine.unlock();
+      tapping = false;
+      await lifted;
+      const loads = vi.spyOn(h.audio!, 'load');
+      await h.engine.unlock();
+      expect(loads).not.toHaveBeenCalled(); // ready once, then left alone
+      expect(h.engine.requestVoice(['shift.start'])).not.toBeNull();
+      await flush(12);
+      const { voice } = h.engine.getAudioDebugState();
+      expect(voice.errors).toBe(0);
+      expect(voice.textOnly).toBe(false);
+      expect(voice.playing).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('delivers a cue, ducks music ~9 dB, blocks overlap and releases on the real ended event', async () => {
     const h = createHarness();
     await h.start();

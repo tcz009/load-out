@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {welded} from '../render/scene-performance';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import type {AudioEngine} from '../game/audio';
 import {DriveControls} from '../plant/drive-controls';
@@ -32,7 +33,7 @@ function makeStock(id:CrateId){
  return g;
 }
 function makeYardScene(scene:T.Scene){
- scene.add(buildEventYard(yard,marks));
+ scene.add(welded(buildEventYard(yard,marks)));
  const o=OBSTACLE;cube(scene,[o.hx*2,.14,o.hz*2],[o.x,.07,o.z],0x696768);
  for(const x of [-1.15,0,1.15])for(const z of [o.z-1.25,o.z+.1,o.z+1.35]){
   cube(scene,[.83,.84,1.05],[x,.56,z],0x354553,.15);
@@ -68,7 +69,7 @@ export class PhysicalAccessRound{
   this.root.innerHTML='<header class="bc-head sc-head"><div><small>LOAD OUT / SITE ACCESS CREW</small><h2>The Delivery Round · 3D</h2></div><div class="sc-head-actions"><button data-pt="view">View</button><button data-pt="shifts">Shifts</button><button data-pt="exit">Back</button></div></header><div class="bc-view rp-view physical-cart-view"><div class="physical-cart-markers" aria-hidden="true"><span data-bay="depot">DEPOT</span><span data-bay="signs">SIGNS</span><span data-bay="clamps">CLAMPS</span></div><div class="rp-plan"><small data-cart-target></small><strong data-cart-state></strong></div></div><footer class="bc-footer sc-footer"><div class="bc-brief"><small data-cart-result></small><p data-cart-note aria-live="polite"></p></div><div class="physical-cart-console"><div class="pt-stick" role="group" aria-label="Drag to drive and steer, or use W A S D"><i>▲</i><i>▼</i><i>◀</i><i>▶</i><b></b></div><div class="physical-cart-buttons"><button data-pt="creep" aria-pressed="false">Creep</button><button data-pt="load-signs">Load signs</button><button data-pt="load-clamps">Load clamps</button><button data-pt="unload">Deliver cargo</button><button data-pt="restart" hidden>Play again</button><button data-pt="recover" hidden>Save checkpoint &amp; return</button></div></div></footer>';
   this.view=this.root.querySelector('.physical-cart-view')!;
   this.renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=T.SRGBColorSpace;this.renderer.toneMapping=T.ACESFilmicToneMapping;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=T.PCFSoftShadowMap;
-  yardLight(this.scene,yard.light,this.renderer);this.quality=new JobQuality('access-round',this.renderer,this.scene,1.5,()=>this.resize());makeYardScene(this.scene);this.scene.add(dressing);
+  yardLight(this.scene,yard.light,this.renderer);this.quality=new JobQuality('access-round',this.renderer,this.scene,1.5,()=>this.resize());makeYardScene(this.scene);this.scene.add(welded(dressing));
   this.cart=cart;this.cart.name='site-utility-cart';this.wheels=rollingWheels(cart,{rear:{z:-.91,r:.33,x:[.4875,.7725]},front:{z:.91,r:.33,x:[.4875,.7725]}});
   if(this.wheels.length!==4||this.wheels.some(w=>!w.children.length))throw Error('Cart wheels did not separate.');
   for(const w of this.wheels){const roll=new T.Group();for(const child of [...w.children])roll.add(child);w.add(roll);this.rolls.push(roll);}

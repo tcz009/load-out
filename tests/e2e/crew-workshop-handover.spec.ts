@@ -1,4 +1,4 @@
-import {openWorkshopJob} from './helpers';
+import {openWorkshopJob,prepareBasePedStock} from './helpers';
 import { expect, test, type Page } from '@playwright/test';
 
 async function open(page: Page, action:string, root:string) {
@@ -10,7 +10,7 @@ async function open(page: Page, action:string, root:string) {
   return job;
 }
 test('all five Barrier Crew shifts, correct piece sequence and replay', async ({page}) => {
-  test.setTimeout(180_000);
+  test.setTimeout(420_000);
   const hub = await open(page, 'open-barrier-shift', '.bc-hub');
   for (const [id,count,finish] of [
     ['ped',4,'GATES OPEN'], ['mojo',4,'SHOW READY'], ['chapter',4,'CROSSING OPEN'],
@@ -19,11 +19,20 @@ test('all five Barrier Crew shifts, correct piece sequence and replay', async ({
     await hub.locator(`button[data-job="${id}"]`).click();
     const job=hub.locator(`.bc-shift[data-job="${id}"]`);
     await expect(job).toBeVisible();
+    // The peds come to the gate on the forks first, as in the shift itself.
+    if(id==='ped')await prepareBasePedStock(job);
     for(let i=1;i<=count;i++){
       await job.locator('[data-bc="pick"]').click(); await job.locator('[data-bc="fit"]').click();
-      await expect(job).toHaveAttribute('data-placed', String(i));
+      await expect(job).toHaveAttribute('data-placed', String(i), {timeout:45_000});
     }
     await expect(job.getByText(finish,{exact:true})).toBeVisible();
+    // The peds go back in their pack and off on the forks before the shift is over.
+    if(id==='ped'){
+      await job.getByRole('button',{name:'Begin get-out',exact:true}).click();
+      for(let i=1;i<=count;i++){await job.getByRole('button',{name:'Return barrier',exact:true}).click();await expect(job).toHaveAttribute('data-ped-stock-count',String(i),{timeout:60_000});}
+      await job.getByRole('button',{name:'Secure returned pack',exact:true}).click();await job.getByRole('button',{name:'Collect PED pack',exact:true}).click();
+      await expect(job).toHaveAttribute('data-phase','complete',{timeout:60_000});
+    }
     await job.getByRole('button',{name:'Play again'}).click();
     await expect(job).toHaveAttribute('data-placed','0');
     await job.getByRole('button',{name:'Back to shifts'}).click();

@@ -15438,6 +15438,48 @@ export const ASSET_MANIFEST: AssetManifest = {
       "path": "assets/site-service-kit/models/f25-gas-kit.glb"
     },
     {
+      "id": "model.vehicle.truck-forklift",
+      "displayName": "Truck-mounted forklift",
+      "category": "vehicle",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 524288,
+      "screens": [
+        "barrier-logistics"
+      ],
+      "purpose": "The forklift that rides on the back of the SteelShield crew's own lorry.",
+      "replacement": "Preserve game dimensions, named moving parts and the lorry fittings. Rebuild with scripts/bake-truck-forklift.py.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Original LOAD OUT artwork, scripts/bake-truck-forklift.py. Drawn from the general shape of the type; no maker name, badge or livery.",
+      "tags": [
+        "site-service-kit",
+        "barrier-logistics",
+        "plant"
+      ],
+      "notes": "Three wheels, mast that slides forward between low front legs, operator on the left. Hangs on the lorry by its forks. Game art only.",
+      "model": {
+        "physicalDimensions": "2.24 × 2.36 × 3.21 m (width × height × length), forks in.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "On the ground midway between the two front wheels; forks point to +Z.",
+        "origin": "Ground, front axle.",
+        "animations": "None baked. States set named joints.",
+        "bones": "None — rigid node hierarchy.",
+        "nodes": "WheelFrontLeft, WheelFrontRight, SteerRear, WheelRear, MastReach, MastInner, Carriage, Forks, SteeringWheel, Beacon",
+        "materials": "Solid PBR materials, no textures.",
+        "collision": "Not supplied. Use bounds; the gameplay session owns collision.",
+        "attachments": "None.",
+        "loadingPoints": "ForkSocket",
+        "connectionPoints": "LorryMount (LorryPockets, LorryChains), SeatPoint",
+        "budget": "10344 triangles, 29 draw calls, 404440 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/site-service-kit/models/truck-forklift.glb"
+    },
+    {
       "id": "model.equipment.forklift-gas-cylinder",
       "displayName": "Forklift gas cylinder",
       "category": "equipment",

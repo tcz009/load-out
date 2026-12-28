@@ -23,7 +23,7 @@
 .pit-team kbd{display:none;margin-left:5px;font:inherit;opacity:.65}
 @media(hover:hover) and (pointer:fine){.pit-team kbd{display:inline}}
 /* The app's floating caption card would sit over the controls; this shift shows the same words above. */
-body:has(.pit-team) #gaffer-subtitle{display:none!important}
+body:has(.pit-team:not(.bl-wheel)) #gaffer-subtitle{display:none!important}
 @media(max-width:480px){.pt-head h2 span,.pt-head button span{display:none}.pt-head small{display:none}.pt-head h2{font-size:.8rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.pt-top p{font-size:.8rem;padding:5px 9px}.pt-head button{font-size:.76rem;padding:6px 9px}.pt-head{gap:6px}.pt-head div{padding:4px 7px}}
 @media(max-height:460px){.pt-top{top:calc(env(safe-area-inset-top) + 8px);width:min(440px,46%)}.pt-head div{display:none}.pt-head [data-pt=sound]{margin-left:auto}.pt-sound{top:calc(env(safe-area-inset-top) + 54px);padding:2px 12px}}
 /* At the wheel the load and the way ahead need the middle of the screen. The
