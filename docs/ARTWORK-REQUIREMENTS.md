@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 396 assets (40 planned slots + 356 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 417 assets (40 planned slots + 377 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 396 assets (40 planned slots + 356 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 55 | 11 | 44 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 76 | 11 | 65 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,7 +34,7 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 300 | 0 | 11 | 289 | 0 |
+| Equipment icons / thumbnails | `equipment.*` | 321 | 0 | 32 | 289 | 0 |
 | Vehicles, liveries & 3D models | `vehicle.*` | 28 | 0 | 13 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*55 assets · 11 planned slots · 44 optional upgrades of shipped assets.*
+*76 assets · 11 planned slots · 65 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -541,6 +541,15 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** The same trolley stacked for the push.
 - **Notes:** Seven loose 8 × 4 ft decks, each its own node sharing one mesh. Game art only.
 
+#### `model.equipment.stage-fan` — Stage fan on its case
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-fan.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-fan.glb` or add the new file at the path in the register
+- **Why:** Side-stage fan that moves haze and cools the band.
+- **Art brief:** Side-stage fan that moves haze and cools the band.
+- **Notes:** Round fan in an eight-sided front, on a yoke and a black flight case. Game art only.
+
 #### `model.equipment.stage-impact-driver` — Cordless impact driver
 
 - **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-impact-driver.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`, `rigger`
@@ -568,6 +577,24 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Art brief:** Keeps people out from under the lift and back from a stage edge.
 - **Notes:** Two weighted posts and a strip reading CAUTION / KEEP CLEAR. Game art only.
 
+#### `model.equipment.stage-ballast-block` — Tall concrete ballast block
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-ballast-block.glb`) · **Version:** 1.0.0 · **Screens:** `rigger`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-ballast-block.glb` or add the new file at the path in the register
+- **Why:** Heavy block seen under the stage, holding the roof legs down.
+- **Art brief:** Heavy block seen under the stage, holding the roof legs down.
+- **Notes:** Cast block with fork slots and two sunk lifting loops. Larger, plainer companion to festival-ballast. Game art only.
+
+#### `model.equipment.crowd-barrier-mesh` — Mesh-filled crowd barrier
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/crowd-barrier-mesh.glb`) · **Version:** 1.0.0 · **Screens:** `barrier-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/crowd-barrier-mesh.glb` or add the new file at the path in the register
+- **Why:** Pedestrian barrier filled with welded mesh.
+- **Art brief:** Pedestrian barrier filled with welded mesh.
+- **Notes:** Same height and length class as the plain pedestrian barrier, with hooks one end and eyes the other. Game art only.
+
 #### `model.equipment.stage-running-order-board` — Running order board
 
 - **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-running-order-board.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`
@@ -576,6 +603,168 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Shows the game’s own made-up running order.
 - **Art brief:** Shows the game’s own made-up running order.
 - **Notes:** Clipboard with a blank sheet, clip, marker and folding back leg. Game art only.
+
+#### `model.equipment.show-drone` — Show drone (crowd version)
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/show-drone.glb`) · **Version:** 1.0.0 · **Screens:** `drone-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/show-drone.glb` or add the new file at the path in the register
+- **Why:** Light version for whole fields of drones.
+- **Art brief:** Light version for whole fields of drones.
+- **Notes:** Frosted body that glows, red and grey propeller pairs, black legs. Game art only.
+
+#### `model.equipment.show-drone-close` — Show drone (close-up version)
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/show-drone-close.glb`) · **Version:** 1.0.0 · **Screens:** `drone-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/show-drone-close.glb` or add the new file at the path in the register
+- **Why:** Same drone for the pit bench and close cameras.
+- **Art brief:** Same drone for the pit bench and close cameras.
+- **Notes:** As show-drone with motors, screws, leads and curved legs. Game art only.
+
+#### `model.equipment.led-mesh-panel-500` — LED mesh panel, 500 mm
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/led-mesh-panel-500.glb`) · **Version:** 1.0.0 · **Screens:** `led-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/led-mesh-panel-500.glb` or add the new file at the path in the register
+- **Why:** See-through screen panel, seen from behind on stage.
+- **Art brief:** See-through screen panel, seen from behind on stage.
+- **Notes:** Open louvre panel in the same 500 mm family as led-cabinet-500. Game art only.
+
+#### `model.equipment.led-mesh-panel-1000` — LED mesh panel, 1000 mm
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/led-mesh-panel-1000.glb`) · **Version:** 1.0.0 · **Screens:** `led-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/led-mesh-panel-1000.glb` or add the new file at the path in the register
+- **Why:** See-through screen panel, seen from behind on stage.
+- **Art brief:** See-through screen panel, seen from behind on stage.
+- **Notes:** Open louvre panel in the same 500 mm family as led-cabinet-1000. Game art only.
+
+#### `model.equipment.stage-riser-skirt-hung` — Riser skirt, hung
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-riser-skirt-hung.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-riser-skirt-hung.glb` or add the new file at the path in the register
+- **Why:** Black cloth that hides the legs once the riser is in place.
+- **Art brief:** Black cloth that hides the legs once the riser is in place.
+- **Notes:** Heavy black cloth in soft folds for the long edge of a 0.9 m riser. Game art only.
+
+#### `model.equipment.stage-riser-skirt-rolled` — Riser skirt, rolled and tied
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-riser-skirt-rolled.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-riser-skirt-rolled.glb` or add the new file at the path in the register
+- **Why:** The same cloth as carried and packed.
+- **Art brief:** The same cloth as carried and packed.
+- **Notes:** Rolled cloth with two ties. Game art only.
+
+#### `model.equipment.stage-lighting-cart` — Lighting cart
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/stage-lighting-cart.glb`) · **Version:** 1.0.0 · **Screens:** `band-changeover`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/stage-lighting-cart.glb` or add the new file at the path in the register
+- **Why:** Rolls a whole row of moving lights on or off in one push.
+- **Art brief:** Rolls a whole row of moving lights on or off in one push.
+- **Notes:** 4 m low truss on six braked castors, uprights and a double push rail, black cloth on the ends. Comes without lights. Game art only.
+
+#### `model.equipment.heras-green-cloth` — Green cloth for a Heras panel
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/heras-green-cloth.glb`) · **Version:** 1.0.0 · **Screens:** `barrier-crew`, `toilet-compound`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/heras-green-cloth.glb` or add the new file at the path in the register
+- **Why:** Netting that stops people seeing through a fence.
+- **Art brief:** Netting that stops people seeing through a fence.
+- **Notes:** See-through green netting with hems, eyelets and cable ties. Game art only.
+
+#### `model.equipment.crew-phone` — Crew phone
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/crew-phone.glb`) · **Version:** 1.0.0 · **Screens:** `crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/crew-phone.glb` or add the new file at the path in the register
+- **Why:** Something for a crew member to look at or talk into.
+- **Art brief:** Something for a crew member to look at or talk into.
+- **Notes:** Original phone with a call-list screen and an invented site plan. Game art only.
+
+#### `model.equipment.event-mat` — Event mat
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/event-mat.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/event-mat.glb` or add the new file at the path in the register
+- **Why:** Grey plastic mat that is laid by hand to make a clean floor or walkway.
+- **Art brief:** Grey plastic mat that is laid by hand to make a clean floor or walkway.
+- **Notes:** Square 1.22 m mat, 38 mm thick, about 20 kg, fine tread on top and an open ribbed core underneath. Game art only.
+
+#### `model.equipment.event-mat-pallet` — Pallet of event mats
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/event-mat-pallet.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/event-mat-pallet.glb` or add the new file at the path in the register
+- **Why:** A delivery of sixty mats.
+- **Art brief:** A delivery of sixty mats.
+- **Notes:** Two stacks of thirty mats, 1.14 m of matting on a 2.44 m timber pallet, strapped. Game art only.
+
+#### `model.equipment.event-mat-field` — Event matting, laid
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/event-mat-field.glb`) · **Version:** 1.0.0 · **Screens:** `yard`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/event-mat-field.glb` or add the new file at the path in the register
+- **Why:** Cheap floor for covering whole yards.
+- **Art brief:** Cheap floor for covering whole yards.
+- **Notes:** Four by four mats laid and locked, with small dark fasteners at the joints. One mesh, one material, 40 triangles. Game art only.
+
+#### `model.equipment.strapping-tool` — Hand strapping tool
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/strapping-tool.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/strapping-tool.glb` or add the new file at the path in the register
+- **Why:** Pulls a plastic strap tight round a pallet and seals it.
+- **Art brief:** Pulls a plastic strap tight round a pallet and seals it.
+- **Notes:** One combined hand tensioner and sealer for plastic strap. Size taken from public listings of 12 to 19 mm tools (385 × 62 × 207 mm); the strap path is widened to 32 mm to suit the straps on the matting pallet. Game art only.
+
+#### `model.equipment.strapping-trolley` — Strapping reel trolley
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/strapping-trolley.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/strapping-trolley.glb` or add the new file at the path in the register
+- **Why:** Carries the strap, the hand tool and spare buckles round the yard.
+- **Art brief:** Carries the strap, the hand tool and spare buckles round the yard.
+- **Notes:** Two-wheeled dispenser with a 406 mm core reel and an open tool tray, about 1 m high as public listings give. Game art only.
+
+#### `model.equipment.pallet-strap-loop` — Pallet strap, one loop
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/pallet-strap-loop.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `site-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/pallet-strap-loop.glb` or add the new file at the path in the register
+- **Why:** One strap going on or coming off the matting pallet.
+- **Art brief:** One strap going on or coming off the matting pallet.
+- **Notes:** Black 32 mm strap round the matting pallet and under its top boards, with buckle and tail. Game art only.
+
+#### `model.equipment.strap-offcut` — Strap offcut
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/strap-offcut.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `cleaners`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/strap-offcut.glb` or add the new file at the path in the register
+- **Why:** Litter left after a pallet is cut open.
+- **Art brief:** Litter left after a pallet is cut open.
+- **Notes:** Snipped flat piece of the same black strap. Game art only.
+
+#### `model.equipment.fork-extensions` — Fork extensions, pair
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/fork-extensions.glb`) · **Version:** 1.0.0 · **Screens:** `yard`, `barrier-crew`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/fork-extensions.glb` or add the new file at the path in the register
+- **Why:** Slip over the forks of the F25 to reach a deeper load.
+- **Art brief:** Slip over the forks of the F25 to reach a deeper load.
+- **Notes:** Steel sleeves with 5 mm plate, open at the heel, tapered at the tip, worn paint. 1.775 m from heel to tip: the 1.135 m fork fills 63.9 percent, above the usual 60 percent rule (AS 2359.15, also given in a truck maker manual). Game art only.
+
+#### `model.equipment.fork-extensions-stored` — Fork extensions, stored
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/fork-extensions-stored.glb`) · **Version:** 1.0.0 · **Screens:** `yard`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 256.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/fork-extensions-stored.glb` or add the new file at the path in the register
+- **Why:** The pair put away in the yard.
+- **Art brief:** The pair put away in the yard.
+- **Notes:** The same two sleeves lying flat on two timber bearers with the pins in. Game art only.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 
