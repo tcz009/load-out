@@ -63,6 +63,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 ## Halls and chairs
 39. **Chairs move in stacks,** on a chair stack mover, a little trolley made for it. Eight to ten chairs in a stack. (28 Dec 2026)
 40. **Or carry the stack on your back.** Back up against it, one hand on the top chair or as high as you can reach, the other on the bottom one. Lean forward so it comes off the floor, then walk forwards. (28 Dec 2026)
+41. **Most chairs just stand side by side.** Some come with plastic clips that join them in a row. (28 Dec 2026)
 
 ## People and sound
 36. **Jim is locked.** His voice and approved face are never swapped or changed without the owner's say.
@@ -76,7 +77,7 @@ Guesses in the game until answered:
 - How Heras and Chapter 8 arrive, and how Chapter 8 stacks and links.
 - Fork extensions and banding: who does it, and when.
 - Front of stage: is the bolting always done from the stage side with an impact driver, and does the angled floor plate go in before or after the upright panels? (seen in a picture, not confirmed)
-- Chairs: do they link in rows, and does the rubbish come first?
+- Chairs: does the rubbish get cleared first, and how do the plastic clips come off?
 - Stage decks: what order do they go in, and is each one levelled on its own or off the last one? (picture shows a spirit level, with timber and ply packed under the legs)
 - Matting: how many people lay it, and which edge goes first.
 - Dustbin lorry: whose crew hooks the bins on, and does it wait for the roads to open?
