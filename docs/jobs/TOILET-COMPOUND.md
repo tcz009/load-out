@@ -22,7 +22,7 @@ Confirmed by the owner on 28 December 2026: the toilet company's own crew put th
 3. Put the accessible units at the row ends, on the level side, with clear room at the door.
 4. Set the urinals in the middle, between the two back-to-back rows.
 5. With every unit on its mark, put the Heras round it (toilets first, then the fence: confirmed by the owner on 28 December 2026): blocks, panels, then clips last with the podger or rattle gun, as the owner already set out for the Heras job. Leave the way in open.
-6. Set the hand cleaning stands and connect the water point. **GUESS: water before the scrim.**
+6. Set the hand cleaning stands and connect the water point. Site crew connect the water (confirmed by the owner on 28 December 2026). **GUESS: water before the scrim.**
 7. Hang the green cloth scrim on the fence last, after the clips (confirmed by the owner on 28 December 2026).
 8. Final walk: every door opens, every unit is level and stocked, then hand over to the attendant.
 
@@ -44,6 +44,3 @@ Confirmed by the owner on 28 December 2026: the toilet company's own crew put th
 - Being made: green cloth for a Heras panel (photo kit).
 - Driving: the existing forklift controls and motion. Fence: the existing Heras job, not a second fence system.
 - Later link: the festival cleaners and visitors can use the finished compound.
-
-## Question for the owner
-1. Who connects the water: site crew, or a plumber?
