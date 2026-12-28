@@ -22,7 +22,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 
 ## Forklifts and plant
 8. **Cannot see past the load? Reverse.** Turn round and go backwards the whole way, then turn in for the last bit. (28 Dec 2026)
-9. **Banksman for the last bit,** standing where the driver can see them. (28 Dec 2026)
+9. **Banksman for the last bit,** standing to the side of the mark, where the driver can see them. (28 Dec 2026)
 10. **Going forwards is fine too.** The driver leans out of the side to see. Never mark the player down for it. (28 Dec 2026)
 11. **Look down both sides.** Lean to the side with the closest hazards, keep swapping, and check both at the very end to get it right. (28 Dec 2026)
 12. **Forklift moves the moment the roads open.** Everything that can be done before then is already done. (28 Dec 2026)
