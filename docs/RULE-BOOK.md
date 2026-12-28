@@ -61,6 +61,8 @@ How the work is really done, from the owner, who does it for a living. Every job
 
 ## Ground
 35. **Matting goes down all over site** for people and vehicles to go over. Laid outwards from pallets standing on the part already down. (28 Dec 2026, and the maker's photos)
+56. **The first mats come straight off the forks.** The forklift holds the pallet up, the crew take one mat off and lay it, then the next, until there is enough down to stand the pallet on. (28 Dec 2026)
+57. **The forklift keeps the matting crew fed.** It drops the pallet on the laid part and goes for another while the crew lay. It comes back, puts the full pallet down and takes the empty stillage away. (28 Dec 2026)
 
 ## Halls and chairs
 39. **Chairs move in stacks,** on a chair stack mover, a little trolley made for it. Eight to ten chairs in a stack. (28 Dec 2026)
