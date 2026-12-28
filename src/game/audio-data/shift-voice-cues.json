@@ -82,5 +82,19 @@
         "seconds": 3.971
       }
     ]
+  },
+  {
+    "event": "gaffer.toilets.done",
+    "category": "crew",
+    "caption": "Build it, and they will come.",
+    "optional": false,
+    "cooldownSec": 0,
+    "priority": 3,
+    "takes": [
+      {
+        "file": "crew/gaffer.toilets.done.mp3",
+        "seconds": 2.691
+      }
+    ]
   }
 ]

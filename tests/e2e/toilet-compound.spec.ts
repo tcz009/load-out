@@ -23,7 +23,9 @@ test('Toilet Compound: pick a shift, drive with the real stick, save and resume,
  await at('blocks');await expect(root).toHaveAttribute('data-hands','carry',{timeout:60000});await page.screenshot({path:info.outputPath('toilets-block.png')});await root.locator('[data-rv=crew-next]').click();await expect.poll(async()=>Number(await root.getAttribute('data-done')),{timeout:60000}).toBeGreaterThan(0);await leave();
  // The last cloth goes up after everything else, then the doors and the hand-over.
  await at('cloth',{hands:false,done:Array.from({length:10},(_,i)=>'cloth-'+(i+1))});await expect(root).toHaveAttribute('data-stage','doors',{timeout:60000});await expect(root).toHaveAttribute('data-stage','complete',{timeout:120000});await page.screenshot({path:info.outputPath('toilets-done.png')});
- await expect(root.locator('.rv-score')).toBeVisible();await expect(button('Shift 2: Back to back')).toBeEnabled();await leave();
+ await expect(root.locator('.rv-score')).toBeVisible();await expect(button('Shift 2: Back to back')).toBeEnabled();
+ // Jim rolls up, says his piece and stays with his tea while the public come in and take a toilet each.
+ const view=root.locator('.rv-view');await expect(view).toHaveAttribute('data-jim','staying',{timeout:90000});await expect(root.locator('.rv-jim')).toContainText('Build it, and they will come.');await expect(view).toHaveAttribute('data-inside','6',{timeout:90000});await page.screenshot({path:info.outputPath('toilets-jim.png')});await leave();
 });
 test('Toilet Compound: next move is ready again straight away, whole job runs load after load, and the speed button only speeds the crew',async({page},info)=>{
  test.setTimeout(240000);await page.emulateMedia({reducedMotion:'reduce'});await boot(page);const root=page.getByTestId('toilet-compound-job'),bar=(k:string)=>root.locator('[data-rv=crew-'+k+']');

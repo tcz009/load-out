@@ -45,6 +45,8 @@ interface Pose { p: THREE.Vector3; yaw: number; tilt: number }
 type Move = 'free' | 'reach' | 'lift' | 'hold' | 'raise' | 'drink' | 'lower' | 'place' | 'withdraw';
 const SECONDS: Record<Move, number> = { free: 0, reach: 1.25, lift: 0.95, hold: 0, raise: 0.95, drink: 1.5, lower: 0.95, place: 1, withdraw: 1.1 };
 const HOLD: Pose = { p: new THREE.Vector3(0.235, 0.985, 0.34), yaw: -0.3, tilt: 0 };
+/** In the seat it stays up by his chest, clear of the wheel, which he steers with his right hand. */
+const SEATED: Pose = { p: new THREE.Vector3(0.27, 1.33, 0.2), yaw: -0.3, tilt: 0 };
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 /** Starts and stops with no jolt, as a hand with a full mug does. */
 const gently = (v: number) => { const t = clamp01(v); return t * t * t * (t * (6 * t - 15) + 10); };
@@ -55,6 +57,8 @@ export class JimTea {
   readonly mug = buildJimMug();
   /** How far into a sip he is, for his eyes and mouth. */
   drinking = 0;
+  /** Sitting in a machine rather than on his feet. */
+  seated = false;
   private move: Move = 'free';
   private time = 0;
   private from: Pose = { p: new THREE.Vector3(), yaw: 0, tilt: 0 };
@@ -191,6 +195,7 @@ export class JimTea {
       const lip = this.model.worldToLocal(this.bones.head.localToWorld(LIP.clone()));
       return { ...pose, p: lip.sub(new THREE.Vector3(0, HEIGHT, -RADIUS).applyAxisAngle(X, -tilt)) };
     }
+    if (this.seated) return { p: SEATED.p.clone(), yaw: SEATED.yaw, tilt: 0 };
     const bob = (this.bones.hips.position.y - this.hipHeight) * 0.5;
     return { p: HOLD.p.clone().setY(HOLD.p.y + bob).setX(HOLD.p.x + this.bones.hips.position.x * 0.5), yaw: HOLD.yaw, tilt: 0 };
   }

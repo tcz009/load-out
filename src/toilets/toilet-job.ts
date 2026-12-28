@@ -1,3 +1,4 @@
+import type {CrewKitDef} from '../game/progression';
 import {ChapterVoice} from '../game/chapter-voice';
 import {ALL_GAFFER_CUES,type AudioEngine} from '../game/audio';
 import {afterSceneShell,sceneLoading} from '../render/scene-performance';
@@ -27,7 +28,7 @@ const YARD=['machine.forks_in','machine.forks_out','kit.ratchet','kit.barrier_1'
 export class ToiletJob{
  readonly root=document.createElement('section');private readonly voice:ChapterVoice;private scene?:ToiletScene;private state=loadToilets();private readonly ac=new AbortController();private readonly stick:HandStick;private readonly pad:DriveControls;
  private lifts=0;private saidSides=false;private readonly mine=new Set<string>();private dead=false;private said='';private message='';private last=0;private holding='';private toldFor='';private held=false;private messageAt=0;private working?:ReturnType<AudioEngine['startYardLoop']>;
- constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{onExit:()=>void;onShow:(live:boolean)=>void}){
+ constructor(host:HTMLElement,private readonly audio:AudioEngine,private readonly options:{crewKit:CrewKitDef;onExit:()=>void;onShow:(live:boolean)=>void}){
   this.root.className='vt-job rv-job sp-job tc-job';this.root.dataset.testid='toilet-compound-job';
   this.root.innerHTML='<header class="vt-head"><div><small>FESTIVAL SITE · WELFARE</small><h2>Toilet Compound</h2></div><button data-rv="exit">Save &amp; exit</button></header><main class="vt-body rv-body"><div class="vt-view rv-view"><button class="rv-look" data-rv="overview" aria-pressed="false">See it all</button></div><aside class="vt-panel rv-panel sp-panel"><div class="rv-steps"><span data-rv-text="step"></span><i><b data-rv-text="bar"></b></i></div><h3 data-rv-text="title"></h3><p data-rv-text="brief"></p><p class="rv-jim" aria-live="polite"><b>JIM</b><span data-rv-text="caption"></span></p><div class="rv-controls" data-rv-text="controls"></div><p class="rv-message" data-rv-text="message" aria-live="polite"></p><footer><small>Made-up game job. Not a real procedure.</small><button data-rv="restart">Restart</button></footer></aside></main><div class="tc-read" hidden><span class="tc-sign" role="status"></span><b></b><small></small></div>'+DRIVE_PAD;
   host.append(this.root);document.body.classList.add('has-vt-job');this.voice=new ChapterVoice(audio,{hidden:true,textContent:''});void audio.preloadYard([...YARD]).catch(()=>{});
@@ -44,7 +45,7 @@ export class ToiletJob{
  private text(name:string){return this.root.querySelector<HTMLElement>('[data-rv-text="'+name+'"]')!;}
  private async open(){
   if(this.dead)return;const view=this.view(),loading=sceneLoading(view);
-  try{const {ToiletScene}=await import('./toilet-scene'),scene=await ToiletScene.create(view,this.state,this.audio);if(this.dead){scene.destroy();return;}this.scene=scene;scene.onFrame=()=>this.frame();scene.onEvent=e=>this.event(e);scene.onDone=id=>this.landed(id);scene.onDrop=(u,d,byHand)=>this.drop(u,d,byHand);loading.remove();this.arrive();this.render();}
+  try{const {ToiletScene}=await import('./toilet-scene'),scene=await ToiletScene.create(view,this.state,this.audio,this.options.crewKit);if(this.dead){scene.destroy();return;}this.scene=scene;scene.onFrame=()=>this.frame();scene.onEvent=e=>this.event(e);scene.onDone=id=>this.landed(id);scene.onDrop=(u,d,byHand)=>this.drop(u,d,byHand);loading.remove();this.arrive();this.render();}
   catch(error){console.error('Toilet compound could not load',error);loading.textContent='The job could not load. Save & exit, then open it again.';}
  }
  private close(){this.quiet();this.scene?.destroy();this.scene=undefined;this.mine.clear();this.message='';this.holding='';this.toldFor='';this.voice.reset();}
@@ -56,7 +57,7 @@ export class ToiletJob{
  private arrive(){
   const stage=stageOf(this.state);if(stage?.crew==='toilet'&&this.scene)this.scene.fork.start();
   if(stage){if(stage.voice)this.say(stage.voice);else this.said=stage.caption;}
-  else if(this.state.stage===COMPLETE)this.say(this.state.knocks||this.state.over?'gaffer.reaction.teabreak':'gaffer.reaction.clean');else this.said='Toilets today. Somebody’s got to do it!';
+  else if(this.state.stage===COMPLETE)this.said='All yours, mate. Doors open soon.';else this.said='Toilets today. Somebody’s got to do it!';
  }
  // ---- every frame ------------------------------------------------------------
  private frame(){
@@ -90,6 +91,7 @@ export class ToiletJob{
   else if(e==='bang'){this.tell('Bang on the tape.');}
   else if(e==='down')this.tell('That’ll do. Squared up.');
   else if(e==='tight'){this.quiet();this.held=false;}
+  else if(e==='jim-here')this.say('gaffer.toilets.done');
   else if(e==='door')this.sound('kit.sliding_door',.35,1.35);
   else if(e==='pickup'){this.sound('machine.forks_in',.8);this.tell(this.lifts++?'Got it. Keep it low and take it steady.':'Can’t see past it? Turn round and reverse, or go forwards nice and steady. Your banksman will see you in.');if(this.lifts>1)this.sides();}
   else if(e==='rocking')this.tell('Whoa, it’s rocking! Ease off.');

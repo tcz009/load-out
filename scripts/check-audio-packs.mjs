@@ -67,7 +67,7 @@ for (const cue of cues) {
   }
 }
 check(crewCues.length === 63, `expected 63 Crew Workshop/Festival voice cues, got ${crewCues.length}`);
-check(shiftCues.length === 6, `expected six shift and Load of Blocks cues, got ${shiftCues.length}`);
+check(shiftCues.length === 7, `expected seven shift, Load of Blocks and job-ending cues, got ${shiftCues.length}`);
 check(priorityCues.length === 39, `expected 39 new contextual Jim cues, got ${priorityCues.length}`);
 check(operationsCues.length === 20, `expected 20 operations Jim cues, got ${operationsCues.length}`);
 check(reactionCues.length === 15, `expected 15 approved reactive Jim cues, got ${reactionCues.length}`);
