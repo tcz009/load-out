@@ -52,7 +52,9 @@ const SINK = 0.46, FOLD = 1.4;
 const BOW = [0.42, 0.26, 0.32] as const;
 /** Jim's arms go round Jim. On anybody slimmer they hang closer, with the palms to the legs. */
 const HANG = 0.17, TURN_IN = 0.8;
-const LOST = 0.4;
+const LOST = 0.4, SNAP = 0.6;
+/** Seconds of turning a boot is put down ahead of the body, and the most of it in radians. */
+const LEAD = 0.28, MOST_LEAD = 0.6;
 /** Fewer dots than this from boots to hat and the lighter figure takes over; it goes back a little later, so nobody flickers. */
 export const FAR_DOTS = 150; const BACK_DOTS = 1.12;
 
@@ -85,7 +87,7 @@ export class CrewSkin {
   private readonly chance: () => number;
   private readonly last = new THREE.Vector3(NaN, 0, 0);
   private readonly heading = new THREE.Vector3(0, 0, 1);
-  private speed = 0; private going = 0; private phase = 0; private started = 0;
+  private lastYaw = NaN; /** How fast the body is turning, smoothed. */ private turning = 0; private speed = 0; private going = 0; private phase = 0; private started = 0;
   private sink = 0; private fold = 0; private grip = 0;
   private time = 0; private nextBlink = 1.2; private blinkAt = -1;
   private lookYaw = 0; private lookGoal = 0; private lookWait = 1;
@@ -141,14 +143,18 @@ export class CrewSkin {
     const root = this.actor.root, p = root.position, yaw = root.rotation.y, pose = this.actor.posture;
     this.time += dt;
     let mx = p.x - this.last.x, mz = p.z - this.last.z, moved = Math.hypot(mx, mz);
-    if (!(moved < LOST)) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = 0; }
-    this.last.copy(p);
+    // Put somewhere else, or turned round, in a single frame: both boots go straight under them. Legs never swing round to catch up.
+    if (!(moved < LOST) || Math.abs(near(this.lastYaw, yaw)) > SNAP) { for (const s of SIDES) this.stand(s, p, yaw); moved = mx = mz = 0; this.speed = this.going = this.turning = 0; this.lastYaw = yaw; }
+    if (dt > 0) this.turning = THREE.MathUtils.damp(this.turning, near(Number.isNaN(this.lastYaw) ? yaw : this.lastYaw, yaw) / dt, 18, dt);
+    this.last.copy(p); this.lastYaw = yaw;
+    // Turning, a boot is put down towards where the body will be facing, not where it faces now.
+    const toward = yaw + clamp(this.turning * LEAD, -MOST_LEAD, MOST_LEAD);
     const on = moved > 1e-5 && dt > 0;
     // A climb or a shuffle on the spot is the job's own footwork: follow it.
     const own = !on && pose.walking && this.speed < 0.05 && pose.strides;
     this.speed = dt > 0 ? THREE.MathUtils.damp(this.speed, on ? moved / dt : 0, on ? 10 : 14, dt) : this.speed;
     if (on) { const w = 1 - Math.exp(-12 * dt); this.heading.set(lerp(this.heading.x, mx / moved, this.going < 0.05 ? 1 : w), 0, lerp(this.heading.z, mz / moved, this.going < 0.05 ? 1 : w)).normalize(); }
-    if (on) this.walk(moved, dt, p, yaw); else if (!own) this.settle(dt, p, yaw);
+    if (on) this.walk(moved, dt, p, yaw, toward); else if (!own) this.settle(dt, p, toward);
     const forward = this.heading.x * Math.sin(yaw) + this.heading.z * Math.cos(yaw);
     this.going = dt > 0 ? THREE.MathUtils.damp(this.going, on ? 1 : 0, on ? 9 : 7, dt) : this.going;
     const stride = this.going * clamp(forward, 0, 1) * clamp(this.speed / 1.1, 0.35, 1);
@@ -188,13 +194,14 @@ export class CrewSkin {
   }
 
   /** Footfalls from the ground he really covers: a boot stays where it lands until it is its turn to leave. */
-  private walk(moved: number, dt: number, p: THREE.Vector3, yaw: number): void {
+  private walk(moved: number, dt: number, p: THREE.Vector3, yaw: number, toward: number): void {
     const aside = Math.abs(this.heading.x * Math.cos(yaw) - this.heading.z * Math.sin(yaw));
     const length = Math.min(clamp(STEP.base + STEP.perSpeed * this.speed, STEP.least, STEP.most), lerp(STEP.most, STEP.aside, aside));
     if (this.going < 0.05 && this.feet.L.down && this.feet.R.down) {
-      // The boot that is further behind goes first.
+      // The boot left pointing the wrong way goes first; if neither is, the one further behind.
       const behind = (s: Side) => (this.feet[s].x - p.x) * this.heading.x + (this.feet[s].z - p.z) * this.heading.z;
-      this.phase = Math.floor(this.phase) + (behind('L') <= behind('R') ? TOE_OFF : TOE_OFF + 0.5); this.started = 1;
+      const askew = Math.abs(near(this.feet.L.yaw, yaw)) - Math.abs(near(this.feet.R.yaw, yaw));
+      this.phase = Math.floor(this.phase) + ((Math.abs(askew) > 0.25 ? askew > 0 : behind('L') <= behind('R')) ? TOE_OFF : TOE_OFF + 0.5); this.started = 1;
     }
     this.phase += (moved / (2 * length)) * (1 + 0.7 * this.started); this.started = Math.max(0, this.started - moved / length);
     for (const s of SIDES) {
@@ -202,9 +209,9 @@ export class CrewSkin {
       if (c < TOE_OFF) { if (!f.down) { f.down = true; } continue; }
       if (f.down) { f.down = false; f.fromX = f.x; f.fromZ = f.z; f.fromYaw = f.yaw; }
       f.t = (c - TOE_OFF) / (1 - TOE_OFF);
-      const ahead = (1 - c) * 2 * length + 0.52 * length, goal = this.spot(s, p, yaw, lerp(0.7, 1, aside));
+      const ahead = (1 - c) * 2 * length + 0.52 * length, goal = this.spot(s, p, toward, lerp(0.7, 1, aside));
       const u = this.source.gait[s].swing[Math.round(c * SAMPLES)] ?? f.t;
-      f.x = lerp(f.fromX, goal.x + this.heading.x * ahead, u); f.z = lerp(f.fromZ, goal.z + this.heading.z * ahead, u); f.yaw = f.fromYaw + near(f.fromYaw, yaw) * ease(f.t);
+      f.x = lerp(f.fromX, goal.x + this.heading.x * ahead, u); f.z = lerp(f.fromZ, goal.z + this.heading.z * ahead, u); f.yaw = f.fromYaw + near(f.fromYaw, toward) * ease(f.t);
     }
     void dt;
   }
