@@ -50,6 +50,6 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 | `stackHeight` | 8 | 1 |
 | `movedBy` | trolley | 2 |
 | `chairsLink` | false | 3 |
-| `first` | litter | 4 |
+| `first` | rubbish | 4 |
 
 - Everybody in the hall uses the shared pedestrian rules. `hallSolids` lists every chair, stack, wall and piece of kit, the trolley and the bin; the tests follow every stride of all three shifts, and three hundred blind charges about each hall.
