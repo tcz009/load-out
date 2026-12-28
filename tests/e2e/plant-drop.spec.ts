@@ -8,11 +8,13 @@ const go=(page:Page)=>page.locator('.plant-drop .pt-actions [data-pt=go]').click
  * Assist is never used, and the count has to be right at every stage. */
 test('Forklift Pair, whole job by keyboard: three machines in, two loads delivered, three machines home',async({page})=>{
  test.setTimeout(1500000);const errors:string[]=[],seen:string[]=[];page.on('pageerror',e=>errors.push(e.message));const s=await open(page,{width:1440,height:900});await expect(s).toHaveAttribute('data-task','arrive');
+ // One line for each thing done, so a run that is cut off shows how far it got and how fast the game was going.
+ const from=Date.now(),log=async()=>console.log(seen.at(-1)+' · game '+await s.getAttribute('data-clock')+' s · real '+((Date.now()-from)/1000).toFixed(0)+' s');
  while(true){
   await expect(s).toHaveAttribute('data-busy','false',{timeout:180000});const [task,machine]=await s.evaluate(e=>[(e as HTMLElement).dataset.task!,(e as HTMLElement).dataset.machine!]);
   if(task==='complete')break;await expect(s).toHaveAttribute('data-stock','true');
-  if(await s.getAttribute('data-driving')==='true'){seen.push('drive '+task+' '+machine);await driveByKeys(page);continue;}
-  seen.push(task+(machine?' '+machine:''));if(seen.length>34)throw new Error('Going round in circles: '+seen.join(', '));await go(page);await page.waitForTimeout(150);
+  if(await s.getAttribute('data-driving')==='true'){seen.push('drive '+task+' '+machine);await driveByKeys(page);await log();continue;}
+  seen.push(task+(machine?' '+machine:''));if(seen.length>34)throw new Error('Going round in circles: '+seen.join(', '));await go(page);await page.waitForTimeout(150);await log();
  }
  for(const d of ['off lower-3','off lower-2','work lower-3','work lower-2','on lower-2','on lower-3'])expect(seen).toContain('drive '+d);
  await expect(s.locator('.pt-stock')).toHaveText(/Machines on lorry 3\/3 · straps on 12\/12 · full gas \d\/\d · loads at stage 2\/2/);await expect(s).toHaveAttribute('data-stock','true');expect(errors).toEqual([]);
