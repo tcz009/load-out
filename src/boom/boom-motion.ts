@@ -104,10 +104,11 @@ export class BoomMotion{
   // ---- swing
   if(Math.abs(p.round)>1e-4&&this.move({...p,slew:wrapAngle(p.slew+p.round*dt)},all))p.round=0;
   // ---- up, out and level
+  const end=slide>.2&&p.reach>BOOM.slide-.04;if(end)this.once('limit',true);
   const ends=(d:number)=>d>0?clamp((BOOM.slide-p.reach)/.3,0,1):d<0?p.reach<=0?0:clamp(p.reach/.2,.12,1):1,det=g.ur*g.ty-g.tr*g.uy,tip=Math.max(.8,Math.hypot(g.ur,g.uy));
   const lu=p.out*g.ty/det,ls=-g.uy*p.out/det,f=ends(ls);let du=lu*f+p.rise/tip,ds=ls*f+p.slide*ends(p.slide);du*=clamp((du>0?1-p.raise:p.raise)*tip/.3,.14,1);
   if(Math.abs(du)>1e-6||Math.abs(ds)>1e-6){
-   const spread=g.ur*du+g.tr*ds;if(spread>0){const k=clamp((BOOM.limit-b.r)/.45,0,1);this.once('limit',k<.12&&spread>.05);du*=k;ds*=k;}else if(spread<-.05)this.once('limit',false);
+   const spread=g.ur*du+g.tr*ds;if(spread>0){const k=clamp((BOOM.limit-b.r)/.45,0,1);this.once('limit',end||k<.12&&spread>.05);du*=k;ds*=k;}else if(spread<-.05&&!end)this.once('limit',false);
    const was=p.raise;let raise=clamp(p.raise+du*dt,0,1),reach=clamp(p.reach+ds*dt,0,BOOM.slide);
    // Folding down: it slides itself in and squares up, but the player brings it round to the front.
    if(raise<CLEAR&&raise<was){
