@@ -4,6 +4,7 @@ import {experienceSummary,createLiving,restoreLiving,stepLiving,STEP_SECONDS,MAX
 import {LivingScene} from './scene';
 import {managerResult} from './manager';
 import {monitoringStatus} from './monitoring';
+import type {CrewMoment} from '../game/crew-chat';
 import * as T from 'three';
 import type {CreativeDraft} from '../venues/creative-plan';
 export class LivingPanel {
@@ -20,7 +21,7 @@ export class LivingPanel {
  private managerMessage='';
  private monitoringItems:CreativeDraft['items']=[];
  private monitoringAcknowledged=-1;
- constructor(private parent:T.Group,private scenic:(visible:boolean)=>void,private focus:(target:T.Vector3,heading?:number)=>void,private gates:(poses:readonly EntrancePoseEntry[])=>void=()=>{}){
+ constructor(private parent:T.Group,private scenic:(visible:boolean)=>void,private focus:(target:T.Vector3,heading?:number)=>void,private gates:(poses:readonly EntrancePoseEntry[])=>void=()=>{},private chat:(moment:CrewMoment<'festival'>)=>void=()=>{}){
   this.element.className='ce-living';this.element.hidden=true;
   this.element.innerHTML='<div class="lf-heading"><div><small>PRIVATE BETA · PRACTICE</small><strong>Living festival</strong></div><button type="button" data-lf="toggle">Start preview</button></div><p data-lf="intro">Watch autonomous crew and guests at your installed stage. Optional five-minute game simulation; no extra cost or payout.</p><button type="button" data-lf="manager-start">Start manager shift</button><div data-lf="controls" hidden><p data-lf="stats"></p><details class="lf-manager" data-lf="experience-panel" hidden><summary data-lf="experience-score">Visitor experience</summary><p data-lf="experience-stats"></p><small data-lf="experience-kit"></small><small data-lf="experience-visits"></small></details><p data-lf="admission" hidden aria-live="polite"></p><button data-lf="gate-view" type="button" hidden>Find gate in 3D</button><p data-lf="cleaning" hidden aria-live="polite"></p><section data-lf="monitoring-panel" class="lf-manager" hidden><strong>Virtual BLMS</strong><p data-lf="monitoring" aria-live="polite"></p><button data-lf="monitoring-ack" type="button" hidden>Review game link</button><small>Fictional link indicators only; not real pressure or safety monitoring.</small></section><div class="lf-speeds" aria-label="Festival time"><button type="button" data-lf-speed="0">Pause</button><button type="button" data-lf-speed="1">1×</button><button type="button" data-lf-speed="2">2×</button><button type="button" data-lf-speed="4">4×</button></div><section class="lf-manager" data-lf="manager" hidden><div class="lf-manager-head"><strong>Show control</strong><span data-lf="score"></span></div><p data-lf="manager-summary"></p><label>Radio call<select data-lf="call" aria-label="Open radio call"></select></label><p data-lf="call-detail"></p><label>Assign crew<select data-lf="assign-person" aria-label="Assign crew"></select></label><button type="button" data-lf="dispatch">Dispatch crew</button><p data-lf="manager-msg" role="status"></p><details class="lf-job-log"><summary>All radio calls</summary><ul data-lf="job-log"></ul></details></section><label>Inspect a person<select data-lf="person" aria-label="Festival person"></select></label><p data-lf="task"></p><button type="button" data-lf="focus">Find person in 3D</button><small>Game-only people, not real event safety guidance.</small></div>';
   this.element.querySelector('[data-lf=call]')!.addEventListener('change',()=>this.renderManager());
@@ -55,11 +56,11 @@ export class LivingPanel {
   this.element.querySelector('[data-lf=intro]')!.textContent=hasWaste?'Explore the installed site. Manager shift includes two cleaning radio calls and a final clean before strike. Game-only practice, no payout.':'Watch autonomous crew and guests at your installed stage. Add a litter bin, wheelie bin or skip to unlock two optional cleaning calls in manager shift. No extra cost or payout.';if(hasGates)this.element.querySelector('[data-lf=intro]')!.textContent+=' Installed entrance gates admit virtual guests; manager mode first opens them via the security call.';
 
   const toggle=this.element.querySelector<HTMLButtonElement>('[data-lf=toggle]')!;
-  this.element.querySelector<HTMLButtonElement>('[data-lf=manager-start]')!.onclick=()=>{if(this.state)return;const state=createLiving(d,true,true,true);if(!state)return;this.speed=1;this.start(state);this.save();this.render();};
+  this.element.querySelector<HTMLButtonElement>('[data-lf=manager-start]')!.onclick=()=>{if(this.state)return;const state=createLiving(d,true,true,true);if(!state)return;this.speed=1;this.start(state);this.save();this.render();this.chat('begin');};
   toggle.onclick=()=>{
    if(this.state){try{localStorage.removeItem(this.storageKey);}catch{}this.clear();this.render();return;}
    const state=createLiving(d,false,true,true);if(!state){this.element.querySelector('[data-lf=intro]')!.textContent='Place a stage before starting the living preview.';return;}
-   this.speed=1;this.start(state);this.save();this.render();
+   this.speed=1;this.start(state);this.save();this.render();this.chat('begin');
   };
   if(this.state)this.scenic(this.suspended);
   this.render();
@@ -117,10 +118,16 @@ export class LivingPanel {
   if(log.dataset.last!==summary){log.replaceChildren(...m.jobs.map(j=>{const li=document.createElement('li');li.textContent=j.title+' · '+j.status+(j.personId?' · '+this.state!.people.find(p=>p.id===j.personId)?.name:'');li.dataset.status=j.status;return li;}));log.dataset.last=summary;}
  }
  private updateGates(fraction:number,reduced:boolean){const state=this.state;this.gates(state?.admission?.gates.map(g=>({id:g.id,...entrancePoseAt(g,state.ticks+fraction,reduced)}))??[]);}
+ /** What Maya, Lee and Sam have really finished so far; only a fresh one is worth a word. */
+ private milestones():CrewMoment<'festival'>[]{
+  const s=this.state;if(!s)return [];const done=(id:string)=>!!s.manager?.jobs.some(j=>j.id===id&&j.status==='complete');
+  return ([['gates',!!s.admission?.enabled],['stage-done',done('stage')],['site-done',done('site')],['end',s.ticks>=MAX_TICKS]] as const).filter(([,yes])=>yes).map(([m])=>m);
+ }
  tick(dt:number,time:number,reduced:boolean){
   if(this.suspended||!this.state||!this.scene||this.speed===0||this.state.ticks>=MAX_TICKS)return false;
-  this.accumulator+=dt*this.speed;
+  this.accumulator+=dt*this.speed;const before=this.milestones();
   while(this.accumulator>=STEP_SECONDS){stepLiving(this.state);this.accumulator-=STEP_SECONDS;}
+  for(const m of this.milestones())if(!before.includes(m))this.chat(m);
   this.scene.update(this.state.ticks*STEP_SECONDS+this.accumulator,reduced,this.accumulator/STEP_SECONDS);this.updateGates(this.accumulator/STEP_SECONDS,reduced);this.scenic(false);
   if(time-this.lastTick>.4){this.render();this.lastTick=time;this.save();}
   return true;

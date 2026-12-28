@@ -13,6 +13,7 @@ import {RESTOCK_MODEL_URLS as ART} from './restock-assets';
 import {addBox} from '../forklift/forklift-rigs';
 import {DRIVE_PAD,DriveControls,driveGauge} from '../plant/drive-controls';
 import type {AudioEngine} from '../game/audio';
+import {CrewChat} from '../game/crew-chat';
 import {SupportCompletionRun} from './support-completions';
 import {RestockHints,restockRearView} from './restock-advice';
 import {RESTOCK_CREW,RESTOCK_SUPPLIER_TASK,createRestockCrewBoard,restockAsset,restockBarTask,restockForkTask,restockPalletId,restockMoveOrder,restockOperationKeys,restockStageKeys,restockBarKeys,restockPalletChecked,restockForkClear,restockStoredPose,restockHandoverReady,type RestockCrewSlot} from './restock-crew-board';
@@ -74,6 +75,7 @@ export class RestockShift{
  private controls!:DriveControls;
  private creep=false;
  private dead=false;
+ private readonly chat:CrewChat<'restock'>;
  private loop:ReturnType<AudioEngine['startYardLoop']>|null=null;
  private completionRun=new SupportCompletionRun();
  private readonly crewBoard:PhysicalManagerBoard;
@@ -81,6 +83,7 @@ export class RestockShift{
  private orderLeases=new Map<string,OperationLease>();
  private failed=false;
  private constructor(host:HTMLElement,private audio:AudioEngine,private exit:()=>void,private fork:ManualForklift,private truck:T.Group,pop:T.Group,private jack:T.Group,private bar:T.Group,private container:T.Group,private onComplete:()=>void,owner:PhysicalOwner){
+  this.chat=new CrewChat(audio,'restock');
   this.root=document.createElement('section');this.root.className='bc-shift restock-shift';
   this.root.innerHTML='<div class="rs-scene"></div><header class="rs-head"><button type="button" data-rs="exit">‹ Workshop</button><div><small>SITE CREW · RESTOCK</small><h2>Fizzy Pop Run</h2></div><button type="button" data-rs="view" aria-label="Cycle camera">VIEW</button></header><div class="rs-status"><p class="rs-step"></p><p class="rs-stock" aria-live="polite"></p><p class="rs-note"></p><p class="rs-crew-board" aria-label="Named crew task board"><span data-rs-crew="cold"></span><span data-rs-crew="fork"></span><span data-rs-crew="bar"></span></p></div><div class="rs-panel"><button type="button" data-rs="action"></button></div>'+PAD;
   this.truckDoors=['Door-1','Door1'].map(n=>this.require(truck,n));this.lift=this.require(truck,'TailLift');this.hinge=this.require(truck,'LiftHinge');this.curtain=this.require(truck,'Strip_Curtain');truck.traverse(o=>{if(o.name.startsWith('Wheel_'))this.wheels.push(o);});
@@ -192,6 +195,13 @@ export class RestockShift{
    this.completionRun.finish(this.onComplete);
   }
   this.phase=p;this.note=note;this.hints.clear();if(!keep){this.controls.clear();}this.publish();
+  // The three people already named on the crew board.
+  const fine=()=>!this.failed&&!this.dead,now=()=>fine()&&this.phase===p,n=this.stageIndex;
+  if(p==='ready'&&!n)this.chat.at('parked',now);
+  else if(p==='carry'&&!n)this.chat.at('carrying',now);
+  else if(p==='ready'&&n===2)this.chat.at('waiting',now);
+  else if(p==='closing')this.chat.at('stocked',fine);
+  else if(p==='depart')this.chat.at('leaving',fine);
  }
  private action(){
   if(this.tween||this.failed)return;
@@ -362,5 +372,5 @@ export class RestockShift{
   this.camera.updateProjectionMatrix();this.renderer.render(this.scene,this.camera);
   if(this.time-this.lastPublish>.1){this.lastPublish=this.time;this.publish();}
  }
- destroy(){if(this.dead)return;this.dead=true;this.tween=null;this.crewBoard.dispose();this.workLeases.clear();this.orderLeases.clear();this.abort.abort();this.observer.disconnect();this.stopLoop();this.fork.dispose();this.crew.dispose();this.audio.setAmbience(null,{fade:.2});disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
+ destroy(){if(this.dead)return;this.dead=true;this.chat.destroy();this.tween=null;this.crewBoard.dispose();this.workLeases.clear();this.orderLeases.clear();this.abort.abort();this.observer.disconnect();this.stopLoop();this.fork.dispose();this.crew.dispose();this.audio.setAmbience(null,{fade:.2});disposePlantTree(this.scene);this.renderer.dispose();this.renderer.forceContextLoss();this.root.remove();}
 }

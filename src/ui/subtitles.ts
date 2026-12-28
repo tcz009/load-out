@@ -19,6 +19,8 @@ export interface SubtitleShowOptions {
   portrait?: GafferPortrait;
   /** Speaker label, e.g. "THE GAFFER". Optional. */
   speaker?: string;
+  /** Crew member id when it is not Jim talking. */
+  crew?: string;
   /** Cue event id, for debug / tests. */
   event?: string;
   /** Cue length in seconds; used for the fallback auto-hide timer. */
@@ -139,6 +141,8 @@ export class SubtitleLayer {
     this.portraitEl.hidden = true;
     this.portraitEl.removeAttribute('src');
     this.el.dataset.event = options.event ?? '';
+    if (options.crew) this.el.dataset.crew = options.crew;
+    else delete this.el.dataset.crew;
     this.el.dataset.audible = options.audible === false ? 'false' : 'true';
     this.el.dataset.visible = 'true';
     this.visible = true;
