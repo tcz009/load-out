@@ -1,0 +1,77 @@
+# LOAD OUT rule book
+
+How the work is really done, from the owner, who does it for a living. Every job in the game plays by these rules, old jobs and new. This is a game, not training or safety advice.
+
+**How to use it**
+- Read it before you touch a job. Check the job against it before you hand it back, and name any rule it breaks by number.
+- The owner's word beats any brief, plan or older note. Newest word wins.
+- Never make a rule up. If it is not here and not in a reference, it is a question (see the end) and is built as one easy setting until answered.
+- A new rule goes in here the same day it is given, with the date. Numbers are never reused.
+- How the code does it: [GAME-WORLD-RULES.md](GAME-WORLD-RULES.md) and [LIVE-EVENT-SIM-RULES.md](LIVE-EVENT-SIM-RULES.md).
+
+## Every job
+1. **Real order of work first.** Truck arrives, unload, truck leaves, carry, build to the drawing, check, show, crowd leaves, tidy, truck comes back, strike, load everything, truck leaves.
+2. **Nobody walks through anything solid.** Not the player, the crew or the public. (28 Dec 2026)
+3. **Hands on.** Every job gives the player something to drive, steer, aim or time. Watching is a choice, never the whole job. (27 Dec 2026)
+4. **Three crew buttons in every job:** next move, whole job, and a speed button you can see. Ready again the moment the crew finish. (28 Dec 2026)
+5. **Nobody stands about.** Slow work gets more hands on it, and each person starts as soon as their patch is clear. (28 Dec 2026)
+6. **Kit is real.** It arrives, it is counted, and it all goes home, tins included. Nothing appears or vanishes.
+7. **Works on a phone** held upright and sideways, with controls that feel natural. (27 Dec 2026)
+
+## Forklifts and plant
+8. **Cannot see past the load? Reverse.** Turn round and go backwards the whole way, then turn in for the last bit. (28 Dec 2026)
+9. **Banksman for the last bit,** standing where the driver can see them. (28 Dec 2026)
+10. **Going forwards is fine too.** The driver leans out of the side to see. Never mark the player down for it. (28 Dec 2026)
+11. **Look down both sides.** Lean to the side with the closest hazards, keep swapping, and check both at the very end to get it right. (28 Dec 2026)
+12. **Forklift moves the moment the roads open.** Everything that can be done before then is already done. (28 Dec 2026)
+13. **Long loads need fork extensions,** a real slip-on pair. (28 Dec 2026)
+14. **Pallets are strapped with a hand bander** before a forklift moves them. (28 Dec 2026)
+
+## Barriers and fencing
+15. **Ped, Met and Heras: one person each. Front of stage: two.**
+16. **Peds after the show:** several crew at once, never one person one at a time. (28 Dec 2026)
+17. **Met:** slide it off to the side of the stillage, then carry it in. (27 Dec 2026)
+18. **Heras:** feet, then panels, then clips last, tightened with a four-way podger or a rattle gun. (27 Dec 2026)
+19. **Heras clips come in a bag** with the fence crew. (27 Dec 2026)
+20. **Heras comes in two kinds:** see-through mesh and solid face. (27 Dec 2026)
+21. **Steel shield is big, flat green steel, not ribbed.** It has its own crew, and a truck with its own forklift on the back. (27 Dec 2026)
+22. **Chapter 8 is temporary.** It goes round a hazard until something nicer goes in. (27 Dec 2026)
+23. **Front of stage:** two lift one folded section off the dolly, carry, set down, unfold, bolt to the next. Strike is the reverse.
+
+## Toilet compound
+24. **The toilet company's crew place the toilets and urinals.** Site crew do the rest, water included. (28 Dec 2026)
+25. **By forklift, one on the forks at a time.** (28 Dec 2026)
+26. **Accessible units are only picked up from behind,** because of the ramp. (28 Dec 2026)
+27. **Order:** units on their marks, Heras round them, clips, water, then the cloth last. (28 Dec 2026)
+
+## Stage, truss and lights
+28. **Band changeover:** clear the front line first, then roll the riser off into the wing. Park it side of stage and strip it once the next act is playing. (28 Dec 2026)
+29. **Hoists:** the motor sits down at the truss with its chain up to the beam, and climbs with the truss. (28 Dec 2026)
+30. **Hang the lights while the truss is low,** then fly it. (28 Dec 2026)
+
+## Flames and effects
+31. **Order:** set up and get ready, crew go out, come back to stand by, push into position, stand back, then fire with the crowd in as the players walk out. (27 and 28 Dec 2026)
+32. **Afterwards:** crew stand down, the main controller takes over, then crew run on with small extinguishers for anything still alight. Wheel it all out, check every one is out, load the van, go home. (27 Dec 2026)
+
+## Rubbish and cleaning
+33. **Cleaners work while the show is on.** Black bags and small bins fill up and get emptied. (28 Dec 2026)
+34. **Rubbish leaves the site:** small bins into big bins, big bins hook on the back of the dustbin lorry, lorry drives off. (28 Dec 2026)
+
+## Ground
+35. **Matting goes down all over site** for people and vehicles to go over. Laid outwards from pallets standing on the part already down. (28 Dec 2026, and the maker's photos)
+
+## People and sound
+36. **Jim is locked.** His voice and approved face are never swapped or changed without the owner's say.
+37. **Voices sound like real Londoners,** never robotic, never American.
+38. **No real brands, logos, venue names or faces.** Ever.
+
+## Still to ask the owner
+Guesses in the game until answered:
+- Which hand signals the banksman uses, and how far out they take over.
+- Met: turned the right way up beside the stillage, or at the line?
+- How Heras and Chapter 8 arrive, and how Chapter 8 stacks and links.
+- Fork extensions and banding: who does it, and when.
+- Matting: how many people lay it, and which edge goes first.
+- Dustbin lorry: whose crew hooks the bins on, and does it wait for the roads to open?
+- Riser: how many push it, who calls it, and how it breaks down.
+- Truss: is the chain already up when the crew start, and who holds the control?
