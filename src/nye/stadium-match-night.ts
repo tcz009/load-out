@@ -81,9 +81,9 @@ class Sprinklers{
 }
 /** Soft shafts down from every other roof light, brighter as it gets dark. */
 function shafts(lamps:readonly T.Vector3[]){
- const list=lamps.filter((_,i)=>i%2===0),long=19,geo=new T.CylinderGeometry(.16,1.5,1,14,1,true).translate(0,-.5,0),m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false,uniforms:{amount:{value:0}},
+ const list=lamps.filter((_,i)=>i%2===0),long=25,geo=new T.CylinderGeometry(.3,2.5,1,16,1,true).translate(0,-.5,0),m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide,toneMapped:false,uniforms:{amount:{value:0}},
   vertexShader:`varying float y;varying vec3 n,e;void main(){y=uv.y;vec4 v=modelViewMatrix*instanceMatrix*vec4(position,1.);n=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*vec3(normal.x,0.,normal.z));e=normalize(-v.xyz);gl_Position=projectionMatrix*v;}`,
-  fragmentShader:`uniform float amount;varying float y;varying vec3 n,e;void main(){float s=pow(abs(dot(normalize(n),normalize(e))),2.2);gl_FragColor=vec4(vec3(.74,.85,1.),amount*s*pow(y,1.3));}`}),
+  fragmentShader:`uniform float amount;varying float y;varying vec3 n,e;void main(){float s=pow(abs(dot(normalize(n),normalize(e))),1.7);gl_FragColor=vec4(vec3(.74,.85,1.),amount*s*pow(y,1.3));}`}),
  mesh=new T.InstancedMesh(geo,m,list.length),o=new T.Object3D();
  list.forEach((p,i)=>{const to=V(p.x*.62,0,p.z*.5),d=to.sub(p).normalize();o.position.copy(p);o.quaternion.setFromUnitVectors(V(0,-1,0),d);o.scale.set(1,long,1);o.updateMatrix();mesh.setMatrixAt(i,o.matrix);});
  mesh.frustumCulled=false;mesh.renderOrder=5;return {mesh,set:(v:number)=>{mesh.visible=v>.004;m.uniforms.amount.value=v;}};
@@ -100,5 +100,5 @@ export class MatchNight{
  readonly group=new T.Group();private readonly water=new Sprinklers();private readonly beams;private readonly strips=ribbons();
  constructor(lamps:readonly T.Vector3[]){this.beams=shafts(lamps);this.group.add(touchline(),this.water.points,this.beams.mesh,this.strips.mesh);}
  /** `dark` 0 dusk to 1 night. `still`: no sliding or turning for anyone who asked for less movement. */
- update(dt:number,time:number,o:{dark:number;watering:boolean;still:boolean;px:number}){this.water.update(dt,o.still?3:time,o.watering,o.px);this.beams.set(.06+.5*o.dark);this.strips.m.uniforms.time.value=o.still?2:time;this.strips.m.uniforms.lift.value=.65+.35*o.dark;}
+ update(dt:number,time:number,o:{dark:number;watering:boolean;still:boolean;px:number}){this.water.update(dt,o.still?3:time,o.watering,o.px);this.beams.set(.1+.85*o.dark);this.strips.m.uniforms.time.value=o.still?2:time;this.strips.m.uniforms.lift.value=.65+.35*o.dark;}
 }
