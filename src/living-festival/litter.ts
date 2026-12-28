@@ -7,7 +7,7 @@ export type LitterItem={id:number;kind:LitterKind;x:number;z:number;turn:number;
 /** Binned pieces only need counting; they are never drawn again. */
 export type LitterLedger={items:LitterItem[];dropped:number;binned:number};
 /** Ground litter stops here on every site: people look for a bin instead. */
-export const LITTER_MAX=140,SACK_MAX=8,SWEEP_REACH=1.6;
+export const LITTER_MAX=140,SACK_MAX=12,SWEEP_REACH=1.6;
 export const newLitter=():LitterLedger=>({items:[],dropped:0,binned:0});
 export function dropLitter(l:LitterLedger,kind:LitterKind,x:number,z:number,turn=0):LitterItem|undefined{
  if(l.items.length>=LITTER_MAX)return;
@@ -38,7 +38,7 @@ const AFTER:Record<string,readonly LitterKind[]>={
  ride:['napkin','cup-crushed'],
 };
 /** Out of a hundred people, how many leave something. Fewer do beside a bin. */
-const HABIT:Record<string,number>={food:78,show:42,rest:34,ride:22,facilities:0};
+const HABIT:Record<string,number>={food:62,show:17,rest:24,ride:12,facilities:0};
 export function litterFrom(activity:string,chance:number,binNear:boolean):LitterKind|undefined{
  const list=AFTER[activity];if(!list||chance%100>=(HABIT[activity]??0)*(binNear?.35:1))return;
  return list[Math.floor(chance/100)%list.length];

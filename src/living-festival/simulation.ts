@@ -154,6 +154,8 @@ function advanceGatePass(s:LivingState,p:Person){
  if(t===1){p.cell=pass.to;p.x=pass.to.x;p.z=pass.to.z;p.gatePass=undefined;g.activePerson=undefined;p.visits++;p.dwell=2;if(pass.direction==='in'){p.admitted=true;p.task='Admitted to the event';}else{p.departed=true;p.task='Checked out · left event';}}
  return true;
 }
+/** A cleaning call is only finished by emptying a sack, unless the site is already clean. */
+const litterLeft=(s:LivingState,p:Person)=>!!s.litter&&p.role==='Cleaning lead'&&s.litter.items.some(i=>i.state==='ground'||i.by===p.id);
 const turnTo=(p:Person)=>{if(p.face)p.heading=Math.atan2(p.face.x-p.cell.x,p.face.z-p.cell.z);};
 function choose(s:LivingState,p:Person,job?:ManagerJob){
  p.gateIntent=undefined;if(chooseGate(s,p)){if(p.guestExperience)p.guestExperience.activity=undefined;return;}
@@ -235,10 +237,10 @@ export function stepLiving(s:LivingState){
    if(p.progress===1){p.cell=p.path.shift()!;p.progress=0;if(!p.path.length){if(guest?.activity){arriveGuest(guest,s.ticks);turnTo(p);p.dwell=0;continue;}if(p.clean){p.dwell=SWEEP_TICKS;p.managerReached=true;faceWork(p,job);continue;}p.dwell=p.gateIntent?1:8+(random(s.seed+s.ticks+p.visits)%12);if(job&&p.managerJob===job.id){p.managerReached=true;job.status='on-site';}}}
   }else if(p.dwell>0){p.dwell--;if(!p.dwell){if(p.clean){finishCleaning(s,p,job);continue;}if(p.gateIntent&&startGatePass(s,p))continue;if(!guest)p.visits++;
    if(s.experience&&p.kind==='crew'&&p.experienceDestination){if(p.experienceDestination==='patrol'||p.experienceDestination==='entry')s.experience.patrolRounds++;if(p.experienceDestination==='show')s.experience.stageChecks++;p.experienceDestination=undefined;}
-   if(job&&p.managerReached){finishManagerJob(job,s.ticks);if(job.status==='complete'&&job.id==='gate-open'&&s.admission)s.admission.enabled=true;if(job.status==='complete'&&s.cleaning)for(const piece of s.cleaning.litter)if(piece.round===job.id)piece.cleared=true;}}}
+   if(job&&p.managerReached&&!litterLeft(s,p)){finishManagerJob(job,s.ticks);if(job.status==='complete'&&job.id==='gate-open'&&s.admission)s.admission.enabled=true;if(job.status==='complete'&&s.cleaning)for(const piece of s.cleaning.litter)if(piece.round===job.id)piece.cleared=true;}}}
   else choose(s,p,job);
  }
- if(s.crowdEdge&&s.ticks%26===0){const n=random(s.seed+s.ticks*7);dropNear(s,s.crowdEdge[n%s.crowdEdge.length],'show',n%499);}
+ if(s.crowdEdge&&s.ticks%11===0){const n=random(s.seed+s.ticks*7);dropNear(s,s.crowdEdge[n%s.crowdEdge.length],'show',n%499);}
  stepVips(s);
 }
 export function experienceSummary(s:LivingState){

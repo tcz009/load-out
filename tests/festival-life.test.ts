@@ -37,6 +37,12 @@ test('a manager radio call sends the lead for one sack and finishes only when it
  while(job.status==='assigned'||job.status==='on-site'){stepLiving(s);honest(s);carried=Math.max(carried,sackOf(s.litter!,lead.id).length);}
  expect(job.status).toBe('complete');expect(carried).toBeGreaterThan(0);expect(litterCounts(s.litter!).binned-before).toBeGreaterThanOrEqual(carried);
 });
+test('both cleaning calls always end with a full sack in the bin, and the park stays tidy',()=>{
+ for(const seed of [42,7,99,1234]){const s=createLiving({...draft(),seed},true,true,true)!,lead=s.people.find(p=>p.role==='Cleaning lead')!;
+  for(let t=0,at=0;t<MAX_TICKS;t++){for(const j of s.manager!.jobs)if(j.role==='Cleaning lead'&&j.status==='open'){assignLiving(s,j.id,lead.id);at=litterCounts(s.litter!).binned;}
+   const busy=s.manager!.jobs.find(j=>j.role==='Cleaning lead'&&(j.status==='assigned'||j.status==='on-site'));stepLiving(s);if(busy?.status==='complete')expect(litterCounts(s.litter!).binned).toBeGreaterThan(at);}
+  expect(s.manager!.jobs.filter(j=>j.role==='Cleaning lead').map(j=>j.status)).toEqual(['complete','complete']);const c=honest(s);expect(c.ground).toBeLessThan(c.dropped*.6);}
+});
 test('cars arrive, wait with the door open and leave without a jump',()=>{
  const plans=createFieldLife(0).vip!.plans;expect(plans.map(p=>p.kind)).toEqual(['saloon','minibus','limo']);
  for(const [i,plan] of plans.entries()){

@@ -46,8 +46,8 @@ export class FieldLife{
  }
  update(dt:number,camera:T.PerspectiveCamera){
   if(!this.reduced){this.spare=Math.min(1,this.spare+dt);while(this.spare>=STEP_SECONDS){stepLiving(this.state);this.spare-=STEP_SECONDS;}}
-  this.scene.update(this.state.ticks*STEP_SECONDS+this.spare,this.reduced,this.spare/STEP_SECONDS);
   this.scene.view(camera);
+  this.scene.update(this.state.ticks*STEP_SECONDS+this.spare,this.reduced,this.spare/STEP_SECONDS);
  }
  /** Changes when a model finishes loading, so a still picture knows to draw again. */
  get art(){return this.group.children.length+this.scene.group.children.length+(this.scene.cars?.group.children.length??0);}

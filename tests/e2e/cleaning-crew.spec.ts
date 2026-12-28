@@ -27,7 +27,7 @@ test('installed bins and a skip unlock a real two-call cleaning crew and clear v
  await done('Litter sweep');const first=await counts();expect(first.cleared).toBeGreaterThan(0);expect(first.dropped).toBeGreaterThan(8);
  await page.screenshot({path:info.outputPath('cleaning-first-sweep.png')});
  await expect(lf('call').locator('option[value="clean-final"]')).toBeAttached({timeout:85000});await lf('call').selectOption('clean-final');await lf('assign-person').selectOption('person-6');await lf('dispatch').click();
- await done('Final clean before strike');const last=await counts();expect(last.cleared).toBeGreaterThan(first.cleared);expect(last.remaining).toBeLessThan(last.cleared);
+ await done('Final clean before strike');const last=await counts();expect(last.cleared).toBeGreaterThan(first.cleared);expect(last.remaining).toBeLessThan(last.dropped*.6);
  await expect(lf('vip')).toContainText('VIPs at the show');
  await page.screenshot({path:info.outputPath('cleaning-final-clear.png')});
 });

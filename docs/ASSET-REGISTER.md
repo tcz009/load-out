@@ -169,9 +169,9 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.truck-forklift` | Truck-mounted forklift | `production` | P1 | `public/assets/site-service-kit/models/truck-forklift.glb` | GLB | 10344 triangles, 29 draw calls, 404440 bytes. |
 | `model.equipment.forklift-gas-cylinder` | Forklift gas cylinder | `production` | P1 | `public/assets/site-service-kit/models/forklift-gas-cylinder.glb` | GLB | 2044 triangles, 4 draw calls, 78192 bytes. |
 | `model.equipment.gas-cylinder-cage` | Gas cylinder cage | `production` | P1 | `public/assets/site-service-kit/models/gas-cylinder-cage.glb` | GLB | 2770 triangles, 8 draw calls, 184084 bytes. |
-| `model.vehicle.festival-vip-saloon` | VIP saloon | `production` | P1 | `public/assets/festival-kit/models/festival-vip-saloon.glb` | GLB | 11161 triangles, 3 draw calls, 341280 bytes. |
-| `model.vehicle.festival-vip-limo` | Stretch limousine | `production` | P1 | `public/assets/festival-kit/models/festival-vip-limo.glb` | GLB | 12217 triangles, 3 draw calls, 374204 bytes. |
-| `model.vehicle.festival-vip-minibus` | Blacked-out minibus | `production` | P1 | `public/assets/festival-kit/models/festival-vip-minibus.glb` | GLB | 13042 triangles, 3 draw calls, 389560 bytes. |
+| `model.vehicle.festival-vip-saloon` | VIP saloon | `production` | P1 | `public/assets/festival-kit/models/festival-vip-saloon.glb` | GLB | 14209 triangles, 6 draw calls, 329552 bytes. |
+| `model.vehicle.festival-vip-limo` | Stretch limousine | `production` | P1 | `public/assets/festival-kit/models/festival-vip-limo.glb` | GLB | 15265 triangles, 6 draw calls, 362476 bytes. |
+| `model.vehicle.festival-vip-minibus` | Blacked-out minibus | `production` | P1 | `public/assets/festival-kit/models/festival-vip-minibus.glb` | GLB | 17202 triangles, 6 draw calls, 406364 bytes. |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | `public/assets/festival-kit/models/festival-litter.glb` | GLB | 1455 triangles, 8 draw calls, 68048 bytes. |
 
 ## 1. Brand & logos (`brand`)
@@ -8169,10 +8169,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 ### `model.vehicle.festival-vip-saloon` — VIP saloon
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/festival-kit/models/festival-vip-saloon.glb` (registry path `assets/festival-kit/models/festival-vip-saloon.glb`; served from the public root, 333.3 KB)
+- **Location / filename:** `public/assets/festival-kit/models/festival-vip-saloon.glb` (registry path `assets/festival-kit/models/festival-vip-saloon.glb`; served from the public root, 321.8 KB)
 - **Purpose:** Brings two VIP guests to the festival drop-off.
 - **Screens:** `field-to-festival`, `creative-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 333.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 321.8 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.
@@ -8196,16 +8196,16 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | KerbPoint |
-| Budget | 11161 triangles, 3 draw calls, 341280 bytes. |
+| Budget | 14209 triangles, 6 draw calls, 329552 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.vehicle.festival-vip-limo` — Stretch limousine
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/festival-kit/models/festival-vip-limo.glb` (registry path `assets/festival-kit/models/festival-vip-limo.glb`; served from the public root, 365.4 KB)
+- **Location / filename:** `public/assets/festival-kit/models/festival-vip-limo.glb` (registry path `assets/festival-kit/models/festival-vip-limo.glb`; served from the public root, 354.0 KB)
 - **Purpose:** Brings four VIP guests to the festival drop-off.
 - **Screens:** `field-to-festival`, `creative-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 365.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 354.0 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.
@@ -8229,16 +8229,16 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | KerbPoint |
-| Budget | 12217 triangles, 3 draw calls, 374204 bytes. |
+| Budget | 15265 triangles, 6 draw calls, 362476 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ### `model.vehicle.festival-vip-minibus` — Blacked-out minibus
 
 - **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
-- **Location / filename:** `public/assets/festival-kit/models/festival-vip-minibus.glb` (registry path `assets/festival-kit/models/festival-vip-minibus.glb`; served from the public root, 380.4 KB)
+- **Location / filename:** `public/assets/festival-kit/models/festival-vip-minibus.glb` (registry path `assets/festival-kit/models/festival-vip-minibus.glb`; served from the public root, 396.8 KB)
 - **Purpose:** Brings five VIP guests to the festival drop-off.
 - **Screens:** `field-to-festival`, `creative-event`
-- **Format / max size:** GLB · max 512.0 KB · shipped 380.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Format / max size:** GLB · max 512.0 KB · shipped 396.8 KB · aspect/resolution: n/a (3D model — see contract)
 - **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.
 - **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
 - **Source:** Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.
@@ -8262,7 +8262,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Attachments | None. |
 | Loading points | None. |
 | Connection points | KerbPoint |
-| Budget | 13042 triangles, 3 draw calls, 389560 bytes. |
+| Budget | 17202 triangles, 6 draw calls, 406364 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 10. Badges & rewards (`reward`)

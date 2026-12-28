@@ -28,16 +28,18 @@ export function chooseCleaning(s:LivingState,p:Person,job?:ManagerJob){
    p.clean=clean;p.path=path;p.progress=0;p.target=target;p.task=task;p.dwell=path.length?0:SWEEP_TICKS;p.managerReached=!path.length;if(!path.length)faceWork(p,job);return true;}
   return false;
  };
- if(load>=SACK_MAX||load&&!free.length){
-  for(const d of s.destinations.filter(d=>d.kind==='waste').sort((a,b)=>away(a.cell,p.cell)-away(b.cell,p.cell)))
-   if(go([d.cell,...neighbours(d.cell),...neighbours(d.cell).flatMap(neighbours)].filter(c=>spare(s,c)&&!busy.has(cellKey(c))),{kind:'empty',...(d.at??d.cell)},d.label,'Emptying the litter sack'))return true;
-  return false;
- }
- for(const item of free.slice(0,6)){
+ const bins=s.destinations.filter(d=>d.kind==='waste').sort((a,b)=>away(a.cell,p.cell)-away(b.cell,p.cell));
+ const empty=()=>bins.some(d=>go([d.cell,...neighbours(d.cell),...neighbours(d.cell).flatMap(neighbours)].filter(c=>spare(s,c)&&!busy.has(cellKey(c))),{kind:'empty',...(d.at??d.cell)},d.label,'Emptying the litter sack'));
+ // Full, passing a bin with a worthwhile load, or a radio call that is running out of time.
+ if(load>=SACK_MAX||job&&load&&(load>=8||job.deadline-s.ticks<150)||load>=5&&bins.length&&away(bins[0].cell,p.cell)<4.5)return empty();
+ // Pieces under someone's feet wait until that person has moved.
+ let tried=0;
+ for(const item of free){
   const c={x:Math.round(item.x),z:Math.round(item.z)},cells=[...neighbours(c),c].filter(n=>spare(s,n)&&!busy.has(cellKey(n))&&away(n,item)<=1.5).sort((a,b)=>away(a,p.cell)-away(b,p.cell));
+  if(!cells.length)continue;if(++tried>6)break;
   if(go(cells,{kind:'sweep',x:item.x,z:item.z},'Dropped litter','Sweeping up litter')){item.by=p.id;return true;}
  }
- return false;
+ return load>0&&empty();
 }
 export const SWEEP_TICKS=7;
 export function faceWork(p:Person,job?:ManagerJob){if(p.clean)p.heading=Math.atan2(p.clean.x-p.cell.x,p.clean.z-p.cell.z);if(job)job.status='on-site';}

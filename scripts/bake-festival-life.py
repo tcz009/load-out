@@ -338,7 +338,7 @@ def saloon(extra=0.0):
   # Grille: a wide low mouth with fine upright bars in a bright frame. Not any real maker's.
   g=(0,.545,F+.1);s.lay(p,'chrome',g,(0,0,-1),rect(.80,.185,round=.05),.004,14,4);s.lay(p,'black',g,(0,0,-1),rect(.772,.160,round=.042),.008,14,4)
   for k in range(17):s.lay(p,'chrome',((k-8)*.043,g[1],g[2]),(0,0,-1),rect(.010,.150),.014,1,4)
-  s.lay(p,'gloss',(0,.335,F+.1),(0,0,-1),rect(.72,.085,round=.03),.005,12,2);s.lay(p,'plate',(0,.415,F+.1),(0,0,-1),rect(.50,.075,round=.006),.014,6,1)
+  s.lay(p,'gloss',(0,.335,F+.1),(0,0,-1),rect(.72,.085,round=.03),.011,12,5);s.lay(p,'plate',(0,.415,F+.1),(0,0,-1),rect(.50,.075,round=.006),.014,6,1)
   # Bonnet: shut line, two soft lines, washer slot under the screen.
   for sd in(1,-1):s.lay(p,'black',(sd*.70,1.2,1.78+e),(0,-1,0),lambda u,v,sd=sd:(sd*(-.03*u)+(v-.5)*.007,(u-.5)*1.00),.004,1,12,up=(0,0,1)) if False else None
   s.lay(p,'black',(0,1.2,1.235+e),(0,-1,0),lambda u,v:((u-.5)*1.36,(v-.5)*.05-.10*(2*u-1)**2),.004,14,1,up=(0,0,1))
@@ -398,7 +398,7 @@ def minibus():
    s.lay(p,'amber',(c[0]+sd*.02,c[1]-.082,c[2]),look,rect(.26,.014),.010,6,1)
    s.lay(p,'black',(sd*.66,.43,F),(-.35*sd,0,-1),rect(.24,.13,round=.03),.004,6,2);s.lay(p,'head',(sd*.66,.43,F),(-.35*sd,0,-1),rect(.09,.05,round=.02),.010,4,2)
    # Rear: tall lamps in the corners.
-   s.lay(p,'gloss',(sd*.90,1.12,R),(-.45*sd,0,1),rect(.13,.62,round=.03),.004,4,8)
+   s.lay(p,'gloss',(sd*.90,1.12,R),(-.45*sd,0,1),rect(.13,.62,round=.03),.004,4,6)
    for y,h,m in((1.29,.20,'tail'),(1.06,.14,'tail'),(.92,.07,'amber')):s.lay(p,m,(sd*.90,y,R),(-.45*sd,0,1),rect(.085,h,round=.02),.010,3,3)
    # Side: window divisions, shut lines, sliding rail, low trim, handles.
    for z in(-2.0,-1.22,-.44):s.lay(p,'black',(sd*.98,1.90,z),(-sd,-.05,0),rect(.026,.98),.004,1,8)
@@ -427,10 +427,10 @@ def minibus():
   s.lay(p,'black',(0,3,2.485),(0,-1,0),lambda u,v:((u-.5)*1.5,(v-.5)*.05-.12*(2*u-1)**2),.004,14,1,up=(0,0,1))
   # Low roof pod for the air conditioning.
   p.box(0,2.655,-.7,1.05,.10,1.5,'gloss',.045)
-  for k in range(5):p.box(0,2.708,-1.2+k*.09,.8,.008,.04,'trim')
+  for k in range(3):p.box(0,2.708,-1.2+k*.09,.8,.008,.04,'trim')
   cabin(p,s,d0,d1,.42,False)
   for z in(-.25,):
-   for x in(-.55,.02):p.box(x,.79,z+.49,.48,.15,.48,'leather',.05);p.box(x,1.18,z+.25,.48,.74,.13,'leather',.05);p.box(x,1.62,z+.25,.27,.15,.09,'leather',.04);p.box(x,.57,z+.47,.36,.30,.38,'trim',.02)
+   for x in(-.55,.02):p.box(x,.79,z+.49,.48,.15,.48,'leather',.05);p.box(x,1.18,z+.25,.48,.74,.13,'leather',.05);p.box(x,1.62,z+.25,.27,.15,.09,'leather',.04);p.box(x,.57,z+.47,.36,.30,.38,'trim')
   p.box(.86,.30,(d0+d1)/2,.20,.045,.80,'trim',.015);p.box(.965,.318,(d0+d1)/2,.012,.02,.74,'cabin')
  return dict(belt=belt,top=top,width=width,sill=sill,stations=zs,crown=crown,lean=.105,barrel=.012,flank=.55,half=1.01,
   axles=[(fa,.415,.365),(ra,.415,.365)],ends=[(1,nose,.8,.14),(-1,tail,.35,.035)],nose=lambda t:.09*sin(pi*min(1,t*1.02))**.7*(1-.3*t),tail=lambda t:.028*sin(pi*t)**.5,
