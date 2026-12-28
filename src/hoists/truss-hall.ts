@@ -128,7 +128,7 @@ export class TrussHall{
  sync(dt:number,job:TrussJob,time:number,calm:boolean){
   const p=this.plan,step=job.step,mid=runMiddle(p),laid=job.laid,m=new T.Matrix4(),q=new T.Quaternion(),up=V(0,1,0),one=V(1,1,1),hooked=job.done('hook'),onMotors=hooked>=p.hoists.length,slope=onMotors?job.rig.slope:0,y=job.bottom(mid);
   this.run.position.set(mid,y,0);this.run.rotation.z=Math.atan(slope);let nl=0,ns=0;for(const i of laid){m.makeTranslation(lengthAt(p,i)-mid,0,0);if(p.lengths[i]===3)this.longs.setMatrixAt(nl++,m);else this.shorts.setMatrixAt(ns++,m);}this.longs.count=nl;this.shorts.count=ns;this.longs.instanceMatrix.needsUpdate=this.shorts.instanceMatrix.needsUpdate=true;
-  const all=laid.length===p.lengths.length;for(const t of this.tapes)t.visible=all;this.fence.visible=step?.do==='fly'||!step;
+  const all=laid.length===p.lengths.length;for(const t of this.tapes)t.visible=all;this.fence.visible=step?.do==='fly';
   // ---- the length being wheeled in
   const push=job.push;this.loose.visible=this.dollies.visible=!!push&&step?.do==='lay';if(push&&step?.do==='lay'){
    const len=p.lengths[step.length],a=push.pose;this.loose.position.set(a.x,job.setting>0?setDown(job.setting):RIDE,a.z);this.loose.rotation.y=a.heading;this.looseArt.children[0].visible=len===3;this.looseArt.children[1].visible=len===1;
