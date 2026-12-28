@@ -69,8 +69,8 @@ function workLevers(root:HTMLElement|SVGElement,o:{/** how many steps were done 
    const now=Number(d.clock);if(now!==clock){span+=(clamp(now-clock,0,1)-span)*.3;clock=now;
     if(d.under==='true'||d.coming==='true'){lift();const horn=root.querySelector<HTMLElement>('[data-pt=horn]');if(o.call&&d.under!=='true'&&horn?.offsetParent)top(horn).t.dispatchEvent(new MouseEvent('click',{detail:1,clientX:x,clientY:y,bubbles:true,cancelable:true}));}
     else{
-     // The big lever for the climb, then each hoist by itself; the furthest out first.
-     const h=d.hoists!.split(',').map(Number),mean=h.reduce((a,b)=>a+b,0)/h.length;if(mean>o.pause){lift();return ok();}const left=o.to-mean,pace=(m:number)=>clamp(m/(span*4+.3)/.36,-1,1),near=Math.abs(left)<.16,want=h.map(v=>(near?o.to:mean)-v),i=want.reduce((b,v,k)=>Math.abs(v)>Math.abs(want[b])?k:b,0),own=/data-hoist="(\d)"/.exec(on),pick=own&&Math.abs(want[Number(own[1])])>.014?Number(own[1]):Math.abs(want[i])>(near?.026:.07)?i:-1;
+     // The big lever for the climb, stopping when a hoist is a hand's width out, well inside what the job marks down; then each by itself, the furthest out first.
+     const h=d.hoists!.split(',').map(Number),mean=h.reduce((a,b)=>a+b,0)/h.length;if(mean>o.pause){lift();return ok();}const left=o.to-mean,pace=(m:number)=>clamp(m/(span*2.5+.3)/.36,-1,1),near=Math.abs(left)<.16,want=h.map(v=>(near?o.to:mean)-v),i=want.reduce((b,v,k)=>Math.abs(v)>Math.abs(want[b])?k:b,0),own=/data-hoist="(\d)"/.exec(on),pick=own&&Math.abs(want[Number(own[1])])>.014?Number(own[1]):Math.abs(want[i])>(near?.026:.13)?i:-1;
      if(pick>=0){const v=clamp(pace(want[pick]),-.8,.8);pull('.th-lever [data-hoist="'+pick+'"]',Math.abs(v)<.08?Math.sign(want[pick])*.08:v);}else if(!near)pull('.pt-levers .pt-lift',pace(left));else lift();
     }}
    requestAnimationFrame(see);
