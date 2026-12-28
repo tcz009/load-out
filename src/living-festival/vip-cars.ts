@@ -22,6 +22,7 @@ export class VipCars{
    const s=rideState(plan,now),gone=s.phase==='gone';
    if(!this.asked.has(plan)&&!gone&&now>plan.at-8)void this.fetch(plan);
    const car=this.cars.get(plan);if(!car)continue;
+   if(gone){disposeModel(car.root);car.root.removeFromParent();this.cars.delete(plan);continue;}
    car.root.visible=!gone&&s.phase!=='away';if(!car.root.visible)continue;
    car.root.position.set(s.x,this.floor(s.x,s.z),s.z);car.root.rotation.y=s.heading;
    const spin=s.travelled/RIDES[plan.kind].tyre;

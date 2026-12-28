@@ -90,7 +90,7 @@ export class LivingScene {
  view(camera:T.PerspectiveCamera){
   this.near.makeEmpty();const at=this.startVector;let close=Infinity;
   for(const p of [...this.state.people,...this.state.vip?.people??[]])if(!p.departed&&!p.withdrawn){at.set(p.x,.9,p.z);this.near.expandByPoint(at);close=Math.min(close,at.distanceTo(camera.position));}
-  this.near.radius+=1.6;FRUSTUM.setFromProjectionMatrix(PROJECTION.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+  this.near.radius+=1.6;camera.updateMatrixWorld();FRUSTUM.setFromProjectionMatrix(PROJECTION.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   const seen=FRUSTUM.intersectsSphere(this.near),detail=seen&&close<26;
   for(const [key,m] of Object.entries(this.actorParts))m.visible=DETAIL.has(key as ActorGeometryName)?detail:seen;
   for(const m of [...this.brooms,this.sacks])if(m)m.visible=seen;
