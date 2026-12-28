@@ -72,6 +72,13 @@ How the work is really done, from the owner, who does it for a living. Every job
 38. **No real brands, logos, venue names or faces.** Ever. Use made-up names with a bit of a wink. (28 Dec 2026)
 43. **One look everywhere.** New characters, kit and lighting go into the older jobs too, the original lorry game included, so it all looks like one game. (28 Dec 2026)
 
+## Cable
+44. **Cable comes in trunks.** Nearly all of it, long runs included. Only some of the shorter ones come on reels. (28 Dec 2026)
+
+## Drone shows
+45. **Mark the grid out first.** Markers go down on the ground before any drone does. (28 Dec 2026)
+46. **Drones come in stacks of eight.** The crew bring a stack over and set the drones out one to each mark. How long the lines are each way depends on how many drones there are. (28 Dec 2026)
+
 ## Still to ask the owner
 - Lorry stacking: which heavy cases does the game refuse to stack that really do stack? (the owner will name them while playing)
 Guesses in the game until answered:
@@ -86,3 +93,4 @@ Guesses in the game until answered:
 - Dustbin lorry: whose crew hooks the bins on, and does it wait for the roads to open?
 - Riser: how many push it, who calls it, and how it breaks down.
 - Truss: is the chain already up when the crew start, and who holds the control?
+- Drone shows: are the markers small discs or cones, how far apart are they, and after landing are the drones picked up in stacks of eight again?
