@@ -33,12 +33,12 @@ export async function driveSeat(hands:Player,keys:boolean,read:(s:Seen)=>Seat|nu
    // Fail promptly when trying to work but nothing on the machine moves.
    if(wait||still!==spot()){still=spot();since=s.clock;}else if(s.clock-since>20&&driver!.step)throw new Error('Jammed on '+seat.part+' at '+JSON.stringify(driver!.step).slice(0,60)+' looking every '+hands.span.toFixed(2)+' s, felt '+hands.delay.toFixed(2)+' s later: '+s.step+' '+still+' / '+Object.values(at.stillage).map(n=>n.toFixed(3)).join());
    // Every move made and still not there: work it out again from here.
-   if(driver!.step||wait)idle=s.clock;else if(s.clock-idle>4)plan='';
+   if(driver!.step||wait)idle=s.clock;else if(s.clock-idle>1.5){const next:SteadyDriver|null=driver!.redo(axle(at as unknown as ForkPose));idle=s.clock;if(next){note(seat.part+' lined up again from '+still);driver=next;}else plan='';}
    // Hard up against something: straight back out, then line up afresh.
    if(keys&&!wait&&s.clock-since>1.5&&driver!.pushing&&!at.carrying&&backs<3){
     backs++;note(seat.part+' at '+still+': '+s.step);await hands.hold(LET_GO);await look();await hands.hold({...LET_GO,throttle:-1});
     let far=0;for(const until=s.clock+8;far<1.3&&s.clock<until;){await look();const [u,v]=s.data.fork.split(',').map(Number);far=Math.hypot(u-at.x,v-at.z);}
-    await hands.hold(LET_GO);if(far<1.2)throw new Error('Still stuck after S from '+still);for(const until=s.clock+.4;s.clock<until;)await look();since=s.clock;const near=read(s),next:SteadyDriver|null=near&&driver!.again(axle(near.at as unknown as ForkPose));if(next)driver=next;else plan='';continue;
+    await hands.hold(LET_GO);if(far<1.2)throw new Error('Still stuck after S from '+still);for(const until=s.clock+.4;s.clock<until;)await look();since=s.clock;const near=read(s),next:SteadyDriver|null=near&&driver!.again(axle(near.at as unknown as ForkPose),backs);if(next)driver=next;else plan='';continue;
    }
    await hands.hold(wait?driver!.rest(at):driver!.decide(at));
   }

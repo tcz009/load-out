@@ -34,12 +34,22 @@ export class SteadyDriver{
  after(last:SteadyDriver|null){if(last){this.given=last.given;this.held=last.held;}return this;}
  private give(held:Held):Held{this.given.push({at:this.clock,held});if(this.given.length>40)this.given.shift();return this.held=held;}
  /** Backed off from something: straight back to where this approach was still clear, and in again. */
- again(from:{x:number;z:number}):SteadyDriver|null{
+ again(from:{x:number;z:number},times=1):SteadyDriver|null{
   const all=this.assist.steps,s=this.assist.step;if(s?.kind!=='drive'||s.reverse)return null;
   let i=0;for(let k=0,near=Infinity;k<s.path.length;k++){const d=Math.hypot(s.path[k].x-from.x,s.path[k].z-from.z);if(d<near){near=d;i=k;}}
-  const p=s.path[i],back=line(from,Math.hypot(p.x-from.x,p.z-from.z)<.4&&i?s.path[Math.max(0,i-4)]:p);
-  const rest=[{kind:'drive',path:back,reverse:true,speed:.8} as AssistStep,{...s,path:s.path.slice(Math.max(0,i-4))},...all.slice(all.indexOf(s)+1)];
+  // Further out each time, for a longer run to straighten up in.
+  for(let gone=0;i>0&&gone<times*1.2;i--)gone+=Math.hypot(s.path[i].x-s.path[i-1].x,s.path[i].z-s.path[i-1].z);
+  const p=s.path[i],back=line(from,p);if(Math.hypot(p.x-from.x,p.z-from.z)<.4)return null;
+  const rest=[{kind:'drive',path:back,reverse:true,speed:.8} as AssistStep,{...s,path:s.path.slice(i)},...all.slice(all.indexOf(s)+1)];
   return new SteadyDriver(rest,this.keys,this.m.cargo).after(this);
+ }
+ /** Every move made, and still not quite where it should be: the last approach once more, forks up as they were for it. */
+ redo(from:{x:number;z:number}):SteadyDriver|null{
+  const all=this.assist.steps;let i=all.length-1;while(i>=0&&(all[i].kind!=='drive'||(all[i] as {reverse?:boolean}).reverse))i--;
+  if(i<0||all.slice(i).some(s=>s.kind==='pick'||s.kind==='drop'))return null;
+  const s=all[i] as AssistStep&{kind:'drive'},end=s.path[s.path.length-1];let k=s.path.length-1;while(k>0&&Math.hypot(s.path[k].x-end.x,s.path[k].z-end.z)<3.2)k--;
+  const height=all.slice(0,i).reverse().find(q=>q.kind==='fork');
+  return new SteadyDriver([...height?[height]:[],{kind:'drive',path:line(from,s.path[k]),reverse:true,speed:.8},{...s,path:s.path.slice(k)},...all.slice(i+1)],this.keys,this.m.cargo).after(this);
  }
  /** What the machine feels at a moment: the last thing given at least `delay` before it. */
  private felt(at:number):Held{for(let i=this.given.length-1;i>=0;i--)if(this.given[i].at<=at-this.delay+1e-3)return this.given[i].held;return LET_GO;}
@@ -71,7 +81,10 @@ export class SteadyDriver{
   const turned=(q:ForkliftMotion)=>q.pose.heading-q.pose.speed*q.pose.steer*.09,
    off=(q:ForkliftMotion,w:ForkliftMotion)=>{const a=axle(w.pose),b=axle(q.pose);return (b.x-a.x)**2+(b.z-a.z)**2+(.35*(q.pose.speed-w.pose.speed))**2+(1.1*wrapAngle(turned(q)-turned(w)))**2+(.05*(q.pose.steer-w.pose.steer))**2;},
    try9=(from:ForkliftMotion,want:ForkliftMotion,gos:readonly number[])=>STEER.flatMap(st=>gos.map(go=>{const end=this.roll(from,box,span,()=>({steer:st,throttle:go,lift:0}));return {end,held:{steer:st,throttle:go,lift},cost:off(end,want)+1e-7*(Math.abs(st)+Math.abs(go))};}));
-  const first=try9(start,ideal,go0?[go0]:GO);let best=first[0],least=Infinity;
+  // Looking often, small corrections are dabs: a key that moves the wheel to where it is
+  // wanted, or none. Weighed by one look alone, each dab seems too much and none is given.
+  const dab=span*5,wants=steer-start.pose.steer,turn=dab<.75?[Math.abs(wants)<dab*.5?(Math.abs(steer)>.5?Math.sign(steer):0):Math.sign(wants)]:STEER;
+  const first=try9(start,ideal,go0?[go0]:GO).filter(t=>turn.includes(t.held.steer));let best=first[0],least=Infinity;
   const later=span>.08?this.roll(ideal,box,span,(q,dt)=>ahead.input(q,look.stillage,dt)):null;
   for(const t of first){const c=t.cost+(later?Math.min(...try9(t.end,later,GO).map(q=>q.cost)):0);if(c<least){least=c;best=t;}}
   return this.give(best.held);
