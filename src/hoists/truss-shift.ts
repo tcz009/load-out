@@ -219,10 +219,10 @@ export class TrussHoistsShift{
   const k=this.cut||this.reduced&&!this.active?1:1-Math.exp(-dt*6);this.cut=false;this.eye.lerp(e,k);this.target.lerp(v.target,k);this.camera.position.copy(this.eye);this.camera.lookAt(this.target);if(Math.abs(this.camera.fov-v.fov)>.02){this.camera.fov=k===1?v.fov:lerp(this.camera.fov,v.fov,k);this.camera.updateProjectionMatrix();}
  }
  private draw(){
-  const r=this.renderer,w=this.view.clientWidth,h=this.view.clientHeight;r.info.reset();if(!this.split){r.setScissorTest(false);r.setViewport(0,0,w,h);r.render(this.scene,this.camera);}
+  const r=this.renderer,w=this.view.clientWidth,h=this.view.clientHeight;r.info.reset();if(!this.split){r.setScissorTest(false);r.setViewport(0,0,w,h);this.hall.seenFrom(this.camera.position.z);r.render(this.scene,this.camera);}
   else{
    // Each end from the side and from far off, so that level looks level across the middle.
-   const c=this.endCam,half=w/2,y=this.job.rig.height(this.job.rig.middle),far=26;c.aspect=half/h;c.fov=2*Math.atan(END/2/c.aspect/far)*180/Math.PI;c.updateProjectionMatrix();r.setScissorTest(true);
+   const c=this.endCam,half=w/2,y=this.job.rig.height(this.job.rig.middle),far=26;c.aspect=half/h;c.fov=2*Math.atan(END/2/c.aspect/far)*180/Math.PI;c.updateProjectionMatrix();this.hall.seenFrom(far);r.setScissorTest(true);
    for(const right of [0,1]){const x=right?runEnd(this.plan)-END/2+.25:this.plan.x0+END/2-.25,eye=y+.3-(h>w?.35:0)*END/2/c.aspect*.5;c.position.set(x,eye,far);c.lookAt(x,eye,0);r.setViewport(right*half,0,half,h);r.setScissor(right*half,0,half,h);r.render(this.scene,c);r.shadowMap.autoUpdate=false;}
    r.shadowMap.autoUpdate=true;r.setScissorTest(false);
   }

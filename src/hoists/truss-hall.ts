@@ -38,10 +38,12 @@ class FlownLamp extends LampRig{
 type Crew=ReturnType<typeof makeMojoCrew>;
 export class TrussHall{
  readonly root=new T.Group();readonly sun=new T.DirectionalLight(0xf3f6ff,1);lamps:FlownLamp[]=[];
- private hemi=new T.HemisphereLight(0xe6eefb,0x6a6862,1);private sky=new T.Color();private bays:T.MeshBasicMaterial;private paint=paintedMaterial(.46,.32);private kitPaint=paintedMaterial(.6,.15);private textures:T.Texture[]=[];private disc:T.Texture;private shift=new T.Group();
+ private hemi=new T.HemisphereLight(0xe6eefb,0x6a6862,1);private sky=new T.Color();private bays:T.MeshBasicMaterial;private paint=paintedMaterial(.46,.32);private kitPaint=paintedMaterial(.6,.15);private textures:T.Texture[]=[];private disc:T.Texture;private shift=new T.Group();private front=new T.Group();
  private long:T.BufferGeometry;private short:T.BufferGeometry;private body:T.InstancedMesh;private badge:T.InstancedMesh;private bag:T.InstancedMesh;private sling:T.InstancedMesh;private chain:T.InstancedMesh;private pins:T.InstancedMesh;private clips:T.InstancedMesh;private sleeves:T.InstancedMesh;private hammer=new T.Group();private hammerArt=new T.Group();
  private run=new T.Group();private longs!:T.InstancedMesh;private shorts!:T.InstancedMesh;private loose=new T.Group();private looseArt=new T.Group();private dollies=new T.Group();private wheelsOff=new T.Group();private cable:T.Mesh|null=null;private ties:T.InstancedMesh|null=null;private tail:T.Mesh|null=null;private line:T.InstancedMesh;private lineMat=new T.MeshBasicMaterial({color:0xffce49,toneMapped:false,transparent:true,opacity:.85});private marks:T.Group[]=[];private tapes:T.Object3D[]=[];private fence=new T.Group();private band:T.BufferGeometry;private posts:T.InstancedMesh;private ring:T.Mesh;private bull:T.Mesh;private place:T.Group=new T.Group();private slideMark:T.Mesh;
  private crews:Crew[]=[makeMojoCrew('crew',2),makeMojoCrew('crew',2)];readonly player:CrewActor;readonly mate:CrewActor;private others:CrewActor[];private boxes:T.Mesh[]=[];private gait=new CrewWalk();private chainKey='';private plan!:ShiftPlan;private level=1;private skins=paintedMaterial(.78,0);private torsos:T.Mesh[]=[];
+ /** Call before each picture: from outside the near wall its posts would stand in front of the truss. */
+ seenFrom(z:number){this.front.visible=z<HALL.z1-.6;}
  constructor(private scene:T.Scene,private art:TrussArt){
   scene.add(this.root,this.hemi,this.sun,this.sun.target);scene.background=this.sky;
   this.sun.castShadow=true;Object.assign(this.sun.shadow.camera,{left:-10,right:10,top:9,bottom:-9,near:1,far:28});this.sun.shadow.mapSize.set(1024,1024);this.sun.shadow.normalBias=.03;
@@ -52,14 +54,15 @@ export class TrussHall{
   for(const [x,z,yaw,len] of [[x0,cz,Math.PI/2,d],[x1,cz,-Math.PI/2,d],[cx,z0,0,w],[cx,z1,Math.PI,w]] as const){const m=plane(len,h,false,0x6d747d);m.position.set(x,h/2,z);m.rotation.y=yaw;}
   const roof=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshStandardMaterial({color:0x1d2126,roughness:.95}));roof.rotation.x=Math.PI/2;roof.position.set(cx,h,cz);this.root.add(roof);
   for(const x of BEAMS.xs){addBox(fixed,[.26,.05,d],[x,BEAMS.y+.03,cz],'#4a525b',{metal:.4});addBox(fixed,[.07,.5,d],[x,BEAMS.y+.3,cz],'#3d444c',{metal:.4});addBox(fixed,[.26,.05,d],[x,BEAMS.y+.56,cz],'#4a525b',{metal:.4});}
-  for(const z of [z0+.2,z1-.2])for(const x of BEAMS.xs)addBox(fixed,[.3,BEAMS.y,.3],[x,BEAMS.y/2,z],'#353c44',{metal:.3});
+  // The near wall's posts and stripe are apart, so that a view from outside that wall can leave them out.
+  const near=new T.Group();for(const z of [z0+.2,z1-.2])for(const x of BEAMS.xs)addBox(z>cz?near:fixed,[.3,BEAMS.y,.3],[x,BEAMS.y/2,z],'#353c44',{metal:.3});
   const duct=new T.Mesh(new T.CylinderGeometry(.42,.42,w,18,1,true),new T.MeshStandardMaterial({color:0x59626b,roughness:.55,metalness:.45}));duct.rotation.z=Math.PI/2;duct.position.set(cx,h-.55,z0+2.6);fixed.add(duct);
-  for(const z of [z0+.012,z1-.012])addBox(fixed,[w,.16,.02],[cx,1.15,z],'#c7a02c');
+  for(const z of [z0+.012,z1-.012])addBox(z>cz?near:fixed,[w,.16,.02],[cx,1.15,z],'#c7a02c');
   addBox(fixed,[4.8,4.2,.1],[-11,2.1,z0+.06],'#59636d',{metal:.4});for(let y=.35;y<4.1;y+=.38)addBox(fixed,[4.7,.03,.05],[-11,y,z0+.13],'#39424a');
   const put=(id:ArtId,x:number,y:number,z:number,yaw=0,s=1)=>{const g=art[id].clone(true),b=new T.Box3().setFromObject(g),c=b.getCenter(V(0,0,0)),o=new T.Group();g.position.set(-c.x,-b.min.y,-c.z);o.add(g);o.position.set(x,y,z);o.rotation.y=yaw;o.scale.setScalar(s);return o;};
   fixed.add(put('fire',x0+.4,0,-2.4,Math.PI/2),put('exit',-7.4,2.75,z0+.12),put('exit',13.4,2.75,z0+.12));
-  this.root.add(fixed);// The steel overhead would lay stripes over the floor the player has to read.
-  fixed.traverse(o=>{if(o instanceof T.Mesh){o.receiveShadow=true;o.castShadow=false;}});weldStatic([fixed],this.root);
+  this.root.add(fixed,this.front);this.front.add(near);// The steel overhead would lay stripes over the floor the player has to read.
+  for(const g of [fixed,near])g.traverse(o=>{if(o instanceof T.Mesh){o.receiveShadow=true;o.castShadow=false;}});weldStatic([fixed],this.root);weldStatic([near],this.front);
   this.bays=new T.MeshBasicMaterial({color:0xffffff,toneMapped:false});const m4=new T.Matrix4(),lights=new T.InstancedMesh(new T.CylinderGeometry(.34,.34,.05,24),this.bays,15),caps=new T.InstancedMesh(new T.CylinderGeometry(.13,.37,.3,18),new T.MeshStandardMaterial({color:0x23282e,roughness:.7}),15);
   for(let i=0;i<15;i++){m4.makeTranslation(-12.2+(i%5)*7,h-1.05,z0+4+Math.floor(i/5)*6.4);lights.setMatrixAt(i,m4);m4.makeTranslation(-12.2+(i%5)*7,h-.87,z0+4+Math.floor(i/5)*6.4);caps.setMatrixAt(i,m4);}this.root.add(lights,caps);
   // ---- repeated kit

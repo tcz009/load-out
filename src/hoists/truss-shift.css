@@ -41,3 +41,7 @@
  .th-split b{top:calc(env(safe-area-inset-top) + 66px)}
  .th-drawing{margin:0 0 4px}.sl-card .th-kit{gap:4px}.sl-card .th-kit button{min-height:44px}.truss-hoists[data-card=brief] .sl-card{width:min(400px,54%);top:calc(env(safe-area-inset-top) + 8px);max-height:calc(100% - 16px);z-index:5}.truss-hoists[data-card=brief] .pt-head>button:not(:first-child){display:none}
 }
+/* "ALL DOWN" sits by the knob, where the lever is wide, and its arrow in the narrow end. */
+.truss-hoists[data-hoisting=true] .pt-levers .pt-lift button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+.truss-hoists[data-hoisting=true] .pt-levers .pt-lift button:nth-child(2){flex-direction:column-reverse}
+.truss-hoists[data-hoisting=true] .pt-levers .pt-lift button small{white-space:nowrap}
