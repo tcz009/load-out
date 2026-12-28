@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 388 total — 346 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 392 total — 350 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 292 | 292 | 0 | 0 | 0 | P0:0 P1:3 P2:289 P3:0 |
-| Vehicles, liveries & 3D models (`vehicle`) | 28 | 26 | 0 | 0 | 2 | P0:0 P1:13 P2:8 P3:7 |
+| Equipment thumbnails (`equipment`) | 293 | 293 | 0 | 0 | 0 | P0:0 P1:4 P2:289 P3:0 |
+| Vehicles, liveries & 3D models (`vehicle`) | 31 | 29 | 0 | 0 | 2 | P0:0 P1:16 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **388** | **346** | **1** | **1** | **40** | P0:6 P1:47 P2:323 P3:12 |
+| **Total** | **392** | **350** | **1** | **1** | **40** | P0:6 P1:51 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -169,6 +169,10 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.truck-forklift` | Truck-mounted forklift | `production` | P1 | `public/assets/site-service-kit/models/truck-forklift.glb` | GLB | 10344 triangles, 29 draw calls, 404440 bytes. |
 | `model.equipment.forklift-gas-cylinder` | Forklift gas cylinder | `production` | P1 | `public/assets/site-service-kit/models/forklift-gas-cylinder.glb` | GLB | 2044 triangles, 4 draw calls, 78192 bytes. |
 | `model.equipment.gas-cylinder-cage` | Gas cylinder cage | `production` | P1 | `public/assets/site-service-kit/models/gas-cylinder-cage.glb` | GLB | 2770 triangles, 8 draw calls, 184084 bytes. |
+| `model.vehicle.festival-vip-saloon` | VIP saloon | `production` | P1 | `public/assets/festival-kit/models/festival-vip-saloon.glb` | GLB | 11161 triangles, 3 draw calls, 341280 bytes. |
+| `model.vehicle.festival-vip-limo` | Stretch limousine | `production` | P1 | `public/assets/festival-kit/models/festival-vip-limo.glb` | GLB | 12217 triangles, 3 draw calls, 374204 bytes. |
+| `model.vehicle.festival-vip-minibus` | Blacked-out minibus | `production` | P1 | `public/assets/festival-kit/models/festival-vip-minibus.glb` | GLB | 13042 triangles, 3 draw calls, 389560 bytes. |
+| `model.equipment.festival-litter` | Festival litter set | `production` | P1 | `public/assets/festival-kit/models/festival-litter.glb` | GLB | 1455 triangles, 8 draw calls, 68048 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1235,6 +1239,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.plant-tie-strap` | Plant tie-down strap | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/plant-tie-strap.glb` |
 | `model.equipment.forklift-gas-cylinder` | Forklift gas cylinder | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/forklift-gas-cylinder.glb` |
 | `model.equipment.gas-cylinder-cage` | Gas cylinder cage | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/gas-cylinder-cage.glb` |
+| `model.equipment.festival-litter` | Festival litter set | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-litter.glb` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -7133,6 +7138,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Budget | 2770 triangles, 8 draw calls, 184084 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
+### `model.equipment.festival-litter` — Festival litter set
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/festival-litter.glb` (registry path `assets/festival-kit/models/festival-litter.glb`; served from the public root, 66.5 KB)
+- **Purpose:** What guests drop and the cleaning crew clears.
+- **Screens:** `field-to-festival`, `creative-event`
+- **Format / max size:** GLB · max 128.0 KB · shipped 66.5 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.
+- **Notes:** Eight small shapes drawn as shared instances, one draw each.
+- **Tags:** `festival-kit`, `living-festival`, `litter`
+
+**3D contract — `model.equipment.festival-litter`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | Cups, plate, tray, bottle, can and napkin at true size, up to 0.23 m. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, under the middle of each piece. |
+| Origin | Ground, under the middle of each piece. |
+| Animations | None. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | litter-cup, litter-cup-tipped, litter-cup-crushed, litter-plate, litter-tray, litter-bottle, litter-can, litter-napkin |
+| Materials | One small colour strip shared by every part; lamps glow. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 1455 triangles, 8 draw calls, 68048 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
 ## 9. Vehicles, liveries & 3D models (`vehicle`)
 
 | Asset ID | Display name | Status | Priority | Version | Format | Location / target |
@@ -7165,6 +7203,9 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.plant-lowloader-kit` | Plant transporter kit for SF44 | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/plant-lowloader-kit.glb` |
 | `model.vehicle.f25-gas-kit` | F25 forklift, gas powered | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/f25-gas-kit.glb` |
 | `model.vehicle.truck-forklift` | Truck-mounted forklift | `production` | P1 | 1.0.0 | GLB | `public/assets/site-service-kit/models/truck-forklift.glb` |
+| `model.vehicle.festival-vip-saloon` | VIP saloon | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-vip-saloon.glb` |
+| `model.vehicle.festival-vip-limo` | Stretch limousine | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-vip-limo.glb` |
+| `model.vehicle.festival-vip-minibus` | Blacked-out minibus | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-vip-minibus.glb` |
 
 ### `model.vehicle.transit` — Transit Panel Van 3D model (GLB)
 
@@ -8123,6 +8164,105 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | ForkSocket |
 | Connection points | LorryMount (LorryPockets, LorryChains), SeatPoint |
 | Budget | 10344 triangles, 29 draw calls, 404440 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.vehicle.festival-vip-saloon` — VIP saloon
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/festival-vip-saloon.glb` (registry path `assets/festival-kit/models/festival-vip-saloon.glb`; served from the public root, 333.3 KB)
+- **Purpose:** Brings two VIP guests to the festival drop-off.
+- **Screens:** `field-to-festival`, `creative-event`
+- **Format / max size:** GLB · max 512.0 KB · shipped 333.3 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.
+- **Notes:** Original luxury saloon with dark glass and a rear door that opens at the kerb.
+- **Tags:** `festival-kit`, `living-festival`, `vip`
+
+**3D contract — `model.vehicle.festival-vip-saloon`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.23 × 1.49 × 5.40 m (width over mirrors × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, middle of the car; front points to +Z, kerb side is +X. |
+| Origin | Ground, middle of the car; front points to +Z, kerb side is +X. |
+| Animations | None baked. The game turns the wheels and opens the door. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Body, DoorPassenger, Wheel_FL, Wheel_FR, Wheel_BL, Wheel_BR |
+| Materials | One small colour strip shared by every part; lamps glow. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | KerbPoint |
+| Budget | 11161 triangles, 3 draw calls, 341280 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.vehicle.festival-vip-limo` — Stretch limousine
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/festival-vip-limo.glb` (registry path `assets/festival-kit/models/festival-vip-limo.glb`; served from the public root, 365.4 KB)
+- **Purpose:** Brings four VIP guests to the festival drop-off.
+- **Screens:** `field-to-festival`, `creative-event`
+- **Format / max size:** GLB · max 512.0 KB · shipped 365.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.
+- **Notes:** The VIP saloon with a longer middle, sharing its lamps, wheels, doors and trim.
+- **Tags:** `festival-kit`, `living-festival`, `vip`
+
+**3D contract — `model.vehicle.festival-vip-limo`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.23 × 1.50 × 9.00 m (width over mirrors × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, middle of the car; front points to +Z, kerb side is +X. |
+| Origin | Ground, middle of the car; front points to +Z, kerb side is +X. |
+| Animations | None baked. The game turns the wheels and opens the door. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Body, DoorPassenger, Wheel_FL, Wheel_FR, Wheel_BL, Wheel_BR |
+| Materials | One small colour strip shared by every part; lamps glow. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | KerbPoint |
+| Budget | 12217 triangles, 3 draw calls, 374204 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.vehicle.festival-vip-minibus` — Blacked-out minibus
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/festival-kit/models/festival-vip-minibus.glb` (registry path `assets/festival-kit/models/festival-vip-minibus.glb`; served from the public root, 380.4 KB)
+- **Purpose:** Brings five VIP guests to the festival drop-off.
+- **Screens:** `field-to-festival`, `creative-event`
+- **Format / max size:** GLB · max 512.0 KB · shipped 380.4 KB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Preserve game dimensions, named moving parts and pivots. Rebuild with scripts/bake-festival-life.py.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Original LOAD OUT artwork, scripts/bake-festival-life.py. No real make, badge or logo.
+- **Notes:** Black minibus with blacked-out windows and a sliding side door.
+- **Tags:** `festival-kit`, `living-festival`, `vip`
+
+**3D contract — `model.vehicle.festival-vip-minibus`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 2.55 × 2.71 × 6.31 m (width over mirrors × height × length). |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, middle of the car; front points to +Z, kerb side is +X. |
+| Origin | Ground, middle of the car; front points to +Z, kerb side is +X. |
+| Animations | None baked. The game turns the wheels and slides the door. |
+| Bones | None — rigid node hierarchy. |
+| Bones / nodes | Body, DoorSlide, Wheel_FL, Wheel_FR, Wheel_BL, Wheel_BR |
+| Materials | One small colour strip shared by every part; lamps glow. |
+| Collision | Not supplied. Use bounds; the gameplay session owns collision. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | KerbPoint |
+| Budget | 13042 triangles, 3 draw calls, 389560 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 10. Badges & rewards (`reward`)

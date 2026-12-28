@@ -2,7 +2,7 @@
 
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: update the manifest, then regenerate. The IDs, specs and fallbacks here match the runtime registry exactly.
 
-Manifest version `3.4.42` · 388 assets (40 planned slots + 348 shipped assets that can be upgraded).
+Manifest version `3.4.42` · 392 assets (40 planned slots + 352 shipped assets that can be upgraded).
 
 ## How to use this list
 
@@ -17,7 +17,7 @@ Manifest version `3.4.42` · 388 assets (40 planned slots + 348 shipped assets t
 | Priority | Meaning | Total | Planned slots | Shipped (upgrade optional) |
 |---|---|---:|---:|---:|
 | **P0** | Launch-critical identity and hero art. Do these first. | 6 | 4 | 2 |
-| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 47 | 11 | 36 |
+| **P1** | High-impact v2.0 polish: primary icons, loading, key vehicle/reward art. | 51 | 11 | 40 |
 | **P2** | Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D. | 323 | 22 | 301 |
 | **P3** | Nice-to-have polish: favicons, optional 3D optimisation, atmosphere sprites. | 12 | 3 | 9 |
 
@@ -34,8 +34,8 @@ Every artwork family the game can show has at least one registry entry:
 | Controls & buttons | `control.*` | 2 | 0 | 0 | 2 | 0 |
 | UI panels & frames | `ui.*` | 1 | 0 | 0 | 0 | 1 |
 | Character art & Gaffer 3D | `character.*` | 4 | 2 | 0 | 1 | 1 |
-| Equipment icons / thumbnails | `equipment.*` | 292 | 0 | 3 | 289 | 0 |
-| Vehicles, liveries & 3D models | `vehicle.*` | 28 | 0 | 13 | 8 | 7 |
+| Equipment icons / thumbnails | `equipment.*` | 293 | 0 | 4 | 289 | 0 |
+| Vehicles, liveries & 3D models | `vehicle.*` | 31 | 0 | 16 | 8 | 7 |
 | Badges & rewards | `reward.*` | 4 | 0 | 1 | 2 | 1 |
 | Loading artwork | `loading.*` | 2 | 0 | 1 | 1 | 0 |
 | Environment backdrops | `environment.*` | 12 | 0 | 0 | 12 | 0 |
@@ -105,7 +105,7 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 
 ### P1 — High-impact v2.0 polish: primary icons, loading, key vehicle/reward art.
 
-*47 assets · 11 planned slots · 36 optional upgrades of shipped assets.*
+*51 assets · 11 planned slots · 40 optional upgrades of shipped assets.*
 
 #### `brand.logo.mark` — LOAD OUT square mark
 
@@ -504,6 +504,42 @@ Family map: **logos** → `brand.*`; **icons / buttons** → `icon.*`, `control.
 - **Why:** Where forklift cylinders are kept and counted.
 - **Art brief:** Where forklift cylinders are kept and counted.
 - **Notes:** Original lockable mesh cage for six counted forklift cylinders. Game art only, not a storage standard.
+
+#### `model.vehicle.festival-vip-saloon` — VIP saloon
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/festival-vip-saloon.glb`) · **Version:** 1.0.0 · **Screens:** `field-to-festival`, `creative-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/festival-vip-saloon.glb` or add the new file at the path in the register
+- **Why:** Brings two VIP guests to the festival drop-off.
+- **Art brief:** Brings two VIP guests to the festival drop-off.
+- **Notes:** Original luxury saloon with dark glass and a rear door that opens at the kerb.
+
+#### `model.vehicle.festival-vip-limo` — Stretch limousine
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/festival-vip-limo.glb`) · **Version:** 1.0.0 · **Screens:** `field-to-festival`, `creative-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/festival-vip-limo.glb` or add the new file at the path in the register
+- **Why:** Brings four VIP guests to the festival drop-off.
+- **Art brief:** Brings four VIP guests to the festival drop-off.
+- **Notes:** The VIP saloon with a longer middle, sharing its lamps, wheels, doors and trim.
+
+#### `model.vehicle.festival-vip-minibus` — Blacked-out minibus
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/festival-vip-minibus.glb`) · **Version:** 1.0.0 · **Screens:** `field-to-festival`, `creative-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 512.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/festival-vip-minibus.glb` or add the new file at the path in the register
+- **Why:** Brings five VIP guests to the festival drop-off.
+- **Art brief:** Brings five VIP guests to the festival drop-off.
+- **Notes:** Black minibus with blacked-out windows and a sliding side door.
+
+#### `model.equipment.festival-litter` — Festival litter set
+
+- **Today:** production shipped — optional upgrade (`public/assets/festival-kit/models/festival-litter.glb`) · **Version:** 1.0.0 · **Screens:** `field-to-festival`, `creative-event`
+- **Supply:** GLB recommended (GLB or glTF accepted) · transparency: n/a · max 128.0 KB
+- **Goes to:** replace `public/assets/festival-kit/models/festival-litter.glb` or add the new file at the path in the register
+- **Why:** What guests drop and the cleaning crew clears.
+- **Art brief:** What guests drop and the cleaning crew clears.
+- **Notes:** Eight small shapes drawn as shared instances, one draw each.
 
 ### P2 — Worthwhile upgrades: environment plates, UI skins, equipment thumbnails, secondary 3D.
 

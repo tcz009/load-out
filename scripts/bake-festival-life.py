@@ -333,11 +333,11 @@ def saloon(extra=0.0):
    m=(sd*1.03,.985,.80+e);p.box(*m,.17,.115,.095,'paint',.042);p.box(m[0],m[1]-.045,m[2]+.005,.16,.018,.09,'gloss',.008)
    p.add([(m[0]-.066,m[1]-.040,m[2]-.049),(m[0]+.066,m[1]-.040,m[2]-.049),(m[0]+.066,m[1]+.040,m[2]-.049),(m[0]-.066,m[1]+.040,m[2]-.049)],[(3,2,1,0)],'chrome')
    p.tube((sd*.90,.945,.86+e),(sd*.97,.965,.82+e),.020,'gloss',8)
-   # Exhaust tips.
-   p.box(sd*.52,.275,R+.02,.15,.055,.10,'chrome',.024);p.box(sd*.52,.275,R-.026,.12,.034,.012,'black',.005)
-  # Grille: a broad upright mouth with fine horizontal bars in a bright frame. Not any real maker's.
-  g=(0,.545,F+.1);s.lay(p,'chrome',g,(0,0,-1),rect(.66,.235,round=.075),.004,14,4);s.lay(p,'black',g,(0,0,-1),rect(.625,.205,round=.065),.008,14,4)
-  for k in range(6):s.lay(p,'chrome',(0,g[1]-.078+k*.031,g[2]),(0,0,-1),rect(.60 if 0<k<5 else .56,.008),.014,12,1)
+   # Slim exhaust outlets set into the lower rear panel.
+   s.lay(p,'chrome',(sd*.40,.362,R-.1),(0,0,1),rect(.19,.050,round=.024),.009,10,2);s.lay(p,'black',(sd*.40,.362,R-.1),(0,0,1),rect(.165,.030,round=.014),.013,10,2)
+  # Grille: a wide low mouth with fine upright bars in a bright frame. Not any real maker's.
+  g=(0,.545,F+.1);s.lay(p,'chrome',g,(0,0,-1),rect(.80,.185,round=.05),.004,14,4);s.lay(p,'black',g,(0,0,-1),rect(.772,.160,round=.042),.008,14,4)
+  for k in range(17):s.lay(p,'chrome',((k-8)*.043,g[1],g[2]),(0,0,-1),rect(.010,.150),.014,1,4)
   s.lay(p,'gloss',(0,.335,F+.1),(0,0,-1),rect(.72,.085,round=.03),.005,12,2);s.lay(p,'plate',(0,.415,F+.1),(0,0,-1),rect(.50,.075,round=.006),.014,6,1)
   # Bonnet: shut line, two soft lines, washer slot under the screen.
   for sd in(1,-1):s.lay(p,'black',(sd*.70,1.2,1.78+e),(0,-1,0),lambda u,v,sd=sd:(sd*(-.03*u)+(v-.5)*.007,(u-.5)*1.00),.004,1,12,up=(0,0,1)) if False else None
@@ -348,7 +348,7 @@ def saloon(extra=0.0):
    s.lay(p,'black',(sd*.32,1.4,1.10+e),(0,-1,0),lambda u,v:((u-.5)*.60,(v-.5)*.014+(u-.5)*.06),.008,8,1,up=(0,0,1))
   # Boot: shut line, light bar, plate, lower diffuser.
   s.lay(p,'tail',(0,.812,R-.1),(0,0,1),rect(.92,.016),.008,14,1);s.lay(p,'plate',(0,.62,R-.1),(0,0,1),rect(.50,.105,round=.006),.008,6,1)
-  s.lay(p,'gloss',(0,.335,R-.1),(0,0,1),rect(1.30,.13,round=.05),.004,16,2);s.lay(p,'chrome',(0,.408,R-.1),(0,0,1),rect(1.24,.010),.008,16,1)
+  s.lay(p,'gloss',(0,.362,R-.1),(0,0,1),rect(1.12,.078,round=.03),.004,16,2);s.lay(p,'chrome',(0,.414,R-.1),(0,0,1),rect(1.06,.008),.008,16,1)
   s.lay(p,'black',(0,.52,R-.1),(0,0,1),rect(1.20,.006),.004,14,1)
   # Sunroof glass and a little aerial fin.
   s.lay(p,'glass',(0,2,-.12-e*.0),(0,-1,0),rect(.86,.62 if not E else .55,round=.05),.005,8,3,up=(0,0,1)) if not E else [s.lay(p,'glass',(0,2,z),(0,-1,0),rect(.80,.70,round=.05),.005,8,3,up=(0,0,1)) for z in(-1.05,1.05)]
@@ -430,7 +430,7 @@ def minibus():
   for k in range(5):p.box(0,2.708,-1.2+k*.09,.8,.008,.04,'trim')
   cabin(p,s,d0,d1,.42,False)
   for z in(-.25,):
-   for x in(-.55,.02):p.box(x,.78,z+.18,.46,.14,.46,'leather',.05);p.box(x,1.18,z-.08,.46,.72,.14,'leather',.05)
+   for x in(-.55,.02):p.box(x,.79,z+.49,.48,.15,.48,'leather',.05);p.box(x,1.18,z+.25,.48,.74,.13,'leather',.05);p.box(x,1.62,z+.25,.27,.15,.09,'leather',.04);p.box(x,.57,z+.47,.36,.30,.38,'trim',.02)
   p.box(.86,.30,(d0+d1)/2,.20,.045,.80,'trim',.015);p.box(.965,.318,(d0+d1)/2,.012,.02,.74,'cabin')
  return dict(belt=belt,top=top,width=width,sill=sill,stations=zs,crown=crown,lean=.105,barrel=.012,flank=.55,half=1.01,
   axles=[(fa,.415,.365),(ra,.415,.365)],ends=[(1,nose,.8,.14),(-1,tail,.35,.035)],nose=lambda t:.09*sin(pi*min(1,t*1.02))**.7*(1-.3*t),tail=lambda t:.028*sin(pi*t)**.5,
