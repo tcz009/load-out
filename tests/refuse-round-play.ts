@@ -22,6 +22,11 @@ export function arrowBot(sim:RefuseSim):Input{
  const y=sim.you;if(!y||y.mode==='lever'||y.mode==='drive'||y.press!==null)return bot(sim);const at=y.agent.with??y.agent,g=y.goal!,off=y.fit.off,next=off<1.4?g:sim.nextStep()??g,turn=turned((off<.32?g.yaw:Math.atan2(next.x-at.x,next.z-at.z))-at.yaw);
  return {...IDLE,steer:Math.abs(turn)<.06?0:clamp(-turn*.8),throttle:off<.3||Math.abs(turn)>.6?0:Math.min(1,.35+off*.3)};
 }
+/** Drives the lorry only by what the banksman shows, with nothing but keys: hard over or straight, go or stop. */
+export function bankedBot(sim:RefuseSim):Input{
+ const s=sim.signal?.signal;if(sim.you?.mode!=='drive'||sim.comingIn||!s)return arrowBot(sim);
+ return {...IDLE,throttle:s==='hold'?0:s==='forward'?1:-1,steer:s==='left'?-1:s==='right'?1:0};
+}
 export type Report={state:RefuseState;seconds:number;overlaps:string[];closest:number;events:SimEvent[];stages:Record<string,number>;byHand:number;stillest:number;trace:string[]};
 /** Every person against every solid and each other, and the lorry against all of it, at every single step. */
 export function overlapsOf(sim:RefuseSim):{bad:string[];closest:number}{

@@ -18,7 +18,7 @@ async function play(page:Page,until:string,limit:number){
   if((s.hands==='walk'||s.hands==='push')&&!s.press){await press([]);const t=Math.max(-1,Math.min(1,-s.turn*.8));await stick(Math.abs(s.turn)<.06?0:t,s.off<.3?0:Math.abs(s.turn)>.6?0:Math.min(1,.35+s.off*.3),s.hands+s.label);}
   else{await lift();
    if(s.hands==='walk'||s.hands==='push')await press([' ']);
-   else if(s.hands==='drive')await press(s.stage==='away'?['w']:s.read==='DRIVE FORWARD'?['w']:s.read.startsWith('HOLD')?[]:['s']);
+   else if(s.hands==='drive')await press(s.stage==='away'?['w']:s.read==='DRIVE FORWARD'?['w']:s.read.startsWith('HOLD')?[]:s.read==='PULL FORWARD'?['w']:s.read==='WHEEL LEFT'?['s','a']:s.read==='WHEEL RIGHT'?['s','d']:['s']);
    else if(s.hands==='lever'){flip=!flip;await press(s.read==='SHAKE IT'?[flip?'f':'r']:s.read==='BRING IT DOWN'?['f']:s.read.startsWith('EASY')?(flip?['f']:[]):['r']);if(s.read==='SHAKE IT')await page.waitForTimeout(260);}
    else await press([]);}
   await page.waitForTimeout(25);

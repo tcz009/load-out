@@ -48,7 +48,7 @@ export function follow(p:LorryPose,path:readonly Point[],back:boolean,stopAt=tru
 }
 // ---- how well it is parked -----------------------------------------------------
 export type Fit={/** still to go back */along:number;/** + too far to the lorry's own left */across:number;turn:number;on:boolean;bang:boolean};
-export function fitOf(p:Spot,stop:Spot):Fit{const dx=p.x-stop.x,dz=p.z-stop.z,s=Math.sin(stop.yaw),c=Math.cos(stop.yaw),along=dx*s+dz*c,across=dx*c-dz*s,turn=wrapAngle(p.yaw-stop.yaw);return {along,across,turn,on:Math.abs(along)<.45&&Math.abs(across)<.5&&Math.abs(turn)<.13,bang:Math.abs(along)<.2&&Math.abs(across)<.16&&Math.abs(turn)<.05};}
+export function fitOf(p:Spot,stop:Spot):Fit{const dx=p.x-stop.x,dz=p.z-stop.z,s=Math.sin(stop.yaw),c=Math.cos(stop.yaw),along=dx*s+dz*c,across=dx*c-dz*s,turn=wrapAngle(p.yaw-stop.yaw);return {along,across,turn,on:Math.abs(along)<.5&&Math.abs(across)<.65&&Math.abs(turn)<.16,bang:Math.abs(along)<.2&&Math.abs(across)<.16&&Math.abs(turn)<.05};}
 // ---- the lift --------------------------------------------------------------------
 /** Hold the lever up to raise and tip, down to bring it back. Rubbish slides out
  * once it is well over; the last of it wants a shake at the top. */

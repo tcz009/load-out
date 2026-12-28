@@ -131,7 +131,7 @@ export class RefuseScene{
  private read(){
   const sim=this.sim,y=sim.you,r=this.readout;Object.assign(r,{text:'',hint:'',ok:false,hot:false});if(!y)return;const p=sim.lorry.pose;
   if(y.mode==='drive'){if(sim.state.stage==='away'){r.text='OUT OF THE GATE';r.hint='follow the road';return;}if(sim.comingIn){r.text='DRIVE FORWARD';r.hint='on past the bins, then back to them';return;}
-   const s=sim.signal,f=fitOf(p,sim.plan.stop);if(s){r.text=s.text;r.ok=s.signal==='hold';r.hot=s.signal==='left'||s.signal==='right';r.hint=s.signal==='hold'?'let go, that’s it':f.along<-.45?'a bit too far, pull forward':Math.hypot(p.x-sim.plan.stop.x,p.z-sim.plan.stop.z)>9?'your banksman’s waiting at the bins':'watch your banksman';}return;}
+   const s=sim.signal;if(s){r.text=s.text;r.ok=s.signal==='hold';r.hot=s.signal==='left'||s.signal==='right'||s.signal==='forward';r.hint=s.signal==='hold'?'let go, that’s it':s.signal==='forward'?'then straight back again':Math.hypot(p.x-sim.plan.stop.x,p.z-sim.plan.stop.z)>9?'your banksman’s waiting at the bins':'watch your banksman';}return;}
   if(y.mode==='lever'){const l=sim.lift,u=l.u;if(l.left<=0){r.text=u<.2?'EASY…':'BRING IT DOWN';r.hint=u<.2?'gently on to its wheels':'it’s empty';r.ok=true;}else if(l.left<=STUCK+1e-6&&u>.8){r.text='SHAKE IT';r.hint='down and up, quick as you like';r.hot=true;}else if(u>.97){r.text='HOLD IT THERE';r.hint='let it slide out';r.ok=true;}else{r.text=u<.15?'RAISE IT':'TIP IT RIGHT OVER';r.hint=Math.round(u*100)+'% up';}}
  }
  // ---- filming --------------------------------------------------------------------

@@ -2,7 +2,7 @@ import {CARRY,drive,fit,guide,type Body,type Fit,type Gait,type HandInput} from 
 import type {Solid} from '../plant/forklift-motion';
 import {PedestrianWalker,pedestrianClear,pedestrianOutside,pedestrianRoute,pedestrianSegmentClear,type PedestrianSolid} from '../render/pedestrian-nav';
 import {LorryMotion,comesFrom,fitOf,follow,gateOf,leverFor,lineOut,newLift,startOf,stepLift,type LiftState} from './lorry-drive';
-import {banksmanSpot,signalFor,type Signal} from './refuse-banksman';
+import {banksmanSpot,comeAgain,signalFor,type Signal} from './refuse-banksman';
 import {BIG,BODY,CONCOURSE,HOOKS_BINS,LORRY,TURNING,bigFor,isYours,local,standOf,tasksOf,thingSolid,type Point,type Shift,type Spot,type Task} from './refuse-plan';
 import {liftAt} from './refuse-rig';
 import {bagCount,isDone,isPast,lorryAt,planOf,putLorry,tasksNow,type RefuseState} from './refuse-state';
@@ -187,8 +187,8 @@ export class RefuseSim{
   // On past the bins first, then back to them.
   this.lorryHere=true;Object.assign(this.lorry.pose,comesFrom(this.plan),{speed:3,steer:0});yield* this.atWheel('DRIVE PAST THE BINS');this.onEvent?.('lorry-in');const line=this.wayIn,s=startOf(this.plan);
   while((s.x-this.lorry.pose.x)*this.plan.out>1.2)this.wheel(yield,line,false);if(this.you)this.you.label='BACK IT IN';this.onEvent?.('back-up');
-  let on=0;while(true){
-   const dt=yield,p=this.lorry.pose;this.signal=signalFor(p,this.plan,this.path);this.wheel(dt,this.path,true);const f=fitOf(p,this.plan.stop);on=f.on&&Math.abs(p.speed)<.06?on+dt:0;
+  let on=0,again=false;while(true){
+   const dt=yield,p=this.lorry.pose;again=comeAgain(p,this.plan,again);this.signal=signalFor(p,this.plan,this.path,again);this.wheel(dt,this.path,true);const f=fitOf(p,this.plan.stop);on=f.on&&Math.abs(p.speed)<.06?on+dt:0;
    if(on>.35){const byHand=!this.crewDriving;this.letGo();this.signal=null;this.onLorry?.(p,f.bang&&byHand);this.onEvent?.(f.bang&&byHand?'bang':'stopped');this.finish({id:'reverse-1',stage:'reverse',i:0},byHand);return;}
   }
  }
