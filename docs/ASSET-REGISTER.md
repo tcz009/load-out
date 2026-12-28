@@ -3,7 +3,7 @@
 > **Generated file.** Built from `public/assets/asset-manifest.json` by `scripts/generate-asset-register.ts`. Do not edit by hand: change the manifest, then run `npx tsx scripts/generate-asset-register.ts`.
 
 - **Manifest version:** `3.4.42` · schema v1 · target game version `2.2.0` · updated 2026-12-24T14:35:00Z
-- **Assets:** 422 total — 380 production, 1 fallback, 1 placeholder, 40 planned
+- **Assets:** 423 total — 381 production, 1 fallback, 1 placeholder, 40 planned
 - **Runtime entry point:** `src/assets/index.ts` (`assetUrl`, `getAsset`, `loadAsset`, `resolveAsset`, `registerAsset`, `overrideAsset`, `reportAssetFailure`)
 - **Related docs:** [Artwork replacement guide](./ARTWORK-REPLACEMENT-GUIDE.md) · [Artwork requirements / shopping list](./ARTWORK-REQUIREMENTS.md) · [Art style guide](./ART-STYLE-GUIDE.md) · [Research notes](./RESEARCH-ART-PIPELINE.md)
 
@@ -48,14 +48,14 @@ Every replaceable artwork asset has a **stable ID** (never rename it), a display
 | Controls & buttons (`control`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:2 P3:0 |
 | UI panels & frames (`ui`) | 1 | 0 | 0 | 0 | 1 | P0:0 P1:0 P2:0 P3:1 |
 | Character art & Gaffer 3D (`character`) | 4 | 2 | 0 | 0 | 2 | P0:2 P1:0 P2:1 P3:1 |
-| Equipment thumbnails (`equipment`) | 323 | 323 | 0 | 0 | 0 | P0:0 P1:34 P2:289 P3:0 |
+| Equipment thumbnails (`equipment`) | 324 | 324 | 0 | 0 | 0 | P0:0 P1:35 P2:289 P3:0 |
 | Vehicles, liveries & 3D models (`vehicle`) | 31 | 29 | 0 | 0 | 2 | P0:0 P1:16 P2:8 P3:7 |
 | Badges & rewards (`reward`) | 4 | 0 | 0 | 1 | 3 | P0:0 P1:1 P2:2 P3:1 |
 | Loading artwork (`loading`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:1 P2:1 P3:0 |
 | Environment backdrops (`environment`) | 12 | 2 | 0 | 0 | 10 | P0:0 P1:0 P2:12 P3:0 |
 | Promo & social artwork (`promo`) | 3 | 0 | 0 | 0 | 3 | P0:2 P1:0 P2:1 P3:0 |
 | Particle sprites (`particle`) | 2 | 0 | 0 | 0 | 2 | P0:0 P1:0 P2:1 P3:1 |
-| **Total** | **422** | **380** | **1** | **1** | **40** | P0:6 P1:81 P2:323 P3:12 |
+| **Total** | **423** | **381** | **1** | **1** | **40** | P0:6 P1:82 P2:323 P3:12 |
 
 ## 3D model contracts at a glance
 
@@ -203,6 +203,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.vehicle.festival-vip-minibus` | Blacked-out minibus | `production` | P1 | `public/assets/festival-kit/models/festival-vip-minibus.glb` | GLB | 16746 triangles, 6 draw calls, 396076 bytes. |
 | `model.equipment.work-gloves` | Work gloves and sleeve | `production` | P1 | `public/assets/festival-kit/models/work-gloves.glb` | GLB | 2346 triangles for a grip, 484 for the sleeve, 144108 bytes for the file. |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | `public/assets/festival-kit/models/festival-litter.glb` | GLB | 1455 triangles, 8 draw calls, 68048 bytes. |
+| `model.crew.terry` | Terry, site crew | `production` | P1 | `public/assets/models/crew/terry-3a644291.glb` | GLB | 22616 triangles, 2 draw calls, 1201516 bytes. |
 
 ## 1. Brand & logos (`brand`)
 
@@ -1300,6 +1301,7 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | `model.equipment.fork-extensions-stored` | Fork extensions, stored | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/fork-extensions-stored.glb` |
 | `model.equipment.work-gloves` | Work gloves and sleeve | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/work-gloves.glb` |
 | `model.equipment.festival-litter` | Festival litter set | `production` | P1 | 1.0.0 | GLB | `public/assets/festival-kit/models/festival-litter.glb` |
+| `model.crew.terry` | Terry, site crew | `production` | P1 | 1.0.0 | GLB | `public/assets/models/crew/terry-3a644291.glb` |
 
 ### `equipment.thumb.blms-sensor-barrier` — BLMS-style sensor pit barrier
 
@@ -8219,6 +8221,39 @@ Full 3D contracts (physical dimensions, coordinate system, scale, pivot/origin, 
 | Loading points | None. |
 | Connection points | None. |
 | Budget | 1455 triangles, 8 draw calls, 68048 bytes. |
+| Runtime / consumer | Load on demand only. Never precache. |
+
+### `model.crew.terry` — Terry, site crew
+
+- **Status:** `production` · **Priority:** P1 · **Version:** 1.0.0
+- **Location / filename:** `public/assets/models/crew/terry-3a644291.glb` (registry path `assets/models/crew/terry-3a644291.glb`; served from the public root, 1.27 MB)
+- **Purpose:** Site crew person with bones and a talking face, worn over the plain working figure.
+- **Screens:** `car-park-shift`
+- **Format / max size:** GLB · max 1.34 MB · shipped 1.27 MB · aspect/resolution: n/a (3D model — see contract)
+- **Replacement instructions:** Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.
+- **License:** Original LOAD OUT artwork © Cockney Entertainment — project-owned.
+- **Source:** Terry's approved pictures turned into a raw model with Rodin 2.5, then rebuilt, boned and given a face by scripts/crew-3d.
+- **Notes:** If it does not load, the plain figure stays.
+- **Tags:** `crew`, `terry`, `talking-face`
+
+**3D contract — `model.crew.terry`**
+
+| Field | Requirement |
+|---|---|
+| Physical dimensions | 1.83 m tall. |
+| Coordinate system | glTF 2.0 right-handed, +Y up, +Z forward. |
+| Scale | 1 unit = 1 game metre. |
+| Pivot | Ground, between the boots. |
+| Origin | Ground, between the boots. |
+| Animations | None in the file. Moved by src/render/crew-skin.ts. |
+| Bones | 54, Jim's names. |
+| Bones / nodes | Body and Head skins |
+| Materials | Two, colour, roughness and bumps each. |
+| Collision | Not supplied. The plain figure owns it. |
+| Attachments | None. |
+| Loading points | None. |
+| Connection points | None. |
+| Budget | 22616 triangles, 2 draw calls, 1201516 bytes. |
 | Runtime / consumer | Load on demand only. Never precache. |
 
 ## 9. Vehicles, liveries & 3D models (`vehicle`)

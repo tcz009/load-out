@@ -1,0 +1,77 @@
+import { readFileSync } from 'node:fs';
+import * as T from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { makeMojoCrew } from '../src/barrier/mojo-crew-actor';
+import { CREW_SKINS, CrewSkin, readCrewTemplate, type CrewTemplate } from '../src/render/crew-skin';
+import { CrewPose, PUT, STEPS, pickUp, planWalk, putDown, putSeconds, takeSeconds, type StepPoint } from '../src/render/crew-steps';
+import { pedestrianClear } from '../src/render/pedestrian-nav';
+import { ITEMS } from '../src/site-service/car-park-data';
+import { jimV3WithoutPictures } from './jim-v3-fixture';
+
+const DT = 1 / 60, CARRY = { y: 1.3, z: .5 }, AHEAD = .55, V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), near = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+let model: CrewTemplate;
+beforeAll(async () => { model = readCrewTemplate(await new GLTFLoader().parseAsync(jimV3WithoutPictures(readFileSync(new URL(`../public/${CREW_SKINS.terry}`, import.meta.url))), '')); });
+
+/** The worst of every limb over a walk to a mark and a cone set down there, on the finished 3D person. */
+function putOut(way: 'now' | 'old', from: StepPoint, startYaw: number, facing: number) {
+  const crew = makeMojoCrew('crew', 1), a = crew.actors[0], skin = new CrewSkin(a, model), hands = new CrewPose(a), mark = { x: 0, z: 0 }, stand = { x: -Math.sin(facing) * AHEAD, z: -Math.cos(facing) * AHEAD };
+  const worst = { turn: 0, workTurn: 0, side: 0, high: 0, twist: 0, hand: 0, slide: 0, ahead: 9, aside: 0 }, bone = (n: string) => skin.root.getObjectByName(n)!.getWorldPosition(V(0, 0, 0)); let last: { yaw: number; at: T.Vector3; feet: T.Vector3[]; hands: T.Vector3[]; down: boolean[] } | null = null;
+  const frame = (work: boolean) => {
+    hands.update(DT); if (way === 'old') a.pose(0, false, .6, 1, .8, { hands: [V(-.1, .8, .5), V(.1, .8, .5)] }); skin.update(DT); a.root.updateWorldMatrix(true, true);
+    const yaw = a.root.rotation.y, feet = ['toeL', 'toeR'].map(bone), fists = ['handL', 'handR'].map(bone), down = (['L', 'R'] as const).map((s) => (skin as unknown as { feet: Record<string, { down: boolean }> }).feet[s].down);
+    if (last) {
+      const turn = Math.abs(near(last.yaw, yaw)) / DT; worst.turn = Math.max(worst.turn, turn); if (work) worst.workTurn = Math.max(worst.workTurn, turn);
+      feet.forEach((f, i) => { const o = a.root.worldToLocal(f.clone()); worst.side = Math.max(worst.side, Math.abs(o.x)); if (work) worst.high = Math.max(worst.high, f.y); if (work && down[i] && last!.down[i]) worst.slide = Math.max(worst.slide, Math.hypot(f.x - last!.feet[i].x, f.z - last!.feet[i].z) / DT); });
+      fists.forEach((f, i) => { if (work) worst.hand = Math.max(worst.hand, f.distanceTo(last!.hands[i]) / DT); });
+      for (const s of ['L', 'R']) worst.twist = Math.max(worst.twist, Math.abs(near((skin as unknown as { feet: Record<string, { yaw: number }> }).feet[s].yaw, yaw)));
+    }
+    last = { yaw, at: a.root.position.clone(), feet, hands: fists, down };
+  };
+  a.root.position.set(from.x, 0, from.z); a.root.rotation.y = startYaw; hands.ask('carry', .05, [V(-.085, 1.3, .5), V(.085, 1.3, .5)]); for (let i = 0; i < 30; i++) frame(false); last = null;
+  if (way === 'old') { // what the job used to do: straight there, then the whole turn in one frame
+    const long = Math.hypot(stand.x - from.x, stand.z - from.z), n = Math.round(long / 1.55 / DT); for (let i = 0; i <= n; i++) { a.root.position.set(from.x + (stand.x - from.x) * i / n, 0, from.z + (stand.z - from.z) * i / n); a.root.rotation.y = Math.atan2(stand.x - from.x, stand.z - from.z); frame(false); }
+    a.root.rotation.y = facing; for (let i = 0; i < 72; i++) frame(true);
+  } else {
+    const plan = planWalk([from, stand], startYaw, facing), grip = (y: number, z: number, crouch: number, name: string) => hands.ask(name, crouch, [V(-.085, y, z), V(.085, y, z)]);
+    for (let t = 0; t <= plan.seconds + DT; t += DT) { const p = plan.at(t); a.root.position.set(p.x, 0, p.z); a.root.rotation.y = p.yaw; hands.ask('carry', .05, [V(-.085, 1.3, .5), V(.085, 1.3, .5)], p.gone * 9, p.moving); frame(false); }
+    const down = .735 + .07, clear = .735 + .75; let let_ = false;
+    for (let t = 0; t <= putSeconds(true); t += DT) { const p = putDown(t, CARRY, AHEAD, down, clear); grip(p.y, p.z, p.crouch, 'put'); a.root.position.set(stand.x - Math.sin(facing) * p.back, 0, stand.z - Math.cos(facing) * p.back); frame(true);
+      if (p.released && !let_) { let_ = true; const kit = a.root.localToWorld(hands.between(V(0, 0, 0))); expect(kit.y - down).toBeCloseTo(0, 2); expect(Math.hypot(kit.x - mark.x, kit.z - mark.z)).toBeLessThan(.01); const own = a.root.worldToLocal(kit.clone()); worst.ahead = own.z; worst.aside = Math.abs(own.x); } }
+  }
+  skin.dispose(); crew.dispose(); return worst;
+}
+/** No kung fu. */
+const LIMITS = { turn: STEPS.turn + .1, workTurn: .01, side: .36, high: .16, twist: 1, hand: 2.4, slide: .12 };
+
+describe('putting kit down like a person', () => {
+  for (const [name, from, yaw, facing] of [['straight up to it', { x: 0, z: -4 }, 0, 0], ['from the side', { x: -4, z: -1 }, 1.2, .5], ['starting with their back to it', { x: 1, z: -3 }, Math.PI, 0], ['facing back the way they came', { x: 0, z: 3.5 }, Math.PI, 0]] as const) it(`${name}: turns gently, stands still to do it, keeps both feet low and lets go in front`, () => {
+    const w = putOut('now', from, yaw, facing); for (const [k, most] of Object.entries(LIMITS)) expect(w[k as keyof typeof LIMITS], k).toBeLessThan(most); expect(w.ahead).toBeGreaterThan(.4); expect(w.ahead).toBeLessThan(.7); expect(w.aside).toBeLessThan(.02);
+  });
+  it('never leaves a boot behind as they turn away from what they put down', () => { for (const yaw of [-2.8, -1.8, -1, 1, 1.8, 2.8]) expect(putOut('now', { x: 0, z: -4 }, yaw, 0).twist, String(yaw)).toBeLessThan(LIMITS.twist); });
+  it('would have caught the old way: the whole turn in one frame', () => { const w = putOut('old', { x: 0, z: 3.5 }, Math.PI, 0); expect(w.turn).toBeGreaterThan(100); expect(w.workTurn).toBeGreaterThan(LIMITS.workTurn); expect(w.hand).toBeGreaterThan(LIMITS.hand); });
+});
+
+describe('a planned walk', () => {
+  it('stays on the route, never jumps, and ends at rest where and how it was asked to', () => {
+    const route = [{ x: 0, z: 0 }, { x: 0, z: 3 }, { x: 2.5, z: 3 }, { x: 2.5, z: 6 }], plan = planWalk(route, 2, -1.4); let last = plan.at(0);
+    for (let t = DT; t <= plan.seconds; t += DT) { const p = plan.at(t); expect(Math.hypot(p.x - last.x, p.z - last.z)).toBeLessThan(STEPS.pace * DT * 1.05); expect(Math.abs(p.yaw - last.yaw)).toBeLessThan((STEPS.turn + .1) * DT); expect(Math.min(...route.slice(1).map((b, i) => { const a = route[i], l = Math.hypot(b.x - a.x, b.z - a.z), k = Math.min(1, Math.max(0, ((p.x - a.x) * (b.x - a.x) + (p.z - a.z) * (b.z - a.z)) / l / l)); return Math.hypot(p.x - a.x - (b.x - a.x) * k, p.z - a.z - (b.z - a.z) * k); }))).toBeLessThan(.03); last = p; }
+    const end = plan.at(plan.seconds); expect(end.x).toBeCloseTo(2.5, 4); expect(end.z).toBeCloseTo(6, 4); expect(Math.abs(near(end.yaw, -1.4))).toBeLessThan(1e-3); expect(end.moving).toBe(false); expect(plan.seconds).toBeLessThan(9);
+  });
+  it('takes no time when they are already there', () => { expect(planWalk([{ x: 1, z: 1 }, { x: 1, z: 1 }], .5, .5).seconds).toBeLessThan(.02); expect(planWalk([{ x: 1, z: 1 }], .5).seconds).toBeLessThan(.02); });
+});
+
+describe('hands and kit', () => {
+  it('lowers a stack to the ground before letting go, and lifts the rest clear before stepping back', () => {
+    const down = .945, clear = 1.625; let let_ = 0; for (let t = 0; t < putSeconds(true); t += DT) { const p = putDown(t, CARRY, AHEAD, down, clear); if (p.released && !let_) { let_ = t; expect(p.y).toBeCloseTo(down, 3); expect(p.back).toBe(0); } if (p.back > 0 && AHEAD + p.back - p.z < .35) expect(p.y).toBeGreaterThan(clear - .03); }
+    expect(let_).toBeGreaterThan(PUT.lower); const end = putDown(putSeconds(true), CARRY, AHEAD, down, clear); expect(end.y).toBeCloseTo(CARRY.y, 2); expect(end.z).toBeCloseTo(CARRY.z, 2);
+  });
+  it('always ends clear of what was put down, whichever side they came from, so they can walk away', () => {
+    for (const rest of [true, false]) for (let i = 0; i < 48; i++) { const a = (i * Math.PI) / 24, end = putDown(putSeconds(rest), CARRY, AHEAD, .945, rest ? 1.625 : 0), far = AHEAD + end.back; for (const half of [ITEMS.cone, ITEMS.bollard].map((k) => Math.max(k.hx, k.hz))) expect(pedestrianClear({ x: Math.sin(a) * far, z: Math.cos(a) * far }, [{ id: 'kit', x: 0, z: 0, halfX: half, halfZ: half }]), `${i} ${rest}`).toBe(true); }
+  });
+  it('takes hold before anything leaves the rack, and brings it to the carry', () => { const from = { x: .05, y: 1.1, z: .62 }; expect(pickUp(0, from, CARRY).held).toBe(false); expect(pickUp(takeSeconds, from, CARRY)).toMatchObject({ x: 0, held: true }); expect(pickUp(takeSeconds, from, CARRY).y).toBeCloseTo(CARRY.y, 5); });
+  it('never jumps between two kinds of work', () => {
+    const crew = makeMojoCrew('crew', 1), a = crew.actors[0], p = new CrewPose(a); p.ask('free', 0, null); p.update(DT); let last = a.hands.map((h) => h.position.clone()), most = 0;
+    for (const [name, y] of [['carry', 1.3], ['work', .5], ['free', 0]] as const) for (let i = 0; i < 40; i++) { p.ask(name, y === .5 ? .6 : 0, y ? [V(-.1, y, .5), V(.1, y, .5)] : null); p.update(DT); a.hands.forEach((h, n) => { most = Math.max(most, h.position.distanceTo(last[n]) / DT); }); last = a.hands.map((h) => h.position.clone()); } expect(most).toBeLessThan(4.5); crew.dispose();
+  });
+});

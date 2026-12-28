@@ -214,6 +214,12 @@ export interface VoicePlaybackState {
   fallback: VoiceFallbackKind;
 }
 
+/** The same clock while one of the crew is heard, with who it is and the recording being played. */
+export interface CrewPlaybackState extends VoicePlaybackState {
+  speaker: CrewSpeakerId;
+  url: string;
+}
+
 /** Read-only director schedule snapshot for the wiring scheduler. Seconds, monotonic clock. */
 export interface BanterScheduleState {
   mode: BanterFrequency;
@@ -2273,7 +2279,7 @@ export class AudioEngine {
     const token = this.voiceToken;
     const current = this.voiceCurrent;
     if (!this.voicePlaying || !current || current.speaker !== GAFFER_SPEAKER) {
-      this.voiceSmoothedAmplitude = 0;
+      if (!this.crewTalking) this.voiceSmoothedAmplitude = 0;
       return {
         event: null,
         caption: '',
@@ -2289,6 +2295,38 @@ export class AudioEngine {
         fallback: 'none',
       };
     }
+    return this.playbackOf(current);
+  }
+
+  /**
+   * The crew member who can be heard right now, for the mouth of their 3D figure.
+   * Null for Jim, for a line that is only a caption, and whenever the sound is off:
+   * lips never move to nothing. Poll once a frame, as the loudness is smoothed per call.
+   */
+  getCrewPlaybackState(): CrewPlaybackState | null {
+    const current = this.voiceCurrent;
+    if (!current || !this.crewTalking || this.voiceTextOnly || !this.voiceAudio || this.hiddenForVisibility) return null;
+    const { muteAll, masterVolume, voiceVolume } = this.settings;
+    if (muteAll || !(masterVolume > 0) || !(voiceVolume > 0) || (this.voiceRouted && this.ctx?.state !== 'running')) return null;
+    return { ...this.playbackOf(current), speaker: current.speaker as CrewSpeakerId, url: current.url };
+  }
+
+  /** The sound of a crew recording that is being played, to fit mouth shapes to. Null if it cannot be read. */
+  async readCrewClip(url: string): Promise<{ samples: Float32Array; rate: number } | null> {
+    const ctx = this.ctx;
+    if (!ctx || this.disposed || !url.startsWith(this.crewBase)) return null;
+    try {
+      const response = await fetch(url);
+      if (!response.ok) return null;
+      const clip = await ctx.decodeAudioData(await response.arrayBuffer());
+      return { samples: clip.getChannelData(0), rate: clip.sampleRate };
+    } catch {
+      return null;
+    }
+  }
+
+  private playbackOf(current: VoiceDelivery): VoicePlaybackState {
+    const token = this.voiceToken;
     const audible = !this.voiceTextOnly && !!this.voiceAudio;
     let currentTime: number;
     let duration: number;
