@@ -163,7 +163,10 @@ def skinmoves(p,w):
   m=_sm(p,w);m['blink']=squeeze(p);m['blinkL']=squeeze(p,1);m['blinkR']=squeeze(p,-1);m['wink']=m['wink']+squeeze(p,-1,1.5225,m['wink']+.6*m['grin'],.0048);return m
 new=[]
 ha_=np.degrees(np.abs(np.arctan2(SK[:,0],SK[:,2])));hid=((ha_>112)&(SK[:,1]>1.425)&(SK[:,1]<1.500))|((ha_>78)&(SK[:,1]>1.600))|(SK[:,1]>1.634)|(SK[:,1]<1.215);hid[ring<nl+2]=False;ST=ST[~hid[ST].all(1)] # never seen under hair, hat and collar
-new.append([SK,SN,SU,ST,'skin',skinmoves(SK,low)])
+km=skinmoves(SK,low);wq=weld(SK);eq=np.concatenate([wq[ST[:,[0,1]]],wq[ST[:,[1,2]]],wq[ST[:,[2,0]]]]);eq=np.unique(np.sort(eq,1),axis=0);nq=wq.max()+1;dq=np.zeros((nq,3));dq[wq]=km['wink'];fq=np.zeros(nq);np.maximum.at(fq,wq,np.where(ring<3,0,1)*np.exp(-(((SK[:,0]+.026)/.017)**2+((SK[:,1]-1.533)/.026)**2)**2)*(SK[:,2]>.06))
+for _ in range(14):
+  s_=np.zeros((nq,3));c_=np.zeros(nq);np.add.at(s_,eq[:,0],dq[eq[:,1]]);np.add.at(s_,eq[:,1],dq[eq[:,0]]);np.add.at(c_,eq.ravel(),1);dq+=(s_/np.maximum(c_,1)[:,None]-dq)*(.7*fq)[:,None]
+km['wink']=dq[wq];new.append([SK,SN,SU,ST,'skin',km]) # the wink's folds run out softly at the inner corner of the eye
 def spline(pts,n):
   pts=np.array(pts,float);m=len(pts);t=np.linspace(0,m-1,n);i=np.minimum(t.astype(int),m-2);u=(t-i)[:,None];p=lambda k:pts[np.clip(k,0,m-1)];a,b,c_,d=p(i-1),p(i),p(i+1),p(i+2);return .5*(2*b+(c_-a)*u+(2*a-5*b+4*c_-d)*u**2+(3*b-a-3*c_+d)*u**3)
 def loft(C,ra,rb,front,KK,uvr,ridge=None,twist=0):
@@ -187,7 +190,7 @@ def tashmoves(p):
   up_=p+np.array([0,.014,0]);side_=np.array([1,0,1]) # the swelling cheek carries it, out but not up
   tip=np.exp(-((np.abs(p[:,0])-.1149)**2+(p[:,1]-1.466)**2)/.022**2);off=lambda k:p*side_*(k*tip/R_)[:,None]
   mid=np.exp(-(p[:,0]/.060)**2)[:,None];out=ss(.05,.12,np.abs(p[:,0]))[:,None];sg=np.sign(p[:,0])[:,None]
-  return {'jawOpen':np.array([0,.0030,.0010])*mid+np.array([0,-.0035,0])*out,'smile':np.array([0,.0030,0])*mid+np.c_[sg*.0050,np.full(len(p),.0070),np.zeros(len(p))]*out,'mouthNarrow':np.c_[-p[:,0]*.09,np.full(len(p),.001),.005*mid]+off(.0070),'grin':np.array([0,.0080,.0025])*mid+np.c_[sg*.0,np.full(len(p),.0125),np.full(len(p),.002)]*out+loop+fullgrin(up_)+cheekup(up_,1.15)*side_*out,'wink':np.array([0,.0050,0])*ss(.05,.12,-p[:,0])[:,None]+np.array([.0015,.0045,0])*ss(.04,.11,p[:,0])[:,None]+fullwink(up_)+cheekup(up_,1.05,-1)*side_*out+off(.0100*(1-far))}
+  return {'jawOpen':np.array([0,.0030,.0010])*mid+np.array([0,-.0035,0])*out,'smile':np.array([0,.0030,0])*mid+np.c_[sg*.0050,np.full(len(p),.0070),np.zeros(len(p))]*out,'mouthNarrow':np.c_[-p[:,0]*.09,np.full(len(p),.001),.005*mid]+off(.0070),'grin':np.array([0,.0080,.0025])*mid+np.c_[sg*.0,np.full(len(p),.0125),np.full(len(p),.002)]*out+loop+fullgrin(up_)+cheekup(up_,1.15)*side_*out,'wink':np.array([0,.0050,0])*ss(.05,.12,-p[:,0])[:,None]+np.array([.0015,.0045,0])*ss(.04,.11,p[:,0])[:,None]+fullwink(up_)+cheekup(up_,1.05,-1)*side_*out+off(.0125*(1-far))+np.c_[p[:,2],p[:,1]*0,-p[:,0]]*(.060*o_*(1-far))[:,None]}
 # ---- brows: thick, S-shaped and tapered, built of overlapping hairs
 bp=spline([(.0145,1.5925,0,.0006),(.0160,1.5930,0,.0058),(.0195,1.5938,0,.0098),(.0245,1.5948,0,.0124),(.0310,1.5955,0,.0146),(.0470,1.5960,0,.0148),(.0650,1.5935,0,.0142),(.0820,1.5860,0,.0124),(.0960,1.5740,0,.0088),(.1055,1.5600,0,.0044),(.1100,1.5500,0,.0008)],27)
 zz=onface(np.arctan2(bp[:,0],.15)*RT,bp[:,1]);ob=lambda x,y:np.array([(lambda a:outer(np.array([a]),np.array([yy]))[0])(np.arctan2(xx,.145)) for xx,yy in zip(x,y)])
@@ -198,7 +201,7 @@ def browmoves(p,a):
   t=np.clip((np.abs(p[:,0])-.017)/.096,0,1);up=np.array([0,1,0]);arch=np.exp(-((t-.55)/.32)**2)[:,None]
   if a>0:wk=up*(.0100+.0110*arch-.004*(1-ss(0,.3,t))[:,None])
   else: # the wink off the icon: low inner end with a little hook, highest a third in from the outer end
-    ki=np.linspace(-.2,1.2,281);ky=np.interp(ki,[0,.13,.33,.50,.68,.82,1],[-.0410,-.0470,-.0345,-.0175,-.0040,.0005,.0010]);g_=np.exp(-(np.arange(-24,25)*.005/.060)**2);ky=np.convolve(np.pad(ky,24,'edge'),g_/g_.sum(),'valid')
+    ki=np.linspace(-.2,1.2,281);ky=np.interp(ki,[0,.13,.33,.50,.68,.82,1],[-.0440,-.0500,-.0370,-.0185,-.0020,.0050,.0085]);g_=np.exp(-(np.arange(-24,25)*.005/.060)**2);ky=np.convolve(np.pad(ky,24,'edge'),g_/g_.sum(),'valid')
     wk=np.c_[np.full(len(p),.0060)*(1-ss(0,.6,t)),np.interp(t,ki,ky),.0040-.0010*t]
   return {'browUp':up*(.0130+.004*arch),'browDown':np.c_[-np.sign(p[:,0])*.004,-.0125+.004*t,np.zeros(len(p))],'wink':wk}
 for x in br:
@@ -366,7 +369,7 @@ collar()
 def hand(): # smooth fingers, and a proper thumb on the hand he holds up: shorter, rounder, bent back a little
   bq=g.j['meshes'][0]['primitives'][0];at=bq['attributes'];V={k:g.get(v) for k,v in at.items()};T=g.get(bq['indices']).ravel().reshape(-1,3).astype(int);sk=g.j['skins'][0];nm=[g.j['nodes'][k]['name'] for k in sk['joints']];ib=g.get(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1).astype(float);bp=np.linalg.inv(ib)[:,:3,3]
   P=V['POSITION'].astype(float);J_=V['JOINTS_0'].astype(int);wd=V['WEIGHTS_0'].dtype;full_=1. if wd==np.float32 else float(np.iinfo(wd).max);W_=V['WEIGHTS_0'].astype(float)/full_;U=V['TEXCOORD_0'].astype(float);dom=J_[np.arange(len(P)),W_.argmax(1)]
-  isin=lambda *k:np.isin(dom,[nm.index(x) for x in k]);th=isin('thumb2.R','thumb3.R');sel=np.where(th[T].all(1))[0];keep=np.delete(T,sel,0);w0=weld(P)
+  isin=lambda *k:np.isin(dom,[nm.index(x) for x in k]);th=isin('hand.R',*[f'{x}{i}.R' for x in('thumb','index','middle','ring','pinky') for i in(1,2,3) if f'{x}{i}.R' in nm]);sel=np.where(th[T].all(1))[0];keep=np.delete(T,sel,0);w0=weld(P)
   ek=np.sort(np.concatenate([w0[T[:,[0,1]]],w0[T[:,[1,2]]],w0[T[:,[2,0]]]]),1);inn=np.sort(np.concatenate([w0[T[sel][:,[0,1]]],w0[T[sel][:,[1,2]]],w0[T[sel][:,[2,0]]]]),1);tot={};own={}
   for a,b in ek.tolist():tot[a,b]=tot.get((a,b),0)+1
   for a,b in inn.tolist():own[a,b]=own.get((a,b),0)+1
