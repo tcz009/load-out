@@ -15601,7 +15601,7 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "KerbPoint",
-        "budget": "14209 triangles, 6 draw calls, 329552 bytes.",
+        "budget": "14269 triangles, 6 draw calls, 330968 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/festival-vip-saloon.glb"
@@ -15644,7 +15644,7 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "KerbPoint",
-        "budget": "15265 triangles, 6 draw calls, 362476 bytes.",
+        "budget": "15325 triangles, 6 draw calls, 363892 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/festival-vip-limo.glb"
@@ -15687,7 +15687,7 @@ export const ASSET_MANIFEST: AssetManifest = {
         "attachments": "None.",
         "loadingPoints": "None.",
         "connectionPoints": "KerbPoint",
-        "budget": "17202 triangles, 6 draw calls, 406364 bytes.",
+        "budget": "16746 triangles, 6 draw calls, 396076 bytes.",
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/festival-kit/models/festival-vip-minibus.glb"
