@@ -72,4 +72,10 @@ describe('crew does it',()=>{
  for(const [id,x,z,heading] of [[1,1.355,.336,-2.454],[1,1.461,-.025,-2.564],[2,1.993,-.405,-1.545],[2,5.152,-1.511,-2.123],[3,6.903,1.206,-2.154],[3,12.209,-.294,-2.307]] as const)it('gets the trolley out again when it is taken over jammed, shift '+id+' at '+x,()=>{
   const j=new TrussJob(at(id)),a=new TrussAssist();Object.assign(j.push!.pose,{x,z,heading});let t=0;for(;t<90&&!j.save.step;t+=1/40)j.update(1/40,a.next(1/40,j));expect(j.save.step,JSON.stringify(j.push?.pose)).toBe(1);expect(j.save.tally.bumps).toBeLessThan(4);
  });
+ // The hand gives its whole stroke to the first small step of each picture; a slow phone draws few of them.
+ for(const fps of [60,30,12,3.5])it('runs out as much cable as the stroke is long, never faster than it can go, at '+fps+' pictures a second',()=>{
+  const j=new TrussJob(at(3,stepOf(3,'cable'))),from=j.cable!.at,stroke=5,frames=Math.max(1,Math.round(.4*fps));let quickest=0;
+  for(let f=0;f<Math.ceil(2.4*fps);f++){let left=1/fps,first=true;while(left>1e-6){const dt=Math.min(1/40,left),was=j.cable!.at;j.update(dt,input({drag:{x:first&&f<frames?stroke/frames:0,y:0}}));quickest=Math.max(quickest,(j.cable!.at-was)/dt);left-=dt;first=false;}}
+  expect(j.cable!.at-from).toBeCloseTo(stroke,1);/* the hand is a soft spring: a hair over while it catches up */expect(quickest).toBeLessThan(4.1);
+ });
 });

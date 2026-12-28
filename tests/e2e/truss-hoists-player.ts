@@ -51,6 +51,32 @@ class Pusher{
   const most=Math.max(.3,.4/(span+delay)/1.35);return this.held={...STILL,steer:steer/n,throttle:clamp(throttle/n,-most,most)};
  }
 }
+/** One finger on the hoist levers, in the page itself. Over a slow line each look
+ * and each move is a second old, and the truss is past the line before the finger
+ * lets go; a person sees it and lets go in the same moment. It works from what
+ * the scene publishes, one drawn picture at a time, and it can only touch what is
+ * on top at that spot: a covered lever fails. Runs for a few seconds, or until
+ * the step is done, and always lets go at the end. */
+function workLevers(root:HTMLElement|SVGElement,o:{/** how many steps were done when it was sent */done:string;to:number;call:boolean;seconds:number}):Promise<void>{
+ return new Promise((ok,no)=>{
+  const id=11,d=root.dataset,until=performance.now()+o.seconds*1000,clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n));let on='',clock=Number(d.clock),span=.03,x=0,y=0;
+  const send=(type:string,to:EventTarget)=>to.dispatchEvent(new PointerEvent(type,{pointerId:id,pointerType:'touch',isPrimary:true,button:type==='pointermove'?-1:0,buttons:type==='pointerup'?0:1,clientX:x,clientY:y,bubbles:true,cancelable:true}));
+  const lift=()=>{if(on){send('pointerup',root.querySelector(on)??window);on='';}};
+  const top=(el:Element)=>{const b=el.getBoundingClientRect();x=b.x+b.width/2;y=b.y+b.height/2;const t=document.elementFromPoint(x,y);if(!t||!el.contains(t))throw new Error('Covered: '+(el.getAttribute('aria-label')??el.className)+' is under '+(t?.className??'nothing'));return {t,b};};
+  const pull=(sel:string,v:number)=>{const el=root.querySelector(sel)!;if(on!==sel){lift();const {t}=top(el);on=sel;/* the knob lies over the buttons and lets a touch through to them */send('pointerdown',t);}const b=el.getBoundingClientRect();y=b.y+b.height/2-Math.sign(v)*Math.min(1.2,Math.abs(v)**(1/1.3)*.88+.12)*b.height*.25;send('pointermove',root.querySelector(on)!);};
+  const see=()=>{try{
+   if(d.done!==o.done||d.phase!=='work'||performance.now()>until){lift();return ok();}
+   const now=Number(d.clock);if(now!==clock){span+=(clamp(now-clock,0,1)-span)*.3;clock=now;
+    if(d.under==='true'||d.coming==='true'){lift();const horn=root.querySelector<HTMLElement>('[data-pt=horn]');if(o.call&&d.under!=='true'&&horn?.offsetParent)top(horn).t.dispatchEvent(new MouseEvent('click',{detail:1,clientX:x,clientY:y,bubbles:true,cancelable:true}));}
+    else{
+     // The big lever for the climb, then each hoist by itself; the furthest out first.
+     const h=d.hoists!.split(',').map(Number),mean=h.reduce((a,b)=>a+b,0)/h.length,left=o.to-mean,pace=(m:number)=>clamp(m/(span*4+.3)/.36,-1,1),near=Math.abs(left)<.16,want=h.map(v=>(near?o.to:mean)-v),i=want.reduce((b,v,k)=>Math.abs(v)>Math.abs(want[b])?k:b,0),own=/data-hoist="(\d)"/.exec(on),pick=own&&Math.abs(want[Number(own[1])])>.014?Number(own[1]):Math.abs(want[i])>(near?.026:.07)?i:-1;
+     if(pick>=0){const v=clamp(pace(want[pick]),-.8,.8);pull('.th-lever [data-hoist="'+pick+'"]',Math.abs(v)<.08?Math.sign(want[pick])*.08:v);}else if(!near)pull('.pt-levers .pt-lift',pace(left));else lift();
+    }}
+   requestAnimationFrame(see);
+  }catch(e){lift();no(e);}};see();
+ });
+}
 /** Plays the shift that is open, start to finish, the way a person does: the
  * stick for the trolley, a drag across the picture for pins, hoists, lights and
  * cable, the round buttons for hammer, clip and hold, and one finger on one hoist
@@ -60,7 +86,6 @@ export async function playShift(page:Page,on:(beat:Beat,n:number)=>Promise<void>
  const p=await Player.sit(page),job=page.locator('.truss-hoists'),end=Date.now()+limit,canvas=await p.box('canvas'),seen=new Set<string>();let pusher:Pusher|null=null,key='',still='',since=0,s=await p.look(),home={cx:0,cy:0};since=s.clock;
  const tell=async(b:Beat,n:number)=>{const k=b+n;if(!seen.has(k)){seen.add(k);await p.lift();await on(b,n);s=await p.look();}};
  const drag=async(dx:number,dy:number)=>{dx=clamp(dx,-canvas.width*.4,canvas.width*.4);dy=clamp(dy,-canvas.height*.16,canvas.height*.16);const x=canvas.cx-dx/2,y=canvas.y+canvas.height*.42-dy/2;await p.down('canvas',x,y);for(let i=1;i<=4;i++){await p.move(x+dx*i/4,y+dy*i/4);await p.look();}await p.lift();await p.wait(.5);};
- const lever=async(sel:string,v:number)=>{const b=await p.box(sel),n=Math.abs(v)**(1/1.3)*.88+.12,y=b.cy-Math.sign(v)*Math.min(1.2,n)*b.height*.25;if(p.on!==sel)await p.down(sel,b.cx,b.cy);await p.move(b.cx,y);};
  try{for(;Date.now()<end;s=await p.look()){
   const d=s.data;if(d.phase==='result'){await p.lift();await tell('finale',0);return;}
   const id=Number(d.shift) as 1|2|3,plan=SHIFTS[id-1],done=Number(d.done),step=stepsOf(plan)[done];if(key!==id+'.'+done){key=id+'.'+done;await p.lift();pusher=null;}
@@ -86,11 +111,8 @@ export async function playShift(page:Page,on:(beat:Beat,n:number)=>Promise<void>
    if(miss>f.spot*(grip>0?.95:.5)){await p.lift();await drag((wp-pan)/a,(wt-tilt)/a);}else if(p.on!=='.th-hold'){const b=await p.box('.th-hold');await p.down('.th-hold',b.cx,b.cy);}
   }else if(step.do==='cable'){await tell('cable',n);await drag(canvas.width*.75,0);}
   else{
-   const h=nums(d.hoists);if(!h.length)continue;const lead=p.span+p.delay,to=(step.do==='float'?WORK:plan.trim)+.012,mean=h.reduce((a,b)=>a+b,0)/h.length,left=to-mean,pace=(m:number)=>clamp(m/(lead*2+.3)/.36,-1,1);if(mean>(step.do==='float'?.7:3))await tell(step.do,n);
-   if(d.under==='true'||d.coming==='true'){await p.lift();if(step.do==='fly'&&d.under!=='true'&&await job.locator('[data-pt=horn]').isVisible())await p.tap('[data-pt=horn]');await p.wait(.12);continue;}
-   // The big lever for the climb, then each hoist by itself; the furthest out first.
-   const near=Math.abs(left)<.16,want=h.map(v=>(near?to:mean)-v),i=want.reduce((b,v,k)=>Math.abs(v)>Math.abs(want[b])?k:b,0),own=/data-hoist="(\d)"/.exec(p.on??''),pick=own&&Math.abs(want[Number(own[1])])>.014?Number(own[1]):Math.abs(want[i])>(near?.026:.07)?i:-1;
-   if(pick>=0){const v=clamp(pace(want[pick]),-.8,.8);await lever('.th-lever [data-hoist="'+pick+'"]',Math.abs(v)<.08?Math.sign(want[pick])*.08:v);}else if(!near)await lever('.pt-levers .pt-lift',pace(left));else await p.lift();
+   const h=nums(d.hoists);if(!h.length)continue;const mean=h.reduce((a,b)=>a+b,0)/h.length;if(mean>(step.do==='float'?.7:3))await tell(step.do,n);
+   await p.lift();await job.evaluate(workLevers,{done:d.done,to:(step.do==='float'?WORK:plan.trim)+.012,call:step.do==='fly',seconds:4});
   }
  }}finally{await p.leave();}
  throw new Error('Out of time: '+JSON.stringify((await p.look()).data));

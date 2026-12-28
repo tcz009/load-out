@@ -23,7 +23,7 @@ export type LampWork={slide:SlideHand;hand:LampHand|null};
 const round=(n:number)=>Math.round(n*1e4)/1e4;
 export class TrussJob{
  readonly plan:ShiftPlan;readonly steps:Step[];events:JobEvent[]=[];time=0;
- push:PushMotion|null=null;/** 0 to 1 while a length is being set down */setting=0;pin:PinHand|null=null;hook:SlideHand|null=null;light:LampWork|null=null;cable:SlideHand|null=null;rig:HoistRig;
+ push:PushMotion|null=null;/** 0 to 1 while a length is being set down */setting=0;pin:PinHand|null=null;hook:SlideHand|null=null;light:LampWork|null=null;cable:SlideHand|null=null;/** metres of cable the hand has pulled that have still to run out */private owed=0;rig:HoistRig;
  /** 0 to 1 while it hangs still at the right height */look=0;/** somebody is under it and nothing will move */stopped=false;held=0;private again=0;private fright=false;
  readonly walkers:{who:Crosser;during:'lay'|'fly'}[];private fixed:Solid[]=[];private above:Solid[];
  constructor(readonly save:TrussSave){
@@ -50,7 +50,7 @@ export class TrussJob{
  get coming(){return this.walkers.some(w=>w.during==='fly'&&this.active(w)&&w.who.walking&&!underRun(this.plan,w.who)&&[.5,1,1.6,2.2].some(d=>underRun(this.plan,w.who.ahead(d))));}
  active(w:{during:'lay'|'fly'}){const d=this.step?.do;return w.during==='lay'?d==='lay':d==='fly'&&this.rig.height(this.rig.middle)>HEAD;}
  private begin(){
-  const s=this.step,p=this.plan,t=this.save;this.push=null;this.pin=null;this.hook=null;this.light=null;this.cable=null;this.setting=0;this.look=0;this.stopped=false;this.fright=false;
+  const s=this.step,p=this.plan,t=this.save;this.push=null;this.pin=null;this.hook=null;this.light=null;this.cable=null;this.owed=0;this.setting=0;this.look=0;this.stopped=false;this.fright=false;
   this.fixed=solidsOf(p,this.laid);if(!s)return;
   if(s.do==='lay')this.push=new PushMotion(p.lengths[s.length],trolleyStart(p,s.length));
   if(s.do==='pin')this.pin=new PinHand(p.pin,s.corner,t.pin);
@@ -75,7 +75,7 @@ export class TrussJob{
    for(const what of this.pin!.step(dt,i)){this.events.push({kind:'pin',what});if(what==='glance')t.glances++;if(what==='refused')t.refused++;if(what==='clipped'){this.finish();return;}}this.save.pin=this.pin!.depth;
   }else if(s.do==='hook'){if(this.hook!.step(dt,i.drag.x,i.hold)){this.save.hookMiss.push(round(this.hook!.miss));this.finish();}}
   else if(s.do==='lamp')this.stepLamp(dt,i,s.lamp);
-  else if(s.do==='cable'){this.cable!.step(dt,Math.max(-4*dt,Math.min(4*dt,i.drag.x)),false);if(this.cable!.at>=this.cableEnds.to-.12)this.finish();}
+  else if(s.do==='cable'){/* It runs at its own speed after the hand, so a quick stroke is worth as much as a slow one on any phone. */const run=this.cableEnds.to-this.cable!.at;this.owed=Math.max(-1,Math.min(run+.1,this.owed+i.drag.x));const go=Math.max(-4*dt,Math.min(4*dt,this.owed));this.owed-=go;this.cable!.step(dt,go,false);if(this.cable!.at>=this.cableEnds.to-.12)this.finish();}
   else this.stepHoists(dt,i);
  }
  private stepLay(dt:number,i:JobInput,length:number){
