@@ -82,7 +82,7 @@ def curls(c, outside, grow):
     for s in (1, -1):
         for x, y, top, end, r, turns, ph, thick, *only in c['each']: # how thick at the root; a last number of 1 or -1 is one side only
             if only and only[0] != s: continue
-            T = np.linspace(0, 1, 34); mid = np.array([outside(grow([s * x, y, top + (end - top) * t]), r + .005) for t in T]); pad = np.pad(mid, ((5, 5), (0, 0)), 'edge'); mid = np.mean([pad[k:k + len(T)] for k in range(11)], axis=0) # a soft line down beside the face, and the ringlet goes round it
+            T = np.linspace(0, 1, 14 + round((6 if thick > .003 else 11) * turns)); mid = np.array([outside(grow([s * x, y, top + (end - top) * t]), r + .005) for t in T]); pad = np.pad(mid, ((5, 5), (0, 0)), 'edge'); mid = np.mean([pad[k:k + len(T)] for k in range(11)], axis=0) # a soft line down beside the face, and the ringlet goes round it
             path = [m + np.array([s * math.cos(a), math.sin(a) * .7, 0]) * r * min(1, .35 + t * 1.6) * (1 - .35 * t ** 3) for t, m in zip(T, mid) for a in [ph + (t + .035 * math.sin(t * 9 + ph)) * turns * 2 * math.pi]]
             p.tube(path, lambda t: thick * (1 - .82 * t ** 1.5) * min(1, .6 + t * 4), c['colour'], 6 if thick > .004 else 4)
     return p
@@ -107,7 +107,9 @@ def make_kit(C, P, me, W, G, grow, to, SCALE, SOLE, out, log):
         m = bpy.data.meshes.new(name); m.from_pydata(p.v, [], p.f); col = np.array(p.c); b = bmesh.new(); b.from_mesh(m); lay = b.faces.layers.int.new('c')
         for i, f in enumerate(b.faces): f[lay] = i
         bmesh.ops.remove_doubles(b, verts=b.verts, dist=1e-5); bmesh.ops.triangulate(b, faces=b.faces); b.to_mesh(m); which = [f[lay] for f in b.faces]; b.free()
-        m.polygons.foreach_set('use_smooth', [True] * len(m.polygons)); m.set_sharp_from_angle(angle=math.radians(42)); N = np.array([q.vector[:] for q in m.corner_normals]); L = np.array([l.vertex_index for l in m.loops]); V = np.array([v.co[:] for v in m.vertices]); cc = np.repeat(col[which], 3, 0)
+        m.polygons.foreach_set('use_smooth', [True] * len(m.polygons)); name == 'curls' or m.set_sharp_from_angle(angle=math.radians(42)); N = np.array([q.vector[:] for q in m.corner_normals]); L = np.array([l.vertex_index for l in m.loops]); V = np.array([v.co[:] for v in m.vertices]);
+        if name == 'curls': soft = C['curls'].get('soft', 0); q = V[L]; away = np.stack([np.sign(q[:, 0]), np.full(len(q), -.55), np.full(len(q), .15)], 1); N = N * (1 - soft) + away / np.linalg.norm(away, axis=1, keepdims=True) * soft; N /= np.linalg.norm(N, axis=1, keepdims=True) # lit as one soft lock of hair, not as separate shiny ropes
+        cc = np.repeat(col[which], 3, 0)
         key = np.concatenate([L[:, None], (N * 50).round(), (cc * 999).round()], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
         arr['P'].append(to(V[L[first]] - np.array([0, 0, SOLE])) * SCALE); arr['N'].append(to(N[first])); arr['C'].append(cc[first]); arr['W'].append(np.tile(w, (len(first), 1))); arr['T'].append(inv.reshape(-1, 3) + n0); n0 += len(first); log('kit', name, len(m.polygons), 'triangles')
-    np.savez(out, **{k: np.concatenate(v) for k, v in arr.items()})
+    np.savez(out, rough=C.get('kitRough', .48), **{k: np.concatenate(v) for k, v in arr.items()})

@@ -7,6 +7,8 @@ import {litterCounts} from './litter';
 import {rideState} from './vip-rides';
 import {monitoringStatus} from './monitoring';
 import type {CrewMoment} from '../game/crew-chat';
+import type {AudioEngine} from '../game/audio';
+import {FestivalCrew} from './festival-crew';
 import * as T from 'three';
 import type {CreativeDraft} from '../venues/creative-plan';
 import {setText} from '../ui/steady-text';
@@ -14,6 +16,7 @@ export class LivingPanel {
  readonly element=document.createElement('section');
  private scene?:LivingScene;
  private state?:LivingState;
+ private crew?:FestivalCrew;
  private project='';
  private speed:LivingSave['speed']=1;
  private lastTick=0;
@@ -24,7 +27,7 @@ export class LivingPanel {
  private managerMessage='';
  private monitoringItems:CreativeDraft['items']=[];
  private monitoringAcknowledged=-1;
- constructor(private parent:T.Group,private scenic:(visible:boolean)=>void,private focus:(target:T.Vector3,heading?:number)=>void,private gates:(poses:readonly EntrancePoseEntry[])=>void=()=>{},private chat:(moment:CrewMoment<'festival'>)=>void=()=>{}){
+ constructor(private parent:T.Group,private scenic:(visible:boolean)=>void,private focus:(target:T.Vector3,heading?:number)=>void,private gates:(poses:readonly EntrancePoseEntry[])=>void=()=>{},private chat:(moment:CrewMoment<'festival'>)=>void=()=>{},private audio?:Pick<AudioEngine,'getCrewPlaybackState'|'readCrewClip'>,private redraw:()=>void=()=>{}){
   this.element.className='ce-living';this.element.hidden=true;
   this.element.innerHTML='<div class="lf-heading"><div><small>PRIVATE BETA · PRACTICE</small><strong>Living festival</strong></div><button type="button" data-lf="toggle">Start preview</button></div><p data-lf="intro">Watch autonomous crew and guests at your installed stage. Optional five-minute game simulation; no extra cost or payout.</p><button type="button" data-lf="manager-start">Start manager shift</button><div data-lf="controls" hidden><p data-lf="stats"></p><details class="lf-manager" data-lf="experience-panel" hidden><summary data-lf="experience-score">Visitor experience</summary><p data-lf="experience-stats"></p><small data-lf="experience-kit"></small><small data-lf="experience-visits"></small></details><p data-lf="admission" hidden aria-live="polite"></p><button data-lf="gate-view" type="button" hidden>Find gate in 3D</button><p data-lf="cleaning" hidden aria-live="polite"></p><p data-lf="vip" hidden aria-live="polite"></p><section data-lf="monitoring-panel" class="lf-manager" hidden><strong>Virtual BLMS</strong><p data-lf="monitoring" aria-live="polite"></p><button data-lf="monitoring-ack" type="button" hidden>Review game link</button><small>Fictional link indicators only; not real pressure or safety monitoring.</small></section><div class="lf-speeds" aria-label="Festival time"><button type="button" data-lf-speed="0">Pause</button><button type="button" data-lf-speed="1">1×</button><button type="button" data-lf-speed="2">2×</button><button type="button" data-lf-speed="4">4×</button></div><section class="lf-manager" data-lf="manager" hidden><div class="lf-manager-head"><strong>Show control</strong><span data-lf="score"></span></div><p data-lf="manager-summary"></p><label>Radio call<select data-lf="call" aria-label="Open radio call"></select></label><p data-lf="call-detail"></p><label>Assign crew<select data-lf="assign-person" aria-label="Assign crew"></select></label><button type="button" data-lf="dispatch">Dispatch crew</button><p data-lf="manager-msg" role="status"></p><details class="lf-job-log"><summary>All radio calls</summary><ul data-lf="job-log"></ul></details></section><label>Inspect a person<select data-lf="person" aria-label="Festival person"></select></label><p data-lf="task"></p><button type="button" data-lf="focus">Find person in 3D</button><small>Game-only people, not real event safety guidance.</small></div>';
   this.element.querySelector('[data-lf=call]')!.addEventListener('change',()=>this.renderManager());
@@ -69,7 +72,7 @@ export class LivingPanel {
   this.render();
  }
  setFilmMode(active:boolean){this.suspended=active;this.element.inert=active;if(this.scene){this.scene.group.visible=!active;this.scenic(active);}}
- private start(state:LivingState){this.monitoringAcknowledged=-1;this.state=state;this.updateGates(0,true);this.scene=new LivingScene(state);this.parent.add(this.scene.group);this.scenic(false);this.accumulator=0;const select=this.element.querySelector<HTMLSelectElement>('[data-lf=person]')!;select.replaceChildren(...state.people.map(p=>new Option(p.name+' · '+p.role,p.id)));select.value=this.selected;this.managerMessage='';const assign=this.element.querySelector<HTMLSelectElement>('[data-lf=assign-person]')!;assign.replaceChildren(new Option('Choose crew',''),...state.people.filter(p=>p.kind==='crew').map(p=>new Option(p.name+' · '+p.role,p.id)));}
+ private start(state:LivingState){this.monitoringAcknowledged=-1;this.state=state;this.updateGates(0,true);this.crew=this.audio&&new FestivalCrew(this.audio,()=>{if(this.scene&&this.state)this.scene.update(this.state.ticks*STEP_SECONDS+this.accumulator,false,this.accumulator/STEP_SECONDS);this.redraw();});this.scene=new LivingScene(state,this.crew);this.parent.add(this.scene.group);this.scenic(false);this.accumulator=0;const select=this.element.querySelector<HTMLSelectElement>('[data-lf=person]')!;select.replaceChildren(...state.people.map(p=>new Option(p.name+' · '+p.role,p.id)));select.value=this.selected;this.managerMessage='';const assign=this.element.querySelector<HTMLSelectElement>('[data-lf=assign-person]')!;assign.replaceChildren(new Option('Choose crew',''),...state.people.filter(p=>p.kind==='crew').map(p=>new Option(p.name+' · '+p.role,p.id)));}
  private render(){
   const state=this.state;this.element.querySelector<HTMLElement>('[data-lf=controls]')!.hidden=!state;
   this.element.querySelector<HTMLElement>('[data-lf=manager-start]')!.hidden=!!state;
@@ -131,17 +134,18 @@ export class LivingPanel {
   const s=this.state;if(!s)return [];const done=(id:string)=>!!s.manager?.jobs.some(j=>j.id===id&&j.status==='complete');
   return ([['gates',!!s.admission?.enabled],['stage-done',done('stage')],['site-done',done('site')],['end',s.ticks>=MAX_TICKS]] as const).filter(([,yes])=>yes).map(([m])=>m);
  }
- tick(dt:number,time:number,reduced:boolean,camera?:T.PerspectiveCamera){
+ tick(dt:number,time:number,reduced:boolean,camera?:T.PerspectiveCamera,dots=0){
   if(!this.suspended&&camera)this.scene?.view(camera);
-  if(this.suspended||!this.state||!this.scene||this.speed===0||this.state.ticks>=MAX_TICKS)return false;
+  if(this.suspended||!this.state||!this.scene)return false;
+  if(this.speed===0||this.state.ticks>=MAX_TICKS)return !!this.crew?.rest(dt,!!this.audio?.getCrewPlaybackState(),camera,dots);
   this.accumulator+=dt*this.speed;const before=this.milestones();
   while(this.accumulator>=STEP_SECONDS){stepLiving(this.state);this.accumulator-=STEP_SECONDS;}
   for(const m of this.milestones())if(!before.includes(m))this.chat(m);
-  this.scene.update(this.state.ticks*STEP_SECONDS+this.accumulator,reduced,this.accumulator/STEP_SECONDS);this.updateGates(this.accumulator/STEP_SECONDS,reduced);this.scenic(false);
+  this.scene.update(this.state.ticks*STEP_SECONDS+this.accumulator,reduced,this.accumulator/STEP_SECONDS,dt,this.speed);this.crew?.update(dt,camera,dots);this.updateGates(this.accumulator/STEP_SECONDS,reduced);this.scenic(false);
   if(time-this.lastTick>.4){this.render();this.lastTick=time;this.save();}
   return true;
  }
  save(){if(!this.state)return;try{const data:LivingSave={version:this.state.manager?2:1,signature:this.state.signature,ticks:this.state.ticks,speed:this.speed,...(this.state.admission?{admission:true as const}:{}),...(this.state.experience?{experience:true as const}:{}),...(this.state.manager?{commands:this.state.manager.commands}:{})};localStorage.setItem(this.storageKey,JSON.stringify({...data,monitoringAcknowledged:this.monitoringAcknowledged}));}catch{/* storage failure never alters the event */}}
- clear(){this.scene?.dispose();this.scene=undefined;this.state=undefined;this.updateGates(0,true);delete this.element.dataset.ticks;delete this.element.dataset.moving;this.scenic(true);}
+ clear(){this.crew?.dispose();this.crew=undefined;this.scene?.dispose();this.scene=undefined;this.state=undefined;this.updateGates(0,true);delete this.element.dataset.ticks;delete this.element.dataset.moving;this.scenic(true);}
  dispose(){this.save();this.clear();}
 }

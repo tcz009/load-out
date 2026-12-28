@@ -17097,6 +17097,48 @@ export const ASSET_MANIFEST: AssetManifest = {
         "runtime": "Load on demand only. Never precache."
       },
       "path": "assets/models/crew/terry-3a644291.glb"
+    },
+    {
+      "id": "model.crew.maya",
+      "displayName": "Maya, stage manager",
+      "category": "equipment",
+      "kind": "model",
+      "format": "glb",
+      "status": "production",
+      "priority": "P1",
+      "maxBytes": 1500000,
+      "screens": [
+        "living-festival"
+      ],
+      "purpose": "Stage manager with bones and a talking face, worn over the plain working figure in the Living festival.",
+      "replacement": "Rebuild with scripts/crew-3d/make.sh. Keep the bone and face shape names.",
+      "version": "1.0.0",
+      "license": "Original LOAD OUT artwork © Cockney Entertainment — project-owned.",
+      "source": "Maya's approved pictures turned into a raw model with Rodin 2.5, given a new head from Terry's, then rebuilt, boned and given a face by scripts/crew-3d.",
+      "tags": [
+        "crew",
+        "maya",
+        "talking-face"
+      ],
+      "notes": "If it does not load, the plain figure stays.",
+      "model": {
+        "physicalDimensions": "1.78 m tall in the hard hat.",
+        "coordinateSystem": "glTF 2.0 right-handed, +Y up, +Z forward.",
+        "scale": "1 unit = 1 game metre.",
+        "pivot": "Ground, between the boots.",
+        "origin": "Ground, between the boots.",
+        "animations": "None in the file. Moved by src/render/crew-skin.ts.",
+        "bones": "54, Jim's names.",
+        "nodes": "Body, Head and Kit skins, with a lighter far figure",
+        "materials": "Three: body, head, and plain-coloured kit (hat, curls, headset, radio).",
+        "collision": "Not supplied. The plain figure owns it.",
+        "attachments": "None.",
+        "loadingPoints": "None.",
+        "connectionPoints": "None.",
+        "budget": "33692 triangles, 3 draw calls, 1490732 bytes.",
+        "runtime": "Load on demand only. Never precache."
+      },
+      "path": "assets/models/crew/maya-fee59f4d.glb"
     }
   ]
 };

@@ -19,7 +19,7 @@ def paint(S, C, lin, line, raw, col, at, nor, rough, ao, inside, front):
     for f in S['freckles']:
         for _ in range(f['n']):
             a, q = rng.uniform(0, 6.28), f['r'] * math.sqrt(rng.uniform()); p = front(f['at'][0] + math.cos(a) * q, f['at'][1] + math.sin(a) * q * f.get('flat', .6)); size = rng.uniform(.0009, .0019)
-            over(1 - ss(size * .4, size * 1.35, np.linalg.norm(at - np.array(p), axis=-1)), S['freckle'], rng.uniform(.35, .65))
+            over(1 - ss(size * .4, size * 1.35, np.linalg.norm(at - np.array(p), axis=-1)), S['freckle'], rng.uniform(*S.get('strength', (.35, .65))))
     q = S['lips']; ml, hl = (C['mouth']['to'] + C['mouth']['from']) / 2, (C['mouth']['to'] - C['mouth']['from']) / 2; u = np.clip(np.abs(X - ml) / (hl * q['wide']), 0, 1); gap = Z - line(X); soft = .0011
     up = q['up'] * (1 - u ** 1.9) ** .9 * (1 - .13 * np.exp(-(u / .13) ** 2)); dn = q['down'] * (1 - u ** 2.1) ** .8; on = (u < 1) * facing
     over((1 - ss(up - soft, up + soft, gap)) * (gap >= 0) * on, q['top'], .95); over((1 - ss(dn - soft, dn + soft, -gap)) * (gap < 0) * on, q['low'], .95)

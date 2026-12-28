@@ -17,6 +17,8 @@ test('living festival on the actual park, pause, inspect, resume and finish with
  const previous=await ledgerState(page);
  await operation(root,'open').click();await expect(panel).toBeVisible();await panel.getByRole('button',{name:'Start preview'}).click();
  await expect(panel.locator('[data-lf=stats]')).toContainText('4 crew · 12 guests');
+ // Maya's finished 3D body takes over from the shared figure as soon as it has loaded.
+ await expect.poll(()=>page.evaluate(()=>(window as any).__loadout.venueJob.living.crew.has('person-1')),{timeout:60000}).toBe(true);
  await panel.getByRole('button',{name:'4×'}).click();
  await expect.poll(async()=>Number(await panel.getAttribute('data-ticks')),{timeout:15000}).toBeGreaterThan(15);
  await expect.poll(async()=>Number(await panel.getAttribute('data-moving')),{timeout:15000}).toBeGreaterThan(0);
