@@ -52,7 +52,7 @@ export class ToiletJob{
  private arrive(){
   const stage=stageOf(this.state);if(stage?.crew==='toilet'&&this.scene)this.scene.fork.start();
   if(stage){if(stage.voice)this.say(stage.voice);else this.said=stage.caption;}
-  else if(this.state.stage===COMPLETE)this.say('gaffer.reaction.clean');else this.said='Toilets today. Somebody’s got to do it!';
+  else if(this.state.stage===COMPLETE)this.say(this.state.knocks||this.state.over?'gaffer.reaction.teabreak':'gaffer.reaction.clean');else this.said='Toilets today. Somebody’s got to do it!';
  }
  // ---- every frame ------------------------------------------------------------
  private frame(){

@@ -62,7 +62,7 @@ const span=(a:number,b:number)=>Array.from({length:b-a},(_,i)=>a+i);
 export const SHIFTS:readonly Shift[]=[
  {n:1,title:'First row',brief:'Five toilets and one accessible, in one straight line. Heras round it, one way in.',
   units:units([{kinds:['wc','wc','wc','wc','wc','access'],x:0,z:0,yaw:0}],-13,span(0,6)),
-  ...ring(-6.2,4.3,4,2,1),basins:[{x:1.75,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-1,z:-23.4,yaw:0},out:{x:-10,z:-19,yaw:0}},
+  ...ring(-6.2,4.3,4,2,1),basins:[{x:1.75,z:5.68,yaw:0}],ibc:[{x:7.2,z:9.3,yaw:PI}],park:{x:-3.4,z:-23.4,yaw:0},out:{x:-10,z:-19,yaw:0}},
  // GUESS: the accessible ones all go in the rows set from behind; their ramp is in the way of the forks from the front.
  {n:2,title:'Back to back',brief:'Two rows of five, backs together, urinals in the middle. Every door faces out.',
   units:units([{kinds:['access','wc','wc','wc','access'],x:0,z:0,yaw:0},{kinds:['urinal','urinal'],x:0,z:-2.68,yaw:0},{kinds:['wc','wc','wc','wc','wc'],x:0,z:-5.35,yaw:PI}],-18,[7,8,9,0,1,2,3,4,5,6,10,11]),

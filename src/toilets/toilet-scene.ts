@@ -161,6 +161,7 @@ export class ToiletScene{
   const p=this.motion.pose,r=this.readout;Object.assign(r,{text:'',hint:issue??'',ok:false,hot:this.motion.carrying&&this.was==='rocking'});
   if(this.state.stage==='pull-out'){const d=Math.hypot(p.x-this.plan.out.x,p.z-this.plan.out.z);r.text=Math.round(d)+' m';r.hint='to the gate';return;}
   if(!live)return;
+  if(!this.motion.carrying&&live.place==='mark'){r.text='IT’S DOWN';r.hint=issue??'forks low, back right out';r.ok=true;return;}
   if(!this.motion.carrying){const e=this.motion.entry(live.at),d=Math.max(0,-e.inserted);r.text=e.inserted>.88&&e.engaged?'FORKS IN':d<9.95?d.toFixed(1)+' m':Math.round(d)+' m';r.ok=e.engaged;r.hint=issue??(e.engaged?'lift it':e.inserted>-1.2&&!e.square&&e.inserted<.5?'line the forks up':e.inserted>0?'drive right in':'to the next one');return;}
   const mark=markFor(this.state,live.unit,live.at)?.mark;if(!mark)return;const dx=mark.x-live.at.x,dz=mark.z-live.at.z,off=Math.hypot(dx,dz),wrong=Math.abs(turned(live.at.yaw-mark.yaw)),c=Math.cos(p.heading),s=Math.sin(p.heading),left=dx*c-dz*s,ahead=dx*s+dz*c;
   r.ok=off<.3&&wrong<.25;r.text=r.ok?'LOWER IT':off<9.95?off.toFixed(1)+' m':Math.round(off)+' m';r.hint=issue??(this.was==='rocking'?'steady, it’s rocking':r.ok?'you’re on the mark':wrong>PI-.6&&off<3?'door’s the wrong way':off<4&&Math.abs(left)>.22?left>0?'go left a bit':'go right a bit':off<2&&ahead<-.2?'back up a touch':p.fork>.55?'keep it low':'to its mark');

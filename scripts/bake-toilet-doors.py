@@ -8,7 +8,7 @@ Original generic game art: no brand, not a manufacturer's drawing.
 
 Blender --background --python scripts/bake-toilet-doors.py
 """
-import bpy, json, struct, subprocess, tempfile
+import bpy, subprocess, sys, tempfile
 from math import pi
 from mathutils import Vector
 from pathlib import Path
@@ -195,5 +195,51 @@ def bake(ident, k):
     print('BAKED', ident, len(shell.children), len(leaf.children), sum(len(o.data.polygons) for o in keep if o.type == 'MESH'))
 
 
+
+def bake_urinal(ident='welfare-urinal-pod'):
+    """The pod has no door. Its solid foot becomes a deck on runners, same size."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    raw = subprocess.check_output(['git', 'show', SOURCE + ':' + FOLDER + ident + '.glb'], cwd=root)
+    tmp = Path(tempfile.mkdtemp()) / (ident + '.glb')
+    tmp.write_bytes(raw)
+    bpy.ops.import_scene.gltf(filepath=str(tmp))
+    foot = next(o for o in bpy.data.objects if o.type == 'MESH' and max((o.matrix_world @ Vector(c))[2] for c in o.bound_box) < .3)
+    paint, parent, name = foot.data.materials[0], foot.parent, foot.name
+    bpy.data.objects.remove(foot)
+
+    def slab(x0, x1, z0, z1, d, edge):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=((x0 + x1) / 2, 0, (z0 + z1) / 2))
+        o = bpy.context.object
+        o.scale = (x1 - x0, d, z1 - z0)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        b = o.modifiers.new('Edge', 'BEVEL')
+        b.width, b.segments = edge, 2
+        bpy.ops.object.modifier_apply(modifier='Edge')
+        o.data.materials.append(paint)
+        return o
+    made = [slab(-.825, .825, .11, .22, 1.65, .02)]
+    for x, w in ((0, .048), (-.43, .048), (.43, .048), (-.77, .05), (.77, .05)):
+        made.append(slab(x - w, x + w, 0, .114, 1.61, .012))
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in made:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = made[0]
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    bpy.ops.object.join()
+    j = bpy.context.object
+    j.name = name
+    if parent:
+        mw = j.matrix_world.copy()
+        j.parent = parent
+        j.matrix_world = mw
+    bpy.ops.export_scene.gltf(filepath=str(root / FOLDER / (ident + '.glb')), export_format='GLB', export_yup=True, export_apply=True, export_animations=False)
+    print('BAKED', ident)
+
+
+# Name one after -- to bake only that one.
+only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 for ident, k in KIT.items():
-    bake(ident, k)
+    if not only or ident in only:
+        bake(ident, k)
+if not only or 'welfare-urinal-pod' in only:
+    bake_urinal()
