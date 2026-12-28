@@ -41,6 +41,12 @@ export function route(s:LivingState,from:Cell,to:Cell,occupied=new Set<string>()
   for(const n of neighbours(p))if(valid(s,n)&&!occupied.has(key(n))&&!seen.has(key(n))){seen.set(key(n),p);queue.push(n);}
  }
 }
+/** Steps to every place that can be walked to from here, round fences and barriers. */
+export function walkFrom(s:LivingState,from:Cell,occupied:ReadonlySet<string>){
+ const queue=[from],steps=new Map([[key(from),0]]);
+ for(let i=0;i<queue.length;i++){const p=queue[i],n=steps.get(key(p))!+1;for(const c of neighbours(p)){const k=key(c);if(!steps.has(k)&&!occupied.has(k)&&valid(s,c)){steps.set(k,n);queue.push(c);}}}
+ return steps;
+}
 export const livingSignature=(d:CreativeDraft)=>JSON.stringify([d.projectId,d.seed,d.family,d.items.map(i=>[i.key,i.assetId,i.x,i.z,i.angle,i.height,i.quantity??null])]);
 export function createLiving(d:CreativeDraft,managerMode=false,admissionMode=true,experienceMode=false):LivingState|undefined{
  if(d.family!=='park'||!d.practice)return;
@@ -58,7 +64,12 @@ export function createLiving(d:CreativeDraft,managerMode=false,admissionMode=tru
  for(const i of d.items){
   const a=CREATIVE_BY_ID[i.assetId];if(!a)continue;const [w,l]=itemFootprint(i),rad=i.angle*Math.PI/180;
   const at=experienceMode?{x:i.x,z:i.z}:undefined,front={x:i.x+Math.sin(rad)*(l/2+2.5),z:i.z+Math.cos(rad)*(l/2+2.5)};
-  if(a.tags.includes('stage'))add('show',a.name,front,at);
+  if(a.tags.includes('stage')){
+   // The crowd watches from its own side of the barrier; the pit in front of the stage stays clear.
+   let reach=l/2+2.5;
+   if(experienceMode){const rows=d.items.filter(b=>CREATIVE_BY_ID[b.assetId]?.tags.includes('barrier')).map(b=>{const dx=b.x-i.x,dz=b.z-i.z;return {ahead:dx*Math.sin(rad)+dz*Math.cos(rad),side:Math.abs(dx*Math.cos(rad)-dz*Math.sin(rad)),half:itemFootprint(b)};}).filter(b=>b.ahead>l/2&&b.ahead<=22&&b.side<=b.half[0]/2).sort((x,y)=>x.ahead-y.ahead);if(rows[0])reach=rows[0].ahead+rows[0].half[1]/2+2.5;}
+   add('show',a.name,{x:i.x+Math.sin(rad)*reach,z:i.z+Math.cos(rad)*reach},at);
+  }
   if(/burger-van|chips-trailer|food-stall|bar-counter|bar-trailer|coffee/.test(i.assetId))add('food',a.name,front,at);
   if(/medical-tent/.test(i.assetId))add('welfare',a.name,front);
   if(experienceMode){

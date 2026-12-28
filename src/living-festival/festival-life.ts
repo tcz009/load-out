@@ -1,6 +1,6 @@
 /** The living part of the festival: guests leaving litter, cleaners clearing it
  * and VIP cars dropping people off. Pure state, stepped with the simulation. */
-import {spare,route,reservedCells,cellKey,random,neighbours,type Cell,type LivingState,type Person} from './simulation';
+import {spare,route,walkFrom,reservedCells,cellKey,random,neighbours,type Cell,type LivingState,type Person} from './simulation';
 import {finishManagerJob,type ManagerJob} from './manager';
 import {isCleaner} from './cleaning-animation';
 import {SACK_MAX,binSack,dropLitter,groundLitter,litterFrom,releaseClaims,sackOf,sweepLitter} from './litter';
@@ -22,23 +22,23 @@ export function chooseCleaning(s:LivingState,p:Person,job?:ManagerJob){
  const l=s.litter;if(!l||!isCleaner(p))return false;
  releaseClaims(l,p.id);p.clean=undefined;
  if(s.manager&&p.role==='Cleaning lead'&&!job)return false;
- const load=sackOf(l,p.id).length,busy=reservedCells(s,p),free=groundLitter(l).filter(i=>!i.by).sort((a,b)=>away(a,p)-away(b,p)||a.id-b.id);
+ const load=sackOf(l,p.id).length,busy=reservedCells(s,p),free=groundLitter(l).filter(i=>!i.by),steps=walkFrom(s,p.cell,busy),far=(c:Cell)=>steps.get(cellKey(c))??Infinity;
  const go=(cells:Cell[],clean:CleanStep,target:string,task:string)=>{
   for(const cell of cells){const path=route(s,p.cell,cell,busy);if(path===undefined)continue;
    p.clean=clean;p.path=path;p.progress=0;p.target=target;p.task=task;p.dwell=path.length?0:SWEEP_TICKS;p.managerReached=!path.length;if(!path.length)faceWork(p,job);return true;}
   return false;
  };
- const bins=s.destinations.filter(d=>d.kind==='waste').sort((a,b)=>away(a.cell,p.cell)-away(b.cell,p.cell));
+ const bins=s.destinations.filter(d=>d.kind==='waste').sort((a,b)=>far(a.cell)-far(b.cell)||away(a.cell,p.cell)-away(b.cell,p.cell));
  const empty=()=>bins.some(d=>go([d.cell,...neighbours(d.cell),...neighbours(d.cell).flatMap(neighbours)].filter(c=>spare(s,c)&&!busy.has(cellKey(c))),{kind:'empty',...(d.at??d.cell)},d.label,'Emptying the litter sack'));
  // Full, passing a bin with a worthwhile load, or a radio call that is running out of time.
  if(load>=SACK_MAX||job&&load&&(load>=6||job.deadline-s.ticks<260)||load>=5&&bins.length&&away(bins[0].cell,p.cell)<4.5)return empty();
+ // Nearest on foot, so nobody walks round a barrier for a cup they can see over it.
  // Pieces under someone's feet wait until that person has moved.
- let tried=0;
- for(const item of free){
-  const c={x:Math.round(item.x),z:Math.round(item.z)},cells=[...neighbours(c),c].filter(n=>spare(s,n)&&!busy.has(cellKey(n))&&away(n,item)<=1.5).sort((a,b)=>away(a,p.cell)-away(b,p.cell));
-  if(!cells.length)continue;if(++tried>6)break;
-  if(go(cells,{kind:'sweep',x:item.x,z:item.z},'Dropped litter','Sweeping up litter')){item.by=p.id;return true;}
- }
+ const near=free.map(item=>{
+  const c={x:Math.round(item.x),z:Math.round(item.z)},cell=[...neighbours(c),c].filter(n=>steps.has(cellKey(n))&&spare(s,n)&&!busy.has(cellKey(n))&&away(n,item)<=1.5).sort((a,b)=>far(a)-far(b))[0];
+  return {item,cell,walk:cell?far(cell):Infinity};
+ }).filter(n=>n.cell).sort((a,b)=>a.walk-b.walk||a.item.id-b.item.id)[0];
+ if(near&&go([near.cell],{kind:'sweep',x:near.item.x,z:near.item.z},'Dropped litter','Sweeping up litter')){near.item.by=p.id;return true;}
  return load>0&&empty();
 }
 /** Penned in by people standing still: the nearest one with room behind steps

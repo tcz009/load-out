@@ -45,6 +45,15 @@ test('both cleaning calls always end with a full sack in the bin, and the park s
    const busy=s.manager!.jobs.find(j=>j.role==='Cleaning lead'&&(j.status==='assigned'||j.status==='on-site'));stepLiving(s);if(busy?.status==='complete')expect(litterCounts(s.litter!).binned).toBeGreaterThan(at);}
   expect(s.manager!.jobs.filter(j=>j.role==='Cleaning lead').map(j=>j.status)).toEqual(['complete','complete']);const c=honest(s);expect(c.ground).toBeLessThan(c.dropped*.6);}
 });
+test('with a pit barrier up the crowd stands on its own side, where cleaners can reach the litter',()=>{
+ // The three guided kits and the cleaning kit the browser test installs. These evenings used to end with two thirds of the litter still down.
+ const items=([['set-lounge',0,-12],['set-pit',0,-2],['set-power',15,-8],['cleaning-litter-bin',-3,10],['cleaning-wheelie-bin',2,10],['cleaning-skip',-6,16],['cleaning-cart',-9,16]] as const).map(([assetId,x,z],i)=>({key:i+1,assetId,x,z,angle:0,height:0}));
+ for(const [seed,wait] of [[37,2],[44,120],[50,60]]){const s=createLiving({...draft(),seed:seed*7919,items},true,true,true)!;
+  expect(s.destinations.find(d=>d.kind==='show')!.cell.z).toBeGreaterThan(-1);
+  for(let t=0;t<MAX_TICKS;t++){for(const j of s.manager!.jobs)if(j.role==='Cleaning lead'&&j.status==='open'&&t>=j.release+wait)assignLiving(s,j.id,'person-6');stepLiving(s);
+   if(s.manager!.jobs.find(j=>j.id==='clean-final')!.status==='complete')break;}
+  expect(s.manager!.jobs.filter(j=>j.role==='Cleaning lead').map(j=>j.status)).toEqual(['complete','complete']);const c=litterCounts(s.litter!);expect(c.ground).toBeLessThan(c.dropped*.5);}
+});
 test('cars arrive, wait with the door open and leave without a jump',()=>{
  const plans=createFieldLife(0).vip!.plans;expect(plans.map(p=>p.kind)).toEqual(['saloon','minibus','limo']);
  for(const [i,plan] of plans.entries()){
