@@ -13,12 +13,13 @@ Anything marked **GUESS** is not from the owner and must be confirmed before it 
 ## The shift, in player terms
 1. Read the running order: who is off, who is on, how long there is.
 2. The act finishes. Unplug and clear the front line: microphones, wedges, pedalboards. Confirmed by the owner on 28 December 2026: the front line is cleared first, then the riser rolls off.
-3. Brakes off, push the old riser off into the wing. The player steers it; a second crew member is on the far corner.
+3. Brakes off, push the old riser off into the wing. The player steers it; a second crew member is on the far corner. It is parked at the side of the stage, clear of the way on (confirmed by the owner on 28 December 2026).
 4. Push the next act's riser on, already built and dressed off stage, and stop it on the green marks.
 5. Brakes on, all four castors. Steps back against the riser.
 6. Set and plug the front line from the stage plan.
 7. Line check: each channel is called and answered. **GUESS: checked before the stage is cleared.**
 8. Everyone clear, stage manager gives the go, the act walks on.
+9. With the next act playing, strip the old riser in the wing (confirmed by the owner). **GUESS: how the riser itself is broken down.**
 
 ## What the player does by hand
 - Steers the riser: slow to start, slow to stop, swings on its castors, bumps are counted.
@@ -43,5 +44,4 @@ Board minutes are shortened for play.
 ## Questions for the owner
 1. On the sheet, what is the riser time: the riser being built, or going on stage?
 2. Who pushes a riser, how many people, and who calls it?
-3. Where does the old riser go: into the wing, or straight down a ramp to the truck?
-4. Green tape: one colour for each act?
+3. Green tape: one colour for each act?
