@@ -74,7 +74,7 @@ How the work is really done, from the owner, who does it for a living. Every job
 ## People and sound
 36. **Jim is locked.** His voice and approved face are never swapped or changed without the owner's say.
 37. **Voices sound like real Londoners,** never robotic, never American.
-38. **No real brands, logos, venue names or faces.** Ever. Use made-up names with a bit of a wink. (28 Dec 2026)
+38. **No real brands, logos, venue names or faces.** Ever. Use made-up names with a bit of a wink. Everyday site words stay, because that is just what the crew call them: Heras, Steeldeck, Transit. Words only, never the maker's logo. (28 Dec 2026)
 43. **One look everywhere.** New characters, kit and lighting go into the older jobs too, the original lorry game included, so it all looks like one game. (28 Dec 2026)
 
 ## Cable
