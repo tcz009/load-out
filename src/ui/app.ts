@@ -4806,7 +4806,8 @@ export class LoadOutApp {
     window.addEventListener('pointerup', this.onCanvasPointerUp);
     window.addEventListener('pointercancel', this.onCanvasPointerCancel);
     // Keep this listening: after a lock-screen resume a browser may need a fresh gesture.
-    document.addEventListener('pointerdown', () => void this.audio.unlock(), { capture: true });
+    // Safari only counts the finished tap, so listen for both.
+    for (const type of ['pointerdown', 'click']) document.addEventListener(type, () => void this.audio.unlock(), { capture: true });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         void this.audio.suspendForVisibility();

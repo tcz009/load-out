@@ -634,6 +634,8 @@ export class AudioEngine {
   // Voice state
   private speechListener: SpeechListener | null = null;
   private voiceAudio: HTMLAudioElement | null = null;
+  /** True once a real tap has touched the voice player, so Safari lets it start by itself later. */
+  private voiceReady = false;
   private voiceCleanup: (() => void) | null = null;
   // Voice is routed through WebAudio when available: element -> voiceGain (voiceVolume)
   // -> analyser (pass-through tap) -> masterGain -> highpass -> limiter -> destination.
@@ -968,6 +970,7 @@ export class AudioEngine {
       this.musicLoadStarted = true;
       void this.selectMusic();
     }
+    this.readyVoice();
     const resumed = await this.attemptResume('gesture');
     if (resumed) this.onResumed();
   }
@@ -1072,6 +1075,7 @@ export class AudioEngine {
     if (this.voiceAudio) {
       const audio = this.voiceAudio;
       this.voiceAudio = null;
+      this.voiceReady = false;
       try {
         audio.pause();
         audio.removeAttribute('src');
@@ -2118,6 +2122,22 @@ export class AudioEngine {
     this.voiceAudio = audio;
     this.attachVoiceGraph(audio);
     return audio;
+  }
+
+  /**
+   * Safari refuses to start a player that no tap has ever touched. Jim's lines
+   * come seconds after the last tap, once he has walked in, so each tap readies
+   * the one voice player until a tap that counts has done it. load() is enough
+   * and makes no sound. A finger going down does not count there; lifting does.
+   */
+  private readyVoice(): void {
+    if (this.voiceReady || this.voicePlaying) return;
+    try {
+      this.ensureVoiceAudio().load();
+      this.voiceReady = (globalThis as { navigator?: Navigator }).navigator?.userActivation?.isActive === true;
+    } catch {
+      // No audio element here: voice lines already fall back to captions.
+    }
   }
 
   /** Raw linear RMS (0..1) of the analyser window, or null when unavailable. */
