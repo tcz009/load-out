@@ -42,7 +42,7 @@ def scatter(P,T,per=2.2e6):
   A_=np.linalg.norm(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]),axis=1)/2;n=np.minimum(np.ceil(A_*per).astype(int),400);i=np.repeat(np.arange(len(T)),n);r=np.random.default_rng(3).random((len(i),2));f=r.sum(1)>1;r[f]=1-r[f];w=np.c_[r,1-r.sum(1)];return (P[T[i]]*w[...,None]).sum(1)
 AO=sky_seen(P1,N1,np.concatenate([scatter(P1,T1),scatter(HP,HT)]))
 # ---- the new sheet
-h,tri,w,pos=uvmap(P1,U1,T1,S);tv=T1[tri[h]];k1=K1[tv[:,0]];p=pos[h].astype(float);ao=(AO[tv]*w).sum(1);uv_=np.argwhere(h)[:,::-1].astype(float)/S+.5/S
+h,tri,w,pos=uvmap(P1,U1,T1,S);tv=T1[tri[h]];k1=K1[tv[:,0]];p=pos[h].astype(float);ao=(AO[tv]*w).sum(1);ta_=np.degrees(np.abs(np.arctan2(p[:,0],p[:,2])));ao=np.where(k1=='skin',np.maximum(ao,.92*np.clip(1.6*np.exp(-(((ta_-76)/20)**4+((p[:,1]-1.515)/.075)**4)),0,1)),ao);uv_=np.argwhere(h)[:,::-1].astype(float)/S+.5/S
 c=np.zeros((len(p),3));o=np.zeros((len(p),3));o[:,0]=1;H=np.zeros(len(p));x,y,z=p.T;ax=np.abs(x);X_=RT*np.abs(np.arctan2(x/slim(y),z));rough=np.full(len(p),.6)
 loc=lambda R:((uv_[:,0]-R[0])/(R[2]-R[0]),(uv_[:,1]-R[1])/(R[3]-R[1]))
 gq=lambda cx,cy,rx,ry:np.exp(-((X_-cx)/rx)**2-((y-cy)/ry)**2)
@@ -54,7 +54,7 @@ sk=mix(sk,hexl('#c58055'),.45*ss(1.420,1.375,y)*ss(-.02,.05,z)*ss(1.285,1.31,y))
 nd=np.linalg.norm((p-NOSE)/(NR*1.03),axis=1);nose=np.where(n_k,1-.55*ss(.30,.85,(y-NOSE[1])/NR[1])*ss(.9,.2,(z-NOSE[2])/NR[2]),ss(1.30,.92,nd)*ss(.17,.195,z)*(1-.55*ss(.30,.85,(y-NOSE[1])/NR[1])))
 wing=np.exp(-((((np.c_[ax,y,z])-[.0385,1.4640,.1840])/[.024,.022,.030])**2).sum(1));cheek=np.exp(-(((np.c_[ax,y,z]-[.088,1.474,.150])/[.036,.026,.06])**2).sum(1))
 sk=mix(sk,hexl('#cf5a38'),.60*nose);sk=mix(sk,hexl('#cf6845'),.45*wing*(1-nose));sk=mix(sk,hexl('#cf5a3c'),.62*cheek)
-sk=mix(sk,hexl('#c4502f'),.60*e_);
+ew_=e_*ss(.024,-.010,p[:,2]);sk=mix(sk,hexl('#c4502f'),.60*ew_);
 under=np.exp(-(((ax-.058)/.030)**2+((y-1.4875)/.0070)**2))*(z>.1);sk=mix(sk,hexl('#dc7f5a'),under*.35)
 # stubble
 jaw=ss(1.440,1.392,y-.10*np.maximum(0,X_-.10))*ss(1.300,1.330,y)*ss(-.02,.05,z);lipz=np.exp(-((ax/.062)**2+((y-MY)/.017)**2)**2)*(z>.12);jaw=jaw*(1-lipz)
@@ -81,10 +81,10 @@ sk=mix(sk,hexl('#120d0c'),s*np.maximum(ss(1.520,1.530,y)*ss(.206,.216,X_),ss(1.4
 RING=np.zeros(len(P1));RING[:NRG*(K+1)]=np.repeat(np.arange(NRG),K+1);rg=(RING[tv]*w).sum(1);lipc=np.where(rg<=3.4,1,ss(6.3,4.7,rg))*s
 sk=mix(sk,hexl('#b4493a')*(1+.18*(noise(np.c_[np.arctan2(x,z)*170,y*30,z*0])-.5))[:,None],lipc*.62);sk=mix(sk,hexl('#6b1f1a'),s*ss(4.1,3.3,rg)*.85);sk=mix(sk,hexl('#4a0f10'),s*(rg<3.0)*ss(3.0,1.6,rg))
 # painted-in depth: the soft warm shadow the icon has round every form
-shade=np.clip(ao/np.where(e_,.95,.80),0,1)**np.where(e_,1.6,1);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*np.where(l_,np.maximum(shade,.80),shade)[:,None]**1.15)
-c[sl]=sk[sl];rough[sl]=(.62+.08*(noise(p*240)-.5)-.24*nose-.05*cheek+.06*jaw-.16*lipc)[sl]
+shade=np.clip(ao/(.80+.15*ew_),0,1)**(1+.6*ew_);shade=np.where(e_,np.maximum(shade,.92*(1-ew_)),shade);low_=np.array([.58,.33,.26]);sk=sk*(low_+(1-low_)*np.where(l_,np.maximum(shade,.80),shade)[:,None]**1.15)
+sk=mix(sk,hexl('#0d0b0c'),(k1=='skin')*ss(68,73,ta_)*ss(1.532,1.538,p[:,1]));c[sl]=sk[sl];rough[sl]=(.62+.08*(noise(p*240)-.5)-.24*nose-.05*cheek+.06*jaw-.16*lipc)[sl]
 # lids: lash line, warm fold
-lv=loc(R_LID)[1];up_=lv<.5;v=np.where(up_,lv*2,lv*2-1);lu_=np.abs(loc(R_LID)[0]-.5)*168;lc=mix(sk*np.array([1,.93,.90]),hexl('#1a0f0d'),ss(56,50,lu_)*ss(.17,.11,v)*np.where(up_,1,.35));c[l_]=lc[l_];rough[l_]=.46
+lv=loc(R_LID)[1];up_=lv<.5;v=np.where(up_,lv*2,lv*2-1);lu_=np.abs(loc(R_LID)[0]-.5)*168;lc=mix(sk*np.array([1,.93,.90]),hexl('#1a0f0d'),ss(56,50,lu_)*ss(.17,.11,v)*np.where(up_,1,.35));fo=np.exp(-((v-.40-.05*(lu_/60)**2)/.030)**2)+.6*np.exp(-((v-.60-.05*(lu_/60)**2)/.028)**2);lc=lc*(1-np.array([.13,.19,.22])*(fo*ss(70,40,lu_))[:,None]);c[l_]=lc[l_];rough[l_]=.46
 # brows, moustache: fine strands, near black
 b=k1=='tash';uu,vv=loc(R_TASH);sn=.45*noise(np.c_[uu*26+1.2*vv,vv*1.6,uu*0])+.55*noise(np.c_[uu*70+1.6*vv,vv*2.2,uu*0+9]);hc=mix(np.repeat(hexl('#080605')[None],len(p),0),hexl('#322d31'),ss(.52,.80,sn))*(.35+.65*np.clip(ao/.75,0,1))[:,None];c[b]=hc[b];H[b]=(sn*.0016)[b];rough[b]=.55
 # eyes

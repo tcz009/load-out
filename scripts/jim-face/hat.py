@@ -8,13 +8,17 @@ def half(x,kind):
 inward=lambda k,dy=0:(lambda p:-unit(p*[1,0,1])*k+[0,dy,0])
 half(fitted('hat',lambda p:np.tile([0,.012,0],(len(p),1))),'shell')
 half(fitted('hair',inward(.010)),'hair')
-def tip(x): # the guide's curls end ragged: take the last few millimetres off, a clean point goes on instead
-  p,n,u,t=x;T0,L=np.array([.1120,1.4672]),np.array([.1215,1.4760]);a=(L-T0)/np.linalg.norm(L-T0);d=p[:,:2]-T0;al=d@a;pr=np.linalg.norm(d-al[:,None]*a,axis=1);sd_=d@np.array([-a[1],a[0]]);k=(al>-.014)&(al<.0072)&(sd_<.018)&(sd_>-.0085)&(p[:,2]>.09);t=t[~k[t].any(1)];b=(np.abs(al-.0088)<.0024)&(pr<.0095)&(p[:,2]>.10);b=b&np.isin(np.arange(len(p)),t);print('curl cut',k.sum(),'section',b.sum(),p[b].mean(0).round(4),(p[b].max(0)-p[b].min(0)).round(4));return (p,n,u,t),b
+TIP=np.array([.1149,1.4679]) # where the guide's curl stops, a little blunt
+def tuck(p): # its hidden back edge goes in to the head, but straight back at the curl, where it would show
+  w=ss(.034,.018,np.linalg.norm(p[:,:2]-TIP,axis=1))[:,None];return inward(.012)(p)*(1-w)+np.array([0,0,-.011])*w
 def fuller(x): # rounder curls and a little more body, as on the approved front
-  p,n,u,t=x;c0=np.array([.1170,1.4640,.128]);w_=np.exp(-(np.linalg.norm((p-c0)*[1,1,.6],axis=1)/.026)**4)[:,None];q=p+n*.0030+[0,-.0030,0]+np.c_[-.0040*np.exp(-(p[:,0]/.030)**2),np.zeros((len(p),2))]+(p-c0)*[.32,.32,.12]*w_+[0,.0035,0]*w_;q[:,0]=np.where(np.abs(p[:,0])<1e-5,0,np.maximum(q[:,0],.0002));return q,n,u,t
-tb,kb=tip(fitted('tash',inward(.012)));tq=fuller(tb);half(tq,'tash');k=kb
-E0=np.r_[(tq[0][k,:2].min(0)+tq[0][k,:2].max(0))/2,(tq[0][k,2].min()+tq[0][k,2].max())/2];E0[2]=max(E0[2],tq[0][k,2].max()-.0075);di=unit(np.array([-.72,-.68,.04]));cu=unit(np.array([.75,-.62,.0]))
-cp=spline([E0-di*.0040,E0+di*.0010,E0+di*.0070+cu*.0006,E0+di*.0125+cu*.0040,E0+di*.0150+cu*.0100,E0+di*.0128+cu*.0150],12);cr_=np.array([.0066,.0069,.0067,.0062,.0055,.0047,.0039,.0031,.0024,.0017,.0009,.0002]);cn=loft(cp,cr_,cr_*.9,[0,0,1],8,(0,0,1,1));print('curl end at',E0.round(4),k.sum());putin((cn[0],cn[1],np.repeat(tq[2][np.where(k)[0][:1]]*UVS,len(cn[0]),0),cn[3]),'tash');cm=mirror(cn);putin((cm[0],cm[1],np.repeat(tq[2][np.where(k)[0][:1]]*UVS,len(cm[0]),0),cm[3]),'tash')
+  p,n,u,t=x;c0=np.array([.1170,1.4640,.128]);w_=np.exp(-(np.linalg.norm((p-c0)*[1,1,.6],axis=1)/.026)**4)[:,None];q=p+n*(.0030*(1-.75*np.exp(-(np.linalg.norm(p[:,:2]-TIP,axis=1)/.013)**2)))[:,None]+[0,-.0030,0]+np.c_[-.0040*np.exp(-(p[:,0]/.030)**2),np.zeros((len(p),2))]+(p-c0)*[.32,.32,.12]*w_+[0,.0035,0]*w_;q[:,0]=np.where(np.abs(p[:,0])<1e-5,0,np.maximum(q[:,0],.0002));return q,n,u,t
+tq=fuller(fitted('tash',tuck));half(tq,'tash')
+tb=fitted('tash',tuck);en=(np.linalg.norm(tb[0][:,:2]-TIP,axis=1)<.0045)&(tb[0][:,2]>.13);zt=tb[0][en,2];uv0=np.median(tb[2][en],0) # and a fine drawn-out point on its end
+cp=spline([(.1168,1.4722,0),(.1151,1.4695,0),(.1146,1.4668,0),(.1153,1.4640,0),(.1172,1.4620,0),(.1196,1.4612,0)],12);cp[:,2]=np.linspace(np.median(zt),np.median(zt)-.001,12)
+cp=fuller((cp,np.zeros((12,3)),None,None))[0];zc=cp[:,2]-.0022*np.linspace(1,0,12)**2;cp[:,2]=zc.mean();cr_=np.array([.0034,.0038,.0039,.0038,.0036,.0033,.0029,.0025,.0020,.0014,.0008,.0002]);cz_=cr_*1.15
+cn=loft(cp,cr_,cz_,[0,0,1],8,(0,0,1,1));cn[0][:,2]+=np.repeat(zc-zc.mean(),9);print('curl end',en.sum(),zt.min().round(4),zt.max().round(4))
+for c_ in(cn,mirror(cn)):putin((c_[0],c_[1],np.repeat(uv0[None]*UVS,len(c_[0]),0),c_[3]),'tash')
 ra_=np.linspace(0,2*np.pi,25)[:-1];ln_=np.r_[[[0,1.632,-.010]],np.c_[.160*np.sin(ra_),1.632+.137*(.178*np.cos(ra_)),-.010+.178*np.cos(ra_)]];lt_=np.array([[0,1+(k+1)%24,1+k] for k in range(24)]) # dark lining, so no daylight shows between brim and hair
 if np.cross(ln_[lt_[0,1]]-ln_[0],ln_[lt_[0,2]]-ln_[0])[1]>0:lt_=lt_[:,::-1]
 putin((ln_,np.tile([0,-1.,0],(25,1)),np.tile([.60,.985],(25,1)),lt_),'lining')

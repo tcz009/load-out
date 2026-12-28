@@ -132,7 +132,7 @@ def skinmoves(p,w):
   return {'jawOpen':jaw(p,w),'smile':corners(p,.0085,.0110,-.004)+cheekup(p,.55),'mouthNarrow':corners(p,-.0170,-.001,.010,(.030,.030,.06))+np.array([0,0,.0065])*gau(p,(0,MY,.195),(.035,.020,.05))[:,None],
    'browUp':browmove(p,.0140),'browDown':browmove(p,-.0110,0,.005),
    'grin':corners(p,.0230,.0220,-.0085)+cheekup(p,1.15)+lips_open(p,w,x)+jaw(p,w)*.13,
-   'wink':browmove(p,.0130,1)+browmove(p,-.0170,-1,.006)+cheekup(p,1.05,-1)+np.array([0,.0060,.0125])*gau(p,(-.066,1.4900,.140),(.034,.0150,.06))[:,None]+np.array([0,-.0040,.0075])*gau(p,(-.066,1.5640,.140),(.036,.0140,.06))[:,None]}
+   'wink':browmove(p,.0130,1)+browmove(p,-.0170,-1,.006)+cheekup(p,1.05,-1)+np.array([0,.0120,.0135])*gau(p,(-.066,1.4930,.140),(.034,.0160,.06))[:,None]+np.array([0,-.0095,.0100])*gau(p,(-.066,1.5640,.140),(.036,.0140,.06))[:,None]}
 new=[]
 ha_=np.degrees(np.abs(np.arctan2(SK[:,0],SK[:,2])));hid=((ha_>112)&(SK[:,1]>1.425)&(SK[:,1]<1.500))|((ha_>78)&(SK[:,1]>1.600))|(SK[:,1]>1.634)|(SK[:,1]<1.215);hid[ring<nl+2]=False;ST=ST[~hid[ST].all(1)] # never seen under hair, hat and collar
 new.append([SK,SN,SU,ST,'skin',skinmoves(SK,low)])
