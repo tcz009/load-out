@@ -141,7 +141,9 @@ export class ToiletScene{
  private jimShot():Shot|null{
   const j=this.jim;if(!j||this.state.stage!==COMPLETE||j.stage==='waiting')return null;const w=this.plan.wayIn,m=j.mark;
   // Watch him in, go in close for his line and his thumbs up, then pull back for the queue.
-  if(j.stage==='driving'&&j.left>3)return {at:V(lerp(m.x,j.at.x,.62),1.2,m.z),dir:V(.05,.2,1),wide:5.6,high:3};
+  if(j.stage==='driving'&&j.left>2.2){
+   // From one spot by the track, turning to follow him: the trees are behind it whatever the shape of the screen.
+   const at=V(j.at.x-.5,1.25,j.at.z),dir=V(m.x-.4,2.7,m.z+7.2).sub(at),room=(dir.length()-2)*2*Math.tan(46*PI/360);return {at,dir,wide:room*this.camera.aspect,high:0};}
   if(j.stage!=='staying')return {at:V(m.x-.2,1.5,m.z),dir:V(.05,.07,1),wide:1.75,high:1.45};
   return {at:V((m.x+w.x)/2+.1,1.15,m.z-1.2),dir:V(.12,.24,1),wide:5.6,high:3.2};
  }
