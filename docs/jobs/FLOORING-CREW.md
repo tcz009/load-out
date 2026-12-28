@@ -16,11 +16,11 @@ KNOWN means the owner said so on 28 December 2026. **GUESS** must be confirmed b
 - Drives the forklift: forks into the pallet on the truck, out to the edge, holds it steady at the height the crew can reach.
 - Sets the load on the laid part when there is enough of it. Too early and it is soft ground; too late and the crew stand waiting.
 - Gets down, takes a mat, walks it to the green outline, drops it square, kicks it flush if it is out, and turns the key, letting go on the green.
-- Takes the empties home.
+- Takes the empties home. When the last mat is down the crew get off the road.
 - Late costs the tip, never the job.
 
 ## Still a GUESS, nearly all in `src/flooring/mat-plan.ts`
-- 22 mats on a pallet. The real load is far more. A pallet stands in for the stillage: no approved stillage model takes a mat this size.
+- 26 mats on a pallet. The real load is far more. A pallet stands in for the stillage: no approved stillage model takes a mat this size.
 - Joined as they go, with two turns of a key on each mat.
 - Two people laying, plus the driver when they get down.
 - Which corner is first: here the near left, working across and then forward.

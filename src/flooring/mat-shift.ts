@@ -13,7 +13,7 @@ import {markCrew} from '../venues/creative-career';
 import {MatAssist,moveOf,nextTask,type Task} from './mat-assist';
 import {MatCast} from './mat-cast';
 import {MatJob,SAVE_KEY,freshSave,readSave,score,type Cue,type JobInput,type MatSave} from './mat-job';
-import {GUESS,HAND_HEIGHT,LOADS,MAT_CARGO,PITCH,TILES,TRUCK,VAN,tileSpot} from './mat-plan';
+import {END,GUESS,HAND_HEIGHT,LOADS,MAT_CARGO,PITCH,TILES,TRUCK,VAN,tileSpot} from './mat-plan';
 import {MatVenue,loadMatArt,type Loaded,type MatArtId} from './mat-venue';
 import '../barrier/barrier-shift.css';
 import '../barrier/pit-team-shift.css';
@@ -126,7 +126,7 @@ export class MatShift{
   const d=this.root.dataset,q=<E extends HTMLElement>(s:string)=>this.root.querySelector<E>(s)!,j=this.job,s=j.s;d.phase=s.phase;d.driving=String(this.active);d.assist=String(this.assistOn);d.mode=j.mode;d.view=this.viewMode;d.sound=this.soundOpen?'open':'';d.late=String(j.late);
   q('.pt-drive').hidden=!this.active;q('.pt-head [data-pt=view]').hidden=!this.active;q('.pt-mid [data-pt=creep]').setAttribute('aria-pressed',String(this.controls.creep));this.turn.draw(this.root);q('.pt-sound').hidden=!this.soundOpen;q('.pt-head [data-pt=sound]').setAttribute('aria-expanded',String(this.soundOpen));
   const card=q('.sl-card'),show=s.phase==='brief'||s.phase==='result'&&this.card;card.hidden=!show;q('.pt-step').hidden=!this.active;d.card=show?s.phase:'';if(!show)return;
-  if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'First vehicle held '+r.late+' s. Tip £'+r.tip:'Road down in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Crew never stopped, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="again">Do it again</button><button type="button" data-sl="leave">Workshop</button></div>';}
+  if(s.phase==='result'){const r=score(s);card.innerHTML='<p class="sl-stars" role="img" aria-label="'+r.stars+' of 3 stars">'+STARS(r.stars)+'</p><h3>'+r.total+' points</h3><p class="co-tip">'+(r.late?'First vehicle held '+r.late+' s. Tip £'+r.tip:'Road down in '+clock(s.time)+'. Tip £'+r.tip)+'</p><ul>'+(r.lines.length?r.lines.map(l=>'<li><span>'+l.text+'</span><b'+(l.points>0?' class="good"':'')+'>'+(l.points>0?'+':'')+l.points+'</b></li>').join(''):'<li><span>Crew never stopped, and not a scratch on anything.</span></li>')+'</ul><div><button type="button" class="main" data-sl="again">Do it again</button><button type="button" data-sl="leave">Workshop</button></div>';}
   else card.innerHTML='<h3>A road over the grass</h3><p>Bring the mats in on the forklift, keep the crew fed, then jump down and lay with them. '+TILES+' mats, '+LOADS+' pallets, and the empties go home on the truck. First vehicle is due in '+clock(GUESS.due)+'.</p><p class="co-tip">Best: '+STARS(s.stars)+'</p><div><button type="button" class="main" data-sl="start">Start</button>'+(this.old?'<button type="button" class="cr-old" data-sl="old">First version</button>':'')+'</div>';
  }
  // ---- Picture ----------------------------------------------------------------
@@ -138,7 +138,7 @@ export class MatShift{
  private shot(dt:number):Shot{
   const tall=this.camera.aspect<.8,look=this.controls.look,j=this.job,s=j.s,me=j.me;
   if(s.phase==='brief'){const a=this.reduced?.3:Math.sin(this.time*.12)*.6;return tall?{eye:V(-4.6+a,4.6,-14.5),target:V(2.6,-1.4,-4.5),fov:60}:{eye:V(-5+a,3.7,-13.5),target:V(4,.1,-5),fov:48};}
-  if(s.phase==='result'){const a=this.reduced?0:Math.sin(this.showing*.2)*.5;return tall?{eye:V(-5.6+a,3.6,15.5),target:V(.6,-1.2,4.2),fov:62}:{eye:V(-6+a,2.7,14.6),target:V(1,.2,4.6),fov:50};}
+  if(s.phase==='result'){const a=this.reduced?0:Math.sin(this.showing*.2)*.5;return tall?{eye:V(-5.6+a,3.6,END+3.2),target:V(.6,-1.2,END-8.1),fov:62}:{eye:V(-6+a,2.7,END+2.3),target:V(1,.2,END-7.7),fov:50};}
   if(s.aboard){this.carryView+=((j.motion.carrying?1:0)-this.carryView)*Math.min(1,dt*3);const p=j.motion.pose,c=this.fork.view(this.viewMode,p,look,this.viewMode==='forks'?this.carryView:0,tall?1.35:1);if(this.viewMode==='chase'){
     // While the crew take mats off the forks it comes round to the side, to see them at it.
     this.holdView=clamp(this.holdView+(j.steady>.4&&this.task.do==='bring'&&!this.task.spot?dt:-dt)*(this.cut?99:1.3),0,1);const u=this.holdView*this.holdView*(3-2*this.holdView),f=V(Math.sin(p.heading),0,Math.cos(p.heading)),n=V(f.z,0,-f.x).multiplyScalar(p.x<0?1:-1),mid=V(p.x,0,p.z).addScaledVector(f,3.4).addScaledVector(n,tall?.6:0),off=V().addScaledVector(n,tall?2.8:3.9).addScaledVector(f,tall?-5.6:-4.8).multiplyScalar(look.zoom).applyAxisAngle(V(0,1,0),look.yaw);

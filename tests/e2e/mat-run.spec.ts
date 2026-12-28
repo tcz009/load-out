@@ -2,12 +2,12 @@ import {expect,test,type Page} from '@playwright/test';
 import {boot,openWorkshopJob} from './helpers';
 import {playMats} from './mat-run-player';
 import {SAVE_KEY,freshSave,type MatSave} from '../../src/flooring/mat-job';
-import {TILES} from '../../src/flooring/mat-plan';
+import {GUESS,TILES} from '../../src/flooring/mat-plan';
 const SLOW=!!process.env.CI,READY={timeout:60000},saved=(page:Page)=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)!),SAVE_KEY) as Promise<MatSave>;
 const open=async(page:Page,save?:MatSave)=>{await page.emulateMedia({reducedMotion:'reduce'});if(save)await page.addInitScript(([k,v])=>{if(!localStorage.getItem(k))localStorage.setItem(k,v);},[SAVE_KEY,JSON.stringify(save)] as const);await boot(page);await openWorkshopJob(page,'open-flooring-crew');const s=page.locator('.mat-run');await expect(s).toHaveAttribute('data-rendered','true',READY);return s;};
 for(const [hands,w,h] of [['touch',390,844],['touch',844,390],['keys',844,390]] as const)test('Flooring Crew by '+hands+', '+w+' by '+h,async({page},info)=>{
- test.setTimeout(SLOW?1500000:480000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:w,height:h});const s=await open(page);await page.screenshot({path:info.outputPath('mats-brief.png')});await s.locator('[data-sl=start]').click();await expect(s).toHaveAttribute('data-mode','drive');
- await playMats(page,{hands,most:SLOW?1400000:420000,shot:async n=>{await page.screenshot({path:info.outputPath('mats-'+n+'.png')});}});
+ test.setTimeout(SLOW?1800000:660000);const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.setViewportSize({width:w,height:h});const s=await open(page);await page.screenshot({path:info.outputPath('mats-brief.png')});await s.locator('[data-sl=start]').click();await expect(s).toHaveAttribute('data-mode','drive');
+ await playMats(page,{hands,most:SLOW?1700000:600000,shot:async n=>{await page.screenshot({path:info.outputPath('mats-'+n+'.png')});}});
  await expect(s.locator('.sl-stars')).toBeVisible({timeout:120000});await page.screenshot({path:info.outputPath('mats-card.png')});const o=await saved(page);console.log('mats '+hands+' '+w+': '+o.stars+' stars, '+Math.round(o.time)+' s, crew waited '+Math.round(o.short)+' s, bumps '+o.bumps+', laid by hand '+o.mine+', clean '+o.clean);expect(o.mine).toBeGreaterThan(0);expect(o.tiles.filter(t=>t===3)).toHaveLength(TILES);expect(o.loads.every(l=>l.at==='truck'&&l.left===0)).toBe(true);expect(errors).toEqual([]);
 });
 test('Flooring Crew keeps its place, and the first version is still there',async({page})=>{
@@ -16,7 +16,7 @@ test('Flooring Crew keeps its place, and the first version is still there',async
  await s.locator('.pt-head [data-pt=exit]').click();await page.evaluate(k=>localStorage.setItem(k,'not a save'),SAVE_KEY);await openWorkshopJob(page,'open-flooring-crew');await expect(s).toHaveAttribute('data-phase','brief',READY);await s.locator('[data-sl=old]').click();await expect(page.locator('.floor-shift')).toBeVisible(READY);await expect(s).toHaveCount(0);
 });
 for(const [w,h] of [[390,844],[844,390],[320,568]] as const)test('Flooring Crew: nothing lies over anything else at '+w+' by '+h,async({page})=>{
- test.setTimeout(180000);await page.setViewportSize({width:w,height:h});const c=freshSave();c.phase='work';c.tiles[0]=c.tiles[1]=c.tiles[4]=c.tiles[5]=3;c.loads[1]={at:'down',x:-1.118,y:0,z:1.118,yaw:0,left:18};const s=await open(page,c);
+ test.setTimeout(180000);await page.setViewportSize({width:w,height:h});const c=freshSave();c.phase='work';c.tiles[0]=c.tiles[1]=c.tiles[4]=c.tiles[5]=3;c.loads[1]={at:'down',x:-1.118,y:0,z:1.118,yaw:0,left:GUESS.perLoad-4};const s=await open(page,c);
  for(const foot of [false,true]){
   if(foot){await s.locator('.co-act').dispatchEvent('pointerdown',{pointerType:'touch',pointerId:9,button:0});await expect(s).toHaveAttribute('data-mode','walk');}else await expect(s.locator('.co-act')).toBeVisible();
   const boxes=await s.evaluate(e=>[...e.querySelectorAll<HTMLElement>('.pt-head button,.pt-step,.pt-stick,.pt-mid button,.pt-gauge,.pt-lift,.co-act')].filter(b=>b.offsetParent&&getComputedStyle(b).visibility!=='hidden').map(b=>{const r=b.getBoundingClientRect();return {n:b.className||b.dataset.pt||'',x:r.left,y:r.top,r:r.right,b:r.bottom};}));

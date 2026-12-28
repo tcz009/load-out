@@ -2,8 +2,8 @@ import {POP_CARGO,F25,type CargoProfile,type Pt,type Solid,type Support} from '.
 /** Flooring Crew, shift 1: a short matting road from the hardstanding out over
  * soft grass. One forklift, two crew, and the player on both. All in metres. */
 /** What nobody has confirmed yet, one setting each. The list for Tommy is in docs/jobs/FLOORING-CREW.md. */
-export const GUESS={/** mats on each pallet here; a real delivery is far more */perLoad:22,/** joined as you go, or 'patch' at a time later */join:'as you go',/** fasteners turned for each mat */keys:2,/** crew laying beside the player */crew:2,/** seconds from the start to the first vehicle */due:360,/** the most a tip can be */tip:30} as const;
-export const COLS=4,ROWS=11,TILES=COLS*ROWS,LOADS=TILES/GUESS.perLoad;
+export const GUESS={/** mats on each pallet here; a real delivery is far more */perLoad:26,/** joined as you go, or 'patch' at a time later */join:'as you go',/** fasteners turned for each mat */keys:2,/** crew laying beside the player */crew:2,/** seconds from the start to the first vehicle */due:420,/** the most a tip can be */tip:30} as const;
+export const COLS=4,ROWS=13,TILES=COLS*ROWS,LOADS=TILES/GUESS.perLoad;
 /** The mats' own laying grid, and how thick one is, from the approved model. */
 export const PITCH=1.118,THICK=.038,HALF_ROAD=COLS*PITCH/2,END=ROWS*PITCH;
 export const rowOf=(i:number)=>Math.floor(i/COLS),colOf=(i:number)=>i%COLS;

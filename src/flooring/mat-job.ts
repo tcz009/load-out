@@ -2,7 +2,7 @@ import {comingAt,stepClear} from '../plant/banksman';
 import {F25,ForkliftMotion,at,forward,overlaps,stillageSolids,wrapAngle,type ForkInput,type ForkPose,type ForkliftSave,type Pt,type Solid,type StillagePose} from '../plant/forklift-motion';
 import {StageWalk,walkable} from '../changeover/stage-walk';
 import {pedestrianClear,type PedestrianSolid} from '../render/pedestrian-nav';
-import {BED_TOP,COLS,GUESS,HAND_HEIGHT,LOADS,MAT_CARGO,PALLET_TOP,PITCH,REACH,SITE,THICK,TILES,TRUCK,YARD,needs,rowOf,slotOf,tileSpot} from './mat-plan';
+import {BED_TOP,COLS,END,GUESS,HALF_ROAD,HAND_HEIGHT,LOADS,MAT_CARGO,PALLET_TOP,PITCH,REACH,SITE,THICK,TILES,TRUCK,YARD,needs,rowOf,slotOf,tileSpot} from './mat-plan';
 /** The whole matting job with nothing drawn: drive the pallets in, lay outwards
  * from them, join the mats, take the empties home. The screen, the crew who do
  * it for the player, and the tests all play this one copy. */
@@ -22,15 +22,15 @@ const open=(tiles:readonly Tile[],i:number)=>tiles[i]===0&&needs(i).every(n=>til
 export function readSave(text:string|null):MatSave{
  let o:Partial<MatSave>|null=null;try{o=JSON.parse(text??'null') as Partial<MatSave>;}catch{/* not ours */}const base=freshSave();if(!o||typeof o!=='object'||o.v!==1)return base;
  const s=freshSave({stars:Math.round(num(o.stars,0,3,0)),tip:num(o.tip,0,GUESS.tip,0)});if(o.phase!=='work'&&o.phase!=='result')return s;
- const was=freshSave({stars:s.stars,tip:s.tip});s.phase=o.phase;s.time=num(o.time,0,36000,0);s.short=num(o.short,0,36000,0);s.bumps=Math.round(num(o.bumps,0,999,0));s.mine=Math.round(num(o.mine,0,TILES,0));s.clean=Math.round(num(o.clean,0,s.mine,0));s.aboard=o.aboard!==false;s.me={x:num(o.me?.x,-9,10,0),z:num(o.me?.z,-18,14,-3)};
+ const was=freshSave({stars:s.stars,tip:s.tip});s.phase=o.phase;s.time=num(o.time,0,36000,0);s.short=num(o.short,0,36000,0);s.bumps=Math.round(num(o.bumps,0,999,0));s.mine=Math.round(num(o.mine,0,TILES,0));s.clean=Math.round(num(o.clean,0,s.mine,0));s.aboard=o.aboard!==false;s.me={x:num(o.me?.x,-9,10,0),z:num(o.me?.z,-18,END+3,-3)};
  if(!Array.isArray(o.tiles)||o.tiles.length!==TILES||!Array.isArray(o.loads)||o.loads.length!==LOADS)return was;
  // In laying order, so nothing is ever down without the mats it hangs on.
  for(let i=0;i<TILES;i++)if(o.tiles[i]&&needs(i).every(n=>s.tiles[n]))s.tiles[i]=3;
- for(let k=0;k<LOADS;k++){const l=o.loads[k],q=s.loads[k];if(!l||!['truck','forks','down'].includes(l.at))return was;Object.assign(q,{at:l.at,x:num(l.x,-9,11,q.x),y:num(l.y,0,2.4,q.y),z:num(l.z,-18,12,q.z),yaw:num(l.yaw,-7,7,q.yaw),left:Math.round(num(l.left,0,GUESS.perLoad,0))});}
+ for(let k=0;k<LOADS;k++){const l=o.loads[k],q=s.loads[k];if(!l||!['truck','forks','down'].includes(l.at))return was;Object.assign(q,{at:l.at,x:num(l.x,-9,11,q.x),y:num(l.y,0,2.4,q.y),z:num(l.z,-18,END,q.z),yaw:num(l.yaw,-7,7,q.yaw),left:Math.round(num(l.left,0,GUESS.perLoad,0))});}
  let hands=TILES-s.tiles.filter(Boolean).length-s.loads.reduce((n,l)=>n+l.left,0);if(hands<0||hands>GUESS.crew+1)return was;
  while(hands-->0){const i=s.tiles.findIndex((_,n)=>open(s.tiles,n));if(i<0)return was;s.tiles[i]=3;}
  const f=o.fork,p=f?.pose;if(!f||!p||![p.x,p.z,p.heading,p.fork].every(Number.isFinite)||s.loads.filter(l=>l.at==='forks').length!==(f.carrying?1:0))return was;
- s.fork={pose:{...startFork().pose,x:num(p.x,-9,11,0),z:num(p.z,-18,12,0),heading:num(p.heading,-7,7,0),fork:num(p.fork,F25.minTop,F25.maxTop,.18),tilt:num(p.tilt,-.06,.1,0),shift:num(p.shift,-.14,.14,0)},hold:{x:num(f.hold?.x,-.3,.3,0),z:num(f.hold?.z,1.5,2.7,REACH),yaw:num(f.hold?.yaw,-4,4,0)},carrying:!!f.carrying,trimmed:!!f.trimmed};if(f.carrying)s.aboard=true;return s;
+ s.fork={pose:{...startFork().pose,x:num(p.x,-9,11,0),z:num(p.z,-18,END,0),heading:num(p.heading,-7,7,0),fork:num(p.fork,F25.minTop,F25.maxTop,.18),tilt:num(p.tilt,-.06,.1,0),shift:num(p.shift,-.14,.14,0)},hold:{x:num(f.hold?.x,-.3,.3,0),z:num(f.hold?.z,1.5,2.7,REACH),yaw:num(f.hold?.yaw,-4,4,0)},carrying:!!f.carrying,trimmed:!!f.trimmed};if(f.carrying)s.aboard=true;return s;
 }
 export type Mode='drive'|'walk'|'carry'|'kick'|'join'|'none';
 export type JobInput={drive?:ForkInput;/** which way to walk, in the world, 0 to 1 long */want?:Pt;/** the button is held down */hold?:boolean};
@@ -40,7 +40,7 @@ export type JobEvent={cue:Cue;say:string};
 /** Somebody on the crew, and what they are doing. */
 export type Hand={walk:StageWalk;job:'idle'|'fetch'|'take'|'carry'|'lay'|'join'|'clear';tile:number;src:number;t:number;rest:number;tries:number;then:'idle'|'carry'};
 /** How long the crew take over each part of a mat. Steady, so there is always laying left for the player's own hands. */
-const TIME={take:1.5,lay:2.3,join:.8+1.1*GUESS.keys} as const;
+const TIME={take:1.8,lay:2.9,join:1+1.3*GUESS.keys} as const;
 /** Where the crew stand to watch the first vehicle go by. */
 const VERGE=3.3;
 /** How far in front of the feet the middle of a mat is as it goes down. */
@@ -124,7 +124,7 @@ export class MatJob{
  before(i:number,from:Pt,solids:readonly PedestrianSolid[]):Pt|null{const t=tileSpot(i),ok=SIDES.map((d,k)=>({p:{x:t.x+d.x*OUT,z:t.z+d.z*OUT},k})).filter(o=>pedestrianClear(o.p,solids));return ok.sort((a,b)=>(a.k>1?3:a.k*.4)+gap(a.p,from)*.25-(b.k>1?3:b.k*.4)-gap(b.p,from)*.25)[0]?.p??null;}
  /** Straight off the forks, before any pallet is down: only a patch for it to stand on is wanted, and quick, with the machine held there. */
  private get patching(){return !this.s.loads.some(l=>l.at==='down')&&this.s.tiles.filter(Boolean).length<8;}
- private get brisk(){return this.patching?.5:this.held?.left&&this.motion.pose.z>-7?.6:1;}
+ get brisk(){return this.patching?.4:this.held?.left&&this.motion.pose.z>-7?.45:1;}
  private work(dt:number,h:Hand){
   const s=this.s,w=h.walk,solids=this.around(h),l=h.src>=0?s.loads[h.src]:null,set=(job:Hand['job'])=>{h.job=job;h.t=0;h.tries=0;},drop=()=>{h.tile=h.src=-1;w.stop();set('idle');h.rest=.2;};h.rest-=dt;h.t+=dt;
   // Somebody driving at them: out of the way first.
@@ -132,7 +132,9 @@ export class MatJob{
   if(h.job==='idle'){
    if(h.rest<=0){h.rest=.2;const first=(i:number)=>rowOf(i)+(i%COLS)*.34+(this.patching&&(rowOf(i)>1||i%COLS>1)?9:0),tile=this.openTiles().sort((a,b)=>first(a)-first(b))[0]??-1,at=tile<0?null:tileSpot(tile);
     if(at){const src=s.loads.map((o,k)=>({o,k})).filter(({o,k})=>this.usable(o)&&o.left>this.crew.filter(c=>c.src===k&&(c.job==='fetch'||c.job==='take')).length).sort((a,b)=>gap(a.o,at)-gap(b.o,at))[0];const q=src&&this.beside(src.o,w,at,solids);if(src&&q&&w.goTo(q,src.o,solids)){h.tile=tile;h.src=src.k;set('fetch');}}
-    if(h.job==='idle'&&w.arrived)w.stop();}
+    // The road is down: off it, and leave it clear for the last pallet and the first vehicle.
+    if(tile<0&&s.tiles.every(t=>t===3)&&!w.route&&Math.abs(w.x)<HALF_ROAD+.3){const z=4.2+this.crew.indexOf(h)*1.5;w.goTo({x:VERGE,z},{x:0,z:z-1.5},solids);}
+    else if(h.job==='idle'&&w.arrived&&w.facing)w.stop();}
   }else if(h.job==='fetch'){
    if(!l||!this.usable(l))drop();else if(w.arrived&&w.facing)set('take');else if(!w.route){if(h.t>.25){h.t=0;const q=this.beside(l,w,tileSpot(h.tile),solids);if((!q||!w.goTo(q,l,solids))&&++h.tries>8)drop();}}
   }else if(h.job==='take'){if(!l||!this.usable(l))drop();else if(h.t>=TIME.take*this.brisk){l.left--;h.src=-1;set('carry');w.stop();h.t=1;if(l.left===0&&l.at==='down')this.say('take','That pallet’s empty. Take it back when you can.');else this.say('take');}
