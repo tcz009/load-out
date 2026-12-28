@@ -2,11 +2,11 @@ import {describe,expect,it} from 'vitest';
 import {ForkliftAssist,ForkliftMotion,axle,overlaps,type Solid,type StillagePose} from '../src/plant/forklift-motion';
 import {cannotSeePast} from '../src/plant/reverse-view';
 import {STAGES,begin,courseFor,normaliseProgress,recordPlantProgress,stageAllowed} from '../src/plant/training';
-import {CARRY,CASES,DRIVEN,FORK_COURSES,LIFT_COURSES,LIFT_HOME,Steady,coneLands,coneSolid,failed,faultLines,forkSteps,hallSolids,joinSteps,mayCross,onMark,parkedUp,underLamp,yardSolids,type ForkPart} from '../src/plant/ticket-plan';
+import {CARRY,CASES,DRIVEN,FORK_COURSES,LIFT_COURSES,LIFT_HOME,Steady,coneLands,coneSolid,failed,faultLines,forkSteps,hallSolids,joinSteps,mayCross,onMark,parkedUp,yardSolids,type ForkPart} from '../src/plant/ticket-plan';
 import {banksmanSpot} from '../src/plant/ticket-mate';
 import {findWayNow} from '../src/scissor/scissor-assist';
 import {ScissorMotion} from '../src/scissor/scissor-motion';
-import {lampById,lampSpot,reachSide,PERSON} from '../src/scissor/scissor-plan';
+import {lampById,lampSpot,reachSide,PERSON,underLamp} from '../src/scissor/scissor-plan';
 const rects=(list:readonly Solid[])=>list.map(s=>({...s,yaw:s.yaw??0}));
 describe('driven forklift ticket',()=>{
  it('has a load the driver cannot see past, so it has to come out backwards',()=>expect(cannotSeePast(CASES,CARRY)).toBe(true));

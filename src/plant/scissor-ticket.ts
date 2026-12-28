@@ -5,12 +5,12 @@ import {addBox} from '../forklift/forklift-rigs';
 import {FocusVenue,loadFocusArt,type FocusArt} from '../scissor/focus-venue';
 import {ScissorAssist} from '../scissor/scissor-assist';
 import {LIFT,ScissorMotion,liftRect,lineUp,type LiftInput} from '../scissor/scissor-motion';
-import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,STAGE,lampById,lampSpot,onSpot,reachSide} from '../scissor/scissor-plan';
+import {BAY,Crosser,HALL,LAMPS,PERSON,REACH,STAGE,lampById,lampSpot,onSpot,reachSide,tooClose,underLamp} from '../scissor/scissor-plan';
 import {ScissorRig} from '../scissor/scissor-rig';
 import {at,overlaps,wrapAngle,type Solid} from './forklift-motion';
 import {LampHand,type Aim} from './lamp-focus';
 import {blendShot,overShoulder,type Shot} from './platform-view';
-import {GUESSES,LIFT_COURSES,Steady,hallSolids,liftParked,tooClose,underLamp,type LiftCourse} from './ticket-plan';
+import {GUESSES,LIFT_COURSES,Steady,hallSolids,liftParked,type LiftCourse} from './ticket-plan';
 import {Cones,TicketRun,V,clamp,lerp,type TicketHost} from './ticket-run';
 /** The scissor lift ticket, driven: over to the mark, steady it, up, one lamp
  * pointed and clamped by hand, right down, and home. */

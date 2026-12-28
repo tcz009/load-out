@@ -2,7 +2,7 @@ import {describe,expect,it} from 'vitest';
 import {LIFT,ScissorMotion,liftRect,lineUp,roll,type LiftInput} from '../src/scissor/scissor-motion';
 import {Contacts,depths,near,raiseSpeed} from '../src/plant/platform-lift';
 import {CLAMP_TIME,LampHand,aimAt,found,landing,miss} from '../src/plant/lamp-focus';
-import {BAY,Crosser,LAMPS,PERSON,REACH,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,inBay,lampById,lampSpot,parked,reachSide,readSave,score,solidsOf,unlocked} from '../src/scissor/scissor-plan';
+import {BAY,Crosser,LAMPS,PERSON,REACH,SHIFTS,STAGE,TRUSSES,beginShift,emptyTally,freshSave,inBay,lampById,lampSpot,parked,reachSide,readSave,score,solidsOf,underLamp,unlocked} from '../src/scissor/scissor-plan';
 import {ScissorAssist,findWayNow} from '../src/scissor/scissor-assist';
 import {overlaps,type Solid} from '../src/plant/forklift-motion';
 const go=(m:ScissorMotion,s:number,i:Partial<LiftInput>,solids:readonly Solid[]=[])=>{for(let t=0;t<s;t+=1/60)m.step(1/60,{throttle:0,steer:0,lift:0,...i},solids);};
@@ -54,4 +54,15 @@ describe('nose against a flight case on the way to lamp one',()=>{
  const put=([x,z,heading,steer]:readonly [number,number,number,number])=>{const m=new ScissorMotion(x,z,heading);m.pose.steer=steer;return m;};
  it('stops the machine going on, and lets the player back straight out',()=>{for(const p of spots){const a=put(p);go(a,2,{throttle:1},solids);expect(Math.hypot(a.pose.x-p[0],a.pose.z-p[1])).toBeLessThan(.1);const b=put(p);go(b,3,{throttle:-.6},solids);expect(Math.hypot(b.pose.x-p[0],b.pose.z-p[1])).toBeGreaterThan(1);}});
  it('and the crew get from there to the lamp without touching anything',()=>{for(const p of spots){const m=put(p),lamp=lampById(1),hand=new LampHand(lamp),a=new ScissorAssist();let t=0;for(;t<30&&!(lineUp(m.pose,lampSpot(lamp)).along**2+lineUp(m.pose,lampSpot(lamp)).across**2<.09&&Math.abs(m.pose.speed)<.02);t+=1/40)m.step(1/40,a.next(1/40,m,{spot:lampSpot(lamp),hand,shift,solids,crosser:null}).input,solids);expect(t).toBeLessThan(30);expect(m.events.filter(e=>e.kind==='bump')).toEqual([]);}});
+});
+
+/** Anywhere the screen says "lined up, raise it" must really have a clear way up:
+ * a hand's width too far forward used to bring the guard rail up under the lamp. */
+it('has a clear way up to every lamp from anywhere that counts as lined up',()=>{
+ for(const shift of SHIFTS)for(const id of shift.lamps){const l=lampById(id),q=lampSpot(l),solids=solidsOf(shift);let tried=0;
+  for(let x=-.29;x<.3;x+=.145)for(let z=-.29;z<.3;z+=.0483)for(const yaw of [-.24,-.12,0,.12,.24]){
+   const m=new ScissorMotion(q.x+x,q.z+z,q.heading+yaw);if(!underLamp(m.pose,q))continue;tried++;
+   for(let i=0;i<900&&reachSide(m.pose.floor,l)<0;i++)m.step(1/30,{throttle:0,steer:0,lift:1},solids);
+   expect({id,x,z,yaw,met:m.events.map(e=>e.id)}).toEqual({id,x,z,yaw,met:[]});}
+  expect(tried).toBeGreaterThan(100);}
 });

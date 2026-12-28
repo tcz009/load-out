@@ -1,5 +1,5 @@
 {
-  "baseCommit": "working-tree based on 06fd522761ec5d89ab9fb6853e4e583aff223d59",
+  "baseCommit": "working-tree based on 15f5134d7f6dd729e97fd02dc3681043d91e38e1",
   "files": {
     "public/assets/blueprint-kit/audio/base-plate-clang.wav": {
       "blob": "2610a077ffc878602ec118b8e8cacf357500f46b",
@@ -4111,7 +4111,7 @@
       "src/game/job-sound.ts:36",
       "src/nye/nye-finale-audio.ts:2",
       "src/scissor/lamp-focus-shift.ts:58",
-      "src/scissor/lamp-focus-shift.ts:201",
+      "src/scissor/lamp-focus-shift.ts:202",
       "src/toilets/toilet-job.ts:27",
       "src/toilets/toilet-job.ts:96"
     ]
