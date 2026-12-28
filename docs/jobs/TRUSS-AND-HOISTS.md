@@ -14,7 +14,7 @@ Anything marked **GUESS** is not from the owner and must be confirmed.
 3. Join the lengths: pins in by hand, tapped home with the hammer, clips on.
 4. Bring each hoist to its mark and attach it to the truss. The motor sits down at the truss, its chain runs up to the beam, and the motor climbs with the truss (confirmed by the owner on 28 December 2026). **GUESS: the chain is already up at the beam when the shift starts.**
 5. Float the truss to working height, then stop and look: level, clear, nothing caught.
-6. Hang the lights and run the cable while it is low.
+6. Hang the lights while it is low (confirmed by the owner on 28 December 2026). **GUESS: the cable is run at the same time.**
 7. Everyone clear, then fly it to the line on the drawing, keeping it level.
 8. Tape line and hard hats stay until the area is handed over.
 
@@ -40,6 +40,6 @@ The run sizes and hoist counts of the last two are the ones on the owner's drawi
 
 ## Questions for the owner
 1. Who puts the chain over the beam: a climber, or someone in a lift?
-2. Are lights and cables fitted while the truss is low, always?
+2. Is the cable run along the truss while it is low too?
 3. Who holds the hoist control, and what do they shout before it moves?
 4. Is anything put on at the end as a back-up, and by whom?
