@@ -3,7 +3,7 @@ import {PEDESTRIAN_RADIUS,pedestrianClear,pedestrianSegmentClear,type Pedestrian
 import {soloHandCentre} from './solo-carry';
 import {herasCarryGait} from './heras-crew-art';
 import {turnTowards,facingTo} from './crew-turn';
-import {PED_STACK_DROP,STAGE_PED_SECTIONS,STAGE_PED_Z,stagePedPriority} from './stage-ped-plan';
+import {PED_STACK_DROP,STAGE_DRESSING_SOLIDS,STAGE_PED_SECTIONS,STAGE_PED_Z,stagePedPriority} from './stage-ped-plan';
 import type {makeMojoCrew} from './mojo-crew-actor';
 /** The Ped pick-up after the show. Each person takes a barrier of their own with
  * the approved solo carry: flat out in front, held at its middle in both hands.
@@ -12,26 +12,36 @@ import type {makeMojoCrew} from './mojo-crew-actor';
 type Actor=ReturnType<typeof makeMojoCrew>['actors'][number];
 export type PedWalk=(actor:Actor,target:T.Vector3,solids:readonly PedestrianSolid[],dt:number,speed:number)=>boolean;
 export type PedRecoveryScene={
- installed:number[];time:number;fast:boolean;
+ installed:number[];fast:boolean;
+ /** The show has only just closed: the crew is still standing by behind the line. */
+ fresh:boolean;
  /** Seconds until the public has gone from this section for good; 0 once it has. */
  clearIn:(id:number)=>number;
- /** Machines are allowed on the road, so the crew keep to the stage side of the rack. */
+ /** Machines are allowed on the road, so the crew keep to the narrower lanes beside it. */
  roadsOpen:boolean;
  solids:readonly PedestrianSolid[];people:readonly PedestrianSolid[];walk:PedWalk;
 };
-/** A stop on the way. `face` holds one heading, stepping sideways if need be. */
-type Stop={x:number;z:number;face?:number;exact?:boolean;loaded?:boolean;hold?:boolean};
+/** A stop on the way. `face` holds one heading, stepping sideways if need be; `hold`
+ * is the queue for the rack and `gate` the wait for a clear run round behind it. */
+type Stop={x:number;z:number;face?:number;exact?:boolean;loaded?:boolean;hold?:boolean;gate?:boolean};
 type Station={side:'south'|'north';user:number|null;waiting:number;stand:number;row:number;face:number};
 type Phase='rest'|'out'|'lift'|'home'|'set'|'leave';
 type Worker={phase:Phase;id:number|null;held:boolean;path:Stop[];t:number;step:number;heading:number;station:Station|null;from:T.Matrix4;slot:number};
 const SPEED=7,GRIP={height:.65,lift:.22,crouch:.08},REACH=.40,LIFT_SECS=.31,SET_SECS=.34,STAND=.62,HALF_DEPTH=.31;
 const RACK=PED_STACK_DROP.cargo,SOUTH=0,NORTH=Math.PI;
-/** Backstage left, tight beside the stage: clear of every road and of the way home. */
-export const PED_CREW_REST=[0,1,2,3,4].map(i=>({x:i%2?-12.95:-12.1,z:-21.3+i*.55}));
+/** Stand-by behind the line as the last song ends, and backstage left by the rack once it is done. */
+const PED_CREW_READY=[0,1,2,3,4].map(i=>({x:-18.9+i*1.3,z:-15.9}));
+export const PED_CREW_REST=[0,1,2,3,4].map(i=>({x:i%2?-12.95:-12.1,z:-21.9+i*.55}));
 export const PED_STACK_SLOT=(i:number)=>new T.Matrix4().compose(new T.Vector3(0,.08,-.39+i*.022),new T.Quaternion(),new T.Vector3(.79,.92,.22));
-/** The forklifts' road past the west end, and how near a machine may be before people wait for it. */
-const ROAD={west:-28.9,east:-20,from:-23,to:-10.5};
-const LANE_OUT_X=-20.15,LANE_INNER_X=-14.6,LANE_TIGHT_Z=-24.05,FIELD_REACH=.455,LANE_SOUTH_X=-21.7,LANE_NORTH_X=-23.95,LANE_EAST_X=21.45,LANE_BACK_Z=-24.72;
+/** One-way lanes. Home from the west comes down between the two forklift roads, and
+ * home from the east runs behind the stage with the empty-handed going out beside it. */
+const LANE_OUT_X=-20.15,LANE_SOUTH_X=-21.7,LANE_NORTH_X=-23.95,LANE_WAIT_X=-14.6,ROW_OUT=-14.65,ROW_HOME=-16.1;
+const LANE_EAST_X=21.45,LANE_EAST_OUT_X=23.2,WEST=-Math.PI/2,FIELD_REACH=.455;
+/** Behind the stage: walking forwards with the kit while the roads are shut, tight to the stage after. */
+const BACK={shut:{home:-24.72,out:-26.6},open:{home:-24.1,out:-25.15}};
+const BEHIND_STAGE_Z=-24.12;
+/** How far ahead of a moving machine people keep clear, and half the width of that strip. */
+const MACHINE={ahead:9,side:1.8};
 const away=(a:{x:number;z:number},b:{x:number;z:number})=>Math.hypot(a.x-b.x,a.z-b.z);
 export class StagePedRecovery{
  private workers:Worker[];
@@ -49,11 +59,14 @@ export class StagePedRecovery{
  get idle(){return this.workers.every(w=>w.id===null);}
  holds(i:number){return this.workers[i].held;}
  get diagnostics(){return this.workers.map((w,i)=>w.id===null?null:{id:w.id,reverse:true,gripped:w.held,x:Number(this.crew[i].root.position.x.toFixed(2)),z:Number(this.crew[i].root.position.z.toFixed(2)),doing:w.phase});}
- get focus(){const i=this.workers.findIndex(w=>w.held);return i<0?undefined:this.crew[i].root.position.clone().add(new T.Vector3(0,.6,0));}
+ /** The crew camera stays with one person rather than jumping between them. */
+ get focus(){const lead=this.crew[0].root;return lead.visible?lead.position.clone().add(new T.Vector3(0,.6,0)):undefined;}
+ private seen=new Map<string,{x:number;z:number}>();private moving:{x:number;z:number;dx:number;dz:number}[]=[];
  update(s:PedRecoveryScene,dt:number){
+  this.moving=[];for(const q of s.solids)if(q.id.startsWith('plant-')){const old=this.seen.get(q.id),d=old?away(q,old):0;if(old&&d>.01)this.moving.push({x:q.x,z:q.z,dx:(q.x-old.x)/d,dz:(q.z-old.z)/d});this.seen.set(q.id,{x:q.x,z:q.z});}
   this.workers.forEach((w,i)=>{
    const actor=this.crew[i],at=actor.root.position;
-   if(!actor.root.visible){const p=PED_CREW_REST[i];s.walk(actor,new T.Vector3(p.x,0,p.z),this.around(i,s),dt,SPEED);actor.root.visible=true;actor.root.rotation.y=w.heading=NORTH;}
+   if(!actor.root.visible){const p=(s.fresh?PED_CREW_READY:PED_CREW_REST)[i];s.walk(actor,new T.Vector3(p.x,0,p.z),this.around(i,s),dt,SPEED);actor.root.visible=true;actor.root.rotation.y=w.heading=NORTH;}
    if(w.phase==='rest'||w.phase==='leave'&&w.path.length<=1&&w.id===null){const id=this.choose(i,s);if(id!==null)this.send(i,id,s);}
    if(w.phase==='lift')this.lift(i,s,dt);
    else if(w.phase==='set')this.set(i,s,dt);
@@ -74,15 +87,18 @@ export class StagePedRecovery{
  private reach(id:number){return this.field(id)?FIELD_REACH:REACH;}
  private send(i:number,id:number,s:PedRecoveryScene){
   const w=this.workers[i],at=this.crew[i].root.position,p=STAGE_PED_SECTIONS[id],path:Stop[]=[];w.id=id;w.phase='out';w.t=0;
-  // Before the roads open people go out along the back of the run and come home along
-  // the front of it; once machines are about, the loaded side moves in off the road.
-  const row=s.roadsOpen?-14.65:-16.2;
-  if(at.x>-14&&at.z<-17)path.push({x:-13.4,z:-16.6});
-  else if(at.z<-17){if(at.x>-19.9)path.push({x:LANE_OUT_X,z:-22.55});path.push({x:LANE_OUT_X,z:row});}
-  if(p.x<LANE_OUT_X)path.push({x:p.x,z:row});
-  else if(p.x<0)path.push({x:Math.min(p.x,-13),z:-14.7});
-  // Behind the medical tent there is no room, so the far end is lifted from the empty field.
-  else{path.push({x:-13,z:-14.65},{x:this.field(id)?24:Math.min(p.x,13),z:-14.65});if(this.field(id))path.push({x:24,z:-11.6});}
+  const front=at.z>-17.3,back=(s.roadsOpen?BACK.open:BACK.shut).out,row=s.roadsOpen?ROW_OUT:-16.2;
+  if(p.x<0){
+   if(!front){if(at.x>-19.9)path.push({x:LANE_OUT_X,z:at.z<-25?-26.1:-22.55});path.push({x:LANE_OUT_X,z:p.x<LANE_OUT_X?row:ROW_OUT});}
+   path.push({x:p.x,z:p.x<LANE_OUT_X?row:ROW_OUT});
+  }else{
+   if(front)path.push({x:LANE_OUT_X,z:-16.2},{x:LANE_OUT_X,z:-22.55});
+   if(!front&&at.x>-16&&at.z>-23)path.push({x:LANE_WAIT_X,z:-22.6},{x:LANE_WAIT_X,z:back});
+   else{if(at.z>-25)path.push({x:LANE_OUT_X,z:-22.6},{x:LANE_OUT_X,z:-23.4},{x:LANE_OUT_X,z:-23.4,gate:s.roadsOpen},{x:LANE_OUT_X,z:back});path.push({x:-16.8,z:back});}
+   path.push({x:LANE_EAST_OUT_X,z:back},{x:LANE_EAST_OUT_X,z:-16.4});
+   // Behind the medical tent there is no room, so the far end is lifted from the empty field.
+   path.push(this.field(id)?{x:24,z:-11.6}:{x:p.x,z:p.x>20?ROW_OUT:-16.4});
+  }
   path.push({x:p.x,z:p.z+(this.field(id)?STAND:-STAND),face:this.field(id)?NORTH:SOUTH,exact:true});w.path=path;
  }
  /** Fixed things as they stand, plus everyone and every machine near by. Anything that
@@ -90,9 +106,10 @@ export class StagePedRecovery{
  private around(i:number,s:PedRecoveryScene){
   const at=this.crew[i].root.position,w=this.workers[i],own=w.id===null?'':'stage-ped-'+w.id,out:PedestrianSolid[]=[];
   const person=(q:PedestrianSolid)=>{const gap=Math.max(Math.abs(q.x-at.x),Math.abs(q.z-at.z));if(gap>4)return;const half=Math.min(.24,Math.max(.02,gap-PEDESTRIAN_RADIUS-.02));out.push({...q,halfX:half,halfZ:half});};
+  for(const q of STAGE_DRESSING_SOLIDS)out.push(q);
   for(const q of s.solids){
    if(q.id===own)continue;
-   if(!q.id.startsWith('plant-')){out.push(q);continue;}
+   if(!q.id.startsWith('plant-')&&!q.id.startsWith('carried-')){out.push(q);continue;}
    const room=[.35,.2,.1].find(extra=>pedestrianClear(at,[{...q,halfX:q.halfX+extra,halfZ:q.halfZ+extra}]))??0;out.push({...q,halfX:q.halfX+room,halfZ:q.halfZ+room});
   }
   this.crew.forEach((a,j)=>{if(j!==i&&a.root.visible)person({id:'ped-crew-'+j,x:a.root.position.x,z:a.root.position.z,halfX:.24,halfZ:.24});});
@@ -122,11 +139,15 @@ export class StagePedRecovery{
    if(w.phase==='home'){w.phase='set';w.t=0;w.from.copy(this.panels[i]);w.slot=STAGE_PED_SECTIONS.length-s.installed.length+this.workers.filter(q=>q!==w&&q.phase==='set').length;return;}
    if(w.phase==='leave')w.phase='rest';
    const rest=PED_CREW_REST[i];
-   if(away(at,rest)>.15){w.path=at.x<-19.5||at.z<-25?[{x:LANE_OUT_X,z:-22.55},{x:-15.6,z:-22.6},rest]:[rest];return;}
+   if(away(at,rest)>.15){w.path=at.z>-17.3?[{x:LANE_OUT_X,z:-16.2},{x:LANE_OUT_X,z:-22.55},{x:-15.4,z:-22.6},rest]:at.x<-16||at.z<-25?[{x:LANE_OUT_X,z:-22.55},{x:-15.4,z:-22.6},rest]:[rest];return;}
    w.heading=s.fast?NORTH:turnTowards(w.heading,NORTH,dt);this.pose(i,still,0,0,s);return;
   }
   if(stop.hold&&w.station){const mine=w.station;if(mine.user===null){mine.user=i;mine.waiting--;}if(mine.user!==i){w.heading=s.fast?mine.face:turnTowards(w.heading,mine.face,dt);this.pose(i,still,GRIP.lift,.05,s);return;}w.path.shift();return;}
-  if(this.mustWait(at,stop,s)){this.pose(i,still,GRIP.lift,.05,s);return;}
+  if(stop.gate){if(this.moving.some(m=>m.x>-28&&m.x<-4&&m.z>-30&&m.z<-19)){this.pose(i,still,0,.05,s);return;}w.path.shift();return;}
+  if(this.mustWait(at,stop)){this.pose(i,still,GRIP.lift,.05,s);return;}
+  if(this.letPast(at,stop,w)){
+   const aside=this.walkTo(i,at.x,BEHIND_STAGE_Z,s,dt,this.around(i,s));w.heading=s.fast?NORTH:turnTowards(w.heading,NORTH,dt);this.pose(i,aside.delta,0,.05,s);return;
+  }
   const solids=this.around(i,s),reach=away(at,stop);
   // Walk the way they are going when the barrier fits through; otherwise side-step with it.
   let face=stop.face??(reach>.05?Math.atan2(stop.x-at.x,stop.z-at.z):w.heading);
@@ -140,12 +161,14 @@ export class StagePedRecovery{
   this.pose(i,delta,GRIP.lift,.05,s);
   if(arrived&&(!stop.exact||away(at,stop)<.12))w.path.shift();
  }
- /** People stop at the edge of the vehicle road while a machine is near the crossing. */
- private mustWait(at:{x:number;z:number},stop:Stop,s:PedRecoveryScene){
-  if(!s.roadsOpen||at.x>ROAD.west&&at.x<ROAD.east-.05)return false;
-  if(at.x>=ROAD.east-.05?stop.x>=ROAD.east-.3:stop.x<=ROAD.west)return false;
-  if(Math.min(Math.abs(at.x-ROAD.east),Math.abs(at.x-ROAD.west))>.5)return false;
-  return s.solids.some(q=>q.id.startsWith('plant-')&&q.x>ROAD.west&&q.x<ROAD.east+.6&&q.z>ROAD.from&&q.z<ROAD.to);
+ /** Behind the stage, the empty-handed step in against it while a machine goes by. */
+ private letPast(at:{x:number;z:number},stop:Stop,w:Worker){
+  return !w.held&&stop.z===BACK.open.out&&at.x>-16&&at.z<-23.9&&at.z>-26&&this.moving.some(m=>Math.abs(m.z-at.z)<3&&Math.abs(m.dx)>.5&&(at.x-m.x)*m.dx>-2.6&&Math.abs(at.x-m.x)<14);
+ }
+ /** Nobody steps out in front of a machine that is on the move; anyone already there walks on. */
+ private mustWait(at:{x:number;z:number},stop:Stop){
+  const far=away(at,stop);if(far<.05)return false;const next=Math.min(1,1.2/far),to={x:at.x+(stop.x-at.x)*next,z:at.z+(stop.z-at.z)*next};
+  return this.moving.some(m=>{const inWay=(p:{x:number;z:number})=>{const x=p.x-m.x,z=p.z-m.z,along=x*m.dx+z*m.dz;return along>0&&along<MACHINE.ahead&&Math.abs(x*m.dz-z*m.dx)<MACHINE.side;};return !inWay(at)&&inWay(to);});
  }
  private lift(i:number,s:PedRecoveryScene,dt:number){
   const w=this.workers[i],a=this.crew[i],p=STAGE_PED_SECTIONS[w.id!],side=this.field(p.id)?1:-1,solids=this.around(i,s),still=new T.Vector3();
@@ -161,11 +184,11 @@ export class StagePedRecovery{
    const lane=station===north?LANE_NORTH_X:LANE_SOUTH_X;
    load(p.x,p.z-clear,{face:SOUTH});load(lane,p.z-clear);load(lane,station.row);load(lane,station.row,{hold:true});
   }else if(west){
-   load(p.x,p.z-clear,{face:SOUTH});load(p.x,-16.1,{face:SOUTH});load(LANE_INNER_X,-16.1);load(LANE_INNER_X,station.row);load(LANE_INNER_X,station.row,{hold:true});
+   load(p.x,p.z-clear,{face:SOUTH});load(p.x,ROW_HOME,{face:SOUTH});load(LANE_NORTH_X,ROW_HOME);load(LANE_NORTH_X,station.row,{face:WEST});load(LANE_NORTH_X,station.row,{hold:true});
   }else{
-   const row=this.field(p.id)?p.z+clear:p.z-clear,back=s.roadsOpen?LANE_TIGHT_Z:LANE_BACK_Z;
-   load(p.x,row,{face:this.field(p.id)?NORTH:SOUTH});load(LANE_EAST_X,row);load(LANE_EAST_X,back);load(-13.4,back,s.roadsOpen?{face:NORTH}:{});load(LANE_INNER_X,station.row,{face:station.face});
-   load(LANE_INNER_X,station.row,{hold:true});
+   const row=this.field(p.id)?p.z+clear:p.z-clear,back=(s.roadsOpen?BACK.open:BACK.shut).home;
+   load(p.x,row,{face:this.field(p.id)?NORTH:SOUTH});load(LANE_EAST_X,row);load(LANE_EAST_X,back);load(-13.4,back,s.roadsOpen?{face:NORTH}:{});load(LANE_WAIT_X,station.row,{face:station.face});
+   load(LANE_WAIT_X,station.row,{hold:true});
   }
   load(RACK.x,station.row,{face:station.face,exact:true});load(RACK.x,station.stand,{face:station.face,exact:true});w.path=path;
  }

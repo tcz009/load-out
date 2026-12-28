@@ -17,6 +17,15 @@ run(10.5,20,false,1);run(20,28,true,1);run(28,44,false,1);
 // The fixed end pieces next to active machine lanes are real later jobs,
  // not obstacles installed before the original specialist carriers are finished.
 export function fixedPedCanFit(p:typeof STAGE_PED_SECTIONS[number],regularKitReady:boolean){return !p.final&&(regularKitReady||p.x<-39||p.x>32);}
+/** Parts of the stage as drawn that a person cannot walk through: the front steps,
+ * both side screens (they hang to under a metre) and the roof tower feet. With the
+ * steps and screens there, the only way across is behind the stage. */
+export const STAGE_DRESSING_SOLIDS:readonly PedestrianSolid[]=[
+ {id:'stage-front-edge',x:0,z:-16.3,halfX:11.5,halfZ:.24},
+ {id:'stage-front-steps',x:0,z:-15,halfX:1.4,halfZ:1.8},
+ ...[-1,1].map(side=>({id:'stage-side-screen-'+side,x:side*13.5,z:-19,halfX:2.34,halfZ:.13})),
+ ...[-1,1].flatMap(side=>[-23.5,-16.5].map(z=>({id:'stage-roof-tower-'+side+z,x:side*11.5,z,halfX:.3,halfZ:.3}))),
+];
 /** People on the pick-up after the show: the two who fitted them and three more. */
 export const STAGE_PED_RECOVERY_CREW=5;
 /** The public must be this far from a section, for good, before it is touched. */

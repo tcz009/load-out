@@ -2,7 +2,7 @@ import * as T from 'three';
 import {trainingKitArt} from './training-kit-art';
 import {makeMojoCrew} from './mojo-crew-actor';
 import {kitModel} from '../truss/kit-models';
-import {STAGE_PED_RECOVERY_CREW,STAGE_PED_SECTIONS,fixedPedCanFit,PED_STACK_PICKUP,PED_STACK_DROP,stagePedSolids} from './stage-ped-plan';
+import {STAGE_DRESSING_SOLIDS,STAGE_PED_RECOVERY_CREW,STAGE_PED_SECTIONS,fixedPedCanFit,PED_STACK_PICKUP,PED_STACK_DROP,stagePedSolids} from './stage-ped-plan';
 import {StagePedRecovery,PED_STACK_SLOT,type PedRecoveryScene} from './stage-ped-recovery';
 import type {WorkingState} from './working-site-plan';
 import type {PedestrianSolid} from '../render/pedestrian-nav';
@@ -38,7 +38,7 @@ export class StagePedScene{
  /** Sections really standing: one in somebody's hands no longer blocks the way. */
  standing(s:WorkingState){const held=this.recovering?this.recovery.held:[];return held.length?(s.stagePedInstalled??[]).filter(id=>!held.includes(id)):s.stagePedInstalled??[];}
  get focus(){if(this.recovering&&this.recovery.focus)return this.recovery.focus;const actor=this.crew.find(a=>a.root.visible);return actor?.root.position.clone().add(new T.Vector3(0,.6,0));}
- update(s:WorkingState,dt:number,time:number,allowFinal:boolean,regularKitReady:boolean,recovery:Pick<PedRecoveryScene,'clearIn'|'people'|'fast'>|null,walk:Walk,solids:readonly PedestrianSolid[],fork?:T.Vector3,liftPose?:T.Vector3){
+ update(s:WorkingState,dt:number,time:number,allowFinal:boolean,regularKitReady:boolean,recovery:Pick<PedRecoveryScene,'clearIn'|'people'|'fast'|'fresh'>|null,walk:Walk,solids:readonly PedestrianSolid[],fork?:T.Vector3,liftPose?:T.Vector3){
   const installed=s.stagePedInstalled??(s.stagePedInstalled=[]),stock=s.stagePedStack??'stock';
   this.stack.visible=stock!=='returned'||s.phase==='strike'||s.phase==='complete';
   const at=stock==='stock'||stock==='returned'?PED_STACK_PICKUP.cargo:PED_STACK_DROP.cargo;
@@ -48,7 +48,7 @@ export class StagePedScene{
   const recovering=!!recovery&&(stock==='site'||s.phase==='strike');
   if(recovering!==this.recovering){this.recovering=recovering;this.recovery.reset();this.active=[null,null];for(const a of this.crew)a.root.visible=false;for(const c of this.carried)c.visible=false;for(const m of this.carriedInstances)m.count=0;}
   if(recovering){
-   this.recovery.update({installed,time,...recovery!,roadsOpen:s.phase==='strike',solids,walk},dt);
+   this.recovery.update({installed,...recovery!,roadsOpen:s.phase==='strike',solids,walk},dt);
    let n=0;this.crew.forEach((_,i)=>{if(!this.recovery.holds(i))return;for(const m of this.carriedInstances)m.setMatrixAt(n,this.recovery.panels[i]);n++;});
    for(const m of this.carriedInstances){m.count=n;if(n)m.instanceMatrix.needsUpdate=true;}
   }
@@ -62,7 +62,7 @@ export class StagePedScene{
     if(!w||(STAGE_PED_SECTIONS[w.id].final&&!allowFinal)){a.root.visible=false;this.carried[i].visible=false;return;}
     const p=STAGE_PED_SECTIONS[w.id],stockPoint=new T.Vector3(PED_STACK_DROP.cargo.x+(i?.9:-.9),0,PED_STACK_DROP.cargo.z+1.65),fitPoint=new T.Vector3(p.x,0,p.z-.9);
     const target=w.gripped?fitPoint:stockPoint;
-    const obstacles=solids.filter(q=>q.id!=='stage-ped-'+p.id);
+    const obstacles=[...solids.filter(q=>q.id!=='stage-ped-'+p.id),...STAGE_DRESSING_SOLIDS];
     const reached=walk(a,target,obstacles,dt,7);a.root.visible=true;
     const d=target.clone().sub(a.root.position);if(d.length()>.05)a.root.rotation.y=Math.atan2(d.x,d.z);else if(reached)a.root.rotation.y=w.gripped?0:Math.PI;a.pose(time*6,true,0,w.gripped?.86:.12,.8);
     this.carried[i].visible=w.gripped;this.carried[i].scale.x=p.width/2.25;const yaw=a.root.rotation.y;this.carried[i].position.copy(a.root.position).add(new T.Vector3(Math.sin(yaw)*.72,.18,Math.cos(yaw)*.72));this.carried[i].rotation.y=yaw;

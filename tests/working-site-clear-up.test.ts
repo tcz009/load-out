@@ -6,7 +6,8 @@ import {readFileSync} from 'node:fs';
 import * as T from 'three';
 import {beforeAll,describe,expect,it,vi} from 'vitest';
 import {SITE_KEY,SITE_LOADS,SITE_SLOTS,initialSite,type WorkingState} from '../src/barrier/working-site-plan';
-import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,STAGE_PED_SECTIONS} from '../src/barrier/stage-ped-plan';
+import {CAPSTONE_FAMILIES,CAPSTONE_KEY,CAPSTONE_SITE_KEY} from '../src/barrier/capstone-plan';
+import {SHOW_PRIMARY_PARK,SHOW_HELPER_PARK,STAGE_PED_SECTIONS,STAGE_DRESSING_SOLIDS} from '../src/barrier/stage-ped-plan';
 import {pedestrianClear,type PedestrianSolid} from '../src/render/pedestrian-nav';
 import {soloHandCentre} from '../src/barrier/solo-carry';
 import {FESTIVAL_ADMISSION_SECS,FESTIVAL_GUESTS,SWEEP_SECS,departingGuest} from '../src/barrier/working-site-visuals';
@@ -39,7 +40,7 @@ const audio={isUnlocked:false,getMusicCue:()=>'',setMusicCue(){},stopMusic(){},s
 type Inside={root:FakeEl;state:WorkingState;update(a:number,b?:number):void;destroy():void;requestEgress():void;startDrive():void;target():unknown;auto:boolean;pace:number;drive:unknown;speed:number;helperSpeed:number;egress:{elapsed:number;clearAt?:number}|null;pedestrianSolids():PedestrianSolid[];stagePeds:{crew:{root:T.Group}[];standing(s:WorkingState):number[]}};
 /** A site with the show running, every guest in and both machines parked. */
 function showRunning(){const s=initialSite();s.phase='show';s.handover=true;s.cableProgress=1;s.fitted=SITE_SLOTS.map(p=>p.id);s.loads=SITE_LOADS.map(()=>'yard');s.yardOrder=SITE_LOADS.map((_,i)=>i);s.stagedEmpties=SITE_LOADS.flatMap((l,i)=>l.gate?[]:[i]);s.position={...SHOW_PRIMARY_PARK.center};s.heading=SHOW_PRIMARY_PARK.heading;s.helper.position={...SHOW_HELPER_PARK.center};s.helper.heading=SHOW_HELPER_PARK.heading;s.stagePedInstalled=STAGE_PED_SECTIONS.map(p=>p.id);s.stagePedStack='site';return s;}
-async function open(state:WorkingState){saved.clear();saved.set(SITE_KEY,JSON.stringify(state));const {WorkingSiteShift}=await import('../src/barrier/working-site-shift');const s=new WorkingSiteShift(new FakeEl('host') as never,audio as never,()=>{}) as unknown as Inside;for(let i=0;i<20;i++)await Promise.resolve();return s;}
+async function open(state:WorkingState,full=false){saved.clear();saved.set(full?CAPSTONE_SITE_KEY:SITE_KEY,JSON.stringify(state));if(full)saved.set(CAPSTONE_KEY,JSON.stringify({phase:'mojo',installed:CAPSTONE_FAMILIES.map(f=>f.batches),step:'delivery',mistakes:0}));const {WorkingSiteShift}=await import('../src/barrier/working-site-shift');const s=new WorkingSiteShift(new FakeEl('host') as never,audio as never,()=>{},full) as unknown as Inside;for(let i=0;i<20;i++)await Promise.resolve();return s;}
 const STEP=1/30;
 const STAGE_START=FESTIVAL_ADMISSION_SECS+10;
 type Look={t:number;s:Inside;d:Record<string,string>;crew:{x:number;z:number;held:number|null;id:number|null}[];standing:number[];installed:number[]};
@@ -66,26 +67,44 @@ describe('Main Stage clear-up',()=>{
     expect(l.standing.length+carrying).toBe(l.installed.length);expect((s.stagePeds as any).stackInstances[0].count).toBe(36-l.installed.length);expect((s.stagePeds as any).carriedInstances[0].count).toBe(carrying);
     for(let i=0;i<5;i++)for(let j=i+1;j<5;j++)closest=Math.min(closest,Math.hypot(l.crew[i].x-l.crew[j].x,l.crew[i].z-l.crew[j].z));
     if(old)l.crew.forEach((c,i)=>{longest=Math.max(longest,Math.hypot(c.x-old![i].x,c.z-old![i].z));});old=l.crew;
-    const solids=s.pedestrianSolids();l.crew.forEach(c=>{for(const q of solids)if(q.id!=='stage-ped-'+c.id&&!pedestrianClear(c,[q],.2))inside.add(q.id+' '+t.toFixed(1));});
+    const solids=[...s.pedestrianSolids(),...STAGE_DRESSING_SOLIDS];l.crew.forEach(c=>{for(const q of solids)if(q.id!=='stage-ped-'+c.id&&!pedestrianClear(c,[q],.2))inside.add(q.id+' '+t.toFixed(1));});
     const recovery=(s.stagePeds as any).recovery;s.stagePeds.crew.forEach((a:any,i:number)=>{if(recovery.holds(i)&&recovery.workers[i].phase!=='set'){const h=soloHandCentre(a.hands),m=recovery.panels[i].elements;handGap=Math.max(handGap,Math.hypot(h.x-m[12],h.z-m[14]));}});
     // Nobody from the public is near a section when it goes, or comes by it later.
     for(const id of oldStanding)if(!l.standing.includes(id)){const p=STAGE_PED_SECTIONS[id];for(let e=s.egress?.elapsed??99;e<25;e+=.25)for(let g=0;g<FESTIVAL_GUESTS;g++){const q=departingGuest(g,STAGE_START,e);if(q.visible)nearestGuest=Math.min(nearestGuest,Math.hypot(q.x-p.x,q.z-p.z));}}
     oldStanding=[...l.standing];
    }
-   if(process.env.TRACE){const r=(s.stagePeds as any).recovery;r.workers.forEach((w:any,i:number)=>{const g=globalThis as any;g.use??={};g.log??=[];const c=l.crew[i],pc=g['p'+i]??c,still=Math.hypot(c.x-pc.x,c.z-pc.z)<.02,k=(at.stacked!==undefined?'after ':'')+(w.phase==='out'&&!w.path.length?'atline':w.path[0]?.hold?'hold':w.phase+(still&&w.phase!=='lift'&&w.phase!=='set'?' STILL':''));g['p'+i]=c;g.use[k]=(g.use[k]??0)+STEP;if(still&&/STILL/.test(k)&&Math.random()<.1&&!at.stacked)g.log.push(t.toFixed(1)+' '+i+' '+w.phase+' '+w.id+' '+c.x.toFixed(1)+','+c.z.toFixed(1));if(w.id!==g['i'+i]){g['i'+i]=w.id;if(w.id!==null)g.log.push(t.toFixed(1)+' #'+i+' -> '+w.id+'@'+STAGE_PED_SECTIONS[w.id].x);}});if(at.stacked===t)console.log(JSON.stringify((globalThis as any).use),'\n'+(globalThis as any).log.join(' | '));}
    if(Number(d.publicCount)>0||at.open===undefined)expect(speedOf(s)).toBe(0);
    return at.away!==undefined;
   });
   console.log('AFTER',JSON.stringify(Object.fromEntries(Object.entries(at).map(([k,v])=>[k,+v.toFixed(2)]))),JSON.stringify({busiest,closest:+closest.toFixed(2),longest:+longest.toFixed(3),nearestGuest:+nearestGuest.toFixed(1),handGap:+handGap.toFixed(3),recoveries:s.root.dataset.pedestrianRecoveries,inside:[...inside].slice(0,8)}));
   expect(hands.size).toBe(5);expect(busiest).toBeGreaterThanOrEqual(4);
   expect(at.picked).toBeLessThan(at.clear);expect(nearestGuest).toBeGreaterThan(10);
-  expect(at.stacked-at.clear).toBeLessThanOrEqual(BEFORE.clearToStacked/3);
+  expect(at.stacked-at.clear).toBeLessThanOrEqual(BEFORE.clearToStacked*.4);
   expect(at.open).toBeGreaterThanOrEqual(at.clear+SWEEP_SECS-.1);expect(at.helper-at.open).toBeLessThan(2);expect(at.player-at.open).toBeLessThan(2);
   expect(at.away).toBeLessThan(BEFORE.afterShow*.8);
   expect([...inside]).toEqual([]);expect(closest).toBeGreaterThan(.4);expect(longest).toBeLessThan(7*STEP*1.6);expect(handGap).toBeLessThan(.02);
   expect(s.root.dataset.pedestrianViolations).toBe('0');expect(s.root.dataset.pedestrianRecoveries).toBe('0');
   expect(s.state.stagePedStack).toBe('returned');expect(s.state.loads.every(l=>l==='returned')).toBe(true);
  },300000);
+ it('keeps the crew out of the stage steps, side screens and roof towers as drawn',async()=>{
+  const start=showRunning();start.stageEgress={start:STAGE_START,elapsed:0};const s=await open(start);const drawn:T.Box3[]=[];
+  // Every drawn part of the stage that stands between a shin and the top of a head.
+  const stage=(s as any).scene.children.find((c:T.Object3D)=>c.position.z===-20&&c.children.length>80) as T.Group;stage.updateMatrixWorld(true);stage.traverse(o=>{if(o instanceof T.Mesh&&!Array.isArray(o.material)){const b=new T.Box3().setFromObject(o),d=b.getSize(new T.Vector3());if(b.min.y<1.7&&b.max.y>.3&&d.x*d.z<40&&d.x<20)drawn.push(b);}});
+  const outside=drawn.filter(b=>b.max.x>11.52||b.min.x<-11.52||b.max.z>-16.42||b.min.z<-23.58),subs=s.pedestrianSolids(),all=[...subs,...STAGE_DRESSING_SOLIDS];expect(outside.length).toBeGreaterThan(8);
+  for(const b of outside)for(const x of [b.min.x,b.max.x])for(const z of [b.min.z,b.max.z])expect(pedestrianClear({x,z},all,.02),JSON.stringify(b)).toBe(false);
+  // The two who fit the line at the build use the same list.
+  const build=showRunning();build.phase='load-in';build.handover=false;build.stagePedInstalled=[];build.stageEgress=undefined;const l=await open(build);l.auto=true;const through=new Set<string>();
+  play(l,k=>{l.stagePeds.crew.forEach((c,i)=>{if(c.root.visible)for(const q of STAGE_DRESSING_SOLIDS)if(!pedestrianClear(c.root.position,[q],.2))through.add(i+' '+q.id);});return k.installed.length===36;},400);expect([...through]).toEqual([]);
+ },120000);
+ it.each([['a show closed early, with guests still coming in',20,false],['the Big Job',STAGE_START,true]] as const)('stays safe and quick after %s',async(_,closed,full)=>{
+  const start=showRunning();start.stageEgress={start:closed,elapsed:0};const s=await open(start,full);s.auto=true;let clear=0,opened=0,near=99,old:number[]=STAGE_PED_SECTIONS.map(p=>p.id);const inside=new Set<string>();
+  const buf:string[]=[];let rec='0';const stacked=play(s,l=>{if(process.env.TRACE){buf.push(l.t.toFixed(2)+' H '+s.state.helper.position.x.toFixed(2)+','+s.state.helper.position.z.toFixed(2)+' '+s.state.helper.heading.toFixed(2)+' '+s.helperSpeed.toFixed(1)+' c'+s.state.helper.carried+' P '+s.state.position.x.toFixed(2)+','+s.state.position.z.toFixed(2)+' '+s.speed.toFixed(1)+' c'+s.state.carried+' '+l.crew.map((c,i)=>{const w=(s.stagePeds as any).recovery.workers[i];return c.x.toFixed(2)+','+c.z.toFixed(2)+' '+w.phase+(w.held?'*':'')+'>'+(w.path[0]?.x.toFixed(1)??'')+','+(w.path[0]?.z.toFixed(1)??'');}).join(' | '));if(l.d.pedestrianRecoveries!==rec){rec=l.d.pedestrianRecoveries;console.log('REC\n'+buf.slice(-6).join('\n'));}}
+   if(!clear&&l.d.publicCount==='0')clear=l.t;if(!opened&&s.state.phase==='strike')opened=l.t;
+   for(const id of old)if(!l.standing.includes(id))for(let e=s.egress?.elapsed??99;e<40;e+=.25)for(let g=0;g<FESTIVAL_GUESTS;g++){const q=departingGuest(g,closed,e);if(q.visible)near=Math.min(near,Math.hypot(q.x-STAGE_PED_SECTIONS[id].x,q.z-STAGE_PED_SECTIONS[id].z));}old=[...l.standing];
+   const solids=[...s.pedestrianSolids(),...STAGE_DRESSING_SOLIDS];l.crew.forEach(c=>{for(const q of solids)if(q.id!=='stage-ped-'+c.id&&!pedestrianClear(c,[q],.2))inside.add(q.id+' '+l.t.toFixed(1));});return l.installed.length===0;},300);
+  console.log('AFTER',_,JSON.stringify({clear,opened,stacked,near,recoveries:s.root.dataset.pedestrianRecoveries,inside:[...inside].slice(0,6)}));
+  expect(near).toBeGreaterThan(10);expect(opened).toBeLessThan(clear+15);expect(stacked-clear).toBeLessThan(BEFORE.clearToStacked*.45);expect([...inside]).toEqual([]);expect(s.root.dataset.pedestrianViolations).toBe('0');expect(s.root.dataset.pedestrianRecoveries).toBe('0');
+ },120000);
  it('loads a save from the middle of the old single-file pick-up and finishes it',async()=>{
   const old=showRunning();old.stageEgress={start:STAGE_START,elapsed:80,clearAt:20.4};old.stagePedInstalled=STAGE_PED_SECTIONS.map(p=>p.id).filter(id=>id>3&&id!==22&&id!==23);
   const s=await open(old);s.auto=true;expect(s.state.stagePedInstalled).toHaveLength(30);
