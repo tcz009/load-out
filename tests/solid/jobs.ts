@@ -22,7 +22,7 @@ const opener=(name:string,load:()=>Promise<any>,fn:string,more:Partial<Job>={}):
 
 export const JOBS:Job[]=[
  // ---- Barrier crew ----
- {name:'main-stage',seconds:2600,every:.4,open:(p,a)=>barrier(p,a,h=>h.startWorkingSite()),moment:phase,
+ {name:'main-stage',seconds:2600,every:.5,allow:[{person:/^crew/,object:/^(Brushed aluminium|Embossed checker plate|Galvanised steel edges|Through-perforated aluminium) \[/,most:.075,why:'The pair hold the folding section they are carrying against their vests.'}],open:(p,a)=>barrier(p,a,h=>h.startWorkingSite()),moment:phase,
   play(g){const r=g.root!,d=r.dataset;if(d.phase==='complete')return true;if(d.auto!=='true')r.querySelector('[data-ws=auto]')?.click();}},
  {name:'big-job',seconds:3600,every:.5,open:(p,a)=>barrier(p,a,h=>h.startWorkingSite(true)),moment:phase,
   play(g){const r=g.root!,d=r.dataset;if(d.capstonePhase==='complete'||d.capstone==='complete')return true;if(d.auto!=='true')r.querySelector('[data-ws=auto]')?.click();}},

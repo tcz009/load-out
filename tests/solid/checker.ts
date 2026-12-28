@@ -66,7 +66,7 @@ const JIM=[[2.05,.36,.27],[2.45,.40,.28],[2.85,.42,.27]] as const;
 const PART=/^(person|guest)-(.+)$/;
 export type CheckOptions={
  /** Things a body may be inside, with the reason; matched on the object's name. */
- allow?:readonly {person?:RegExp;object:RegExp;why:string;when?:RegExp}[];
+ allow?:readonly {person?:RegExp;object:RegExp;why:string;when?:RegExp;/** Only up to this deep. */most?:number}[];
  /** Smallest overlap worth telling, in metres. */
  least?:number;
 };
@@ -137,7 +137,7 @@ export class SolidCheck{
   for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++){const a=bodies[i]!,b=bodies[j]!;if(a.crowd&&b.crowd||Math.abs(a.y-b.y)>1.2)continue;const p=a.slices[1]!,r=b.slices[1]!,d=Math.hypot(p.x-r.x,p.z-r.z);if(d<.26)out.push({person:a.name,object:'person '+b.name,depth:.26-d,at:[a.x,a.y,a.z],part:'person'});}
   return out;
  }
- allowed(o:Overlap,moment:string){return this.o.allow?.find(a=>(!a.person||a.person.test(o.person))&&a.object.test(o.object)&&(!a.when||a.when.test(moment)))?.why??null;}
+ allowed(o:Overlap,moment:string){return this.o.allow?.find(a=>(!a.person||a.person.test(o.person))&&a.object.test(o.object)&&(!a.when||a.when.test(moment))&&o.depth<=(a.most??Infinity))?.why??null;}
  /** Looks once and remembers the worst of each pair. */
  sample(scene:T.Object3D,moment:string,time:number){
   for(const o of this.now(scene)){if(this.allowed(o,moment))continue;const name=o.object.replace(/#\d+| \[.*/g,''),size=/\[([^ ]+)/.exec(o.object)?.[1]??'',key=moment+'|'+o.person+'|'+name+size,r=this.reports.get(key);

@@ -451,7 +451,8 @@ export class PitTeamShift{
  }
  private *bandOne(a:Actor,i:number,on:boolean,deck:(x:number)=>number):Script{
   const spot=BAND_SPOTS[1-i],way=[...WINGS,[-1.2,-5.2],[spot[0]-.3,-5.0],spot] as readonly (readonly [number,number])[],path=on?way:[...way].reverse(),r=a.root;this.playing=false;
-  r.visible=!on;yield* this.wait(i*1.3);r.position.set(path[0][0],deck(path[0][0]),path[0][1]);r.visible=true;
+  // Whoever stands nearer the wing goes off first, so nobody passes on the steps.
+  r.visible=!on;yield* this.wait((on?i:1-i)*1.3);r.position.set(path[0][0],deck(path[0][0]),path[0][1]);r.visible=true;
   for(const [x,z] of path.slice(1))while(true){const dt=yield,dx=x-r.position.x,dz=z-r.position.z,l=Math.hypot(dx,dz),d=dt*1.45;if(l<=d){r.position.set(x,deck(x),z);break;}
    r.position.x+=dx/l*d;r.position.z+=dz/l*d;r.position.y+=clamp(deck(r.position.x)-r.position.y,-dt*1.5,dt*1.5);r.rotation.y=spin(r.rotation.y,Math.atan2(dx,dz),Math.min(1,dt*8));this.walk(a);}
   if(!on){r.visible=false;return;}yield* this.tween(.5,u=>{r.rotation.y=spin(r.rotation.y,0,u);a.pose(0,false,0,0);});

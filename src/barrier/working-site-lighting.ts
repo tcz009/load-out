@@ -177,7 +177,8 @@ export function buildWorkingSiteLighting(scene:T.Scene,options?:{phase:TowerWork
     const carry=1-smooth(u),rise=Math.sin(Math.PI*u)*.26;
     normal.set(f.nx,0,f.nz).applyAxisAngle(axis,p.yaw);panelAt.set(f.x,0,f.z).applyAxisAngle(axis,p.yaw).add(new T.Vector3(p.x,0,p.z));
     // The road-side piece is fitted from the grassy inside of its game pocket, never across a driving lane.
-    const roadFacing=p.z>0?normal.z>.8:Math.abs(normal.x)>.8&&Math.sign(normal.x)===Math.sign(p.x);if(roadFacing)normal.negate();
+    // So are the pieces beside the stage and the parked buggy, which stand where the crew would be.
+    const roadFacing=p.z>0?normal.z>.8:normal.z>-.8;if(roadFacing)normal.negate();
     panel.position.copy(panelAt).addScaledVector(normal,(roadFacing?.17:.55)*carry);panel.position.y=rise;panel.rotation.set(-(roadFacing?.10:.20)*carry,p.yaw+f.yaw,0);
     if(u<1){side.set(Math.cos(panel.rotation.y),0,-Math.sin(panel.rotation.y));front.copy(normal);
      for(const [k,a] of t.fenceCrew.actors.entries()){grip.copy(panel.position).addScaledVector(side,(k?1:-1)*Math.min(.74,f.width*.31)).addScaledVector(front,roadFacing?.33:.46);grip.y=0;a.root.visible=true;a.root.position.copy(grip);a.root.rotation.y=Math.atan2(-normal.x,-normal.z);if(animate)a.pose(time*9+k*Math.PI,true,1-smooth(rise/.26),1,.64+rise);}

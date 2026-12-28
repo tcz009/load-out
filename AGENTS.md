@@ -11,3 +11,10 @@
 ### Event-job changes
 
 Read [docs/LIVE-EVENT-SIM-RULES.md](docs/LIVE-EVENT-SIM-RULES.md) and [docs/GAME-WORLD-RULES.md](docs/GAME-WORLD-RULES.md). Reuse game-state contracts instead of adding scenery-only shortcuts for crew-built kit. Demonstrate actual ordered success and blocked-out-of-order cases with tests.
+
+### People never walk through solid things
+
+- `tests/solid-people.test.ts` plays whole jobs and compares every drawn person with every drawn solid and every other person. Main Stage and the Pit Team are in it. Add a job to `JOBS` in `tests/solid/jobs.ts` (one line), then to `CLEAN` once nothing is found. Measure one with `JOB='^main-stage$' OUT=<file> npx vitest run tests/solid-probe.test.ts`.
+- Allowed contact is written beside the job in `tests/solid/jobs.ts`, with the reason. Never allow something just to make a test pass.
+- New scenery: use `drawnSolids(root,{id})` from `src/render/drawn-solids.ts`, so what is solid is what is drawn. People moving round people: `stepAside` in `src/render/step-aside.ts`.
+- Not done yet (28 December 2026): most other jobs. The probe finds overlaps in some of them, and its player cannot finish others, so they are not proved clean.
